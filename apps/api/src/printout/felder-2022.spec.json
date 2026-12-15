@@ -205,6 +205,7 @@
     { "id": "anlKind.kz67", "formular": "anlage-kind", "seite": 2, "anker": "67", "zeile": 32, "lage": "rechts", "art": "euro" },
     { "id": "anlKind.kz89", "formular": "anlage-kind", "seite": 2, "anker": "89", "zeile": 41, "lage": "rechts", "art": "euro" },
     { "id": "anlN.kz330", "formular": "anlage-n", "seite": 2, "anker": "330", "zeile": 46, "lage": "rechts", "art": "euro" },
+    { "id": "anlNGre.kz335", "formular": "anlage-n-gre", "seite": 2, "anker": "335", "zeile": 41, "lage": "rechts", "art": "text" },
     { "id": "anlNGre.kz330", "formular": "anlage-n-gre", "seite": 2, "anker": "330", "zeile": 42, "lage": "rechts", "art": "euro" },
     { "id": "est1a.kz120", "formular": "est-1-a", "seite": 2, "anker": "120", "zeile": 43, "lage": "rechts", "art": "euro" },
     { "id": "est1a.kz121", "formular": "est-1-a", "seite": 2, "anker": "121", "zeile": 43, "lage": "rechts", "art": "euro" },

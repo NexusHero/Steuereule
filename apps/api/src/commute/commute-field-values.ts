@@ -92,6 +92,7 @@ const FIELD_PARSERS: ReadonlyMap<string, FieldParser> = new Map<string, FieldPar
   ...each(['transport', 'secondTransport'], parseTransport),
   ['publicHolidays', integerBetween(0, 30)],
   ...each(['publicHolidayRegion', 'secondPublicHolidayRegion'], textUpTo(MAX_REGION_LENGTH)),
+  ['otherWorkplaceAvailable', parseBoolean],
   ['claimHomeOffice', parseBoolean],
   ...each(['travelDays', 'secondTravelDays'], integerBetween(0, 366)),
   ...each(['shortestRouteConfirmed', 'secondShortestRouteConfirmed'], parseBoolean),

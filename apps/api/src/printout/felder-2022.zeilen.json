@@ -1848,6 +1848,17 @@
       "spalte": null
     },
     {
+      "id": "anlNGre.kz335",
+      "formular": "anlage-n-gre",
+      "seite": 2,
+      "zeile": "41",
+      "kennzahlen": [
+        "335"
+      ],
+      "label": "Homeoffice-Pauschale Kalendertage, an denen die berufliche Tätigkeit ausschließlich in der häuslichen Wohnung ausgeübt wurde",
+      "spalte": null
+    },
+    {
       "id": "anlNGre.kz330",
       "formular": "anlage-n-gre",
       "seite": 2,

@@ -70,16 +70,20 @@ export interface AcroFieldJumpTarget {
  * `anlKind.*`, `anlV.*`, `anlKap.*`, `anlVor.*`, `anlSo.*`, `anlAgB.*`, `anlHha.*`,
  * `anlAv.*`, `anlR.*` — the ids of apps/api/src/printout/felder-*.json) to the input mask and field the Power-User jumps to on click.
  */
-export function maskTargetForAcroField(acroFieldId: string): AcroFieldJumpTarget {
+export function maskTargetForAcroField(acroFieldId: string, year?: number): AcroFieldJumpTarget {
   const cleanId = acroFieldId.split('#')[0] ?? acroFieldId
   const [prefix, key = ''] = cleanId.split('.')
 
+  if (prefix === 'anlN' || prefix === 'anlNGre') {
+    const commute = commuteTarget(prefix, key, year)
+    if (commute) return commute
+  }
   switch (prefix) {
     case 'est1a':
       return mainFormTarget(key)
 
     case 'anlN':
-      return employmentTarget(key)
+      return employmentTarget(key, year)
 
     case 'anlNGre':
       return swissWageTarget(key)
@@ -273,12 +277,30 @@ function mainFormTarget(key: string): AcroFieldJumpTarget {
   return { screen: 'stammdaten', field: key, person: 'A', label: `Hauptvordruck ESt 1 A · ${key}` }
 }
 
-function employmentTarget(key: string): AcroFieldJumpTarget {
+function commuteTarget(prefix: 'anlN' | 'anlNGre', key: string, year?: number): AcroFieldJumpTarget | null {
+  const abroad = prefix === 'anlNGre'
+  const form = abroad ? 'Anlage N-Gre' : 'Anlage N'
+  if (key === 'kz335' || key === 'kz336') {
+    const base = year === 2022 ? (abroad ? 41 : 45) : abroad ? 53 : year === 2025 ? 58 : 61
+    const line = year ? 'Zeile ' + (base + (key === 'kz336' ? 1 : 0)) + ' · ' : ''
+    return { screen: 'commute', field: 'homeOfficeDays', label: `${form} · ${line}Homeoffice-Tage (Kz ${key.slice(2)})` }
+  }
+  const index = ['kz110Tage','kz111','kz112','kz130Tage','kz131','kz132'].indexOf(key)
+  if (index < 0) return null
+  const offset = index % 3
+  const second = index >= 3
+  const line = year === 2022 ? (second ? 36 : 35) : (abroad ? 34 : year === 2025 ? 29 : 32) + offset + (second ? 8 : 0)
+  const fields = second ? ['secondTravelDays','secondOneWayKm','secondTransport'] : ['travelDays','oneWayKm','transport']
+  const label = ['Fahrtage', 'Einfache Entfernung in km', 'Davon mit Pkw in km'][offset]
+  return { screen: 'commute', field: fields[offset], label: `${form} · ${year ? 'Zeile ' + line + ' · ' : ''}${label} (Kz ${key.slice(2, 5)})` }
+}
+
+function employmentTarget(key: string, year?: number): AcroFieldJumpTarget {
   if (key === 'kz110') {
-    return { screen: 'lstb', field: 'bruttoarbeitslohn', label: 'Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)' }
+    return { screen: 'lstb', field: 'bruttoarbeitslohn', label: `Anlage N · Zeile ${year && year >= 2023 ? 5 : 6} (Kz 110 Bruttoarbeitslohn)` }
   }
   if (key === 'kz140') {
-    return { screen: 'lstb', field: 'lohnsteuer', label: 'Anlage N · Zeile 7 (Kz 140 Lohnsteuer)' }
+    return { screen: 'lstb', field: 'lohnsteuer', label: `Anlage N · Zeile ${year && year >= 2023 ? 6 : 7} (Kz 140 Lohnsteuer)` }
   }
   if (key === 'kz150') {
     return { screen: 'lstb', field: 'solidaritaetszuschlag', label: 'Anlage N · Zeile 8 (Kz 150 Solidaritätszuschlag)' }

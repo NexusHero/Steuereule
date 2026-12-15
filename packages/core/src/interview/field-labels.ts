@@ -46,6 +46,7 @@ const LABELS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>
     vacationDays: 'Urlaubstage',
     sickDays: 'Krankheitstage',
     homeOfficeDays: 'Homeoffice-Tage',
+    otherWorkplaceAvailable: 'Anderer Arbeitsplatz verfügbar',
     claimHomeOffice: 'Homeoffice-Tagespauschale beantragen',
     secondPublicHolidayRegion: 'Feiertagsregion am zweiten Arbeitsort',
     workplace: 'Arbeitsstätte',

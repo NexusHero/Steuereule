@@ -41,7 +41,7 @@ describe('the form viewer drawn by the PDF engine', () => {
 
   it('shows the printed values on the fields over the page and lets a field be tapped to its mask', async () => {
     const { onInspectField } = renderViewer()
-    const field = await screen.findByLabelText(/Anlage N · Zeile 6.*: 58000/)
+    const field = await screen.findByLabelText(/Anlage N · Zeile 5.*: 58000/)
     fireEvent.click(field)
     await waitFor(() => expect(onInspectField).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'A'))
   })

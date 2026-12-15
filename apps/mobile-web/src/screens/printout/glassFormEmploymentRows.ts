@@ -31,7 +31,7 @@ export function anlageNSection(
     if (lstb?.bruttoarbeitslohn.kind === 'erfasst' && lstb.bruttoarbeitslohn.value !== undefined) {
       anlageNRows.push({
         id: 'anlageN-brutto-a',
-        line: 'Zeile 6 (Kz 110)',
+        line: `Zeile ${ctx.year === 2022 ? 6 : 5} (Kz 110)`,
         label: tr('ausdruck.glasErklaerung.vordruck.n.bruttoA'),
         value: formatEuro(lstb.bruttoarbeitslohn.value),
         person: 'A',
@@ -43,7 +43,7 @@ export function anlageNSection(
     if (lstb?.lohnsteuer.kind === 'erfasst' && lstb.lohnsteuer.value !== undefined) {
       anlageNRows.push({
         id: 'anlageN-lst-a',
-        line: 'Zeile 7 (Kz 140)',
+        line: `Zeile ${ctx.year === 2022 ? 7 : 6} (Kz 140)`,
         label: tr('ausdruck.glasErklaerung.vordruck.n.lstA'),
         value: formatEuro(lstb.lohnsteuer.value),
         person: 'A',
@@ -55,7 +55,7 @@ export function anlageNSection(
     if (isJoint && lstbB?.bruttoarbeitslohn.kind === 'erfasst' && lstbB.bruttoarbeitslohn.value !== undefined) {
       anlageNRows.push({
         id: 'anlageN-brutto-b',
-        line: 'Zeile 6 (Person B)',
+        line: `Zeile ${ctx.year === 2022 ? 6 : 5} (Kz 110, Person B)`,
         label: tr('ausdruck.glasErklaerung.vordruck.n.bruttoB', { partner: partnerName }),
         value: formatEuro(lstbB.bruttoarbeitslohn.value),
         person: 'B',
@@ -67,7 +67,7 @@ export function anlageNSection(
     if (isJoint && lstbB?.lohnsteuer.kind === 'erfasst' && lstbB.lohnsteuer.value !== undefined) {
       anlageNRows.push({
         id: 'anlageN-lst-b',
-        line: 'Zeile 7 (Person B)',
+        line: `Zeile ${ctx.year === 2022 ? 7 : 6} (Kz 140, Person B)`,
         label: tr('ausdruck.glasErklaerung.vordruck.n.lstB', { partner: partnerName }),
         value: formatEuro(lstbB.lohnsteuer.value),
         person: 'B',
@@ -99,13 +99,21 @@ export function anlageNSection(
       field: 'oneWayKm',
     })
   }
-  if (commute?.inputs && commute.inputs.homeOfficeDays > 0) {
+  for (const person of persons) {
+    const inputs = (person === 'A' ? commute : commuteB)?.inputs
+    if (!inputs?.homeOfficeDays || inputs.claimHomeOffice === false) continue
+    const abroad = copyOf(live.forms, 'anlage-n-gre', person)?.values
+    if (abroad?.['anlNGre.kz335'] || abroad?.['anlNGre.kz336']) continue
+    const ordinary = ctx.year === 2022 || inputs.otherWorkplaceAvailable !== false
+    const line = ctx.year === 2022 ? 45 : (ctx.year >= 2025 ? 58 : 61) + (ordinary ? 0 : 1)
     anlageNRows.push({
-      id: 'anlageN-ho-a',
-      line: `Zeile ${ctx.year === 2022 ? 45 : ctx.year >= 2025 ? 58 : 61} (Kz 335)`,
-      label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: commute.inputs.homeOfficeDays }),
-      value: formatEuro(homeOfficeAllowance(ctx.year, commute.inputs.homeOfficeDays)),
-      person: 'A',
+      id: `anlageN-ho-${person.toLowerCase()}`,
+      line: ctx.year >= 2023 && inputs.otherWorkplaceAvailable == null
+        ? tr('arbeitstage.arbeitsplatzOffen')
+        : `Zeile ${line} (Kz ${ordinary ? 335 : 336})`,
+      label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: inputs.homeOfficeDays }),
+      value: formatEuro(homeOfficeAllowance(ctx.year, inputs.homeOfficeDays)),
+      person,
       provenanceLabel: prov('commute', 'homeOfficeDays'),
       screen: 'commute',
       field: 'homeOfficeDays',
@@ -201,6 +209,18 @@ export function nGreSection(
   const nGreCopyB = isJoint ? copyOf(live.forms, 'anlage-n-gre', 'B') : null
   if (nGreCopyA) nGreRows.push(...nGreRowsOf(nGreCopyA, liveRowContextOf(ctx, 'A')))
   if (nGreCopyB) nGreRows.push(...nGreRowsOf(nGreCopyB, liveRowContextOf(ctx, 'B')))
+  for (const [person, copy] of [['A', nGreCopyA], ['B', nGreCopyB]] as const) {
+    const ordinary = copy?.values['anlNGre.kz335']
+    const days = Number(ordinary ?? copy?.values['anlNGre.kz336'])
+    if (!Number.isInteger(days) || days <= 0) continue
+    nGreRows.push({
+      id: 'ngre-ho-' + person.toLowerCase(), person,
+      line: `Zeile ${ctx.year === 2022 ? 41 : ordinary ? 53 : 54} (Kz ${ordinary ? 335 : 336})`,
+      label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: days }),
+      value: formatEuro(homeOfficeAllowance(ctx.year, days)),
+      provenanceLabel: prov('commute', 'homeOfficeDays'), screen: 'commute', field: 'homeOfficeDays',
+    })
+  }
   const chGrossA = nGreCopyA ? undefined : ch?.fields.find((f) => f.id === 'bruttolohn-total')
   const chQstA = nGreCopyA ? undefined : ch?.fields.find((f) => f.id === 'quellensteuer')
   const chAhvA = nGreCopyA ? undefined : ch?.fields.find((f) => f.id === 'ahv-beitraege')
@@ -248,7 +268,7 @@ export function nGreSection(
       if (chGrossB?.kind === 'erfasst' && chGrossB.value !== undefined) {
         nGreRows.push({
           id: 'ngre-brutto-b',
-          line: 'Zeile 6 (Person B)',
+          line: `Zeile ${ctx.year === 2022 ? 6 : 5} (Kz 110, Person B)`,
           label: tr('ausdruck.glasErklaerung.vordruck.nGre.bruttoB', { partner: partnerName }),
           value: `${formatNumberIn(GERMAN, chGrossB.value)} CHF`,
           person: 'B',

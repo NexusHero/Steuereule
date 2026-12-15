@@ -19,6 +19,7 @@ export interface WorkExpenses {
  * Dates as DD.MM.YYYY; on save, undefined keeps what is stored.
  */
 export interface WaysToWork {
+  readonly otherWorkplaceAvailable?: boolean | null
   readonly claimHomeOffice?: boolean | null
   readonly vacationDaysKnown?: boolean | null
   readonly sickDaysKnown?: boolean | null
@@ -40,7 +41,7 @@ export interface WaysToWork {
 }
 
 /** The facts of a way stored as they are (numbers, yes/no); on save, undefined keeps what is stored. */
-export const WAY_FACT_FIELDS = ['claimHomeOffice', 'vacationDaysKnown', 'sickDaysKnown', 'homeOfficeDaysKnown', 'secondOneWayKm', 'travelDays', 'secondTravelDays', 'shortestRouteConfirmed', 'secondShortestRouteConfirmed'] as const
+export const WAY_FACT_FIELDS = ['otherWorkplaceAvailable', 'claimHomeOffice', 'vacationDaysKnown', 'sickDaysKnown', 'homeOfficeDaysKnown', 'secondOneWayKm', 'travelDays', 'secondTravelDays', 'shortestRouteConfirmed', 'secondShortestRouteConfirmed'] as const
 
 export const WAY_TEXT_FIELDS = ['secondPublicHolidayRegion', 'periodFrom', 'periodTo', 'secondTransport', 'secondWorkplace', 'secondFrom', 'secondTo'] as const
 

@@ -330,6 +330,7 @@ export class PrintoutService {
     for (const row of interviewRows) answers[row.questionId] = row.value
 
     let openCommuteB = false
+    let openWorkplaceB = false
     let personBFacts: PersonBFacts | null = null
     let spouseChRecord: TaxCaseRecords['salaryStatement'] = null
     if (link?.filingType === 'zusammen' && link.personBUserId) {
@@ -346,6 +347,7 @@ export class PrintoutService {
       spouseChRecord = spouseCh
       const spouseAnswers: Record<string, string> = {}
       for (const row of spouseInterview) spouseAnswers[row.questionId] = row.value
+      openWorkplaceB = missingWorkplace(year, spouseCommute)
       openCommuteB = !!spouseCommute && commuteIncomplete(spouseCommute)
       personBFacts = {
         firstName: spouseProf?.firstName ?? null,
@@ -495,6 +497,8 @@ export class PrintoutService {
     const missing = [...printed.missing]
     if (commute && commuteIncomplete(commute)) missing.push('arbeitswegUnvollstaendig')
     if (openCommuteB) missing.push('arbeitswegUnvollstaendigB')
+    if (missingWorkplace(year, commute)) missing.push('homeofficeArbeitsplatz')
+    if (openWorkplaceB) missing.push('homeofficeArbeitsplatzB')
     return { ...printed, missing, entityIds, names, persons }
   }
 }
@@ -527,6 +531,10 @@ function chSalaryCertificateFacts(ch: CrossBorderSalaryStatementRecord | null, a
   }
 }
 
+function missingWorkplace(year: number, inputs: CommuteInputs | null) {
+  return year >= 2023 && !!inputs?.homeOfficeDays && inputs.claimHomeOffice !== false && inputs.otherWorkplaceAvailable == null
+}
+
 function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts | null {
   if (inputs === null) return null
   const workExpenses = {
@@ -555,7 +563,8 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
   const secondDays = hasFirst ? days[1] : days[0]
   return {
     workdaysPerWeek: inputs.workdays.length,
-    homeOfficeDays: inputs.claimHomeOffice === false ? 0 : inputs.homeOfficeDays,
+    homeOfficeDays: inputs.claimHomeOffice === false || missingWorkplace(year, inputs) ? 0 : inputs.homeOfficeDays,
+    otherWorkplaceAvailable: year === 2022 ? true : inputs.otherWorkplaceAvailable ?? null,
     daysOff: inputs.vacationDays + inputs.sickDays + inputs.homeOfficeDays,
     commuteDays: hasFirst ? (days[0] ?? result.commuteDays) : result.commuteDays,
     oneWayKm: inputs.oneWayKm,

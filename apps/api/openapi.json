@@ -14926,6 +14926,10 @@
             "type": "boolean",
             "nullable": true
           },
+          "otherWorkplaceAvailable": {
+            "type": "boolean",
+            "nullable": true
+          },
           "vacationDaysKnown": {
             "type": "boolean",
             "nullable": true

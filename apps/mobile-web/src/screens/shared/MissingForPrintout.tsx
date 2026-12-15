@@ -25,6 +25,8 @@ export const PRINT_CORRECTIONS: Readonly<Record<string, 'commute' | 'chLohnauswe
   taggeldAnspruchB: 'chLohnausweis',
   beitragPruefen: 'chLohnausweis',
   beitragPruefenB: 'chLohnausweis',
+  homeofficeArbeitsplatz: 'commute',
+  homeofficeArbeitsplatzB: 'commute',
   arbeitswegUnvollstaendig: 'commute',
   arbeitswegUnvollstaendigB: 'commute',
 }

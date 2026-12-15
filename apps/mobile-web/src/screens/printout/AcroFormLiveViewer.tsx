@@ -513,7 +513,7 @@ function useAcroViewer({
     setFeedback(null)
   }
   const filledCountOnForm = annotations.filter((a) => liveValues[a.fieldName] !== undefined).length
-  const selectedFieldMeta = focusedField ? maskTargetForAcroField(focusedField) : null
+  const selectedFieldMeta = focusedField ? maskTargetForAcroField(focusedField, year) : null
   const focusedSpec = focusedField ? acroEditSpec(focusedField, copyContext) : null
   const canEdit = (fieldId: string): boolean =>
     onSaveAcroField !== undefined && liveValues[fieldId] !== true && isEditable(acroEditSpec(fieldId, copyContext))
@@ -570,7 +570,7 @@ function useAcroViewer({
   }
 
   return {
-    t, styles, selectedForm, setSelectedForm, setPageNumber, zoom,
+    year, t, styles, selectedForm, setSelectedForm, setPageNumber, zoom,
     setZoom, fitToWidth, setFitToWidth, focusedField, setFocusedField, draftValues,
     setDraftValues, savingField, feedback, tr, failureMessage, canvasHostRef,
     pageNumber, numPages, pageSize, annotations, image, error,
@@ -598,7 +598,7 @@ function AcroFields({ viewer, actions }: { viewer: ReturnType<typeof useAcroView
       const displayVal = rawVal === true ? '✕' : rawVal ?? '' // adherence-allow: the cross of a ticked box, as on the official form
       const isFilled = rawVal !== undefined && rawVal !== ''
       const isFocused = focusedField === annot.fieldName
-      const target = maskTargetForAcroField(annot.fieldName)
+      const target = maskTargetForAcroField(annot.fieldName, viewer.year)
       // In expert mode every field shows what it is: editable here, computed, or only in its mask.
       const spec = onSaveAcroField ? acroEditSpec(annot.fieldName, copyContext) : null
       const editableHere = canEdit(annot.fieldName)
@@ -631,6 +631,7 @@ function AcroFields({ viewer, actions }: { viewer: ReturnType<typeof useAcroView
           key={annot.fieldName}
           accessibilityRole="button"
           accessibilityLabel={`${target.label}${displayVal ? `: ${displayVal}` : ''}${
+            copy?.person ? ` · ${tr(`verlauf.person.${copy.person}`)}` : ''}${
             editableHere ? ` · ${tr('formular.legende.editierbar')}` : computed ? ` · ${tr('formular.legende.berechnet')}` : ''
           }`}
           onPress={() => {

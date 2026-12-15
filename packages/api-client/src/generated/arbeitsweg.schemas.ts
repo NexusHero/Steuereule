@@ -38,6 +38,8 @@ export interface CommuteInputsDto {
   /** @nullable */
   claimHomeOffice?: boolean | null;
   /** @nullable */
+  otherWorkplaceAvailable?: boolean | null;
+  /** @nullable */
   vacationDaysKnown?: boolean | null;
   /** @nullable */
   sickDaysKnown?: boolean | null;

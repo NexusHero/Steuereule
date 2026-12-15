@@ -39,6 +39,11 @@ export class CommuteInputsDto {
   @ApiPropertyOptional({ type: Boolean, nullable: true })
   @IsOptional()
   @IsBoolean()
+  otherWorkplaceAvailable?: boolean | null
+
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
+  @IsOptional()
+  @IsBoolean()
   vacationDaysKnown?: boolean | null
 
   @ApiPropertyOptional({ type: Boolean, nullable: true })

@@ -81,6 +81,16 @@ describe('ArbeitstageScreen', () => {
     expect((screen.getByLabelText('Einfache Entfernung in km') as HTMLInputElement).value).toBe('30')
   })
 
+  it.each([['ja', true], ['nein', false]] as const)('records the workplace answer %s separately from 45 days', async (choice, available) => {
+    const bodies = recordCommutePuts()
+    renderWorkdays(() => {}, 2025)
+    fireEvent.change(await screen.findByTestId('arbeitstage-homeoffice'), { target: { value: '45' } })
+    expect(screen.getByText(/Für den Ausdruck fehlt noch/)).toBeTruthy()
+    fireEvent.click(screen.getByTestId('arbeitstage-platz-' + choice))
+    fireEvent.click(screen.getByTestId('arbeitstage-weiter'))
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ homeOfficeDays: 45, otherWorkplaceAvailable: available }))
+  })
+
   it('keeps the actual remote days when the allowance is declined', async () => {
     const bodies = recordCommutePuts()
     renderWorkdays(() => {}, 2025)
@@ -210,6 +220,7 @@ describe('ArbeitstageScreen', () => {
         homeOfficeDaysKnown: false,
         secondPublicHolidayRegion: null,
         claimHomeOffice: true,
+        otherWorkplaceAvailable: null,
         vacationDays: 30,
         sickDays: 0,
         homeOfficeDays: 0,

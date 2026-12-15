@@ -497,6 +497,18 @@
       }
     },
     {
+      "id": "anlN.kz336",
+      "formular": "anlage-n",
+      "seite": 3,
+      "art": "text",
+      "kasten": {
+        "x": 481.9,
+        "y": 224.6,
+        "breite": 40.1,
+        "hoehe": 15.8
+      }
+    },
+    {
       "id": "anlN.wegArt",
       "formular": "anlage-n",
       "seite": 2,
@@ -2486,6 +2498,30 @@
         "y": 170.6,
         "breite": 70.8,
         "hoehe": 15.8
+      }
+    },
+    {
+      "id": "anlNGre.kz335",
+      "formular": "anlage-n-gre",
+      "seite": 3,
+      "art": "text",
+      "kasten": {
+        "x": 481.9,
+        "y": 541.5,
+        "breite": 40.1,
+        "hoehe": 15.8
+      }
+    },
+    {
+      "id": "anlNGre.kz336",
+      "formular": "anlage-n-gre",
+      "seite": 3,
+      "art": "text",
+      "kasten": {
+        "x": 481.9,
+        "y": 504,
+        "breite": 40.1,
+        "hoehe": 15.9
       }
     },
     {

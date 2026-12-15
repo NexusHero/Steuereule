@@ -52,7 +52,7 @@ describe('AcroFormLiveViewer — reading', () => {
   it('shows the printed values on their fields and counts the filled ones', async () => {
     renderViewer()
     expect(await screen.findByText(/6 AcroForm-Felder auf dieser Seite \(2 befüllt\)/)).toBeTruthy()
-    expect(screen.getByLabelText(/Anlage N · Zeile 6.*: 58000/)).toBeTruthy()
+    expect(screen.getByLabelText(/Anlage N · Zeile 5.*: 58000/)).toBeTruthy()
   })
 
   it('shows a ticked checkbox as a cross', async () => {
@@ -178,7 +178,7 @@ describe('AcroFormLiveViewer — clicking a field', () => {
   it('jumps to the mask that owns the field', async () => {
     const onInspectField = vi.fn()
     renderViewer({ onInspectField })
-    fireEvent.click(await screen.findByLabelText(/Anlage N · Zeile 6.*: 58000/))
+    fireEvent.click(await screen.findByLabelText(/Anlage N · Zeile 5.*: 58000/))
     expect(onInspectField).toHaveBeenCalledWith('lstb', 'bruttoarbeitslohn', 'A')
   })
 
@@ -234,7 +234,7 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)')
+    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)')
     fireEvent.change(input, { target: { value: '60.000' } })
     fireEvent.keyPress(input, { key: 'Enter', charCode: 13 })
     fireEvent.click(screen.getByText('Direkt speichern'))
@@ -247,29 +247,29 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'invalid', reason: 'amount' })
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)')
+    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)')
     fireEvent.change(input, { target: { value: '1,5' } })
     fireEvent.click(screen.getByText('Direkt speichern'))
     expect((await screen.findByTestId('acro-save-feedback')).textContent).toBe('Bitte einen ganzen Betrag eingeben, z. B. 68500 oder 68.500.')
-    expect((screen.getByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)') as HTMLInputElement).value).toBe('1,5')
+    expect((screen.getByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)') as HTMLInputElement).value).toBe('1,5')
   })
 
   it('says so when the save fails and returns to the stored value', async () => {
     const save = vi.fn<SaveAcroField>().mockRejectedValue(new Error('offline'))
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)')
+    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)')
     fireEvent.change(input, { target: { value: '61000' } })
     fireEvent.click(screen.getByText('Direkt speichern'))
     expect((await screen.findByTestId('acro-save-feedback')).textContent).toBe('Konnte nicht gespeichert werden. Der vorherige Wert bleibt bestehen.')
-    expect((screen.getByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)') as HTMLInputElement).value).toBe('58000')
+    expect((screen.getByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)') as HTMLInputElement).value).toBe('58000')
   })
 
   it('does not save an entry that equals the stored value', async () => {
     const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)')
+    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)')
     fireEvent.change(input, { target: { value: ' 58000 ' } })
     fireEvent.click(screen.getByText('Direkt speichern'))
     await new Promise((r) => setTimeout(r, 30))

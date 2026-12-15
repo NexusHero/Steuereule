@@ -1691,6 +1691,7 @@ model Commute {
   vacationDays                 Int      @default(0) @map("urlaubstage")
   sickDays                     Int      @default(0) @map("krankheitstage")
   homeOfficeDays               Int      @default(0) @map("homeofficeTage")
+  otherWorkplaceAvailable     Boolean? @map("andererArbeitsplatz")
   claimHomeOffice              Boolean? @map("homeofficeAbzug")
   vacationDaysKnown            Boolean? @map("urlaubstageBekannt")
   sickDaysKnown                Boolean? @map("krankheitstageBekannt")

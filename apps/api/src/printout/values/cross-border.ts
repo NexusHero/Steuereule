@@ -135,6 +135,11 @@ export function nGreValues(
     values[`anlNGre.${rows[1]}Arbeitgeber`] = String(teil.employerChf)
     values[`anlNGre.${rows[1]}Arbeitnehmer`] = String(teil.employeeChf)
   }
+  // In mixed years the annual days were already included in Anlage N.
+  if (!hasGermanWage && commute?.homeOfficeDays) {
+    const field = commute.otherWorkplaceAvailable === false ? 'anlNGre.kz336' : 'anlNGre.kz335'
+    values[field] = String(commute.homeOfficeDays)
+  }
   Object.assign(values, commuteValues(commute, 'anlNGre', waysInNGre(commute, hasGermanWage)))
   addOtherWorkExpense(values, 'anlNGre', '50 % der Beiträge zur Nichtberufsunfallversicherung', nbuvWorkExpenses.eur)
   set('anlNGre.arbeitgeberName', ch.arbeitgeberName)

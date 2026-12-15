@@ -94,6 +94,19 @@ describe('employmentSection (Anlage N)', () => {
     expect(values).not.toHaveProperty(['anlN.kz336'])
   })
 
+  it.each([true, false])('uses one field for home office on N and N-Gre, other workplace %s', (available) => {
+    const commute = { ...COMMUTE, homeOfficeDays: 45, otherWorkplaceAvailable: available }
+    const key = available ? 'kz335' : 'kz336'
+    const other = available ? 'kz336' : 'kz335'
+    const domestic = employmentSection({ ...SINGLE, commute }).values!
+    const abroad = crossBorderSection({ ...CROSS_BORDER, commute }).instances!['anlage-n-gre']![0]!
+    expect(domestic['anlN.' + key]).toBe('45')
+    expect(domestic['anlN.' + other]).toBeUndefined()
+    expect(abroad['anlNGre.' + key]).toBe('45')
+    expect(abroad['anlNGre.' + other]).toBeUndefined()
+    expect(crossBorderSection({ ...JOB_CHANGE, commute }).values!['anlNGre.' + key]).toBeUndefined()
+  })
+
   it('puts a single earner onto the main set', () => {
     const { values, instances } = employmentSection(SINGLE)
     expect(instances).toBeUndefined()

@@ -368,6 +368,17 @@
       "spalte": null
     },
     {
+      "id": "anlN.kz336",
+      "formular": "anlage-n",
+      "seite": 3,
+      "zeile": "59",
+      "kennzahlen": [
+        "336"
+      ],
+      "label": "Für die berufliche Tätigkeit steht dauerhaft kein anderer Arbeitsplatz zur Verfügung: Anzahl der Kalendertage, an denen die berufliche Tätigkeit (auch) in der häuslichen Wohnung ausgeübt wurde – Diese Kalendertage dürfen nicht in Zeile 58 enthalten sein. –",
+      "spalte": null
+    },
+    {
       "id": "anlN.wegArt",
       "formular": "anlage-n",
       "seite": 2,
@@ -1944,6 +1955,28 @@
         "330"
       ],
       "label": "– soweit nicht steuerfrei ersetzt –",
+      "spalte": null
+    },
+    {
+      "id": "anlNGre.kz335",
+      "formular": "anlage-n-gre",
+      "seite": 3,
+      "zeile": "53",
+      "kennzahlen": [
+        "335"
+      ],
+      "label": "Bitte nur ausfüllen, wenn für denselben Zeitraum keine Eintragung zum häuslichen Arbeitszimmer in Zeile 52 vorgenommen wird. – Die Tagespauschale wird von Ihrem Finanzamt anhand Ihrer Angaben zur Anzahl der Tage berechnet. – Für die berufliche Tätigkeit steht ein anderer Arbeitsplatz zur Verfügung: Anzahl der Kalendertage, an denen die berufliche Tätigkeit ganz oder überwiegend in der häuslichen Wohnung ausgeübt und keine erste Tätigkeitsstätte aufgesucht wurde – Diese Kalendertage dürfen nicht in Zeile 54 enthalten sein. –",
+      "spalte": null
+    },
+    {
+      "id": "anlNGre.kz336",
+      "formular": "anlage-n-gre",
+      "seite": 3,
+      "zeile": "54",
+      "kennzahlen": [
+        "336"
+      ],
+      "label": "Für die berufliche Tätigkeit steht dauerhaft kein anderer Arbeitsplatz zur Verfügung: Anzahl der Kalendertage, an denen die berufliche Tätigkeit (auch) in der häuslichen Wohnung ausgeübt wurde – Diese Kalendertage dürfen nicht in Zeile 53 enthalten sein. –",
       "spalte": null
     },
     {

@@ -127,6 +127,7 @@ export interface RiesterFacts {
 
 /** Anlage N Zeilen 27–31: the facts only — the Finanzamt computes the Entfernungspauschale itself. */
 export interface CommuteFacts {
+  otherWorkplaceAvailable?: boolean | null
   homeOfficeDays?: number
   workdaysPerWeek: number
   daysOff: number

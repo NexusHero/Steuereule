@@ -203,6 +203,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
       publicHolidays: integer(0, 30),
       publicHolidayRegion: text(8),
       secondPublicHolidayRegion: text(8),
+      otherWorkplaceAvailable: bool,
       claimHomeOffice: bool,
       professionalBodiesEur: amount,
       professionalBodiesNote: text(100),

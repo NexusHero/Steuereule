@@ -73,6 +73,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     otherNote, setOtherNote,
   } = useWorkExpenses(saved)
   const { region, setRegion, regionFromAddress, setRegionFromAddress, publicHolidays, setPublicHolidays } = useHolidayRegion(saved, addressState, taxYear)
+  const [otherWorkplaceAvailable, setOtherWorkplaceAvailable] = useState<boolean | null>(saved?.otherWorkplaceAvailable ?? null)
   const [claimHomeOffice, setClaimHomeOffice] = useState(saved?.claimHomeOffice ?? true)
   const [secondRegion, setSecondRegion] = useState<HolidayRegion | null>((saved?.secondPublicHolidayRegion as HolidayRegion | null) ?? null)
   const [manualHolidays, setManualHolidays] = useState(saved?.publicHolidays != null)
@@ -97,6 +98,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     setVacation(prior.vacationDaysKnown === false ? '' : daysText(prior.vacationDays))
     setSick(prior.sickDaysKnown === false ? '' : daysText(prior.sickDays))
     setHomeOffice(prior.homeOfficeDaysKnown === false ? '' : daysText(prior.homeOfficeDays))
+    setOtherWorkplaceAvailable(null)
     setClaimHomeOffice(prior.claimHomeOffice ?? true)
     setKm(textFrom(prior.oneWayKm))
     setTransport(prior.transport ?? null)
@@ -122,6 +124,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     sickDaysKnown: sick.trim() !== '',
     homeOfficeDaysKnown: homeOffice.trim() !== '',
     claimHomeOffice,
+    otherWorkplaceAvailable: taxYear >= 2023 && int(homeOffice) > 0 && claimHomeOffice ? otherWorkplaceAvailable : null,
     secondPublicHolidayRegion: changed ? secondRegion : null,
   }
   const calendarInput = {
@@ -301,7 +304,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
       accountFees, setAccountFees, other, setOther, otherNote, setOtherNote,
       region, regionFromAddress, publicHolidays: holidayCount,
       setPublicHolidays: (value: string) => { setManualHolidays(value.trim() !== ''); setPublicHolidays(value) },
-      claimHomeOffice, setClaimHomeOffice, secondRegion,
+      claimHomeOffice, setClaimHomeOffice, otherWorkplaceAvailable, setOtherWorkplaceAvailable, secondRegion,
       selectSecondRegion: (value: HolidayRegion) => { setManualHolidays(false); setSecondRegion(value) },
     },
     derived: { open, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance },

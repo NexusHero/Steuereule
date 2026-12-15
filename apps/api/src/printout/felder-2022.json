@@ -2369,6 +2369,18 @@
       }
     },
     {
+      "id": "anlNGre.kz335",
+      "formular": "anlage-n-gre",
+      "seite": 2,
+      "art": "text",
+      "kasten": {
+        "x": 425,
+        "y": 455.9,
+        "breite": 39.8,
+        "hoehe": 15.7
+      }
+    },
+    {
       "id": "anlNGre.kz330",
       "formular": "anlage-n-gre",
       "seite": 2,

@@ -88,7 +88,7 @@ function WorkdaysForm({
     secondKm, setSecondKm, secondTransport, setSecondTransport, secondWorkplace, setSecondWorkplace, secondFrom, setSecondFrom,
     bodies, setBodies, bodiesNote, setBodiesNote, tools, setTools, toolsNote, setToolsNote,
     accountFees, setAccountFees, other, setOther, otherNote, setOtherNote,
-    claimHomeOffice, setClaimHomeOffice, secondRegion, selectSecondRegion,
+    claimHomeOffice, setClaimHomeOffice, otherWorkplaceAvailable, setOtherWorkplaceAvailable, secondRegion, selectSecondRegion,
     region, regionFromAddress, publicHolidays, setPublicHolidays,
   } = form.fields
   const { open, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
@@ -139,7 +139,8 @@ function WorkdaysForm({
       <View style={bp === 's' ? undefined : { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s3 }}>
         <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
           <Feld label={tr('arbeitstage.urlaub')} {...unreadableError(unreadable.vacation, tr('arbeitstage.zahlUnlesbar'))}>
-            <Input type="numeric" mono value={vacation} onChange={setVacation} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.urlaub')} testID="arbeitstage-urlaub" onBlur={saveOnLeave} />      </Feld>
+            <Input type="numeric" mono value={vacation} onChange={setVacation} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.urlaub')} testID="arbeitstage-urlaub" onBlur={saveOnLeave} />
+          </Feld>
         </View>
         <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
           <Feld label={tr('arbeitstage.krank')} {...unreadableError(unreadable.sick, tr('arbeitstage.zahlUnlesbar'))}>
@@ -158,6 +159,17 @@ function WorkdaysForm({
             {tr(claimHomeOffice ? 'arbeitstage.mitAbzug' : 'arbeitstage.ohneAbzug')}
           </Chip>
           <Text style={styles.honestyNote}>{tr('arbeitstage.homeofficeHinweis')}</Text>
+        </Feld>
+      ) : null}
+      {claimHomeOffice && Number(homeOffice) > 0 && taxYear >= 2023 ? (
+        <Feld label={tr('arbeitstage.arbeitsplatzFrage')}>
+          <Chip active={otherWorkplaceAvailable === true} onPress={() => setOtherWorkplaceAvailable(true)} testID="arbeitstage-platz-ja">
+            {tr('arbeitstage.arbeitsplatzJa')}
+          </Chip>
+          <Chip active={otherWorkplaceAvailable === false} onPress={() => setOtherWorkplaceAvailable(false)} testID="arbeitstage-platz-nein">
+            {tr('arbeitstage.arbeitsplatzNein')}
+          </Chip>
+          <Text style={styles.honestyNote}>{tr(otherWorkplaceAvailable === null ? 'arbeitstage.arbeitsplatzOffen' : 'arbeitstage.arbeitsplatzTage')}</Text>
         </Feld>
       ) : null}
       <Feld label={tr('arbeitstage.feiertage.region')}>

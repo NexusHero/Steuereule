@@ -21,9 +21,10 @@ export function anlageNValues(person: Employee, steuernummer: string | null): Fi
   const values: Fields = { 'anlN.kz110': person.gross, [`anlN.person${person.role}`]: true }
   const withheld = wholeEuros(person.withheld)
   if (withheld !== null) values['anlN.kz140'] = `${withheld},00`
-  // The commute mask records ordinary days at home without a trip. Never enter
-  // an annual amount here or duplicate a day in the special case (Kz 336).
-  if (person.commute?.homeOfficeDays) values['anlN.kz335'] = String(person.commute.homeOfficeDays)
+  if (person.commute?.homeOfficeDays) {
+    const field = person.commute.otherWorkplaceAvailable === false ? 'anlN.kz336' : 'anlN.kz335'
+    values[field] = String(person.commute.homeOfficeDays)
+  }
   const ways = waysInAnlageN(person.commute, person.chSalaryCertificate)
   if (ways) Object.assign(values, commuteValues(person.commute, 'anlN', ways))
   addLifeSituationWorkExpenses(values, 'anlN', person.lifeSituations)
