@@ -136,9 +136,16 @@ export function OwlModeChat({
       }
       model={{ models, chatModel, onPickModel: onPickModel ? (picked) => void onPickModel(picked) : undefined }}
       messages={displayedMessages}
-      householdSetup={bridge && lastSaid && !effectiveSending ? (
-        <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} message={lastSaid.content} />
-      ) : null}
+      householdSetup={<>
+        {bridge && lastSaid && !effectiveSending ? (
+          <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} message={lastSaid.content} />
+        ) : null}
+        {owl.requiresReview.length > 0 && !effectiveSending ? (
+          <Pressable testID="chat-review-count" accessibilityRole="button" onPress={() => owl.setPanelChoice('open')}>
+            <Text style={styles.help}>{tr('eule.workspace.reviewCount', { offen: owl.requiresReview.length, alle: owl.pendingDrafts.length })}</Text>
+          </Pressable>
+        ) : null}
+      </>}
       opening={opening}
       situationChip={hasSituationDialog ? <SituationChip text={situation ?? ''} onPress={() => setSituationOpen(true)} /> : undefined}
       footnote={tr('eule.workspace.topbar.legalStatus', { date: formatLegalDate(LEGAL_STATUS_DATE, i18n.language) })}

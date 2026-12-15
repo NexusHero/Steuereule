@@ -7,6 +7,7 @@
  * („Bist du …?“). A fixed rule decides; no model is asked, and the names never leave the device or server.
  */
 import { foldName } from './ch-salary-certificate-parser'
+import { toIsoDate } from '../common/dates'
 import { parseChHealthStatement } from './ch-health-statement'
 import { looksLikeChildcareNotice } from './childcare-notice'
 import { looksLikeCraftsmanInvoice } from './craftsman-invoice'
@@ -152,8 +153,11 @@ export function printedPersonNames(kind: DetectedDocumentKind, rawText: string):
   if (kind === 'auto' && looksLikeWorkExpenseReceipt(rawText)) return []
   if (holderScopeOf(kind, rawText) === 'children') {
     // A PDF table may place the value on the next line, after the recipient's address.
-    const child = CHILD_NAME.exec((rawText ?? '').replace(/(Betreutes Kind|Name des Kindes|Kind:)\s*\r?\n\s*/gi, '$1 '))
-    return child ? [child[1]!] : []
+    const rows = (rawText ?? '').replace(/(Betreutes Kind|Name des Kindes|Kind:)\s*\r?\n\s*/gi, '$1 ')
+    return [...new Set(rows.split(/\r?\n/).flatMap(row => {
+      const child = CHILD_NAME.exec(row)
+      return child ? [child[1]!] : []
+    }))]
   }
   const holder = printedHolderName(rawText)
   return holder === null ? [] : [holder]
@@ -310,17 +314,28 @@ const DATE = /(\d{2})\.(\d{2})\.(\d{4})/
 export function printedPersonDetails(kind: DetectedDocumentKind, rawText: string, name: string | null): PrintedPersonDetails {
   // A bill addressed to an adult is not proof of the child's name.
   const childcare = holderScopeOf(kind, rawText) === 'children'
-  const holder = childcare ? printedPersonNames(kind, rawText)[0] : name
+  const children = childcare ? printedPersonNames(kind, rawText) : []
+  const holder = !childcare ? name : children.length === 1 ? children[0] : name && children.includes(name) ? name : null
   const words = (holder ?? '').trim().split(/\s+/).filter(Boolean)
   const lastFirst = kind === 'chLohnausweis'
   const firstName = words.length === 0 ? null : lastFirst ? words.slice(1).join(' ') || null : words.length === 1 ? words[0]! : words.slice(0, -1).join(' ')
   const lastName = words.length < 2 ? null : lastFirst ? words[0]! : words[words.length - 1]!
   const text = rawText ?? ''
   const nameLine = holder ? text.split(/\r?\n/).find((l) => l.includes(holder)) : undefined
+  // A recipient can have their own date of birth printed above the child. Do not mix the two.
+  if (childcare) {
+    const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+    const index = holder ? lines.findIndex(line => line.includes(holder)) : -1
+    const here = index < 0 ? '' : lines[index]!.slice(lines[index]!.indexOf(holder!) + holder!.length)
+    const next = index < 0 ? '' : lines[index + 1] ?? ''
+    const afterName = /(?:geburtsdatum|geb\.?|geboren)(?:\s+am)?\s*:?\s*(\d{2}\.\d{2}\.\d{4})/i
+    const childDate = afterName.exec(here)?.[1] ?? (/^geb/i.test(next) ? afterName.exec(next)?.[1] : undefined)
+    return { firstName, lastName, birthDate: childDate ? toIsoDate(childDate) : null, taxId: null }
+  }
   const born = /geburtsdatum[^\n\d]{0,60}(\d{2}\.\d{2}\.\d{4})/i.exec(text)?.[1] ?? (nameLine ? DATE.exec(nameLine)?.[0] : undefined) ?? null
   const iso = born ? born.replace(DATE, '$3-$2-$1') : null
   const taxId = /identifikationsnummer\D{0,40}(\d{2}\s?\d{3}\s?\d{3}\s?\d{3})/i.exec(text)?.[1]?.replace(/\s/g, '') ?? null
-  return { firstName, lastName, birthDate: childcare && !holder ? null : iso, taxId: childcare ? null : taxId }
+  return { firstName, lastName, birthDate: iso, taxId }
 }
 
 /** Where the value already in a field came from, as far as adding up or replacing is concerned. */

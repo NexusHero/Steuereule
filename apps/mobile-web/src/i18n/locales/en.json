@@ -3423,7 +3423,7 @@
         "titleBefore": "How many days did you ",
         "titleMark": "not",
         "titleAfter": " return home?",
-        "help": "More than 60 working days without returning home end Grenzgänger status (Art. 15a DTA Switzerland).",
+        "help": "Only count work-related non-return days. Exclude private stays and full days working from home. Check the dates and work schedule against your employer’s statement. A partial year's limit may be below 60 days.",
         "label": "Non-return days",
         "placeholder": "0"
       },
@@ -3476,7 +3476,7 @@
       },
       "status": {
         "label": "Status",
-        "echterGrenzgaenger": "Genuine Grenzgänger (at most 60 non-return days)",
+        "echterGrenzgaenger": "Cross-border commuter based on current entries",
         "keinGrenzgaenger": "Not a Grenzgänger",
         "offen": "Still open — answer the two questions."
       },
@@ -3773,6 +3773,7 @@
       },
       "checkBatch": "Check amounts and out-of-pocket costs before applying. Individual estimates do not add up to a combined effect.",
       "checkSingle": "One or more values need review. Check and apply these proposals individually.",
+      "reviewCount": "Review {{offen}} of {{alle}} drafts individually",
       "draftStageTitle": "Staged changes ({{count}})",
       "applyAll": "Apply {{count}} changes",
       "resize": "Change width: {{panel}}",

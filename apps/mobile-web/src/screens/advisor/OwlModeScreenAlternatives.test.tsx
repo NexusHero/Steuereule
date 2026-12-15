@@ -77,6 +77,18 @@ describe('the workbench never applies alternatives together (K1)', () => {
     await waitFor(() => expect(onApply).toHaveBeenCalledWith('receipt-1'))
   })
 
+  it('counts hidden conflicting companion answers equally in the chat and the workbench', () => {
+    renderScreen([assistant('a1', { actions: [
+      draft('d1', 'spenden-betrag', '100', { companionFields: { spenden: 'Ja' } }),
+      draft('d2', 'spenden', 'Nein'), draft('other', 'fortbildung-kosten', '300'),
+    ] })])
+    const count = screen.getByTestId('chat-review-count').textContent
+    expect(count).toContain('2 von 3')
+    expect(screen.getByTestId('eule-review-count').textContent).toBe(count)
+    const batch = screen.getByTestId('eule-batch-apply-btn')
+    expect(batch.getAttribute('aria-disabled') === 'true' || batch.hasAttribute('disabled')).toBe(true)
+  })
+
   it('disables the batch button and says to pick one of the paths', () => {
     renderScreen([TWO_PATHS])
     const batch = screen.getByTestId('eule-batch-apply-btn')

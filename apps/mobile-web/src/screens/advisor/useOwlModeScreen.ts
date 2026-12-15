@@ -96,6 +96,7 @@ export function useOwlModeScreen({
   // Alternatives (two ways to fill one thing) are never applied together: the user picks one (K1).
   const alternativeGroups = conflictingAlternatives(pendingDrafts)
   const alternativeIds = new Set(alternativeGroups.flatMap((group) => group.map((d) => d.actionId)))
+  const requiresReview = pendingDrafts.filter(d => alternativeIds.has(d.actionId) || d.confidenceStatus === 'pruefen')
   const viewMode = bridge ? bridge.owlViewMode : localViewMode
   // With the bridge every conversation has its own answer (#503): the open one is busy only while
   // its own answer is written, whatever is running elsewhere.
@@ -276,7 +277,7 @@ export function useOwlModeScreen({
 
   async function handleBatchApply(acceptCurrentValues = false) {
     if (pendingDrafts.length === 0 || alternativeGroups.length > 0) return
-    if (pendingDrafts.length > 1 && pendingDrafts.some((d) => d.confidenceStatus === 'pruefen')) return
+    if (pendingDrafts.length > 1 && requiresReview.length) return
     if (bridge) {
       const acknowledgedConflict = acceptCurrentValues ? (bridge.staleConflict ?? undefined) : undefined
       const ok = await bridge.applyAllPending(pendingDrafts, { stay: true, ...(acknowledgedConflict ? { acknowledgedConflict } : {}) })
@@ -343,6 +344,7 @@ export function useOwlModeScreen({
     pendingDrafts,
     appliedDrafts,
     alternativeGroups,
+    requiresReview,
     alternativeIds,
     viewMode,
     effectiveSending,

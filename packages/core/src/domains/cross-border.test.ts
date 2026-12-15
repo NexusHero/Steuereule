@@ -275,3 +275,12 @@ it('separates the 2026 regular-return threshold from the individual non-return l
   expect(swissTreatyStatus('Deutschland', 61, { year: 2026 })).toBe('kein-grenzgaenger')
   expect(swissTreatyStatus('Deutschland', 60, { year: 2025 })).toBe('echter-grenzgaenger')
 })
+
+describe('the documented individual limit takes precedence in a partial year', () => {
+  it.each([[60, 59, true], [60, 60, true], [60, 61, false], [30, 29, true], [30, 30, true], [30, 35, false]] as const)(
+    'limit %i with %i professional non-return days', (nonReturnLimit, days, qualifies) => {
+      const status = swissTreatyStatus('Deutschland', days, { year: 2025, nonReturnLimit })
+      expect(status).toBe(qualifies ? 'echter-grenzgaenger' : 'kein-grenzgaenger')
+    },
+  )
+})

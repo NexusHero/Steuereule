@@ -3423,7 +3423,7 @@
         "titleBefore": "Wie viele Tage bist du ",
         "titleMark": "nicht",
         "titleAfter": " nach Hause zurückgekehrt?",
-        "help": "Mehr als 60 Arbeitstage ohne Rückkehr an deinen Wohnsitz beenden den Grenzgänger-Status (Art. 15a DBA Schweiz).",
+        "help": "Zähle nur beruflich bedingte Nichtrückkehrtage. Private Übernachtungen und ganze Homeoffice-Tage gehören nicht dazu. Prüfe den Zeitraum und den Beschäftigungsumfang am Arbeitgebernachweis. Bei einem Teiljahr kann die Grenze niedriger als 60 Tage sein.",
         "label": "Nichtrückkehrtage",
         "placeholder": "0"
       },
@@ -3476,7 +3476,7 @@
       },
       "status": {
         "label": "Status",
-        "echterGrenzgaenger": "Echter Grenzgänger (höchstens 60 Nichtrückkehrtage)",
+        "echterGrenzgaenger": "Echter Grenzgänger nach den erfassten Angaben",
         "keinGrenzgaenger": "Kein Grenzgänger",
         "offen": "Noch offen — beantworte die zwei Fragen."
       },
@@ -3773,6 +3773,7 @@
       },
       "checkBatch": "Prüfe die Beträge und den Eigenanteil vor der Übernahme. Einzelne Schätzungen lassen sich nicht zu einer Gesamtwirkung addieren.",
       "checkSingle": "Mindestens ein Wert muss geprüft werden. Prüfe und übernimm diese Vorschläge einzeln.",
+      "reviewCount": "{{offen}} von {{alle}} Entwürfen einzeln prüfen",
       "draftStageTitle": "Vorbereitete Änderungen ({{count}})",
       "applyAll": "{{count}} Änderungen übernehmen",
       "resize": "Breite ändern: {{panel}}",

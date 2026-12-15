@@ -59,6 +59,11 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
               count: pendingDrafts.length,
             })}
           </Text>
+          {owl.requiresReview.length ? (
+            <Text style={styles.help} testID="eule-review-count">
+              {tr('eule.workspace.reviewCount', { offen: owl.requiresReview.length, alle: pendingDrafts.length })}
+            </Text>
+          ) : null}
           <View style={styles.draftList}>
             {pendingDrafts.map((draft) => {
               const isReceipt = bridge?.receiptLinkedActionIds.has(draft.actionId) ?? false

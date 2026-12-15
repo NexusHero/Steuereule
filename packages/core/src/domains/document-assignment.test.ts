@@ -204,6 +204,15 @@ describe('creating the holder from a document (decision 3)', () => {
     expect(printedPersonDetails('chLohnausweis', 'H', 'Sommer')).toEqual({ firstName: null, lastName: null, birthDate: null, taxId: null })
   })
 
+  it.each(['Muster','Weber'])('does not use a parent’s birth date for a child named Mia %s', (surname) => {
+    const head = 'Jahresbescheinigung Kinderbetreuung\nFrau Lena Muster\nGeburtsdatum 14.11.1986\n'
+    const one = head + 'Betreutes Kind: Mia ' + surname
+    expect(printedPersonDetails('auto', one, 'Lena Muster')).toMatchObject({ firstName: 'Mia', lastName: surname, birthDate: null })
+    const both = one + '\nGeburtsdatum 12.04.2020\nKind: Jan Muster\nGeburtsdatum 08.03.2022'
+    expect(printedPersonDetails('auto', both, 'Lena Muster')).toMatchObject({ firstName: null, birthDate: null })
+    expect(printedPersonDetails('auto', both, 'Jan Muster')).toMatchObject({ firstName: 'Jan', birthDate: '2022-03-08' })
+  })
+
   it('leaves out what is not printed', () => {
     const childcare = 'Jahresbescheinigung Kinderbetreuung\nLena Muster / Berlin\nBetreutes Kind\n\nMia Muster\nGeburtsdatum 12.04.2020'
     expect(printedPersonDetails('auto', childcare, 'Lena Muster')).toEqual({ firstName: 'Mia', lastName: 'Muster', birthDate: '2020-04-12', taxId: null })
