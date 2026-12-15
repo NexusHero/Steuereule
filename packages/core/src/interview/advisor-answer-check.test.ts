@@ -36,6 +36,8 @@ describe('checkAdvisorAnswer', () => {
       'Du sparst 89 € bei 520 € zusätzlichen Ausgaben.',
       'Für Kosten von 520 € sinkt die Steuerlast um 89 € Erstattung.',
       'Die Erstattung für deine Kosten beträgt 89 €.',
+      'Die Erstattung  für\tdeine Kosten beträgt  89 €.',
+      'Die Kosten  :  520 € bringen dir 89 € mehr zurück.',
       'Nach 520 € Arbeitgebererstattung beträgt deine Steuerersparnis 89 €.',
       '89 € Ersparnis für 520 € Miete.',
       'Die Ausgaben von 520 € bringen 89 € Steuerersparnis im Jahr.',

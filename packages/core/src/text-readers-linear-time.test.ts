@@ -75,6 +75,13 @@ describe('text readers stay linear in the length of their input (ADR-0106 D1)', 
     expect(names).toEqual(expect.arrayContaining(['parseCraftsmanInvoice', 'scrubDocumentTextPii', 'scrubUserMessagePii', 'classifyDocumentKind']))
   })
 
+  it.each(['Zeitraum', 'Steuerklasse'])('reads a certificate with an incomplete %s line in linear time', (label) => {
+    const text = (size: number) => ('Lohnsteuerbescheinigung\n' + label).padEnd(size - 1) + 'x'
+    const small = fastest(core.readLstbBundle, text(SMALL))
+    const large = fastest(core.readLstbBundle, text(LARGE))
+    expect(large).toBeLessThanOrEqual(Math.max(FLOOR_MS, MAX_GROWTH * small))
+  })
+
   it.each(readers)('%s', (_name, reader) => {
     const quadratic: string[] = []
     for (const [shape, unit] of Object.entries(SHAPES)) {

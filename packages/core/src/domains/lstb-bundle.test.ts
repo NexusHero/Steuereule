@@ -15,6 +15,12 @@ const second = first.replace('01.01.2025 - 30.06.2025','01.07.2025 - 31.12.2025'
 const joined = [first, first, second].join('\n')
 
 describe('bundled annual certificates', () => {
+  it('reads both headings and optional separators with whitespace', () => {
+    const pages = splitLstbCertificates(' \t' + first + '\n\t' + second.replace('Ausdruck der elektronischen ', '')
+      .replace('zeitraum ', 'zeitraum \t:  ').replace('Steuerklasse: ', 'Steuerklasse \t'))
+    expect(pages.map(c => c.taxClass)).toEqual(['III', 'IV'])
+    expect(pages[1]?.period).toContain('01.07.2025 - 31.12.2025')
+  })
   it('keeps printed amounts until the last sum and skips an identical copy', () => {
     const { extraction, splitRequired } = readLstbBundle(joined)
     expect(splitRequired).toBe(false)

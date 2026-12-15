@@ -27,9 +27,9 @@ const ANY_NUMBER = /\d{1,3}(?:\.\d{3})+|\d+/g
 const EFFECT_WORDS = /erstattung|ersparnis|\bsparst\b|\bspart\b|steuervorteil|zurück\s?(?:bekomm|erh[aä]lt|erstattet)|bringt (?:dir|das|es)|weniger steuern?|steuerlast sinkt|mehr zurück/i
 // A monetary expense or employer reimbursement remains an input even when the sentence also names the tax effect.
 const EXPENSE_AFTER = /^\s*(?:(?:zusätzliche[nr]?|weitere[nr]?)\s+)?(?:kosten|ausgaben|werbungskosten|eigenanteil|kursgebühr|raumkosten|miete|mehraufwand|arbeitgebererstattung)\b/i
-const EXPENSE_BEFORE = /(?:kosten|ausgaben|eigenanteil|kursgebühr|raumkosten|miete|mehraufwand|arbeitgebererstattung)\s*(?:von|um|betragen|beträgt|für|:)?\s*$/i
+const EXPENSE_BEFORE = /(?:kosten|ausgaben|eigenanteil|kursgebühr|raumkosten|miete|mehraufwand|arbeitgebererstattung)\s*(?:(?:von|um|betragen|beträgt|für|:)\s*)?$/i
 // An expense can qualify the effect itself ("die Erstattung für deine Kosten beträgt …").
-const EFFECT_FOR_EXPENSE = /(?:\berstattung|steuererstattung|ersparnis|steuervorteil)\s+(?:für|auf|aus)\s+[^,;:]{1,34}\s+(?:beträgt|betragen|ist|sind|liegt bei)\s*$/i
+const EFFECT_FOR_EXPENSE = /(?:\berstattung|steuererstattung|ersparnis|steuervorteil) (?:für|auf|aus) [^,;:]{1,34} (?:beträgt|betragen|ist|sind|liegt bei)$/i
 const RATE_AFTER = /^\s*(?:pro\b|je\b|\/|im Jahr\b|jährlich\b)/i
 const CAP_BEFORE = /(?:bis zu|höchstens|maximal|max\.|begrenzt auf|gedeckelt auf|Pauschbetrag von|Pauschale von)\s*$/i
 const FIRST_PERSON = /\bich\s+hab(?:e)?\b/i
@@ -81,7 +81,8 @@ export function checkAdvisorAnswer(input: AdvisorAnswerCheckInput): AdvisorAnswe
       // what this user gets.
       const before = sentence.slice(Math.max(0, match.index - 34), match.index)
       const after = sentence.slice(match.index + match[0].length, match.index + match[0].length + 44)
-      if (RATE_AFTER.test(after) || CAP_BEFORE.test(before) || EXPENSE_AFTER.test(after) || (EXPENSE_BEFORE.test(before) && !EFFECT_FOR_EXPENSE.test(sentence.slice(Math.max(0, match.index - 90), match.index)))) continue
+      const context = sentence.slice(Math.max(0, match.index - 90), match.index).trimEnd().replace(/\s+/g, ' ')
+      if (RATE_AFTER.test(after) || CAP_BEFORE.test(before) || EXPENSE_AFTER.test(after) || (EXPENSE_BEFORE.test(before) && !EFFECT_FOR_EXPENSE.test(context))) continue
       unbacked.add(value)
     }
   }

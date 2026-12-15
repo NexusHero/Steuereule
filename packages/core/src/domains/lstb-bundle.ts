@@ -8,8 +8,8 @@ import {
 
 // Only the local review may show the tax class. Neither the extracted fields nor the
 // fallback prompt may contain the original pages, the holder name or this metadata.
-const HEADING = /^(?:[ \t]*Ausdruck der elektronischen[ \t]+)?[ \t]*Lohnsteuerbescheinigung\b/gim
-const PERIOD = /(?:Bescheinigungszeitraum|Zeitraum)\s*:?\s*(\d{2})\.(\d{2})\.(\d{4})?\s*(?:-|–|bis)\s*(\d{2})\.(\d{2})\.(\d{4})?/i
+const HEADING = /^[ \t]*(?:Ausdruck der elektronischen[ \t]+)?Lohnsteuerbescheinigung\b/gim
+const PERIOD = /(?:Bescheinigungszeitraum|Zeitraum)\s*(?::\s*)?(\d{2})\.(\d{2})\.(\d{4})?\s*(?:-|–|bis)\s*(\d{2})\.(\d{2})\.(\d{4})?/i
 
 /** @pure-helper Separates printed certificate headings, deduplicating only identical pages. */
 export function splitLstbCertificates(text: string) {
@@ -17,7 +17,7 @@ export function splitLstbCertificates(text: string) {
   const starts = [...clean.matchAll(HEADING)].map(match => match.index)
   const pages = starts.length < 2 ? [clean] : starts.map((start, i) => clean.slice(i ? start : 0, starts[i+1]))
   return [...new Set(pages.map(page => page.trim()))].map(page => ({
-    page, taxClass: /\bSteuerklasse\s*:?\s*(VI|IV|V|I{1,3}|[1-6])\b/i.exec(page)?.[1]?.toUpperCase() ?? null,
+    page, taxClass: /\bSteuerklasse\s*(?::\s*)?(VI|IV|V|I{1,3}|[1-6])\b/i.exec(page)?.[1]?.toUpperCase() ?? null,
     period: PERIOD.exec(page)?.[0] ?? null,
   }))
 }
