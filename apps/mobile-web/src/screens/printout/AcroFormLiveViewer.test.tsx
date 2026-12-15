@@ -69,6 +69,16 @@ describe('AcroFormLiveViewer — reading', () => {
     await waitFor(() => expect(positions.get(2025)).toEqual({ id: 'anlage-n', page: 1, scale: 1.5 }))
   })
 
+  it('publishes only a valid form, page and zoom to restore a route after reload', async () => {
+    const remember = vi.fn()
+    renderViewer({ position: { page: 2, scale: 1.5, remember } })
+    await screen.findByText('2 / 2')
+    expect(screen.getByText('Zoom 150 %')).toBeTruthy()
+    fireEvent.click(screen.getByText('◀ Seite'))
+    await waitFor(() => expect(remember).toHaveBeenLastCalledWith('anlage-n', 1, 1.5))
+    expect(JSON.stringify(remember.mock.calls)).not.toContain('58000')
+  })
+
   it('pages through the form and stops at both ends', async () => {
     const loader = renderViewer()
     await screen.findByText('1 / 2')
@@ -254,6 +264,36 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     expect((screen.getByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)') as HTMLInputElement).value).toBe('1,5')
   })
 
+  it.each(['save', 'discard'])('does not silently lose a draft on form change (%s)', async (choice) => {
+    const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
+    expert(save)
+    fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
+    fireEvent.change(await screen.findByLabelText(/Direkteingabe Anlage N · Zeile 5/), { target: { value: '61000' } })
+    fireEvent.click(screen.getByText('Anlage Kind'))
+    expect(await screen.findByTestId('acro-pending')).toBeTruthy()
+    fireEvent.click(screen.getByText('Beim Feld bleiben'))
+    expect((screen.getByLabelText(/Direkteingabe Anlage N · Zeile 5/) as HTMLInputElement).value).toBe('61000')
+    fireEvent.click(screen.getByText('Anlage Kind'))
+    fireEvent.click(screen.getByText(choice === 'save' ? 'Direkt speichern' : 'Änderungen verwerfen'))
+    await waitFor(() => expect(screen.queryByTestId('acro-pending')).toBeNull())
+    expect(await screen.findByTestId('acro-copies')).toBeTruthy()
+    expect(screen.queryByLabelText(/Direkteingabe Anlage N · Zeile 5/)).toBeNull()
+    expect(save).toHaveBeenCalledTimes(choice === 'save' ? 1 : 0)
+  })
+
+  it('shows the source of the corrected amount and requires a second save for restoration', async () => {
+    const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
+    renderViewer({ onSaveAcroField: save, fieldOrigin: () => 'Beleg A' })
+    fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
+    fireEvent.change(await screen.findByLabelText(/Direkteingabe Anlage N · Zeile 5/), { target: { value: '61000' } })
+    fireEvent.click(screen.getByText('Direkt speichern'))
+    expect((await screen.findByTestId('acro-change')).textContent).toContain('Beleg A')
+    fireEvent.click(screen.getByTestId('acro-restore'))
+    expect(save).toHaveBeenCalledTimes(1)
+    expect((screen.getByLabelText(/Direkteingabe Anlage N · Zeile 5/) as HTMLInputElement).value).toBe('58000')
+    expect(screen.getByTestId('acro-restore-review')).toBeTruthy()
+  })
+
   it('says so when the save fails and returns to the stored value', async () => {
     const save = vi.fn<SaveAcroField>().mockRejectedValue(new Error('offline'))
     expert(save)
@@ -308,7 +348,7 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     expect(input.getAttribute('inputmode')).toBe('text')
   })
 
-  it('drops a draft when the user switches to another copy', async () => {
+  it('keeps the first copy and its draft visible until discard is explicit', async () => {
     const save = vi.fn<SaveAcroField>()
     renderViewer({
       onSaveAcroField: save,
@@ -322,6 +362,8 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     expect(screen.getAllByDisplayValue('Geändert').length).toBeGreaterThan(0)
     const copies = screen.getByTestId('acro-copies').querySelectorAll('[role="button"], button')
     fireEvent.click(copies[1]!)
+    expect(screen.getAllByDisplayValue('Geändert').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByText('Änderungen verwerfen'))
     await waitFor(() => expect(screen.queryByDisplayValue('Geändert')).toBeNull())
     expect(save).not.toHaveBeenCalled()
   })

@@ -5,7 +5,7 @@ import { Button, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import type { Screen } from '@steuereule/core'
-import type { AcroFormPdfLoader, PreviewPositions } from './AcroFormLiveViewer'
+import type { AcroFormPdfLoader, PreviewPositions, FormPosition } from './AcroFormLiveViewer'
 import { useGlassFormPreview } from './useGlassFormPreview'
 import { makeStyles } from './GlassFormPreviewStyles'
 import { GlassFormPreviewCollapsed } from './GlassFormPreviewCollapsed'
@@ -23,6 +23,7 @@ export interface GlassFormPreviewProps {
   readonly year: number
   readonly defaultOpen?: boolean | undefined
   readonly defaultMode?: 'zeilen' | 'acroform' | undefined
+  readonly position?: FormPosition | undefined
   readonly initialAcroForm?: string | undefined
   readonly highlightedAcroFieldId?: string | undefined
   readonly acroFormLoader?: AcroFormPdfLoader | undefined
@@ -36,6 +37,7 @@ export function GlassFormPreview({
   defaultOpen = false,
   defaultMode = 'zeilen',
   initialAcroForm,
+  position,
   highlightedAcroFieldId,
   acroFormLoader,
   onInspectField,
@@ -59,6 +61,7 @@ export function GlassFormPreview({
       viewMode={viewMode}
       onChangeViewMode={setViewMode}
       initialAcroForm={initialAcroForm}
+      position={position}
       highlightedAcroFieldId={highlightedAcroFieldId}
       acroFormLoader={acroFormLoader}
       onCollapse={defaultOpen ? undefined : () => setOpen(false)}
@@ -76,6 +79,7 @@ function GlassFormPreviewBody({
   viewMode,
   onChangeViewMode,
   initialAcroForm,
+  position,
   highlightedAcroFieldId,
   acroFormLoader,
   onCollapse,
@@ -88,6 +92,7 @@ function GlassFormPreviewBody({
   readonly onSelectFilter: (filter: string) => void
   readonly viewMode: 'zeilen' | 'acroform'
   readonly onChangeViewMode: (mode: 'zeilen' | 'acroform') => void
+  readonly position?: FormPosition | undefined
   readonly initialAcroForm?: string | undefined
   readonly highlightedAcroFieldId?: string | undefined
   readonly acroFormLoader?: AcroFormPdfLoader | undefined
@@ -97,7 +102,7 @@ function GlassFormPreviewBody({
 }) {
   const t = useTheme()
   const styles = makeStyles(t)
-  const { conflictingHousehold, loading, loadFailure, liveForms, expertMode, saveAcroField, partnerName, sections, totalRows, visibleSections } =
+  const { conflictingHousehold, loading, loadFailure, liveForms, fieldOrigin, expertMode, saveAcroField, partnerName, sections, totalRows, visibleSections } =
     useGlassFormPreview(year, activeFilter)
   const { t: tr } = useTranslation(APP_NS)
   const failureMessage = useApiFailureMessage()
@@ -137,8 +142,10 @@ function GlassFormPreviewBody({
             key={year}
             year={year}
             initialForm={initialAcroForm}
+            position={position}
             supplementalRows={sections.filter((section) => section.formId === 'anlageN').flatMap((section) => section.rows).filter((row) => row.field === 'lohnsteuer' || row.field === 'homeOfficeDays')}
             liveForms={liveForms}
+            fieldOrigin={fieldOrigin}
             highlightedFieldId={highlightedAcroFieldId}
             loader={acroFormLoader}
             onInspectField={onInspectField}

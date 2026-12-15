@@ -30,7 +30,7 @@ const cockpitScreens: NonNullable<PathConfig<CockpitStackParamList>['screens']> 
   Rental: { path: 'steuerjahr/:year/vermietung', parse: { year: Number } },
   Children: { path: 'steuerjahr/:year/kinder', parse: { year: Number } },
   CockpitMasterData: { path: 'steuerjahr/:year/stammdaten', parse: { year: Number } },
-  OfficialForm: { path: 'steuerjahr/:year/formular/:form?', parse: { year: Number } },
+  OfficialForm: { path: 'steuerjahr/:year/formular/:form?', parse: { year: Number, page: Number, scale: Number } },
   Partner: { path: 'steuerjahr/:year/partner/:area', parse: { year: Number } },
   Strom: { path: 'steuerjahr/:year/strom/:step', parse: { year: Number } },
   Business: { path: 'steuerjahr/:year/selbststaendig/:page?', parse: { year: Number } },

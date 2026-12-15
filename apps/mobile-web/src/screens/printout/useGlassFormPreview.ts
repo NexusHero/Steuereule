@@ -115,6 +115,11 @@ export function useGlassFormPreview(year: number, activeFilter: string) {
 
   return {
     loadFailure,
+    fieldOrigin: (screen: Screen, field: string, person: 'A' | 'B', instance: string | null) => {
+      const match = confirmationQuery.data?.data.annexes.flatMap(annex => annex.values).find(item =>
+        item.screen === screen && item.field === field && (item.person ?? 'A') === person && (item.instance ?? null) === instance)
+      return formatProvenanceBadge(match?.provenance, tr)
+    },
     liveForms,
     expertMode,
     saveAcroField,

@@ -234,6 +234,11 @@ export function OfficialFormRoute({ navigation, route }: Props<'OfficialForm'>) 
       <OfficialFormScreen
         taxYear={year}
         initialForm={route.params?.form}
+        position={{
+          page: route.params?.page,
+          scale: route.params?.scale,
+          remember: (form, page, scale) => navigation.setParams({ form, page, scale }),
+        }}
         onBack={back}
         onInspectField={(screen, field, person) => openMaskFor(navigation, screen, person ?? 'A', year, field)}
       />
