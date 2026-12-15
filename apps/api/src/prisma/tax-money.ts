@@ -27,6 +27,10 @@ export function loadRappen(value: string | null | undefined): Rappen | null {
   return asRappen(count)
 }
 
+export function loadOptionalCents(value: string | null | undefined): Cents | 'unklar' | null {
+  return value === 'unklar' ? value : loadCents(value)
+}
+
 export function loadCents(value: string | null | undefined): Cents | null {
   if (value == null) return null
   const count = decodeStored('cent', value)

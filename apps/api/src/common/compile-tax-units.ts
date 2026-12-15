@@ -17,13 +17,13 @@ type Schema = {
 type Body = { content?: Record<string, { schema?: Schema }> }
 type Operation = { requestBody?: Body; responses?: Record<string, Body> }
 class Fields extends Map<string, string> {
-  constructor(readonly requireIntegers = false) { super() }
+  constructor(readonly requireIntegers = false, readonly requireFieldCounts = false) { super() }
 }
 
 function register(fields: Fields, key: string, schema: Schema) {
   const marker = schema['x-money-unit']
   if (!marker) return
-  if (fields.requireIntegers && (marker === 'cent' || marker === 'rappen') && (schema.type === 'array' ? schema.items?.type : schema.type) !== 'integer') {
+  if (fields.requireIntegers && (marker === 'cent' || marker === 'rappen' || (marker === 'field' && fields.requireFieldCounts)) && (schema.type === 'array' ? schema.items?.type : schema.type) !== 'integer') {
     throw new Error('Expected integer ' + marker + ' in canonical DTO at ' + key)
   }
   let unit = marker === 'context' ? 'cent' : marker
@@ -62,7 +62,7 @@ function collect(paths: Record<string, Record<string, Operation>>, definitions: 
   const routes = new Map<string, Fields>()
   for (const [template, methods] of Object.entries(paths)) {
     const route = taxWire.path(template.replace('{jahr}', '2025'))[0]
-    const fields = (route && routes.get(route)) || new Fields(canonical && usesIntegerMoney(route))
+    const fields = (route && routes.get(route)) || new Fields(canonical && usesIntegerMoney(route), route === 'rente')
     const seen = new Set<string>()
     for (const op of Object.values(methods)) {
       for (const body of [op.requestBody, ...Object.values(op.responses ?? {})]) {
@@ -83,7 +83,7 @@ export function publishLegacyMoneySchema(document: OpenAPIObject): void {
   for (const dto of Object.values(definitions)) {
     for (const field of Object.values(dto.properties ?? {})) {
       const unit = field['x-money-unit']
-      if (unit !== 'cent' && unit !== 'rappen') continue
+      if (unit !== 'cent' && unit !== 'rappen' && unit !== 'field') continue
       const numeric = field.type === 'array' ? field.items : field
       if (numeric?.type !== 'integer') continue
       numeric.type = field['x-money-legacy-text'] ? 'string' : 'number'

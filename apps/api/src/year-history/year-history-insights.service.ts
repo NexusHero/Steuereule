@@ -215,7 +215,7 @@ export class YearHistoryInsightsService {
       const rents = sources.rentals.filter((r) => r.taxYear === g.year).map((r) => deserializeRentalField(r.mieteinnahmen))
       const rentSum = rents.reduce((sum, f) => sum + (f.kind === 'erfasst' ? f.value : 0), 0)
       const capitalIncome = deserializeCapitalField(sources.capitals.get(g.year)?.kapitalertraege ?? null)
-      const pensionAmount = deserializePensionField(sources.pensions.get(g.year)?.jahresbetrag ?? null)
+      const pensionAmount = sources.pensions.get(g.year)?.jahresbetrag
       const lstb = g.persons.A.lstb
       const church = euroFromCents(asCents((lstb?.kirchensteuer ?? 0) + (lstb?.kirchensteuerEhegatte ?? 0)))
       facts.set(
@@ -237,7 +237,7 @@ export class YearHistoryInsightsService {
           churchTax: church > 0 ? church : null,
           capitalIncome: capitalIncome.kind === 'erfasst' ? capitalIncome.value : null,
           rentalIncome: rentSum > 0 ? rentSum : null,
-          pensionAmount: pensionAmount.kind === 'erfasst' ? pensionAmount.value : null,
+          pensionAmount: typeof pensionAmount === 'number' ? euroFromCents(pensionAmount) : null,
         }),
       )
     }
@@ -323,12 +323,12 @@ export class YearHistoryInsightsService {
       pension: pensionGroup(
         years.map((g) => {
           const record = pensions.get(g.year) ?? null
-          const amount = deserializePensionField(record?.jahresbetrag ?? null)
+          const amount = record?.jahresbetrag
           const start = deserializePensionField(record?.rentenbeginnJahr ?? null)
           return {
             year: g.year,
             kind: record?.rentenart && isPensionType(record.rentenart) ? record.rentenart : null,
-            amount: amount.kind === 'erfasst' ? amount.value : null,
+            amount: typeof amount === 'number' ? euroFromCents(amount) : null,
             startYear: start.kind === 'erfasst' ? start.value : null,
           }
         }),

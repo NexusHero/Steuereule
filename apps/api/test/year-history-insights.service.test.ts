@@ -233,7 +233,7 @@ describe('YearHistoryService · „Kommt jedes Jahr wieder“ from every source'
     ctx.lstb.seed({ userId: USER, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '6000', sozialversicherung: '9600', kirchensteuer: '420' })
     void ctx.children.create(USER, 2025, { firstName: 'Kim', lastName: 'Beispiel', geburtsdatum: '2019-02-01', childcareEur: centsFromEuro(2400), healthBasicEur: centsFromEuro(180) })
     ctx.capital.seed({ userId: USER, taxYear: 2025, kapitalertraege: '1500' })
-    ctx.pension.seed({ userId: USER, taxYear: 2025, rentenart: 'Betriebsrente', jahresbetrag: '3600', rentenbeginnJahr: '2022', alterBeiRentenbeginn: null })
+    ctx.pension.seed({ userId: USER, taxYear: 2025, rentenart: 'Betriebsrente', jahresbetrag: centsFromEuro(3600), rentenbeginnJahr: '2022', alterBeiRentenbeginn: null })
     ctx.rental.seed({ id: 'r1', propertyKey: 'whg', userId: USER, taxYear: 2025, mieteinnahmen: '6000', anschaffungskosten: null, baujahr: null, werbungskosten: null })
     ctx.rental.seed({ id: 'r2', propertyKey: 'garage', userId: USER, taxYear: 2025, mieteinnahmen: '600', anschaffungskosten: null, baujahr: null, werbungskosten: null })
     return ctx
@@ -302,8 +302,8 @@ describe('YearHistoryService · Kapital and Rente groups', () => {
 
   it('names the pension’s start year and the Besteuerungsanteil it fixes', async () => {
     const ctx = setup([record(2024, 'entwurf'), record(2025, 'entwurf')])
-    ctx.pension.seed({ userId: USER, taxYear: 2024, rentenart: 'GesetzlicheRente', jahresbetrag: '14400', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
-    ctx.pension.seed({ userId: USER, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '14800', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+    ctx.pension.seed({ userId: USER, taxYear: 2024, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(14400), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+    ctx.pension.seed({ userId: USER, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(14800), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
     const { groups } = await ctx.service.get(USER, TODAY)
     // § 22 Nr. 1 S. 3 Buchst. a Doppelbuchst. aa EStG, table: Rentenbeginn 2020 → 80 %. The Rentenfreibetrag is
     // fixed from 2021, the first full year, which the app does not hold: no allowance, no taxable part.

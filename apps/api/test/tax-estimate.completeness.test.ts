@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { exactRappenFromText } from '@steuereule/core'
 // Completeness of the estimate at the service boundary: income a person has recorded is never left out without a word.
 // For every kind of return the service estimates, and for every record of further income, recording it either moves
@@ -73,7 +74,7 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
     joint: false,
     seed: async (env) => {
       env.interview.seed('u', YEAR, { job: 'Rente', kinder: 'Nein', familienstand: 'Ledig' })
-      env.pension.seed({ userId: 'u', taxYear: YEAR, rentenart: 'GesetzlicheRente', rentenfreibetrag: '7200', jahresbetrag: '24000', rentenbeginnJahr: '2015', alterBeiRentenbeginn: null })
+      env.pension.seed({ userId: 'u', taxYear: YEAR, rentenart: 'GesetzlicheRente', rentenfreibetrag: centsFromEuro(7200), jahresbetrag: centsFromEuro(24000), rentenbeginnJahr: '2015', alterBeiRentenbeginn: null })
       await env.masterData.save('u', NO_CHURCH)
     },
   },

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { PensionFieldId } from '@steuereule/core'
+import { loadOptionalCents, storeCents } from '../prisma/tax-money.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
-import type { PensionRecord, PensionRepository } from './pension.repository.js'
+import type { PensionEntry, PensionRecord, PensionRepository } from './pension.repository.js'
 
 function toRecord(row: {
   userId: string
@@ -16,27 +16,16 @@ function toRecord(row: {
     userId: row.userId,
     taxYear: row.taxYear,
     rentenart: row.rentenart,
-    jahresbetrag: row.jahresbetrag,
+    jahresbetrag: loadOptionalCents(row.jahresbetrag),
     rentenbeginnJahr: row.rentenbeginnJahr,
-    rentenfreibetrag: row.rentenfreibetrag,
+    rentenfreibetrag: loadOptionalCents(row.rentenfreibetrag),
     alterBeiRentenbeginn: row.alterBeiRentenbeginn,
   }
 }
 
-function fieldData(
-  field: PensionFieldId,
-  value: string | null,
-): { rentenfreibetrag?: string | null; jahresbetrag?: string | null; rentenbeginnJahr?: string | null; alterBeiRentenbeginn?: string | null } {
-  switch (field) {
-    case 'jahresbetrag':
-      return { jahresbetrag: value }
-    case 'rentenbeginnJahr':
-      return { rentenbeginnJahr: value }
-    case 'rentenfreibetrag':
-      return { rentenfreibetrag: value }
-    case 'alterBeiRentenbeginn':
-      return { alterBeiRentenbeginn: value }
-  }
+function fieldData([field, value]: PensionEntry) {
+  if (field === 'jahresbetrag' || field === 'rentenfreibetrag') return { [field]: storeCents(value) }
+  return { [field]: value }
 }
 
 @Injectable()
@@ -54,12 +43,12 @@ export class PrismaPensionRepository implements PensionRepository {
     return rows.map(toRecord)
   }
 
-  async setField(userId: string, taxYear: number, field: PensionFieldId, value: string | null): Promise<PensionRecord> {
+  async setField(userId: string, taxYear: number, ...entry: PensionEntry): Promise<PensionRecord> {
     const [row] = await this.prisma.$transaction([
       this.prisma.pension.upsert({
         where: { userId_taxYear: { userId, taxYear } },
-        create: { userId, taxYear, rentenart: null, jahresbetrag: null, rentenbeginnJahr: null, alterBeiRentenbeginn: null, ...fieldData(field, value) },
-        update: fieldData(field, value),
+        create: { userId, taxYear, rentenart: null, jahresbetrag: null, rentenbeginnJahr: null, alterBeiRentenbeginn: null, ...fieldData(entry) },
+        update: fieldData(entry),
       }),
       this.prisma.taxDataAccessLog.create({
         data: { userId, action: 'WRITE', resource: 'rente' },

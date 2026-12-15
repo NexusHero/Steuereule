@@ -99,7 +99,7 @@ export class AdvisorCaseFacts {
       grossWageChf: statementFrancs(ch?.fields['bruttolohn-total']),
       ...(isDailyBenefitSource(ch?.nGre?.taggeldQuelle) ? { dailyBenefitSource: ch.nGre.taggeldQuelle } : {}),
       commuteKm: commute?.oneWayKm ?? null,
-      pensionAnnualEur: parseNum(pension?.jahresbetrag),
+      pensionAnnualEur: typeof pension?.jahresbetrag === 'number' ? euroFromCents(pension.jahresbetrag) : null,
     }
     checkPiiFree(figures)
     return figures
@@ -271,7 +271,7 @@ export function furtherFactsOf(
     answeredQuestions: Object.keys(answers).length,
     filingStatusAnswered: answers['partner'] !== undefined || answers['familienstand'] !== undefined,
     singleParent: answers['alleinerziehend'] === 'Ja',
-    pension: pension && (pension.rentenart !== null || pension.jahresbetrag !== null) ? { kind: pension.rentenart, annualEur: parseNum(pension.jahresbetrag) } : null,
+    pension: pension && (pension.rentenart !== null || pension.jahresbetrag !== null) ? { kind: pension.rentenart, annualEur: typeof pension?.jahresbetrag === 'number' ? euroFromCents(pension.jahresbetrag) : null } : null,
     rentals: {
       rentEur: sumEntered(rentals.map((rental) => parseNum(rental.mieteinnahmen))),
       expensesEur: sumEntered(rentals.map((rental) => parseNum(rental.werbungskosten))),

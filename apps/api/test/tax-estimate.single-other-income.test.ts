@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // A single person's estimate counts the rental surplus (§ 21 EStG) and the capital record (§ 32d Abs. 1 EStG).
 // Until 2026-12-02 only the couple's estimate read either, so a single person's refund came out too high.
 import { describe, expect, it } from 'vitest'
@@ -95,7 +96,7 @@ describe('single estimate: rental surplus', () => {
       const s = setup()
       s.interview.seed('u', 2025, { job: 'Rente', kinder: 'Nein', familienstand: 'Ledig' })
       await s.masterData.save('u', { familienstand: 'ledig', religion: 'VD' } as MasterDataRecord)
-      s.pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', rentenfreibetrag: '7200', jahresbetrag: '24000', rentenbeginnJahr: '2015', alterBeiRentenbeginn: null })
+      s.pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', rentenfreibetrag: centsFromEuro(7200), jahresbetrag: centsFromEuro(24000), rentenbeginnJahr: '2015', alterBeiRentenbeginn: null })
       if (withRent) s.rental.seed(FLAT as never)
       return range(await s.service.getState('u', 2025))
     }

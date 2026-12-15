@@ -1,3 +1,4 @@
+import { PrismaPensionRepository } from '../../src/pension/pension.repository.prisma.js'
 import { PrismaChildRepository } from '../../src/children/child.repository.prisma.js'
 import { PrismaPrepaymentNoticeRepository } from '../../src/prepayment/prepayment-notice.repository.prisma.js'
 import { PrismaCommuteRepository } from '../../src/commute/commute.repository.prisma.js'
@@ -23,6 +24,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     },
     cleanup: async () => {
       await prisma.prepaymentNotice.deleteMany()
+      await prisma.pension.deleteMany()
       await prisma.child.deleteMany()
       await prisma.commute.deleteMany()
       await prisma.lstb.deleteMany()
@@ -60,6 +62,35 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+  })
+
+  it('distinguishes pension amounts from the pension start year and age in the same field DTO', async () => {
+    const { userId, cookie } = await signUp('minor-pension@example.com')
+    const root = baseUrl + '/v1/steuerjahre/2025/rente'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const pensions = new PrismaPensionRepository(prisma)
+    const put = (field: string, value: unknown, headers: typeof legacy = tagged) => fetch(root + '/' + field, {
+      method: 'PUT', headers, body: JSON.stringify(field === 'art' ? { kind: value } : { kind: 'erfasst', value }),
+    })
+    expect((await put('art', 'GesetzlicheRente')).status).toBe(200)
+    expect((await put('jahresbetrag', 20001, legacy)).status).toBe(200)
+    expect((await pensions.findForUserAndYear(userId, 2025))?.jahresbetrag).toBe(2000100)
+    expect((await put('rentenbeginnJahr', 2025)).status).toBe(200)
+    expect((await put('alterBeiRentenbeginn', 65)).status).toBe(200)
+    const read = async (headers: typeof legacy) => (await fetch(root, { headers })).json()
+    expect(await read(tagged)).toMatchObject({
+      jahresbetrag: { value: { cent: 2000100 } }, rentenbeginnJahr: { value: 2025 }, alterBeiRentenbeginn: { value: 65 },
+      status: { einnahmen: { cent: 1670100 } }, items: [{ amount: { cent: 1670100 } }],
+    })
+    expect((await put('jahresbetrag', { cent: 2000200 })).status).toBe(200)
+    expect((await put('rentenbeginnJahr', 2020)).status).toBe(200)
+    expect((await put('rentenfreibetrag', { cent: 400000 })).status).toBe(200)
+    expect(await read(legacy)).toMatchObject({
+      jahresbetrag: { value: 20002 }, rentenfreibetrag: { value: 4000 }, rentenbeginnJahr: { value: 2020 }, status: { einnahmen: 16002 },
+    })
+    expect((await put('jahresbetrag', { rappen: 123400 })).status).toBe(400)
+    expect((await put('jahresbetrag', { cent: 123401 })).status).toBe(400)
   })
 
   it('keeps monetary child fields as cents through legacy create, tagged edit, reads and allowance totals', async () => {

@@ -3,8 +3,7 @@
 // the real repository's return shape (the full record) and upsert semantics; the derived fold is
 // left to RenteService (as in production, the repository stores facts, never the derived state —
 // ADR-014/048).
-import type { PensionFieldId } from '@steuereule/core'
-import type { PensionRecord, PensionRepository } from '../../src/pension/pension.repository.js'
+import type { PensionEntry, PensionRecord, PensionRepository } from '../../src/pension/pension.repository.js'
 
 function key(userId: string, taxYear: number): string {
   return `${userId}::${taxYear}`
@@ -21,7 +20,7 @@ export class FakePensionRepository implements PensionRepository {
     return Promise.resolve(taxYears.flatMap((taxYear) => this.store.get(key(userId, taxYear)) ?? []))
   }
 
-  setField(userId: string, taxYear: number, field: PensionFieldId, value: string | null): Promise<PensionRecord> {
+  setField(userId: string, taxYear: number, ...[field, value]: PensionEntry): Promise<PensionRecord> {
     const k = key(userId, taxYear)
     const existing = this.store.get(k)
     const record: PensionRecord = existing ?? {

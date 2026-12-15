@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import type { AdvisorEnginePort, AdvisorOpeningBrief, AdvisorStreamEvent, AdvisorTurnRequest, AdvisorTurnResult, CaseDigest } from '@steuereule/core'
 import { AdvisorOpening, openingStream } from '../src/advisor/advisor-opening.js'
@@ -172,7 +173,7 @@ describe('furtherFactsOf', () => {
   })
 
   it('reads the pension without its start year or age', () => {
-    const facts = furtherFactsOf(2026, {}, { userId: 'u', taxYear: 2026, rentenart: 'gesetzlich', jahresbetrag: '18000', rentenbeginnJahr: '2019', alterBeiRentenbeginn: '65' }, [], null)
+    const facts = furtherFactsOf(2026, {}, { userId: 'u', taxYear: 2026, rentenart: 'gesetzlich', jahresbetrag: centsFromEuro(18000), rentenbeginnJahr: '2019', alterBeiRentenbeginn: '65' }, [], null)
     expect(facts.pension).toEqual({ kind: 'gesetzlich', annualEur: 18_000 })
   })
 })

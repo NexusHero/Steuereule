@@ -45,7 +45,7 @@ describe('estimate coverage from the UX review (K3)', () => {
   it('estimates a single pensioner from the recorded pension instead of declining', async () => {
     const { interview, pension, service } = setup()
     interview.seed('u', 2025, { job: 'Rente', ausland: 'Nein', kinder: 'Nein', familienstand: 'Verwitwet' })
-    pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '18000', rentenfreibetrag: '3960', rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
+    pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(18000), rentenfreibetrag: centsFromEuro(3960), rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
 
     const status = range(await service.getState('u', 2025))
 
@@ -380,7 +380,7 @@ describe('SteuerschaetzungService', () => {
       await env.stammdaten.save('a', { familienstand: 'verheiratet', religion: 'VD' } as MasterDataRecord)
       await env.kopplung.upsert('a', 2025, { personBUserId: 'spouse_a_2025', filingType: 'zusammen' })
       env.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '60000', lohnsteuer: '9000', sozialversicherung: '12000' })
-      if (withPension) env.pension.seed({ userId: 'spouse_a_2025', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '18000', rentenfreibetrag: '3600', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+      if (withPension) env.pension.seed({ userId: 'spouse_a_2025', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(18000), rentenfreibetrag: centsFromEuro(3600), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
       return range(await env.service.getState('a', 2025))
     }
     // 18.000 € at the 80 % taxable share of a 2020 start = 14.400 €, less the 102 € lump sum.
@@ -393,7 +393,7 @@ describe('SteuerschaetzungService', () => {
     await env.stammdaten.save('a', { familienstand: 'verheiratet', religion: 'VD' } as MasterDataRecord)
     await env.kopplung.upsert('a', 2025, { personBUserId: 'spouse_a_2025', filingType: 'zusammen' })
     env.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '60000', lohnsteuer: '9000', sozialversicherung: '12000' })
-    env.pension.seed({ userId: 'spouse_a_2025', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '18000', rentenbeginnJahr: null, alterBeiRentenbeginn: null })
+    env.pension.seed({ userId: 'spouse_a_2025', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(18000), rentenbeginnJahr: null, alterBeiRentenbeginn: null })
     expect(await env.service.getState('a', 2025)).toEqual({ kind: 'offen', missing: ['personB.rente'] })
   })
 

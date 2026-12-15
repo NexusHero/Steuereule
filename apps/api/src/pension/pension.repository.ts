@@ -1,12 +1,17 @@
-import type { PensionFieldId } from '@steuereule/core'
+import type { Cents, PensionFieldId } from '@steuereule/core'
+
+export type PensionAmount = Cents | 'unklar' | null
+export type PensionAmountField = 'jahresbetrag' | 'rentenfreibetrag'
+export type PensionEntry = [field: PensionAmountField, value: PensionAmount] |
+  [field: Exclude<PensionFieldId, PensionAmountField>, value: string | null]
 
 export interface PensionRecord {
   userId: string
   taxYear: number
   rentenart: string | null
-  jahresbetrag: string | null
+  jahresbetrag: PensionAmount
   rentenbeginnJahr: string | null
-  rentenfreibetrag?: string | null
+  rentenfreibetrag?: PensionAmount
   alterBeiRentenbeginn: string | null
 }
 
@@ -17,6 +22,6 @@ export interface PensionRepository {
   findForUserAndYear(userId: string, taxYear: number): Promise<PensionRecord | null>
   /** The records of several years in one query; a year without a record is simply absent. */
   listForUserAndYears(userId: string, taxYears: readonly number[]): Promise<PensionRecord[]>
-  setField(userId: string, taxYear: number, field: PensionFieldId, value: string | null): Promise<PensionRecord>
+  setField(userId: string, taxYear: number, ...entry: PensionEntry): Promise<PensionRecord>
   setPensionKind(userId: string, taxYear: number, kind: string | null): Promise<PensionRecord>
 }

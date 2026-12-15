@@ -9,7 +9,7 @@ import {
   sicknessClaimOpen,
   swissContributionConflict,
   swissPremiumMissing,
-  pensionAsCoreLineItem,
+  pensionInCents,
   employeeFromAnswers,
   countsInterviewHealthInsurance,
   childcareDeductionCents,
@@ -374,7 +374,7 @@ export class TaxEstimateService {
   ): Promise<TaxEstimateStatus> {
     const { pension: record } = await this.cases.read(userId, year, ['pension'])
     const data = record ? pensionDataFromRecord(record) : null
-    const item = data ? pensionAsCoreLineItem(data, year) : null
+    const item = data ? pensionInCents(data, year) : null
     if (data === null || item === null || data.jahresbetrag.kind !== 'erfasst') return { kind: 'offen', missing: ['rente'] }
     const numbers = employeeFromAnswers(answers)
     const { children } = await this.cases.read(userId, year, ['children'])
@@ -388,8 +388,8 @@ export class TaxEstimateService {
       taxEstimatePensioner({
         year,
         ...otherIncome,
-        grossPensionEur: data.jahresbetrag.value,
-        taxablePensionEur: item.amount,
+        grossPensionEur: euroFromCents(data.jahresbetrag.value),
+        taxablePensionEur: euroFromCents(item.amount),
         donations: numbers.donations, childcareDeductionEur: childcare,
         selfPaidKvPv: numbers.healthCareContributions,
         privatelyInsured: answers['kv-pv'] === 'Ja' && answers['kv-pv-art'] === 'Privat',
@@ -599,9 +599,9 @@ export class TaxEstimateService {
       // A spouse living on a pension (Anlage R): its taxable share counts in the couple's estimate (ADR-0088).
       const { pension: pensionRecord } = await this.cases.read(userId, year, ['pension'])
       if (pensionRecord?.rentenart) {
-        const item = pensionAsCoreLineItem(pensionDataFromRecord(pensionRecord), year)
+        const item = pensionInCents(pensionDataFromRecord(pensionRecord), year)
         if (item === null) return { kind: 'offen', missing: ['rente'] }
-        return { kind: 'ok', donations: numbers.donations, laterCount, answers, spouse: { kind: 'pension', taxablePensionEur: item.amount } }
+        return { kind: 'ok', donations: numbers.donations, laterCount, answers, spouse: { kind: 'pension', taxablePensionEur: euroFromCents(item.amount) } }
       }
       // A spouse who lives on the business (ADR-0101): the provision paid outside a wage.
       if ((await ownBusiness()) !== null) {

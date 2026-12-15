@@ -90,7 +90,7 @@ export class TakeoverService {
           await this.confirmation.write(userId, taxYear, provenanceKey('lstb', field), wageText(lstbSource[field]), provenance)
         }
       }
-      if (pensionSource !== null) await copy('rente', ['rentenart' as const, ...PENSION_FIELDS], { ...pensionSource, rentenfreibetrag: pensionSource.rentenfreibetrag ?? null })
+      if (pensionSource !== null) await copy('rente', ['rentenart' as const, ...PENSION_FIELDS], { ...pensionSource, jahresbetrag: wageText(pensionSource.jahresbetrag), rentenfreibetrag: wageText(pensionSource.rentenfreibetrag) })
       if (capitalSource !== null) await copy('kapital', ['kapitalertraege' as const], capitalSource)
       for (const property of rentalSources) {
         // The same object as last year's (ADR-0099 §8): its key and purchase date go along, the repairs stay in their year.

@@ -1,3 +1,4 @@
+import { euroFromCents } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   employeeFromData,
@@ -126,7 +127,7 @@ export class CockpitService {
     const data = wageAmountsForEstimate(lstbRecord)
     const baseFacts: IncomeFacts = answers.ausland === CH_FOREIGN ? withGermanJob(crossBorderFacts(chRecord, answers, taxYear), data, answers) : { ...employeeFromData(data, answers), gated: gatedIncomeTypes(answers, interviewOptions()) }
     // A pensioner's income is the pension, not the LStB — without it the hero read "0 €" (UX review K3).
-    const pension = answers.job === 'Rente' ? recordedValue(pensionRecord?.jahresbetrag ?? null) : null
+    const pension = answers.job === 'Rente' ? (typeof pensionRecord?.jahresbetrag === 'number' ? euroFromCents(pensionRecord.jahresbetrag) : null) : null
     const facts =
       answers.job === 'Rente'
         ? { ...baseFacts, einnahmen: baseFacts.einnahmen + (pension ?? 0), openItems: baseFacts.openItems + (pension === null ? 1 : 0) }
@@ -181,7 +182,7 @@ export class CockpitService {
       if (fact === 'lstb' && data.bruttoarbeitslohn.kind === 'erfasst') {
         value = data.bruttoarbeitslohn.value
       } else if (fact === 'rente') {
-        value = recordedValue(pensionRecord?.jahresbetrag ?? null)
+        value = (typeof pensionRecord?.jahresbetrag === 'number' ? euroFromCents(pensionRecord.jahresbetrag) : null)
       } else if (fact === 'kapital') {
         value = recordedValue(capitalRecord?.kapitalertraege ?? null)
       } else if (fact.startsWith('vermietung:')) {

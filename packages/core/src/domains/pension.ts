@@ -1,7 +1,7 @@
 import { calculate, type CalculationStatus, type Item } from './calculation'
 import type { IncomeType } from './income-types'
 import { PENSION_TAXABLE_SHARE_STEPS, PENSION_VALUE_FROM_JULY, valueForYear } from '../math/tax-parameters'
-import { WHOLE_EURO, centsFromEuro, euroFromCents, roundHalfUp, type Cents } from '../common/cents'
+import { asCents, scaleCents, WHOLE_EURO, centsFromEuro, euroFromCents, roundHalfUp, type Cents } from '../common/cents'
 
 export type PensionType =
   | 'GesetzlicheRente'
@@ -59,21 +59,21 @@ export function usedTaxableShare(kind: PensionType): boolean {
 
 export type PensionFieldId = 'jahresbetrag' | 'rentenbeginnJahr' | 'alterBeiRentenbeginn' | 'rentenfreibetrag'
 export const PENSION_FIELDS: readonly PensionFieldId[] = ['jahresbetrag', 'rentenbeginnJahr', 'alterBeiRentenbeginn', 'rentenfreibetrag']
-export type PensionFieldState =
+export type PensionFieldState<T extends number = number> =
   | { readonly kind: 'offen' }
   | { readonly kind: 'unklar' }
-  | { readonly kind: 'erfasst'; readonly value: number }
+  | { readonly kind: 'erfasst'; readonly value: T }
 
 /** The guided mask's data. */
-export interface PensionData {
+export interface PensionData<T extends number = number> {
   readonly kind: PensionType | null
-  readonly jahresbetrag: PensionFieldState
+  readonly jahresbetrag: PensionFieldState<T>
   readonly rentenbeginnJahr: PensionFieldState
-  readonly rentenfreibetrag?: PensionFieldState | undefined
+  readonly rentenfreibetrag?: PensionFieldState<T> | undefined
   readonly alterBeiRentenbeginn: PensionFieldState
 }
 
-export const EMPTY_PENSION: PensionData = {
+export const EMPTY_PENSION: PensionData<Cents> = {
   kind: null,
   jahresbetrag: { kind: 'offen' },
   rentenbeginnJahr: { kind: 'offen' },
@@ -136,7 +136,7 @@ function incomeShareSource(alter: number, percent: number): string {
 }
 
 /** @pure-helper — maps the entered annual amount to a line item of the completeness calculation. */
-export function pensionAsCoreLineItem(pension: PensionData, taxYear?: number): Item | null {
+export function pensionInCents(pension: PensionData<Cents>, taxYear?: number): (Item & { amount: Cents }) | null {
   if (pension.kind === null || pension.jahresbetrag.kind !== 'erfasst') return null
   const jahresbetrag = pension.jahresbetrag.value
 
@@ -148,18 +148,18 @@ export function pensionAsCoreLineItem(pension: PensionData, taxYear?: number): I
     if (taxYear !== undefined && taxYear > pension.rentenbeginnJahr.value + 1) {
       // § 22 Nr. 1 Satz 3 a aa EStG. Regular increases leave the fixed allowance unchanged.
       const fixed = pension.rentenfreibetrag
-      if (fixed?.kind !== 'erfasst' || !isValidPensionAmount(fixed.value) || fixed.value > jahresbetrag) return null
+      if (fixed?.kind !== 'erfasst' || !isValidPensionAmount(fixed.value) || fixed.value % WHOLE_EURO !== 0 || fixed.value > jahresbetrag) return null
       return {
         id: 'rente',
         incomeType: 'Rente',
-        amount: jahresbetrag - fixed.value,
+        amount: asCents(jahresbetrag - fixed.value),
         source: { kind: 'regel', rule: '§ 22 EStG — Jahresbetrag abzüglich festem Rentenfreibetrag' },
       }
     }
     return {
       id: 'rente',
       incomeType: 'Rente',
-      amount: Math.round(jahresbetrag * (percent / 100)),
+      amount: scaleCents(jahresbetrag, percent * 10, 1000, WHOLE_EURO),
       source: { kind: 'regel', rule: taxableShareSource(pension.rentenbeginnJahr.value, percent) },
     }
   }
@@ -170,9 +170,18 @@ export function pensionAsCoreLineItem(pension: PensionData, taxYear?: number): I
   return {
     id: 'rente',
     incomeType: 'Rente',
-    amount: Math.round(jahresbetrag * (percentValue / 100)),
+    amount: scaleCents(jahresbetrag, percentValue * 10, 1000, WHOLE_EURO),
     source: { kind: 'regel', rule: incomeShareSource(pension.alterBeiRentenbeginn.value, percentValue) },
   }
+}
+
+/** @pure-helper Project a mobile pension entry into the canonical line and format its result. */
+export function pensionAsCoreLineItem(pension: PensionData, taxYear?: number): Item | null {
+  if (pension.rentenfreibetrag?.kind === 'erfasst' && !isValidPensionAmount(pension.rentenfreibetrag.value)) return null
+  const count = (state: PensionFieldState | undefined): PensionFieldState<Cents> =>
+    state?.kind === 'erfasst' ? { kind: 'erfasst', value: centsFromEuro(state.value) } : state ?? { kind: 'offen' }
+  const line = pensionInCents({ ...pension, jahresbetrag: count(pension.jahresbetrag), rentenfreibetrag: count(pension.rentenfreibetrag) }, taxYear)
+  return line === null ? null : { ...line, amount: euroFromCents(line.amount) }
 }
 
 /** @pure-helper — completeness status of the pension mask (what is entered, what is open). */

@@ -348,7 +348,7 @@ export class PrintoutService {
         kirchensteuer: wageText(spouseLstb?.kirchensteuer),
         kirchensteuerEhegatte: wageText(spouseLstb?.kirchensteuerEhegatte),
         bruttoarbeitslohn: wageText(spouseLstb?.bruttoarbeitslohn),
-        pension: spousePension ? { rentenart: spousePension.rentenart, jahresbetrag: spousePension.jahresbetrag } : null,
+        pension: spousePension ? { rentenart: spousePension.rentenart, jahresbetrag: wageText(spousePension.jahresbetrag) } : null,
         chSalaryCertificate: chSalaryCertificateFacts(spouseCh, spouseAnswers),
         commute: commuteFacts(year, spouseCommute),
         healthInsurance: healthInsurances(spouseAnswers, spouseCh),
@@ -486,7 +486,7 @@ export class PrintoutService {
         kirchensteuer: wageText(lstb?.kirchensteuer),
         kirchensteuerEhegatte: wageText(lstb?.kirchensteuerEhegatte),
         bruttoarbeitslohn: wageText(lstb?.bruttoarbeitslohn),
-        pension: pension ? { rentenart: pension.rentenart, jahresbetrag: pension.jahresbetrag } : null,
+        pension: pension ? { rentenart: pension.rentenart, jahresbetrag: wageText(pension.jahresbetrag) } : null,
         capital: capital
           ? {
               depot: classifyCapitalDepot(answers['kap-depot']).kind,

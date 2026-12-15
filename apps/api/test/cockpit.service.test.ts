@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { exactRappenFromText } from '@steuereule/core'
 // REQ-001 + ticket 15 (Cockpit-Echtdaten) — pure service logic: userId+steuerjahr scoping and
 // the honest fold → wire mapping, against the fake repositories (no HTTP, no DB). The
@@ -120,7 +121,7 @@ describe('CockpitService', () => {
     void takeover.save('user-a', 2026, { key: 'rente.jahresbetrag', provenance: { kind: 'uebernahme', lastYear: 2025 }, confirmed: false, proposal: null })
     void takeover.save('user-a', 2026, { key: 'kapital.kapitalertraege', provenance: { kind: 'uebernahme', lastYear: 2025 }, confirmed: false, proposal: null })
     void takeover.save('user-a', 2026, { key: 'vermietung:obj-1.mieteinnahmen', provenance: { kind: 'uebernahme', lastYear: 2025 }, confirmed: false, proposal: null })
-    pension.seed({ userId: 'user-a', taxYear: 2026, rentenart: 'GesetzlicheRente', jahresbetrag: '12000', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+    pension.seed({ userId: 'user-a', taxYear: 2026, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
     capital.seed({ userId: 'user-a', taxYear: 2026, kapitalertraege: '3000' })
     rental.seed({ id: 'obj-1', userId: 'user-a', taxYear: 2026, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200' })
 
@@ -186,7 +187,7 @@ describe('CockpitService', () => {
   it('counts a pensioner\'s recorded pension as the income, so the hero never reads 0 € (UX review K3)', async () => {
     taxYear.seed('user-a', { taxYear: 2026, openItems: 0 })
     interview.seed('user-a', 2026, { job: 'Rente' })
-    pension.seed({ userId: 'user-a', taxYear: 2026, rentenart: 'GesetzlicheRente', jahresbetrag: '18000', rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
+    pension.seed({ userId: 'user-a', taxYear: 2026, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(18000), rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
 
     const summary = await service.getSummary('user-a', 2026)
 

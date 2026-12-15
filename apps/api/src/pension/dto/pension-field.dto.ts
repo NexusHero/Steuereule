@@ -8,7 +8,7 @@ export class PensionFieldDto {
   kind!: 'erfasst' | 'offen' | 'unklar'
 
   @ApiPropertyOptional({ ...moneyUnit('field'),
-    type: Number,
+    type: 'integer',
     example: 20000,
     description: 'The value — present only when kind === "erfasst" (validated via @steuereule/core).',
   })
@@ -22,7 +22,7 @@ export class PutPensionFieldDto {
   kind!: 'erfasst' | 'offen' | 'unklar'
 
   @ApiPropertyOptional({ ...moneyUnit('field'),
-    type: Number,
+    type: 'integer',
     example: 20000,
     description: 'The value — present only when kind === "erfasst" (validated via @steuereule/core).',
   })

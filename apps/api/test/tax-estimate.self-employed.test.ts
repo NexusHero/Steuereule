@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0101 + REQ-015 amended: the estimate of the self-employed. Switch off: exactly as before
 // (`nur-angestellte`, the Gewerbe gating). Switch on: the book's profit goes into the core estimate.
 import { afterEach, describe, expect, it } from 'vitest'
@@ -99,7 +100,7 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     await expect(service.getState('u', 2025)).resolves.toEqual({ kind: 'offen', missing: ['selbststaendig'] })
     await business.quickEntry('u', 2025, A1, [{ key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 2_000_000 }])
     await expect(service.getState('u', 2025)).resolves.toEqual({ kind: 'offen', missing: ['rente'] })
-    pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', rentenfreibetrag: '3960', jahresbetrag: '18000', rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
+    pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', rentenfreibetrag: centsFromEuro(3960), jahresbetrag: centsFromEuro(18000), rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
     const small = await service.getState('u', 2025)
     // A different total: the same one sent again at once is a repeated request and books nothing (WEB-38).
     await business.quickEntry('u', 2025, A1, [{ key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 2_500_000 }])
