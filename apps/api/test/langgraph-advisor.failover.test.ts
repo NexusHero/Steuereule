@@ -1,10 +1,11 @@
+import { Logger } from '@nestjs/common'
 import { BaseChatModel, type BaseChatModelCallOptions, type BindToolsInput } from '@langchain/core/language_models/chat_models'
 import type { CallbackManagerForLLMRun } from '@langchain/core/callbacks/manager'
 import { AIMessage, AIMessageChunk, type BaseMessage } from '@langchain/core/messages'
 import { ChatGenerationChunk, type ChatResult } from '@langchain/core/outputs'
 import type { Runnable } from '@langchain/core/runnables'
 import type { BaseLanguageModelInput } from '@langchain/core/language_models/base'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { AdvisorStreamEvent, AdvisorTurnResult } from '@steuereule/core'
 import { DEFAULT_AI_TURN_LIMITS, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../src/llm/ai-runtime-config.service.js'
 import { CHAT_MODEL_MAX_RETRIES, createChatModelFromConfig } from '../src/llm/chat-model.factory.js'
@@ -96,6 +97,24 @@ describe('model failover (#493)', () => {
     const engine = new LangGraphAdvisorEngine(runtime({}), () => new OneShotModel(new Error('[503] overloaded')))
     const { done } = await run(engine)
     expect(done.mode).toBe('deterministic_fallback')
+  })
+
+  it('stops after the designated fallback has no credit and never logs provider payloads', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+    try {
+      const primary = new OneShotModel(new Error('timeout, Bruttolohn 123499'))
+      const second = new OneShotModel(Object.assign(new Error('Your credit balance is too low, payroll 123499'), { status: 400 }))
+      const engine = new LangGraphAdvisorEngine(runtime({}), config => config.provider === 'google-genai' ? primary : second)
+      const { done, events } = await run(engine)
+      expect(done.primaryFailure?.reason).toBe('timeout')
+      expect(done.meta.modelFailure).toEqual({ reason: 'billing', detail: 'Claude · HTTP 400' })
+      expect(done.mode).toBe('deterministic_fallback')
+      expect([primary.calls, second.calls]).toEqual([1, 1])
+      expect(JSON.stringify(warn.mock.calls)).toContain('billing')
+      expect(JSON.stringify([events, warn.mock.calls])).not.toContain('123499')
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('does not hand a blocked question to another model', async () => {

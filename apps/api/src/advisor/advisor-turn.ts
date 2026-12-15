@@ -214,7 +214,7 @@ export class AdvisorTurn {
       if (rec.finished) throw error
       // The client only hears "broke off"; operations need the reason, without any message content.
       if (!signal?.aborted) {
-        this.logger.error(`advisor turn ${turn.runId} failed: ${error instanceof Error ? `${error.name}: ${error.message.slice(0, 400)}` : String(error).slice(0, 400)}`)
+        this.logger.error(`advisor turn ${turn.runId} failed (${error instanceof DomainError ? error.code : 'ADVISOR_TURN_FAILED'})`)
       }
       await rec.finish(signal?.aborted ? 'aborted' : 'failed', rec.text, {})
       yield {

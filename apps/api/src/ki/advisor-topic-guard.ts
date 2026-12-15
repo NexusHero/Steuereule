@@ -88,9 +88,9 @@ export class AdvisorTopicGuard implements AdvisorTopicGuardPort {
     let raw: string
     try {
       raw = await model.complete({ system: TOPIC_GUARD_INSTRUCTIONS, user: buildGuardInput(input) }, { signal: combined })
-    } catch (error) {
+    } catch {
       const reason = timeout.aborted && !signal?.aborted ? 'timeout' : 'error'
-      if (!signal?.aborted) this.logger.warn(`topic guard ${reason}: ${error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300)}`)
+      if (!signal?.aborted) this.logger.warn(`topic guard ${reason}`)
       return { verdict: 'unavailable', reason }
     }
 

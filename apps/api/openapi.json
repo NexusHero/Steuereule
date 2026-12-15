@@ -22652,6 +22652,7 @@
             "type": "string",
             "enum": [
               "not-configured",
+              "billing",
               "quota",
               "unavailable",
               "timeout",

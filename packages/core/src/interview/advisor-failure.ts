@@ -2,7 +2,7 @@
  * Why the language model did not answer (#487). The user is told the reason in plain words, so a
  * failed turn is no longer a silent switch to the built-in rules or a bare "broke off".
  */
-export const ADVISOR_MODEL_FAILURE_REASONS = ['not-configured', 'quota', 'unavailable', 'timeout', 'network', 'blocked', 'unknown'] as const
+export const ADVISOR_MODEL_FAILURE_REASONS = ['not-configured', 'billing', 'quota', 'unavailable', 'timeout', 'network', 'blocked', 'unknown'] as const
 export type AdvisorModelFailureReason = (typeof ADVISOR_MODEL_FAILURE_REASONS)[number]
 
 export interface AdvisorModelFailure {
@@ -21,6 +21,10 @@ export interface AdvisorModelFailureView {
 const VIEWS: Readonly<Record<AdvisorModelFailureReason, AdvisorModelFailureView>> = {
   'not-configured': {
     text: 'Die Verbindung zum Sprachmodell ist nicht richtig eingerichtet: Der Schlüssel oder das Modell wird abgelehnt. Das muss der Betreiber der App beheben.',
+    retryable: false,
+  },
+  billing: {
+    text: 'Das Guthaben beim KI-Anbieter reicht nicht aus. Der App-Betreiber muss das klären.',
     retryable: false,
   },
   quota: {

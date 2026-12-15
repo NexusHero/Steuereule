@@ -5,6 +5,8 @@ describe('model failures (#487)', () => {
   it('has words for every reason, and says which ones retrying cannot fix', () => {
     for (const reason of ADVISOR_MODEL_FAILURE_REASONS) expect(describeModelFailure(reason).text.length).toBeGreaterThan(20)
     expect(describeModelFailure('not-configured').retryable).toBe(false)
+    expect(describeModelFailure('billing').retryable).toBe(false)
+    expect(fallbackNotice({ reason: 'billing' })).toContain('Guthaben')
     expect(describeModelFailure('quota').retryable).toBe(true)
   })
 

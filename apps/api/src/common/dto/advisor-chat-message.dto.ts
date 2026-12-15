@@ -257,7 +257,7 @@ export class AdvisorNoteChangeDto implements AdvisorNoteChange {
 }
 
 export class AdvisorModelFailureDto implements AdvisorModelFailure {
-  @ApiProperty({ type: String, enum: ['not-configured', 'quota', 'unavailable', 'timeout', 'network', 'blocked', 'unknown'] })
+  @ApiProperty({ type: String, enum: ['not-configured', 'billing', 'quota', 'unavailable', 'timeout', 'network', 'blocked', 'unknown'] })
   reason!: AdvisorModelFailureReason
 
   @ApiPropertyOptional({ type: String, description: 'Provider and HTTP status, e.g. "Gemini · HTTP 429". Never message text.' })

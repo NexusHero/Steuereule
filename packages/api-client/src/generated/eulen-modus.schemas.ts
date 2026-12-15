@@ -350,6 +350,7 @@ export type AdvisorModelFailureDtoReason = typeof AdvisorModelFailureDtoReason[k
 
 export const AdvisorModelFailureDtoReason = {
   'not-configured': 'not-configured',
+  billing: 'billing',
   quota: 'quota',
   unavailable: 'unavailable',
   timeout: 'timeout',

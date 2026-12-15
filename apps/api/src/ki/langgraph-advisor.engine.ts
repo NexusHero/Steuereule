@@ -386,15 +386,10 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
 
     async function* recover(this: LangGraphAdvisorEngine, error: unknown): AsyncIterable<AdvisorStreamEvent> {
       const aborted = budget.abortReason()
-      // A failed model call used to vanish into the fallback; operations need to see why (#476).
-      if (aborted !== 'client') {
-        this.logger.warn(
-          `advisor turn failed (${slotConfig.provider}/${slotConfig.model}, ${aborted ?? 'error'}): ${error instanceof Error ? error.message.slice(0, 500) : String(error).slice(0, 500)}`,
-        )
-      }
-      // Nobody is listening any more; persisting a turn for a closed connection would only cost money.
       if (aborted === 'client') return
       const failure = classifyModelFailure(error, aborted === 'timeout' ? 'timeout' : 'error', slotConfig.provider)
+      // A provider exception may echo the full prompt. Only allow classified values into diagnostics.
+      this.logger.warn(`advisor turn failed (${failure.detail}, ${failure.reason})`)
       if (progress.streamedTokenCount === 0 && canFailOver && failure.reason !== 'blocked') {
         const next = await this.slots.failover(slotConfig, request.depth)
         if (next) {
@@ -452,7 +447,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       checkPiiFree({ summary: text })
       return text.slice(0, SUMMARY_MAX_CHARS)
     } catch (error) {
-      this.logger.warn(`conversation summary failed: ${error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300)}`)
+      this.logger.warn(`conversation summary failed (${classifyModelFailure(error, 'error', 'summary').reason})`)
       return null
     }
   }

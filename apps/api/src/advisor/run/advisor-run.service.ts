@@ -54,8 +54,8 @@ export class AdvisorRunService implements OnApplicationShutdown {
       for await (const event of this.turn.executeTurn(userId, taxYear, turn, signal)) {
         await this.log.append(turn.runId, event)
       }
-    } catch (error) {
-      this.logger.error(`Run ${turn.runId} broke: ${error instanceof Error ? error.message : String(error)}`)
+    } catch {
+      this.logger.error(`Run ${turn.runId} failed (ADVISOR_TURN_FAILED)`)
       await this.log
         .append(turn.runId, {
           event: 'error',
