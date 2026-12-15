@@ -1,3 +1,4 @@
+import { PrismaPrepaymentNoticeRepository } from '../../src/prepayment/prepayment-notice.repository.prisma.js'
 import { PrismaCommuteRepository } from '../../src/commute/commute.repository.prisma.js'
 import { PrismaChSalaryCertificateRepository } from '../../src/ch-salary-certificate/ch-salary-certificate.repository.prisma.js'
 import { PrismaLstbRepository } from '../../src/lstb/lstb.repository.prisma.js'
@@ -151,7 +152,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
   })
 
   it('reads legacy amounts, refuses currency errors and preserves a cent or a rappen across requests', async () => {
-    const { cookie } = await signUp('minor-transport@example.com')
+    const { userId, cookie } = await signUp('minor-transport@example.com')
     const root = baseUrl + '/v1/steuerjahre/2025/'
     const headers = { cookie, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
     const send = (path: string, body: unknown) => fetch(root + path, { method: 'PUT', headers, body: JSON.stringify(body) })
@@ -219,7 +220,18 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect((await taxClass('bruttoACent=6000001&bruttoBCent=2500029')).status).toBe(200)
     const quarters = [{ cent: 250100 }, null, { cent: 0 }, { cent: 249900 }]
     const pay = (amountsEur: unknown) => send('vorauszahlungen', { amountsEur, noticeDate: null })
+    const payments = new PrismaPrepaymentNoticeRepository(prisma)
+    const legacyQuarters = [2501, null, 0, 2499]
+    const stored = [250100, null, 0, 249900]
+    const legacyNotice = await fetch(root + 'vorauszahlungen', {
+      method: 'PUT', headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ amountsEur: legacyQuarters, noticeDate: null }),
+    })
+    expect(legacyNotice.status).toBe(200)
+    expect(await payments.find(userId, 2025)).toMatchObject({ amountsEur: stored })
     expect((await pay(quarters)).status).toBe(200)
+    expect(await payments.find(userId, 2025)).toMatchObject({ amountsEur: stored })
+    expect(await (await fetch(root + 'vorauszahlungen', { headers: { cookie } })).json()).toMatchObject({ notice: { amountsEur: legacyQuarters } })
     expect(await (await fetch(root + 'vorauszahlungen', { headers })).json()).toMatchObject({ notice: { amountsEur: quarters } })
     for (const bad of [null, [], [null, null], ...[-100, 1, 10000000100].map(cent => [null, null, null, { cent }])]) {
       expect((await pay(bad)).status).toBe(400)

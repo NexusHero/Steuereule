@@ -22,7 +22,7 @@ class Fields extends Map<string, string> {
 function register(fields: Fields, key: string, schema: Schema) {
   const marker = schema['x-money-unit']
   if (!marker) return
-  if (fields.requireIntegers && (marker === 'cent' || marker === 'rappen') && schema.type !== 'integer') {
+  if (fields.requireIntegers && (marker === 'cent' || marker === 'rappen') && (schema.type === 'array' ? schema.items?.type : schema.type) !== 'integer') {
     throw new Error('Expected integer ' + marker + ' in canonical DTO at ' + key)
   }
   let unit = marker === 'context' ? 'cent' : marker
@@ -82,7 +82,9 @@ export function publishLegacyMoneySchema(document: OpenAPIObject): void {
   for (const dto of Object.values(definitions)) {
     for (const field of Object.values(dto.properties ?? {})) {
       const unit = field['x-money-unit']
-      if ((unit === 'cent' || unit === 'rappen') && field.type === 'integer') field.type = 'number'
+      if (unit !== 'cent' && unit !== 'rappen') continue
+      const numeric = field.type === 'array' ? field.items : field
+      if (numeric?.type === 'integer') numeric.type = 'number'
     }
   }
 }

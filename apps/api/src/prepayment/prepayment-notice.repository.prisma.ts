@@ -1,3 +1,4 @@
+import { loadCents, storeCents } from '../prisma/tax-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type { PrepaymentAmounts, PrepaymentNoticeRecord, PrepaymentNoticeRepository } from './prepayment-notice.repository.js'
@@ -12,20 +13,17 @@ interface Row {
   readonly amountDecember: string | null
 }
 
-const amount = (stored: string | null): number | null => (stored === null ? null : Number(stored))
-const stored = (eur: number | null): string | null => (eur === null ? null : String(eur))
-
 function toRecord(row: Row): PrepaymentNoticeRecord {
   return {
     userId: row.userId,
     taxYear: row.taxYear,
     noticeDate: row.noticeDate,
-    amountsEur: [amount(row.amountMarch), amount(row.amountJune), amount(row.amountSeptember), amount(row.amountDecember)],
+    amountsEur: [loadCents(row.amountMarch), loadCents(row.amountJune), loadCents(row.amountSeptember), loadCents(row.amountDecember)],
   }
 }
 
 function columns(noticeDate: string | null, [march, june, september, december]: PrepaymentAmounts) {
-  return { noticeDate, amountMarch: stored(march), amountJune: stored(june), amountSeptember: stored(september), amountDecember: stored(december) }
+  return { noticeDate, amountMarch: storeCents(march), amountJune: storeCents(june), amountSeptember: storeCents(september), amountDecember: storeCents(december) }
 }
 
 @Injectable()

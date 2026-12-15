@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
+  asCents, centsFromEuro, euroFromCents, majorText, roundHalfUp, WHOLE_EURO, type Cents,
   completedMonthsOf,
   nextPrepaymentDueDate,
   prepaymentAdjustment,
@@ -57,13 +58,13 @@ export interface PrepaymentState {
 }
 
 const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
-const MAX_AMOUNT_EUR = 100_000_000
+const MAX_AMOUNT_CENTS = 10_000_000_000
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] as const
 
 function validated(input: PrepaymentNoticeInput): PrepaymentNoticeInput {
   if (input.noticeDate !== null && !ISO_DAY.test(input.noticeDate)) throw new InvalidInputError('NOTICE_DATE_INVALID', 'bescheiddatum must be an ISO date yyyy-mm-dd')
   for (const amount of input.amountsEur) {
-    if (amount !== null && (!Number.isInteger(amount) || amount < 0 || amount > MAX_AMOUNT_EUR)) {
+    if (amount !== null && (!Number.isSafeInteger(amount) || amount % WHOLE_EURO !== 0 || amount < 0 || amount > MAX_AMOUNT_CENTS)) {
       throw new InvalidInputError('PREPAYMENT_AMOUNT_INVALID', 'an amount of the notice is a whole number of euros from 0')
     }
   }
@@ -71,8 +72,8 @@ function validated(input: PrepaymentNoticeInput): PrepaymentNoticeInput {
 }
 
 /** The four dates of a notice added up; null while one has no amount. */
-function noticeSum(amounts: PrepaymentAmounts): number | null {
-  return amounts.some((amount) => amount === null) ? null : amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0)
+function noticeSum(amounts: PrepaymentAmounts): Cents | null {
+  return amounts.some((amount) => amount === null) ? null : asCents(amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0))
 }
 
 const hasBook = (status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): boolean =>
@@ -82,14 +83,14 @@ const hasBook = (status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): boolea
 function reasonsOf(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>, year: number, projectedFromMonths: number | null): PrepaymentReason[] {
   const source = projectedFromMonths === null ? 'laut Buchführung' : `hochgerechnet aus den Buchungen ${projectedFromMonths === 1 ? MONTHS[0] : `${MONTHS[0]} bis ${MONTHS[projectedFromMonths - 1]}`}`
   const reasons: PrepaymentReason[] = []
-  const add = (label: string, amount: number | undefined) => {
-    if (amount !== undefined && amount !== 0) reasons.push({ label, amountEur: Math.round(amount) })
+  const add = (label: string, amount: Cents) => {
+    if (amount !== 0) reasons.push({ label, amountEur: roundHalfUp(amount, WHOLE_EURO) })
   }
-  add(`Gewinn aus selbständiger Arbeit ${year}, ${source}`, status.business?.selfEmployedEur)
-  add(`Gewinn aus Gewerbebetrieb ${year}, ${source}`, status.business?.tradeEur)
-  add(`Arbeitslohn ${year}`, status.breakdown?.persons?.reduce((sum, person) => sum + (person.grossWageEur ?? 0), 0))
-  add(`Einkünfte aus Vermietung und Verpachtung ${year}`, status.breakdown?.rentalSurplusEur)
-  add(`Summe der Einkünfte ${year}`, status.breakdown?.totalIncomeEur)
+  add(`Gewinn aus selbständiger Arbeit ${year}, ${source}`, centsFromEuro(status.business?.selfEmployedEur ?? 0))
+  add(`Gewinn aus Gewerbebetrieb ${year}, ${source}`, centsFromEuro(status.business?.tradeEur ?? 0))
+  add(`Arbeitslohn ${year}`, asCents(status.breakdown?.persons?.reduce((sum, person) => sum + centsFromEuro(person.grossWageEur ?? 0), 0) ?? 0))
+  add(`Einkünfte aus Vermietung und Verpachtung ${year}`, centsFromEuro(status.breakdown?.rentalSurplusEur ?? 0))
+  add(`Summe der Einkünfte ${year}`, centsFromEuro(status.breakdown?.totalIncomeEur ?? 0))
   return reasons
 }
 
@@ -135,10 +136,10 @@ export class PrepaymentService {
     const answers = answersFrom(await this.interview.findAllForUserAndYear(userId, year))
     const typed = answers['vorauszahlungen-betrag']
     const earlierSum = earlier === null ? null : noticeSum(earlier)
-    if (typed !== undefined && typed !== String(earlierSum)) return
-    const updated = { ...answers, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': String(sum) }
+    if (typed !== undefined && (earlierSum === null || typed !== majorText(earlierSum))) return
+    const updated = { ...answers, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': majorText(sum) }
     const openItems = remainingSteps(updated, interviewOptions())
-    for (const [questionId, value] of [['vorauszahlungen-gate', 'Ja'], ['vorauszahlungen-betrag', String(sum)]] as const) {
+    for (const [questionId, value] of [['vorauszahlungen-gate', 'Ja'], ['vorauszahlungen-betrag', majorText(sum)]] as const) {
       await this.interview.write({ userId, taxYear: year, questionId, value, openItems })
     }
   }
@@ -149,7 +150,7 @@ export class PrepaymentService {
     const state = await this.state(userId, year)
     const { proposal } = state
     if (proposal.kind !== 'reduce' && proposal.kind !== 'increase') return null
-    return { year, kind: proposal.kind, fixedEur: proposal.fixedEur, targetEur: proposal.targetEur, nextDueDate: state.nextDueDate, projected: state.projectedFromMonths !== null }
+    return { year, kind: proposal.kind, fixedEur: euroFromCents(proposal.fixedEur), targetEur: euroFromCents(proposal.targetEur), nextDueDate: state.nextDueDate, projected: state.projectedFromMonths !== null }
   }
 
   /** The proposal without an audit row of its own, for reads that log themselves (the owl's case digest). */
@@ -173,8 +174,8 @@ export class PrepaymentService {
     const projectedFromMonths = book && projection !== null ? projection.completedMonths : null
 
     // The estimate credits the prepayments already (ADR-0081); the tax they should cover is the result without them.
-    const credited = status.prepayments ?? 0
-    const expectedTax = { from: credited - status.result.to, to: credited - status.result.from }
+    const credited = centsFromEuro(status.prepayments ?? 0)
+    const expectedTax = { from: asCents(credited - centsFromEuro(status.result.to)), to: asCents(credited - centsFromEuro(status.result.from)) }
     const fullNotice = { year, noticeDate: notice.noticeDate, amountsEur: [march, june, september, december] as const }
     const proposal = prepaymentAdjustment({ notice: fullNotice, expectedTax, today })
     const reasons = reasonsOf(status, year, projectedFromMonths)

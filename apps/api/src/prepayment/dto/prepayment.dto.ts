@@ -1,4 +1,5 @@
-import { moneyUnit } from '../../common/money-unit.js'
+import { type Cents, WHOLE_EURO } from '@steuereule/core'
+import { moneyUnit, moneyCount } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsOptional, Matches, ValidateBy } from 'class-validator'
 import { RangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
@@ -12,37 +13,37 @@ export class PutPrepaymentNoticeDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   noticeDate!: string | null
 
-  @ApiProperty({ ...moneyUnit('cent'), type: 'array', items: { type: 'number', nullable: true }, minItems: 4, maxItems: 4, example: [2500, 2500, 2500, 2500], description: AMOUNTS })
+  @ApiProperty({ ...moneyUnit('cent'), type: 'array', items: { type: 'integer', nullable: true }, minItems: 4, maxItems: 4, example: [2500, 2500, 2500, 2500], description: AMOUNTS })
   @IsArray()
   @ArrayMinSize(4)
   @ArrayMaxSize(4)
   @ValidateBy({
     name: 'quarterlyPayment',
     validator: {
-      validate: (value: unknown) => value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100_000_000),
+      validate: (value: unknown) => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value % WHOLE_EURO === 0 && value >= 0 && value <= 10_000_000_000),
       defaultMessage: () => 'Each quarter must be null or a whole amount between 0 and 100000000.',
     },
   }, { each: true })
-  amountsEur!: (number | null)[]
+  amountsEur!: (Cents | null)[]
 }
 
 export class PrepaymentNoticeDto {
   @ApiProperty({ type: String, nullable: true, description: 'The date printed on the notice (ISO yyyy-mm-dd), or null.' })
   noticeDate!: string | null
 
-  @ApiProperty({ ...moneyUnit('cent'), type: 'array', items: { type: 'number', nullable: true }, description: AMOUNTS })
-  amountsEur!: (number | null)[]
+  @ApiProperty({ ...moneyUnit('cent'), type: 'array', items: { type: 'integer', nullable: true }, description: AMOUNTS })
+  amountsEur!: (Cents | null)[]
 }
 
 export class PrepaymentDateDto {
   @ApiProperty({ type: String, example: '2026-06-10' })
   date!: string
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Set by the notice, whole euros.' })
-  fixedEur!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Set by the notice, whole euros.' })
+  fixedEur!: Cents
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'After the proposed adjustment, whole euros.' })
-  proposedEur!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'After the proposed adjustment, whole euros.' })
+  proposedEur!: Cents
 
   @ApiProperty({ type: Boolean, description: 'False for a due date that has come: its amount stays as set.' })
   open!: boolean
@@ -62,17 +63,17 @@ export class PrepaymentProposalDto {
   })
   reason?: 'no-notice' | 'amounts-missing' | 'estimate-open' | 'church-tax-open' | 'year-just-started' | 'range-covers' | 'below-threshold' | 'no-date-left'
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'The prepayments of the year as set, whole euros.' })
-  fixedEur?: number
+  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'The prepayments of the year as set, whole euros.' })
+  fixedEur?: Cents
 
   @ApiProperty({ type: () => RangeDto, required: false, description: 'The tax the prepayments should cover, by the estimate (income tax, Soli, church tax after the withheld taxes).' })
   expectedTax?: RangeDto
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'The prepayments of the year after the adjustment, whole euros.' })
-  targetEur?: number
+  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'The prepayments of the year after the adjustment, whole euros.' })
+  targetEur?: Cents
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'targetEur − fixedEur; negative for a reduction.' })
-  differenceEur?: number
+  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'targetEur − fixedEur; negative for a reduction.' })
+  differenceEur?: Cents
 
   @ApiProperty({ type: Boolean, required: false, description: 'Under 400 € a year no prepayments are set (§ 37 Abs. 5 EStG).' })
   belowMinimum?: boolean
@@ -85,8 +86,8 @@ export class PrepaymentReasonDto {
   @ApiProperty({ type: String })
   label!: string
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Whole euros.' })
-  amountEur!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Whole euros.' })
+  amountEur!: Cents
 }
 
 export class PrepaymentStateDto {

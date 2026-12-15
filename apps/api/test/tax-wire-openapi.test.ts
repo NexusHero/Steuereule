@@ -321,3 +321,17 @@ it.each([
   publishLegacyMoneySchema(input)
   expect(value).toEqual({ type: 'number', 'x-money-unit': unit })
 })
+
+it('requires integer items even for optional quarters and preserves the installed array schema', () => {
+  const amountsEur = { type: 'array', 'x-money-unit': 'cent', items: { type: 'number', nullable: true } }
+  const input = {
+    paths: { '/v1/steuerjahre/{jahr}/vorauszahlungen': {
+      put: { requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/Notice' } } } } },
+    } },
+    components: { schemas: { Notice: { type: 'object', properties: { amountsEur } } } },
+  } as unknown as OpenAPIObject
+  expect(() => publishLegacyMoneySchema(input)).toThrow('Expected integer cent')
+  amountsEur.items.type = 'integer'
+  publishLegacyMoneySchema(input)
+  expect(amountsEur.items).toEqual({ type: 'number', nullable: true })
+})

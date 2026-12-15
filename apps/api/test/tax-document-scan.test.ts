@@ -126,6 +126,6 @@ describe('the Vorauszahlungsbescheid (§ 37 EStG)', () => {
     ])
     expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toBeNull()
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
-    expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toEqual({ userId: USER, taxYear: YEAR, noticeDate: '2025-02-14', amountsEur: [1250, 1250, 1300, 1300] })
+    expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toEqual({ userId: USER, taxYear: YEAR, noticeDate: '2025-02-14', amountsEur: [125000, 125000, 130000, 130000] })
   })
 })
