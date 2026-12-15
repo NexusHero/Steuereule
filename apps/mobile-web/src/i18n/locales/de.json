@@ -1,4 +1,11 @@
 {
+  "commuteForm": {
+    "line": "Zeile",
+    "home": "Homeoffice-Tage",
+    "days": "Fahrtage",
+    "distance": "Einfache Entfernung in km",
+    "car": "Davon mit Pkw in km"
+  },
   "guestEstimate": {
     "title": "Erste Schätzung für {{year}}",
     "intro": "Gib drei Jahresbeträge in Euro aus deiner Lohnsteuerbescheinigung ein. Sie bleiben auf diesem Gerät und verfallen beim Verlassen der Vorschau.",

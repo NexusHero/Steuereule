@@ -8,14 +8,13 @@ import { APP_NS } from '../../i18n/resources'
 import { TaxYearLinkSection } from '../shared/TaxYearLinkSection'
 import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 
-/** A mention invites a local decision. The chat never writes a filing choice or resends a message. */
-export function ChatHouseholdSetup({ taxYear, message }: { readonly taxYear: number; readonly message: string }) {
+/** A household signal invites a local decision. The chat never writes a filing choice or resends a message. */
+export function ChatHouseholdSetup({ taxYear }: { readonly taxYear: number }) {
   const [view, setView] = useState<'offer' | 'open' | 'closed'>('offer')
   const theme = useTheme()
   const { t } = useTranslation(APP_NS)
   const client = useQueryClient()
-  const mentioned = /\b(?:wir|verheiratet|meine? (?:ehe)?(?:frau|mann|partnerin|partner)|person b|zusammenveranlagung|gemeinsame erklärung)\b/i.test(message)
-  const enabled = view === 'open' || (mentioned && view === 'offer')
+  const enabled = view !== 'closed'
   const link = useLinkControllerGet(taxYear, { query: { enabled, retry: false } })
   if (!enabled || link.isPending) return null
   if (link.isError) {

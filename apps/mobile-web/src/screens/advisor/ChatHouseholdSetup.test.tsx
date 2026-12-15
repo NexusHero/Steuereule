@@ -17,7 +17,7 @@ describe('local household choice inside the conversation', () => {
         return HttpResponse.json({ filingType: 'zusammen' })
       }),
     )
-    renderWithQuery(<ChatHouseholdSetup taxYear={2025} message="Wir sind verheiratet." />)
+    renderWithQuery(<ChatHouseholdSetup taxYear={2025} />)
     fireEvent.click(await screen.findByTestId('chat-haushalt-oeffnen'))
     expect(saved).toEqual([])
     fireEvent.click(await screen.findByTestId('kopplung-zusammen'))
@@ -29,7 +29,7 @@ describe('local household choice inside the conversation', () => {
   it('can skip without creating a partner or making a filing choice', async () => {
     const write = vi.fn()
     server.use(http.get(url, () => HttpResponse.json({ filingType: 'keine' })), http.put(url, () => { write(); return HttpResponse.error() }))
-    renderWithQuery(<ChatHouseholdSetup taxYear={2025} message="Meine Frau arbeitet in Basel." />)
+    renderWithQuery(<ChatHouseholdSetup taxYear={2025} />)
     fireEvent.click(await screen.findByTestId('chat-haushalt-spaeter'))
     expect(screen.queryByTestId('chat-haushalt-oeffnen')).toBeNull()
     expect(write).not.toHaveBeenCalled()

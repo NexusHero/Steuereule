@@ -133,6 +133,8 @@ const LABELS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>
     city: 'Ort des Mietobjekts',
     einheiten: 'Wohneinheiten',
     depreciationAsLastYear: 'Abschreibung wie im Vorjahr',
+    anschaffungsdatum: 'Anschaffungsdatum des Mietobjekts',
+    depreciationStatement: 'Gebäude-AfA laut gesonderter Aufstellung',
     anteilA: 'Dein Anteil am Objekt (%)',
   },
   kind: {

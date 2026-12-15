@@ -283,3 +283,19 @@ export function rentalStatus(properties: readonly RentalObjectData[], gated: rea
     gated: fold.gated,
   }
 }
+
+type DepreciationBasis = {
+  readonly anschaffungskosten?: string | null
+  readonly baujahr?: string | null
+  readonly anschaffungsdatum?: string | null
+  readonly depreciationAsLastYear?: boolean | null
+  readonly depreciationStatement?: string | null
+}
+
+/** @pure-helper A separate AfA statement refers to a particular cost, period and method. */
+export function depreciationReset(existing: DepreciationBasis, change: DepreciationBasis) {
+  if (change.depreciationStatement !== undefined) return {}
+  const fields = ['anschaffungskosten', 'baujahr', 'anschaffungsdatum', 'depreciationAsLastYear'] as const
+  const changed = fields.some(field => change[field] !== undefined && change[field] !== (existing[field] ?? null))
+  return changed ? { depreciationStatement: null } : {}
+}

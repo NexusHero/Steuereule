@@ -525,7 +525,7 @@ function useAcroViewer({
   const [feedback, setFeedback] = useState<{ readonly field: string; readonly origin?: string | undefined; readonly before: string; readonly after: string; readonly outcome: AcroSaveOutcome } | null>(null)
   const savingRef = useRef(false)
   const [copyIndex, setCopyIndex] = useState(0)
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const failureMessage = useApiFailureMessage()
   const canvasHostRef = useRef<ViewInstance | null>(null)
   const template = useAcroFormTemplate(year, selectedForm, loader)
@@ -581,7 +581,7 @@ function useAcroViewer({
     } else navigateTo({ form, page, index })
   }
   const filledCountOnForm = annotations.filter((a) => liveValues[a.fieldName] !== undefined).length
-  const selectedFieldMeta = focusedField ? maskTargetForAcroField(focusedField, year) : null
+  const selectedFieldMeta = focusedField ? maskTargetForAcroField(focusedField, year, i18n.language) : null
   const focusedSpec = focusedField ? acroEditSpec(focusedField, copyContext) : null
   const canEdit = (fieldId: string): boolean =>
     onSaveAcroField !== undefined && liveValues[fieldId] !== true && isEditable(acroEditSpec(fieldId, copyContext))
@@ -625,7 +625,7 @@ function useAcroViewer({
       return
     }
     if (outcome.kind === 'failed') setPendingMove(null)
-    const source = maskTargetForAcroField(fieldId, year)
+    const source = maskTargetForAcroField(fieldId, year, i18n.language)
     const origin = source.field && fieldOrigin ? fieldOrigin(source.screen, source.field, source.person ?? copy?.person ?? 'A', copy?.entityId ?? null) : undefined
     setFeedback({ field: fieldId, before: storedText(fieldId), after: draft.trim(), origin, outcome })
   }
@@ -651,7 +651,7 @@ function useAcroViewer({
     discardMove: () => { if (!savingRef.current && pendingMove) navigateTo(pendingMove) },
     cancelMove: () => setPendingMove(null),
     setZoom, fitToWidth, setFitToWidth, focusedField, setFocusedField, draftValues,
-    setDraftValues, savingField, feedback, tr, failureMessage, canvasHostRef,
+    setDraftValues, savingField, feedback, tr, language: i18n.language, failureMessage, canvasHostRef,
     pageNumber, numPages, pageSize, annotations, image, error,
     loading, retry, activeFormMeta, copies, copy, additions,
     liveValues, copyContext, selectCopy, filledCountOnForm, selectedFieldMeta, focusedSpec,
@@ -677,7 +677,7 @@ function AcroFields({ viewer, actions }: { viewer: ReturnType<typeof useAcroView
       const displayVal = rawVal === true ? '✕' : rawVal ?? '' // adherence-allow: the cross of a ticked box, as on the official form
       const isFilled = rawVal !== undefined && rawVal !== ''
       const isFocused = focusedField === annot.fieldName
-      const target = maskTargetForAcroField(annot.fieldName, viewer.year)
+      const target = maskTargetForAcroField(annot.fieldName, viewer.year, viewer.language)
       // In expert mode every field shows what it is: editable here, computed, or only in its mask.
       const spec = onSaveAcroField ? acroEditSpec(annot.fieldName, copyContext) : null
       const editableHere = canEdit(annot.fieldName)

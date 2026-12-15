@@ -1,3 +1,4 @@
+import { depreciationReset } from '@steuereule/core'
 // In-memory fake mirroring FakeRenteRepository: honours the real (userId, steuerjahr, id)
 // scoping and the one-row-per-object contract without a database (ADR-0004). `create`/`setFeld`
 // mirror the real repository's return shape and semantics (setFeld returns null for a foreign or
@@ -32,6 +33,7 @@ export class FakeRentalRepository implements RentalRepository {
       mieteinnahmen: null,
       anschaffungskosten: null,
       baujahr: null,
+      depreciationStatement: null,
       werbungskosten: null,
       propertyKey: carry?.propertyKey ?? `fake-key-${this.counter}`,
       anschaffungsdatum: carry?.anschaffungsdatum ?? null,
@@ -45,7 +47,7 @@ export class FakeRentalRepository implements RentalRepository {
     const k = `${key(userId, taxYear)}::${propertyId}`
     const existing = this.store.get(k)
     if (existing === undefined) return Promise.resolve(null)
-    const updated: RentalObjectRecord = { ...existing, [field]: value }
+    const updated: RentalObjectRecord = { ...existing, ...depreciationReset(existing, { [field]: value }), [field]: value }
     this.store.set(k, updated)
     return Promise.resolve(updated)
   }
@@ -60,7 +62,7 @@ export class FakeRentalRepository implements RentalRepository {
     const existing = this.store.get(k)
     if (existing === undefined) return Promise.resolve(null)
     const defined = Object.fromEntries(Object.entries(attributes).filter(([, v]) => v !== undefined))
-    const updated: RentalObjectRecord = { ...existing, ...defined }
+    const updated: RentalObjectRecord = { ...existing, ...depreciationReset(existing, attributes), ...defined }
     this.store.set(k, updated)
     return Promise.resolve(updated)
   }

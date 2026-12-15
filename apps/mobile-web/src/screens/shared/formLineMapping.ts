@@ -1,3 +1,4 @@
+import { appResources, APP_NS } from '../../i18n/resources'
 // German by design: the names and line references of the official BMF Vordrucke ("Anlage N · Zeile 41 (Kz 310
 // Berufsverbände)") as the printed forms carry them. The tax office only knows these German forms and lines, so
 // the app names them the same way in every language (i18n/germanCopy.test.tsx lists this module as deliberately
@@ -70,12 +71,12 @@ export interface AcroFieldJumpTarget {
  * `anlKind.*`, `anlV.*`, `anlKap.*`, `anlVor.*`, `anlSo.*`, `anlAgB.*`, `anlHha.*`,
  * `anlAv.*`, `anlR.*` — the ids of apps/api/src/printout/felder-*.json) to the input mask and field the Power-User jumps to on click.
  */
-export function maskTargetForAcroField(acroFieldId: string, year?: number): AcroFieldJumpTarget {
+export function maskTargetForAcroField(acroFieldId: string, year?: number, language = 'de'): AcroFieldJumpTarget {
   const cleanId = acroFieldId.split('#')[0] ?? acroFieldId
   const [prefix, key = ''] = cleanId.split('.')
 
   if (prefix === 'anlN' || prefix === 'anlNGre') {
-    const commute = commuteTarget(prefix, key, year)
+    const commute = commuteTarget(prefix, key, year, language)
     if (commute) return commute
   }
   switch (prefix) {
@@ -284,13 +285,15 @@ export function homeOfficeLine(year: number | undefined, abroad: boolean, ordina
   return (abroad ? 53 : year === 2025 ? 58 : 61) + (ordinary ? 0 : 1)
 }
 
-function commuteTarget(prefix: 'anlN' | 'anlNGre', key: string, year?: number): AcroFieldJumpTarget | null {
+function commuteTarget(prefix: 'anlN' | 'anlNGre', key: string, year: number | undefined, language: string): AcroFieldJumpTarget | null {
+  const labels = appResources[language.startsWith('en') ? 'en' : 'de'][APP_NS].commuteForm
+  const labelFor = (id: `commuteForm.${keyof typeof labels}`) => labels[id.slice('commuteForm.'.length) as keyof typeof labels]
   const abroad = prefix === 'anlNGre'
   const form = abroad ? 'Anlage N-Gre' : 'Anlage N'
   if (key === 'kz335' || key === 'kz336') {
     const number = homeOfficeLine(year, abroad, key === 'kz335')
-    const line = number === null ? '' : 'Zeile ' + number + ' · '
-    return { screen: 'commute', field: 'homeOfficeDays', label: `${form} · ${line}Homeoffice-Tage (Kz ${key.slice(2)})` }
+    const line = number === null ? '' : labelFor('commuteForm.line') + ' ' + number + ' · '
+    return { screen: 'commute', field: 'homeOfficeDays', label: `${form} · ${line}${labelFor('commuteForm.home')} (Kz ${key.slice(2)})` }
   }
   const index = ['kz110Tage','kz111','kz112','kz130Tage','kz131','kz132'].indexOf(key)
   if (index < 0) return null
@@ -298,8 +301,8 @@ function commuteTarget(prefix: 'anlN' | 'anlNGre', key: string, year?: number): 
   const second = index >= 3
   const line = year === 2022 ? (second ? 36 : 35) : (abroad ? 34 : year === 2025 ? 29 : 32) + offset + (second ? 8 : 0)
   const fields = second ? ['secondTravelDays','secondOneWayKm','secondTransport'] : ['travelDays','oneWayKm','transport']
-  const label = ['Fahrtage', 'Einfache Entfernung in km', 'Davon mit Pkw in km'][offset]
-  return { screen: 'commute', field: fields[offset], label: `${form} · ${year && year >= 2022 && year <= 2025 ? 'Zeile ' + line + ' · ' : ''}${label} (Kz ${key.slice(2, 5)})` }
+  const label = [labelFor('commuteForm.days'), labelFor('commuteForm.distance'), labelFor('commuteForm.car')][offset]
+  return { screen: 'commute', field: fields[offset], label: `${form} · ${year && year >= 2022 && year <= 2025 ? labelFor('commuteForm.line') + ' ' + line + ' · ' : ''}${label} (Kz ${key.slice(2, 5)})` }
 }
 
 function employmentTarget(key: string, year?: number): AcroFieldJumpTarget {

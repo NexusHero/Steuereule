@@ -1,4 +1,11 @@
 {
+  "commuteForm": {
+    "line": "Line",
+    "home": "Days working from home",
+    "days": "Travel days",
+    "distance": "One-way distance in km",
+    "car": "Distance travelled by car in km"
+  },
   "guestEstimate": {
     "title": "First estimate for {{year}}",
     "intro": "Enter three annual amounts in euros from your wage tax certificate. They stay on this device and are discarded when you leave this preview.",

@@ -197,3 +197,8 @@ it.each([
   expect(maskTargetForAcroField(key, year).label).toContain('Zeile ' + line)
   expect(maskTargetForAcroField(key, 2026).label).not.toContain('Zeile')
 })
+
+it('keeps form identifiers and localises the accessible route labels', () => {
+  expect(maskTargetForAcroField('anlN.kz111', 2025, 'en-GB').label).toBe('Anlage N · Line 30 · One-way distance in km (Kz 111)')
+  expect(maskTargetForAcroField('anlNGre.kz336', 2025, 'en').label).toBe('Anlage N-Gre · Line 54 · Days working from home (Kz 336)')
+})

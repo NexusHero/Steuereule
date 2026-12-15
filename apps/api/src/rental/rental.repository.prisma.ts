@@ -1,3 +1,4 @@
+import { depreciationReset } from '@steuereule/core'
 import { Inject, Injectable } from '@nestjs/common'
 import type { RentalFieldId } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
@@ -126,7 +127,7 @@ export class PrismaRentalRepository implements RentalRepository {
     const [row] = await this.prisma.$transaction([
       this.prisma.rentalProperty.update({ where: { id: propertyId }, data: {
         ...fieldData(field, value),
-        ...((field === 'anschaffungskosten' || field === 'baujahr') && existing[field] !== value ? { depreciationStatement: null } : {}),
+        ...depreciationReset(existing, fieldData(field, value)),
       } }),
       this.prisma.taxDataAccessLog.create({
         data: { userId, action: 'WRITE', resource: 'vermietung' },
@@ -152,11 +153,7 @@ export class PrismaRentalRepository implements RentalRepository {
     if (existing === null) return null
 
     // Only the keys the request carries are written; an absent key keeps what is stored.
-    const updateData: RentalAttributes = {}
-    if ((attributes.anschaffungsdatum !== undefined && attributes.anschaffungsdatum !== existing.anschaffungsdatum) ||
-        (attributes.depreciationAsLastYear !== undefined && attributes.depreciationAsLastYear !== existing.depreciationAsLastYear)) {
-      updateData.depreciationStatement = null
-    }
+    const updateData: RentalAttributes = depreciationReset(existing, attributes)
     for (const key of ATTRIBUTE_KEYS) {
       if (attributes[key] !== undefined) Object.assign(updateData, { [key]: attributes[key] })
     }

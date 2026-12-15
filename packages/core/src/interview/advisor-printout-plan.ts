@@ -138,6 +138,8 @@ const TEXTS: Readonly<Record<string, FieldText>> = {
   'vermietung.hausnummer': { question: 'Hausnummer des Objekts?', keywords: ['adresse', 'anschrift', 'hausnummer'] },
   'vermietung.plz': { question: 'Postleitzahl des Objekts?', keywords: ['adresse', 'anschrift', 'postleitzahl'] },
   'vermietung.city': { question: 'Ort des Objekts?', keywords: ['adresse', 'anschrift', 'ort'] },
+  'vermietung.anschaffungsdatum': { question: 'Wann hast du das Mietobjekt angeschafft?', keywords: ['anschaffung', 'datum'] },
+  'vermietung.depreciationStatement': { question: 'Welcher Jahresbetrag steht in der gesonderten Aufstellung zur Gebäude-AfA?', keywords: ['afa', 'aufstellung'] },
   'vermietung.depreciationAsLastYear': { question: 'Läuft die Abschreibung (AfA) wie im Vorjahr weiter?', keywords: ['afa', 'abschreibung'] },
   // The fixed rules (ADR-0093): asked while the stored values leave them open.
   'lstb.zuschuesseKvPv': { question: 'Lohnsteuerbescheinigung Zeile 24: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung (auch 0)? Zeile 25 oder 26 ist gefüllt, ohne Zeile 24 ist die Sozialversicherung nicht vollständig.', keywords: ['zeile 24', 'arbeitgeberzusch'] },
@@ -239,7 +241,7 @@ const CHILD_FIELDS = [
   'childBenefitToMeAllYear',
   'swissFamilyAllowancePayer',
 ] as const
-const RENTAL_FIELDS = ['mieteinnahmen', 'werbungskosten', 'anschaffungskosten', 'baujahr', 'strasse', 'hausnummer', 'plz', 'city', 'depreciationAsLastYear'] as const
+const RENTAL_FIELDS = ['mieteinnahmen', 'werbungskosten', 'anschaffungskosten', 'baujahr', 'strasse', 'hausnummer', 'plz', 'city', 'depreciationAsLastYear', 'anschaffungsdatum', 'depreciationStatement'] as const
 const PERSON_B_FIELDS: readonly (readonly [Screen, string, boolean])[] = [
   ['profil', 'firstName', true],
   ['profil', 'lastName', true],
@@ -271,7 +273,7 @@ export function printoutGapReads(missing: readonly string[], ctx: PrintoutGapCon
       for (const person of ['A', 'B'] as const) add(code, person, 'chLohnausweis', 'familienzulagenChf')
     } else if (code === 'personB') {
       for (const [screen, field] of PERSON_B_FIELDS) add(code, 'B', screen, field)
-    } else if (code === 'vermietung') {
+    } else if (code === 'vermietung' || code === 'anlageVAfaNeu') {
       for (const handle of ctx.rentals) for (const field of RENTAL_FIELDS) add(code, 'A', 'vermietung', field, handle)
     } else if (code === 'riester') {
       add(code, 'A', 'interview', 'riester-art')
@@ -510,6 +512,9 @@ function rentalGaps(read: (field: string) => string | null | undefined): string[
   for (const field of ['mieteinnahmen', 'werbungskosten'] as const) if (!isInteger(read(field))) out.push(field)
   for (const field of ['anschaffungskosten', 'baujahr'] as const) if (read(field) === 'unklar') out.push(field)
   for (const field of ['strasse', 'hausnummer', 'plz', 'city'] as const) if (empty(read(field))) out.push(field)
+  if (read('depreciationAsLastYear') === 'false') {
+    for (const field of ['anschaffungskosten', 'baujahr', 'anschaffungsdatum', 'depreciationStatement']) if (empty(read(field))) out.push(field)
+  }
   if (isInteger(read('anschaffungskosten')) && isInteger(read('baujahr')) && empty(read('depreciationAsLastYear'))) out.push('depreciationAsLastYear')
   return out
 }
@@ -539,7 +544,7 @@ export function planPrintoutGaps(missing: readonly string[], ctx: PrintoutGapCon
       for (const [screen, field] of crossBorderGaps((onScreen, name) => valueOf(person, onScreen, name))) ask({ code, person, screen, field })
     } else if (code === 'kinder') {
       askChildQuestions(code)
-    } else if (code === 'vermietung') {
+    } else if (code === 'vermietung' || code === 'anlageVAfaNeu') {
       for (const record of ctx.rentals) for (const field of rentalGaps((name) => valueOf('A', 'vermietung', name, record))) ask({ code, person: 'A', screen: 'vermietung', field, record })
     } else if (code === 'riester') {
       askRiesterQuestions(code)

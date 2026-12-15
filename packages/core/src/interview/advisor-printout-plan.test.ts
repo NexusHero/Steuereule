@@ -204,6 +204,16 @@ describe('planPrintoutGaps — the questions that close each gap', () => {
     expect(keysOf(noB)).toEqual(['A|kopplung.filingType'])
   })
 
+  it('asks for an acquisition date and an independent AfA statement on the affected property', () => {
+    const plan = planPrintoutGaps(['anlageVAfaNeu'], { ...single, rentals: ['Objekt 1', 'Objekt 2'] }, {
+      'A|vermietung:Objekt 1.depreciationAsLastYear': 'false',
+      'A|vermietung:Objekt 2.depreciationAsLastYear': 'true',
+    })
+    expect(keysOf(plan)).toContain('A|vermietung:Objekt 1.anschaffungsdatum')
+    expect(keysOf(plan)).toContain('A|vermietung:Objekt 1.depreciationStatement')
+    expect(keysOf(plan)).not.toContain('A|vermietung:Objekt 2.depreciationStatement')
+  })
+
   it('names the master data of A by the code, and rental gaps by the object', () => {
     const plan = planPrintoutGaps(['name', 'vorname', 'geburtsdatum', 'iban', 'vermietung'], { ...single, rentals: ['Objekt 1'] }, {
       'A|vermietung:Objekt 1.mieteinnahmen': '14400',

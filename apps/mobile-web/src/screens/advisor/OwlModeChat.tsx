@@ -1,3 +1,4 @@
+import { chatGuidance } from './chatGuidance'
 import { runningTaxYear } from '../../config/taxYear'
 import { ChatYearStatus } from './ChatYearStatus'
 import { DocumentReview } from './DocumentReview'
@@ -75,6 +76,8 @@ export function OwlModeChat({
   const lastAnswer = displayedMessages.filter((message) => message.role === 'assistant').at(-1)
   // The message of the running turn is known before it is stored: its masking shows while the owl still thinks.
   const lastSaid = bridge?.pendingUserMessage ?? displayedMessages.filter((message) => message.role === 'user').at(-1)
+  const latest = displayedMessages.at(-1)
+  const guidance = chatGuidance(lastSaid?.content ?? '', latest?.role === 'assistant' ? latest.meta : undefined)
   const chatReceipts = (): NonNullable<React.ComponentProps<typeof AdvisorChatPanel>['receipts']> => {
     return {
           onAttachReceipt: handleAttachReceipt,
@@ -136,9 +139,9 @@ export function OwlModeChat({
         ) : null}
         {bridge && lastSaid && !effectiveSending ? (
           <>
-            <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} message={lastSaid.content} />
-            <BusinessLink year={bridge.taxYear} message={lastSaid.content} />
-            {/abschlussbericht|belegabgleich|(?:belege|dokumente|dateien).*(?:prüf|abgleich|abgeglichen|vollständig|verarbeitet)|(?:prüf|abgleich|vergleich|gleiche|vollständig).*(?:belege|dokumente|dateien)/i.test(lastSaid.content)
+            {guidance.household ? <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} /> : null}
+            {guidance.business ? <BusinessLink year={bridge.taxYear} /> : null}
+            {guidance.documents
               ? <DocumentReview key={bridge.taxYear} year={bridge.taxYear} /> : null}
           </>
         ) : null}

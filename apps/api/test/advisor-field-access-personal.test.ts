@@ -66,6 +66,28 @@ describe('fields the owl fills since ADR-0091', () => {
     expect(await confirmation.readRawValue('u', YEAR, 'kapital.inhaber')).toBe('gemeinsam')
   })
 
+  it('keeps the statement only while the cost, method and acquisition date are unchanged', async () => {
+    const { confirmation, rental } = setup()
+    const property = await rental.create('u', YEAR)
+    const key = (name: string) => 'vermietung:' + property.id + '.' + name
+    const put = (name: string, value: string) => confirmation.writeConfirmedByAdvisor('u', YEAR, key(name), value)
+    const read = () => confirmation.readRawValue('u', YEAR, key('depreciationStatement'))
+    await put('depreciationAsLastYear', 'false')
+    await put('baujahr', '1995')
+    await put('anschaffungskosten', '140000')
+    await put('anschaffungsdatum', '2024-03-01')
+    await put('depreciationStatement', '2800')
+    await put('anschaffungskosten', '140000')
+    await put('mieteinnahmen', '12000')
+    expect(await read()).toBe('2800')
+    for (const [field, value] of [['anschaffungskosten', '150000'], ['baujahr', '1996'], ['anschaffungsdatum', '2024-06-01'], ['depreciationAsLastYear', 'true']] as const) {
+      await put(field, value)
+      expect(await read()).toBeNull()
+      await put('depreciationStatement', '2800')
+    }
+    await expect(put('anschaffungsdatum', String(YEAR + 1) + '-01-01')).rejects.toThrow()
+  })
+
   it('describes a rental object: area, units, AfA as last year, and with consent its address', async () => {
     const { confirmation, rental } = setup()
     const object = await rental.create('u', YEAR)
