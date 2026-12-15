@@ -3741,6 +3741,9 @@
     },
     "workspace": {
       "previewBatch": "Gemeinsame Wirkung prüfen",
+      "inSelection": "✓ Ausgewählt",
+      "notSelected": "Nicht ausgewählt",
+      "applySelected": "Auswahl übernehmen ({{count}})",
       "previewResult": "Änderung der Erstattung für {{year}} bei gemeinsamer Übernahme aller Entwürfe für dieses Jahr: {{amount}}. Noch nicht gespeichert.",
       "reviewValue": "Wert am Original prüfen",
       "previewOpen": "Gemeinsame Wirkung offen. Prüfe fehlende Angaben oder geänderte Werte.",

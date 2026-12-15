@@ -124,6 +124,20 @@ describe('the workbench never applies alternatives together (K1)', () => {
     expect(apply).toHaveBeenCalledWith('d2')
   })
 
+  it('only applies selected drafts and never falls back to all on an empty selection', async () => {
+    const apply = renderScreen([assistant('a1', {
+      actions: [draft('course', 'fortbildung-kosten', '300'), draft('other', 'spenden-betrag', '100')],
+    })])
+    fireEvent.click(screen.getByTestId('draft-select-course'))
+    fireEvent.click(screen.getByTestId('draft-select-other'))
+    fireEvent.click(screen.getByTestId('eule-batch-apply-btn'))
+    expect(apply).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('draft-select-other'))
+    fireEvent.click(screen.getByTestId('eule-batch-apply-btn'))
+    await waitFor(() => expect(apply).toHaveBeenCalledWith('other'))
+    expect(apply).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the batch button for drafts that go together, and shows an open effect as open', () => {
     renderScreen([
       assistant('a1', {

@@ -92,6 +92,11 @@ export function useOwlModeScreen({
   const displayedMessages = initialMessages ?? localMessages
   const activeCard = cards[activeIndex]
   const pendingDrafts = extractPendingDrafts(displayedMessages)
+  const [excluded, setExcluded] = useState<readonly string[]>([])
+  const selectedDrafts = pendingDrafts.filter((draft) => !excluded.includes(draft.actionId))
+  function toggleDraft(id: string) {
+    setExcluded((previous) => previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id])
+  }
   const appliedDrafts = extractAppliedDrafts(displayedMessages)
   // Alternatives (two ways to fill one thing) are never applied together: the user picks one (K1).
   const alternativeGroups = conflictingAlternatives(pendingDrafts)
@@ -276,19 +281,19 @@ export function useOwlModeScreen({
   }
 
   async function handleBatchApply(acceptCurrentValues = false) {
-    if (pendingDrafts.length === 0 || alternativeGroups.length > 0) return
+    if (selectedDrafts.length === 0 || alternativeGroups.length > 0) return
     if (pendingDrafts.length > 1 && requiresReview.length) return
     if (bridge) {
       const acknowledgedConflict = acceptCurrentValues ? (bridge.staleConflict ?? undefined) : undefined
-      const ok = await bridge.applyAllPending(pendingDrafts, { stay: true, ...(acknowledgedConflict ? { acknowledgedConflict } : {}) })
+      const ok = await bridge.applyAllPending(selectedDrafts, { stay: true, ...(acknowledgedConflict ? { acknowledgedConflict } : {}) })
       if (ok) {
-        for (const d of pendingDrafts) {
+        for (const d of selectedDrafts) {
           setLocalMessages((prev) => prev.map((m) => updateActionStatusInMessage(m, d.actionId, 'applied')))
         }
       }
       return
     }
-    for (const d of pendingDrafts) {
+    for (const d of selectedDrafts) {
       await handleApplyAction(d.actionId)
     }
     onDone()
@@ -342,6 +347,8 @@ export function useOwlModeScreen({
     activeCard,
     displayedMessages,
     pendingDrafts,
+    selectedDrafts,
+    toggleDraft,
     appliedDrafts,
     alternativeGroups,
     requiresReview,

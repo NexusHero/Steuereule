@@ -3741,6 +3741,9 @@
     },
     "workspace": {
       "previewBatch": "Preview combined effect",
+      "inSelection": "✓ Selected",
+      "notSelected": "Not selected",
+      "applySelected": "Apply selection ({{count}})",
       "previewResult": "Change in the {{year}} refund if these drafts are applied together: {{amount}}. Nothing saved.",
       "reviewValue": "Check against the original",
       "previewOpen": "Combined effect unavailable. Check missing or changed values.",
