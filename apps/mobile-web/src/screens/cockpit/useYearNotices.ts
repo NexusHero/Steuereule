@@ -1,3 +1,4 @@
+import { yearStatus } from '../shared/yearStatus'
 import type { Answers, FilingObligationFacts } from '@steuereule/core'
 import { useWageTaxAllowanceControllerGet, useYearHistoryControllerGet } from '@steuereule/api-client'
 import { runningTaxYear } from '../../config/taxYear'
@@ -11,9 +12,7 @@ export function useYearNotices(year: number, isSignedIn: boolean, answers: Answe
   // H5: the deadline banner waits for the answers — whether the deadline binds depends on them — and for the Freibetrag.
   const history = useYearHistoryControllerGet({ query: { enabled: isSignedIn && year < runningTaxYear(), staleTime: 60_000 } })
   const yearItem = history.data?.data.list.find((item) => item.year === year)
-  const assessed = isSignedIn && !yearItem?.withoutAssessment && (yearItem?.kind === 'bescheid' || yearItem?.kind === 'eckjahr')
-  const filed = isSignedIn && (assessed || yearItem?.kind === 'eingereicht' || yearItem?.withoutAssessment === true ||
-    yearItem?.filedElsewhere?.answer === 'ja' || ['eingereicht', 'rueckfrage', 'bescheid', 'abgeschlossen', 'extern-erledigt'].includes(yearItem?.status ?? ''))
+  const { assessed, filed } = yearStatus(isSignedIn ? yearItem : undefined)
   const deadlineAnswers = isSignedIn && allowanceQuery.isPending ? null : answers
   return { deadlineAnswers, deadlineFacts, assessed, filed, wageTaxAllowance }
 }

@@ -98,7 +98,7 @@
     "socialFailed": "Die Anmeldung beim Anbieter hat nicht geklappt oder wurde abgebrochen. Versuch es noch einmal oder melde dich mit E-Mail und Passwort an.",
     "verified": {
       "heading": "E-Mail bestätigt",
-      "body": "Melde dich jetzt an. Was du als Gast in diesem Browser eingegeben hast, übernehmen wir."
+      "body": "Du bist noch nicht angemeldet. Melde dich im Browser deiner Gasteingaben an, damit sie übernommen werden. Auf einem anderen Gerät sind sie nicht verfügbar."
     },
     "verifyFailed": {
       "heading": "Dieser Bestätigungslink gilt nicht mehr.",
@@ -214,6 +214,7 @@
     "errPass": "Mindestens 12 Zeichen fürs Passwort.",
     "success": {
       "heading": "Schau in dein Postfach.",
+      "signedIn": "Du bist angemeldet.",
       "cta": "Weiter zu deinen Fragen",
       "gast": "Als Gast weiter zu den Fragen",
       "secondFactor": "Nach der ersten Anmeldung richtest du eine Authenticator-App ein, das gehört zu jedem Konto. Danach fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen. Du findest sie später unter Profil → Sicherheit."
@@ -3725,6 +3726,11 @@
     "error": "Fehler bei der Autorisierung. Bitte versuchen Sie es erneut."
   },
   "eule": {
+    "pruefeJahr": "{{year}} · Im Verlauf prüfen, ob du schon abgegeben hast und welche Fristen gelten",
+    "einspruchJahr": "{{year}} · Bescheid und mögliche Einspruchsfrist bis {{date}} prüfen",
+    "bescheidJahr": "{{year}} · Bescheid liegt vor. Öffne den Vergleich für Korrektur oder Rückblick",
+    "abgegebenJahr": "{{year}} · Schon abgegeben. Prüfe den Stand vor einer Korrektur",
+    "frageOffen": "Deine Frage ist noch offen. Du kannst die Antwort abwarten, bevor du Entwürfe übernimmst.",
     "loading": "Eulen-Modus wird geladen …",
     "back": "Zurück",
     "heroTitle": "Deine Eule",

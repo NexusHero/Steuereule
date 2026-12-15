@@ -98,7 +98,7 @@
     "socialFailed": "Signing in with the provider did not work or was cancelled. Try again or sign in with e-mail and password.",
     "verified": {
       "heading": "E-mail confirmed",
-      "body": "Sign in now. We keep what you entered as a guest in this browser."
+      "body": "You are still signed out. Sign in where you entered your guest answers to keep them. They are unavailable on a different device."
     },
     "verifyFailed": {
       "heading": "This confirmation link is no longer valid.",
@@ -214,6 +214,7 @@
     "errPass": "At least 12 characters for the password.",
     "success": {
       "heading": "Check your inbox.",
+      "signedIn": "You are signed in.",
       "cta": "Continue to your questions",
       "gast": "Continue to the questions as a guest",
       "secondFactor": "After your first sign-in you set up an authenticator app; every account has one. From then on signing in with your password also asks for a code, and a stolen password alone is not enough to get at your tax data. You can find it later under Profile → Security."
@@ -3725,6 +3726,11 @@
     "error": "Authorization failed. Please try again."
   },
   "eule": {
+    "pruefeJahr": "{{year}} · Review filing status and deadlines in your history",
+    "einspruchJahr": "{{year}} · Check your notice and possible objection deadline of {{date}}",
+    "bescheidJahr": "{{year}} · Notice available. Compare it before corrections or review",
+    "abgegebenJahr": "{{year}} · Already filed. Review the status before a correction",
+    "frageOffen": "Your question is still open. Wait for the answer before applying drafts.",
     "loading": "Loading Owl Mode …",
     "back": "Back",
     "heroTitle": "Your Owl",

@@ -1,3 +1,5 @@
+import { runningTaxYear } from '../../config/taxYear'
+import { ChatYearStatus } from './ChatYearStatus'
 import { DocumentReview } from './DocumentReview'
 import { BusinessLink } from './BusinessLink'
 import { useState } from 'react'
@@ -139,6 +141,12 @@ export function OwlModeChat({
       model={{ models, chatModel, onPickModel: onPickModel ? (picked) => void onPickModel(picked) : undefined }}
       messages={displayedMessages}
       householdSetup={<>
+        {bridge && switchToTab && bridge.taxYear < runningTaxYear() && displayedMessages.length === 0 ? (
+          <ChatYearStatus year={bridge.taxYear} open={() => switchToTab('History')} />
+        ) : null}
+        {effectiveSending && lastSaid?.content.includes('?') ? (
+          <Text style={styles.help} testID="chat-question-pending" accessibilityLiveRegion="polite">{tr('eule.frageOffen')}</Text>
+        ) : null}
         {bridge && lastSaid && !effectiveSending ? (
           <>
             <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} message={lastSaid.content} />
