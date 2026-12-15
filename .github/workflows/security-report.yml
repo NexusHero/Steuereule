@@ -32,7 +32,7 @@ jobs:
       checks: read
       actions: read
       # Dependabot alerts, for how long an advisory stays open (Annex I Part II (2)).
-      security-events: read
+      vulnerability-alerts: read
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SHA: ${{ github.event.workflow_run.head_sha }}

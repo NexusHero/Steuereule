@@ -1,0 +1,6 @@
+# actionlint 1.7.12 predates the GitHub Actions read scope for Dependabot
+# (rhysd/actionlint#666). security-report.test.mjs verifies its value and job.
+paths:
+  .github/workflows/security-report.yml:
+    ignore:
+      - '^unknown permission scope "vulnerability-alerts"\.'

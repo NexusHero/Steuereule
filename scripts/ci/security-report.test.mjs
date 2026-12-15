@@ -156,6 +156,16 @@ test('text from the scan artifacts cannot inject Markdown, links or mentions int
   assert.equal(md.split('@someone').length - 1, 1)
 })
 
+test('only the read-only collector can read Dependabot alerts', () => {
+  const workflow = readFileSync(path.join(root, '.github/workflows/security-report.yml'), 'utf8')
+  const [report, comment] = workflow.split('\n  comment:\n')
+  const permissions = report.split('\n  report:\n')[1].split('\n    permissions:\n')[1].split('\n    env:\n')[0]
+  assert.match(permissions, /^      vulnerability-alerts: read$/m)
+  assert.doesNotMatch(report, /^ +[\w-]+: write$/m)
+  assert.doesNotMatch(comment, /vulnerability-alerts/)
+  assert.equal(workflow.match(/vulnerability-alerts:/g)?.length, 1)
+})
+
 test('Dependabot alerts give the days from advisory to fix, and every open HIGH or CRITICAL one with its age', () => {
   const now = new Date('2026-12-01T00:00:00Z')
   const alert = (state, severity, created, fixed, ghsa = 'GHSA-x', pkg = 'p') => ({
