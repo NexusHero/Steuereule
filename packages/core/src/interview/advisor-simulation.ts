@@ -205,14 +205,20 @@ export function readCurrentValueFromDigest(digest: CaseDigest, screen: Screen, f
   return null
 }
 
+function candidateNumber(screen: Screen, field: string, value: string): number | null {
+  const decimalMoney = (screen === 'lstb' && field === 'lohnsteuer') || (screen === 'chLohnausweis' && field === 'krankenkasseChf')
+  if (decimalMoney) {
+    const amount = value.trim().replace(',', '.')
+    return /^-?\d{1,9}(?:\.\d{1,2})?$/.test(amount) ? Number(amount) : null
+  }
+  const whole = Number.parseInt(value.replace(/[^\d-]/g, ''), 10)
+  return Number.isFinite(whole) ? whole : 0
+}
+
 /** The digest with one field set to a draft's value; a field the digest does not carry leaves it unchanged. */
 export function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field: string, newValue: string): CaseDigest {
-  const decimalMoney = (screen === 'lstb' && field === 'lohnsteuer') || (screen === 'chLohnausweis' && field === 'krankenkasseChf')
-  const num = decimalMoney
-    ? Number(newValue.replace(',', '.'))
-    : Number.parseInt(newValue.replace(/[^\d-]/g, ''), 10)
-  if (decimalMoney && (!Number.isFinite(num) || !newValue.trim())) return digest
-  const parsedNum = Number.isFinite(num) ? num : 0
+  const parsedNum = candidateNumber(screen, field, newValue)
+  if (parsedNum === null) return digest
 
   if (screen === 'lstb') {
     if (field === 'bruttoarbeitslohn') {
