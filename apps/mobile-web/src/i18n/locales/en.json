@@ -1012,6 +1012,9 @@
       "anlN_kz131": "One-way distance in km (Annex N, code 131)",
       "anlN_kz132": "Of which by car in km (Annex N, code 132)",
       "anlN_kz140": "Wage tax withheld (Annex N, code 140)",
+      "anlN_kz150": "Solidarity surcharge withheld (Annex N, code 150)",
+      "anlN_kz142": "Employee church tax (Annex N, code 142)",
+      "anlN_kz144": "Church tax withheld for spouse or civil partner (Annex N, code 144)",
       "anlN_kz310": "Code 310 (Annex N)",
       "anlN_kz320": "Code 320 (Annex N)",
       "anlN_kz330": "Code 330 (Annex N)",
@@ -1407,6 +1410,9 @@
           "lstA": "Wage tax withheld (wage tax certificate line 4)",
           "bruttoB": "Gross wages ({{partner}})",
           "lstB": "Wage tax withheld ({{partner}})",
+          "kz150": "Solidarity surcharge withheld",
+          "kz142": "Employee church tax",
+          "kz144": "Church tax withheld for spouse or civil partner",
           "wegA": "Commuting allowance ({{wege}} · {{tage}} days)",
           "homeoffice": "Home office allowance ({{tage}} days)",
           "arbeitsmittel": "Work equipment",
@@ -2734,6 +2740,8 @@
       "betrag-spaeter": "At least one amount is still marked to be entered later."
     },
     "ausdruckOffen_one": "1 detail is still missing for the printout.",
+    "ausdruckWeitere_one": "1 further check",
+    "ausdruckWeitere_other": "{{count}} further checks",
     "ausdruckOffen_other": "{{count}} details are still missing for the printout.",
     "ibanHinweis": "An IBAN is missing. A payment needs none; should it become a refund, enter it in “Angaben für die Erklärung”.",
     "belegabruf": {
@@ -6370,7 +6378,10 @@
     "religion": "religion",
     "familienstand": "marital status",
     "iban": "IBAN",
-    "finanzamt": "tax office"
+    "finanzamt": "tax office",
+    "personB": "Details for person B",
+    "grenzgaenger": "A · Swiss employment income",
+    "kinder": "Child details"
   },
   "dokumentLesen": {
     "hochladen": "Upload document",

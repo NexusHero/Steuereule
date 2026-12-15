@@ -1015,6 +1015,9 @@
       "anlN_kz131": "Einfache Entfernung in km (Anlage N, Kennzahl 131)",
       "anlN_kz132": "Davon mit Pkw in km (Anlage N, Kennzahl 132)",
       "anlN_kz140": "Einbehaltene Lohnsteuer (Anlage N, Kennzahl 140)",
+      "anlN_kz150": "Einbehaltener Solidaritätszuschlag (Anlage N, Kennzahl 150)",
+      "anlN_kz142": "Kirchensteuer des Arbeitnehmers (Anlage N, Kennzahl 142)",
+      "anlN_kz144": "Kirchensteuer für den Ehegatten oder Lebenspartner (Anlage N, Kennzahl 144)",
       "anlN_kz310": "Kennzahl 310 (Anlage N)",
       "anlN_kz320": "Kennzahl 320 (Anlage N)",
       "anlN_kz330": "Kennzahl 330 (Anlage N)",
@@ -1407,6 +1410,9 @@
           "lstA": "Einbehaltene Lohnsteuer (laut LStB Zeile 4)",
           "bruttoB": "Bruttoarbeitslohn ({{partner}})",
           "lstB": "Einbehaltene Lohnsteuer ({{partner}})",
+          "kz150": "Einbehaltener Solidaritätszuschlag",
+          "kz142": "Kirchensteuer des Arbeitnehmers",
+          "kz144": "Kirchensteuer für den Ehegatten oder Lebenspartner",
           "wegA": "Entfernungspauschale ({{wege}} · {{tage}} Tage)",
           "homeoffice": "Homeoffice-Pauschale ({{tage}} Tage)",
           "arbeitsmittel": "Aufwendungen für Arbeitsmittel",
@@ -2734,6 +2740,8 @@
       "betrag-spaeter": "Mindestens ein Betrag ist noch mit „Später eintragen“ markiert."
     },
     "ausdruckOffen_one": "Für den Ausdruck fehlt noch 1 Angabe.",
+    "ausdruckWeitere_one": "1 weiterer Prüfhinweis",
+    "ausdruckWeitere_other": "{{count}} weitere Prüfhinweise",
     "ausdruckOffen_other": "Für den Ausdruck fehlen noch {{count}} Angaben.",
     "ibanHinweis": "Eine IBAN fehlt. Für eine Nachzahlung brauchst du keine; ergibt sich doch eine Erstattung, trag sie in „Angaben für die Erklärung“ ein.",
     "belegabruf": {
@@ -6370,7 +6378,10 @@
     "religion": "Religion",
     "familienstand": "Familienstand",
     "iban": "IBAN",
-    "finanzamt": "Finanzamt"
+    "finanzamt": "Finanzamt",
+    "personB": "Angaben zu Person B",
+    "grenzgaenger": "A · Schweizer Arbeitslohn",
+    "kinder": "Angaben zur Anlage Kind"
   },
   "dokumentLesen": {
     "hochladen": "Dokument hochladen",

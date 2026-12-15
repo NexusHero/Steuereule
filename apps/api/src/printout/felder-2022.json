@@ -473,6 +473,42 @@
       }
     },
     {
+      "id": "anlN.kz150",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 212.6,
+        "y": 547.2,
+        "breite": 144.1,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz142",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 212.6,
+        "y": 527.3,
+        "breite": 144.1,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz144",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 212.6,
+        "y": 506.1,
+        "breite": 144.1,
+        "hoehe": 15.7
+      }
+    },
+    {
       "id": "anlN.kz335",
       "formular": "anlage-n",
       "seite": 2,

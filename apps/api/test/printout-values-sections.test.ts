@@ -88,6 +88,13 @@ describe('commute and work expenses', () => {
 })
 
 describe('employmentSection (Anlage N)', () => {
+  it('prints all recorded deductions with cents and omits absent or malformed values', () => {
+    const { values } = employmentSection({ ...SINGLE, solidaritaetszuschlag: '83.07', kirchensteuer: '0', kirchensteuerEhegatte: '34.5' })
+    expect(values).toMatchObject({ 'anlN.kz150': '83,07', 'anlN.kz142': '0,00', 'anlN.kz144': '34,50' })
+    const blank = employmentSection({ ...SINGLE, solidaritaetszuschlag: '0.001', kirchensteuer: null }).values!
+    for (const key of ['anlN.kz150', 'anlN.kz142', 'anlN.kz144']) expect(blank[key]).toBeUndefined()
+  })
+
   it('keeps withheld tax in euros and cents and ordinary home office in days', () => {
     const { values } = employmentSection({ ...SINGLE, lohnsteuer: '6812', commute: { ...COMMUTE, homeOfficeDays: 57 } })
     expect(values).toMatchObject({ 'anlN.kz140': '6812,00', 'anlN.kz335': '57' })

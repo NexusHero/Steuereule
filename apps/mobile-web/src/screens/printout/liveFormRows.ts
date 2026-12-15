@@ -2,7 +2,7 @@
 // values as the official form, with the Zeile the API names for the year. Nothing is calculated a second
 // time here, except the Entfernungspauschale of one printed way (the form carries only its days and
 // kilometres; the core function is the one the commute mask uses).
-import { commuterAllowance, formatEuro } from '@steuereule/core'
+import { commuterAllowance, formatEuro, formatEuroCents } from '@steuereule/core'
 import type { Screen } from '@steuereule/core'
 import type { LiveFormDto, LiveFormInstanceDto } from '@steuereule/api-client'
 import { maskTargetForAcroField } from '../shared/formLineMapping'
@@ -153,7 +153,18 @@ export function nGreRows(copy: LiveFormInstanceDto, ctx: LiveRowContext): GlassF
 
 /** The way(s) to work and the further Werbungskosten printed on one person's Anlage N. */
 export function anlageNWorkRows(copy: LiveFormInstanceDto, ctx: LiveRowContext): GlassFormRow[] {
-  return [...wayRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx), ...workExpenseRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx)]
+  const taxes = [
+    ['kz150', ctx.tr('ausdruck.glasErklaerung.vordruck.n.kz150')],
+    ['kz142', ctx.tr('ausdruck.glasErklaerung.vordruck.n.kz142')],
+    ['kz144', ctx.tr('ausdruck.glasErklaerung.vordruck.n.kz144')],
+  ] as const
+  const taxRows = taxes.flatMap(([key, label]) => {
+    const id = 'anlN.' + key
+    const tax = amount(copy, id)
+    if (tax === null) return []
+    return [row(ctx, 'anlageN-' + key + '-' + suffix(ctx.person), maskOf(id), linePill(copy, [id], 'Anlage N', ctx.tr), label, formatEuroCents(tax))]
+  })
+  return [...taxRows, ...wayRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx), ...workExpenseRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx)]
 }
 
 /** Anlage Vorsorgeaufwand Z. 16–33: Person A's Kennzahlen start with 3, Person B's with 4. */

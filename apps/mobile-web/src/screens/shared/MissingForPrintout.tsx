@@ -16,6 +16,9 @@ const NAMED_FIELDS = new Set([
   'familienstand',
   'iban',
   'finanzamt',
+  'personB',
+  'grenzgaenger',
+  'kinder',
 ])
 
 /** Year-specific issues which the standard personal details screen cannot resolve. */
@@ -52,6 +55,9 @@ export function MissingForPrintout({ count, fields, style, testID }: MissingForP
     if (Object.hasOwn(PRINT_CORRECTIONS, field)) return [tr(`ausdruck.anlagen.${field}`)]
     return []
   })
+  if (named.length > 0 && named.length < count) {
+    named.push(tr('plausibilitaet.ausdruckWeitere', { count: count - named.length }))
+  }
   return (
     <Text style={style} testID={testID}>
       {named.length > 0

@@ -11,6 +11,9 @@ export interface PersonBFacts {
   religion?: string | null
   beruf?: string | null
   lohnsteuer?: string | null
+  solidaritaetszuschlag?: string | null
+  kirchensteuer?: string | null
+  kirchensteuerEhegatte?: string | null
   bruttoarbeitslohn?: string | null
   pension?: { rentenart: string | null; jahresbetrag: string | null } | null
   chSalaryCertificate?: ChSalaryCertificateFacts | null
@@ -190,6 +193,9 @@ export interface PrintoutFacts {
     telefon: string | null
   } | null
   lohnsteuer?: string | null
+  solidaritaetszuschlag?: string | null
+  kirchensteuer?: string | null
+  kirchensteuerEhegatte?: string | null
   bruttoarbeitslohn: string | null
   pension?: { rentenart: string | null; jahresbetrag: string | null } | null
   link?: LinkFacts | null

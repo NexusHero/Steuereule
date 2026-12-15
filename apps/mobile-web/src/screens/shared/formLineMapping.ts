@@ -313,10 +313,13 @@ function employmentTarget(key: string, year?: number): AcroFieldJumpTarget {
     return { screen: 'lstb', field: 'lohnsteuer', label: `Anlage N · Zeile ${year && year >= 2023 ? 6 : 7} (Kz 140 Lohnsteuer)` }
   }
   if (key === 'kz150') {
-    return { screen: 'lstb', field: 'solidaritaetszuschlag', label: 'Anlage N · Zeile 8 (Kz 150 Solidaritätszuschlag)' }
+    return { screen: 'lstb', field: 'solidaritaetszuschlag', label: `Anlage N · Zeile ${year && year >= 2023 ? 7 : 8} (Kz 150 Solidaritätszuschlag)` }
   }
   if (key === 'kz142' || key === 'kz143') {
-    return { screen: 'lstb', field: 'kirchensteuer', label: 'Anlage N · Zeilen 9–10 (Kirchensteuer)' }
+    return { screen: 'lstb', field: 'kirchensteuer', label: `Anlage N · Zeile ${year && year >= 2023 ? 8 : 9} (Kirchensteuer)` }
+  }
+  if (key === 'kz144' || key === 'kz145') {
+    return { screen: 'lstb', field: 'kirchensteuerEhegatte', label: `Anlage N · Zeile ${year && year >= 2023 ? 9 : 10} (Kirchensteuer des Ehegatten)` }
   }
   if (key === 'kz335' || key.toLowerCase().includes('homeoffice')) {
     return { screen: 'commute', field: 'homeOfficeDays', label: 'Anlage N · Zeile 45 (Kz 335 Homeoffice-Tage)' }

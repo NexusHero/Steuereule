@@ -82,7 +82,7 @@ export default defineConfig({
     // genuinely stuck query still fails fast (at its 5s budget) and with the better message;
     // only the contended-but-progressing case gets the extra room it needs.
     testTimeout: 15_000,
-    include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}', '*.test.{ts,tsx}'],
+    include: ['src/**/*.test.tsx', 'src/**/*.test.ts', 'test/**/*.test.tsx', 'test/**/*.test.ts', '*.test.tsx', '*.test.ts'],
     server: {
       deps: {
         // Scoped by package directory, nothing else — see the file-level comment above. These

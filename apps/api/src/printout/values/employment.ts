@@ -9,6 +9,9 @@ interface Employee {
   readonly role: 'A' | 'B'
   readonly gross: string
   readonly withheld?: string | null | undefined
+  readonly solidaritaetszuschlag?: string | null | undefined
+  readonly kirchensteuer?: string | null | undefined
+  readonly kirchensteuerEhegatte?: string | null | undefined
   readonly lastName: string | null | undefined
   readonly firstName: string | null | undefined
   readonly commute: CommuteFacts | null | undefined
@@ -19,8 +22,12 @@ interface Employee {
 /** One Anlage N. A Grenzgänger's commute is in their Anlage N-Gre unless they changed employer (ADR-0079). */
 export function anlageNValues(person: Employee, steuernummer: string | null): Fields {
   const values: Fields = { 'anlN.kz110': person.gross, [`anlN.person${person.role}`]: true }
-  if (person.withheld && /^\d+(?:\.\d{1,2})?$/.test(person.withheld)) {
-    values['anlN.kz140'] = Number(person.withheld).toFixed(2).replace('.', ',')
+  // Column for classes I–V. Keep a recorded zero distinct from a missing line.
+  const taxes = { kz140: person.withheld, kz150: person.solidaritaetszuschlag, kz142: person.kirchensteuer, kz144: person.kirchensteuerEhegatte }
+  for (const [key, amount] of Object.entries(taxes)) {
+    if (!amount || !/^\d+(?:\.\d{1,2})?$/.test(amount)) continue
+    const [euros, cents = ''] = amount.split('.')
+    values['anlN.' + key] = euros + ',' + cents.padEnd(2, '0')
   }
   if (person.commute?.homeOfficeDays) {
     const field = person.commute.otherWorkplaceAvailable === false ? 'anlN.kz336' : 'anlN.kz335'
@@ -43,6 +50,9 @@ export function employmentSection(facts: PrintoutFacts): Section {
           role: 'A',
           gross: wages.a,
           withheld: facts.lohnsteuer,
+          solidaritaetszuschlag: facts.solidaritaetszuschlag,
+          kirchensteuer: facts.kirchensteuer,
+          kirchensteuerEhegatte: facts.kirchensteuerEhegatte,
           lastName: profile.lastName,
           firstName: profile.firstName,
           commute: facts.commute,
@@ -55,6 +65,9 @@ export function employmentSection(facts: PrintoutFacts): Section {
     role: 'B',
     gross: wages.b,
     withheld: b?.lohnsteuer,
+    solidaritaetszuschlag: b?.solidaritaetszuschlag,
+    kirchensteuer: b?.kirchensteuer,
+    kirchensteuerEhegatte: b?.kirchensteuerEhegatte,
     lastName: b?.lastName,
     firstName: b?.firstName,
     commute: b?.commute,

@@ -39,6 +39,9 @@ anlN.personA                   S1 Z3    ↑ Arbeit                       ← Ste
 anlN.personB                   S1 Kopf  ↑ Arbeit                       ← 202500303201 Daten für die mit gekennzeichneten Zeilen liegen im Regelfall vor und müssen…
 anlN.kz110                     S1 Z5    ↑ EUR                          ← Bruttoarbeitslohn 110 einschließlich Sachbezüge
 anlN.kz140                     S1 Z6    ↑ ,–                           ← einschließlich Sachbezüge 140 Lohnsteuer
+anlN.kz150                     S1 Z7    ↑ ,–                           ← Lohnsteuer 150 Solidaritätszuschlag
+anlN.kz142                     S1 Z8    ↑                              ← Solidaritätszuschlag 142 Kirchensteuer des Arbeitnehmers
+anlN.kz144                     S1 Z9    ↑                              ← Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / Le- 144 benspartner
 anlN.kz335                     S3 Z58   ↑ vorgenommen                  ← Anzahl der Kalendertage, an denen die berufliche Tätigkeit ganz oder überwiegend in der h…
 anlN.kz336                     S3 Z59   ↑                              ← Anzahl der Kalendertage, an denen die berufliche Tätigkeit (auch) in der häuslichen Wohnu…
 anlN.wegArt                    S2 Z27   ↑ (1.                          ← 
