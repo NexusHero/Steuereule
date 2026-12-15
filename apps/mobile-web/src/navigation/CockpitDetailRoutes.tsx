@@ -11,7 +11,6 @@ import { WorkdaysScreen } from '../screens/workdays/WorkdaysScreen'
 import { CrossBorderScreen } from '../screens/cross-border/CrossBorderScreen'
 import { PensionerScreen } from '../screens/pension/PensionerScreen'
 import { isBusinessPage, parentPage } from '../screens/business/businessPages'
-import { OfficialFormScreen } from '../screens/printout/OfficialFormScreen'
 import type { Screen } from '@steuereule/core'
 import { rememberReturnTo } from '../screens/funnel/sessionMemory'
 import { useLinkControllerGet } from '@steuereule/api-client'
@@ -23,6 +22,7 @@ import { useYearGuard } from './guards'
 import { paymentReturnOf, type CockpitStackParamList, type PartnerAreaParam } from './routes'
 import { deferredScreen } from './deferredScreen'
 
+const OfficialFormScreen = deferredScreen('OfficialFormScreen', async () => (await import('../screens/printout/OfficialFormScreen')).OfficialFormScreen)
 const BusinessScreen = deferredScreen('BusinessScreen', async () => (await import('../screens/business/BusinessScreen')).BusinessScreen)
 const YearPreviewScreen = deferredScreen('YearPreviewScreen', async () => (await import('../screens/preview/YearPreviewScreen')).YearPreviewScreen)
 

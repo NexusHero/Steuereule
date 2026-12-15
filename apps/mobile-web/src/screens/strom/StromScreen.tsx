@@ -58,6 +58,7 @@ export interface StromScreenProps {
   readonly onExit: () => void
   readonly onOpenSubmission: () => void
   /** A guest has answered the basis: the account wall comes next (the masks need an account). */
+  readonly onOpenIncome?: (topic: GuestTopic) => void
   readonly onGuestBasisDone: (path: FunnelPath, topics?: readonly GuestTopic[]) => void
   /** Opens the tax class question (#651); without it the summary does not ask for the classes. */
   readonly onAnswerTaxClasses?: () => void
@@ -73,7 +74,7 @@ export function StromScreen(props: StromScreenProps) {
   )
 }
 
-function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmission, onGuestBasisDone, onAnswerTaxClasses }: StromScreenProps) {
+function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmission, onOpenIncome, onGuestBasisDone, onAnswerTaxClasses }: StromScreenProps) {
   const bp = useBreakpoint()
   const t = useTheme()
   const styles = makeStyles(t)
@@ -160,7 +161,16 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
             key={`basis-${taxYear}`}
             taxYear={taxYear}
             stored={answers}
-            beforeNext={isSignedIn ? null : (
+            beforeNext={isSignedIn ? onOpenIncome && !answers.job ? (
+              <View style={{ gap: t.space.s2, marginVertical: t.space.s3 }}>
+                <Text style={styles.listTitle}>{tr('funnel.kontoWand.nurAnlagen')}</Text>
+                {(['kapital', 'vermietung'] as const).map(topic => (
+                  <Button key={topic} variant="ghost" onPress={() => onOpenIncome(topic)}>
+                    {tr(`cockpit.kachel.${topic}.titel`)}
+                  </Button>
+                ))}
+              </View>
+            ) : null : (
               <View style={{ gap: t.space.s2, marginVertical: t.space.s3 }}>
                 <Text style={styles.listTitle}>{tr('funnel.kontoWand.gastThemen')}</Text>
                 {(['kapital', 'vermietung'] as const).map(topic => (

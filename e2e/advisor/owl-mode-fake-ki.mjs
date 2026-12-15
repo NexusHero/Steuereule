@@ -143,6 +143,12 @@ async function main() {
     console.log(`[${TAG}] ✅ Row A — draft shown, no write request without a click`)
 
     // Row B — apply, then undo restores the exact previous value.
+    const draftId = (await page.locator('[data-testid^="draft-card-"]:visible').first().getAttribute('data-testid')).slice('draft-card-'.length)
+    const selection = page.getByTestId(`draft-select-${draftId}`)
+    await selection.click()
+    if (await selection.getAttribute('aria-checked') !== 'false') fail('Row C: deselection must be announced')
+    await selection.click()
+    if (await selection.getAttribute('aria-checked') !== 'true') fail('Row C: reselecting must be announced')
     await page.locator('[data-testid="eule-batch-apply-btn"]').click()
     await until(async () => (await commute(user.api)).oneWayKm === 38, 'Row B: apply must write 38 km')
     // After „übernehmen“ the user stays in the conversation (#503); the cockpit shows the

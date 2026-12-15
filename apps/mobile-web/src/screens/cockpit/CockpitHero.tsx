@@ -1,13 +1,39 @@
+import type { TileFacts } from './tiles'
+import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { HerkunftsChip, useTheme } from '@steuereule/ui'
-import { formatEuro, UNCERTAINTY_PER_ITEM } from '@steuereule/core'
+import { formatEuro, formatEuroCents, UNCERTAINTY_PER_ITEM } from '@steuereule/core'
 import type { CockpitStatusDto, CockpitSummaryDto } from '@steuereule/api-client'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 import { APP_NS } from '../../i18n/resources'
 import { isLongHeroFigure, makeStyles } from './CockpitScreen.styles'
 import { heroDisplay } from './cockpitFormat'
+
+type IncomeLabel = TFunction<typeof APP_NS>
+type IncomeStyles = ReturnType<typeof makeStyles>
+
+/** Show gross entries separately. Neither the rent nor the broker's figure is the taxable surplus. */
+export function renderAssetIncome(facts: TileFacts, tr: IncomeLabel, styles: IncomeStyles) {
+  const capital = facts.capital?.kapitalertraege
+  const income = capital?.kind === 'erfasst' ? capital.value : undefined
+  const rents = (facts.rental?.properties ?? []).flatMap(property => {
+    const rent = property.mieteinnahmen
+    return rent.kind === 'erfasst' && rent.value !== undefined ? [{ id: property.id, amount: rent.value }] : []
+  })
+  if (income === undefined && !rents.length) return null
+  return <>
+    {income !== undefined ? <>
+      <Text style={styles.heroLabel}>{tr('cockpit.hero.capital')}</Text>
+      <Text style={styles.heroValueSmall}>{formatEuroCents(income)}</Text>
+    </> : null}
+    {rents.map(({ id, amount }, index) => <View key={id}>
+      <Text style={styles.heroLabel}>{tr('cockpit.hero.rent', { number: index + 1 })}</Text>
+      <Text style={styles.heroValueSmall}>{formatEuroCents(amount)}</Text>
+    </View>)}
+  </>
+}
 
 export function NumericHero({
   status,
@@ -33,7 +59,7 @@ export function NumericHero({
   const display = heroDisplay(status, tr('cockpit.hero.nochOffen'))
   const details = (
     <>
-      {byPerson ? (
+      {byPerson && !(status.kind === 'spanne' && !status.from && !byPerson.a && !byPerson.b) ? (
         <Text style={styles.offenePosten} testID="cockpit-einkommen-personen">
           {tr('cockpit.hero.proPerson', { du: formatEuro(byPerson.a), name: partnerName, partner: formatEuro(byPerson.b) })}
         </Text>

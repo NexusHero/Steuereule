@@ -1,3 +1,4 @@
+import { assertReviewControls } from '../harness/review-controls.mjs'
 // ADR-0098 — the tab „Verlauf“ as a timeline (alternative A), end to end in the real app: the tab bar
 // `Cockpit · Eule · Belege · Verlauf · Profil`, the old year-list links landing in the Verlauf, „Jetzt
 // wichtig“ in the cockpit's dark block, one row per year, a year's own page (`/app/verlauf/:jahr`) with
@@ -759,10 +760,13 @@ async function main() {
     const deskRow = (await deskId('verlauf-abgleich-2024-zeile-homeofficeA').innerText()).replace(/\s+/g, ' ')
     if (!deskRow.includes('Homeoffice-Pauschale') || !deskRow.includes('56 €') || deskRow.includes('180 statt 210 Tage')) fail(`on a wide screen the row should be the same one diff line, it says ${deskRow}`)
     await deskId('verlauf-abgleich-2024-zeile-homeofficeA').getByRole('button').click()
+    await assertReviewControls(desk)
+    await deskId('verlauf-abgleich-2024-quelle-homeofficeA-anlage-n').waitFor({ state: 'visible', timeout: 5000 })
     const deskDetail = (await deskId('verlauf-abgleich-2024-detail-homeofficeA').innerText()).replace(/\s+/g, ' ')
     if (!deskDetail.includes('180 statt 210 Tage') || !deskDetail.includes('2025 wieder 210 erklärt')) fail(`on a wide screen the opened row should carry the short reason whole, it says ${deskDetail}`)
     await desk.goto(`${webOrigin}/app/verlauf/entwicklung`, { waitUntil: 'networkidle' })
     await deskId('verlauf-kpi-erstattung').waitFor({ state: 'visible', timeout: 15_000 }).catch(() => fail('the development should show the KPI tiles on the desktop'))
+    await assertReviewControls(desk)
     await deskId('verlauf-kpi-werbungskosten').click()
     if (((await deskId('verlauf-karte-titel').innerText()) ?? '').trim() !== 'Werbungskosten je Jahr') fail('a KPI tile should pick its key figure')
     console.log(`[${TAG}] ✅ Desktop — hero, the timeline as a four-column table without sideways scroll, the year page, KPI tiles on the development page`)

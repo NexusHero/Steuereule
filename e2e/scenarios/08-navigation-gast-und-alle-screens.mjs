@@ -25,6 +25,12 @@ export async function runScenario08(browser, webOrigin) {
   await guestButton.waitFor({ state: 'visible', timeout: 10_000 })
   await guestButton.click()
 
+  // Check that both extra topics toggle independently, then return to the simple case.
+  for (const id of ['gast-kapital', 'gast-vermietung']) {
+    await guestPage.getByTestId(id).click()
+    await guestPage.getByTestId(id).click()
+  }
+
   // The simple employee preview stays local. Only the explicit account action opens the wall.
   await answerBasis(guestPage, { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
 
@@ -45,6 +51,10 @@ export async function runScenario08(browser, webOrigin) {
   guestPage.off('request', track)
   if (writes.length) throw new Error('Guest preview wrote to the tax case')
   await guestPage.locator('[data-testid="cockpit-weiter"]').click()
+  await guestPage.getByTestId('konto-wand-basis').click()
+  await answerBasis(guestPage, { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
+  await field('gross').waitFor()
+  await guestPage.getByTestId('cockpit-weiter').click()
   await guestPage.locator('[data-testid="konto-wand-spaeter"]').click()
   await field('gross').waitFor()
   if (await field('gross').inputValue()) throw new Error('Guest amounts survived leaving the preview')

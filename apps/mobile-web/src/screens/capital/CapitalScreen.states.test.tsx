@@ -184,7 +184,7 @@ describe('the Günstigerprüfung verdicts', () => {
     mockCapital()
     mockVerdict({ kind: 'nicht-anwendbar', reason: 'schaetzung-nicht-moeglich', estimateReason: 'nur-angestellte' })
     renderCapital()
-    expect(await screen.findByText('Den Vergleich rechnen wir auf der Schätzung im Cockpit, und die geht hier noch nicht: Die Erstattung rechnen wir bisher nur für Angestellte.')).toBeTruthy()
+    expect(await screen.findByText('Den Vergleich rechnen wir auf der Schätzung im Cockpit, und die geht hier noch nicht: Für diese Einkünfte liegt noch keine Schätzung der Erstattung oder Nachzahlung vor.')).toBeTruthy()
   })
 
   it('shows nothing when there is no verdict', async () => {

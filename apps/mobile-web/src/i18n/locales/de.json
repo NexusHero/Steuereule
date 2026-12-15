@@ -303,6 +303,7 @@
       },
       "nextLabel": "Als Nächstes",
       "gastThemen": "Welche weiteren Themen brauchst du? (optional)",
+      "nurAnlagen": "Nur Kapitalerträge oder Mieteinnahmen? Öffne die passende Anlage direkt.",
       "gastGrenze": "Als Gast erhältst du deinen Plan. Für einfache deutsche Löhne ist eine lokale Vorschau möglich. Für weitere Beträge und den Ausdruck brauchst du ein Konto.",
       "schritte": {
         "betrieb": "Tätigkeit, Zahlungseingänge und Betriebsausgaben klären",
@@ -1296,7 +1297,7 @@
       "Alle Seiten der Vordrucke abgeben, auch leere – aber nicht heften oder klammern.",
       "Belege nur beilegen, wenn ein Vordruck ausdrücklich danach fragt."
     ],
-    "hinweisEdaten": "Lohnsteuer, Sozialversicherung und andere „e“-Zeilen liegen dem Finanzamt bereits vom Arbeitgeber vor und bleiben leer. Nur den Bruttoarbeitslohn (Anlage N, Zeile 5) tragen wir zur Kontrolle ein.",
+    "hinweisEdaten": "Wir tragen den Bruttoarbeitslohn und erfasste Steuerabzüge zur Kontrolle in Anlage N ein. Elektronisch gemeldete Sozialversicherungsbeiträge können im Ausdruck leer bleiben.",
     "vorlageLadefehler": "Der Vordruck konnte nicht geladen werden.",
     "vorlageUnbekannt": "Diesen Vordruck gibt es für dieses Jahr nicht.",
     "vorschauLadefehler": "Ein Teil deiner Angaben konnte nicht geladen werden; die Zeilen unten sind unvollständig.",
@@ -2767,6 +2768,8 @@
     },
     "hero": {
       "label": "Erfasstes Einkommen",
+      "capital": "Erfasste Kapitalerträge",
+      "rent": "Kaltmiete vor Kosten · Objekt {{number}}",
       "openItems_one": "{{count}} Frage offen",
       "openItems_other": "{{count}} Fragen offen",
       "nochOffen": "Noch offen",
@@ -2958,7 +2961,7 @@
       },
       "grund": {
         "verheiratet": "Für Verheiratete rechnen wir die Erstattung noch nicht.",
-        "nur-angestellte": "Die Erstattung rechnen wir bisher nur für Angestellte.",
+        "nur-angestellte": "Für diese Einkünfte liegt noch keine Schätzung der Erstattung oder Nachzahlung vor.",
         "besondere-lebenslage": "Mit Nebenjob, Abfindung, Lohnersatz oder doppelter Haushaltsführung rechnen wir die Erstattung noch nicht.",
         "kein-grenzgaenger": "Mehr als 60 Tage ohne Rückkehr oder Wohnsitz in der Schweiz: Dann ist der Schweizer Lohn in Deutschland steuerfrei und erhöht nur den Steuersatz. Das rechnen wir noch nicht.",
         "jahr-ohne-tarif": "Für dieses Jahr haben wir noch keinen Steuertarif.",

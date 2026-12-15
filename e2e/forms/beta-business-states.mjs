@@ -1,3 +1,4 @@
+import { assertReviewControls } from '../harness/review-controls.mjs'
 // The failure, retry and account states of the self-employment area that the beta-readiness pass (#581) added,
 // in a real browser on the real stack. Needs SELBSTSTAENDIGE_ENABLED=true (the area answers 403 with the switch
 // off), so it runs next to scenario 09b on that job's stack (ATTACH mode).
@@ -231,6 +232,7 @@ async function main() {
       .waitForURL((u) => u.pathname === `/app/steuerjahr/${YEAR}/selbststaendig/voranmeldungen`, { timeout: 20_000 })
       .catch(() => fail(`Account required: after the sign-in the app should come back to the Voranmeldungen, the page is at ${page.url()}`))
     await visible(page, 'voranmeldungen-seite', 'Account required → signed in again')
+    await assertReviewControls(page)
     console.log(`[${TAG}] ✅ business-anmelden — a guest read offers the sign-in, which comes back to the Voranmeldungen`)
 
     // --- …and the account creation ---------------------------------------------------------------------------------------

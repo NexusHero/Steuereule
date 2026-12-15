@@ -5,11 +5,13 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useBreakpoint } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { LoadingState } from '../../screens/shared/ScreenState'
-import { PrintoutScreen } from '../../screens/printout/PrintoutScreen'
+import { deferredScreen } from '../deferredScreen'
 import type { Mask } from '../masks'
 import { paymentReturnOf, type CockpitStackParamList } from '../routes'
 import { maskScreenFor } from './maskScreen'
 import { usePrintoutGate } from './usePrintoutGate'
+
+const PrintoutScreen = deferredScreen('PrintoutScreen', async () => (await import('../../screens/printout/PrintoutScreen')).PrintoutScreen)
 
 export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<CockpitStackParamList, 'Printout'>) {
   const [target, setTarget] = useState<{ mask: Mask; partner: boolean } | null>(null)

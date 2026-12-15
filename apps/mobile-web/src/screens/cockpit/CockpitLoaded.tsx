@@ -13,7 +13,7 @@ import { makeStyles } from './CockpitScreen.styles'
 import { CockpitTask } from './CockpitTask'
 import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
-import { GatedHero, NumericHero } from './CockpitHero'
+import { renderAssetIncome, GatedHero, NumericHero } from './CockpitHero'
 import { MasterDataBadge } from './MasterDataBadge'
 import { Refund, RefundHeadline } from './CockpitRefund'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
@@ -41,9 +41,11 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   const refundFirst = estimate?.kind === 'spanne'
 
   const filed = summary.submission != null || filedInHistory
-  const marker = submissionMarker(props)
+  const marker = submissionMarker(props, filedInHistory)
 
-  const income = (
+  const assetIncome = status.kind === 'bestimmt' && status.value === 0 && tileFacts
+    ? renderAssetIncome(tileFacts, tr, styles) : null
+  const income = assetIncome ?? (
     <>
       {refundFirst && status.kind !== 'gated' ? null : <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>}
       {status.kind === 'gated' ? (
@@ -142,14 +144,14 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         kinderTestID="cockpit-kinder"
       />
       {/* After printing: the year is marked as filed, so the Verlauf shows it waiting for its Bescheid (ADR-0098). */}
-      {!filed ? marker : null}
+      {!summary.submission ? marker : null}
     </ScrollView>
   )
 }
 
-function submissionMarker({ isSignedIn, onOpenPrintout, year, summary }: CockpitLoadedProps) {
+function submissionMarker({ isSignedIn, onOpenPrintout, year, summary }: CockpitLoadedProps, filedInHistory: boolean) {
   if (!isSignedIn || !onOpenPrintout || isRunningTaxYear(year)) return null
-  return <SubmissionMarker key={year} year={year} submission={summary.submission ?? null} />
+  return <SubmissionMarker key={year} filedInHistory={filedInHistory} year={year} submission={summary.submission ?? null} />
 }
 
 function useConfirmation(year: number, status: CockpitSummaryDto['status'], onOpenConfirmation: CockpitLoadedProps['onOpenConfirmation']) {

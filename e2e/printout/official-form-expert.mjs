@@ -61,7 +61,7 @@ async function main() {
 
     // A direct save reaches the LStB, with honest feedback.
     await kz110.click()
-    await page.getByLabel(/Direkteingabe Anlage N · Zeile 6/).fill('46.500')
+    await page.getByLabel(/Direkteingabe Anlage N · Zeile 5/).fill('46.500')
     await page.getByText('Direkt speichern', { exact: true }).click()
     const change = page.locator('[data-testid="acro-change"]')
     await change.waitFor({ state: 'visible', timeout: 10_000 })
@@ -72,8 +72,17 @@ async function main() {
     await until(async () => (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb`)).bruttoarbeitslohn.value, 46_500, 'the direct input must store Kz 110 in the LStB')
     console.log(`[${TAG}] ✅ acro-save-feedback — Kz 110 saved through the LStB endpoint`)
 
+    // Restoring is a draft. Leaving it must be confirmed and must not undo the saved value.
+    await page.getByTestId('acro-restore').click()
+    await page.getByTestId('acro-restore-review').waitFor()
+    await page.getByText('Seite ▶').click()
+    const pending = page.getByTestId('acro-pending')
+    await pending.getByRole('alert').waitFor()
+    await pending.getByRole('button').first().click()
+    await pending.waitFor({ state: 'hidden' })
+    await until(async () => (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb`)).bruttoarbeitslohn.value, 46_500, 'discarding the restored draft must keep the saved amount')
     // A computed field stays locked and names its sources (Kz 320 is on page 3 of the Anlage N).
-    for (let i = 0; i < 2; i++) await page.getByText('Seite ▶').click()
+    await page.getByText('Seite ▶').click()
     const computed = page.locator('[data-testid="acro-field-computed-anlN.kz320"]')
     await computed.waitFor({ state: 'visible', timeout: 10_000 })
     await computed.click()

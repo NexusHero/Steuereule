@@ -303,6 +303,7 @@
       },
       "nextLabel": "Up next",
       "gastThemen": "Which other topics do you need? (optional)",
+      "nurAnlagen": "Only investment or rental income? Open the relevant form directly.",
       "gastGrenze": "Guests get a plan and a local preview for simple German wage cases. Other amounts and printing require an account.",
       "schritte": {
         "betrieb": "Review your activity, payments received and business expenses",
@@ -1296,7 +1297,7 @@
       "Hand in all pages of the forms, including empty ones — but do not staple or clip them.",
       "Only enclose receipts where a form explicitly asks for them."
     ],
-    "hinweisEdaten": "Income tax, social security and other “e” lines are already reported by your employer and stay empty. Only the gross wage (Anlage N, line 5) is filled in, as a cross-check.",
+    "hinweisEdaten": "Annex N shows gross pay and recorded tax deductions for review. Social insurance contributions reported electronically may remain blank in the printout.",
     "vorlageLadefehler": "The form could not be loaded.",
     "vorlageUnbekannt": "This form does not exist for this year.",
     "vorschauLadefehler": "Some of your details could not be loaded; the rows below are incomplete.",
@@ -2767,6 +2768,8 @@
     },
     "hero": {
       "label": "Recorded income",
+      "capital": "Recorded investment income",
+      "rent": "Rent before expenses · Property {{number}}",
       "openItems_one": "{{count}} question still open",
       "openItems_other": "{{count}} questions still open",
       "nochOffen": "Still open",
@@ -2958,7 +2961,7 @@
       },
       "grund": {
         "verheiratet": "We do not estimate the refund for married couples yet.",
-        "nur-angestellte": "So far we estimate the refund only for employees.",
+        "nur-angestellte": "No estimate of your refund or balance due is available for this income yet.",
         "besondere-lebenslage": "With a side job, severance, wage replacement or double housekeeping we do not estimate the refund yet.",
         "kein-grenzgaenger": "More than 60 days without return, or living in Switzerland: the Swiss wage is then tax-free in Germany and only raises the rate. We do not estimate that yet.",
         "jahr-ohne-tarif": "We do not have a tax tariff for this year yet.",

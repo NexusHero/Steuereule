@@ -21,6 +21,7 @@ import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 export interface SubmissionMarkerProps {
   readonly year: number
   readonly submission: CockpitSubmissionDto | null
+  readonly filedInHistory?: boolean
 }
 
 type Feedback = { readonly kind: 'ok' | 'error'; readonly text: string } | null
@@ -30,7 +31,7 @@ type Feedback = { readonly kind: 'ok' | 'error'; readonly text: string } | null
  * user filed, today by default, marks the year as submitted, so the Verlauf shows it as „eingereicht ·
  * wartet auf Bescheid“; „Abgabe zurücknehmen“ while no Bescheid is recorded.
  */
-export function SubmissionMarker({ year, submission }: SubmissionMarkerProps) {
+export function SubmissionMarker({ year, submission, filedInHistory }: SubmissionMarkerProps) {
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -81,6 +82,9 @@ export function SubmissionMarker({ year, submission }: SubmissionMarkerProps) {
     setOpen(true)
     setFeedback({ kind: 'ok', text: tr('cockpit.abgabeMarke.zurueckgenommen') })
   }
+
+  // Keep the component mounted while the two queries refresh in either order.
+  if (!submission && filedInHistory) return null
 
   const status =
     feedback === null ? null : (

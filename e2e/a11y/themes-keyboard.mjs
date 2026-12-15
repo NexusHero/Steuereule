@@ -1,3 +1,4 @@
+import { assertReviewControls } from '../harness/review-controls.mjs'
 // Accessibility in both themes and keyboard use of the sheets (#450 Teil 4).
 //   Row A — axe (WCAG 2.1 A/AA, same rule set as bfsg-wcag-audit.mjs) on every main screen and two
 //           sheets, once with prefers-color-scheme light and once dark (profile on „System“).
@@ -56,6 +57,7 @@ async function signIn(browser, webOrigin, email, colorScheme) {
 
 async function axe(page, label) {
   await page.waitForTimeout(300)
+  await assertReviewControls(page)
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).disableRules(DISABLED_RULES).analyze()
   return results.violations
     .filter((v) => v.impact === 'critical' || v.impact === 'serious')
@@ -67,6 +69,10 @@ async function checkWidths(page, label, problems) {
   for (const width of [320, 375, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: width < 400 ? 700 : 900 })
     await page.waitForFunction(expected => document.documentElement.clientWidth === expected, width)
+    // React Native updates the breakpoint after the DOM viewport changes. Wait for
+    // the desktop sidebar to leave, then measure the actual narrow layout.
+    if (label.startsWith('Eule') && width <= 430) await page.getByTestId('eule-project-sidebar').waitFor({ state: 'hidden', timeout: 5000 })
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
     const clipped = await page.evaluate(() => {
       const result = []
       const viewport = document.documentElement.clientWidth

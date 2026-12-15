@@ -117,3 +117,13 @@ describe('parseAcroInput for text fields', () => {
     expect(parseAcroInput(amount, '68,5')).toEqual({ kind: 'invalid', reason: 'amount' })
   })
 })
+
+describe('withholding tax field on both copies of Anlage N', () => {
+  it('preserves cents, rejects malformed input and accepts an explicit zero', () => {
+    const tax = acroEditSpec('anlN.kz140')
+    if (tax?.kind !== 'direct') throw new Error('Expected editable wage tax')
+    expect(parseAcroInput(tax, '4.321,09')).toEqual({ kind: 'value', value: 4321.09 })
+    expect(parseAcroInput(tax, '0,00')).toEqual({ kind: 'value', value: 0 })
+    expect(parseAcroInput(tax, '1,234')).toEqual({ kind: 'invalid', reason: 'amount' })
+  })
+})

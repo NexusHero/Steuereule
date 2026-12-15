@@ -138,6 +138,10 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
       onExit={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
       onOpenSubmission={() => navigation.navigate('Submission', { year })}
       onAnswerTaxClasses={() => navigation.navigate('Catalog', { year, entry: 'steuerklassen' })}
+      onOpenIncome={topic => {
+        if (topic === 'kapital') navigation.navigate('Capital', { year })
+        else navigation.navigate('Rental', { year })
+      }}
       onGuestBasisDone={(path, topics) => {
         setGuestTopics(topics ?? [])
         // As after the interview: a guest goes on to the account wall (the masks need an account).

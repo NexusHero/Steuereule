@@ -32,6 +32,7 @@ interface Handlers {
   onGo?: (step: StromStep) => void
   onExit?: () => void
   onOpenSubmission?: () => void
+  onOpenIncome?: (topic: 'kapital' | 'vermietung') => void
   onGuestBasisDone?: (path: string) => void
   onAnswerTaxClasses?: () => void
   isSignedIn?: boolean
@@ -56,6 +57,7 @@ function renderStrom(slug: string | undefined, h: Handlers = {}, beside: ReactNo
         onGo={h.onGo ?? (() => {})}
         onExit={h.onExit ?? (() => {})}
         onOpenSubmission={h.onOpenSubmission ?? (() => {})}
+        {...(h.onOpenIncome ? { onOpenIncome: h.onOpenIncome } : {})}
         onGuestBasisDone={(h.onGuestBasisDone ?? (() => {})) as never}
         {...(h.onAnswerTaxClasses ? { onAnswerTaxClasses: h.onAnswerTaxClasses } : {})}
       />
@@ -117,6 +119,17 @@ describe('StromScreen pages', () => {
     renderStrom('auswahl', { onGo })
     fireEvent.click(await screen.findByTestId('strom-zurueck'))
     expect(onGo).toHaveBeenCalledOnce()
+  })
+
+  it('opens a rental or investment form without inventing employment on a signed-in empty case', async () => {
+    serve({})
+    const onOpenIncome = vi.fn()
+    const onGo = vi.fn()
+    renderStrom('basis', { onOpenIncome, onGo })
+    fireEvent.click(await screen.findByText('Kapital & Zinsen'))
+    fireEvent.click(screen.getByText('Vermietete Objekte'))
+    expect(onOpenIncome.mock.calls).toEqual([['kapital'], ['vermietung']])
+    expect(onGo).not.toHaveBeenCalled()
   })
 
   it('lets a guest answer the basis and sends them to the account wall with their path', async () => {

@@ -1,3 +1,4 @@
+import { assertReviewControls } from '../harness/review-controls.mjs'
 // Scenario 24: DevMLOps Pillar 4 — Full UI E2E for SteuerEule Advisor Chat (Legal Citations, Action Apply/Undo, Two-Paths & Guardrails)
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -184,6 +185,7 @@ export async function runScenario24(browser, webOrigin) {
     const json = await res.json()
     json.messages = [
       ...json.messages,
+      { id: 'stub-request', role: 'user', content: 'Belegabgleich für meine Frau und meinen Betrieb', meta: null, createdAt: new Date().toISOString() },
       {
         id: 'stub-md',
         role: 'assistant',
@@ -202,6 +204,11 @@ export async function runScenario24(browser, webOrigin) {
   if (!mdText.includes('Punkt eins') || !mdText.includes('Spenden')) fail('[Scenario 24] Markdown list/table content missing')
   if ((await md.locator('a[href^="javascript:"]').count()) !== 0) fail('[Scenario 24] A javascript: link must never become a link')
   if (imageRequests.length > 0) fail('[Scenario 24] Markdown images must never be fetched')
+  await page.getByTestId('chat-document-report').waitFor()
+  await page.getByTestId('chat-haushalt-oeffnen').waitFor()
+  await assertReviewControls(page)
+  await page.getByTestId('chat-haushalt-spaeter').click()
+  await page.getByTestId('chat-haushalt-oeffnen').waitFor({ state: 'hidden' })
   await page.unroute('**/advisor/session', { behavior: 'ignoreErrors' })
   console.log('[Scenario 24] ✅ Markdown rendered (bold, list, table); javascript: link inert; no image fetched')
 
