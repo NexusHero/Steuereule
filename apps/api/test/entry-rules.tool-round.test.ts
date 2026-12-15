@@ -57,11 +57,26 @@ describe('fixed rules in the tool round (ADR-0093)', () => {
     expect(single.drafts).toHaveLength(0)
     expect(single.answers[0]!.error).toContain('TWO_PATHS_REQUIRED')
 
-    const both = await round([
-      { name: 'propose_two_paths', args: { title: 'Krankentaggeld in Ziffer 8?', sourceId: 'estg-9-1', safePath: path('steuerfreiesKrankentaggeldChf', '0'), maxPath: path('steuerfreiesKrankentaggeldChf', '2900') } },
-    ])
-    expect(both.answers[0]).toMatchObject({ ok: true })
+    const offer = { name: 'propose_two_paths', args: { title: 'Krankentaggeld in Ziffer 8?', sourceId: 'estg-9-1', safePath: path('steuerfreiesKrankentaggeldChf', '0'), maxPath: path('steuerfreiesKrankentaggeldChf', '2900') } }
+    const unresolved = await round([offer])
+    expect(unresolved.answers[0]!.error).toContain('CONFIRMATION_REQUIRED')
+    const entitlement = draft({ screen: 'chLohnausweis', field: 'taggeldQuelle', newValue: 'eigenerAnspruch' })
+    const both = await round([entitlement, offer])
+    expect(both.answers[1]).toMatchObject({ ok: true })
     expect(both.update.pendingTwoPaths).toMatchObject({ safePath: { newValue: '0' }, maxPath: { newValue: '2900' } })
+  })
+
+  it('does not borrow a claim from the other spouse or compare alternatives for different people', async () => {
+    const household = { personB: { handle: 'Person B', recordable: true, figures: null } }
+    const claim = draft({ screen: 'chLohnausweis', field: 'taggeldQuelle', newValue: 'eigenerAnspruch', person: 'A' })
+    const option = (person: string, value: string) => ({ ...path('steuerfreiesKrankentaggeldChf', value), person })
+    for (const person of ['A', 'B']) {
+      const offer = { name: 'propose_two_paths', args: { title: 'Taggeld', sourceId: 'estg-9-1', safePath: option(person, '0'), maxPath: option('B', '2000') } }
+      const result = await round([claim, offer], { household })
+      expect(result.answers[0]).toMatchObject({ ok: true })
+      expect(result.answers[1]!.error).toContain(person === 'A' ? 'PERSON_MISMATCH' : 'CONFIRMATION_REQUIRED')
+      expect(result.update.pendingTwoPaths).toBeFalsy()
+    }
   })
 
   it('takes a paid-out accident benefit (UVG/SUVA) only as two paths on its own field', async () => {

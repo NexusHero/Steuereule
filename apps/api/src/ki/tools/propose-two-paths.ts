@@ -43,7 +43,11 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
   }
   const safeNewValue = safeValue.value
   const maxNewValue = maxValue.value
-  const others = turn.pendingActions.map(draftValuesOf)
+  if (safeForB !== maxForB) {
+    answer({ ok: false, error: 'PERSON_MISMATCH: Beide Alternativen müssen dieselbe Person betreffen.' })
+    return
+  }
+  const others = turn.pendingActions.filter(action => action.screen !== 'chLohnausweis' || (action.person === 'B') === safeForB).map(draftValuesOf)
   const pathRule = [
     checkDraftRules({ screen: safeCheck.screen, values: { [safeField]: safeNewValue }, tool: 'two-paths', others }),
     checkDraftRules({ screen: maxCheck.screen, values: { [maxField]: maxNewValue }, tool: 'two-paths', others }),

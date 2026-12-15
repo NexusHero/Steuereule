@@ -48,7 +48,7 @@ const ALLOWANCE_TWICE =
   'Dieselbe Zulage darf nicht zweimal erfasst werden. Ist sie im Bruttolohn Ziffer 8 enthalten, reicht chLohnausweis.familienzulagenChf (die App verteilt sie auf die Kinder). Sonst gehört sie nur zum Kind (kind.swissFamilyAllowanceEur). Lege nur einen der beiden Entwürfe an.'
 
 const SICK_PAY_NEEDS_TWO_PATHS =
-  'Ausgezahltes Krankentaggeld wird nur abgezogen, wenn es im Bruttolohn Ziffer 8 enthalten ist; der Lohnausweis sagt das nicht eindeutig. Frag den Nutzer, ob das ausgezahlte Taggeld in Ziffer 8 enthalten ist, und schlage es mit `propose_two_paths` vor: ein Weg steuerfreiesKrankentaggeldChf = 0 (nicht abziehen), der andere der ausgezahlte Betrag (abziehen, Nachweis: Taggeld-Abrechnung des Versicherers). Nenne beide Eurowirkungen.'
+  'Bitte zuerst den eigenen Anspruch gegen die Versicherung und den in Ziffer 8 enthaltenen Betrag bestätigen. Nur dann mit propose_two_paths für dieselbe Person die beiden Möglichkeiten anbieten.'
 
 const ACCIDENT_PAY_NEEDS_TWO_PATHS =
   'Ausgezahltes Unfalltaggeld (UVG/SUVA) wird nur abgezogen, wenn es im Bruttolohn Ziffer 8 enthalten ist; der Lohnausweis sagt das nicht eindeutig. Frag den Nutzer, ob das ausgezahlte Unfalltaggeld in Ziffer 8 enthalten ist, und schlage es mit `propose_two_paths` vor: ein Weg steuerfreiesUnfalltaggeldChf = 0 (nicht abziehen), der andere der ausgezahlte Betrag (abziehen, Nachweis: ergänzende Bescheinigung des Arbeitgebers oder Taggeld-Abrechnung der Unfallversicherung). Sag dazu, dass es steuerfrei ist, aber den Steuersatz erhöht (Progressionsvorbehalt, § 32b EStG). Nenne beide Eurowirkungen.'
@@ -205,7 +205,8 @@ function amountFollowUp(source: DailyBenefitSource): string | null {
   if (source === 'unfallversicherung') {
     return 'Frag nach dem Betrag des Unfalltaggelds (UVG/SUVA) laut Taggeld-Abrechnung, der im Bruttolohn Ziffer 8 enthalten ist, und schlage ihn mit `propose_two_paths` für chLohnausweis.steuerfreiesUnfalltaggeldChf vor (ein Weg 0, ein Weg der Betrag). Es ist steuerfrei, erhöht aber den Steuersatz (Progressionsvorbehalt, § 32b EStG).'
   }
-  if (source === 'beides' || source === 'eigenerAnteil') {
+  if (source === 'krankentaggeldversicherung' || source === 'beides') return SICK_PAY_QUESTION
+  if (source === 'eigenerAnteil') {
     return 'Frag nach dem Betrag, den die Versicherung laut Taggeld-Abrechnung gezahlt hat: nur den Teil der Versicherung (z. B. 80 %), nicht die Aufstockung des Arbeitgebers, denn die Aufstockung bleibt Lohn. Schlage ihn mit `propose_two_paths` für chLohnausweis.steuerfreiesKrankentaggeldChf vor (ein Weg 0, ein Weg der Teil der Versicherung).'
   }
   return 'Frag nach dem Betrag laut Taggeld-Abrechnung, der im Bruttolohn Ziffer 8 enthalten ist, und schlage ihn mit `propose_two_paths` für chLohnausweis.steuerfreiesKrankentaggeldChf vor (ein Weg 0, ein Weg der Betrag; Nachweis: Taggeld-Abrechnung des Versicherers).'
@@ -226,6 +227,9 @@ export function checkDraftRules(input: DraftRuleInput): DraftRuleCheck {
     if (mismatch !== null) return { ok: false, code: 'SOURCE_MISMATCH', reason: mismatch }
     if (input.tool === 'stage' && positive(values.steuerfreiesKrankentaggeldChf)) {
       return { ok: false, code: 'TWO_PATHS_REQUIRED', reason: SICK_PAY_NEEDS_TWO_PATHS }
+    }
+    if (positive(values.steuerfreiesKrankentaggeldChf) && source !== 'eigenerAnspruch' && source !== 'eigenerAnteil') {
+      return { ok: false, code: 'CONFIRMATION_REQUIRED', reason: SICK_PAY_QUESTION }
     }
     if (input.tool === 'stage' && positive(values.steuerfreiesUnfalltaggeldChf)) {
       return { ok: false, code: 'TWO_PATHS_REQUIRED', reason: ACCIDENT_PAY_NEEDS_TWO_PATHS }

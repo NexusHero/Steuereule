@@ -16,6 +16,15 @@ describe('which drafts may be made for Person B', () => {
     }
   })
 
+  it('never sends partner-labelled wages to A when no link exists or B has a separate account', () => {
+    for (const household of [undefined, ownAccount, { personB: null }]) {
+      for (const person of ['A', undefined] as const) {
+        expect(checkDraftPerson(household, person, 'lstb', 'brutto', 'Person B · Brutto')).toMatchObject({ ok: false, code: 'PERSON_MISMATCH' })
+      }
+    }
+    expect(checkDraftPerson(recordable, 'B', 'commute', 'oneWayKm', 'Person A · Fahrt')).toMatchObject({ ok: false, code: 'PERSON_MISMATCH' })
+  })
+
   it('refuses B without a joint return', () => {
     const check = checkDraftPerson({ personB: null }, 'B', 'commute')
     expect(check).toMatchObject({ ok: false, code: 'NO_PERSON_B' })

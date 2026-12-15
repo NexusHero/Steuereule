@@ -85,6 +85,14 @@ export function checkDraftPerson(
   field?: string,
   label?: string,
 ): DraftPersonCheck {
+  // A partner named on an individual card must never fall back to A, even without a link.
+  if (label && isPersonTarget(screen, field)) {
+    const forPartner = /\b(?:person\s+b|ehefrau|ehemann|meine? partner(?:in)?)\b/i.test(label)
+      || (household?.personB != null && namesPersonB(label, household.personB))
+    if ((person !== 'B' && forPartner) || (person === 'B' && /\bperson\s+a\b/i.test(label))) {
+      return { ok: false, code: 'PERSON_MISMATCH', reason: 'Titel und Zielperson widersprechen sich. Bitte zuerst die Zuordnung für dieses Steuerjahr klären.' }
+    }
+  }
   const recordableB = household?.personB?.recordable === true ? household.personB : null
   if (recordableB !== null && person !== 'B' && isPersonTarget(screen, field)) {
     if (person === undefined) {
@@ -92,13 +100,6 @@ export function checkDraftPerson(
         ok: false,
         code: 'PERSON_REQUIRED',
         reason: `Zusammenveranlagung mit ${recordableB.handle}: Bei dieser Maske gibt es die Angaben zweimal. Lege den Entwurf mit \`person: "A"\` für den Nutzer oder \`person: "B"\` für ${recordableB.handle} an.`,
-      }
-    }
-    if (label !== undefined && namesPersonB(label, recordableB)) {
-      return {
-        ok: false,
-        code: 'PERSON_MISMATCH',
-        reason: `Der Titel nennt ${recordableB.handle}, der Entwurf zielt aber auf den Nutzer. Für ${recordableB.handle} mit \`person: "B"\` anlegen, sonst den Titel richtigstellen.`,
       }
     }
   }

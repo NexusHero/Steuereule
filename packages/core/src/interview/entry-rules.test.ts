@@ -26,7 +26,7 @@ describe('fixed rules for drafts (ADR-0093)', () => {
 
   it('takes paid-out Krankentaggeld only as two paths', () => {
     expect(stage('chLohnausweis', { steuerfreiesKrankentaggeldChf: '2900' })).toMatchObject({ ok: false, code: 'TWO_PATHS_REQUIRED' })
-    expect(checkDraftRules({ screen: 'chLohnausweis', values: { steuerfreiesKrankentaggeldChf: '2900' }, tool: 'two-paths', others: [] }).ok).toBe(true)
+    expect(checkDraftRules({ screen: 'chLohnausweis', values: { steuerfreiesKrankentaggeldChf: '2900' }, tool: 'two-paths', others: [] })).toMatchObject({ ok: false, code: 'CONFIRMATION_REQUIRED' })
     expect(stage('chLohnausweis', { steuerfreiesKrankentaggeldChf: '0' }).ok).toBe(true)
   })
 
@@ -213,7 +213,8 @@ describe('the source of a daily benefit decides its field (ADR-0072, Punkt 5)', 
     expect(sourced('unfallversicherung', { steuerfreiesKrankentaggeldChf: '2250' })).toMatchObject({ ok: false, code: 'SOURCE_MISMATCH' })
     expect(sourced('unfallversicherung', { steuerfreiesUnfalltaggeldChf: '2250' }).ok).toBe(true)
     expect(sourced('krankentaggeldversicherung', { steuerfreiesUnfalltaggeldChf: '2250' })).toMatchObject({ ok: false, code: 'SOURCE_MISMATCH' })
-    expect(sourced('krankentaggeldversicherung', { steuerfreiesKrankentaggeldChf: '4200' }).ok).toBe(true)
+    expect(sourced('krankentaggeldversicherung', { steuerfreiesKrankentaggeldChf: '4200' })).toMatchObject({ ok: false, code: 'CONFIRMATION_REQUIRED' })
+    expect(sourced('eigenerAnspruch', { steuerfreiesKrankentaggeldChf: '4200' }).ok).toBe(true)
   })
 
   it('checks a path against the answer drafted in the same turn', () => {
@@ -229,7 +230,7 @@ describe('the source of a daily benefit decides its field (ADR-0072, Punkt 5)', 
     const insurance = draftFollowUps('chLohnausweis', { taggeldQuelle: 'krankentaggeldversicherung' }).join(' ')
     expect(insurance).toContain('steuerfreiesKrankentaggeldChf')
     expect(insurance).toContain('propose_two_paths')
-    const both = draftFollowUps('chLohnausweis', { taggeldQuelle: 'beides' }).join(' ')
+    const both = draftFollowUps('chLohnausweis', { taggeldQuelle: 'eigenerAnteil' }).join(' ')
     expect(both).toContain('nur den Teil der Versicherung')
     expect(both).toContain('Aufstockung')
     expect(both).toContain('bleibt Lohn')
