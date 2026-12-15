@@ -1,3 +1,4 @@
+import { CertificateEdits, patchQueue } from '../shared/certificateEdits'
 import { useState } from 'react'
 import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -51,7 +52,17 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   const setField = useCapitalControllerSetField()
   const setOwner = useCapitalControllerSetOwner()
   const link = useLinkControllerGet(taxYear)
-  const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations()
+  const [edits] = useState(() => new Set<() => boolean>())
+  const [queue] = useState(() => patchQueue<Partial<Record<CapitalFieldId, KapitalFeldDto>>>())
+  const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations({
+    requireSuccess: true,
+    flushHeld: () => {
+      for (const commit of edits) if (!commit()) return false
+      const retry = queue.retry(write)
+      if (retry) trackField('amounts', retry)
+      return true
+    },
+  })
   const trackField = useTrackField(track, clearSaveError)
   const joint = link.data?.data.filingType === 'zusammen'
 
@@ -70,7 +81,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       setQuestionOpen(false)
       void query.refetch()
     }
-    return <CatalogScreen taxYear={taxYear} entry="einkuenfte" onDone={back} onBack={back} />
+    return <CatalogScreen taxYear={taxYear} entry="einkuenfte" revisit focusStep="kap-depot" onDone={back} onBack={back} />
   }
 
   function invalidate() {
@@ -81,7 +92,14 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   }
 
   function send(field: CapitalFieldId, data: KapitalFeldDto) {
-    trackField(field, watchSaveResult(setField.mutateAsync({ jahr: taxYear, feld: field, data })).then(invalidate))
+    trackField('amounts', queue.enqueue({ [field]: data }, write))
+  }
+
+  async function write(values: Partial<Record<CapitalFieldId, KapitalFeldDto>>) {
+    for (const [field, data] of Object.entries(values)) {
+      await watchSaveResult(setField.mutateAsync({ jahr: taxYear, feld: field as CapitalFieldId, data }))
+    }
+    invalidate()
   }
 
   return (
@@ -121,6 +139,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
         </Feld>
       ) : null}
 
+      <CertificateEdits.Provider value={edits}>
       {response.requiredFields.map((field) => (
         <UnclearableNumberField
           key={field}
@@ -134,7 +153,13 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
         />
       ))}
 
+      </CertificateEdits.Provider>
       <WithholdingSuggestions response={response} taxYear={taxYear} joint={joint} send={send} />
+
+      <SaveFailedNotice visible={saveFailed || saveError !== null} error={saveError} />
+      <Button onPress={() => flushThen(onDone)} style={styles.cta} testID="kapital-weiter">
+        {tr('kapital.weiter')}
+      </Button>
 
       <NetIncomeHint response={response} />
 
@@ -146,11 +171,6 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       />
 
       <MostFavourableCheckSection taxYear={taxYear} />
-
-      <SaveFailedNotice visible={saveFailed || saveError !== null} error={saveError} />
-      <Button onPress={() => flushThen(onDone)} style={styles.cta} testID="kapital-weiter">
-        {tr('kapital.weiter')}
-      </Button>
     </ScrollView>
   )
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Feld, Input } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { useCertificateEdit } from './certificateEdits'
+import { useCertificateEdit } from '../shared/certificateEdits'
 import { wholeEurosFrom } from '../shared/wholeEuros'
 
 /** One field of the Anlage N-Gre facts: saved on Enter or blur; an amount is rounded to whole units as stored. */

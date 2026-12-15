@@ -10,6 +10,7 @@ export function stromStepTitle(step: StromStep, tr: TFunction<typeof APP_NS>, pa
     case 'partner':
       return tr('strom.partnerSchritt.kurz')
     case 'maske':
+      if (step.id === 'kapital' || step.id === 'vermietung') return tr(`cockpit.kachel.${step.id}.titel`)
       return step.person === 'B' ? tr(`strom.maskePartner.${step.id}`, { name: partnerName }) : tr(`strom.maske.${step.id}`)
     case 'auswahl':
       return tr('strom.auswahl.kurz')

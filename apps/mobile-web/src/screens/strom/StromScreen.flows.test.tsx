@@ -194,7 +194,7 @@ describe('StromScreen summary', () => {
     renderStrom('fertig', {}, <LoadedEstimate />)
     // The hero says the same while the estimate loads: the open estimate has to be there first.
     expect((await screen.findByTestId('schaetzung-geladen')).textContent).toBe('offen')
-    expect(screen.getByTestId('strom-fertig-erstattung').textContent).toBe('Die Schätzung kommt, sobald deine Lohnangaben da sind.')
+    expect(screen.getByTestId('strom-fertig-erstattung').textContent).toBe('Die Schätzung ist noch offen. Prüfe die ausstehenden Angaben.')
   })
 
   // The whole statement of the hero, label and figure, as the cockpit's hero words the same result.

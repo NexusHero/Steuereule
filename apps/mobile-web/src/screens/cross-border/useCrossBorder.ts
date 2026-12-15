@@ -18,7 +18,7 @@ import {
   type PutNGreDto,
   type PutProvisionDto,
 } from '@steuereule/api-client'
-import { patchQueue } from './certificateEdits'
+import { patchQueue } from '../shared/certificateEdits'
 import { usePendingMutations } from '../shared/usePendingMutations'
 import { triggerSaveErrorHaptic, watchSaveResult } from '../shared/saveFeedback'
 import { useTrackField } from '../shared/useTrackField'

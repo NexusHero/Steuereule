@@ -2050,6 +2050,8 @@
     "back": "Back",
     "heading": "Your pension",
     "help": "Pension type, annual amount and start date from your pension statement.",
+    "fundstelle": "Find the annual amount on your pension statement. Your monthly bank transfer can differ.",
+    "freibetragHilfe": "Find the tax-free portion of the pension in the pension income section of your last tax assessment. For example, enter 2,400 if it shows €2,400 and only the regular pension adjustment changed.",
     "loading": "Loading your pension …",
     "artHeading": "Which pension do you receive?",
     "arten": {
@@ -2185,6 +2187,9 @@
     },
     "objektHeading": "Object {{index}}",
     "addObjekt": "Add another object",
+    "erstesObjekt": "Add property",
+    "objektOffen": "Rental details are still open. Add your first property.",
+    "afaOffen": "Printing is blocked for new or changed depreciation. Check the building value, start date and depreciation calculation for Anlage V, line 33.",
     "fakten": {
       "leer": "No entries yet.",
       "miete": "Rental income: {{betrag}}",
@@ -2507,7 +2512,7 @@
       "nachzahlung": "Expected back payment",
       "ergebnis": "Expected result",
       "keinEinzeleffekt": "Individual impact unavailable",
-      "ohneSchaetzung": "The estimate follows as soon as your wage details are in.",
+      "ohneSchaetzung": "The estimate is pending. Review the outstanding entries.",
       "schaetzungLadefehler": "The estimate could not be loaded.",
       "uebernommen": "Taken into your return",
       "offen": "Still open",

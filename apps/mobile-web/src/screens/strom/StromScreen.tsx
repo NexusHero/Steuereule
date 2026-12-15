@@ -22,6 +22,8 @@ import { pathFromAnswers, type FunnelPath } from '../funnel/KontoWandScreen'
 import { LstbScreen } from '../lstb/LstbScreen'
 import { WorkdaysScreen } from '../workdays/WorkdaysScreen'
 import { ChildrenScreen } from '../children/ChildrenScreen'
+import { CapitalScreen } from '../capital/CapitalScreen'
+import { RentalScreen } from '../rental/RentalScreen'
 import { PensionerScreen } from '../pension/PensionerScreen'
 import { CrossBorderScreen } from '../cross-border/CrossBorderScreen'
 import { AuswahlPage, BasisPage, TopicPage } from './StromPages'
@@ -255,6 +257,10 @@ function MaskStep({
 }) {
   const partner = partnerName === undefined ? {} : { partnerName }
   switch (id) {
+    case 'kapital':
+      return <CapitalScreen taxYear={taxYear} onDone={onDone} onBack={onBack} />
+    case 'vermietung':
+      return <RentalScreen taxYear={taxYear} onDone={onDone} onBack={onBack} />
     case 'lstb':
       return <LstbScreen taxYear={taxYear} {...partner} onDone={onDone} onBack={onBack} />
     case 'arbeitsweg':
@@ -268,9 +274,8 @@ function MaskStep({
   }
 }
 
-// A result of exactly 0 € keeps the label it has had here („Erstattung“); the cockpit calls it „Ergebnis“.
 const SUMMARY_LABEL = {
-  even: 'strom.fertig.erstattung',
+  even: 'strom.fertig.ergebnis',
   refund: 'strom.fertig.erstattung',
   backPayment: 'strom.fertig.nachzahlung',
   either: 'strom.fertig.ergebnis',
@@ -305,10 +310,11 @@ function Summary({
   const { t: tr } = useTranslation(APP_NS)
   const estimateQuery = useTaxEstimateControllerGet(taxYear)
   const estimate = estimateQuery.data?.data ?? null
-  const refund = refundLine(estimate, tr)
   const options = useStromOptions()
   const steps = facts === null ? [] : stromSteps(answers, facts, options).filter((s) => s.kind !== 'basis' && s.kind !== 'partner' && s.kind !== 'auswahl' && s.kind !== 'fertig')
   const open = facts === null ? [] : steps.filter((s) => isStepOpen(s, answers, facts, options))
+  const awaitingIncome = open.some(step => step.kind === 'maske' && ['kapital', 'vermietung', 'rente', 'lstb', 'ch'].includes(step.id))
+  const refund = awaitingIncome || estimateQuery.isFetching ? null : refundLine(estimate, tr)
   const taken = steps.filter((s) => !open.includes(s))
   const titleOf = (s: StromStep) => stromStepTitle(s, tr, partnerNameOf(facts, tr))
   // #651: with both spouses earning wages the classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG).
@@ -321,7 +327,7 @@ function Summary({
           // NM-15: a failed estimate is said, not shown as „the estimate comes once your wage is in“.
           <InlineLoadFailure what={tr('strom.fertig.schaetzungLadefehler')} error={estimateQuery.error} onRetry={() => void estimateQuery.refetch()} testID="strom-schaetzung-ladefehler" />
         ) : (
-          <Text style={styles.heroLabel}>{refund?.label ?? tr('strom.fertig.ohneSchaetzung')}</Text>
+          <Text style={styles.heroLabel}>{estimateQuery.isFetching ? tr('strom.laden') : refund?.label ?? tr('strom.fertig.ohneSchaetzung')}</Text>
         )}
         {refund !== null ? <Text style={styles.heroValue}>{refund.value}</Text> : null}
       </View>

@@ -80,7 +80,7 @@ export function RentalScreen({ onDone = () => {}, onBack, taxYear = runningTaxYe
       setQuestionOpen(false)
       void query.refetch()
     }
-    return <CatalogScreen taxYear={taxYear} entry="einkuenfte" onDone={back} onBack={back} />
+    return <CatalogScreen taxYear={taxYear} entry="einkuenfte" revisit focusStep="vermietung-art" onDone={back} onBack={back} />
   }
 
   function invalidate() {
@@ -136,11 +136,12 @@ export function RentalScreen({ onDone = () => {}, onBack, taxYear = runningTaxYe
 
       {response.classification.kind === 'verkauf-oder-moebliert' ? null : (
         <Button variant="ghost" onPress={addProperty} disabled={createProperty.isPending} style={styles.addCta} icon={<StrokeIcon name="plus" color={t.color.tinte} size={18} />} testID="objekt-hinzufuegen">
-          {tr('vermietung.addObjekt')}
+          {tr(response.properties.length === 0 ? 'vermietung.erstesObjekt' : 'vermietung.addObjekt')}
         </Button>
       )}
 
-      <StatusNotice response={response} />
+      {response.properties.length > 0 ? <StatusNotice response={response} /> :
+        <Text style={styles.notice} testID="vermietung-objekt-offen">{tr('vermietung.objektOffen')}</Text>}
 
       <SaveFailedNotice visible={saveFailed || saveError !== null} error={saveError} />
       <Button onPress={() => flushThen(onDone)} style={styles.cta} testID="vermietung-weiter">
@@ -322,6 +323,9 @@ function PropertyCard({
             </Chip>
           </View>
         </Feld>
+        {property.depreciationAsLastYear === false ? (
+          <Text style={styles.notice} accessibilityRole="alert" testID={`vermietung-${index}-afa-offen`}>{tr('vermietung.afaOffen')}</Text>
+        ) : null}
         <AcquisitionDate property={property} index={index} taxYear={taxYear} onSend={(anschaffungsdatum) => onSendAddress?.({ anschaffungsdatum })} />
         <RepairsList property={property} index={index} taxYear={taxYear} onSend={(erhaltungsaufwand) => onSendAddress?.({ erhaltungsaufwand })} />
       </View>

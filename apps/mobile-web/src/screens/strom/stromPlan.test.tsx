@@ -173,3 +173,17 @@ describe('Person B in the Strom (Echtdatentest 18.11.2026)', () => {
     for (const step of stromSteps(deToo, married(deToo, JOINT))) expect(stepFromSlug(slugOf(step))).toEqual(step)
   })
 })
+
+describe('the income selection leads to data entry', () => {
+  it.each(['Rente', 'Angestellt'] as const)('opens the capital fields after the broker question with %s', (job) => {
+    const answers: Answers = { ...BASIS, job, einkuenfte: 'Kapitalerträge', 'kap-depot': 'Deutscher Broker' }
+    const f = facts(answers, { path: job === 'Rente' ? 'rente' : 'angestellte' })
+    expect(stepAfter({ kind: 'thema', id: 'einkuenfte' }, answers, f)).toEqual({ kind: 'maske', id: 'kapital' })
+    expect(stepFromSlug('partner-kapital')).toBeNull()
+  })
+  it('keeps an empty rental and a depot as separate tasks', () => {
+    const answers: Answers = { ...BASIS, einkuenfte: 'Beides', 'kap-depot': 'Deutscher Broker', 'vermietung-art': 'Einfach' }
+    expect(slugs(stromSteps(answers, facts(answers)))).toEqual(expect.arrayContaining(['kapital', 'vermietung']))
+    expect(stepAfter({ kind: 'maske', id: 'kapital' }, answers, facts(answers))).toEqual({ kind: 'maske', id: 'vermietung' })
+  })
+})

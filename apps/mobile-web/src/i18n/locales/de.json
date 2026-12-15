@@ -2050,6 +2050,8 @@
     "back": "Zurück",
     "heading": "Deine Rente",
     "help": "Rentenart, Jahresbetrag und Beginn laut Rentenbezugsmitteilung.",
+    "fundstelle": "Suche in der Rentenbezugsmitteilung nach dem Jahresbetrag. Die monatliche Überweisung kann davon abweichen.",
+    "freibetragHilfe": "Schau im letzten Einkommensteuerbescheid bei den Renteneinkünften nach dem steuerfreien Teil der Rente. Stehen dort beispielsweise 2.400 €, übernimm 2.400, sofern sich nur die reguläre Rentenanpassung geändert hat.",
     "loading": "Deine Rente wird geladen …",
     "artHeading": "Welche Rente beziehst du?",
     "arten": {
@@ -2185,6 +2187,9 @@
     },
     "objektHeading": "Objekt {{index}}",
     "addObjekt": "Weiteres Objekt hinzufügen",
+    "erstesObjekt": "Objekt hinzufügen",
+    "objektOffen": "Die Angaben zur Vermietung sind noch offen. Füge dein erstes Mietobjekt hinzu.",
+    "afaOffen": "Bei neuer oder geänderter Abschreibung ist der Ausdruck noch gesperrt. Prüfe für Anlage V, Zeile 33, den Gebäudewert, den Beginn und die AfA-Berechnung.",
     "fakten": {
       "leer": "Noch keine Angaben.",
       "miete": "Mieteinnahmen: {{betrag}}",
@@ -2507,7 +2512,7 @@
       "nachzahlung": "Voraussichtliche Nachzahlung",
       "ergebnis": "Voraussichtliches Ergebnis",
       "keinEinzeleffekt": "Wirkung nicht einzeln ermittelt",
-      "ohneSchaetzung": "Die Schätzung kommt, sobald deine Lohnangaben da sind.",
+      "ohneSchaetzung": "Die Schätzung ist noch offen. Prüfe die ausstehenden Angaben.",
       "schaetzungLadefehler": "Die Schätzung konnte nicht geladen werden.",
       "uebernommen": "In deine Erklärung übernommen",
       "offen": "Noch offen",

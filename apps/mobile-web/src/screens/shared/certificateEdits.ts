@@ -18,7 +18,7 @@ export function useCertificateEdit(send: Commit) {
     edits?.add(commit)
     return () => { edits?.delete(commit) }
   })
-  return { markEdited, commit }
+  return { markEdited, commit, dirty, cancel: () => { dirty.current = false } }
 }
 
 /**

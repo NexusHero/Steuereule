@@ -229,7 +229,8 @@ export const TILES: readonly TileDefinition[] = [
     route: { screen: 'Capital' },
     personas: ['rentner', 'anleger'],
     isVisible: () => true,
-    status: (f) => (f.capital?.status.kind === 'bestimmt' ? 'erledigt' : 'offen'),
+    status: (f) => (f.capital?.status.kind === 'bestimmt' && f.capital.depot?.kind !== 'unbekannt' &&
+      (f.capital.requiredFields ?? []).every((field) => f.capital?.[field].kind === 'erfasst') ? 'erledigt' : 'offen'),
   },
   {
     id: 'vermietung',

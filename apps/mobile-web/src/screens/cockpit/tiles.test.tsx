@@ -295,7 +295,9 @@ describe('cockpit tiles (§ 2.2–2.4 & Slice 5 § 5.2)', () => {
         status: { kind: 'bestimmt', einnahmen: 2000, vorsorgeaufwand: 0, anrechnung: 0 },
       }
       expect(tileById('kapital').status(baseFacts({ capital: openCap }))).toBe('offen')
-      expect(tileById('kapital').status(baseFacts({ capital: doneCap }))).toBe('erledigt')
+      expect(tileById('kapital').status(baseFacts({ capital: doneCap }))).toBe('offen')
+      const confirmed: KapitalResponseDto = { ...doneCap, depot: { kind: 'deutscher-broker' }, kapitalertraege: { kind: 'erfasst', value: 500 } }
+      expect(tileById('kapital').status(baseFacts({ capital: confirmed }))).toBe('erledigt')
 
       const openRental: RentalResponseDto = {
         classification: { kind: 'einfach' },
