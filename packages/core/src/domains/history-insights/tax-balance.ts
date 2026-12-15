@@ -1,3 +1,4 @@
+import { sumEuroAmounts } from '../../common/cents'
 import type { Range } from '../../common/range'
 import type { HistoryValue } from '../year-history'
 
@@ -30,7 +31,7 @@ export interface TaxBalance {
   readonly owl: { readonly since: string; readonly sum: Range; readonly count: number } | null
 }
 
-const sum = (values: readonly number[]): number => values.reduce((total, v) => total + v, 0)
+const sum = (values: readonly number[]): number => sumEuroAmounts(...values)
 
 /**
  * The balance over all years (ADR-0120): income tax (§ 36 Abs. 1 EStG: the tax is assessed per year) by Bescheid

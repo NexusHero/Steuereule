@@ -15,7 +15,7 @@ import {
 } from './year-history-insights.dto.js'
 
 const TIERS = ['bescheid', 'schaetzung', 'offen'] as const
-const SOURCES = ['bescheid', 'lohnsteuerbescheinigung', 'lohnausweis', 'erklaerung', 'schaetzung'] as const
+const SOURCES = ['bescheid', 'lohnsteuerbescheinigung', 'lohnausweis', 'lohn_de_ch', 'erklaerung', 'schaetzung'] as const
 
 /** The change to the year before (ADR-0098 §2, §3). Only the fields of the given `kind` are set. */
 export class HistoryDeltaDto {

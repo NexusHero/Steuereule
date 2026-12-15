@@ -1,7 +1,7 @@
 import {
   annexNGreAmounts,
   wageTaxCertificateDataFrom,
-  wholeWageEuros,
+  sumEuroAmounts,
   wageTaxCertificateStatus,
   type WageFacts,
   type WorkExpenseParts,
@@ -21,33 +21,50 @@ type LstbRecord = Awaited<ReturnType<WageTaxCertificateRepository['findForUserAn
 type ChRecord = Awaited<ReturnType<CrossBorderSalaryStatementRepository['findForUserAndYear']>>
 type InterviewRows = Awaited<ReturnType<InterviewAnswerRepository['findAllForUserAndYear']>>
 
-/** The LStB when it is complete, else the Swiss Lohnausweis at the year's rate (ADR-0042); null otherwise. */
+/** Both certificates can apply to the same person in a year with a job change. */
 export function wageFacts(lstbRecord: LstbRecord, chRecord: ChRecord): WageFacts | null {
-  if (lstbRecord !== null) {
-    const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
-    if (state.kind === 'vollstaendig') {
-      const amount = (v: string | null | undefined) => wholeWageEuros(v) ?? 0
-      const soli = lstbRecord.solidaritaetszuschlag && /^\d+(\.\d{1,2})?$/.test(lstbRecord.solidaritaetszuschlag) ? Math.round(Number(lstbRecord.solidaritaetszuschlag)) : 0
-      return {
-        gross: state.bruttoarbeitslohn,
-        wageTax: state.lohnsteuer,
-        solidaritaetszuschlag: soli,
-        churchTax: amount(lstbRecord.kirchensteuer) + amount(lstbRecord.kirchensteuerEhegatte),
-        socialSecurity: state.sozialversicherung,
-        source: 'lohnsteuerbescheinigung',
-        exchangeRate: null,
-      }
-    }
+  const german = germanWage(lstbRecord)
+  const swiss = swissWage(chRecord)
+  if (!german) return swiss
+  if (!swiss) return german
+  return {
+    ...german,
+    gross: sumEuroAmounts(german.gross, swiss.gross),
+    wageTax: sumEuroAmounts(german.wageTax, swiss.wageTax),
+    socialSecurity: sumEuroAmounts(german.socialSecurity, swiss.socialSecurity),
+    source: 'lohn_de_ch',
+    exchangeRate: swiss.exchangeRate,
   }
+}
+
+function germanWage(record: LstbRecord): WageFacts | null {
+  if (!record) return null
+  const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(record))
+  if (state.kind !== 'vollstaendig') return null
+  const amount = (v: string | null | undefined) => v && /^\d+(?:\.\d{1,2})?$/.test(v) ? Number(v) : 0
+  return {
+    gross: state.bruttoarbeitslohn,
+    wageTax: state.lohnsteuer,
+    solidaritaetszuschlag: amount(record.solidaritaetszuschlag),
+    churchTax: sumEuroAmounts(amount(record.kirchensteuer), amount(record.kirchensteuerEhegatte)),
+    socialSecurity: state.sozialversicherung,
+    source: 'lohnsteuerbescheinigung',
+    exchangeRate: null,
+  }
+}
+
+function swissWage(chRecord: ChRecord): WageFacts | null {
   const rate = exchangeRateFromRecord(chRecord)
   if (chRecord === null || rate === null) return null
-  const rows = annexNGreAmounts(nGreInputFromRecord(chRecord, rate)).eur
+  const input = nGreInputFromRecord(chRecord, rate)
+  if (input.grossWageChf === 0 && chRecord.fields['bruttolohn-total'] !== '0') return null
+  const rows = annexNGreAmounts(input).eur
   return {
     gross: rows.z23,
     wageTax: rows.z25,
     solidaritaetszuschlag: 0,
     churchTax: 0,
-    socialSecurity: rows.z82 + rows.z85,
+    socialSecurity: sumEuroAmounts(rows.z82, rows.z85),
     source: 'lohnausweis',
     exchangeRate: { rate: rate.rate, period: rate.month },
   }

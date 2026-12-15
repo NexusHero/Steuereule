@@ -4334,6 +4334,7 @@
       "offen": "open",
       "eckjahrBescheid": "assessment only",
       "lstb": "Wage tax certificate",
+      "lohnDeCh": "German and Swiss wages",
       "lohnausweis": "Swiss salary certificate"
     },
     "zumCockpit": "Open cockpit {{jahr}}",

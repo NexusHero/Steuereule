@@ -22,11 +22,11 @@ const totals = new Set([
 const historyAmounts = new Set([
   'declaredRefund', 'assessedRefund', 'lastAmount', 'currentAmount', 'singleTax', 'jointTax', 'jointSaving',
   'pauschbetrag', 'fahrtweg', 'homeoffice', 'arbeitsmittel', 'sonstiges', 'annual', 'depreciation', 'taxablePart',
-  'grossWage', 'workExpenses', 'average', 'income', 'median', 'excess', 'taxSaved', 'absolute',
+  'grossWage', 'workExpenses', 'average', 'income', 'median', 'excess', 'taxSaved', 'absolute', 'sum',
 ])
 const nonMoneyFigures = new Set(['effective', 'marginal', 'nettoQuote', 'percentRange'])
 const textAmounts = new Set(['depreciationStatement', 'umlagen', 'schuldzinsen'])
-const ranges = new Set(['incomeTax', 'result', 'taxableIncome', 'provision', 'due', 'saving', 'expectedTax', 'uncertainty', 'range', 'effect', 'absoluteRange', 'jointSavingRange', 'estimateBeforeAssessment'])
+const ranges = new Set(['incomeTax', 'result', 'taxableIncome', 'provision', 'due', 'saving', 'expectedTax', 'uncertainty', 'range', 'effect', 'absoluteRange', 'jointSavingRange', 'estimateBeforeAssessment', 'sum'])
 const draftFields = new Set(['value', 'newValue', 'previousValue', 'expectedPreviousValue', 'suggestedValue', 'appliedValue'])
 const companion = new Set(['companionFields', 'companionExpectedValues'])
 type Dict = Record<string, unknown>

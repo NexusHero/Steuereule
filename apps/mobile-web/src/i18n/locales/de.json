@@ -4334,6 +4334,7 @@
       "offen": "offen",
       "eckjahrBescheid": "nur Bescheid",
       "lstb": "Lohnsteuerbescheinigung",
+      "lohnDeCh": "Lohn aus Deutschland und der Schweiz",
       "lohnausweis": "Lohnausweis"
     },
     "zumCockpit": "Zum Cockpit {{jahr}}",

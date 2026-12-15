@@ -302,6 +302,7 @@ function TierPill({ entry, figure, metric }: { readonly entry: YearHistoryEntryD
   if (entry.eckjahr) return <Text style={[s.pill, s.pillEck]}>{tr('verlauf.stufe.eckjahrBescheid')}</Text>
   if (!figure || figure.tier === 'offen') return <Text style={[s.pill, s.pillOffen]}>{tr('verlauf.stufe.offen')}</Text>
   if (metric === 'netto' && figure.source === 'lohnsteuerbescheinigung') return <Text style={[s.pill, s.pillLstb]}>{tr('verlauf.stufe.lstb')}</Text>
+  if (metric === 'netto' && figure.source === 'lohn_de_ch') return <Text style={[s.pill, s.pillLstb]}>{tr('verlauf.stufe.lohnDeCh')}</Text>
   if (metric === 'netto' && figure.source === 'lohnausweis') return <Text style={[s.pill, s.pillLstb]}>{tr('verlauf.stufe.lohnausweis')}</Text>
   return figure.tier === 'bescheid' ? <Text style={[s.pill, s.pillBescheid]}>{tr('verlauf.stufe.bescheid')}</Text> : <Text style={[s.pill, s.pillSchaetzung]}>{tr('verlauf.stufe.schaetzung')}</Text>
 }

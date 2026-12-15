@@ -1,3 +1,4 @@
+import { sumEuroAmounts } from '../common/cents'
 import { employeeLumpSum, type AssessmentPositionId, type AssessmentPositionValues } from './assessment'
 import type { Range } from '../common/range'
 import { incomeTax, isSupportedIncomeTaxYear, splittingTariff } from '../math/tarif'
@@ -12,7 +13,7 @@ import { incomeTax, isSupportedIncomeTaxYear, splittingTariff } from '../math/ta
  */
 
 export type HistoryTier = 'bescheid' | 'schaetzung' | 'offen'
-export type HistorySource = 'bescheid' | 'lohnsteuerbescheinigung' | 'lohnausweis' | 'erklaerung' | 'schaetzung'
+export type HistorySource = 'bescheid' | 'lohnsteuerbescheinigung' | 'lohnausweis' | 'lohn_de_ch' | 'erklaerung' | 'schaetzung'
 
 export type HistoryValue =
   | { readonly tier: 'bescheid'; readonly value: number; readonly source: HistorySource }
@@ -34,7 +35,7 @@ export interface WageFacts {
   readonly solidaritaetszuschlag: number
   readonly churchTax: number
   readonly socialSecurity: number
-  readonly source: 'lohnsteuerbescheinigung' | 'lohnausweis'
+  readonly source: 'lohnsteuerbescheinigung' | 'lohnausweis' | 'lohn_de_ch'
   readonly exchangeRate: { readonly rate: number; readonly period: string } | null
 }
 
@@ -168,7 +169,7 @@ function sumValues(values: readonly HistoryValue[], source: HistorySource): Hist
   const missing = values.flatMap((v) => (v.tier === 'offen' ? v.missing : []))
   if (values.some((v) => v.tier === 'offen')) return open([...new Set(missing)])
   const ranges = values.map((v) => rangeOf(v)!)
-  const total = { from: ranges.reduce((s, r) => s + r.from, 0), to: ranges.reduce((s, r) => s + r.to, 0) }
+  const total = { from: sumEuroAmounts(...ranges.map(r => r.from)), to: sumEuroAmounts(...ranges.map(r => r.to)) }
   return values.every((v) => v.tier === 'bescheid') ? exact(total.from, source) : estimated(total, source)
 }
 
@@ -277,7 +278,7 @@ function rawNet(input: YearHistoryInput, person: 'A' | 'B'): RawNet {
     const missing = open([MISSING_WAGE])
     return { brutto, lohnsteuer: missing, solidaritaetszuschlag: missing, kirchensteuer: missing, sozialversicherung: missing, netto: missing, nettoQuote: missing, exchangeRates: [] }
   }
-  const netto = wage.gross - wage.wageTax - wage.solidaritaetszuschlag - wage.churchTax - wage.socialSecurity
+  const netto = sumEuroAmounts(wage.gross, -wage.wageTax, -wage.solidaritaetszuschlag, -wage.churchTax, -wage.socialSecurity)
   const brutto = exact(wage.gross, wage.source)
   const nettoValue = exact(netto, wage.source)
   return {
@@ -295,7 +296,12 @@ function rawNet(input: YearHistoryInput, person: 'A' | 'B'): RawNet {
 function sumNet(a: RawNet, b: RawNet | null): RawNet {
   if (b === null) return a
   const source = (x: HistoryValue): HistorySource => (x.tier === 'offen' ? 'lohnsteuerbescheinigung' : x.source)
-  const add = (key: keyof Omit<RawNet, 'exchangeRates' | 'nettoQuote'>) => sumValues([a[key], b[key]], source(a[key]))
+  const add = (key: keyof Omit<RawNet, 'exchangeRates' | 'nettoQuote'>) => {
+    const first = source(a[key])
+    const second = source(b[key])
+    const mixed = first !== second && first !== 'bescheid' && second !== 'bescheid'
+    return sumValues([a[key], b[key]], mixed ? 'lohn_de_ch' : first)
+  }
   const brutto = add('brutto')
   const netto = add('netto')
   return {
@@ -417,11 +423,11 @@ function rawYear(input: YearHistoryInput): RawYear {
   const refunds = input.filings.map((f) => filingValue(f, 'erstattung', (e) => e.result, input.missing))
   const amount = refunds.length === 0 ? open(input.missing.length > 0 ? input.missing : ['erklaerung']) : sumValues(refunds, refunds[0]!.tier === 'offen' ? 'schaetzung' : refunds[0]!.source)
   const declaredAll = input.filings.map((f) => f.declaredRefund)
-  const declared = declaredAll.length > 0 && declaredAll.every((d) => d !== null) ? declaredAll.reduce<number>((s, d) => s + d!, 0) : null
+  const declared = declaredAll.length > 0 && declaredAll.every((d) => d !== null) ? sumEuroAmounts(...declaredAll.map(d => d!)) : null
   const assessedRefund = amount.tier === 'bescheid' && amount.source === 'bescheid' ? amount.value : null
   const before = input.filings.map((f) => f.estimateAtSubmission)
   const estimateBeforeAssessment =
-    before.length > 0 && before.every((r) => r !== null) ? { from: before.reduce((s, r) => s + r!.from, 0), to: before.reduce((s, r) => s + r!.to, 0) } : null
+    before.length > 0 && before.every((r) => r !== null) ? { from: sumEuroAmounts(...before.map(r => r!.from)), to: sumEuroAmounts(...before.map(r => r!.to)) } : null
 
   const taxes = input.filings.map((f) => filingValue(f, 'festgesetzteSteuer', (e) => e.incomeTax, input.missing))
   const incomeTaxValue = taxes.length === 0 ? open(input.missing.length > 0 ? input.missing : ['erklaerung']) : sumValues(taxes, taxes[0]!.tier === 'offen' ? 'schaetzung' : taxes[0]!.source)
@@ -437,7 +443,7 @@ function rawYear(input: YearHistoryInput): RawYear {
     refund: {
       amount,
       declared,
-      difference: declared !== null && assessedRefund !== null ? assessedRefund - declared : null,
+      difference: declared !== null && assessedRefund !== null ? sumEuroAmounts(assessedRefund, -declared) : null,
       estimateBeforeAssessment,
       sumOfSingleFilings: input.filingType === 'einzel' && input.filings.length > 1,
     },

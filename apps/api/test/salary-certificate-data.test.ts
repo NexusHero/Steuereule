@@ -1,3 +1,4 @@
+import { wageFacts } from '../src/year-history/person-facts.js'
 import { describe, expect, it } from 'vitest'
 import { annexNGreAmounts, annualAverageRate } from '@steuereule/core'
 import { EMPTY_N_GRE, type CrossBorderSalaryStatementRecord } from '../src/ch-salary-certificate/ch-salary-certificate.repository.js'
@@ -70,4 +71,16 @@ describe('daily benefit source → the deduction', () => {
   it('does not infer an individual entitlement from the name of the payer', () => {
     expect(annexNGreAmounts(nGreInputFromRecord(withSource('krankentaggeldversicherung'), rate)).chf.z9).toBe(0)
   })
+})
+
+it('adds German and Swiss wages for the same person once and keeps the German cents', () => {
+  const de = { userId: 'u1', taxYear: 2025, bruttoarbeitslohn: '20000', lohnsteuer: '1200.01', sozialversicherung: '3000', solidaritaetszuschlag: '0.09' }
+  const swiss = wageFacts(null, RECORD)!
+  expect(wageFacts(de, RECORD)).toEqual({
+    source: 'lohn_de_ch', exchangeRate: { rate: 1.065, period: '2025' },
+    gross: swiss.gross + 20000, wageTax: swiss.wageTax + 1200.01, socialSecurity: swiss.socialSecurity + 3000,
+    churchTax: 0, solidaritaetszuschlag: 0.09,
+  })
+  expect(wageFacts(de, { ...RECORD, fields })).toEqual(wageFacts(de, null))
+  expect(wageFacts(de, { ...RECORD, exchangeRateValue: null })).toEqual(wageFacts(de, null))
 })

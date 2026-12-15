@@ -279,3 +279,17 @@ describe('buildYearHistory — Grenzsteuersatz of one single return (ADR-0126 §
     expect(entry!.steuerquote.marginal).toMatchObject({ tier: 'bescheid', value: 42 })
   })
 })
+
+it('adds net wages and refund bounds in cents, including both countries', () => {
+  const filing = HOUSEHOLD[4]!.filings[0]!
+  const [entry] = buildYearHistory([{
+    ...HOUSEHOLD[4]!,
+    people: {
+      A: { wage: wage(1000, 0.1, 0), declaredWorkExpenses: null },
+      B: { wage: wage(200, 0.2, 0, { source: 'lohnausweis' }), declaredWorkExpenses: null },
+    },
+    filings: [{ ...filing, estimate: { ...filing.estimate!, result: { from: 0.1, to: 0.2 } } }],
+  }])
+  expect(entry!.netto.beide.netto).toMatchObject({ value: 1199.7, source: 'lohn_de_ch' })
+  expect(entry!.netto.beide.nettoNachErstattung).toMatchObject({ range: { from: 1199.8, to: 1199.9 } })
+})

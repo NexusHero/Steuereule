@@ -57,6 +57,7 @@ export const HistoryFigureDtoSource = {
   bescheid: 'bescheid',
   lohnsteuerbescheinigung: 'lohnsteuerbescheinigung',
   lohnausweis: 'lohnausweis',
+  lohn_de_ch: 'lohn_de_ch',
   erklaerung: 'erklaerung',
   schaetzung: 'schaetzung',
 } as const;
