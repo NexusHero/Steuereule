@@ -1,3 +1,4 @@
+import type { Cents } from '../common/cents'
 // The data the owl's chat exchanges: drafts, message meta, chat messages and the case digest the
 // owl reads. Types only, plus the fixed value lists they are built from. This file imports no module
 // that imports it, so the advisor files share these types without an import cycle; the few types
@@ -404,7 +405,7 @@ export interface CaseFurtherFacts {
   readonly singleParent: boolean
   readonly pension: { readonly kind: string | null; readonly annualEur: number | null } | null
   readonly rentals: { readonly rentEur: number | null; readonly expensesEur: number | null; readonly loanInterestEur: number | null }
-  readonly capital: { readonly withheldTaxEur: number | null; readonly saverAllowanceUsedEur: number | null; readonly depot: string | null }
+  readonly capital: { readonly withheldTaxCent: Cents | null; readonly saverAllowanceUsedCent: Cents | null; readonly depot: string | null }
   readonly sideJobGrossEur: number | null
   readonly wageReplacementEur: number | null
   readonly severanceEur: number | null

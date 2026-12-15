@@ -276,8 +276,8 @@ export function furtherFactsOf(
       loanInterestEur: rentTotal(rentals.map((rental) => rental.schuldzinsen)),
     },
     capital: {
-      withheldTaxEur: typeof capital?.kapitalertragsteuer === 'number' ? euroFromCents(capital.kapitalertragsteuer) : null,
-      saverAllowanceUsedEur: typeof capital?.sparerPauschbetrag === 'number' ? euroFromCents(capital.sparerPauschbetrag) : null,
+      withheldTaxCent: typeof capital?.kapitalertragsteuer === 'number' ? capital.kapitalertragsteuer : null,
+      saverAllowanceUsedCent: typeof capital?.sparerPauschbetrag === 'number' ? capital.sparerPauschbetrag : null,
       depot: answers['kap-depot'] ?? null,
     },
     sideJobGrossEur: amountIfYes(answers, 'nebenjob', 'nebenjob-brutto'),

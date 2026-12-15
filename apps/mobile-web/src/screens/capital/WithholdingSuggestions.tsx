@@ -4,6 +4,8 @@ import { Button, useTheme, type UiTheme } from '@steuereule/ui'
 import { useMasterDataControllerRead, type KapitalFeldDto, type KapitalResponseDto } from '@steuereule/api-client'
 import {
   capitalWithholdingSuggestion,
+  centsFromEuro,
+  euroFromCents,
   churchMembership,
   churchTaxRate,
   formatEuro,
@@ -43,29 +45,30 @@ export function WithholdingSuggestions({
   if (response.depot.kind !== 'deutscher-broker') return null
 
   const church = ownChurch(response.inhaber, masterData?.religion ?? null, masterData?.plz ?? null)
+  const income = recorded(response.kapitalertraege)
+  const withheld = recorded(response.kapitalertragsteuer)
   const suggestion = capitalWithholdingSuggestion({
     year: taxYear,
-    incomeEur: recorded(response.kapitalertraege),
-    withheldTaxEur: recorded(response.kapitalertragsteuer),
+    incomeCent: income === null ? null : centsFromEuro(income),
+    withheldTaxCent: withheld === null ? null : centsFromEuro(withheld),
     membership: church.membership,
     churchRate: church.rate,
     jointAssessment: joint,
   })
   const required = new Set(response.requiredFields)
   const open = (field: CapitalFieldId) => required.has(field) && recorded(response[field]) === null
-  const income = recorded(response.kapitalertraege)
   const record = (field: CapitalFieldId, value: number) => send(field, { kind: 'erfasst', value })
 
   const offerExemption = income !== null && suggestion.allowanceCoversIncome && (open('kapitalertragsteuer') || open('sparerPauschbetrag'))
-  const soli = open('solidaritaetszuschlag') ? suggestion.solidaritySurchargeEur : null
-  const churchTax = open('kirchensteuer') ? suggestion.churchTaxEur : null
+  const soli = open('solidaritaetszuschlag') && suggestion.solidaritySurchargeCent !== null ? euroFromCents(suggestion.solidaritySurchargeCent) : null
+  const churchTax = open('kirchensteuer') && suggestion.churchTaxCent !== null ? euroFromCents(suggestion.churchTaxCent) : null
   if (!offerExemption && soli === null && churchTax === null) return null
 
   return (
     <View style={s.box} testID="kapital-vorschlaege">
       {offerExemption ? (
         <View>
-          <Text style={s.hint}>{tr('kapital.vorschlag.freistellungHinweis', { ertraege: formatEuro(income), pauschbetrag: formatEuro(suggestion.allowanceEur) })}</Text>
+          <Text style={s.hint}>{tr('kapital.vorschlag.freistellungHinweis', { ertraege: formatEuro(income), pauschbetrag: formatEuro(euroFromCents(suggestion.allowanceCent)) })}</Text>
           <Button
             variant="leise"
             onPress={() => {

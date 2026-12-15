@@ -21,7 +21,7 @@ const BASE: CaseDigest = {
 const withLstb: CaseDigest = { ...BASE, lstbPersonA: { grossWageEur: 50000, wageTaxEur: 1, socialSecurityEur: 1 } }
 const withCh: CaseDigest = { ...BASE, crossBorder: { ...BASE.crossBorder, grossWageChf: 90000 } }
 const pension = { kind: 'gesetzlich', annualEur: 12000 }
-const furtherBase = { answeredQuestions: 0, filingStatusAnswered: false, singleParent: false, pension, rentals: { rentEur: null, expensesEur: null, loanInterestEur: null }, capital: { withheldTaxEur: null, saverAllowanceUsedEur: null, depot: null }, sideJobGrossEur: null, wageReplacementEur: null, severanceEur: null, healthCostsEur: null, householdServicesEur: null, filingDeadline: null, voluntaryFilingDeadline: null }
+const furtherBase = { answeredQuestions: 0, filingStatusAnswered: false, singleParent: false, pension, rentals: { rentEur: null, expensesEur: null, loanInterestEur: null }, capital: { withheldTaxCent: null, saverAllowanceUsedCent: null, depot: null }, sideJobGrossEur: null, wageReplacementEur: null, severanceEur: null, healthCostsEur: null, householdServicesEur: null, filingDeadline: null, voluntaryFilingDeadline: null }
 
 describe('deriveBasisAnswers', () => {
   it('proposes job Angestellt from a wage tax certificate', () => {

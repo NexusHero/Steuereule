@@ -24,7 +24,7 @@ export function emptyCaseDigest(furtherFacts: Partial<CaseDigest['furtherFacts']
       singleParent: false,
       pension: null,
       rentals: { rentEur: null, expensesEur: null, loanInterestEur: null },
-      capital: { withheldTaxEur: null, saverAllowanceUsedEur: null, depot: null },
+      capital: { withheldTaxCent: null, saverAllowanceUsedCent: null, depot: null },
       sideJobGrossEur: null,
       wageReplacementEur: null,
       severanceEur: null,

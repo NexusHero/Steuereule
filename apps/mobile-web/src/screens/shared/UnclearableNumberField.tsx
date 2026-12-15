@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -27,11 +28,17 @@ function wholeOrUnreadable(text: string): CommittedAmount {
 }
 
 /** A whole-number field the user can also answer with "unclear". */
+function centsText(value: number): string {
+  const count = centsFromEuro(value)
+  const digits = String(Math.abs(count)).padStart(3, '0')
+  return `${count < 0 ? '-' : ''}${digits.slice(0, -2)},${digits.slice(-2)}`
+}
+
 export function UnclearableNumberField({ label, state, placeholder, unclearLabel, testID, whole = false, cents = false, onRecorded, onUnclear }: UnclearableNumberFieldProps) {
   const s = unclearableFieldStyles(useTheme())
   const { t: tr } = useTranslation(APP_NS)
   const stored = state.kind === 'erfasst' && state.value !== undefined ? state.value : null
-  const initialText = stored === null ? '' : cents ? String(stored).replace('.', ',') : String(stored)
+  const initialText = stored === null ? '' : cents ? centsText(stored) : String(stored)
   const [text, setText] = useState(initialText)
   const [unreadable, setUnreadable] = useState(false)
   const { commit, markEdited, dirty, cancel } = useCertificateEdit(saveValue)
@@ -49,6 +56,7 @@ export function UnclearableNumberField({ label, state, placeholder, unclearLabel
     // value again instead of looking cleared while the server keeps it.
     if (value === null && stored !== null) setText(initialText)
     if (value === 'unreadable') return false
+    if (value !== null && cents) setText(centsText(value))
     if (value !== null && stored !== value) onRecorded(value)
     return true
   }
