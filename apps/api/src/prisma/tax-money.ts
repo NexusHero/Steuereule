@@ -88,6 +88,13 @@ export function encodeStored(unit: StoredUnit, value: string | Cents | Rappen): 
   return tags[unit] + minorAmount(value)
 }
 
+/** The export and remaining text readers share the same conversion. Never inspect unannotated prose. */
+export function storedText(unit: StoredUnit, value: string): string {
+  if (!unit) return value
+  const decoded = decodeStored(unit, value)
+  return typeof decoded === 'number' ? majorText(decoded) : decoded
+}
+
 /** Decode once on the encrypted storage boundary. Legacy untagged digits always mean major units. */
 export function decodeStored(unit: StoredUnit, value: string): string | Cents | Rappen {
   if (!unit || value === 'unklar' || value === 'spaeter') return value

@@ -82,6 +82,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.20.0",
     "light-my-request": "^6.8.1",
+    "pdfjs-dist": "^6.5.438",
     "typescript": "^7.0.0",
     "unplugin-swc": "^1.5.9"
   }

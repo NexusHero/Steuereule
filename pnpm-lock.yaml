@@ -223,6 +223,9 @@ importers:
       light-my-request:
         specifier: ^6.8.1
         version: 6.8.1
+      pdfjs-dist:
+        specifier: ^6.5.438
+        version: 6.5.438
       typescript:
         specifier: ^7.0.0
         version: 7.0.2

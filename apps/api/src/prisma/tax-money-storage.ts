@@ -1,10 +1,9 @@
-import { majorText } from '@steuereule/core'
 import { Prisma } from '@prisma/client/extension'
 import { analyseDMMF } from 'prisma-field-encryption/dist/dmmf.js'
 import { visitInputTargetFields, visitOutputTargetFields } from 'prisma-field-encryption/dist/visitor.js'
 import { cloneArgs, getAtPath, setAtPath, type QueryContext } from './field-encryption.js'
 import { SCHEMA_MODEL } from './schema-model.js'
-import { encodeStored, decodeStored, storageUnit, minorStorageEnabled } from './tax-money.js'
+import { encodeStored, storedText, storageUnit, minorStorageEnabled } from './tax-money.js'
 
 function rowOf(root: unknown, path: string, model: string): Record<string, unknown> {
   const parent = path.split('.').slice(0, path.endsWith('.set') ? -2 : -1)
@@ -40,8 +39,7 @@ export function moneyInterceptor() {
       const unit = storageUnit(target, field, rowOf(result, path, target))
       if (!unit) return
       // Prisma models with the original String contract are retired one model at a time.
-      const decoded = decodeStored(unit, value)
-      setAtPath(result, path, typeof decoded === 'number' ? majorText(decoded) : decoded)
+      setAtPath(result, path, storedText(unit, value))
     })
     return result
   }
