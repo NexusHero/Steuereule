@@ -99,26 +99,29 @@ export function anlageNSection(
       field: 'oneWayKm',
     })
   }
-  for (const person of persons) {
-    const inputs = (person === 'A' ? commute : commuteB)?.inputs
-    if (!inputs?.homeOfficeDays || inputs.claimHomeOffice === false) continue
-    const abroad = copyOf(live.forms, 'anlage-n-gre', person)?.values
-    if (abroad?.['anlNGre.kz335'] || abroad?.['anlNGre.kz336']) continue
-    const ordinary = ctx.year === 2022 || inputs.otherWorkplaceAvailable !== false
-    const line = ctx.year === 2022 ? 45 : (ctx.year >= 2025 ? 58 : 61) + (ordinary ? 0 : 1)
-    anlageNRows.push({
-      id: `anlageN-ho-${person.toLowerCase()}`,
-      line: ctx.year >= 2023 && inputs.otherWorkplaceAvailable == null
-        ? tr('arbeitstage.arbeitsplatzOffen')
-        : `Zeile ${line} (Kz ${ordinary ? 335 : 336})`,
-      label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: inputs.homeOfficeDays }),
-      value: formatEuro(homeOfficeAllowance(ctx.year, inputs.homeOfficeDays)),
-      person,
-      provenanceLabel: prov('commute', 'homeOfficeDays'),
-      screen: 'commute',
-      field: 'homeOfficeDays',
-    })
+  const addDomesticHomeOffice = () => {
+    for (const person of persons) {
+      const inputs = (person === 'A' ? commute : commuteB)?.inputs
+      if (!inputs?.homeOfficeDays || inputs.claimHomeOffice === false) continue
+      const abroad = copyOf(live.forms, 'anlage-n-gre', person)?.values
+      if (abroad?.['anlNGre.kz335'] || abroad?.['anlNGre.kz336']) continue
+      const ordinary = ctx.year === 2022 || inputs.otherWorkplaceAvailable !== false
+      const line = ctx.year === 2022 ? 45 : (ctx.year >= 2025 ? 58 : 61) + (ordinary ? 0 : 1)
+      anlageNRows.push({
+        id: `anlageN-ho-${person.toLowerCase()}`,
+        line: ctx.year >= 2023 && inputs.otherWorkplaceAvailable == null
+          ? tr('arbeitstage.arbeitsplatzOffen')
+          : `Zeile ${line} (Kz ${ordinary ? 335 : 336})`,
+        label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: inputs.homeOfficeDays }),
+        value: formatEuro(homeOfficeAllowance(ctx.year, inputs.homeOfficeDays)),
+        person,
+        provenanceLabel: prov('commute', 'homeOfficeDays'),
+        screen: 'commute',
+        field: 'homeOfficeDays',
+      })
+    }
   }
+  addDomesticHomeOffice()
   if (commuteFromMask && commute?.inputs?.workEquipmentEur && commute.inputs.workEquipmentEur > 0) {
     anlageNRows.push({
       id: 'anlageN-arbeitsmittel-a',
@@ -209,18 +212,21 @@ export function nGreSection(
   const nGreCopyB = isJoint ? copyOf(live.forms, 'anlage-n-gre', 'B') : null
   if (nGreCopyA) nGreRows.push(...nGreRowsOf(nGreCopyA, liveRowContextOf(ctx, 'A')))
   if (nGreCopyB) nGreRows.push(...nGreRowsOf(nGreCopyB, liveRowContextOf(ctx, 'B')))
-  for (const [person, copy] of [['A', nGreCopyA], ['B', nGreCopyB]] as const) {
-    const ordinary = copy?.values['anlNGre.kz335']
-    const days = Number(ordinary ?? copy?.values['anlNGre.kz336'])
-    if (!Number.isInteger(days) || days <= 0) continue
-    nGreRows.push({
-      id: 'ngre-ho-' + person.toLowerCase(), person,
-      line: `Zeile ${ctx.year === 2022 ? 41 : ordinary ? 53 : 54} (Kz ${ordinary ? 335 : 336})`,
-      label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: days }),
-      value: formatEuro(homeOfficeAllowance(ctx.year, days)),
-      provenanceLabel: prov('commute', 'homeOfficeDays'), screen: 'commute', field: 'homeOfficeDays',
-    })
+  const addCrossBorderHomeOffice = () => {
+    for (const [person, copy] of [['A', nGreCopyA], ['B', nGreCopyB]] as const) {
+      const ordinary = copy?.values['anlNGre.kz335']
+      const days = Number(ordinary ?? copy?.values['anlNGre.kz336'])
+      if (!Number.isInteger(days) || days <= 0) continue
+      nGreRows.push({
+        id: 'ngre-ho-' + person.toLowerCase(), person,
+        line: `Zeile ${ctx.year === 2022 ? 41 : ordinary ? 53 : 54} (Kz ${ordinary ? 335 : 336})`,
+        label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: days }),
+        value: formatEuro(homeOfficeAllowance(ctx.year, days)),
+        provenanceLabel: prov('commute', 'homeOfficeDays'), screen: 'commute', field: 'homeOfficeDays',
+      })
+    }
   }
+  addCrossBorderHomeOffice()
   const chGrossA = nGreCopyA ? undefined : ch?.fields.find((f) => f.id === 'bruttolohn-total')
   const chQstA = nGreCopyA ? undefined : ch?.fields.find((f) => f.id === 'quellensteuer')
   const chAhvA = nGreCopyA ? undefined : ch?.fields.find((f) => f.id === 'ahv-beitraege')

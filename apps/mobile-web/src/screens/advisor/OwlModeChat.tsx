@@ -125,22 +125,9 @@ export function OwlModeChat({
           plan: bridge?.plan,
     }
   }
-  return (
-    <AdvisorChatPanel
-      onOpenConversation={canConverse ? () => setConversationOpen(true) : undefined}
-      overlay={
-        conversationOpen && voice !== null ? (
-          <ConversationMode
-            deps={{ microphone: deviceMicrophone, hear: hearOnServer, voice, send: (text) => handleSendChat(text, { spoken: true }), stopAnswer: bridge?.stopStreaming, language: i18n.language }}
-            answer={{ text: effectiveSending ? (bridge?.streamedText ?? '') : (lastAnswer?.content ?? ''), running: effectiveSending, answerId: lastAnswer?.id ?? null }}
-            said={lastSaid ? { text: lastSaid.content, masked: lastSaid.meta?.masked } : null}
-            onClose={() => setConversationOpen(false)}
-          />
-        ) : undefined
-      }
-      model={{ models, chatModel, onPickModel: onPickModel ? (picked) => void onPickModel(picked) : undefined }}
-      messages={displayedMessages}
-      householdSetup={<>
+  function renderChatGuidance() {
+    return (
+      <>
         {bridge && switchToTab && bridge.taxYear < runningTaxYear() && displayedMessages.length === 0 ? (
           <ChatYearStatus year={bridge.taxYear} open={() => switchToTab('History')} />
         ) : null}
@@ -160,7 +147,26 @@ export function OwlModeChat({
             <Text style={styles.help}>{tr('eule.workspace.reviewCount', { offen: owl.requiresReview.length, alle: owl.pendingDrafts.length })}</Text>
           </Pressable>
         ) : null}
-      </>}
+      </>
+    )
+  }
+
+  return (
+    <AdvisorChatPanel
+      onOpenConversation={canConverse ? () => setConversationOpen(true) : undefined}
+      overlay={
+        conversationOpen && voice !== null ? (
+          <ConversationMode
+            deps={{ microphone: deviceMicrophone, hear: hearOnServer, voice, send: (text) => handleSendChat(text, { spoken: true }), stopAnswer: bridge?.stopStreaming, language: i18n.language }}
+            answer={{ text: effectiveSending ? (bridge?.streamedText ?? '') : (lastAnswer?.content ?? ''), running: effectiveSending, answerId: lastAnswer?.id ?? null }}
+            said={lastSaid ? { text: lastSaid.content, masked: lastSaid.meta?.masked } : null}
+            onClose={() => setConversationOpen(false)}
+          />
+        ) : undefined
+      }
+      model={{ models, chatModel, onPickModel: onPickModel ? (picked) => void onPickModel(picked) : undefined }}
+      messages={displayedMessages}
+      householdSetup={renderChatGuidance()}
       opening={opening}
       situationChip={hasSituationDialog ? <SituationChip text={situation ?? ''} onPress={() => setSituationOpen(true)} /> : undefined}
       footnote={tr('eule.workspace.topbar.legalStatus', { date: formatLegalDate(LEGAL_STATUS_DATE, i18n.language) })}

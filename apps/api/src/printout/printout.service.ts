@@ -313,32 +313,7 @@ export class PrintoutService {
     return { ...values, missing: [...values.missing, ...unconfirmed] }
   }
 
-  private async collectValues(userId: string, year: number) {
-    const {
-      profile,
-      masterData: storedMasterData,
-      wageTaxCertificate: lstb,
-      pension,
-      capital,
-      rentals: properties,
-      salaryStatement: ch,
-      children: kinder,
-      coupling: link,
-      interviewRows,
-      commute,
-    } = await this.cases.read(userId, year, ['profile', 'masterData', 'wageTaxCertificate', 'pension', 'capital', 'rentals', 'salaryStatement', 'children', 'coupling', 'interviewRows', 'commute'])
-
-    const answers: Record<string, string> = {}
-    for (const row of interviewRows) answers[row.questionId] = row.value
-
-    // A confirmed interview answer is equally usable after an MCP or chat entry. Derive it only for
-    // this return, without a write on read, so undo, other years and an explicit filing choice remain intact.
-    let masterData = storedMasterData
-    const status = interviewMaritalStatus(answers.familienstand)
-    if (!masterData?.familienstand && status && (await this.markings.find(userId, year, 'interview.familienstand'))?.confirmed) {
-      masterData = { ...(masterData ?? emptyMasterData()), familienstand: status }
-    }
-
+  private async partnerForPrint(year: number, link: TaxCaseRecords['coupling']) {
     let openCommuteB = false
     let openWorkplaceB = false
     let personBFacts: PersonBFacts | null = null
@@ -375,6 +350,36 @@ export class PrintoutService {
         lifeSituations: lifeSituationsFrom(spouseAnswers),
       }
     }
+    return { openCommuteB, openWorkplaceB, personBFacts, spouseChRecord }
+  }
+
+  private async collectValues(userId: string, year: number) {
+    const {
+      profile,
+      masterData: storedMasterData,
+      wageTaxCertificate: lstb,
+      pension,
+      capital,
+      rentals: properties,
+      salaryStatement: ch,
+      children: kinder,
+      coupling: link,
+      interviewRows,
+      commute,
+    } = await this.cases.read(userId, year, ['profile', 'masterData', 'wageTaxCertificate', 'pension', 'capital', 'rentals', 'salaryStatement', 'children', 'coupling', 'interviewRows', 'commute'])
+
+    const answers: Record<string, string> = {}
+    for (const row of interviewRows) answers[row.questionId] = row.value
+
+    // A confirmed interview answer is equally usable after an MCP or chat entry. Derive it only for
+    // this return, without a write on read, so undo, other years and an explicit filing choice remain intact.
+    let masterData = storedMasterData
+    const status = interviewMaritalStatus(answers.familienstand)
+    if (!masterData?.familienstand && status && (await this.markings.find(userId, year, 'interview.familienstand'))?.confirmed) {
+      masterData = { ...(masterData ?? emptyMasterData()), familienstand: status }
+    }
+
+    const { openCommuteB, openWorkplaceB, personBFacts, spouseChRecord } = await this.partnerForPrint(year, link)
 
     const rentalFacts = properties.map((obj, i) => ({
       sequenceNumber: String(i + 1),

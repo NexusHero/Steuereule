@@ -109,6 +109,54 @@ function WorkdaysForm({
       </>
     )
   }
+  function renderAttendance() {
+    return (
+      <>
+        {Number(homeOffice) > 0 ? (
+          <Feld label={tr('arbeitstage.homeofficeAbzug')}>
+            <Chip active={claimHomeOffice} onPress={() => setClaimHomeOffice(!claimHomeOffice)} testID="arbeitstage-homeoffice-abzug">
+              {tr(claimHomeOffice ? 'arbeitstage.mitAbzug' : 'arbeitstage.ohneAbzug')}
+            </Chip>
+            <Text style={styles.honestyNote}>{tr('arbeitstage.homeofficeHinweis')}</Text>
+          </Feld>
+        ) : null}
+        {claimHomeOffice && Number(homeOffice) > 0 && taxYear >= 2023 ? (
+          <Feld label={tr('arbeitstage.arbeitsplatzFrage')}>
+            <Chip active={otherWorkplaceAvailable === true} onPress={() => setOtherWorkplaceAvailable(true)} testID="arbeitstage-platz-ja">
+              {tr('arbeitstage.arbeitsplatzJa')}
+            </Chip>
+            <Chip active={otherWorkplaceAvailable === false} onPress={() => setOtherWorkplaceAvailable(false)} testID="arbeitstage-platz-nein">
+              {tr('arbeitstage.arbeitsplatzNein')}
+            </Chip>
+            <Text style={styles.honestyNote}>{tr(otherWorkplaceAvailable === null ? 'arbeitstage.arbeitsplatzOffen' : 'arbeitstage.arbeitsplatzTage')}</Text>
+          </Feld>
+        ) : null}
+        <Feld label={tr('arbeitstage.feiertage.region')}>
+          <RegionPicker region={region} onSelect={selectRegion} label={tr('arbeitstage.feiertage.region')} />
+          {regionFromAddress && region !== null ? (
+            <Text style={styles.regionHint} testID="feiertage-region-aus-plz">
+              {tr(`arbeitstage.feiertage.regionen.${region}`)} · {tr('plz.fromPostalCode')}
+            </Text>
+          ) : null}
+        </Feld>
+        <Feld label={tr('arbeitstage.feiertage.anzahl')} {...unreadableError(unreadable.publicHolidays, tr('arbeitstage.zahlUnlesbar'))}>
+          <Input
+            type="numeric"
+            mono
+            value={publicHolidays}
+            onChange={setPublicHolidays}
+            placeholder={tr('arbeitstage.daysPlaceholder')}
+            accessibilityLabel={tr('arbeitstage.feiertage.anzahl')}
+            testID="arbeitstage-feiertage-anzahl"
+          />
+        </Feld>
+
+        {result !== null ? <Result result={result} showCommute={!open && firstTravel === null && !changed && [vacation, sick, homeOffice].every(v => v.trim() !== '')} /> : null}
+        {open ? <Text style={styles.honestyNote} testID="arbeitstage-offen">{tr('arbeitstage.fahrtenOffen')}</Text> : null}
+      </>
+    )
+  }
+
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.headerRow}>
@@ -153,47 +201,7 @@ function WorkdaysForm({
         </View>
       </View>
 
-      {Number(homeOffice) > 0 ? (
-        <Feld label={tr('arbeitstage.homeofficeAbzug')}>
-          <Chip active={claimHomeOffice} onPress={() => setClaimHomeOffice(!claimHomeOffice)} testID="arbeitstage-homeoffice-abzug">
-            {tr(claimHomeOffice ? 'arbeitstage.mitAbzug' : 'arbeitstage.ohneAbzug')}
-          </Chip>
-          <Text style={styles.honestyNote}>{tr('arbeitstage.homeofficeHinweis')}</Text>
-        </Feld>
-      ) : null}
-      {claimHomeOffice && Number(homeOffice) > 0 && taxYear >= 2023 ? (
-        <Feld label={tr('arbeitstage.arbeitsplatzFrage')}>
-          <Chip active={otherWorkplaceAvailable === true} onPress={() => setOtherWorkplaceAvailable(true)} testID="arbeitstage-platz-ja">
-            {tr('arbeitstage.arbeitsplatzJa')}
-          </Chip>
-          <Chip active={otherWorkplaceAvailable === false} onPress={() => setOtherWorkplaceAvailable(false)} testID="arbeitstage-platz-nein">
-            {tr('arbeitstage.arbeitsplatzNein')}
-          </Chip>
-          <Text style={styles.honestyNote}>{tr(otherWorkplaceAvailable === null ? 'arbeitstage.arbeitsplatzOffen' : 'arbeitstage.arbeitsplatzTage')}</Text>
-        </Feld>
-      ) : null}
-      <Feld label={tr('arbeitstage.feiertage.region')}>
-        <RegionPicker region={region} onSelect={selectRegion} label={tr('arbeitstage.feiertage.region')} />
-        {regionFromAddress && region !== null ? (
-          <Text style={styles.regionHint} testID="feiertage-region-aus-plz">
-            {tr(`arbeitstage.feiertage.regionen.${region}`)} · {tr('plz.fromPostalCode')}
-          </Text>
-        ) : null}
-      </Feld>
-      <Feld label={tr('arbeitstage.feiertage.anzahl')} {...unreadableError(unreadable.publicHolidays, tr('arbeitstage.zahlUnlesbar'))}>
-        <Input
-          type="numeric"
-          mono
-          value={publicHolidays}
-          onChange={setPublicHolidays}
-          placeholder={tr('arbeitstage.daysPlaceholder')}
-          accessibilityLabel={tr('arbeitstage.feiertage.anzahl')}
-          testID="arbeitstage-feiertage-anzahl"
-        />
-      </Feld>
-
-      {result !== null ? <Result result={result} showCommute={!open && firstTravel === null && !changed && [vacation, sick, homeOffice].every(v => v.trim() !== '')} /> : null}
-      {open ? <Text style={styles.honestyNote} testID="arbeitstage-offen">{tr('arbeitstage.fahrtenOffen')}</Text> : null}
+      {renderAttendance()}
 
       <Text style={styles.sectionLabel}>{tr('arbeitstage.weg.titel')}</Text>
       <Feld label={tr('arbeitstage.weg.km')} {...unreadableError(unreadable.km, tr('arbeitstage.zahlUnlesbar'))}>

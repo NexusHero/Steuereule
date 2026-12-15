@@ -223,7 +223,7 @@ export function CockpitTiles({
     const status = tile.status(facts)
     return status === 'erledigt' && missingByTile.has(tile.id) ? 'offen' : status
   }
-  const boosterTitleKey =
+  const boosterTitleKey = () =>
     personas.has('grenzgaenger') && !hasPositiveRefund
       ? 'cockpit.boosterUeberschrift.nachzahlung'
       : 'cockpit.boosterUeberschrift.erstattung'
@@ -355,7 +355,7 @@ export function CockpitTiles({
       {optional.length > 0 || more.length > 0 ? (
         <View style={styles.groupHeadingRow}>
           <Text style={styles.boosterHeading} testID="cockpit-booster-ueberschrift">
-            {tr(boosterTitleKey)}
+            {tr(boosterTitleKey())}
           </Text>
           {optional.length > 0 ? <Text style={styles.groupNote}>{tr('cockpit.gruppe.optional')}</Text> : null}
         </View>

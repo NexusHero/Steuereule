@@ -13,6 +13,10 @@ import type { makeStyles } from '../AdvisorChatPanel'
 import { useOptionalCopilotBridge } from '../CopilotBridgeProvider'
 import { advisorFailureText } from './advisorFailureText'
 
+function currentDraft(source: AdvisorActionProposal, review: AdvisorActionProposal | null) {
+  return source.status === 'pending' && review?.actionId === source.actionId ? review : source
+}
+
 export function BookingDraftCard({
   action: source,
   onReviewed,
@@ -35,7 +39,7 @@ export function BookingDraftCard({
   const open = useContext(OpenBusiness)
   const [editing, setEditing] = useState(false)
   const [review, setReview] = useState<AdvisorActionProposal | null>(null)
-  const action = source.status === 'pending' && review?.actionId === source.actionId ? review : source
+  const action = currentDraft(source, review)
   const ref = businessOfInstance(action.instance ?? '')
   const [busy, setBusy] = useState(false)
   const [thrown, setThrown] = useState<string | null>(null)

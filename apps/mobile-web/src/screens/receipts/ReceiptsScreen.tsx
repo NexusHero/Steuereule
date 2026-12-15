@@ -56,7 +56,10 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
 
   const loaded = useMemo(() => query.data?.pages.flatMap(page => page.items) ?? [], [query.data])
   const receipts = unassigned ? loaded.filter((receipt) => receipt.assignment.kind !== 'zugeordnet') : loaded
-  const looking = unassigned && !receipts.length && query.hasNextPage && !query.isError && !query.isPlaceholderData
+  const looking = shouldFetchUnassigned()
+  function shouldFetchUnassigned() {
+    return unassigned && !receipts.length && query.hasNextPage && !query.isError && !query.isPlaceholderData
+  }
   useEffect(() => {
     if (looking && !query.isFetching) void query.fetchNextPage()
   }, [looking, query.isFetching, query.fetchNextPage, loaded.length])

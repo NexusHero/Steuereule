@@ -132,6 +132,12 @@ function crossBorderMissing(digest: CaseDigest): readonly SimulationInput[] {
   ]
 }
 
+// Only what the user actually stated counts. A flat guess once overstated the refund (#476).
+function declaredWorkExpenses(expenses: CaseDigest['catalogExpenses']): number {
+  const training = expenses.hasTraining ? (expenses.trainingCostsEur ?? 0) : 0
+  return training + furtherWorkExpensesEur(expenses.workExpenses) + (expenses.relocationCostsEur ?? 0)
+}
+
 /**
  * The refund midpoint of the engine's estimate from what the case states. An unknown distance counts
  * as no commute, as in the app's estimate, unless the simulated change depends on it.
@@ -157,14 +163,7 @@ function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBasel
   const commuteDays = work.travelDays ?? Math.max(0, (work.workdays ?? 0) - homeOfficeDays)
   const commuterAllowance = commutes ? (commuterAllowanceFrom(commuteDays, work.distanceKm ?? 0, digest.taxYear) ?? 0) : 0
   const homeOfficeAllowance = work.claimHomeOffice === false ? 0 : computeHomeOfficeAllowance(digest.taxYear, homeOfficeDays)
-  // Only what the user actually stated counts. A flat guess here once promised a refund the real
-  // estimate never paid out (#476).
-  const trainingAllowance = digest.catalogExpenses.hasTraining ? (digest.catalogExpenses.trainingCostsEur ?? 0) : 0
-  const otherExpenses =
-    homeOfficeAllowance +
-    trainingAllowance +
-    furtherWorkExpensesEur(digest.catalogExpenses.workExpenses) +
-    (digest.catalogExpenses.relocationCostsEur ?? 0)
+  const otherExpenses = homeOfficeAllowance + declaredWorkExpenses(digest.catalogExpenses)
 
   const est = taxEstimateEmployee({
     year: digest.taxYear,

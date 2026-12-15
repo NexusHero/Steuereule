@@ -54,15 +54,33 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
     </>
   )
 
-  return (
-    <ScrollView
-      contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen}
-      refreshControl={<RefreshControl refreshing={refresh.pulling} onRefresh={refresh.onPull} />}
-      testID="screen-container"
-    >
-      <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
-      {summary.submission ? marker : null}
-      <EuleBannerNotice />
+  function renderNextSteps() {
+    return (
+      <>
+        {filed && props.masterData ? (
+          <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-stammdaten">
+            {tr('cockpit.filedDetails')}
+          </Button>
+        ) : null}
+        {!filed ? <ProgressLine progress={progress} /> : null}
+        {filed ? null : next ? (
+          <CockpitTask next={next} />
+        ) : hasOpenItems && tileFacts === null ? (
+          <Button onPress={onOpenInterview} style={styles.cta} testID="cockpit-interview">
+            {tr('cockpit.answerQuestions')}
+          </Button>
+        ) : null}
+        {!filed && props.filedViaElster ? (
+          <Text style={styles.elsterHint} testID="cockpit-elster-hinweis">
+            {tr('cockpit.elsterHinweis')}
+          </Text>
+        ) : null}
+      </>
+    )
+  }
+
+  function renderEstimate() {
+    return (
       <View style={styles.hero}>
         {/* What is still missing stands level with the figure it belongs to. */}
         <View style={styles.heroTop}>
@@ -91,25 +109,21 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
           }}
         />
       </View>
+    )
+  }
+
+  return (
+    <ScrollView
+      contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen}
+      refreshControl={<RefreshControl refreshing={refresh.pulling} onRefresh={refresh.onPull} />}
+      testID="screen-container"
+    >
+      <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
+      {summary.submission ? marker : null}
+      <EuleBannerNotice />
+      {renderEstimate()}
       <YearNotices filed={filed} showFiledMarker={!summary.submission} assessed={assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
-      {filed && props.masterData ? (
-        <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-stammdaten">
-          {tr('cockpit.filedDetails')}
-        </Button>
-      ) : null}
-      {!filed ? <ProgressLine progress={progress} /> : null}
-      {filed ? null : next ? (
-        <CockpitTask next={next} />
-      ) : hasOpenItems && tileFacts === null ? (
-        <Button onPress={onOpenInterview} style={styles.cta} testID="cockpit-interview">
-          {tr('cockpit.answerQuestions')}
-        </Button>
-      ) : null}
-      {!filed && props.filedViaElster ? (
-        <Text style={styles.elsterHint} testID="cockpit-elster-hinweis">
-          {tr('cockpit.elsterHinweis')}
-        </Text>
-      ) : null}
+      {renderNextSteps()}
       <CockpitNoticeStack
         wageTaxAllowance={wageTaxAllowance}
         {...props}

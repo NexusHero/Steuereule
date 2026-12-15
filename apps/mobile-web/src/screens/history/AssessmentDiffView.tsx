@@ -138,6 +138,35 @@ export function AssessmentDiffView({ onOpenSource, diff, deadline, submittedOn, 
       </>
     )
   }
+  function renderDifferences() {
+    return (
+      <>
+        {renderAssessmentSummary()}
+        {/* Under the figure across the full width: beside the deadline chip it broke into two lines on a phone. */}
+        {refundRow && refundRow.declared !== null && refundRow.assessed !== null && refundRow.declared !== refundRow.assessed ? (
+          <Text style={s.muted}>{tr('verlauf.abgleich.erstattung', { erklaert: formatNumber(refundRow.declared), festgesetzt: formatEuro(refundRow.assessed) })}</Text>
+        ) : null}
+        {whyOpen && diff.singleEffectsSum !== null && total !== null ? (
+          <Text style={s.muted} testID={`${testID}-nichtlinear`}>
+            {tr('verlauf.abgleich.nichtLinear', { summe: signedEuro(diff.singleEffectsSum), abstand: Number.isInteger(total - diff.singleEffectsSum) ? formatEuro(Math.abs(diff.singleEffectsSum - total)) : formatEuroCents(Math.abs(diff.singleEffectsSum - total)), gesamt: signedEuro(total) })}
+          </Text>
+        ) : null}
+
+        <View style={s.rows}>
+          {own.map((d) => (
+            <DeviationRow key={d.position} row={d} year={diff.year} onOpenSource={onOpenSource} lesson={lessons.find((l) => l.position === d.position) ?? null} maskYear={maskYear} testID={testID} />
+          ))}
+        </View>
+
+        {renderFormDetails()}
+        {/* While the Einspruchsfrist runs: the letter for what the Bescheid took away, as a draft. */}
+        {deadline?.running && assessmentDate ? (
+          <AppealDraftCard taxYear={diff.year} assessmentDate={assessmentDate} positions={appealPositions(own)} testID={`${testID}-einspruch-entwurf`} />
+        ) : null}
+      </>
+    )
+  }
+
   return (
     <View style={s.card} testID={testID} accessibilityLiveRegion="polite">
       {title !== null ? (
@@ -168,30 +197,7 @@ export function AssessmentDiffView({ onOpenSource, diff, deadline, submittedOn, 
           {footnote !== '' ? <Text style={s.foot}>{footnote}</Text> : null}
         </>
       ) : (
-        <>
-          {renderAssessmentSummary()}
-          {/* Under the figure across the full width: beside the deadline chip it broke into two lines on a phone. */}
-          {refundRow && refundRow.declared !== null && refundRow.assessed !== null && refundRow.declared !== refundRow.assessed ? (
-            <Text style={s.muted}>{tr('verlauf.abgleich.erstattung', { erklaert: formatNumber(refundRow.declared), festgesetzt: formatEuro(refundRow.assessed) })}</Text>
-          ) : null}
-          {whyOpen && diff.singleEffectsSum !== null && total !== null ? (
-            <Text style={s.muted} testID={`${testID}-nichtlinear`}>
-              {tr('verlauf.abgleich.nichtLinear', { summe: signedEuro(diff.singleEffectsSum), abstand: Number.isInteger(total - diff.singleEffectsSum) ? formatEuro(Math.abs(diff.singleEffectsSum - total)) : formatEuroCents(Math.abs(diff.singleEffectsSum - total)), gesamt: signedEuro(total) })}
-            </Text>
-          ) : null}
-
-          <View style={s.rows}>
-            {own.map((d) => (
-              <DeviationRow key={d.position} row={d} year={diff.year} onOpenSource={onOpenSource} lesson={lessons.find((l) => l.position === d.position) ?? null} maskYear={maskYear} testID={testID} />
-            ))}
-          </View>
-
-          {renderFormDetails()}
-          {/* While the Einspruchsfrist runs: the letter for what the Bescheid took away, as a draft. */}
-          {deadline?.running && assessmentDate ? (
-            <AppealDraftCard taxYear={diff.year} assessmentDate={assessmentDate} positions={appealPositions(own)} testID={`${testID}-einspruch-entwurf`} />
-          ) : null}
-        </>
+        renderDifferences()
       )}
     </View>
   )

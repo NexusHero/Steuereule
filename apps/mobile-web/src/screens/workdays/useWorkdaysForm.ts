@@ -56,9 +56,9 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const save = useCommuteControllerPut()
 
   const [workdays, setWorkdays] = useState<readonly IsoWeekday[]>((saved?.workdays as IsoWeekday[] | undefined) ?? [1, 2, 3, 4, 5])
-  const [vacation, setVacation] = useState(saved?.vacationDaysKnown === false ? '' : daysText(saved?.vacationDays))
-  const [sick, setSick] = useState(saved?.sickDaysKnown === false ? '' : daysText(saved?.sickDays))
-  const [homeOffice, setHomeOffice] = useState(saved?.homeOfficeDaysKnown === false ? '' : daysText(saved?.homeOfficeDays))
+  const [vacation, setVacation] = useState(() => saved?.vacationDaysKnown === false ? '' : daysText(saved?.vacationDays))
+  const [sick, setSick] = useState(() => saved?.sickDaysKnown === false ? '' : daysText(saved?.sickDays))
+  const [homeOffice, setHomeOffice] = useState(() => saved?.homeOfficeDaysKnown === false ? '' : daysText(saved?.homeOfficeDays))
   const {
     km, travelDays, setTravelDays, shortest, setShortest, secondTravelDays,
     setSecondTravelDays, secondShortest, setSecondShortest, setKm, transport, setTransport,
@@ -152,10 +152,13 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const anyUnreadable = Object.values(unreadable).some(Boolean)
   const oneWayKm = integerFrom(km)
   const secondOneWayKm = changed ? integerFrom(secondKm) : null
-  const datesValid = !changed || (validDate(firstUntil) && validDate(secondFrom) &&
-    validCommutePeriod(taxYear, saved?.periodFrom, firstUntil.trim()) &&
-    validCommutePeriod(taxYear, secondFrom.trim(), saved?.secondTo) &&
-    (!firstUntil.trim() || !secondFrom.trim() || (firstUntil.trim() !== secondFrom.trim() && validCommutePeriod(taxYear, firstUntil.trim(), secondFrom.trim()))))
+  function routeDatesValid() {
+    return !changed || (validDate(firstUntil) && validDate(secondFrom) &&
+      validCommutePeriod(taxYear, saved?.periodFrom, firstUntil.trim()) &&
+      validCommutePeriod(taxYear, secondFrom.trim(), saved?.secondTo) &&
+      (!firstUntil.trim() || !secondFrom.trim() || (firstUntil.trim() !== secondFrom.trim() && validCommutePeriod(taxYear, firstUntil.trim(), secondFrom.trim()))))
+  }
+  const datesValid = routeDatesValid()
   const firstTravel = travelDaysOf(travelDays)
   const secondTravel = changed ? travelDaysOf(secondTravelDays) : null
   const firstTo = changed ? dateOrNull(firstUntil) : null
@@ -385,7 +388,7 @@ function useCommuteRoutes(saved: WorkdaysFormInput['saved']) {
   const [transport, setTransport] = useState<Transport | null>(saved?.transport ?? null)
   const [workplace, setWorkplace] = useState(saved?.workplace ?? '')
   // A change of job during the year (ADR-0079): the first way ends, a second one starts.
-  const [changed, setChanged] = useState(saved?.secondOneWayKm != null || saved?.secondTravelDays != null || Boolean(saved?.periodTo || saved?.secondFrom || saved?.secondWorkplace || saved?.secondTransport || saved?.secondPublicHolidayRegion))
+  const [changed, setChanged] = useState(() => saved?.secondOneWayKm != null || saved?.secondTravelDays != null || Boolean(saved?.periodTo || saved?.secondFrom || saved?.secondWorkplace || saved?.secondTransport || saved?.secondPublicHolidayRegion))
   const [firstUntil, setFirstUntil] = useState(saved?.periodTo ?? '')
   const [secondKm, setSecondKmText] = useState(textFrom(saved?.secondOneWayKm))
   function setSecondKm(value: string) {

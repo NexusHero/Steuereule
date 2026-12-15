@@ -152,21 +152,12 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
     }
   }
 
-  const renderPreview = () => {
-    return (
-      stepUpFor ? (
-        <StepUpInline
-          testID="ausdruck-stepup"
-          onConfirmed={() => {
-            const again = stepUpFor
-            setStepUpFor(null)
-            void download(again)
-          }}
-          onCancel={() => setStepUpFor(null)}
-        />
-      ) : null
-    )
+  function retryDownload() {
+    if (!stepUpFor) return
+    setStepUpFor(null)
+    void download(stepUpFor)
   }
+
   const renderOpenDetails = () => {
     return (
       unlock === 'offen' && !personAPrints ? (
@@ -349,7 +340,7 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
         </>
       ) : null}
 
-      {renderPreview()}
+      {stepUpFor ? <StepUpInline testID="ausdruck-stepup" onConfirmed={retryDownload} onCancel={() => setStepUpFor(null)} /> : null}
       {message ? (
         <Text style={message.kind === 'ok' ? styles.successNote : styles.errorNote} accessibilityLiveRegion="polite" {...(message.kind === 'fehler' ? { accessibilityRole: 'alert' as const } : {})}>
           {message.text}

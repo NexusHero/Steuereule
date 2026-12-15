@@ -144,6 +144,40 @@ export function AcroFormLiveViewer(props: AcroFormViewerProps & { readonly loade
       </>
     )
   }
+  function renderFeedback(fieldId: string) {
+    return (
+      <>
+        {feedback?.field === fieldId && (feedback.outcome.kind === 'saved' || feedback.outcome.kind === 'cleared') ? (
+          <>
+            <Text style={styles.inspectorValue} testID="acro-change">
+              {feedback.origin ? feedback.origin + ' · ' : ''}{feedback.before || '–'} → {feedback.after || '–'}
+            </Text>
+            {canEdit(fieldId) && draftValues[fieldId] === undefined ? (
+              <Pressable accessibilityRole="button" testID="acro-restore" style={styles.jumpButton}
+                onPress={() => setDraftValues(prev => ({ ...prev, [fieldId]: feedback.before }))}>
+                <Text style={styles.jumpButtonText}>{tr('ausdruck.direkteingabe.wiederherstellen')}</Text>
+              </Pressable>
+            ) : null}
+            {draftValues[fieldId] === feedback.before ? (
+              <Text style={styles.inspectorValue} accessibilityLiveRegion="polite" testID="acro-restore-review">
+                {tr('ausdruck.direkteingabe.bestaetigen')}
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+        {feedback && feedback.field === fieldId ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            testID="acro-save-feedback"
+            style={feedback.outcome.kind === 'failed' || feedback.outcome.kind === 'invalid' ? styles.errorText : styles.inspectorValue}
+          >
+            {feedbackText(feedback.outcome)}
+          </Text>
+        ) : null}
+      </>
+    )
+  }
+
   const renderInspector = () => {
     return (
       selectedFieldMeta && focusedField ? (
@@ -167,33 +201,7 @@ export function AcroFormLiveViewer(props: AcroFormViewerProps & { readonly loade
             {onSaveAcroField && focusedSpec === null ? (
               <Text style={styles.inspectorValue}>{tr('ausdruck.direkteingabe.nurMaske')}</Text>
             ) : null}
-            {feedback?.field === focusedField && (feedback.outcome.kind === 'saved' || feedback.outcome.kind === 'cleared') ? (
-              <>
-                <Text style={styles.inspectorValue} testID="acro-change">
-                  {feedback.origin ? feedback.origin + ' · ' : ''}{feedback.before || '–'} → {feedback.after || '–'}
-                </Text>
-                {canEdit(focusedField) && draftValues[focusedField] === undefined ? (
-                  <Pressable accessibilityRole="button" testID="acro-restore" style={styles.jumpButton}
-                    onPress={() => setDraftValues(prev => ({ ...prev, [focusedField]: feedback.before }))}>
-                    <Text style={styles.jumpButtonText}>{tr('ausdruck.direkteingabe.wiederherstellen')}</Text>
-                  </Pressable>
-                ) : null}
-                {draftValues[focusedField] === feedback.before ? (
-                  <Text style={styles.inspectorValue} accessibilityLiveRegion="polite" testID="acro-restore-review">
-                    {tr('ausdruck.direkteingabe.bestaetigen')}
-                  </Text>
-                ) : null}
-              </>
-            ) : null}
-            {feedback && feedback.field === focusedField ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                testID="acro-save-feedback"
-                style={feedback.outcome.kind === 'failed' || feedback.outcome.kind === 'invalid' ? styles.errorText : styles.inspectorValue}
-              >
-                {feedbackText(feedback.outcome)}
-              </Text>
-            ) : null}
+            {renderFeedback(focusedField)}
           </View>
           {canEdit(focusedField) && isEditable(focusedSpec) ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space.s2 }}>
@@ -494,8 +502,8 @@ function useAcroViewer({
   const initialZoom = routePosition?.scale ?? 0
   const savedZoom = initialZoom >= 1 && initialZoom <= 1.75 ? initialZoom : position?.scale
   const knownForm = OFFICIAL_VORDRUCKE.find(f => f.id === initialForm)?.id
-  const [selectedForm, setSelectedForm] = useState<string>(knownForm ?? position?.id ?? 'est-1-a')
-  const [requestedPage, setPageNumber] = useState<number>(position?.page ?? (Number.isSafeInteger(initialPage) && initialPage > 0 ? initialPage : 1))
+  const [selectedForm, setSelectedForm] = useState<string>(() => knownForm ?? position?.id ?? 'est-1-a')
+  const [requestedPage, setPageNumber] = useState<number>(() => position?.page ?? (Number.isSafeInteger(initialPage) && initialPage > 0 ? initialPage : 1))
   const [zoom, setZoom] = useState<number>(savedZoom ?? 1.25)
   const [fitToWidth, setFitToWidth] = useState(savedZoom == null)
   useEffect(() => {

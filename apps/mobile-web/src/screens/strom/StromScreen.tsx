@@ -338,26 +338,34 @@ function Summary({
   // #651: with both spouses earning wages the classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG).
   const asksTaxClasses = onAnswerTaxClasses !== undefined && asksForGermanTaxClasses(answers) && answers.steuerklassen === undefined
 
+  function renderEstimate() {
+    return (
+      <>
+        <View style={styles.hero} testID="strom-fertig-erstattung">
+          {estimateQuery.isError ? (
+            // NM-15: a failed estimate is said, not shown as „the estimate comes once your wage is in“.
+            <InlineLoadFailure what={tr('strom.fertig.schaetzungLadefehler')} error={estimateQuery.error} onRetry={() => void estimateQuery.refetch()} testID="strom-schaetzung-ladefehler" />
+          ) : (
+            <Text style={styles.heroLabel}>{estimateQuery.isFetching ? tr('strom.laden') : refund?.label ?? tr('strom.fertig.ohneSchaetzung')}</Text>
+          )}
+          {refund !== null ? <Text style={styles.heroValue}>{refund.value}</Text> : null}
+        </View>
+        {refund && !estimateQuery.isError ? <PaymentBalance estimate={estimate} /> : null}
+        {refund && facts?.capital?.kapitalertraege?.kind === 'erfasst' ? <CapitalEstimateForYear year={taxYear} style={styles.rowText} /> : null}
+        {printout.isError ? (
+          <InlineLoadFailure what={tr('strom.fertig.druckpruefung')} error={printout.error} onRetry={() => void printout.refetch()} testID="strom-druck-fehler" />
+        ) : missing?.length ? (
+          <MissingForPrintout fields={missing} count={missing.length} style={styles.rowText} testID="strom-druck-offen" />
+        ) : null}
+        {estimate?.churchTax?.kind === 'none' ? <Text style={styles.rowText}>{tr('strom.fertig.keineKirchensteuer')}</Text> : null}
+        {estimate?.churchTax?.reason === 'konfession-fehlt' ? <Text style={styles.rowText}>{tr('cockpit.erstattung.kirchensteuerOffen.konfession-fehlt')}</Text> : null}
+      </>
+    )
+  }
+
   return (
     <View>
-      <View style={styles.hero} testID="strom-fertig-erstattung">
-        {estimateQuery.isError ? (
-          // NM-15: a failed estimate is said, not shown as „the estimate comes once your wage is in“.
-          <InlineLoadFailure what={tr('strom.fertig.schaetzungLadefehler')} error={estimateQuery.error} onRetry={() => void estimateQuery.refetch()} testID="strom-schaetzung-ladefehler" />
-        ) : (
-          <Text style={styles.heroLabel}>{estimateQuery.isFetching ? tr('strom.laden') : refund?.label ?? tr('strom.fertig.ohneSchaetzung')}</Text>
-        )}
-        {refund !== null ? <Text style={styles.heroValue}>{refund.value}</Text> : null}
-      </View>
-      {refund && !estimateQuery.isError ? <PaymentBalance estimate={estimate} /> : null}
-      {refund && facts?.capital?.kapitalertraege?.kind === 'erfasst' ? <CapitalEstimateForYear year={taxYear} style={styles.rowText} /> : null}
-      {printout.isError ? (
-        <InlineLoadFailure what={tr('strom.fertig.druckpruefung')} error={printout.error} onRetry={() => void printout.refetch()} testID="strom-druck-fehler" />
-      ) : missing?.length ? (
-        <MissingForPrintout fields={missing} count={missing.length} style={styles.rowText} testID="strom-druck-offen" />
-      ) : null}
-      {estimate?.churchTax?.kind === 'none' ? <Text style={styles.rowText}>{tr('strom.fertig.keineKirchensteuer')}</Text> : null}
-      {estimate?.churchTax?.reason === 'konfession-fehlt' ? <Text style={styles.rowText}>{tr('cockpit.erstattung.kirchensteuerOffen.konfession-fehlt')}</Text> : null}
+      {renderEstimate()}
       {taken.length > 0 ? (
         <View style={styles.list}>
           <Text style={styles.listTitle}>{tr('strom.fertig.uebernommen')}</Text>
