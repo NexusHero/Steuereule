@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { taxWire } from './tax-wire'
+
+describe('tax HTTP format', () => {
+  const fixtures = [
+    ['lstb/lohnsteuer?person=B', { kind: 'erfasst', value: 123.45 }, { kind: 'erfasst', value: { cent: 12345 } }],
+    ['lstb', { lohnsteuer: { kind: 'erfasst', value: 0.01 } }, { lohnsteuer: { kind: 'erfasst', value: { cent: 1 } } }],
+    ['lstb-zeilen', { wageColumns: { lohnsteuer: 123 }, solidaritaetszuschlag: 12.34 }, { wageColumns: { lohnsteuer: 123 }, solidaritaetszuschlag: { cent: 1234 } }],
+    ['interview/antworten', { questionId: 'spenden-betrag', value: '800' }, { questionId: 'spenden-betrag', value: { cent: 80000 } }],
+    ['interview', { answers: { 'vorauszahlungen-betrag': '200', tage: '22' } }, { answers: { 'vorauszahlungen-betrag': { cent: 20000 }, tage: '22' } }],
+    ['ch-lohnausweis/andere-leistungen', { kind: 'erfasst', value: -7 }, { kind: 'erfasst', value: { rappen: -700 } }],
+    ['ch-lohnausweis', { fields: [{ id: 'bruttolohn-total', value: 4000 }] }, { fields: [{ id: 'bruttolohn-total', value: { rappen: 400000 } }] }],
+    ['ch-lohnausweis/vorsorge', { krankenkasseChf: 21.01 }, { krankenkasseChf: { rappen: 2101 } }],
+    ['ch-lohnausweis/n-gre', { nbuvArbeitgeberProzent: 44.5, familienzulagenChf: 0 }, { nbuvArbeitgeberProzent: 44.5, familienzulagenChf: { rappen: 0 } }],
+    ['ch-lohnausweis/wechselkurs', { rate: 1.0405 }, { rate: 1.0405 }],
+    ['arbeitsweg', { oneWayKm: 20, workEquipmentEur: 100 }, { oneWayKm: 20, workEquipmentEur: { cent: 10000 } }],
+    ['kinder/id', { healthBasicEur: '300' }, { healthBasicEur: { cent: 30000 } }],
+    ['kinder', { childBenefitSum: 250, kinder: [{ childcareEur: '400' }] }, { childBenefitSum: { cent: 25000 }, kinder: [{ childcareEur: { cent: 40000 } }] }],
+    ['rente/rentenbeginnJahr', { value: 2020 }, { value: 2020 }],
+    ['rente/jahresbetrag', { value: 24000 }, { value: { cent: 2400000 } }],
+    ['kapital/kapitalertraege', { value: 51 }, { value: { cent: 5100 } }],
+    ['vermietung/objekte/id/adresse', { schuldzinsen: '15', anteilA: '50', erhaltungsaufwand: [{ betrag: 50 }] }, { schuldzinsen: { cent: 1500 }, anteilA: '50', erhaltungsaufwand: [{ betrag: { cent: 5000 } }] }],
+    ['vorauszahlungen', { amountsEur: [12, null, 0, 3] }, { amountsEur: [{ cent: 1200 }, null, { cent: 0 }, { cent: 300 }] }],
+    ['bescheid/feld/erstattung', { value: -1 }, { value: { cent: -100 } }],
+    ['steuerschaetzung', { result: { from: -0.01, to: 0.09 }, laterAmounts: 3 }, { result: { from: { cent: -1 }, to: { cent: 9 } }, laterAmounts: 3 }],
+    ['bestaetigung', { screen: 'lstb', field: 'lohnsteuer', value: '11.21', proposal: { value: '20' } }, { screen: 'lstb', field: 'lohnsteuer', value: { cent: 1121 }, proposal: { value: { cent: 2000 } } }],
+    ['advisor/session', { screen: 'chLohnausweis', field: 'krankenkasseChf', newValue: '50.01' }, { screen: 'chLohnausweis', field: 'krankenkasseChf', newValue: { rappen: 5001 } }],
+  ] as const
+
+  it.each(fixtures)('round trips %s', (suffix, domain, wire) => {
+    const url = '/v1/steuerjahre/2025/' + suffix
+    const original = JSON.stringify(domain)
+    expect(taxWire.encode(url, domain)).toEqual(wire)
+    expect(taxWire.decode(url, wire)).toEqual(domain)
+    expect(JSON.stringify(domain)).toBe(original)
+  })
+
+  it('refuses floats, wrong or duplicated units and bare legacy amounts on the new contract', () => {
+    for (const value of [1.01, 100, '100', { cent: 0.01 }, { rappen: 100 }, { cent: 100, rappen: 100 }, { cent: Number.MAX_SAFE_INTEGER + 1 }]) {
+      expect(() => taxWire.decode('/v1/steuerjahre/2024/lstb/lohnsteuer', { kind: 'erfasst', value })).toThrow()
+    }
+    expect(taxWire.applies('/v1/steuerjahre/2025/ausdruck/werte')).toBe(false)
+    expect(taxWire.applies('/v1/steuerjahre/2025/selbststaendig/bank')).toBe(false)
+  })
+})
+
+it('distinguishes figures from history sections and preserves percentage ranges and exchange rates', () => {
+  const values = {
+    years: [{ werbungskosten: { beide: { total: { value: 1300, delta: { absolute: 50, percent: 4 } } } },
+      netto: { nettoQuote: { value: 73.1234 }, exchangeRates: [{ rate: 1.0405 }] } }],
+    prepayments: { years: [{ prepayments: 750 }], averageBackPayment: 13 },
+  }
+  const wire = taxWire.encode('/v1/verlauf', values)
+  expect(wire).toEqual({
+    years: [{ werbungskosten: { beide: { total: { value: { cent: 130000 }, delta: { absolute: { cent: 5000 }, percent: 4 } } } },
+      netto: values.years[0]!.netto }],
+    prepayments: { years: [{ prepayments: { cent: 75000 } }], averageBackPayment: { cent: 1300 } },
+  })
+  expect(taxWire.decode('/v1/verlauf', wire)).toEqual(values)
+})

@@ -1,5 +1,12 @@
 export interface ApiClientConfig {
   readonly baseUrl: string
+  readonly taxWire?: {
+    readonly header: string
+    readonly version: string
+    applies(url: string): boolean
+    encode(url: string, value: unknown): unknown
+    decode(url: string, value: unknown): unknown
+  }
   /**
    * Called with every ApiError before it is thrown, whichever screen or hook made the request — the one
    * place the app can react to a failure no single screen owns, e.g. an expired session (WEB-24).
@@ -159,6 +166,15 @@ const NO_BODY_STATUSES = new Set([204, 205, 304])
  * An aborted request rethrows the AbortError unchanged (React Query cancels with it).
  */
 export const httpClient = async <T>(url: string, options: RequestInit = {}): Promise<T> => {
+  const wire = config.taxWire?.applies(url) ? config.taxWire : undefined
+  if (wire) {
+    const headers = new Headers(options.headers)
+    headers.set(wire.header, wire.version)
+    options = { ...options, headers }
+    if (typeof options.body === 'string' && options.body && headers.get('content-type')?.includes('application/json')) {
+      options.body = JSON.stringify(wire.encode(url, JSON.parse(options.body)))
+    }
+  }
   let response: Response
   const deadline = checkDeadline(url, options)
   let bodyText: string | null
@@ -185,7 +201,8 @@ export const httpClient = async <T>(url: string, options: RequestInit = {}): Pro
   }
 
   const data: unknown = bodyText ? JSON.parse(bodyText) : null
-  return { data, status: response.status, headers: response.headers } as T
+  const decoded = wire && response.headers.get(wire.header) === wire.version ? wire.decode(url, data) : data
+  return { data: decoded, status: response.status, headers: response.headers } as T
 }
 
 export default httpClient

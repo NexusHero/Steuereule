@@ -1,0 +1,29 @@
+import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
+import { taxWire } from '@steuereule/core'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import { map } from 'rxjs'
+import { InvalidInputError } from './domain-error.js'
+
+/** Negotiate before validation. Only legacy callers omit the header. Never reinterpret a bare integer. */
+@Injectable()
+export class TaxMoneyInterceptor implements NestInterceptor {
+  intercept(context: ExecutionContext, next: CallHandler) {
+    if (context.getType() !== 'http') return next.handle()
+    const http = context.switchToHttp()
+    const request = http.getRequest<FastifyRequest>()
+    const version = request.headers[taxWire.header]
+    if (version === undefined) return next.handle()
+    const url = request.url
+    if (version !== taxWire.version || !taxWire.applies(url)) {
+      throw new InvalidInputError('MONEY_VERSION_INVALID', 'Dieses Betragsformat wird hier nicht unterstützt.')
+    }
+    try {
+      if (request.body != null) request.body = taxWire.decode(url, request.body)
+    } catch {
+      throw new InvalidInputError('MONEY_UNIT_INVALID', 'Betrag und Einheit prüfen. Erwartet werden ganze Cent oder Rappen im passenden Geldfeld.')
+    }
+    const reply = http.getResponse<FastifyReply>()
+    reply.header(taxWire.header, taxWire.version)
+    return next.handle().pipe(map(data => taxWire.encode(url, data)))
+  }
+}

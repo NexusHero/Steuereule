@@ -10,17 +10,17 @@ import { ACCOUNT_REMOVED_ERROR, LoginScreen } from '../../screens/LoginScreen'
 import { RegistrationScreen } from '../../screens/RegistrationScreen'
 import { OnboardingScreen } from '../../screens/OnboardingScreen'
 import { deferredScreen } from '../deferredScreen'
-import { LegalScreen } from '../../screens/legal/LegalScreen'
 import { operatorFromEnv, LEGAL_PAGES } from '../../screens/legal/texts'
-import { PasswordResetScreen } from '../../screens/PasswordResetScreen'
 import { isNativeApp } from '../../lib/native/platform'
-import { UnsubscribeScreen } from '../../screens/reminders/UnsubscribeScreen'
 import { carryAssistantSignIn } from '../../auth/assistant-sign-in'
 import { useAccountSession } from '../../auth/useAccountSession'
 import { clearPendingVerification } from '../../auth/pendingVerification'
 import { resetSessionExpiry } from '../../net/sessionExpiry'
 import type { RootStackParamList } from '../routes'
 
+const LegalScreen = deferredScreen('LegalScreen', async () => (await import('../../screens/legal/LegalScreen')).LegalScreen)
+const PasswordResetScreen = deferredScreen('PasswordResetScreen', async () => (await import('../../screens/PasswordResetScreen')).PasswordResetScreen)
+const UnsubscribeScreen = deferredScreen('UnsubscribeScreen', async () => (await import('../../screens/reminders/UnsubscribeScreen')).UnsubscribeScreen)
 const DeviceScreen = deferredScreen('DeviceScreen', async () => (await import('../../screens/device/DeviceScreen')).DeviceScreen)
 const OauthConsentScreen = deferredScreen('OauthConsentScreen', async () => (await import('../../screens/oauth/OauthConsentScreen')).OauthConsentScreen)
 
