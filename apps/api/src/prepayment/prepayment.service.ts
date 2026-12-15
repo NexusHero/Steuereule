@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
-  asCents, centsFromEuro, euroFromCents, majorText, roundHalfUp, WHOLE_EURO, type Cents,
+  asCents, centsFromEuro, euroFromCents, roundHalfUp, WHOLE_EURO, type Cents,
   completedMonthsOf,
   nextPrepaymentDueDate,
   prepaymentAdjustment,
@@ -16,7 +16,7 @@ import type { BookProjection } from '../business/business-summary.service.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { appendReadAudit } from '../common/read-audit.js'
 import { interviewOptions } from '../config/self-employment.js'
-import { answersFrom } from '../interview/answers.js'
+import { formAnswers } from '../interview/answers.js'
 import { INTERVIEW_ANSWER_REPOSITORY, type InterviewAnswerRepository } from '../interview/interview-answer.repository.js'
 import type { TaxEstimateStatus } from '../tax-estimate/tax-estimate.service.js'
 import { PREPAYMENT_NOTICE_REPOSITORY, type PrepaymentAmounts, type PrepaymentNoticeRepository } from './prepayment-notice.repository.js'
@@ -133,13 +133,14 @@ export class PrepaymentService {
     if (this.interview === undefined) return
     const sum = noticeSum(amounts)
     if (sum === null) return
-    const answers = answersFrom(await this.interview.findAllForUserAndYear(userId, year))
+    const rows = await this.interview.findAllForUserAndYear(userId, year)
+    const answers = Object.fromEntries(rows.map(({ questionId, value }) => [questionId, value]))
     const typed = answers['vorauszahlungen-betrag']
     const earlierSum = earlier === null ? null : noticeSum(earlier)
-    if (typed !== undefined && (earlierSum === null || typed !== majorText(earlierSum))) return
-    const updated = { ...answers, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': majorText(sum) }
-    const openItems = remainingSteps(updated, interviewOptions())
-    for (const [questionId, value] of [['vorauszahlungen-gate', 'Ja'], ['vorauszahlungen-betrag', majorText(sum)]] as const) {
+    if (typed !== undefined && (earlierSum === null || typed !== earlierSum)) return
+    const updated = { ...answers, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': sum }
+    const openItems = remainingSteps(formAnswers(updated), interviewOptions())
+    for (const [questionId, value] of [['vorauszahlungen-gate', 'Ja'], ['vorauszahlungen-betrag', sum]] as const) {
       await this.interview.write({ userId, taxYear: year, questionId, value, openItems })
     }
   }

@@ -16,7 +16,7 @@ import { createDatabaseAdapter } from '../../src/common/database-adapter.js'
 import { resolveFieldEncryptionKey } from '../../src/prisma/field-encryption-key.js'
 import { prismaRotationStore, rotationKeys } from '../../src/prisma/field-key-rotation.js'
 import { backfillTaxMoney } from '../../src/prisma/tax-money-backfill.js'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
 
 describe('minor-v1, real HTTP and encrypted Postgres', () => {
@@ -156,6 +156,31 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     }
     expect((await new PrismaLstbRepository(prisma).findForUserAndYear(userId, 2025))?.lohnsteuer).toBe(123401)
     expect(await new PrismaChSalaryCertificateRepository(prisma).findForUserAndYear(userId, 2025)).toMatchObject({ krankenkasseChf: 123401 })
+  })
+
+  it.each([undefined, 'minor-v1'])('copies a complete notice into the interview once in cents (storage %s)', async (mode) => {
+    const { userId, cookie } = await signUp('notice-' + (mode ?? 'legacy') + '@example.com')
+    const year = baseUrl + '/v1/steuerjahre/2025/'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const answers = new PrismaInterviewAnswerRepository(prisma)
+    try {
+      vi.stubEnv('TAX_MONEY_STORAGE', mode)
+      for (const [headers, quarter, total] of [[legacy, 2500, 1000000], [tagged, { cent: 250100 }, 1000400]] as const) {
+        const response = await fetch(year + 'vorauszahlungen', {
+          method: 'PUT', headers, body: JSON.stringify({ amountsEur: Array(4).fill(quarter), noticeDate: '2024-11-14' }),
+        })
+        expect(response.status).toBe(200)
+        expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'vorauszahlungen-betrag', value: total })
+        for (const [readHeaders, expected] of [[legacy, String(total / 100)], [tagged, { cent: total }]] as const) {
+          expect(await (await fetch(year + 'interview', { headers: readHeaders })).json()).toMatchObject({
+            answers: { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': expected },
+          })
+        }
+      }
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('distinguishes monetary interview answers from selections, days and deferred values', async () => {

@@ -134,19 +134,19 @@ describe('PrepaymentService', () => {
 
     it('a complete notice answers the question with the sum of its four dates, so nobody adds them up', async () => {
       await service.save(USER, YEAR, { noticeDate: '2025-11-14', amountsEur: [centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2600), centsFromEuro(2400)] })
-      expect(await answers()).toEqual({ 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '10000' })
+      expect(await answers()).toEqual({ 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': 1000000 })
     })
 
     it('a sum taken from the earlier notice follows the corrected one', async () => {
       await service.save(USER, YEAR, NOTICE)
       await service.save(USER, YEAR, { noticeDate: '2026-05-02', amountsEur: [centsFromEuro(2500), centsFromEuro(1500), centsFromEuro(1500), centsFromEuro(1500)] })
-      expect((await answers())['vorauszahlungen-betrag']).toBe('7000')
+      expect((await answers())['vorauszahlungen-betrag']).toBe(700000)
     })
 
     it('keeps a sum the user typed that is not the notice’s', async () => {
-      interview.seed(USER, YEAR, { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '9100' })
+      await interview.write({ userId: USER, taxYear: YEAR, questionId: 'vorauszahlungen-betrag', value: centsFromEuro(9100), openItems: 0 })
       await service.save(USER, YEAR, NOTICE)
-      expect((await answers())['vorauszahlungen-betrag']).toBe('9100')
+      expect((await answers())['vorauszahlungen-betrag']).toBe(910000)
     })
 
     it('leaves the question alone while a date of the notice has no amount', async () => {
