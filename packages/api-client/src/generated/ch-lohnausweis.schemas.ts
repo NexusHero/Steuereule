@@ -219,6 +219,10 @@ export interface ChSalaryCertificateResponseDto {
      */
   status: ChSalaryCertificateResponseDtoStatus;
   needsReturnFacts?: boolean;
+  /** Recorded health premiums in CHF, available even before conversion. */
+  krankenkasseChf?: number;
+  /** Recorded pillar 3a contributions in CHF, available even before conversion. */
+  saeule3aChf?: number;
   /** The folded CH line items (empty until the Kurs + status exist). */
   items: ChItemDto[];
   /**

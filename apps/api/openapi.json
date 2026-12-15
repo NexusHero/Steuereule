@@ -14486,6 +14486,14 @@
           "needsReturnFacts": {
             "type": "boolean"
           },
+          "krankenkasseChf": {
+            "type": "number",
+            "description": "Recorded health premiums in CHF, available even before conversion."
+          },
+          "saeule3aChf": {
+            "type": "number",
+            "description": "Recorded pillar 3a contributions in CHF, available even before conversion."
+          },
           "items": {
             "description": "The folded CH line items (empty until the Kurs + status exist).",
             "type": "array",

@@ -31,7 +31,7 @@ export function ProvisionSection({
           ['saeule3aChf', 'Saeule3a'],
         ] as const
       ).map(([field, kind]) => {
-        const initial = saved(kind)
+        const initial = salaryCertificate[field] ?? saved(kind)
         return (
           <NGreInput
             key={field}

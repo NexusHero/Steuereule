@@ -498,6 +498,95 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
 })
 
 describe('GrenzgaengerScreen — Wechselkurs', () => {
+  it.each([undefined, 'Nora'])('saves the selected annual rate and focused provision on Done for %s', async (partner) => {
+    const saved: unknown[] = []
+    const path = '*/v1/steuerjahre/2025/ch-lohnausweis'
+    server.use(
+      http.get('*/v1/steuerjahre/2025/interview', () => HttpResponse.json(DONE_CH_INTERVIEW)),
+      http.get(path, () => HttpResponse.json({ ...EMPTY_CH, status: 'echter-grenzgaenger', krankenkasseChf: 4200, saeule3aChf: 0 })),
+      http.put(path + '/:field', async ({ request }) => {
+        saved.push([new URL(request.url).search, await request.json()])
+        return HttpResponse.json(EMPTY_CH)
+      }),
+    )
+    const done = vi.fn()
+    renderWithQuery(<CrossBorderScreen taxYear={2025} onDone={done} {...(partner ? { partnerName: partner } : {})} />)
+    const health = await screen.findByTestId('ch-vorsorge-krankenkasseChf') as HTMLInputElement
+    expect(health.value).toBe('4200')
+    expect((screen.getByTestId('ch-vorsorge-saeule3aChf') as HTMLInputElement).value).toBe('0')
+    fireEvent.click(screen.getByTestId('ch-wechselkurs-jahresdurchschnitt'))
+    fireEvent.change(health, { target: { value: '4700' } })
+    fireEvent.click(screen.getByTestId('ch-lohnausweis-weiter'))
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    const query = partner ? '?person=B' : ''
+    expect(saved).toHaveLength(2)
+    expect(saved).toContainEqual([query, { month: '2025', rate: 1.065, mode: 'jahresdurchschnitt' }])
+    expect(saved).toContainEqual([query, { krankenkasseChf: 4700 }])
+  })
+
+  it('keeps the most recent correction when an earlier premium write is slow', async () => {
+    const calls: unknown[] = []
+    let release!: () => void
+    const pending = new Promise<void>((resolve) => { release = resolve })
+    server.use(
+      http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW)),
+      http.put(CH_URL + '/vorsorge', async ({ request }) => {
+        calls.push(await request.json())
+        if (calls.length === 1) await pending
+        return HttpResponse.json(EMPTY_CH)
+      }),
+    )
+    const done = vi.fn()
+    renderScreen(done)
+    const field = await screen.findByTestId('ch-vorsorge-krankenkasseChf')
+    fireEvent.change(field, { target: { value: '4700' } })
+    fireEvent.blur(field)
+    await waitFor(() => expect(calls).toHaveLength(1))
+    fireEvent.change(field, { target: { value: '0' } })
+    const next = screen.getByTestId('ch-lohnausweis-weiter')
+    fireEvent.click(next)
+    fireEvent.click(next)
+    expect(done).not.toHaveBeenCalled()
+    release()
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(calls).toEqual([{ krankenkasseChf: 4700 }, { krankenkasseChf: 0 }])
+  })
+
+  it('keeps an invalid edited rate visible until corrected', async () => {
+    const bodies = recordExchangeRatePuts()
+    const done = vi.fn()
+    renderScreen(done)
+    fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-03'))
+    fireEvent.change(screen.getByTestId('ch-wechselkurs-kurs'), { target: { value: '0' } })
+    fireEvent.click(screen.getByTestId('ch-lohnausweis-weiter'))
+    expect(done).not.toHaveBeenCalled()
+    expect(bodies).toEqual([])
+    fireEvent.change(screen.getByTestId('ch-wechselkurs-kurs'), { target: { value: '1,08' } })
+    fireEvent.click(screen.getByTestId('ch-lohnausweis-weiter'))
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(bodies).toEqual([{ month: '2026-03', rate: 1.08, mode: 'amtlich' }])
+  })
+
+  it('retries a failed rate instead of leaving on a second click', async () => {
+    let calls = 0
+    server.use(
+      http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW)),
+      http.put(CH_URL + '/wechselkurs', () => ++calls < 3 ? HttpResponse.error() : HttpResponse.json(EMPTY_CH)),
+    )
+    const done = vi.fn()
+    renderScreen(done)
+    fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-03'))
+    const next = screen.getByTestId('ch-lohnausweis-weiter')
+    fireEvent.click(next)
+    await screen.findByTestId('speichern-fehlgeschlagen')
+    fireEvent.click(next)
+    await waitFor(() => expect(calls).toBe(2))
+    expect(done).not.toHaveBeenCalled()
+    fireEvent.click(next)
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(calls).toBe(3)
+  })
+
   it('accepts a German decimal comma and saves the rate for the chosen month', async () => {
     const bodies = recordExchangeRatePuts()
     renderScreen()

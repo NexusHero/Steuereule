@@ -15,12 +15,15 @@ export interface PendingMutationsOptions {
    * Starts the saves the mask still holds back before a departure waits — a field changed but not yet left, a
    * debounced save not yet sent. Runs first in every `flushThen`; its saves are tracked like any other.
    */
-  readonly flushHeld?: () => void
+  readonly flushHeld?: () => void | boolean
+  /** A retryable mask keeps the user on the field until its current value has been saved. */
+  readonly requireSuccess?: boolean
 }
 
 export function usePendingMutations(options: PendingMutationsOptions = {}) {
   const flushHeld = useRef(options.flushHeld)
   flushHeld.current = options.flushHeld
+  const leaving = useRef(false)
   const pending = useRef(new Set<Promise<unknown>>())
   const failedSinceLastExit = useRef(false)
   const warned = useRef(false)
@@ -65,10 +68,12 @@ export function usePendingMutations(options: PendingMutationsOptions = {}) {
   }, [])
 
   const flushThen = useCallback((callback?: () => void): void => {
-    if (!callback) return
-    flushHeld.current?.()
+    if (!callback || leaving.current) return
+    if (flushHeld.current?.() === false) return
     const leaveOrWarn = () => {
-      if (failedSinceLastExit.current && !warned.current) {
+      leaving.current = false
+      if (!mounted.current) return
+      if (failedSinceLastExit.current && (!warned.current || options.requireSuccess)) {
         warned.current = true
         if (mounted.current) setSaveFailed(true)
         return
@@ -85,8 +90,20 @@ export function usePendingMutations(options: PendingMutationsOptions = {}) {
       leaveOrWarn()
       return
     }
-    void Promise.allSettled(pending.current).then(leaveOrWarn)
-  }, [])
+    leaving.current = true
+    const drain = async () => {
+      do {
+        await Promise.allSettled(pending.current)
+        if (!mounted.current) return
+        if (options.requireSuccess && !failedSinceLastExit.current && flushHeld.current?.() === false) {
+          leaving.current = false
+          return
+        }
+      } while (pending.current.size > 0)
+      leaveOrWarn()
+    }
+    void drain()
+  }, [options.requireSuccess])
 
   // WEB-40: the sheet's X / backdrop / Escape and the browser's back wait for these saves too.
   useLeaveGuard(flushThen)

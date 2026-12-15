@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Feld, Input } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
+import { useCertificateEdit } from './certificateEdits'
 import { wholeEurosFrom } from '../shared/wholeEuros'
 
 /** One field of the Anlage N-Gre facts: saved on Enter or blur; an amount is rounded to whole units as stored. */
@@ -30,27 +31,28 @@ export function NGreInput({
   }
   const { t: tr } = useTranslation(APP_NS)
   const [unreadable, setUnreadable] = useState(false)
-  function commit() {
+  const { markEdited, commit } = useCertificateEdit(() => {
     const trimmed = text.trim()
     if (!numeric || trimmed === '') {
       setUnreadable(false)
-      if (trimmed !== initial) onCommit(trimmed)
-      return
+      onCommit(trimmed)
+      return true
     }
     // An amount typed as printed („948,60“) is rounded to the whole amount the form takes, and shown as stored.
     const amount = wholeEurosFrom(trimmed)
     setUnreadable(amount === null)
-    if (amount === null) return
+    if (amount === null) return false
     const stored = String(amount)
     if (stored !== trimmed) setText(stored)
-    if (stored !== initial) onCommit(stored)
-  }
+    onCommit(stored)
+    return true
+  })
   return (
     <Feld label={label} {...(unreadable ? { error: tr('betrag.unlesbar') } : {})}>
       <Input
         type={numeric ? 'numeric' : 'text'}
         value={text}
-        onChange={setText}
+        onChange={(next) => { markEdited(); setText(next) }}
         onSubmit={commit}
         onBlur={commit}
         accessibilityLabel={label}

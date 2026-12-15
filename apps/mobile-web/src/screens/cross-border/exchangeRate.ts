@@ -27,7 +27,7 @@ export function exchangeRateToSave(
 ): { readonly month: string; readonly rate: number; readonly mode: 'jahresdurchschnitt' | 'amtlich' } | null {
   const n = parseGermanDecimal(rate)
   const annual = month === String(taxYear)
-  const valid = (annual || /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) && n !== null && n > 0
+  const valid = (annual || (month.startsWith(`${taxYear}-`) && /^\d{4}-(0[1-9]|1[0-2])$/.test(month))) && n !== null && n > 0
   return valid ? { month, rate: n, mode: annual ? 'jahresdurchschnitt' : 'amtlich' } : null
 }
 

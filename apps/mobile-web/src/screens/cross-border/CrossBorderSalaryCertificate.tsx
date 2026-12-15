@@ -5,6 +5,7 @@ import { Button, useTheme, type Breakpoint } from '@steuereule/ui'
 import { SALARY_CERTIFICATE_FIELDS } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto, PutNGreDto, PutProvisionDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
+import { parseGermanDecimal } from '../shared/germanNumber'
 import { integerFrom } from '../shared/integer'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { makeStyles } from './CrossBorderScreen.styles'
@@ -96,7 +97,7 @@ export function SalaryCertificateStep({
     {
       id: 'wechselkurs',
       label: tr('grenzgaenger.lohnausweis.wechselkurs.title'),
-      open: salaryCertificate.exchangeRate === null && rate.trim() === '',
+      open: salaryCertificate.exchangeRate == null || salaryCertificate.exchangeRate.month !== month || salaryCertificate.exchangeRate.rate !== parseGermanDecimal(rate),
     },
   ]
   const openRequiredFields = requiredFieldDefs.filter((f) => f.open)
@@ -175,7 +176,6 @@ export function SalaryCertificateStep({
               digit={field.digit}
               required={isRequired}
               value={drafts[field.id] ?? ''}
-              initial={valueFromResponse(salaryCertificate, field.id)}
               onChangeText={(next) => handleFieldTextChange(field.id, next)}
               onCommit={(value) => {
                 onSetField({ jahr: taxYear, feld: field.id, data: value })

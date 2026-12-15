@@ -74,6 +74,15 @@ describe('REQ-021 — the CH-Posten folding (Vorsorge + Quellensteuer-Anrechnung
     })
   }
 
+  it('returns the saved premiums before rate and status are known, including an explicit zero', async () => {
+    const { cookie } = await signUp('provision-before-rate@example.com')
+    expect((await putField(cookie, 'vorsorge', { saeule3aChf: 0 })).status).toBe(200)
+    expect((await putField(cookie, 'vorsorge', { krankenkasseChf: 4200 })).status).toBe(200)
+    expect(await (await get(cookie)).json()).toMatchObject({
+      saeule3aChf: 0, krankenkasseChf: 4200, exchangeRate: null, items: [], foldStatus: null,
+    })
+  })
+
   it(
     'GWT — a CH-Lohnausweis in CHF folds through the core: Bruttolohn→Einnahmen, PK→Vorsorgeaufwand, ' +
       'Quellensteuer→Anrechnung, each with "Lohnausweis Ziffer n × Kurs" provenance',

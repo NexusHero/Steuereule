@@ -158,21 +158,23 @@ export class ChSalaryCertificateService {
     const saeule3aChf = record === null || record.saeule3aChf === null ? undefined : Number(record.saeule3aChf)
     const krankenkasseChf = record === null || record.krankenkasseChf === null ? undefined : Number(record.krankenkasseChf)
 
+    const provision = {
+      ...(saeule3aChf !== undefined ? { saeule3aChf } : {}),
+      ...(krankenkasseChf !== undefined ? { krankenkasseChf } : {}),
+    }
     let items: ChItemDto[] = []
     let foldStatus: CalculationStatusDto | null = null
     if (exchangeRate !== null && status !== null) {
       const chItems = crossBorderChItems({
         salaryCertificate: values,
-        ...(saeule3aChf !== undefined ? { saeule3aChf } : {}),
-        ...(krankenkasseChf !== undefined ? { krankenkasseChf } : {}),
+        ...provision,
         exchangeRate,
       })
       items = chItems.map(itemToDto)
       foldStatus = statusToDto(
         crossBorderFold({
           salaryCertificate: values,
-          ...(saeule3aChf !== undefined ? { saeule3aChf } : {}),
-          ...(krankenkasseChf !== undefined ? { krankenkasseChf } : {}),
+          ...provision,
           status,
           exchangeRate,
           gated,
@@ -186,6 +188,7 @@ export class ChSalaryCertificateService {
       exchangeRate: exchangeRate === null ? null : exchangeRateToDto(exchangeRate),
       status,
       ...(status === null && answers['ch-nichtrueckkehrtage'] !== undefined && answers['ch-wohnsitz'] !== undefined ? { needsReturnFacts: true } : {}),
+      ...provision,
       items,
       foldStatus,
       nGre: nGreToDto(record?.nGre ?? EMPTY_N_GRE),

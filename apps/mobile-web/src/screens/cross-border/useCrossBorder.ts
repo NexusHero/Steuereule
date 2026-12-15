@@ -18,6 +18,7 @@ import {
   type PutNGreDto,
   type PutProvisionDto,
 } from '@steuereule/api-client'
+import { patchQueue } from './certificateEdits'
 import { usePendingMutations } from '../shared/usePendingMutations'
 import { triggerSaveErrorHaptic, watchSaveResult } from '../shared/saveFeedback'
 import { useTrackField } from '../shared/useTrackField'
@@ -44,7 +45,23 @@ export function useCrossBorder(taxYear: number, forPartner: boolean) {
 
   const [interviewAnswers, setInterviewAnswers] = useState<Answers>({})
   const [seeded, setSeeded] = useState(false)
-  const { track, flushThen: finish, saveFailed, saveError, clearSaveError } = usePendingMutations()
+  const [edits] = useState(() => new Set<() => boolean>())
+  const [queues] = useState(() => ({
+    fields: new Map<string, ReturnType<typeof patchQueue<SetFieldVars>>>(),
+    rate: patchQueue<SetExchangeRateVars>(),
+    provision: patchQueue<PutProvisionDto>(),
+    nGre: patchQueue<PutNGreDto>(),
+  }))
+  const { track, flushThen: finish, saveFailed, saveError, clearSaveError } = usePendingMutations({
+    requireSuccess: true,
+    flushHeld: () => {
+      let valid = true
+      for (const commit of edits) if (!commit()) valid = false
+      if (!valid) return false
+      retryFailed()
+      return true
+    },
+  })
   const trackField = useTrackField(track, clearSaveError)
   const failureMessage = useApiFailureMessage()
   const { t: tr } = useTranslation(APP_NS)
@@ -99,7 +116,7 @@ export function useCrossBorder(taxYear: number, forPartner: boolean) {
           })
           void queryClient.invalidateQueries({
             queryKey: getInterviewControllerGetInterviewQueryKey(taxYear, { eintrag: 'segment-ch' }),
-            refetchType: 'none',
+            refetchType: 'active',
           })
         },
         (error: unknown) => {
@@ -118,12 +135,34 @@ export function useCrossBorder(taxYear: number, forPartner: boolean) {
     )
   }
 
-  const onSetField = (vars: SetFieldVars) => trackField(`feld:${vars.feld}`, watchSaveResult(setField.mutateAsync({ ...vars, ...(params ? { params } : {}) })).then(invalidateCertificate))
-  const onSetExchangeRate = (vars: SetExchangeRateVars) => trackField('onSetExchangeRate', watchSaveResult(setExchangeRate.mutateAsync({ ...vars, ...(params ? { params } : {}) })).then(invalidateCertificate))
-  const onSetProvision = (data: PutProvisionDto) => trackField('onSetProvision', watchSaveResult(setProvision.mutateAsync({ jahr: taxYear, data, ...(params ? { params } : {}) })).then(invalidateCertificate))
-  const onSetNGre = (data: PutNGreDto) => trackField('onSetNGre', watchSaveResult(setNGre.mutateAsync({ jahr: taxYear, data, ...(params ? { params } : {}) })).then(invalidateCertificate))
+  const person = params ? { params } : {}
+  const writeField = (vars: SetFieldVars) => setField.mutateAsync({ ...vars, ...person })
+  const writeRate = (vars: SetExchangeRateVars) => setExchangeRate.mutateAsync({ ...vars, ...person })
+  const writeProvision = (data: PutProvisionDto) => setProvision.mutateAsync({ jahr: taxYear, data, ...person })
+  const writeNGre = (data: PutNGreDto) => setNGre.mutateAsync({ jahr: taxYear, data, ...person })
+
+  function save(key: string, operation?: Promise<void>) {
+    if (operation) trackField(key, watchSaveResult(operation).then(invalidateCertificate))
+  }
+
+  function onSetField(vars: SetFieldVars) {
+    const queue = queues.fields.get(vars.feld) ?? patchQueue<SetFieldVars>()
+    queues.fields.set(vars.feld, queue)
+    save('feld:' + vars.feld, queue.enqueue(vars, writeField))
+  }
+  const onSetExchangeRate = (vars: SetExchangeRateVars) => save('rate', queues.rate.enqueue(vars, writeRate))
+  const onSetProvision = (data: PutProvisionDto) => save('provision', queues.provision.enqueue(data, writeProvision))
+  const onSetNGre = (data: PutNGreDto) => save('nGre', queues.nGre.enqueue(data, writeNGre))
+
+  function retryFailed() {
+    for (const [id, queue] of queues.fields) save('feld:' + id, queue.retry(writeField))
+    save('rate', queues.rate.retry(writeRate))
+    save('provision', queues.provision.retry(writeProvision))
+    save('nGre', queues.nGre.retry(writeNGre))
+  }
 
   return {
+    edits,
     interviewQuery,
     salaryCertificateQuery,
     interviewPending,

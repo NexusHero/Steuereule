@@ -49,6 +49,12 @@ export class ChSalaryCertificateResponseDto {
   @ApiPropertyOptional({ type: Boolean })
   needsReturnFacts?: boolean
 
+  @ApiPropertyOptional({ type: Number, description: 'Recorded health premiums in CHF, available even before conversion.' })
+  krankenkasseChf?: number
+
+  @ApiPropertyOptional({ type: Number, description: 'Recorded pillar 3a contributions in CHF, available even before conversion.' })
+  saeule3aChf?: number
+
   @ApiProperty({ type: [ChItemDto], description: 'The folded CH line items (empty until the Kurs + status exist).' })
   items!: ChItemDto[]
 

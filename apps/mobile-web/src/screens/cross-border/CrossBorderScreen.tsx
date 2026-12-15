@@ -7,6 +7,7 @@ import { Text } from 'react-native'
 import { useTheme } from '@steuereule/ui'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
+import { CertificateEdits } from './certificateEdits'
 import { useCrossBorder } from './useCrossBorder'
 import { ChInterviewStep } from './CrossBorderInterviewStep'
 import { SalaryCertificateStep } from './CrossBorderSalaryCertificate'
@@ -21,7 +22,12 @@ export interface CrossBorderScreenProps {
 
 const SEGMENT_CH = ENTRIES['segment-ch']
 
-export function CrossBorderScreen({ onDone, onBack, taxYear = runningTaxYear(), partnerName }: CrossBorderScreenProps) {
+export function CrossBorderScreen(props: CrossBorderScreenProps) {
+  const year = props.taxYear ?? runningTaxYear()
+  return <CrossBorderForm key={`${year}-${props.partnerName === undefined ? 'A' : 'B'}`} {...props} taxYear={year} />
+}
+
+function CrossBorderForm({ onDone, onBack, taxYear, partnerName }: CrossBorderScreenProps & { taxYear: number }) {
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
   const forPartner = partnerName !== undefined
@@ -41,13 +47,14 @@ export function CrossBorderScreen({ onDone, onBack, taxYear = runningTaxYear(), 
     onSetProvision,
     onSetNGre,
     finish,
+    edits,
     saveFailed,
     saveError,
     answerError,
   } = useCrossBorder(taxYear, forPartner)
   const theme = useTheme()
 
-  if (interviewPending || salaryCertificateQuery.isPending) {
+  if (interviewPending || (!forPartner && !seeded && interviewQuery.isFetching) || salaryCertificateQuery.isPending) {
     return <LoadingState bp={bp} label={tr('grenzgaenger.loading')} />
   }
   if (interviewFailed || salaryCertificateQuery.isError) {
@@ -93,7 +100,7 @@ export function CrossBorderScreen({ onDone, onBack, taxYear = runningTaxYear(), 
   }
 
   return (
-    <>
+    <CertificateEdits.Provider value={edits}>
       <SaveFailedNotice visible={saveFailed || saveError !== null} error={saveError} />
       <SalaryCertificateStep
         salaryCertificate={salaryCertificate}
@@ -107,6 +114,6 @@ export function CrossBorderScreen({ onDone, onBack, taxYear = runningTaxYear(), 
         {...(onBack ? { onBack: () => finish(onBack) } : {})}
         bp={bp}
       />
-    </>
+    </CertificateEdits.Provider>
   )
 }
