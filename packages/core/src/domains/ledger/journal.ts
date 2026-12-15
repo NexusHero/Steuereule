@@ -280,7 +280,7 @@ function withinShortTime(date: IsoDate): boolean {
  * paid and due within ten days of the turn of the year (22.12. to 10.1., BFH X R 44/16): it counts in
  * the year it belongs to. Non-cash entries (depreciation, quick-path totals) count in their own year.
  */
-export function euerYearOf(entry: JournalEntry): number {
+export function euerYearOf(entry: Pick<JournalEntry, 'date' | 'regularPayment'>): number {
   const payment = entry.regularPayment
   if (payment === null) return yearOf(entry.date)
   if (!withinShortTime(entry.date) || !withinShortTime(payment.dueDate)) return yearOf(entry.date)

@@ -31,6 +31,20 @@ describe('checkAdvisorAnswer', () => {
       expect(notices[0]?.amounts).toEqual([222])
     })
 
+    it.each([
+      'Die Kosten von 520 € bringen dir 89 € mehr zurück.',
+      'Du sparst 89 € bei 520 € zusätzlichen Ausgaben.',
+      'Für Kosten von 520 € sinkt die Steuerlast um 89 € Erstattung.',
+      'Die Erstattung für deine Kosten beträgt 89 €.',
+      'Nach 520 € Arbeitgebererstattung beträgt deine Steuerersparnis 89 €.',
+      '89 € Ersparnis für 520 € Miete.',
+      'Die Ausgaben von 520 € bringen 89 € Steuerersparnis im Jahr.',
+    ])('flags only the uncomputed effect next to an expense in %s', replyText => {
+      const input = { replyText, userMessage: '', drafts: [], notStagedCount: 0 }
+      expect(checkAdvisorAnswer({ ...input, computedFigures: [] })[0]?.amounts).toEqual([89])
+      expect(check({ ...input, computedFigures: [89] })).toEqual([])
+    })
+
     it('leaves limits and flat rates alone', () => {
       expect(check({ replyText: 'Der Arbeitnehmer-Pauschbetrag beträgt 1.230 €. Pro Homeoffice-Tag gibt es 6 €, höchstens 1.260 € im Jahr.' })).toEqual([])
     })

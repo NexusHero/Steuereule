@@ -1,4 +1,4 @@
-import { parseBookingDraft, serializeBookingDraft, ADVISOR_LEGAL_SOURCES, alternativeKeyOf, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
+import { euerYearOf, parseBookingDraft, serializeBookingDraft, ADVISOR_LEGAL_SOURCES, alternativeKeyOf, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { AuditService } from '../audit/audit.service.js'
 import { LinkService } from '../link/link.service.js'
@@ -399,6 +399,10 @@ export class AdvisorDrafts {
     const { date, documentNumber, lines } = review.draft
     if (lines.length !== original.draft.lines.length || lines.some((line, i) => line.side !== original.draft.lines[i]?.side || line.amountIs !== original.draft.lines[i]?.amountIs)) {
       throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Die Buchungszeilen müssen zum Entwurf passen.')
+    }
+    const { regularPayment } = original.draft
+    if (regularPayment && euerYearOf({ date, regularPayment }) !== euerYearOf({ date: original.draft.date, regularPayment })) {
+      throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Das neue Zahlungsdatum ändert das EÜR-Jahr. Prüfe Fälligkeit und Zeitraum in einem neuen Entwurf.')
     }
     const newValue = serializeBookingDraft({ ...original.draft, date, documentNumber, lines })
     return { ...draft, action: { ...action, newValue } }

@@ -359,7 +359,21 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     await expect(post('2024-02-03')).rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
     const result = await post('2025-02-03')
     expect(result.actions[0]).toMatchObject({ actionId: 'paper', status: 'applied', instance: 'beleg-1' })
-    expect(JSON.parse(result.actions[0]!.newValue)).toEqual({ ...original, date: '2025-02-03', documentNumber: 'RP2' })
+    const expected = { ...original, date: '2025-02-03', documentNumber: 'RP2' }
+    expect(JSON.parse(result.actions[0]!.newValue)).toEqual(expected)
+    const saved = (await advisorRepo.listForUserAndYear(USER, YEAR)).at(-1)?.meta?.action
+    expect(JSON.parse(saved!.newValue)).toEqual(expected)
+    expect(JSON.parse(saved!.undoSnapshot![0]!.appliedValue!)).toEqual(expected)
+
+    const recurring = { ...original, date: '2025-01-03', regularPayment: { dueDate: '2024-12-28', periodYear: 2024 } }
+    const next = { ...action, instance: 'beleg-2', actionId: 'recurring', newValue: JSON.stringify(recurring) }
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Weitere Buchung', meta: { action: next } })
+    const correct = (date: string) => advisorService.applyBatch(USER, YEAR, {
+      drafts: [{ actionId: next.actionId, reviewedBooking: JSON.stringify({ ...original, date, documentNumber: 'RP3' }) }],
+    })
+    await expect(correct('2025-01-11')).rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
+    const inside = await correct('2025-01-10')
+    expect(JSON.parse(inside.actions[0]!.newValue)).toMatchObject({ regularPayment: recurring.regularPayment, date: '2025-01-10' })
   })
 
   it('rejects contradictory companions and retires dependent drafts after a correction', async () => {

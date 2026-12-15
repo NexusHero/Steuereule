@@ -693,6 +693,23 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     expect(getText(res)).toContain('USE_BOOKING_TOOL')
   })
 
+  it('asks for missing household information without choosing a filing type for a pending answer', async () => {
+    const client = await connectClient()
+    const args = { name: 'haushalt_ueberblick', arguments: { taxYear: YEAR } }
+    for (const pending of [false, true]) {
+      if (pending) {
+        const step = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'interview', field: 'familienstand', value: 'Verheiratet' } })
+        expect(step.isError).not.toBe(true)
+      }
+      const result = JSON.parse(getText(await client.callTool(args)))
+      expect(result).toMatchObject({ veranlagung: null, veranlagungFestgelegt: false, naechsterSchritt: {
+        screen: 'stammdaten', field: 'familienstand', taxYear: YEAR,
+      } })
+      expect(result.naechsterSchritt).not.toHaveProperty('value')
+      expect(result.personen[0].familienstand).toBeNull()
+    }
+  })
+
   it('does not propose a joint return to a single user or repeat a completed choice', async () => {
     await masterDataRepo.save(USER, { ...emptyMasterData(), familienstand: 'ledig' })
     const single = await connectClient()

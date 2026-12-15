@@ -103,12 +103,20 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
       const data = await person(userId, 'A')
       const confirmed = marks.some(mark => mark.key === 'interview.familienstand' && mark.confirmed)
       const own = { ...data, familienstand: maritalStatusFor(data.familienstand, filing['interview.familienstand'], confirmed) ?? null }
-      const undecided = own.familienstand === 'verheiratet' && filing['kopplung.filingType'] == null && !spouse
+      const noChoice = filing['kopplung.filingType'] == null && !spouse
+      const unknownStatus = noChoice && own.familienstand === null
+      const undecided = noChoice && own.familienstand === 'verheiratet'
       return json({
         taxYear,
         status: summary?.status ?? null,
-        veranlagung: undecided ? null : filing['kopplung.filingType'] ?? (spouse ? 'zusammen' : 'einzel'),
-        ...(undecided ? {
+        veranlagung: undecided || unknownStatus ? null : filing['kopplung.filingType'] ?? (spouse ? 'zusammen' : 'einzel'),
+        ...(unknownStatus ? {
+          veranlagungFestgelegt: false,
+          naechsterSchritt: {
+            hinweis: 'Frage zuerst nach dem Familienstand für dieses Steuerjahr. Trage nur die ausdrückliche Antwort ein und lies danach den Haushalt erneut. Eine unbestätigte Interviewangabe reicht nicht aus.',
+            werkzeug: 'maske_eintragen', taxYear, screen: 'stammdaten', field: 'familienstand',
+          },
+        } : undecided ? {
           veranlagungFestgelegt: false,
           naechsterSchritt: {
             hinweis: 'Zuerst fragen, ob für dieses Steuerjahr Einzel- oder Zusammenveranlagung gewünscht ist. Nur die bestätigte Wahl eintragen. Danach den Haushalt erneut lesen.',
