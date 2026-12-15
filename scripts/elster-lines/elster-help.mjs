@@ -60,20 +60,35 @@ export function parseHelp(html) {
   return { title, boxes, text }
 }
 
+// Cache only the extracted data. Neither the active page nor its session fields
+// belong on disk. A stale, broken or wrong-year cache entry is a cache miss.
+export function readHelpCache(raw, year) {
+  try {
+    const data = JSON.parse(raw)
+    if (data.title !== `Anleitung zur Gewerbesteuererklärung ${year}` || typeof data.text !== 'string' || !data.text) return null
+    if (!Array.isArray(data.boxes) || !data.boxes.every((pair) =>
+      Array.isArray(pair) && pair.length === 2 && pair.every((part) => typeof part === 'string'))) return null
+    return { title: data.title, text: data.text, boxes: new Map(data.boxes) }
+  } catch {
+    return null
+  }
+}
+
 /** Fetches (or reads from the cache) every help page; returns `{ form, year, url, help, sha256 }`. */
 export async function ensureHelp(cacheDir) {
   const out = []
   for (const [form, years] of Object.entries(HELP_SOURCES)) {
     for (const [year, url] of Object.entries(years)) {
-      const file = path.join(cacheDir, `help-${form}`, `${year}.html`)
-      let html = await readFile(file, 'utf8').catch(() => null)
-      const cached = html !== null
-      if (!html) {
+      const file = path.join(cacheDir, `help-${form}`, `${year}.json`)
+      let help = readHelpCache(await readFile(file, 'utf8').catch(() => null), year)
+      if (!help) {
         const res = await fetchAllowed(url, { hosts: ELSTER_HOSTS, init: { headers: { 'user-agent': UA } } })
-        html = await res.text()
+        const parsed = parseHelp(await res.text())
+        if (!parsed) continue
+        const data = JSON.stringify({ title: parsed.title, boxes: [...parsed.boxes], text: parsed.text })
+        help = readHelpCache(data, year)
+        if (help) writeFileAtomic(file, data)
       }
-      const help = parseHelp(html)
-      if (help && !cached) writeFileAtomic(file, html)
       // ELSTER answers an unknown year with its generic help page; that year is not published.
       if (!help) continue
       out.push({ form, year: Number(year), url, help, sha256: createHash('sha256').update(help.text).digest('hex') })

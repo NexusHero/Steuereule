@@ -124,10 +124,21 @@ describe('fetchGeoIpDatabase', () => {
   it('refuses a source that is not https, before asking it', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    for (const sourceUrl of ['http://example.invalid/db.csv', 'file:///etc/passwd', 'not a url']) {
+    for (const sourceUrl of ['http://example.invalid/db.csv', 'file:///etc/passwd', 'not a url', 'https://user:example@example.invalid/db.csv']) {
       await expect(fetchGeoIpDatabase({ sourceUrl, expectedSha256: 'x', licence: 'CC BY 4.0', outputCsvPath })).rejects.toThrow(/https/)
     }
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each(['', 'unexpected markup', CSV + '192.0.2.1,192.0.2.2,DE,unexpected', '192.0.2.1,::1,DE'])('rejects invalid CSV even with a matching digest (%s)', async (text) => {
+    const body = Buffer.from(text)
+    const fetchMock = vi.fn().mockResolvedValue(new Response(body))
+    vi.stubGlobal('fetch', fetchMock)
+    writeFileSync(outputCsvPath, 'old')
+    await expect(fetchGeoIpDatabase({ sourceUrl: 'https://example.invalid/db.csv', expectedSha256: sha256(body), licence: 'CC BY 4.0', outputCsvPath })).rejects.toThrow(/GeoIP CSV/)
+    expect(fetchMock).toHaveBeenCalledWith('https://example.invalid/db.csv', { redirect: 'error' })
+    expect(readFileSync(outputCsvPath, 'utf8')).toBe('old')
+    expect(readdirSync(dir)).toEqual(['geoip-country-lite.csv'])
   })
 
   it('replaces an existing database in one step and leaves no temp file behind', async () => {

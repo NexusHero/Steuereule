@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
 /**
@@ -10,8 +10,13 @@ import { basename, dirname, join } from 'node:path'
 export function writeFileAtomic(file: string, data: string | Uint8Array): void {
   mkdirSync(dirname(file), { recursive: true })
   const temp = join(dirname(file), `.${basename(file)}.${randomUUID()}.tmp`)
+  const fd = openSync(temp, 'wx', 0o644)
   try {
-    writeFileSync(temp, data, { flag: 'wx', mode: 0o644 })
+    try {
+      writeFileSync(fd, data)
+    } finally {
+      closeSync(fd)
+    }
     renameSync(temp, file)
   } catch (error) {
     rmSync(temp, { force: true })

@@ -1,6 +1,6 @@
 // node --test scripts/lib/download.test.mjs
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -30,6 +30,45 @@ test('fetchAllowed refuses a redirect to another host and a failed answer', asyn
   const hosts = ['www.bzst.de']
   await assert.rejects(fetchAllowed('https://www.bzst.de/a', { hosts, fetchImpl: async () => response('https://evil.example/a') }), /redirected to https:\/\/evil\.example\/a/)
   await assert.rejects(fetchAllowed('https://www.bzst.de/a', { hosts, fetchImpl: async () => response('https://www.bzst.de/a', 'gone', 404) }), /HTTP 404/)
+})
+
+test('fetchAllowed checks every hop before following it and never forwards cookies across origins', async () => {
+  const asked = []
+  const hosts = ['www.bzst.de', 'bzst.de']
+  const fetchImpl = async (url, init) => {
+    assert.equal(init.redirect, 'manual')
+    asked.push([url, init.headers.get('cookie')])
+    return Response.redirect(['https://www.bzst.de/b', 'https://bzst.de/c', 'https://example.invalid/'][asked.length - 1])
+  }
+  await assert.rejects(fetchAllowed('https://www.bzst.de/a', { hosts, init: { headers: { cookie: 'demo' } }, fetchImpl }), /not an allowed source/)
+  assert.deepEqual(asked, [['https://www.bzst.de/a', 'demo'], ['https://www.bzst.de/b', 'demo'], ['https://bzst.de/c', null]])
+})
+
+test('redirects have a limit and cannot replay a POST', async () => {
+  const url = 'https://www.bzst.de/a'
+  let requests = 0
+  const options = { hosts: ['www.bzst.de'], fetchImpl: async () => { requests++; return Response.redirect(url, 307) } }
+  await assert.rejects(fetchAllowed(url, { ...options, init: { method: 'POST' } }), /HTTP 307/)
+  assert.equal(requests, 1)
+  await assert.rejects(fetchAllowed(url, options), /too many redirects/)
+  assert.equal(requests, 7)
+})
+
+test('an existing symbolic link is replaced without changing its target', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'atomic-'))
+  try {
+    const target = join(dir, 'old')
+    const file = join(dir, 'out')
+    writeFileSync(target, 'untouched')
+    symlinkSync(target, file)
+    writeFileAtomic(file, 'new')
+    assert.equal(readFileSync(target, 'utf8'), 'untouched')
+    assert.equal(readFileSync(file, 'utf8'), 'new')
+    assert.throws(() => writeFileAtomic(dir, 'bad'))
+    assert.deepEqual(readdirSync(dir).sort(), ['old', 'out'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('writeFileAtomic replaces the file in one step and leaves no temp file behind', () => {

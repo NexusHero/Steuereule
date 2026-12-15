@@ -90,7 +90,9 @@ const officeName = new Map()
 const officesOfMunicipality = new Map()
 for (const { tag, body } of blocks(section(xml, 'FinanzamtListe', 'VorgesetzteFinanzbehoerdeListe'), 'Finanzamt', 'FinanzbehoerdeId')) {
   const id = attribute(tag, 'FinanzbehoerdeId')
-  officeName.set(id, attribute(tag, 'Name'))
+  const name = attribute(tag, 'Name')
+  if (!name || name.length > 256 || /[|\p{Cc}\p{Zl}\p{Zp}]/u.test(name)) fail('invalid office name')
+  officeName.set(id, name)
   for (const ref of body.matchAll(/\sGemeindeRef="([^"]*)"/g)) {
     const list = officesOfMunicipality.get(ref[1]) ?? []
     list.push(id)
