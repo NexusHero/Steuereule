@@ -208,7 +208,7 @@ export async function buildTestApp(options?: {
     // Receipt drafts now ask the history reader for filing status. This no-DB
     // fixture has no submitted years. Never let it fall through to Prisma.
     .overrideProvider(YEAR_HISTORY_REPOSITORY)
-    .useValue({ yearsOf: async () => [] })
+    .useValue({ filingRecord: async () => ({ status: null }), yearsOf: async () => [] })
     .overrideProvider(TAX_YEAR_REPOSITORY)
     .useValue(taxYearRepository)
     .overrideProvider(WAGE_TAX_CERTIFICATE_REPOSITORY)

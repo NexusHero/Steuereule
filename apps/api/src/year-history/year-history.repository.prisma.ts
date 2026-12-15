@@ -12,6 +12,20 @@ export function statusOf(value: string): TaxYearStatus | null {
 export class PrismaYearHistoryRepository implements YearHistoryRepository {
   constructor(@Inject(ENCRYPTED_PRISMA) private readonly prisma: EncryptedPrismaClient) {}
 
+  async filingRecord(userId: string, taxYear: number) {
+    const where = { userId, taxYear }
+    const [row, version] = await Promise.all([
+      this.prisma.taxYear.findUnique({ where: { userId_taxYear: where }, select: { status: true, filedElsewhere: true } }),
+      this.prisma.filingVersion.findFirst({ where, select: { taxYear: true } }),
+    ])
+    const answer = row?.filedElsewhere
+    return {
+      status: row ? statusOf(row.status) : null,
+      filedElsewhere: answer && isFiledElsewhereAnswer(answer) ? { answer } : null,
+      submitted: version !== null,
+    }
+  }
+
   async yearsOf(userId: string): Promise<HistoryYearRecord[]> {
     // Only the year columns are selected: nothing encrypted is read to list the years.
     const where = { userId }

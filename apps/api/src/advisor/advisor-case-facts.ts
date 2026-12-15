@@ -20,7 +20,7 @@ import {
   type PersonBFigures,
   YES_NO_GATE_IDS,
 } from '@steuereule/core'
-import { HISTORY_ANALYSIS_READER, type HistoryAnalysisReader } from './history-analysis.port.js'
+import { HISTORY_ANALYSIS_READER, tryFilingState, type HistoryAnalysisReader } from './history-analysis.port.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { checkPiiFree } from '../ki/ki.adapter.js'
 import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.repository.js'
@@ -128,7 +128,7 @@ export class AdvisorCaseFacts {
       this.owlModeService.getCards(userId, taxYear),
       this.confirmationService.missing(userId, taxYear),
       this.pensionRepo.findForUserAndYear(userId, taxYear),
-      this.history?.filingState(userId, taxYear),
+      tryFilingState(this.history, userId, taxYear),
     ])
 
     const answerMap: Record<string, string> = {}

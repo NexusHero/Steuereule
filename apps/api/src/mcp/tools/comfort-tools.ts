@@ -1,3 +1,4 @@
+import { tryFilingState } from '../../advisor/history-analysis.port.js'
 import { z } from 'zod'
 import { ANNUAL_AVERAGE_RATES, describeFieldForPrompt, fieldsOfScreen, OFFICIAL_MONTHLY_CHF_PER_EUR, officialMonthlyRateOf, SCREENS } from '@steuereule/core'
 import { isAiWritable } from '../../common/ai-write-policy.js'
@@ -85,7 +86,7 @@ export function registerComfortTools(session: McpSession, deps: McpDeps): void {
       'Nennt den Stand der Abgabe. Bei offenen Jahren folgen Abgabefrist, verbleibende Tage und mögliche Folgen einer Verspätung. Die Einspruchsfrist eines Bescheids nennt bescheid_abgleichen.',
       { taxYear: taxYearArg() },
       async ({ taxYear }) => {
-        const state = await deps.historyAnalysis?.filingState(userId, taxYear)
+        const state = await tryFilingState(deps.historyAnalysis, userId, taxYear)
         if (state?.assessed) return json({ taxYear, stand: 'bescheid', naechsterSchritt: 'bescheid_abgleichen', hinweis: 'Einspruchsfrist mit dem Bescheid prüfen.' })
         if (state?.filed) return json({ taxYear, stand: 'eingereicht' })
         const d = await deadlines.getDeadlines(taxYear)

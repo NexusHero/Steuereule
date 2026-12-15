@@ -52,6 +52,9 @@ function assessment(userId: string, taxYear: number, values: Record<string, numb
 class FakeYearHistoryRepository implements YearHistoryRepository {
   constructor(private readonly records: HistoryYearRecord[]) {}
 
+  async filingRecord(userId: string, year: number) {
+    return (await this.yearsOf(userId)).find(item => item.year === year) ?? { status: null }
+  }
   async yearsOf(userId: string): Promise<HistoryYearRecord[]> {
     return userId === USER ? [...this.records].sort((a, b) => a.year - b.year) : []
   }

@@ -213,10 +213,11 @@ export class YearHistoryService {
 
   /** Read just the requested year, without building trends or cross-year comparisons. */
   async filingState(userId: string, year: number) {
-    const record = (await this.years.yearsOf(userId)).find(item => item.year === year)
-    if (!record?.hasData) return returnFilingState(record)
-    const { kind, status, filings } = await this.gather(userId, record)
-    return returnFilingState({ kind, status, withoutAssessment: kind === 'eckjahr' && !filings.some(f => hasAssessedValues(f.assessment)) })
+    const [record, assessment] = await Promise.all([
+      this.years.filingRecord(userId, year),
+      this.assessments.findForUserAndYear(userId, year),
+    ])
+    return returnFilingState({ ...record, kind: hasAssessedValues(assessment) ? 'bescheid' : record.submitted ? 'eingereicht' : 'offen' })
   }
 
   async get(userId: string, today: string = todayIso()): Promise<YearHistory> {

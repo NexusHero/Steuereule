@@ -16,6 +16,8 @@ export const YEAR_HISTORY_REPOSITORY = Symbol('YEAR_HISTORY_REPOSITORY')
 
 /** Which years the Verlauf shows; userId-scoped (ADR-0007), never across accounts. */
 export interface YearHistoryRepository {
+  /** Status metadata only. The caller reads assessed positions only for this year. */
+  filingRecord(userId: string, year: number): Promise<{ status: TaxYearStatus | null; filedElsewhere?: { answer: FiledElsewhereAnswer } | null; submitted?: boolean }>
   yearsOf(userId: string): Promise<HistoryYearRecord[]>
   /**
    * Stores the answer to „Schon abgegeben?“ with the state it puts the year in: `extern-erledigt` for „ja“

@@ -140,7 +140,7 @@ it('allows named passengers and the deceased while retaining explicit owners', (
   for (const label of ['Hinterbliebenenrente nach Maria', 'Rente (Ehemann verstorben)', 'Witwenrente nach meinem verstorbenen Ehemann']) {
     expect(checkDraftPerson(household, 'A', 'rente', undefined, label), label).toEqual({ ok: true })
   }
-  for (const label of ['Person B mit Maria', 'Arbeitsweg Maria', 'Ehefrau mit Maria']) {
+  for (const label of ['Person B mit Maria', 'Arbeitsweg Maria', 'Ehefrau mit Maria', 'Maria fährt mit der Bahn zur Arbeit', 'Arbeitsweg: Maria fährt mit dem Rad', 'Ehefrau fährt mit dem Auto zur Arbeit', 'Ehemann fährt mit dem Zug, 35 km']) {
     expect(checkDraftPerson(household, 'A', 'commute', undefined, label)).toMatchObject({ code: 'PERSON_MISMATCH' })
   }
 })

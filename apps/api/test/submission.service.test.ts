@@ -56,6 +56,7 @@ function setup() {
   void commutes.save(USER, YEAR, commute(1_400))
 
   const yearRepo: YearHistoryRepository = {
+    filingRecord: async (userId, year) => ({ status: await submissions.yearStatus(userId, year) }),
     yearsOf: async (userId) => ((await submissions.yearStatus(userId, YEAR)) === null ? [] : [{ year: YEAR, status: await submissions.yearStatus(userId, YEAR), hasData: true, filedElsewhere: null }]),
     setFiledElsewhere: async () => undefined,
   }

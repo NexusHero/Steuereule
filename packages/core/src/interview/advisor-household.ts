@@ -84,7 +84,7 @@ function holderLabel(label: string, screen: Screen, household?: AdvisorHousehold
   const spouse = '(?:ehefrau|ehemann|partner(?:in)?)'
   const person = names ? '(?:' + spouse + '(?:\\s+(?:' + names + '))?|' + names + ')' : spouse
   const who = '(?:(?:meine[mr]?|de[mr]|verstorbene[nmr]?)\\s+){0,3}' + person + '(?![\\p{L}\\p{N}])'
-  const role = screen === 'commute' ? '\\bmit\\s+' + who + '|' + who + '\\s+fährt\\s+mit\\b'
+  const role = screen === 'commute' ? '\\bmit\\s+' + who + '|' + who + '\\s+fährt\\s+mit(?=\\s*(?:$|[,.;)]))'
     : '\\b(?:nach|von\\s+meinem\\s+verstorbenen)\\s+' + who + '|' + who + '\\s+verstorben\\b'
   return label.replace(new RegExp('(?<![\\p{L}\\p{N}])(?:' + role + ')', 'giu'), '')
 }

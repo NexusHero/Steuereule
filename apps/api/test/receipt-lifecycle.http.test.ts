@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { HISTORY_ANALYSIS_READER, type HistoryAnalysisReader } from '../src/advisor/history-analysis.port.js'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { buildTestApp } from './support/build-test-app.js'
 
@@ -62,6 +63,15 @@ describe('Beleg lifecycle contract (ADR-0097)', () => {
     expect(res.statusCode).toBe(200)
     return new Map((res.json() as { items: Receipt[] }).items.map((r) => [r.id, r]))
   }
+
+  it('keeps receipt suggestions available when filing status cannot be read', async () => {
+    const history = app.get<HistoryAnalysisReader>(HISTORY_ANALYSIS_READER)
+    const read = vi.spyOn(history, 'filingState').mockRejectedValue(new Error('private history failure'))
+    const bill = await upload('spende.pdf', pdf('spende'))
+    const draft = await parse({ receiptId: bill.id, rawText: DONATION_2025 })
+    expect(read).toHaveBeenCalledWith('user-lifecycle', YEAR)
+    expect(draft.processing).toMatchObject({ state: 'vorschlaege', pending: 1, open: true })
+  })
 
   it('walks a batch: every Beleg ends in a defined state, and open follows it', async () => {
     const withValues = await upload('spende-drk.pdf', pdf('drk'))

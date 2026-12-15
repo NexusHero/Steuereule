@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common'
 import type { AdvisorHistoryAnalysisReading } from '@steuereule/core'
 
 /**
@@ -10,3 +11,13 @@ export interface HistoryAnalysisReader {
 }
 
 export const HISTORY_ANALYSIS_READER = Symbol('HISTORY_ANALYSIS_READER')
+
+/** Optional context must never make a receipt or a conversation unavailable. */
+export async function tryFilingState(history: HistoryAnalysisReader | undefined, userId: string, year: number) {
+  try {
+    return await history?.filingState(userId, year)
+  } catch {
+    Logger.warn('Filing status unavailable', 'HistoryAnalysis')
+    return undefined
+  }
+}
