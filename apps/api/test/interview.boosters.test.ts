@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AMOUNT_LATER } from '@steuereule/core'
 import { AuditService } from '../src/audit/audit.service.js'
@@ -24,7 +25,7 @@ describe('InterviewService — Slice 5 haushalt & gesundheit entries', () => {
     await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'haushalt-gate', value: 'Ja' })
     const s2 = await service.postAnswer(USER_ID, TAX_YEAR, {
       questionId: 'haushalt-dienstleistung-betrag',
-      value: '1500',
+      value: asCents(150000),
     })
     expect(s2.nextStep).toEqual({ kind: 'question', id: 'haushalt-handwerker-betrag' })
 
@@ -38,7 +39,7 @@ describe('InterviewService — Slice 5 haushalt & gesundheit entries', () => {
     })
     const done = await service.postAnswer(USER_ID, TAX_YEAR, {
       questionId: 'haushalt-minijob-betrag',
-      value: '500',
+      value: asCents(50000),
     })
     expect(done.nextStep).toEqual({ kind: 'done' })
 
@@ -54,15 +55,15 @@ describe('InterviewService — Slice 5 haushalt & gesundheit entries', () => {
     await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'gesundheit-gate', value: 'Ja' })
     const afterCosts = await service.postAnswer(USER_ID, TAX_YEAR, {
       questionId: 'gesundheit-betrag',
-      value: '4200',
+      value: asCents(420000),
     })
     // Then what was reimbursed (ADR-0090).
     expect(afterCosts.nextStep).toEqual({ kind: 'question', id: 'gesundheit-erstattung' })
-    const done = await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'gesundheit-erstattung', value: '0' })
+    const done = await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'gesundheit-erstattung', value: asCents(0) })
     expect(done.nextStep).toEqual({ kind: 'done' })
 
     const reloaded = await service.getState(USER_ID, TAX_YEAR, 'gesundheit')
-    expect(reloaded.answers['gesundheit-betrag']).toBe('4200')
+    expect(reloaded.answers['gesundheit-betrag']).toBe(420000)
   })
 })
 
@@ -71,8 +72,8 @@ describe('InterviewService — prepayments (ADR-0081)', () => {
     const repository = new FakeInterviewAnswerRepository()
     const service = new InterviewService(repository, new AuditService(new FakeAuditRepository()))
     await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'vorauszahlungen-gate', value: 'Ja' })
-    await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'vorauszahlungen-betrag', value: '12000' })
+    await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'vorauszahlungen-betrag', value: asCents(1200000) })
     const state = await service.getState(USER_ID, TAX_YEAR, 'vorauszahlungen')
-    expect(JSON.stringify(state)).toContain('12000')
+    expect(state.answers['vorauszahlungen-betrag']).toBe(1200000)
   })
 })

@@ -1,3 +1,4 @@
+import { answersFrom } from '../interview/answers.js'
 import { statementText, wholeEurosFromStatement } from '../ch-salary-certificate/salary-certificate-data.js'
 import { asCents, euroFromCents, wageText } from '@steuereule/core'
 import { emptyMasterData, maritalStatusFor } from '../master-data/household.js'
@@ -330,8 +331,7 @@ export class PrintoutService {
         interviewRows: spouseInterview,
       } = await this.cases.read(spouseId, year, ['profile', 'masterData', 'wageTaxCertificate', 'pension', 'salaryStatement', 'commute', 'interviewRows'])
       spouseChRecord = spouseCh
-      const spouseAnswers: Record<string, string> = {}
-      for (const row of spouseInterview) spouseAnswers[row.questionId] = row.value
+      const spouseAnswers = answersFrom(spouseInterview)
       openWorkplaceB = missingHomeOfficeWorkplace(year, spouseCommute)
       openCommuteB = !!spouseCommute && (commuteIncomplete(spouseCommute) || !commuteCalendarByWay(year, spouseCommute))
       personBFacts = {
@@ -372,8 +372,7 @@ export class PrintoutService {
       commute,
     } = await this.cases.read(userId, year, ['profile', 'masterData', 'wageTaxCertificate', 'pension', 'capital', 'rentals', 'salaryStatement', 'children', 'coupling', 'interviewRows', 'commute'])
 
-    const answers: Record<string, string> = {}
-    for (const row of interviewRows) answers[row.questionId] = row.value
+    const answers = answersFrom(interviewRows)
 
     // A confirmed interview answer is equally usable after an MCP or chat entry. Derive it only for
     // this return, without a write on read, so undo, other years and an explicit filing choice remain intact.

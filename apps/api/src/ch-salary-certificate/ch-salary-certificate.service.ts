@@ -1,3 +1,4 @@
+import { answersFrom } from '../interview/answers.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { InvalidInputError } from '../common/domain-error.js'
 import {
@@ -140,9 +141,7 @@ export class ChSalaryCertificateService {
 
   private async answers(userId: string, taxYear: number): Promise<Answers> {
     const rows = await this.interviewRepository.findAllForUserAndYear(userId, taxYear)
-    const answers: Record<string, string> = {}
-    for (const row of rows) answers[row.questionId] = row.value
-    return answers as Answers
+    return answersFrom(rows)
   }
 
   private async toResponse(userId: string, taxYear: number, record: CrossBorderSalaryStatementRecord | null): Promise<ChSalaryCertificateResponseDto> {

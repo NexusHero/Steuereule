@@ -244,7 +244,7 @@ describe('the health insurer’s statement', () => {
     await kit.service.applyBatch(USER, YEAR, { drafts: statementDrafts.map((d) => ({ actionId: d.actionId })) })
     await kit.service.applyAction(USER, YEAR, invoice.action.actionId)
     const answers = Object.fromEntries((await kit.interviewRepo.findAllForUserAndYear(USER, YEAR)).map((a) => [a.questionId, a.value]))
-    expect(answers).toMatchObject({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': '2015' })
+    expect(answers).toMatchObject({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': 201500 })
   })
 
   describe('a statement the app could not match by name (real-data run: „Nichts erkannt“ beside the amount it had read)', () => {

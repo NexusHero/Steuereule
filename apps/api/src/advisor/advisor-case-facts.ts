@@ -1,3 +1,4 @@
+import { answersFrom } from '../interview/answers.js'
 import { asCents, euroFromCents, type Cents } from '@steuereule/core'
 import { statementFrancs } from '../ch-salary-certificate/salary-certificate-data.js'
 import { wageText } from '@steuereule/core'
@@ -134,16 +135,8 @@ export class AdvisorCaseFacts {
       tryFilingState(this.history, userId, taxYear),
     ])
 
-    const answerMap: Record<string, string> = {}
-    for (const row of currentYearAnswers) {
-      answerMap[row.questionId] = row.value
-    }
-
-    const lastYearMap: Record<string, string> = {}
-    for (const row of lastYearAnswers) {
-      lastYearMap[row.questionId] = row.value
-    }
-
+    const answerMap = answersFrom(currentYearAnswers)
+    const lastYearMap = answersFrom(lastYearAnswers)
     const rawProfession = answerMap['beruf']
     const profession = (PROFESSION_VALUES as readonly string[]).includes(rawProfession ?? '')
       ? (rawProfession as Profession)

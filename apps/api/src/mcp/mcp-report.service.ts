@@ -1,5 +1,6 @@
+import { formAnswers } from '../interview/answers.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { exactCentsFromText, sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparison, progressionClauseFrom, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type Answers, type EntryStepId, type Screen } from '@steuereule/core'
+import { exactCentsFromText, sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparison, progressionClauseFrom, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
 import { estimateReadingFrom } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
@@ -203,7 +204,7 @@ export class McpReportService {
     const zveB = zve - zveA
     let comparison: ReturnType<typeof filingTypeComparison>
     try {
-      comparison = filingTypeComparison({ zveA, zveB, year: taxYear, progressionClause: progressionClauseFrom(interview.answers as Answers) })
+      comparison = filingTypeComparison({ zveA, zveB, year: taxYear, progressionClause: progressionClauseFrom(formAnswers(interview.answers)) })
     } catch {
       return { ok: false, grund: `Für ${taxYear} kennt die App den Tarif nicht.` }
     }

@@ -9,6 +9,7 @@ type Schema = {
   'x-money-unit'?: string
   'x-money-legacy-text'?: boolean
   properties?: Record<string, Schema>
+  additionalProperties?: Schema
   items?: Schema
   allOf?: Schema[]
   anyOf?: Schema[]
@@ -81,8 +82,14 @@ export function publishLegacyMoneySchema(document: OpenAPIObject): void {
   if (!definitions) return
   collect(document.paths as Record<string, Record<string, Operation>>, definitions, true)
   for (const dto of Object.values(definitions)) {
-    for (const field of Object.values(dto.properties ?? {})) {
+    if (!dto.properties) continue
+    for (const [key, field] of Object.entries(dto.properties)) {
       const unit = field['x-money-unit']
+      if (unit === 'catalog' && field.oneOf) {
+        delete field.oneOf
+        dto.properties[key] = { type: 'string', ...field }
+      }
+      if (field === definitions.InterviewStateDto?.properties?.answers) field.additionalProperties = { type: 'string' }
       if (unit !== 'cent' && unit !== 'rappen' && unit !== 'field') continue
       const numeric = field.type === 'array' ? field.items : field
       if (numeric?.type !== 'integer') continue

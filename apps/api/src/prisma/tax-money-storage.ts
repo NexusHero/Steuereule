@@ -9,8 +9,7 @@ import { encodeStored, storedText, storageUnit, minorStorageEnabled } from './ta
 function rowOf(root: unknown, path: string, model: string): Record<string, unknown> {
   const parent = path.split('.').slice(0, path.endsWith('.set') ? -2 : -1)
   const row = (parent.length ? getAtPath(root, parent.join('.')) : root) as Record<string, unknown>
-  // Updates on the two polymorphic columns put the discriminator in the unique key.
-  if (model === 'InterviewAnswer' && !row.questionId) return { questionId: getAtPath(root, 'where.userId_taxYear_questionId.questionId') }
+  // Marking updates put the discriminator in the unique key.
   if (model === 'Marking' && !row.itemKey) return { itemKey: getAtPath(root, 'where.userId_taxYear_itemKey.itemKey') }
   return row
 }

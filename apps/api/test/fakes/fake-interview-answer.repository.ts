@@ -2,14 +2,14 @@
 // approach so round-trip and cross-user/cross-year isolation are genuinely exercised,
 // not just echoed back (ADR-0004). `write()` mirrors the real repository's contract
 // (idempotent upsert on questionId) without a database.
-import type { InterviewAnswerRecord, InterviewAnswerRepository, WriteAnswerParams } from '../../src/interview/interview-answer.repository.js'
+import type { InterviewValue, InterviewAnswerRecord, InterviewAnswerRepository, WriteAnswerParams } from '../../src/interview/interview-answer.repository.js'
 
 function key(userId: string, taxYear: number): string {
   return `${userId}::${taxYear}`
 }
 
 export class FakeInterviewAnswerRepository implements InterviewAnswerRepository {
-  private readonly store = new Map<string, Map<string, string>>()
+  private readonly store = new Map<string, Map<string, InterviewValue>>()
   /** Every write() call in order — lets a test assert "no row created" precisely. */
   readonly writes: WriteAnswerParams[] = []
 
@@ -22,7 +22,7 @@ export class FakeInterviewAnswerRepository implements InterviewAnswerRepository 
   write(params: WriteAnswerParams): Promise<void> {
     this.writes.push(params)
     const k = key(params.userId, params.taxYear)
-    const rows = this.store.get(k) ?? new Map<string, string>()
+    const rows = this.store.get(k) ?? new Map<string, InterviewValue>()
     if (params.value === '') {
       rows.delete(params.questionId)
     } else {
@@ -34,7 +34,7 @@ export class FakeInterviewAnswerRepository implements InterviewAnswerRepository 
 
   /** Test seam: seed answers directly, bypassing write()'s admission side-effects. */
   seed(userId: string, taxYear: number, answers: Record<string, string>): void {
-    const rows = this.store.get(key(userId, taxYear)) ?? new Map<string, string>()
+    const rows = this.store.get(key(userId, taxYear)) ?? new Map<string, InterviewValue>()
     for (const [questionId, value] of Object.entries(answers)) rows.set(questionId, value)
     this.store.set(key(userId, taxYear), rows)
   }

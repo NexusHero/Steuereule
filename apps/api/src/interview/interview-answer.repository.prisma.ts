@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { isValidAnswer, type StepId } from '@steuereule/core'
+import { loadCents, storeCents } from '../prisma/tax-money.js'
+import { acceptsAnswer, isAmountStep } from './answers.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type { InterviewAnswerRecord, InterviewAnswerRepository, WriteAnswerParams } from './interview-answer.repository.js'
 
@@ -20,21 +21,27 @@ export class PrismaInterviewAnswerRepository implements InterviewAnswerRepositor
   async findAllForUserAndYear(userId: string, taxYear: number): Promise<InterviewAnswerRecord[]> {
     const rows = await this.prisma.interviewAnswer.findMany({ where: { userId, taxYear } })
     return rows.map((row) => {
-      if (!isValidAnswer(row.questionId as StepId, row.value)) {
-        throw new InterviewAnswerIntegrityError(row.questionId)
+      const { questionId } = row
+      try {
+        const value = isAmountStep(questionId) && row.value !== 'spaeter' ? loadCents(row.value) : row.value
+        if (value !== null && acceptsAnswer(questionId, value)) return { questionId, value }
+      } catch {
+        // Keep invalid ciphertext and amounts out of error reports.
       }
-      return { questionId: row.questionId, value: row.value }
+      throw new InterviewAnswerIntegrityError(questionId)
     })
   }
 
   async write(params: WriteAnswerParams): Promise<void> {
-    const { userId, taxYear, questionId, value, openItems } = params
-    if (value === '') {
+    const { userId, taxYear, questionId, openItems } = params
+    if (params.value === '') {
       await this.prisma.interviewAnswer.deleteMany({
         where: { userId, taxYear, questionId },
       })
       return
     }
+    if (!acceptsAnswer(questionId, params.value)) throw new InterviewAnswerIntegrityError(questionId)
+    const value = typeof params.value === 'number' ? storeCents(params.value)! : params.value
     await this.prisma.$transaction([
       this.prisma.interviewAnswer.upsert({
         where: { userId_taxYear_questionId: { userId, taxYear, questionId } },

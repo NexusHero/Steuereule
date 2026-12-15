@@ -1,13 +1,17 @@
+import type { Cents } from '@steuereule/core'
+
+export type InterviewValue = string | Cents
+
 export interface InterviewAnswerRecord {
   questionId: string
-  value: string
+  value: InterviewValue
 }
 
 export interface WriteAnswerParams {
   userId: string
   taxYear: number
   questionId: string
-  value: string
+  value: InterviewValue
   openItems: number
 }
 

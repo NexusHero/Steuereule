@@ -418,7 +418,7 @@ describe('ReceiptParseService — medical invoices (escalation case, § 33 EStG)
     expect(first.stagedAction).toMatchObject({ screen: 'interview', field: 'gesundheit-betrag', newValue: '1700', sourceId: 'estg-33' })
     await h.advisorService.applyAction('user-med', 2025, first.stagedAction!.actionId)
     const answers = await h.interviewRepo.findAllForUserAndYear('user-med', 2025)
-    expect(Object.fromEntries(answers.map((a) => [a.questionId, a.value]))).toMatchObject({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': '1700' })
+    expect(Object.fromEntries(answers.map((a) => [a.questionId, a.value]))).toMatchObject({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': 170000 })
 
     const again = await h.parseService.parseReceipt('user-med', { taxYear: 2025, fileName: 'zahnarzt-kopie.pdf', rawText: dentist('2025-0815', '1.700,00') })
     expect(again.stagedAction).toBeNull()

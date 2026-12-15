@@ -78,9 +78,9 @@ describe('encrypted tax money', () => {
   })
 })
 
-it('encodes on upsert without modifying the caller and dual-reads selected rows', async () => {
+it('does not decode the repository’s tagged answers into untyped decimal strings', async () => {
   vi.stubEnv('TAX_MONEY_STORAGE', 'minor-v1')
-  const change = { value: { set: '23' } }
+  const change = { value: { set: 'ct1:2300' } }
   const args = { where: { userId_taxYear_questionId: { questionId: 'spenden-betrag' } }, update: change, create: { questionId: 'spenden-betrag', value: 'spaeter' } }
   const intercept = moneyInterceptor()
   const output = await intercept({ args, model: 'InterviewAnswer', operation: 'upsert', query: async data => {
@@ -89,6 +89,6 @@ it('encodes on upsert without modifying the caller and dual-reads selected rows'
     expect(data.where).toEqual(args.where)
     return [{ questionId: 'spenden-betrag', value: 'ct1:2300' }, { questionId: 'tage', value: '23' }]
   } })
-  expect(change.value.set).toBe('23')
-  expect(output).toEqual([{ questionId: 'spenden-betrag', value: '23' }, { questionId: 'tage', value: '23' }])
+  expect(change.value.set).toBe('ct1:2300')
+  expect(output).toEqual([{ questionId: 'spenden-betrag', value: 'ct1:2300' }, { questionId: 'tage', value: '23' }])
 })

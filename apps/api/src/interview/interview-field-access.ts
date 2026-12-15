@@ -1,3 +1,4 @@
+import { answerFromText, answerText } from './answers.js'
 import { QUESTIONS, isValidAnswer, type EntryStepId } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { ScreenAccess } from '../common/screen-access.js'
@@ -12,7 +13,7 @@ export function interviewFieldAccess(interview: InterviewAnswerRepository): Scre
     withInstance: false,
     async read(userId, taxYear) {
       const rows = await interview.findAllForUserAndYear(userId, taxYear)
-      return Object.fromEntries(rows.map((r) => [r.questionId, r.value]))
+      return Object.fromEntries(rows.map((r) => [r.questionId, answerText(r.value)]))
     },
     async write(userId, taxYear, _instance, field, value) {
       // The interview's own endpoint checks every answer; this path did not. One value outside
@@ -25,7 +26,7 @@ export function interviewFieldAccess(interview: InterviewAnswerRepository): Scre
         userId,
         taxYear,
         questionId: field,
-        value: value ?? '',
+        value: answerFromText(field, value ?? ''),
         openItems: 0,
       })
       return true

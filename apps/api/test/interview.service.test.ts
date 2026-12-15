@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): InterviewService against FakeInterviewAnswerRepository
 // + FakeAuditRepository. Mirrors profile.service.test.ts/cockpit.service.test.ts.
 //
@@ -292,10 +293,10 @@ describe('InterviewService', () => {
     })
 
     it('admits the training question of the Strom selection, and its costs only after „Ja“ (ADR-0089)', async () => {
-      await expect(service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung-kosten', value: '800' })).rejects.toBeInstanceOf(UnreachableAnswerError)
+      await expect(service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung-kosten', value: asCents(80000) })).rejects.toBeInstanceOf(UnreachableAnswerError)
       await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung', value: 'Ja' })
-      await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung-kosten', value: '800' })
-      expect(repository.writes.map((w) => `${w.questionId}=${w.value}`)).toEqual(['fortbildung=Ja', 'fortbildung-kosten=800'])
+      await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung-kosten', value: asCents(80000) })
+      expect(repository.writes.map((w) => `${w.questionId}=${w.value}`)).toEqual(['fortbildung=Ja', 'fortbildung-kosten=80000'])
       // The rest of Segment 2 stays closed.
       await expect(service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'homeoffice', value: 'Nie' })).rejects.toBeInstanceOf(UnreachableAnswerError)
     })

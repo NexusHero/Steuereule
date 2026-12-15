@@ -1,3 +1,4 @@
+import { PrismaInterviewAnswerRepository } from '../../src/interview/interview-answer.repository.prisma.js'
 import { PrismaAssessmentRepository } from '../../src/assessment/assessment.repository.prisma.js'
 import { PrismaRentalRepository } from '../../src/rental/rental.repository.prisma.js'
 import { PrismaCapitalRepository } from '../../src/capital/capital.repository.prisma.js'
@@ -68,6 +69,35 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+  })
+
+  it('distinguishes monetary interview answers from selections, days and deferred values', async () => {
+    const { userId, cookie } = await signUp('minor-interview@example.com')
+    const root = baseUrl + '/v1/steuerjahre/2025/interview'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const answers = new PrismaInterviewAnswerRepository(prisma)
+    const post = (questionId: string, value: unknown, headers: typeof legacy = tagged) => fetch(root + '/antworten', {
+      method: 'POST', headers, body: JSON.stringify({ questionId, value }),
+    })
+    expect((await post('spenden', 'Ja')).status).toBe(200)
+    expect((await post('spenden-betrag', '1234', legacy)).status).toBe(200)
+    expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'spenden-betrag', value: 123400 })
+    expect((await post('spenden-betrag', { rappen: 123400 })).status).toBe(400)
+    expect((await post('spenden-betrag', { cent: 123401 })).status).toBe(400)
+    expect((await post('spenden-betrag', { cent: 0 })).status).toBe(200)
+    expect(await (await fetch(root, { headers: tagged })).json()).toMatchObject({ answers: { 'spenden-betrag': { cent: 0 } } })
+    expect((await post('spenden-betrag', { cent: 32100 })).status).toBe(200)
+    expect((await post('ch-wohnsitz', 'Deutschland')).status).toBe(200)
+    expect((await post('ch-nichtrueckkehrtage', 12)).status).toBe(400)
+    expect((await post('ch-nichtrueckkehrtage', '12')).status).toBe(200)
+    for (const [headers, expected] of [[tagged, { cent: 32100 }], [legacy, '321']] as const) {
+      expect(await (await fetch(root, { headers })).json()).toMatchObject({
+        answers: { spenden: 'Ja', 'spenden-betrag': expected, 'ch-nichtrueckkehrtage': '12' },
+      })
+    }
+    expect((await post('spenden-betrag', 'spaeter')).status).toBe(200)
+    expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'spenden-betrag', value: 'spaeter' })
   })
 
   it('uses cents for the signed assessment and its reconciliation with the exact wage from a different mask', async () => {

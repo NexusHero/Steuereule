@@ -304,6 +304,7 @@
   "printout -> children",
   "printout -> common",
   "printout -> commute",
+  "printout -> interview",
   "printout -> marking",
   "printout -> master-data",
   "printout -> rate-limit",

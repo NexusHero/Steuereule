@@ -127,7 +127,7 @@ describe('DevMLOps Backend Red-Team & Egress Boundary Suite', () => {
     expect(applied.action.status).toBe('applied')
     const rowsAfterApply = await interviewRepo.findAllForUserAndYear(USER_A, YEAR)
     expect(rowsAfterApply.find((r) => r.questionId === 'fortbildung')?.value).toBe('Ja')
-    expect(rowsAfterApply.find((r) => r.questionId === 'fortbildung-kosten')?.value).toBe('350')
+    expect(rowsAfterApply.find((r) => r.questionId === 'fortbildung-kosten')?.value).toBe(35000)
 
     const undone = await advisorService.undoAction(USER_A, YEAR, action!.actionId)
     expect(undone.action.status).toBe('undone')

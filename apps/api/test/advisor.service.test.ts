@@ -53,7 +53,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(6500000))
     await lstbRepo.setField(USER, YEAR, 'lohnsteuer', asCents(1250000))
     await lstbRepo.setField(USER, YEAR, 'sozialversicherung', asCents(1200000))
-    await interviewRepo.write({ userId: USER, taxYear: YEAR - 1, questionId: 'spenden-betrag', value: '200', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR - 1, questionId: 'spenden-betrag', value: asCents(20000), openItems: 0 })
   })
 
   it('applies a draft with several fields to a commute record that does not exist yet (#476)', async () => {
@@ -183,7 +183,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
   it('enforces Zero-Write during chat, applies action with confirmed=true on 1-click Apply, and restores previousValue on 1-click Undo', async () => {
     // Seed an existing donation value of 100 €
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
 
     // 1. Chat turn proposes 300 € Spenden — Zero-Write check!
     const chatRes = await advisorService.sendMessage(USER, YEAR, {
@@ -197,7 +197,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
     // Verify Zero-Write: DB still holds '100' before user clicks "✓ Jetzt übernehmen"
     const beforeApplyRows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(beforeApplyRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+    expect(beforeApplyRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
 
     // 2. User clicks "✓ Jetzt übernehmen" (1-click Apply)
     const applyRes = await advisorService.applyAction(USER, YEAR, action!.actionId)
@@ -205,7 +205,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     expect(applyRes.action.previousValue).toBe('100')
 
     const afterApplyRows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(afterApplyRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('300')
+    expect(afterApplyRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
 
     // Verify Provenance is recorded as Assistent: SteuerEule AND already confirmed (no double confirmation!)
     expect(await confirmationService.missing(USER, YEAR)).toEqual([])
@@ -220,14 +220,14 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     expect(undoRes.action.status).toBe('undone')
 
     const afterUndoRows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(afterUndoRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+    expect(afterUndoRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
     expect(markingRepo.all().find((m) => m.key === 'interview.spenden-betrag')).toBeUndefined()
   })
 
   describe('turbo mode', () => {
     beforeEach(async () => {
       await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-      await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+      await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
     })
 
     it('applies the drafts of the answer without a click, marks the answer and can be undone', async () => {
@@ -237,13 +237,13 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       expect(action?.previousValue).toBe('100')
       expect(res.assistantMessage.meta?.turbo).toBe(true)
       const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-      expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('300')
+      expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
       expect(markingRepo.all().find((m) => m.key === 'interview.spenden-betrag')).toMatchObject({ provenance: { kind: 'assistent', name: 'SteuerEule' } })
 
       const undone = await advisorService.undoAction(USER, YEAR, action!.actionId)
       expect(undone.action.status).toBe('undone')
       const after = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-      expect(after.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+      expect(after.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
     })
 
     it('stays Zero-Write when turbo is off or not asked for', async () => {
@@ -253,7 +253,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       const none = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 400 € Spenden eintragen' })
       expect(none.assistantMessage.meta?.action?.status).toBe('pending')
       const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-      expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+      expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
     })
   })
 
@@ -455,7 +455,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
   it('captures raw expectedPreviousValue on drafts, rejects stale applies with 409 conflict, and marks older drafts superseded', async () => {
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
 
     const turn1 = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 250 € Spenden eintragen' })
     const draft1 = turn1.assistantMessage.meta?.action
@@ -474,12 +474,12 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
 
     // User manually changes the field in the mask before applying draft2 -> 409 Stale-Check conflict
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '180', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(18000), openItems: 0 })
     await expect(advisorService.applyAction(USER, YEAR, draft2!.actionId)).rejects.toMatchObject({
       code: 'ADVISOR_ACTION_STALE_CONFLICT',
     })
     const stillUnchanged = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(stillUnchanged.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('180')
+    expect(stillUnchanged.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(18000)
   })
 
   it('applies multiple drafts atomically via applyBatch and aborts all-or-nothing when any draft is stale', async () => {
@@ -520,7 +520,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     expect(batchRes.actions.every((a) => a.status === 'applied')).toBe(true)
 
     const afterCommit = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(afterCommit.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('300')
+    expect(afterCommit.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
     expect(afterCommit.find((r) => r.questionId === 'weg')?.value).toBe('28')
     expect(await confirmationService.missing(USER, YEAR)).toEqual([])
   })
@@ -594,11 +594,11 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
   it('reports every stale field with its current value and applies once the client acknowledges exactly that value', async () => {
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
     const turn = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 300 € Spenden eintragen' })
     const draft = turn.assistantMessage.meta!.action!
 
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '180', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(18000), openItems: 0 })
     const conflict = await advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: draft.actionId }] }).catch((e: unknown) => e)
     expect(conflict).toMatchObject({
       code: 'ADVISOR_ACTION_STALE_CONFLICT',
@@ -619,7 +619,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     expect(applied.actions[0]!.previousValue).toBe('180')
     expect(applied.actions[0]).not.toHaveProperty('undoSnapshot')
     const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('300')
+    expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
   })
 
   it('stale-checks companion fields too', async () => {
@@ -637,7 +637,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
   it('undo restores the exact prior value and provenance of main and companion fields, and refuses after a manual edit', async () => {
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
     await markingRepo.save(USER, YEAR, {
       key: 'interview.spenden-betrag',
       provenance: { kind: 'uebernahme', lastYear: YEAR - 1 },
@@ -651,7 +651,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     await advisorService.undoAction(USER, YEAR, draft.actionId)
 
     const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+    expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
     expect(rows.find((r) => r.questionId === 'spenden')?.value).toBe('Ja')
     expect(markingRepo.all().find((m) => m.key === 'interview.spenden-betrag')).toMatchObject({
       provenance: { kind: 'uebernahme', lastYear: YEAR - 1 },
@@ -659,12 +659,12 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
 
     await advisorService.applyAction(USER, YEAR, draft.actionId)
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '320', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(32000), openItems: 0 })
     await expect(advisorService.undoAction(USER, YEAR, draft.actionId)).rejects.toMatchObject({
       code: 'ADVISOR_ACTION_STALE_CONFLICT',
     })
     const afterRefusedUndo = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(afterRefusedUndo.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('320')
+    expect(afterRefusedUndo.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(32000)
   })
 
   it('refuses to apply a stored draft that targets a locked field, even if it slipped past proposal validation', async () => {

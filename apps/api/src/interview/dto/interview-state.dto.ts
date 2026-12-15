@@ -1,3 +1,4 @@
+import type { InterviewValue } from '../interview-answer.repository.js'
 import { ApiProperty } from '@nestjs/swagger'
 import { StepDto } from './step.dto.js'
 
@@ -5,12 +6,12 @@ import { StepDto } from './step.dto.js'
 export class InterviewStateDto {
   @ApiProperty({
     type: 'object',
-    additionalProperties: { type: 'string' },
+    additionalProperties: { oneOf: [{ type: 'string' }, { type: 'integer' }] },
     example: { job: 'Angestellt', ausland: 'Nein' },
     description:
       'Every stored answer/gate-acknowledgement so far, keyed by question/gate id (packages/core StepId). Empty object for a tax year with nothing answered yet.',
   })
-  answers!: Record<string, string>
+  answers!: Record<string, InterviewValue>
 
   @ApiProperty({ type: StepDto, description: '@steuereule/core’s nextStep(answers) — never recomputed elsewhere.' })
   nextStep!: StepDto

@@ -25,6 +25,7 @@ const integerModels: Readonly<Record<string, readonly string[]>> = {
   Pension: ['rente'],
   Capital: ['kapital'],
   RentalProperty: ['vermietung'],
+  InterviewAnswer: ['interview'],
   Assessment: ['bescheid'],
 }
 const integerRoutes = new Set(Object.values(integerModels).flat())

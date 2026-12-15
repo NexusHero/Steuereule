@@ -1,3 +1,4 @@
+import { answersFrom } from '../interview/answers.js'
 import { Inject, Injectable } from '@nestjs/common'
 import {
   formatGermanDate,
@@ -17,7 +18,6 @@ import { ASSESSMENT_REPOSITORY, type AssessmentRecord, type AssessmentRepository
 import { todayInBerlin } from '../deadlines/deadlines.service.js'
 import {
   INTERVIEW_ANSWER_REPOSITORY,
-  type InterviewAnswerRecord,
   type InterviewAnswerRepository,
 } from '../interview/interview-answer.repository.js'
 import { KI_PORT, checkPiiFree } from '../ki/ki.adapter.js'
@@ -29,12 +29,6 @@ import {
   type OwlCardDismissalRepository,
 } from './owl-mode.repository.js'
 import type { OwlSettingResponseDto, OwlCardsResponseDto } from './dto/owl-mode.dto.js'
-
-function toAnswerMap(rows: InterviewAnswerRecord[]): Record<string, string> {
-  const map: Record<string, string> = {}
-  for (const row of rows) map[row.questionId] = row.value
-  return map
-}
 
 function professionFrom(value: string | undefined): Profession | undefined {
   return (PROFESSION_VALUES as readonly string[]).includes(value ?? '') ? (value as Profession) : undefined
@@ -105,8 +99,8 @@ export class OwlModeService {
       this.assessmentRepo.findForUserAndYear(userId, taxYear - 1),
     ])
 
-    const answers = toAnswerMap(interviewRows)
-    const lastYearAnswers = toAnswerMap(lastYearInterviewRows)
+    const answers = answersFrom(interviewRows)
+    const lastYearAnswers = answersFrom(lastYearInterviewRows)
     const lastYearDonationsEur =
       amountFromAnswer(answers['spenden-betrag']) !== null ? null : amountFromAnswer(lastYearAnswers['spenden-betrag'])
     const archive = archiveYear(lastYearAssessment, lastYearAnswers, today)
