@@ -32,9 +32,11 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     decodeMoneyQuery(request, version)
     if (version === undefined) return next.handle()
     const url = request.url
-    if (version !== taxWire.version || !taxWire.applies(url)) {
+    if (version !== taxWire.version) {
       throw new InvalidInputError('MONEY_VERSION_INVALID', 'Dieses Betragsformat wird hier nicht unterstützt.')
     }
+    // Cached clients may still negotiate a tax route whose last amount was removed (ADR-0055).
+    if (!taxWire.applies(url)) return next.handle()
     try {
       if (request.body != null) request.body = taxWire.decode(url, request.body)
     } catch {

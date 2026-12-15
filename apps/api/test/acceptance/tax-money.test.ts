@@ -60,6 +60,14 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     const root = baseUrl + '/v1/steuerjahre/2025/'
     const headers = { cookie, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
     const send = (path: string, body: unknown) => fetch(root + path, { method: 'PUT', headers, body: JSON.stringify(body) })
+    const rollover = await fetch(root + 'uebernahme', { headers: { cookie } })
+    const negotiated = await fetch(root + 'uebernahme', { headers })
+    expect(rollover.status).toBe(200)
+    expect(negotiated.status).toBe(rollover.status)
+    expect(await negotiated.json()).toEqual(await rollover.json())
+    const unknown = await fetch(root + 'uebernahme', { headers: { ...headers, 'x-tax-money': 'minor-v99' } })
+    expect(unknown.status).toBe(400)
+    expect(await unknown.json()).toMatchObject({ code: 'MONEY_VERSION_INVALID' })
     const old = await fetch(root + 'lstb/bruttoarbeitslohn', { method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'erfasst', value: 50000 }) })
     expect(old.ok).toBe(true)
     const update = await send('lstb/lohnsteuer', { kind: 'erfasst', value: { cent: 150001 } })
