@@ -20,7 +20,8 @@ import {
   type PersonBFigures,
   YES_NO_GATE_IDS,
 } from '@steuereule/core'
-import { Inject, Injectable } from '@nestjs/common'
+import { HISTORY_ANALYSIS_READER, type HistoryAnalysisReader } from './history-analysis.port.js'
+import { Inject, Injectable, Optional } from '@nestjs/common'
 import { checkPiiFree } from '../ki/ki.adapter.js'
 import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.repository.js'
 import { CROSS_BORDER_SALARY_STATEMENT_REPOSITORY, type CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
@@ -50,6 +51,7 @@ export class AdvisorCaseFacts {
     @Inject(PROFILE_REPOSITORY) private readonly profileRepo: ProfileRepository,
     @Inject(RENTAL_REPOSITORY) private readonly rentalRepo: RentalRepository,
     @Inject(PENSION_REPOSITORY) private readonly pensionRepo: PensionRepository,
+    @Optional() @Inject(HISTORY_ANALYSIS_READER) private readonly history?: HistoryAnalysisReader,
   ) {}
 
   /** Names of the user and their children, so free text can be scrubbed before it reaches any model. */
@@ -113,6 +115,7 @@ export class AdvisorCaseFacts {
       owlCardsResponse,
       missingConfirmationsList,
       pensionRecord,
+      filingState,
     ] = await Promise.all([
       this.interviewRepo.findAllForUserAndYear(userId, taxYear),
       this.interviewRepo.findAllForUserAndYear(userId, taxYear - 1),
@@ -125,6 +128,7 @@ export class AdvisorCaseFacts {
       this.owlModeService.getCards(userId, taxYear),
       this.confirmationService.missing(userId, taxYear),
       this.pensionRepo.findForUserAndYear(userId, taxYear),
+      this.history?.filingState(userId, taxYear),
     ])
 
     const answerMap: Record<string, string> = {}
@@ -225,7 +229,7 @@ export class AdvisorCaseFacts {
       answeredBasis: (['job', 'ausland'] as const).filter((id) => (answerMap[id] ?? '') !== ''),
       answeredGates: Object.fromEntries(YES_NO_GATE_IDS.filter((id) => (answerMap[id] ?? '') !== '').map((id) => [id, answerMap[id]!])),
       furtherFacts: {
-        ...furtherFactsOf(taxYear, answerMap, pensionRecord, rentals, capitalRecord),
+        ...furtherFactsOf(taxYear, answerMap, pensionRecord, rentals, capitalRecord, filingState),
         leave: commuteRecord && commuteRecord.workdays.length > 0 ? { vacationDays: commuteRecord.vacationDays, sickDays: commuteRecord.sickDays } : null,
       },
     }
@@ -257,6 +261,7 @@ export function furtherFactsOf(
   pension: PensionRecord | null,
   rentals: readonly Rental[],
   capital: CapitalRecord,
+  state?: { readonly filed: boolean; readonly assessed: boolean },
 ): CaseFurtherFacts {
   const supported = isSupportedIncomeTaxYear(taxYear)
   return {
@@ -279,8 +284,9 @@ export function furtherFactsOf(
     severanceEur: amountIfYes(answers, 'abfindung', 'abfindung-betrag'),
     healthCostsEur: amountFromAnswer(answers['gesundheit-betrag']),
     householdServicesEur: sumEntered(['haushalt-dienstleistung-betrag', 'haushalt-handwerker-betrag', 'haushalt-minijob-betrag'].map((id) => amountFromAnswer(answers[id]))),
-    filingDeadline: supported ? filingDeadlineFor(taxYear) : null,
-    voluntaryFilingDeadline: supported ? voluntaryFilingDeadlineFor(taxYear) : null,
+    ...(state?.filed ? { returnStatus: state.assessed ? 'assessed' as const : 'filed' as const } : {}),
+    filingDeadline: !state?.filed && supported ? filingDeadlineFor(taxYear) : null,
+    voluntaryFilingDeadline: !state?.filed && supported ? voluntaryFilingDeadlineFor(taxYear) : null,
   }
 }
 

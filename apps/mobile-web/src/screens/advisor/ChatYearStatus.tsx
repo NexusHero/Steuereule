@@ -4,7 +4,7 @@ import { useYearHistoryControllerGet } from '@steuereule/api-client'
 import { toGermanDate } from '@steuereule/core'
 import { useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { yearStatus } from '../shared/yearStatus'
+import { returnFilingState } from '@steuereule/core'
 
 /** Same status as in the cockpit. Do not equate an open year with a missed mandatory filing deadline. */
 export function ChatYearStatus({ year, open }: { readonly year: number; readonly open: () => void }) {
@@ -12,7 +12,7 @@ export function ChatYearStatus({ year, open }: { readonly year: number; readonly
   const { t: tr } = useTranslation(APP_NS)
   const t = useTheme()
   const item = history.data?.data.list?.find((entry) => entry.year === year)
-  const { assessed, filed } = yearStatus(item)
+  const { assessed, filed } = returnFilingState(item)
   const appeal = history.data?.data.openItems?.find((entry) => entry.year === year && entry.kind === 'einspruchsfrist')?.deadline
   if (history.isPending) return null
   const label = history.isError ? tr('eule.pruefeJahr', { year })

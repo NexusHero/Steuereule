@@ -73,6 +73,8 @@ function describeFurtherFacts(digest: CaseDigest): string[] {
   if (further.leave) {
     lines.push(`- Arbeitstage laut Maske: ${digest.commuteAndWorkdays.workdays ?? 'offen'} nach ${further.leave.vacationDays} Urlaubs- und ${further.leave.sickDays} Krankheitstagen (beides eingetragen)`)
   }
+  if (further.returnStatus === 'assessed') lines.push('- Bescheid vorhanden. Bei Fristfragen den Bescheid und die Einspruchsfrist prüfen.')
+  if (further.returnStatus === 'filed') lines.push('- Erklärung bereits eingereicht. Keine erneute Abgabe anmahnen.')
   if (further.filingDeadline) {
     lines.push(`- Abgabefrist mit Pflicht: ${further.filingDeadline}; freiwillig (Antragsveranlagung) bis ${further.voluntaryFilingDeadline ?? 'offen'}`)
   }

@@ -82,9 +82,12 @@ export function registerComfortTools(session: McpSession, deps: McpDeps): void {
   if (deadlines) {
     server.tool(
       'fristen',
-      'Nennt die Abgabefrist der Erklärung für das Steuerjahr, die verbleibenden Tage und was bei Verspätung droht. Die Einspruchsfrist eines Bescheids nennt bescheid_abgleichen.',
+      'Nennt den Stand der Abgabe. Bei offenen Jahren folgen Abgabefrist, verbleibende Tage und mögliche Folgen einer Verspätung. Die Einspruchsfrist eines Bescheids nennt bescheid_abgleichen.',
       { taxYear: taxYearArg() },
       async ({ taxYear }) => {
+        const state = await deps.historyAnalysis?.filingState(userId, taxYear)
+        if (state?.assessed) return json({ taxYear, stand: 'bescheid', naechsterSchritt: 'bescheid_abgleichen', hinweis: 'Einspruchsfrist mit dem Bescheid prüfen.' })
+        if (state?.filed) return json({ taxYear, stand: 'eingereicht' })
         const d = await deadlines.getDeadlines(taxYear)
         return json({ taxYear, abgabefrist: d.filingDeadline, heute: d.today, stand: d.level, verbleibendeTage: d.remainingDays, verspaetungszuschlag: d.lateFilingSurcharge })
       },

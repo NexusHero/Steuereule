@@ -5,6 +5,7 @@ import type { AdvisorHistoryAnalysisReading } from '@steuereule/core'
  * the advisor owns this port and YearHistoryPortsModule binds it in the composition root (ADR-0102).
  */
 export interface HistoryAnalysisReader {
+  filingState(userId: string, year: number): Promise<{ filed: boolean; assessed: boolean }>
   read(userId: string): Promise<AdvisorHistoryAnalysisReading>
 }
 

@@ -35,6 +35,10 @@ export function readingYearOf(a: YearAnalysis, history: YearHistory): ReadingYea
 /** Builds the Verlauf once and hands its analyses on (ADR-0126 §8): the same figures the Verlauf shows. */
 @Injectable()
 export class YearHistoryAnalysisReader implements HistoryAnalysisReader {
+  filingState(userId: string, year: number) {
+    return this.history.filingState(userId, year)
+  }
+
   constructor(@Inject(YearHistoryService) private readonly history: YearHistoryService) {}
 
   async read(userId: string): Promise<AdvisorHistoryAnalysisReading> {

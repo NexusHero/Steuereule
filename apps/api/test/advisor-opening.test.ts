@@ -146,6 +146,10 @@ describe('AdvisorOpening.state', () => {
 })
 
 describe('furtherFactsOf', () => {
+  it.each([true, false])('omits filing reminders after filing, assessed %s', assessed => {
+    const facts = furtherFactsOf(2026, {}, null, [], null, { filed: true, assessed })
+    expect(facts).toMatchObject({ filingDeadline: null, voluntaryFilingDeadline: null, returnStatus: assessed ? 'assessed' : 'filed' })
+  })
   const rental = (rent: string | null, costs: string | null, interest: string | null): RentalObjectRecord =>
     ({ id: 'r', userId: 'u', taxYear: 2026, mieteinnahmen: rent, anschaffungskosten: null, baujahr: null, werbungskosten: costs, schuldzinsen: interest }) as RentalObjectRecord
 

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   appealDeadline,
+  returnFilingState,
   assessmentLessons,
   buildYearHistory,
   filedElsewhereState,
@@ -208,6 +209,14 @@ export class YearHistoryService {
       .filter((year) => !known.has(year))
       .map((year): HistoryYearRecord => ({ year, status: null, hasData: false, filedElsewhere: null }))
     return [...records, ...gaps].sort((a, b) => a.year - b.year)
+  }
+
+  /** Read just the requested year, without building trends or cross-year comparisons. */
+  async filingState(userId: string, year: number) {
+    const record = (await this.years.yearsOf(userId)).find(item => item.year === year)
+    if (!record?.hasData) return returnFilingState(record)
+    const { kind, status, filings } = await this.gather(userId, record)
+    return returnFilingState({ kind, status, withoutAssessment: kind === 'eckjahr' && !filings.some(f => hasAssessedValues(f.assessment)) })
   }
 
   async get(userId: string, today: string = todayIso()): Promise<YearHistory> {
