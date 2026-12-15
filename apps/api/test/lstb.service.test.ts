@@ -203,6 +203,15 @@ describe('LstbService', () => {
       })
     })
 
+    it('retains the cents from two sources when rereading the annual certificate', async () => {
+      await service.setField(USER_ID, TAX_YEAR, 'lohnsteuer', { kind: 'erfasst', value: 3200.11 })
+      await service.applyScannedValues(USER_ID, TAX_YEAR, { bruttoarbeitslohn: 42000, lohnsteuer: 5150.26, sozialversicherung: 5200 }, {
+        receiptId: 'beleg-2', overwriteExisting: false, addToExisting: true,
+      })
+      expect((await service.existingValues(USER_ID, TAX_YEAR)).existing.lohnsteuer).toBe(8350.37)
+      await expect(service.setField(USER_ID, TAX_YEAR, 'lohnsteuer', { kind: 'erfasst', value: 1.333 })).rejects.toThrow()
+    })
+
     it('rejects an erfasst field without a valid whole-euro amount (400)', async () => {
       await expect(service.setField(USER_ID, TAX_YEAR, 'bruttoarbeitslohn', { kind: 'erfasst' })).rejects.toThrow(
         /requires a non-negative whole-euro/,

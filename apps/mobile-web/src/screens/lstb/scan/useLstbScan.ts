@@ -23,6 +23,7 @@ import type { AssignmentQuestionDto } from '@steuereule/api-client'
 import { printedPersonDetails, receiptFilingYear, readLstbBundle, splitLstbCertificates } from '@steuereule/core'
 import { captureReceipt, type CapturePhase } from '../../../lib/receipts/captureReceipt'
 import { createHolderFromDocument, detailsFromDocument, takeNameIntoProfile, type NewHolderDetails } from '../../../lib/receipts/documentAssignment'
+import { euroCentsFrom } from '../SocialInsuranceLines'
 import { wholeEurosFrom } from '../../shared/wholeEuros'
 import {
   buildEmployerDraft,
@@ -215,7 +216,7 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
         actionIds: lstbScan.stagedActionIds,
         fields: {
           bruttoarbeitslohn: buildFieldDraft(lstbScan.fields.bruttoarbeitslohn),
-          lohnsteuer: buildFieldDraft(lstbScan.fields.lohnsteuer),
+          lohnsteuer: buildFieldDraft(lstbScan.fields.lohnsteuer, true),
           sozialversicherung: buildFieldDraft(lstbScan.fields.sozialversicherung),
         },
         lines: buildLineDrafts(lstbScan.lines),
@@ -237,7 +238,7 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
             ...prev,
             fields: {
               ...prev.fields,
-              [fieldId]: { ...prev.fields[fieldId], text: nextText, confirmed: wholeEurosFrom(nextText) !== null },
+              [fieldId]: { ...prev.fields[fieldId], text: nextText, confirmed: (fieldId === 'lohnsteuer' ? euroCentsFrom(nextText) : wholeEurosFrom(nextText)) !== null },
             },
           },
     )

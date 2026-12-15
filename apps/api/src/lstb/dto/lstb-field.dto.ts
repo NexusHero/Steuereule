@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsIn, IsInt, IsOptional, Min } from 'class-validator'
+import { IsIn, IsNumber, IsOptional, Min } from 'class-validator'
 
 /** One field's honest capture state. */
 export class LstbFieldDto {
@@ -10,10 +10,10 @@ export class LstbFieldDto {
   @ApiPropertyOptional({
     type: Number,
     example: 50000,
-    description: 'The whole-euro amount — present only when kind === "erfasst" (validated in the service via @steuereule/core).',
+    description: 'The amount (withheld wage tax allows cents, otherwise whole euros) — present only when kind === "erfasst" (validated in the service via @steuereule/core).',
   })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   value?: number
 }

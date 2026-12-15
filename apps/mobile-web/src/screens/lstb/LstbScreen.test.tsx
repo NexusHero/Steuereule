@@ -201,6 +201,28 @@ describe('LstbScreen', () => {
     expect(url).toContain('/lstb/bruttoarbeitslohn')
   })
 
+  it('saves the withheld cents and shows how the four employee lines add up', async () => {
+    const puts: unknown[] = []
+    server.use(
+      http.put(`${LSTB_URL}/lohnsteuer`, async ({ request }) => {
+        puts.push(await request.json())
+        return HttpResponse.json(CONFLICT)
+      }),
+      http.get('*/v1/steuerjahre/:jahr/lstb-zeilen', () => HttpResponse.json({
+        rvArbeitnehmer: 4100, kvArbeitnehmer: 2500, pvArbeitnehmer: 800, avArbeitnehmer: 600,
+        rvArbeitgeber: 4100, zuschussPv: 110, solidaritaetszuschlag: null, sozialversicherung: 8000,
+      })),
+    )
+    renderLstb()
+    const field = await screen.findByLabelText('Einbehaltene Lohnsteuer (Zeile 4) (Euro mit Cent)')
+    fireEvent.change(field, { target: { value: '8.350,37' } })
+    fireEvent.blur(field)
+    await waitFor(() => expect(puts).toEqual([{ kind: 'erfasst', value: 8350.37 }]))
+    const sum = await screen.findByTestId('lstb-zeilen-summe')
+    expect(sum.textContent).toContain('8.000 €')
+    expect(sum.textContent).toContain('23 · 4.100 € + 25 · 2.500 € + 26 · 800 € + 27 · 600 €')
+  })
+
   it('saves a typed value as soon as the field loses focus — no Enter needed', async () => {
     const puts: { url: string; body: unknown }[] = []
     server.use(

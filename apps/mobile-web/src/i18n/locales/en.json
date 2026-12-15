@@ -1967,7 +1967,8 @@
       "zuschussPv": "Line 24c: tax-free subsidy to care insurance",
       "solidaritaetszuschlag": "Solidarity surcharge withheld (line 5, euros with cents)",
       "summe": "Sum of employee shares: {{betrag}} €",
-      "summeHinweis": "Lines 23, 25, 26 and 27",
+      "summeHinweis": "The sum includes lines 23, 25, 26 and 27. Line 24 records subsidies separately.",
+      "summeOffen": "Some employee contributions are still missing.",
       "loading": "Loading lines …",
       "loadError": "The lines could not be loaded.",
       "expand": "Enter individual amounts instead",
@@ -1976,6 +1977,7 @@
     "feld": {
       "placeholder": "e.g. 1250",
       "placeholderCent": "Euro and cents, e.g. 123.45",
+      "mitCent": "Euros and cents",
       "unklar": "Unreadable",
       "einheit": "Whole euros",
       "whenUnreadable": "Use “Unreadable” only if you cannot read the value on your certificate."

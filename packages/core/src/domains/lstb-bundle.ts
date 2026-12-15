@@ -40,7 +40,7 @@ function combine(parts: LstbExtractedField[], cents = false): LstbExtractedField
 function combineCertificates(parts: LstbExtractionResult[]): LstbExtractionResult {
   const fields = {
     bruttoarbeitslohn: combine(parts.map(item => item.fields.bruttoarbeitslohn)),
-    lohnsteuer: combine(parts.map(item => item.fields.lohnsteuer)),
+    lohnsteuer: combine(parts.map(item => item.fields.lohnsteuer), true),
     sozialversicherung: combine(parts.map(item => item.fields.sozialversicherung)),
   }
   const lines = { ...parts[0]!.lines }

@@ -1,6 +1,7 @@
 import {
   EMPTY_WAGE_TAX_CERTIFICATE,
   isValidAmount,
+  validWageAmount,
   setWageTaxCertificateField,
   wageTaxCertificateStatus,
   type WageTaxCertificateData,
@@ -254,7 +255,7 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
         }, 0)
       : null
   const bruttoRounded = line3 !== null ? Math.round(line3) : null
-  const lohnsteuerRounded = line4 !== null ? Math.round(line4) : null
+  const lohnsteuerRounded = line4
 
   const certStatus = certificateStatus(bruttoRounded, lohnsteuerRounded, svRounded)
   const lstExceedsBrutto =
@@ -338,7 +339,7 @@ function wageField(line: '3' | '4', amount: number | null, flags: ScanFlags): Ls
   // An uncertain gross amount takes priority over a derived conflict. For tax the conflict comes first.
   const uncertain = flags.unreadable || flags.ambiguous
   const reason = flags.conflict && (line === '4' || !uncertain) ? 'plausibility_conflict' : uncertain ? 'unreadable' : null
-  return { value: Math.round(amount), status: reason === null ? 'ok' : 'pruefen', sourceLines, calculation: [{ line, amount }], reason }
+  return { value: line === '4' ? amount : Math.round(amount), status: reason === null ? 'ok' : 'pruefen', sourceLines, calculation: [{ line, amount }], reason }
 }
 
 function socialInsurance(entries: readonly Contribution[], value: number | null, flags: ScanFlags): LstbExtractedField {
@@ -578,7 +579,7 @@ export function parseLstbTextDeterministically(rawText: string): LstbExtractionR
   // A row printed twice with different amounts keeps the first and is marked; Soli is compared in cents.
   const assignLine = (key: TargetRowKey, value: number) => {
     const before = printed.get(key)
-    const same = (a: number, b: number) => (key === '5' ? Math.round(a * 100) === Math.round(b * 100) : Math.round(a) === Math.round(b))
+    const same = (a: number, b: number) => (key === '5' || key === '4' ? Math.round(a * 100) === Math.round(b * 100) : Math.round(a) === Math.round(b))
     if (before === undefined) printed.set(key, value)
     else if (!same(before, value)) conflicting.add(key)
   }
@@ -885,7 +886,7 @@ function certificateStatus(bruttoRounded: number | null, lohnsteuerRounded: numb
   if (bruttoRounded !== null && isValidAmount(bruttoRounded)) {
     certData = setWageTaxCertificateField(certData, 'bruttoarbeitslohn', { kind: 'erfasst', value: bruttoRounded })
   }
-  if (lohnsteuerRounded !== null && isValidAmount(lohnsteuerRounded)) {
+  if (lohnsteuerRounded !== null && validWageAmount('lohnsteuer', lohnsteuerRounded)) {
     certData = setWageTaxCertificateField(certData, 'lohnsteuer', { kind: 'erfasst', value: lohnsteuerRounded })
   }
   if (svRounded !== null && isValidAmount(svRounded)) {

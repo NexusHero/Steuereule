@@ -188,6 +188,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
       /** Zeilen 22–27 line by line and Zeile 24c; the app adds them, the owl never does (ADR-0093). */
       ...fromList(LSTB_SOCIAL_LINES, amount),
       /** Zeile 5: withheld Solidaritätszuschlag, euros with cents. */
+      lohnsteuer: { kind: 'decimal', min: 0, max: MAX_AMOUNT },
       [LSTB_SOLI_LINE]: { kind: 'decimal', min: 0, max: MAX_AMOUNT },
     },
   },

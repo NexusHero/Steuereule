@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { LSTB_EMPLOYEE_SOCIAL_LINES } from '@steuereule/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import {
@@ -47,6 +48,11 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
   if (query.isPending) return <Text style={s.help}>{tr('lstb.zeilen.loading')}</Text>
   if (query.isError) return <InlineLoadFailure what={tr('lstb.zeilen.loadError')} error={query.error} onRetry={() => void query.refetch()} testID="lstb-zeilen-ladefehler" />
   const stored = query.data.data
+  const lines = [23, 25, 26, 27]
+  const terms = LSTB_EMPLOYEE_SOCIAL_LINES.map((line, i) => {
+    const value = stored[line]
+    return `${lines[i]} · ${value == null ? '…' : formatNumberIn(GERMAN, value) + ' €'}`
+  })
   // Preserve partial entries and the editable source of an automatically summed amount.
   const showLines = expanded ?? (!hasTotal || WHOLE_LINES.some((line) => stored[line] != null))
 
@@ -66,6 +72,15 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
     <View style={s.section}>
       <Text style={s.heading}>{tr('lstb.zeilen.heading')}</Text>
       <Text style={s.help}>{tr('lstb.zeilen.help')}</Text>
+      {LSTB_EMPLOYEE_SOCIAL_LINES.some(line => stored[line] != null) ? (
+        <View accessibilityLiveRegion="polite" testID="lstb-zeilen-summe">
+          <Text style={s.heading}>{stored.sozialversicherung == null
+            ? tr('lstb.zeilen.summeOffen')
+            : tr('lstb.zeilen.summe', { betrag: formatNumberIn(GERMAN, stored.sozialversicherung) })}</Text>
+          <Text style={s.help}>{terms.join(' + ')}</Text>
+          <Text style={s.help}>{tr('lstb.zeilen.summeHinweis')}</Text>
+        </View>
+      ) : null}
       <Button variant="ghost" testID="lstb-lines-toggle" onPress={() => setExpanded(!showLines)}>
         {tr(showLines ? 'lstb.zeilen.collapse' : 'lstb.zeilen.expand')}
       </Button>
@@ -86,11 +101,7 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
         onCommit={(v) => commit('solidaritaetszuschlag', v)}
         testID="lstb-zeilen-solidaritaetszuschlag"
       />
-      {stored.sozialversicherung !== null ? (
-        <Text style={s.help} testID="lstb-zeilen-summe">
-          {tr('lstb.zeilen.summe', { betrag: formatNumberIn(GERMAN, stored.sozialversicherung) })} ({tr('lstb.zeilen.summeHinweis')})
-        </Text>
-      ) : null}
+
     </View>
   )
 }

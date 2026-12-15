@@ -74,8 +74,8 @@ export class ConfirmLstbScanDto {
   @Min(0)
   bruttoarbeitslohn!: number
 
-  @ApiProperty({ type: Number, example: 9840, description: 'Einbehaltene Lohnsteuer (Zeile 4) in whole EUR.' })
-  @IsInt()
+  @ApiProperty({ type: Number, example: 9840, description: 'Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents.' })
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   lohnsteuer!: number
 

@@ -1967,7 +1967,8 @@
       "zuschussPv": "Zeile 24c: steuerfreier Zuschuss zur Pflegeversicherung",
       "solidaritaetszuschlag": "Einbehaltener Solidaritätszuschlag (Zeile 5, in Euro mit Cent)",
       "summe": "Summe Arbeitnehmeranteile: {{betrag}} €",
-      "summeHinweis": "Zeilen 23, 25, 26 und 27",
+      "summeHinweis": "Die Summe umfasst die Zeilen 23, 25, 26 und 27. Zeile 24 erfasst Zuschüsse gesondert.",
+      "summeOffen": "Für die Summe fehlen noch Arbeitnehmeranteile.",
       "loading": "Zeilen werden geladen …",
       "loadError": "Die Zeilen konnten nicht geladen werden.",
       "expand": "Stattdessen einzeln eintragen",
@@ -1976,6 +1977,7 @@
     "feld": {
       "placeholder": "z. B. 1250",
       "placeholderCent": "Euro mit Cent, z. B. 123,45",
+      "mitCent": "Euro mit Cent",
       "unklar": "Unlesbar",
       "einheit": "Ganzzahlige Euro",
       "whenUnreadable": "Wähle „Unlesbar“ nur, wenn du den Wert auf dem Beleg nicht erkennen kannst."

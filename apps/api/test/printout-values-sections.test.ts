@@ -92,6 +92,7 @@ describe('employmentSection (Anlage N)', () => {
     const { values } = employmentSection({ ...SINGLE, lohnsteuer: '6812', commute: { ...COMMUTE, homeOfficeDays: 57 } })
     expect(values).toMatchObject({ 'anlN.kz140': '6812,00', 'anlN.kz335': '57' })
     expect(values).not.toHaveProperty(['anlN.kz336'])
+    expect(employmentSection({ ...SINGLE, lohnsteuer: '8350.37' }).values?.['anlN.kz140']).toBe('8350,37')
   })
 
   it.each([true, false])('uses one field for home office on N and N-Gre, other workplace %s', (available) => {

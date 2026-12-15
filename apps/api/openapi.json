@@ -13509,7 +13509,7 @@
           "value": {
             "type": "number",
             "example": 50000,
-            "description": "The whole-euro amount — present only when kind === \"erfasst\" (validated in the service via @steuereule/core)."
+            "description": "The amount (withheld wage tax allows cents, otherwise whole euros) — present only when kind === \"erfasst\" (validated in the service via @steuereule/core)."
           }
         },
         "required": [
@@ -26516,7 +26516,7 @@
           "lohnsteuer": {
             "type": "number",
             "example": 9840,
-            "description": "Einbehaltene Lohnsteuer (Zeile 4) in whole EUR."
+            "description": "Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents."
           },
           "sozialversicherung": {
             "type": "number",

@@ -31,7 +31,7 @@ import { LstbScanPanel } from './scan/LstbScanPanel'
 import { useLstbScan } from './scan/useLstbScan'
 import { ChurchTaxLines } from './ChurchTaxLines'
 import { SubsidyLine } from './SubsidyLine'
-import { SocialInsuranceLines } from './SocialInsuranceLines'
+import { euroCentsFrom, SocialInsuranceLines } from './SocialInsuranceLines'
 import { EmployerLine } from './EmployerLine'
 
 export interface LstbScreenProps {
@@ -184,19 +184,19 @@ function LstbFieldEditor({
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const s = makeStyles(t)
-  const [text, setText] = useState(state.kind === 'erfasst' ? String(state.value) : '')
+  const [text, setText] = useState(state.kind === 'erfasst' ? String(state.value).replace('.', ',') : '')
   const [unreadable, setUnreadable] = useState(false)
   const serverValue = state.kind === 'erfasst' ? state.value : null
 
   useEffect(() => {
     report(fieldId)
-    setText(serverValue === null ? '' : String(serverValue))
+    setText(serverValue === null ? '' : String(serverValue).replace('.', ','))
   }, [state.kind, serverValue, report, fieldId])
 
   function commit() {
     // Zero-Write guarantee: never auto-PUT while a scanned LStB draft is staged
     if (stagedDraft !== null) return
-    const value = wholeEurosOrUnreadable(text)
+    const value = fieldId === 'lohnsteuer' && text.trim() ? euroCentsFrom(text) ?? 'unreadable' : wholeEurosOrUnreadable(text)
     // WEB-12: an amount the app cannot read is named at the field, not silently dropped.
     setUnreadable(value === 'unreadable')
     if (value === null || value === 'unreadable') return
@@ -253,7 +253,7 @@ function LstbFieldEditor({
           }}
           onSubmit={commit}
           onBlur={commit}
-          accessibilityLabel={`${label} (${tr('lstb.feld.einheit')})`}
+          accessibilityLabel={`${label} (${tr(fieldId === 'lohnsteuer' ? 'lstb.feld.mitCent' : 'lstb.feld.einheit')})`}
           {...(testID ? { testID } : {})}
         />
         {stagedDraft === null && (
@@ -293,7 +293,7 @@ function liveState(response: LstbResponseDto, typed: TypedFields) {
   function field(id: FieldId): WageTaxCertificateFieldState {
     const input = typed[id]
     if (input !== undefined) {
-      const value = wholeEurosOrUnreadable(input)
+      const value = id === 'lohnsteuer' ? euroCentsFrom(input) : wholeEurosOrUnreadable(input)
       return typeof value === 'number' ? { kind: 'erfasst', value } : { kind: 'offen' }
     }
     const saved = response[id]

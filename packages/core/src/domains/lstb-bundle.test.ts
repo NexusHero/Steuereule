@@ -19,7 +19,7 @@ describe('bundled annual certificates', () => {
     const { extraction, splitRequired } = readLstbBundle(joined)
     expect(splitRequired).toBe(false)
     expect(extraction.fields.bruttoarbeitslohn.value).toBe(44001)
-    expect(extraction.fields.lohnsteuer.value).toBe(6001)
+    expect(extraction.fields.lohnsteuer.value).toBe(6000.6)
     expect(extraction.lines.solidaritaetszuschlag.value).toBe(20.1)
     expect(extraction.fields.lohnsteuer.calculation.map(term => term.amount)).toEqual([3000.3,3000.3])
     expect(JSON.stringify(extraction)).not.toMatch(/Eva|III|IV|Steuerklasse/)

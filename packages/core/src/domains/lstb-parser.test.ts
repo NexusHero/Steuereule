@@ -327,7 +327,7 @@ describe('a scanned two-column certificate', () => {
     const res = parseLstbTextDeterministically(scan)
     expect(res.taxYear).toBe(2024)
     expect(res.fields.bruttoarbeitslohn.value).toBe(61235)
-    expect(res.fields.lohnsteuer.value).toBe(12346)
+    expect(res.fields.lohnsteuer.value).toBe(12345.67)
     expect(res.svBreakdown).toMatchObject({ line23a: 5678.9, line25: 4321.09, line26: 987.65, line27: 765.43 })
     expect(res.fields.sozialversicherung.value).toBe(Math.round(5678.9 + 4321.09 + 987.65 + 765.43))
   })

@@ -1,3 +1,4 @@
+import { parseGermanAmount } from '../shared/germanNumber'
 /**
  * Which official AcroForm fields the expert mode may write back to the return, and how.
  *
@@ -169,6 +170,10 @@ const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/
 /** Parses what the user typed into an editable form field with that field's rule. */
 export function parseAcroInput(spec: EditableAcroField, raw: string): ParsedInput<number | string> {
   if (spec.kind === 'direct') {
+    if (spec.endpoint === 'lstb' && spec.field === 'lohnsteuer' && raw.trim()) {
+      const value = parseGermanAmount(raw)
+      return value === null ? { kind: 'invalid', reason: 'amount' } : { kind: 'value', value }
+    }
     const amount = parseWholeAmount(raw)
     return amount.kind === 'invalid' ? { kind: 'invalid', reason: 'amount' } : amount
   }

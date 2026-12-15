@@ -1,5 +1,5 @@
 // Sections of employment income: Anlage N (Werbungskosten included) and Anlage N-Gre (Grenzgänger Schweiz).
-import { homeOfficeAllowance, amountFromAnswer, formatEuro, type Answers } from '@steuereule/core'
+import { homeOfficeAllowance, amountFromAnswer, formatEuro, formatEuroCents, type Answers } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto, CommuteResponseDto, LstbResponseDto } from '@steuereule/api-client'
 import { anlageNWorkRows, copyOf, nGreRows as nGreRowsOf } from './liveFormRows'
 import { liveRowContextOf, type GlassFormRow, type GlassFormSection, type GlassLiveValues, type GlassRowContext } from './glassFormTypes'
@@ -45,7 +45,7 @@ export function anlageNSection(
         id: 'anlageN-lst-a',
         line: `Zeile ${ctx.year === 2022 ? 7 : 6} (Kz 140)`,
         label: tr('ausdruck.glasErklaerung.vordruck.n.lstA'),
-        value: formatEuro(lstb.lohnsteuer.value),
+        value: Number.isInteger(lstb.lohnsteuer.value) ? formatEuro(lstb.lohnsteuer.value) : formatEuroCents(lstb.lohnsteuer.value),
         person: 'A',
         provenanceLabel: prov('lstb', 'lohnsteuer'),
         screen: 'lstb',
@@ -69,7 +69,7 @@ export function anlageNSection(
         id: 'anlageN-lst-b',
         line: `Zeile ${ctx.year === 2022 ? 7 : 6} (Kz 140, Person B)`,
         label: tr('ausdruck.glasErklaerung.vordruck.n.lstB', { partner: partnerName }),
-        value: formatEuro(lstbB.lohnsteuer.value),
+        value: Number.isInteger(lstbB.lohnsteuer.value) ? formatEuro(lstbB.lohnsteuer.value) : formatEuroCents(lstbB.lohnsteuer.value),
         person: 'B',
         provenanceLabel: prov('lstb', 'lohnsteuer'),
         screen: 'lstb',

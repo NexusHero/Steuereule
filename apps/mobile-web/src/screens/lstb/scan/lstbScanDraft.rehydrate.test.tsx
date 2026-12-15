@@ -7,6 +7,10 @@ function extracted(over: Partial<LstbExtractedFieldDto>): LstbExtractedFieldDto 
 }
 
 describe('buildFieldDraft', () => {
+  it('keeps printed wage tax to the cent for confirmation', () => {
+    expect(buildFieldDraft(extracted({ value: 8350.37 }), true).text).toBe('8350,37')
+  })
+
   it('rounds the read value to whole euros and confirms a green field', () => {
     expect(buildFieldDraft(extracted({ value: 48000.4 }))).toMatchObject({ text: '48000', status: 'ok', confirmed: true, sourceLines: [], calculation: [], reason: null })
   })

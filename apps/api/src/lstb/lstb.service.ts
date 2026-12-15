@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
   isValidAmount,
+  roundToCents,
+  validWageAmount,
   wageTaxCertificateStatus,
   serializeWageTaxCertificateField,
   setWageTaxCertificateField,
@@ -48,11 +50,11 @@ export interface ExistingLstbValues {
   readonly existing: Readonly<Record<WageTaxCertificateFieldId, number | null>>
 }
 
-function stateFromDto(dto: LstbFieldDto): WageTaxCertificateFieldState {
+function stateFromDto(dto: LstbFieldDto, field: WageTaxCertificateFieldId): WageTaxCertificateFieldState {
   if (dto.kind === 'offen') return { kind: 'offen' }
   if (dto.kind === 'unklar') return { kind: 'unklar' }
-  if (dto.value === undefined || !isValidAmount(dto.value)) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', 'kind "erfasst" requires a non-negative whole-euro `wert`.')
+  if (dto.value === undefined || !validWageAmount(field, dto.value)) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', field === 'lohnsteuer' ? 'Wage tax requires a non-negative amount in euros and cents.' : 'kind "erfasst" requires a non-negative whole-euro amount.')
   }
   return { kind: 'erfasst', value: dto.value }
 }
@@ -117,7 +119,7 @@ export class LstbService {
   async setField(userId: string, taxYear: number, field: WageTaxCertificateFieldId, dto: LstbFieldDto): Promise<LstbResponseDto> {
     const record = await this.repository.findForUserAndYear(userId, taxYear)
     const data = wageTaxCertificateDataFrom(record)
-    const state = stateFromDto(dto)
+    const state = stateFromDto(dto, field)
     const next = setWageTaxCertificateField(data, field, state)
     await this.repository.setField(userId, taxYear, field, serializeWageTaxCertificateField(state))
     return toResponse(next)
@@ -247,7 +249,7 @@ export class LstbService {
     for (const id of LSTB_FIELD_IDS) {
       const value = values[id]
       if (id === 'sozialversicherung' && value === null) continue
-      if (value === null || !isValidAmount(value)) {
+      if (value === null || !validWageAmount(id, value)) {
         throw new InvalidInputError('FIELD_VALUE_INVALID', `Field "${id}" requires a non-negative whole-euro integer.`)
       }
     }
@@ -262,7 +264,7 @@ export class LstbService {
       const before = adding ? current.existing[id] : null
       // An unreadable value adds nothing: the recorded sum stands, or the field stays open.
       if (value === null) return before !== null && before !== undefined ? { kind: 'erfasst', value: before } : { kind: 'offen' }
-      return { kind: 'erfasst', value: value + (before ?? 0) }
+      return { kind: 'erfasst', value: roundToCents(value + (before ?? 0)) }
     }
     const candidate: WageTaxCertificateData = {
       bruttoarbeitslohn: total('bruttoarbeitslohn'),

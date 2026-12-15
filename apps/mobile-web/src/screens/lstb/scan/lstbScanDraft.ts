@@ -86,8 +86,8 @@ export function buildEmployerDraft(employer: LstbExtractedEmployerDto | undefine
   return { text: employer.value, status: employer.status, confirmed: employer.status === 'ok', reason: employer.reason }
 }
 
-export function buildFieldDraft(field: LstbExtractedFieldDto): StagedFieldDraft {
-  const text = field.value !== null && Number.isFinite(field.value) ? String(Math.round(field.value)) : ''
+export function buildFieldDraft(field: LstbExtractedFieldDto, withCents = false): StagedFieldDraft {
+  const text = field.value !== null && Number.isFinite(field.value) ? String(withCents ? field.value : Math.round(field.value)).replace('.', ',') : ''
   return {
     text,
     status: field.status,
@@ -120,7 +120,7 @@ export function rehydrateDraftFromAdvisorMessages(
       const action = byField.get(fieldId)
       const status = action?.confidenceStatus ?? 'ok'
       return {
-        text: action?.newValue ?? '',
+        text: (action?.newValue ?? '').replace('.', ','),
         status,
         confirmed: status === 'ok',
         sourceLines: action?.sourceLines ?? [],
@@ -171,7 +171,7 @@ export interface StagedDraftEvaluation {
 export function evaluateStagedDraft(draft: StagedLstbScanDraft | null): StagedDraftEvaluation {
   const values = {
     bruttoarbeitslohn: draft ? wholeEurosFrom(draft.fields.bruttoarbeitslohn.text) : null,
-    lohnsteuer: draft ? wholeEurosFrom(draft.fields.lohnsteuer.text) : null,
+    lohnsteuer: draft ? euroCentsFrom(draft.fields.lohnsteuer.text) : null,
     sozialversicherung: draft ? wholeEurosFrom(draft.fields.sozialversicherung.text) : null,
   }
   const { bruttoarbeitslohn, lohnsteuer, sozialversicherung } = values

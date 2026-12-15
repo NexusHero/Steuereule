@@ -1,3 +1,4 @@
+import { roundToCents } from '../common/cents'
 export type WageTaxCertificateFieldId = 'bruttoarbeitslohn' | 'lohnsteuer' | 'sozialversicherung'
 export type WageTaxCertificateFieldState =
   | { readonly kind: 'erfasst'; readonly value: number }
@@ -20,13 +21,18 @@ export function isValidAmount(value: number): boolean {
   return Number.isFinite(value) && Number.isInteger(value) && value >= 0
 }
 
+/** The withheld tax goes to the euro-and-cent field 140. Other mandatory rows use whole euros. */
+export function validWageAmount(field: WageTaxCertificateFieldId, value: number): boolean {
+  return field === 'lohnsteuer' ? Number.isFinite(value) && value >= 0 && roundToCents(value) === value : isValidAmount(value)
+}
+
 export function setWageTaxCertificateField(
   data: WageTaxCertificateData,
   field: WageTaxCertificateFieldId,
   state: WageTaxCertificateFieldState,
 ): WageTaxCertificateData {
-  if (state.kind === 'erfasst' && !isValidAmount(state.value)) {
-    throw new RangeError(`lstb: "${field}" erfasst value must be a non-negative integer`)
+  if (state.kind === 'erfasst' && !validWageAmount(field, state.value)) {
+    throw new RangeError(`lstb: "${field}" invalid non-negative amount or precision`)
   }
   return { ...data, [field]: state }
 }
@@ -174,11 +180,11 @@ export function serializeWageTaxCertificateField(state: WageTaxCertificateFieldS
   }
 }
 
-export function deserializeWageTaxCertificateField(value: string | null): WageTaxCertificateFieldState {
+export function deserializeWageTaxCertificateField(value: string | null, field: WageTaxCertificateFieldId = 'bruttoarbeitslohn'): WageTaxCertificateFieldState {
   if (value === null) return { kind: 'offen' }
   if (value === WAGE_TAX_CERTIFICATE_UNCLEAR) return { kind: 'unklar' }
   const rawValue = Number(value)
-  if (!isValidAmount(rawValue)) {
+  if (!validWageAmount(field, rawValue)) {
     throw new Error(`lstb: stored value "${value}" is neither offen, unklar, nor a valid amount`)
   }
   return { kind: 'erfasst', value: rawValue }

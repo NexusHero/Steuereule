@@ -2,7 +2,7 @@
 import type { FieldValues } from '../form-renderer.js'
 import type { ChSalaryCertificateFacts, CommuteFacts, LifeSituationFacts, PrintoutFacts } from './facts.js'
 import { addLifeSituationWorkExpenses } from './life-situations.js'
-import { wholeEuros, formHeader, germanWages, jointPersonB, type Fields, type Section } from './section.js'
+import { formHeader, germanWages, jointPersonB, type Fields, type Section } from './section.js'
 import { commuteValues, waysInAnlageN } from './work-expenses.js'
 
 interface Employee {
@@ -19,8 +19,9 @@ interface Employee {
 /** One Anlage N. A Grenzgänger's commute is in their Anlage N-Gre unless they changed employer (ADR-0079). */
 export function anlageNValues(person: Employee, steuernummer: string | null): Fields {
   const values: Fields = { 'anlN.kz110': person.gross, [`anlN.person${person.role}`]: true }
-  const withheld = wholeEuros(person.withheld)
-  if (withheld !== null) values['anlN.kz140'] = `${withheld},00`
+  if (person.withheld && /^\d+(?:\.\d{1,2})?$/.test(person.withheld)) {
+    values['anlN.kz140'] = Number(person.withheld).toFixed(2).replace('.', ',')
+  }
   if (person.commute?.homeOfficeDays) {
     const field = person.commute.otherWorkplaceAvailable === false ? 'anlN.kz336' : 'anlN.kz335'
     values[field] = String(person.commute.homeOfficeDays)

@@ -25,7 +25,7 @@ export function wageTaxCertificateDataFrom(record: WageTaxCertificateRecord | nu
   if (record === null) return EMPTY_WAGE_TAX_CERTIFICATE ?? EMPTY_WAGE_TAX_CERTIFICATE
   return {
     bruttoarbeitslohn: deserializeWageTaxCertificateField(record.bruttoarbeitslohn),
-    lohnsteuer: deserializeWageTaxCertificateField(record.lohnsteuer),
+    lohnsteuer: deserializeWageTaxCertificateField(record.lohnsteuer, 'lohnsteuer'),
     // Zeile 25 or 26 filled without an answer to Zeile 24: the social security is not complete yet,
     // whatever sum is stored (ADR-0093). The mask, the estimate and the owl's checklist all read this.
     sozialversicherung: lstbSubsidyQuestionOpen(lstbLineValuesFrom(record)) ? { kind: 'offen' } : deserializeWageTaxCertificateField(record.sozialversicherung),

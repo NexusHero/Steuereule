@@ -20,7 +20,7 @@ export const LstbFieldDtoKind = {
 export interface LstbFieldDto {
   /** The field’s capture state. */
   kind: LstbFieldDtoKind;
-  /** The whole-euro amount — present only when kind === "erfasst" (validated in the service via @steuereule/core). */
+  /** The amount (withheld wage tax allows cents, otherwise whole euros) — present only when kind === "erfasst" (validated in the service via @steuereule/core). */
   value?: number;
 }
 
@@ -100,7 +100,7 @@ export interface ConfirmLstbScanLinesDto {
 export interface ConfirmLstbScanDto {
   /** Bruttoarbeitslohn (Zeile 3) in whole EUR. */
   bruttoarbeitslohn: number;
-  /** Einbehaltene Lohnsteuer (Zeile 4) in whole EUR. */
+  /** Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents. */
   lohnsteuer: number;
   /**
      * SV-Arbeitnehmeranteil (Summe Zeilen 23/23a/23b, 25, 26 und 27) in whole EUR. Absent or null when unreadable: the field stays open, or on a further certificate the recorded sum stands (ADR-0083).
