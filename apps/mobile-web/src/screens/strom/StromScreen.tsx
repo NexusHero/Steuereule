@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View, Text, type TextStyle, type ViewStyle } fro
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Button, Chip, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
-import { bothSpousesEarnWages, formatEuro, type Answers } from '@steuereule/core'
+import { asksForGermanTaxClasses, formatEuro, type Answers } from '@steuereule/core'
 import {
   useInterviewControllerGetInterview,
   useMasterDataControllerRead,
@@ -17,6 +17,7 @@ import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { useCockpitTileFacts } from '../cockpit/CockpitTiles'
 import type { TileFacts } from '../cockpit/tiles'
+import { PaymentBalance } from '../shared/PaymentBalance'
 import { resultFigure, type ResultSide } from '../shared/resultFigure'
 import { pathFromAnswers, type GuestTopic, type FunnelPath } from '../funnel/KontoWandScreen'
 import { LstbScreen } from '../lstb/LstbScreen'
@@ -332,7 +333,7 @@ function Summary({
   const taken = steps.filter((s) => !open.includes(s))
   const titleOf = (s: StromStep) => stromStepTitle(s, tr, partnerNameOf(facts, tr))
   // #651: with both spouses earning wages the classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG).
-  const asksTaxClasses = onAnswerTaxClasses !== undefined && bothSpousesEarnWages(answers) && answers.steuerklassen === undefined
+  const asksTaxClasses = onAnswerTaxClasses !== undefined && asksForGermanTaxClasses(answers) && answers.steuerklassen === undefined
 
   return (
     <View>
@@ -345,15 +346,19 @@ function Summary({
         )}
         {refund !== null ? <Text style={styles.heroValue}>{refund.value}</Text> : null}
       </View>
+      {refund && !estimateQuery.isError ? <PaymentBalance estimate={estimate} /> : null}
+      {estimate?.churchTax?.kind === 'none' ? <Text style={styles.rowText}>{tr('strom.fertig.keineKirchensteuer')}</Text> : null}
+      {estimate?.churchTax?.reason === 'konfession-fehlt' ? <Text style={styles.rowText}>{tr('cockpit.erstattung.kirchensteuerOffen.konfession-fehlt')}</Text> : null}
       {taken.length > 0 ? (
         <View style={styles.list}>
           <Text style={styles.listTitle}>{tr('strom.fertig.uebernommen')}</Text>
           {taken.map((s) => {
-            const effect = effectOf(taxYear, slugOf(s))
+            const paid = s.kind === 'thema' && s.id === 'vorauszahlungen-gate' ? estimate?.prepayments : null
+            const effect = paid != null ? null : effectOf(taxYear, slugOf(s))
             return (
               <View key={slugOf(s)} style={styles.row} testID={`strom-uebernommen-${slugOf(s)}`}>
                 <Text style={styles.rowText}>{titleOf(s)}</Text>
-                {effect === null ? <Text style={styles.rowText}>{tr('strom.fertig.keinEinzeleffekt')}</Text> : null}
+                {paid != null ? <Text style={styles.effect}>{formatEuro(paid)}</Text> : effect === null ? <Text style={styles.rowText}>{tr('strom.fertig.keinEinzeleffekt')}</Text> : null}
                 {effect === 0 ? <Text style={styles.rowText}>{formatEuro(0)}</Text> : null}
                 {effect !== null && effect !== 0 ? <Text style={styles.effect}>{`${effect > 0 ? '+' : '−'}${formatEuro(Math.abs(effect))}`}</Text> : null}
               </View>

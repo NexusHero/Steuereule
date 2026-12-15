@@ -127,6 +127,30 @@ function parseBody(text: string | null): unknown {
   }
 }
 
+// A hung read must not leave the return check spinning. Writes retain their original
+// cancellation semantics because a lost acknowledgement is not a failed save.
+function checkDeadline(url: string, options: RequestInit) {
+  if ((options.method ?? 'GET') !== 'GET' ||
+      !/^\/v1\/(?:stammdaten|capabilities|steuerjahre\/\d{4}\/(?:ausdruck\/pruefung|lstb|interview|kopplung|freischaltung|steuerschaetzung))(?:\?|$)/.test(url)) return null
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  if (options.signal?.aborted) cancel()
+  else options.signal?.addEventListener('abort', cancel, { once: true })
+  let timedOut = false
+  const timeout = setTimeout(() => {
+    timedOut = true
+    cancel()
+  }, 20_000)
+  return {
+    signal: controller.signal,
+    timedOut: () => timedOut,
+    clear: () => {
+      clearTimeout(timeout)
+      options.signal?.removeEventListener('abort', cancel)
+    },
+  }
+}
+
 const NO_BODY_STATUSES = new Set([204, 205, 304])
 
 /**
@@ -136,18 +160,22 @@ const NO_BODY_STATUSES = new Set([204, 205, 304])
  */
 export const httpClient = async <T>(url: string, options: RequestInit = {}): Promise<T> => {
   let response: Response
+  const deadline = checkDeadline(url, options)
   let bodyText: string | null
   try {
     const active = session
     response = await active.send(url, {
       ...options,
+      ...(deadline ? { signal: deadline.signal } : {}),
       credentials: 'include',
     })
     if (response.status === 428) active.requireUpdate()
     bodyText = NO_BODY_STATUSES.has(response.status) ? null : await response.text()
   } catch (error) {
-    if (isAbort(error)) throw error
+    if (!deadline?.timedOut() && isAbort(error)) throw error
     throw new NetworkError(error)
+  } finally {
+    deadline?.clear()
   }
 
   if (response.status >= 400) {

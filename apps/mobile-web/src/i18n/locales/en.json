@@ -1640,6 +1640,7 @@
       "auswahl": "Who is part of {{year}}? You don’t need to type name, birth date and tax ID again.",
       "uebernehmen": "Take over for {{year}} ({{count}})",
       "ueber25": "over 25 – only if they still count",
+      "pruefen": "A child with matching details is already listed below. Check whether this is the same person before copying.",
       "ausbildungHinweis": "From 18 a child only counts for tax while in education or studies. The app does not ask this yet, and the estimate does not take it into account yet."
     },
     "ausJahr": "from {{year}}",
@@ -2519,6 +2520,9 @@
       "nachzahlung": "Expected back payment",
       "ergebnis": "Expected result",
       "keinEinzeleffekt": "Individual impact unavailable",
+      "vorZahlungen": "Before prepayments",
+      "angerechnet": "Prepayments already credited for this year · {{betrag}}",
+      "keineKirchensteuer": "No church tax based on your entries.",
       "ohneSchaetzung": "The estimate is pending. Review the outstanding entries.",
       "schaetzungLadefehler": "The estimate could not be loaded.",
       "uebernommen": "Taken into your return",

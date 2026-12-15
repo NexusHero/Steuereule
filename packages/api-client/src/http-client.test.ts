@@ -25,6 +25,24 @@ describe('httpClient', () => {
     vi.unstubAllGlobals()
   })
 
+  it('ends a stalled printout check with a retryable network error and allows a new read', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.stubGlobal('fetch', vi.fn((_url, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+      })))
+      const url = '/v1/steuerjahre/2023/ausdruck/pruefung'
+      const outcome = httpClient(url).catch(isNetworkError)
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(await outcome).toBe(true)
+      vi.stubGlobal('fetch', fakeFetch({ status: 200, body: { missing: [] } }))
+      expect(await httpClient(url)).toMatchObject({ status: 200, data: { missing: [] } })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('prefixes the configured base URL onto the request path', async () => {
     const fetchSpy = fakeFetch({ status: 200, body: { ok: true } })
     vi.stubGlobal('fetch', fetchSpy)

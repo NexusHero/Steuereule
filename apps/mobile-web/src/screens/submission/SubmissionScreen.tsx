@@ -42,7 +42,7 @@ export function SubmissionScreen({
   const { t: tr } = useTranslation(APP_NS)
   const { confirmNotices, areNoticesConfirmed } = useShellState()
   const failureMessage = useApiFailureMessage()
-  const plausibility = usePlausibility(taxYear)
+  const plausibility = usePlausibility(taxYear, { requirePrintout: true })
   const unlock = useUnlockControllerStatus(taxYear, { query: { enabled: onOpenElsterHelp !== undefined } })
   const viaElster = onOpenElsterHelp !== undefined && unlock.data?.data.filingPath === 'elster-ausfuellhilfe'
   const masterDataQuery = useMasterDataControllerRead()

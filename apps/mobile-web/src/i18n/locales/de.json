@@ -1640,6 +1640,7 @@
       "auswahl": "Wer ist {{year}} dabei? Name, Geburtsdatum und Steuer-ID musst du nicht noch mal eintippen.",
       "uebernehmen": "Für {{year}} übernehmen ({{count}})",
       "ueber25": "über 25 – nur wenn es noch zählt",
+      "pruefen": "Ein Kind mit passenden Angaben ist unten bereits erfasst. Bitte prüfe vor der Übernahme, ob es dieselbe Person ist.",
       "ausbildungHinweis": "Ab 18 zählt ein Kind steuerlich nur, solange es in Ausbildung oder Studium ist. Die App fragt das noch nicht ab, und die Schätzung berücksichtigt es noch nicht."
     },
     "ausJahr": "aus {{year}}",
@@ -2519,6 +2520,9 @@
       "nachzahlung": "Voraussichtliche Nachzahlung",
       "ergebnis": "Voraussichtliches Ergebnis",
       "keinEinzeleffekt": "Wirkung nicht einzeln ermittelt",
+      "vorZahlungen": "Vor den Vorauszahlungen",
+      "angerechnet": "Bereits angerechnete Vorauszahlungen für dieses Jahr · {{betrag}}",
+      "keineKirchensteuer": "Keine Kirchensteuer laut deinen Angaben.",
       "ohneSchaetzung": "Die Schätzung ist noch offen. Prüfe die ausstehenden Angaben.",
       "schaetzungLadefehler": "Die Schätzung konnte nicht geladen werden.",
       "uebernommen": "In deine Erklärung übernommen",

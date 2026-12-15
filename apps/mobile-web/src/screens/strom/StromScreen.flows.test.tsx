@@ -152,6 +152,19 @@ describe('StromScreen pages', () => {
 })
 
 describe('StromScreen summary', () => {
+  it('shows the credited payment even after revisiting the same topic with zero change', async () => {
+    serve({ ...PENSIONER, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '2000' })
+    rememberEffect(YEAR, 'vorauszahlungen', 100, 100)
+    server.use(http.get(`*/v1/steuerjahre/${YEAR}/steuerschaetzung`, () =>
+      HttpResponse.json({ kind: 'spanne', result: { from: -500, to: -500 }, prepayments: 2000, missing: [] })))
+    renderStrom('fertig')
+    const balance = await screen.findByTestId('saldo-vorauszahlungen')
+    expect(balance.textContent).toContain('2.500')
+    expect(balance.textContent).toContain('2.000')
+    expect(screen.getByTestId('strom-fertig-erstattung').textContent).toContain('Nachzahlung500')
+    expect(screen.getByTestId('strom-uebernommen-vorauszahlungen').textContent).toContain('2.000')
+  })
+
   it('shows the estimated refund, what was taken over with its effect and what is still open', async () => {
     serve({ ...PENSIONER, spenden: 'Ja' })
     server.use(

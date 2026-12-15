@@ -1,6 +1,6 @@
 // The root routes around the app itself: the way in (splash, sign-in, registration, onboarding, password reset),
 // the legal pages, and the pages another device or client opens (device approval, OAuth consent).
-import { authCapabilitiesControllerPrepareGuest } from '@steuereule/api-client'
+import { authCapabilitiesControllerPrepareGuest, resetCaseRevision } from '@steuereule/api-client'
 import { useQueryClient } from '@tanstack/react-query'
 import { rememberPendingPath, rememberReturnTo } from '../../screens/funnel/sessionMemory'
 import { useEffect, useState } from 'react'
@@ -38,6 +38,7 @@ export function LoginRoute({ navigation, route }: NativeStackScreenProps<RootSta
     await authCapabilitiesControllerPrepareGuest()
     await cache.cancelQueries()
     cache.clear()
+    resetCaseRevision()
     rememberReturnTo(null)
     rememberPendingPath(null)
     resetSessionExpiry()

@@ -47,6 +47,18 @@ function renderSection(onChanged = vi.fn(async () => {})) {
 }
 
 describe('HouseholdChildrenSection (#452 slice 3)', () => {
+  it('does not preselect a likely duplicate but lets a namesake with another birth date stay selected', async () => {
+    server.use(http.get('*/v1/steuerjahre/2026/haushalt', () =>
+      HttpResponse.json(household([person({}), person({ personId: 'p2', birthDate: '2021-08-03' }),
+        person({ personId: 'p3', inThisYear: true, childId: 'k1' })]))))
+    renderSection()
+    await screen.findByTestId('haushalt-bereits-erfasst')
+    await waitFor(() => expect(screen.getByTestId('haushalt-kind-1').getAttribute('aria-checked')).toBe('true'))
+    expect(screen.getByTestId('haushalt-kind-0').getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(screen.getByTestId('haushalt-kind-0'))
+    expect(screen.getByTestId('haushalt-kind-0').getAttribute('aria-checked')).toBe('true')
+  })
+
   it('offers last year’s children preselected and marked „aus 2025“, and takes them over on one click', async () => {
     let body: unknown = null
     server.use(

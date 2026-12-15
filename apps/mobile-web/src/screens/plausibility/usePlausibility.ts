@@ -22,6 +22,7 @@ export type PlausibilityStatus = 'loading' | 'error' | 'ready'
 
 export interface UsePlausibilityOptions {
   readonly enabled?: boolean
+  readonly requirePrintout?: boolean
 }
 
 export interface PlausibilityHookResult {
@@ -84,7 +85,7 @@ export function usePlausibility(
   const enabled = options.enabled ?? true
   const lstbQuery = useLstbControllerGetLstb(taxYear, undefined, { query: { enabled } })
   const interviewQuery = useInterviewControllerGetInterview(taxYear, undefined, { query: { enabled } })
-  const printoutQuery = usePrintoutControllerCheck(taxYear, { query: { enabled } })
+  const printoutQuery = usePrintoutControllerCheck(taxYear, { query: { enabled, retry: false } })
   const capability = useSelfEmploymentCapability()
 
   const retry = () => {
@@ -101,8 +102,8 @@ export function usePlausibility(
     return { status: 'loading', conflicts: [], notices: [], missingForPrintout: null, missingPrintoutFields: [], printoutHints: [], answers: {}, retry }
   }
 
-  if (lstbQuery.isError || interviewQuery.isError) {
-    const error: unknown = lstbQuery.error ?? interviewQuery.error
+  if (lstbQuery.isError || interviewQuery.isError || (options.requirePrintout && printoutQuery.isError)) {
+    const error: unknown = lstbQuery.error ?? interviewQuery.error ?? printoutQuery.error
     return { status: 'error', conflicts: [], notices: [], missingForPrintout: null, missingPrintoutFields: [], printoutHints: [], answers: {}, retry, error }
   }
 

@@ -10,6 +10,7 @@ import type { MissingTarget } from './estimateMissing'
 import { isLongHeroFigure, isLongHeroMiddle, makeStyles } from './CockpitScreen.styles'
 import { dismissEffect, observeMidpoint, type Effect } from './effectMemory'
 import { effectText, estimateMissingItems, missingItemText, refundText } from './cockpitFormat'
+import { PaymentBalance } from '../shared/PaymentBalance'
 import { resultFigure, type ResultSide } from '../shared/resultFigure'
 import { Bullet, DisclosureLabel } from '../shared/Glyphs'
 import { Icon } from '../../icons/Icon'
@@ -128,6 +129,8 @@ export function RefundHeadline({ year, estimate }: { readonly year: number; read
         <Text style={middle !== null ? styles.heroRange : isLongHeroFigure(value) ? styles.heroValueLong : styles.heroValue} testID="cockpit-erstattung-betrag">{value}</Text>
         {even ? <Text style={styles.effectLine} testID="cockpit-ausgeglichen">{tr('cockpit.hero.ausgeglichen')}</Text> : null}
       </View>
+      <PaymentBalance estimate={estimate} />
+      {estimate?.churchTax?.kind === 'none' ? <Text style={styles.effectLine}>{tr('strom.fertig.keineKirchensteuer')}</Text> : null}
       {/* Outside the statement above: its euro amount is the change, not the estimate. */}
       {effect?.deltaEur === 0 ? <Text style={styles.effectLine}>{tr('cockpit.wirkung.unveraendert')}</Text> : null}
       {effect !== null && effect.deltaEur !== 0 ? (

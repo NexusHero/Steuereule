@@ -29,7 +29,7 @@ import {
   type StepId,
   TRAINING_VALUES,
   YES_NO_VALUES,
-  bothSpousesEarnWages,
+  asksForGermanTaxClasses,
   paysOwnProvision,
 } from '../domains/answers'
 
@@ -317,7 +317,7 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
     id: 'steuerklassen',
     kind: 'question',
     form: { kind: 'enum', values: TAX_CLASS_VALUES },
-    askedWhen: (answers) => bothSpousesEarnWages(answers),
+    askedWhen: (answers) => asksForGermanTaxClasses(answers),
   },
 }
 

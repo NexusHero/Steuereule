@@ -219,7 +219,7 @@ export class HouseholdService {
   async adoptChildren(userId: string, taxYear: number, personIds: readonly string[]): Promise<HouseholdView> {
     const owner = await this.householdOwner(userId, taxYear)
     const memberships = await this.repo.listMemberships(owner)
-    for (const personId of personIds) {
+    for (const personId of new Set(personIds)) {
       const person = await this.ownedPerson(owner, personId)
       if (person.kind !== 'child') throw new InvalidInputError('HOUSEHOLD_NOT_A_CHILD', 'Only children are adopted into the Kinder mask.')
       if (memberships.some((m) => m.personId === personId && m.taxYear === taxYear)) continue
