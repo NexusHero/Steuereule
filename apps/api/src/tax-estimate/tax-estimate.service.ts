@@ -4,7 +4,8 @@ import { isShadowId } from '../common/person-ids.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { withSpan } from '../telemetry/tracer.js'
 import {
-  annexNGreAmounts,
+  annexNGreMinor,
+  nGreInMajorUnits,
   sicknessClaimOpen,
   swissContributionConflict,
   swissPremiumMissing,
@@ -68,7 +69,7 @@ import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import type { MasterDataRecord } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
-import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord, nGreInputFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { answersFrom } from '../interview/answers.js'
 import { socialLinesForEstimate, wageAmountsForEstimate } from '@steuereule/core'
 import { pensionDataFromRecord } from '../pension/pension.service.js'
@@ -270,10 +271,10 @@ export class TaxEstimateService {
         ]
         if (missing.length > 0 || exchangeRate === null || !chRecord) return { kind: 'offen', missing }
         if (allowance === null) return commuteOpen()
-        const nGreInput = nGreInputFromRecord(chRecord, exchangeRate)
+        const nGreInput = nGreRappenFromRecord(chRecord, exchangeRate)
         if (swissPremiumMissing(nGreInput)) return { kind: 'offen', missing: ['beitrag-fehlt'] }
-        if (swissContributionConflict(nGreInput)) return { kind: 'offen', missing: ['beitrag-pruefen'] }
-        const nGreAmounts = annexNGreAmounts(nGreInput)
+        if (swissContributionConflict(nGreInput, 'rappen')) return { kind: 'offen', missing: ['beitrag-pruefen'] }
+        const nGreAmounts = nGreInMajorUnits(annexNGreMinor(nGreInput))
         const rows = nGreAmounts.eur
         const premium = chRecord?.krankenkasseChf ?? asRappen(0)
         // A change of job during the year: the German employer's certificate counts as well (ADR-0079).
@@ -537,10 +538,10 @@ export class TaxEstimateService {
         if (values['bruttolohn-total'] === undefined) missing.unshift('bruttolohn-total')
         if (missing.length > 0 || exchangeRate === null) return { kind: 'offen', missing }
         if (allowance === null) return commuteOpen()
-        const nGreInput = nGreInputFromRecord(chRecord, exchangeRate)
+        const nGreInput = nGreRappenFromRecord(chRecord, exchangeRate)
         if (swissPremiumMissing(nGreInput)) return { kind: 'offen', missing: ['beitrag-fehlt'] }
-        if (swissContributionConflict(nGreInput)) return { kind: 'offen', missing: ['beitrag-pruefen'] }
-        const nGreAmounts = annexNGreAmounts(nGreInput)
+        if (swissContributionConflict(nGreInput, 'rappen')) return { kind: 'offen', missing: ['beitrag-pruefen'] }
+        const nGreAmounts = nGreInMajorUnits(annexNGreMinor(nGreInput))
         const rows = nGreAmounts.eur
         const premium = chRecord?.krankenkasseChf ?? asRappen(0)
         // A German certificate that is there but not complete must not silently drop out of a job-change year.

@@ -1,7 +1,8 @@
 import {
   AHV_IV_EMPLOYEE_RATE,
   CONTRIBUTION_PARAMETERS,
-  annexNGreAmounts,
+  annexNGreMinor,
+  euroFromCents,
   exchangeRateEffect,
   extraThousand,
   getTaxYearParameters,
@@ -28,7 +29,7 @@ import {
   type StepSource,
   type YearHistoryEntry,
 } from '@steuereule/core'
-import { exchangeRateFromRecord, nGreInputFromRecord } from '../../ch-salary-certificate/salary-certificate-data.js'
+import { exchangeRateFromRecord, nGreRappenFromRecord } from '../../ch-salary-certificate/salary-certificate-data.js'
 import { socialLinesForEstimate } from '@steuereule/core'
 import { churchTaxFactorOf } from '../church-tax.js'
 import type { GatheredFiling, GatheredPerson, GatheredYear } from '../year-history.service.js'
@@ -154,18 +155,18 @@ function provisionLinesOf(person: GatheredPerson | null): PersonProvision | null
   const german = person.lstb === null ? null : provisionFromWageTaxCertificate(socialLinesForEstimate(person.lstb))
   if (german !== null && german.kind === 'unknown') return null
   const rate = exchangeRateFromRecord(person.ch)
-  const assessed = person.ch === null || rate === null ? null : annexNGreAmounts(nGreInputFromRecord(person.ch, rate)).assessed
+  const assessed = person.ch === null || rate === null ? null : annexNGreMinor(nGreRappenFromRecord(person.ch, rate)).assessed
   const germanLines = german?.provision ?? null
   if (assessed === null) return germanLines
   return {
-    pensionOwnEur: (germanLines?.pensionOwnEur ?? 0) + assessed.pensionEmployeeEur,
-    pensionEmployerEur: (germanLines?.pensionEmployerEur ?? 0) + assessed.pensionEmployerEur,
+    pensionOwnEur: (germanLines?.pensionOwnEur ?? 0) + euroFromCents(assessed.pensionEmployeeEur),
+    pensionEmployerEur: (germanLines?.pensionEmployerEur ?? 0) + euroFromCents(assessed.pensionEmployerEur),
     healthBasicEur: germanLines?.healthBasicEur ?? 0,
     healthWithSickPayEur: germanLines?.healthWithSickPayEur ?? 0,
     careEur: germanLines?.careEur ?? 0,
     employerSubsidyEur: germanLines?.employerSubsidyEur ?? 0,
     ...(germanLines?.employerCareSubsidyEur === undefined ? {} : { employerCareSubsidyEur: germanLines.employerCareSubsidyEur }),
-    otherEur: (germanLines?.otherEur ?? 0) + assessed.otherProvisionEur,
+    otherEur: (germanLines?.otherEur ?? 0) + euroFromCents(assessed.otherProvisionEur),
     reducedOtherCap: germanLines?.reducedOtherCap ?? false,
   }
 }

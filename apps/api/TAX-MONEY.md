@@ -20,6 +20,8 @@ Read the currency adjacent to the number. Equal, explicitly labelled totals on a
 - Use `bruttoACent` and `bruttoBCent` for the two annual wages in the tax-class comparison. Use `zveBCent` for the partner's taxable income in the filing comparison. That value must be divisible by 100. Rates stay rates. Queries without the header retain the legacy names.
 - MCP v2 declares `einheit` and `schrittweite` for editable monetary fields. Step 1 permits individual cents or rappen. Step 100 requires whole euros or francs. Reports use integer keys ending in `Cent` or `Rappen`.
 - After changing the DTO metadata run `pnpm --filter @steuereule/api openapi:spec`. Review the generated contract and run `pnpm --filter @steuereule/api test tax-wire-openapi`. Run `pnpm --filter @steuereule/api prisma:generate` after changing a Prisma field annotation.
+- Wage certificates and Swiss salary statements use branded cents and rappen from validation through persistence. The canonical schema for those routes must be integer. The generator then publishes the installed clients' numeric schema. Legacy conversion errors retain `VALIDATION_FAILED`, tagged errors use `MONEY_UNIT_INVALID` and both identify the failing field.
+- Anlage N-Gre keeps each currency in its own minor unit. The exchange rate is applied explicitly. Field 135 prints both fractional digits in each currency. Account JSON and PDF exports decode tagged storage at the output boundary.
 - Installed unversioned clients, some internal service DTOs and the domain values read by existing repositories still use major units. The storage switch does not remove these compatibility adapters.
 
 ## Existing encrypted data

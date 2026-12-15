@@ -375,6 +375,27 @@ describe('ausdruckWerte', () => {
     }
     const ngre = (ch: Partial<ChSalaryCertificateFacts>) => printoutValues({ ...FACTS, chSalaryCertificate: { ...CH, ...ch } })
 
+    it('prints a fractional certificate, with rappen in Kz 135 and rounded whole boxes elsewhere', async () => {
+      const printed = ngre({
+        grossWageChf: '100000.01', withholdingTaxChf: '3501.01', familienzulagenChf: '2400.01',
+        krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100', krankentaggeldArbeitgeberChf: '412.35',
+        pkArbeitgeberGesamtChf: '6000.55',
+      })
+      expect(printed.values).toMatchObject({
+        'anlNGre.z6Chf': '100000', 'anlNGre.z8Chf': '2400',
+        'anlNGre.z18Chf': '412', 'anlNGre.z20Chf': '1',
+        'anlNGre.z25Chf': '3501,01', 'anlNGre.z25Eur': '3728,58',
+        'anlNGre.z96Arbeitgeber': '412',
+      })
+      for (const year of [2024, 2025] as const) {
+        const templatesDirectory = new URL(`../assets/vordrucke/${year}/`, import.meta.url)
+        const pdf = await renderForms(FIELD_SETS[year]!, forYear(year, printed.values), { templatesDirectory, editable: true })
+        const form = (await PDFDocument.load(pdf)).getForm()
+        expect(form.getTextField('anlNGre.z25Chf').getText()).toBe('3501,01')
+        expect(form.getTextField('anlNGre.z25Eur').getText()).toBe('3728,58')
+      }
+    })
+
     it('prints Kz 135 with both cents even when the tax estimate rounds to a full euro', () => {
       expect(ngre({ withholdingTaxChf: '3501' }).values['anlNGre.z25Eur']).toBe('3728,57')
     })
@@ -399,7 +420,7 @@ describe('ausdruckWerte', () => {
         'anlNGre.z15Chf': '97600',
         'anlNGre.z23Chf': '97600',
         'anlNGre.z23Eur': String(106500 - 2556),
-        'anlNGre.z25Chf': '4500',
+        'anlNGre.z25Chf': '4500,00',
         'anlNGre.z25Eur': '4792,50',
         'anlNGre.arbeitgeberName': 'Muster AG',
         'anlNGre.arbeitgeberPlzOrt': '4051 Basel',
@@ -429,7 +450,7 @@ describe('ausdruckWerte', () => {
       for (const noAddress of [{ arbeitgeberName: null }, { arbeitgeberStrasse: null }, { arbeitgeberPlzOrt: null }]) {
         const { values, missing } = ngre(noAddress)
         expect(missing).toEqual(['grenzgaenger'])
-        expect(values).toMatchObject({ 'anlNGre.z6Chf': '100000', 'anlNGre.z25Chf': '4500', 'anlNGre.z77Chf': '97600' })
+        expect(values).toMatchObject({ 'anlNGre.z6Chf': '100000', 'anlNGre.z25Chf': '4500,00', 'anlNGre.z77Chf': '97600' })
       }
     })
 

@@ -2,6 +2,7 @@ import {
   officialMonthlyRate,
   annualAverageRate,
   chfFromRappen,
+  asRappen,
   majorText,
   convertRappen,
   WHOLE_EURO,
@@ -71,33 +72,38 @@ function optionalAmount(value: string | null | undefined): number | undefined {
   return value === null || value === undefined ? undefined : Number(value)
 }
 
-/** Compatibility with the estimate while its N-Gre inputs still use major units. */
-function optionalFrancs(value: Rappen | null): number | undefined {
-  return value == null ? undefined : chfFromRappen(value)
-}
-
-/** The Anlage-N-Gre input from what is stored — one place for the estimate and every other reader. */
-export function nGreInputFromRecord(record: CrossBorderSalaryStatementRecord, rate: ExchangeRate): NGreInput {
-  const values = salaryCertificateValuesFromRecord(record)
+/** Single assembly for the integer calculation and the older history input. */
+function assembleNGreInput<T extends number>(record: CrossBorderSalaryStatementRecord, rate: ExchangeRate, project: (amount: Rappen) => T): NGreInput<T> {
+  const values = record.fields
   const n = record.nGre
+  const optional = (value: Rappen | 'unklar' | null | undefined) => typeof value === 'number' ? project(value) : undefined
+  const zero = project(asRappen(0))
   return {
-    grossWageChf: values['bruttolohn-total'] ?? 0,
+    grossWageChf: optional(values['bruttolohn-total']) ?? zero,
     // Deducted only when the allowance is part of Ziffer 8 (ADR-0093); null is a record from before the question.
-    familienzulagenChf: n.familienzulagenImBruttolohn === false ? 0 : (optionalFrancs(n.familienzulagenChf) ?? 0),
-    ahvContributionsChf: values['ahv-beitraege'] ?? 0,
-    withholdingTaxChf: values.quellensteuer ?? 0,
-    krankentaggeldChf: (optionalFrancs(n.krankentaggeldChf) ?? 0),
-    pkArbeitnehmerChf: (optionalFrancs(n.pkArbeitnehmerChf) ?? 0),
-    pkArbeitgeberChf: (optionalFrancs(n.pkArbeitgeberChf) ?? 0),
-    pkArbeitnehmerGesamtChf: values['berufliche-vorsorge'],
-    pkArbeitgeberGesamtChf: optionalFrancs(n.pkArbeitgeberGesamtChf),
-    steuerfreiesKrankentaggeldChf: optionalFrancs(n.steuerfreiesKrankentaggeldChf),
-    steuerfreiesUnfalltaggeldChf: optionalFrancs(n.steuerfreiesUnfalltaggeldChf),
+    familienzulagenChf: n.familienzulagenImBruttolohn === false ? zero : (optional(n.familienzulagenChf) ?? zero),
+    ahvContributionsChf: optional(values['ahv-beitraege']) ?? zero,
+    withholdingTaxChf: optional(values.quellensteuer) ?? zero,
+    krankentaggeldChf: (optional(n.krankentaggeldChf) ?? zero),
+    pkArbeitnehmerChf: (optional(n.pkArbeitnehmerChf) ?? zero),
+    pkArbeitgeberChf: (optional(n.pkArbeitgeberChf) ?? zero),
+    pkArbeitnehmerGesamtChf: optional(values['berufliche-vorsorge']),
+    pkArbeitgeberGesamtChf: optional(n.pkArbeitgeberGesamtChf),
+    steuerfreiesKrankentaggeldChf: optional(n.steuerfreiesKrankentaggeldChf),
+    steuerfreiesUnfalltaggeldChf: optional(n.steuerfreiesUnfalltaggeldChf),
     taggeldQuelle: isDailyBenefitSource(n.taggeldQuelle) ? n.taggeldQuelle : null,
     krankentaggeldArbeitgeberProzent: optionalAmount(n.krankentaggeldArbeitgeberProzent),
-    krankentaggeldArbeitgeberChf: optionalFrancs(n.krankentaggeldArbeitgeberChf),
+    krankentaggeldArbeitgeberChf: optional(n.krankentaggeldArbeitgeberChf),
     nbuvArbeitgeberProzent: optionalAmount(n.nbuvArbeitgeberProzent),
-    nbuvArbeitgeberChf: optionalFrancs(n.nbuvArbeitgeberChf),
+    nbuvArbeitgeberChf: optional(n.nbuvArbeitgeberChf),
     rate: rate.rate,
   }
+}
+
+export function nGreRappenFromRecord(record: CrossBorderSalaryStatementRecord, rate: ExchangeRate): NGreInput<Rappen> {
+  return assembleNGreInput(record, rate, amount => amount)
+}
+
+export function nGreInputFromRecord(record: CrossBorderSalaryStatementRecord, rate: ExchangeRate): NGreInput {
+  return assembleNGreInput(record, rate, chfFromRappen)
 }

@@ -1376,7 +1376,7 @@
       "id": "anlNGre.z25Chf",
       "formular": "anlage-n-gre",
       "seite": 1,
-      "art": "euro",
+      "art": "euroCent",
       "kasten": {
         "x": 267,
         "y": 74.7,
@@ -1388,7 +1388,7 @@
       "id": "anlNGre.z25Eur",
       "formular": "anlage-n-gre",
       "seite": 1,
-      "art": "euro",
+      "art": "euroCent",
       "kasten": {
         "x": 427.3,
         "y": 74.7,

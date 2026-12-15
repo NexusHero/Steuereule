@@ -1,6 +1,6 @@
 import { euroFromCents, type Cents } from '@steuereule/core'
 import {
-  annexNGreAmounts,
+  annexNGreMinor,
   wageAmountsForEstimate,
   sumEuroAmounts,
   wageTaxCertificateStatus,
@@ -8,7 +8,7 @@ import {
   type WorkExpenseParts,
 } from '@steuereule/core'
 import type { CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
-import { exchangeRateFromRecord, nGreInputFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { answersFrom } from '../interview/answers.js'
 import type { InterviewAnswerRepository } from '../interview/interview-answer.repository.js'
@@ -57,15 +57,15 @@ function germanWage(record: LstbRecord): WageFacts | null {
 function swissWage(chRecord: ChRecord): WageFacts | null {
   const rate = exchangeRateFromRecord(chRecord)
   if (chRecord === null || rate === null) return null
-  const input = nGreInputFromRecord(chRecord, rate)
+  const input = nGreRappenFromRecord(chRecord, rate)
   if (input.grossWageChf === 0 && chRecord.fields['bruttolohn-total'] !== 0) return null
-  const rows = annexNGreAmounts(input).eur
+  const rows = annexNGreMinor(input).eur
   return {
-    gross: rows.z23,
-    wageTax: rows.z25,
+    gross: euroFromCents(rows.z23),
+    wageTax: euroFromCents(rows.z25),
     solidaritaetszuschlag: 0,
     churchTax: 0,
-    socialSecurity: sumEuroAmounts(rows.z82, rows.z85),
+    socialSecurity: sumEuroAmounts(euroFromCents(rows.z82), euroFromCents(rows.z85)),
     source: 'lohnausweis',
     exchangeRate: { rate: rate.rate, period: rate.month },
   }

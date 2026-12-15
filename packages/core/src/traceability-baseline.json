@@ -187,7 +187,6 @@
   "domains/medical-invoice.ts#looksLikeMedicalInvoice",
   "domains/medical-invoice.ts#parseMedicalInvoice",
   "domains/most-favourable-check.ts#mostFavourableCheck",
-  "domains/n-gre.ts#annexNGreAmounts",
   "domains/pension.ts#usedTaxableShare",
   "domains/private-sales.ts#checkPrivateSale",
   "domains/private-sales.ts#privateSalesWithinLimit",
