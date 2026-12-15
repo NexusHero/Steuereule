@@ -162,6 +162,7 @@ export interface CockpitTilesProps {
   /** What the estimate still lacks: the tile that holds it reads „Offen“; the hero names the detail. */
   readonly estimateMissing?: readonly MissingItem[]
   readonly onOpenTile: (tile: TileDefinition, revisit: boolean) => void
+  readonly alreadyFiled?: boolean
   readonly onOpenSubmission?: () => void
   readonly onOpenPartner?: (area: PartnerAreaParam, name: string) => void
 }
@@ -179,6 +180,7 @@ export function CockpitTiles({
   estimateMissing = [],
   onOpenTile,
   onOpenSubmission,
+  alreadyFiled = false,
   onOpenPartner,
 }: CockpitTilesProps) {
   const bp = useBreakpoint()
@@ -395,16 +397,18 @@ export function CockpitTiles({
           onOpenPartner={onOpenPartner}
         />
       ) : null}
-      <Pressable
-        accessibilityRole="button"
-        onPress={onOpenSubmission}
-        style={styles.submissionWrap}
-        testID="cockpit-abgabe-vorbereiten"
-      >
-        <Card variant="default" style={styles.card}>
-          <Text style={styles.submissionTitle}>{tr('cockpit.abgabe.titel')}</Text>
-        </Card>
-      </Pressable>
+      {!alreadyFiled ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onOpenSubmission}
+          style={styles.submissionWrap}
+          testID="cockpit-abgabe-vorbereiten"
+        >
+          <Card variant="default" style={styles.card}>
+            <Text style={styles.submissionTitle}>{tr('cockpit.abgabe.titel')}</Text>
+          </Card>
+        </Pressable>
+      ) : null}
     </View>
   )
 }

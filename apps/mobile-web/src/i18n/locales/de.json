@@ -2713,6 +2713,7 @@
     "ausdruckOffenListe_other": "Für den Ausdruck fehlen noch {{count}} Angaben: {{liste}}."
   },
   "cockpit": {
+    "eingereichtStand": "Deine Erklärung für {{jahr}} ist bereits eingereicht. Sobald der Bescheid da ist, kannst du ihn hier prüfen.",
     "filedDetails": "Stammdaten für künftige Erklärungen prüfen",
     "loading": "Dein Cockpit wird geladen …",
     "bereicheFehler": "Einige Bereiche konnten gerade nicht geladen werden. Ihr Stand ist unbekannt, nicht offen.",

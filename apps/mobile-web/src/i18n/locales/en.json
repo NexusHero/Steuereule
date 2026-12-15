@@ -2713,6 +2713,7 @@
     "ausdruckOffenListe_other": "{{count}} details are still missing for the printout: {{liste}}."
   },
   "cockpit": {
+    "eingereichtStand": "Your {{jahr}} return has already been filed. You can review your assessment here when it arrives.",
     "filedDetails": "Review personal details for future returns",
     "loading": "Loading your Cockpit …",
     "bereicheFehler": "Some areas could not be loaded just now. Their state is unknown, not open.",

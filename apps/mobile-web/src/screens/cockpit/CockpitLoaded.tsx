@@ -29,7 +29,7 @@ export interface CockpitLoadedProps extends CockpitEmptyProps {
 export function CockpitLoaded(props: CockpitLoadedProps) {
   const { summary, year, onYearChange, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, progress, bp } = props
   const confirmation = useConfirmation(year, summary.status, onOpenConfirmation)
-  const { deadlineAnswers, deadlineFacts, assessed, wageTaxAllowance } = useYearNotices(year, props.isSignedIn, props.answers)
+  const { deadlineAnswers, deadlineFacts, assessed, filed: filedInHistory, wageTaxAllowance } = useYearNotices(year, props.isSignedIn, props.answers)
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t, bp)
@@ -40,7 +40,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   // UX review H1: as soon as there is a range, the refund is the headline and the income the detail.
   const refundFirst = estimate?.kind === 'spanne'
 
-  const filed = summary.submission != null
+  const filed = summary.submission != null || filedInHistory
   const marker = submissionMarker(props)
 
   const income = (
@@ -61,7 +61,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       testID="screen-container"
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
-      {filed ? marker : null}
+      {summary.submission ? marker : null}
       <EuleBannerNotice />
       <View style={styles.hero}>
         {/* What is still missing stands level with the figure it belongs to. */}
@@ -88,21 +88,21 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
           }}
         />
       </View>
-      <YearNotices assessed={assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
+      <YearNotices filed={filed} showFiledMarker={!summary.submission} assessed={assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       {filed && props.masterData ? (
         <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-stammdaten">
           {tr('cockpit.filedDetails')}
         </Button>
       ) : null}
-      <ProgressLine progress={progress} />
-      {next ? (
+      {!filed ? <ProgressLine progress={progress} /> : null}
+      {filed ? null : next ? (
         <CockpitTask next={next} />
       ) : hasOpenItems && tileFacts === null ? (
         <Button onPress={onOpenInterview} style={styles.cta} testID="cockpit-interview">
           {tr('cockpit.answerQuestions')}
         </Button>
       ) : null}
-      {props.filedViaElster ? (
+      {!filed && props.filedViaElster ? (
         <Text style={styles.elsterHint} testID="cockpit-elster-hinweis">
           {tr('cockpit.elsterHinweis')}
         </Text>
@@ -111,9 +111,9 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         wageTaxAllowance={wageTaxAllowance}
         {...props}
         confirmation={confirmation}
-        invitePrepayments={(estimate?.prepayments ?? 0) > 0}
+        invitePrepayments={!filed && (estimate?.prepayments ?? 0) > 0}
       />
-      <CockpitWorkArea {...props} hasPositiveRefund={estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0} estimateMissing={estimateMissingItems(estimate)} />
+      <CockpitWorkArea {...props} alreadyFiled={filed} hasPositiveRefund={estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0} estimateMissing={estimateMissingItems(estimate)} />
       <SecondaryActions
         tileFacts={tileFacts}
         onOpenAssessment={onOpenAssessment}
@@ -121,7 +121,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         onOpenCapital={onOpenCapital}
         onOpenRental={onOpenRental}
         onOpenKinder={onOpenKinder}
-        onOpenPrintout={onOpenPrintout}
+        onOpenPrintout={filed ? undefined : onOpenPrintout}
         kinderTestID="cockpit-kinder"
       />
       {/* After printing: the year is marked as filed, so the Verlauf shows it waiting for its Bescheid (ADR-0098). */}

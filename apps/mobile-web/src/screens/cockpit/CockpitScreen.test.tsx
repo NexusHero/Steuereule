@@ -1040,7 +1040,24 @@ it('puts a filed year’s status before the estimate', async () => {
   renderWithQuery(<CockpitScreen taxYear={year} isSignedIn onOpenInterview={() => {}} onOpenPrintout={() => {}} />)
   const marker = await screen.findByTestId('cockpit-abgabe-marke-stand')
   const amount = await screen.findByTestId('cockpit-einkommen')
+  expect(screen.queryByTestId('cockpit-abgabe-vorbereiten')).toBeNull()
+  expect(screen.queryByTestId('cockpit-task')).toBeNull()
+  expect(screen.queryByTestId(/^fristen-banner-/)).toBeNull()
   expect(marker.compareDocumentPosition(amount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+it('treats a filing elsewhere as submitted only for its own year, without implying an assessment', async () => {
+  server.use(
+    http.get('*/v1/steuerjahre/2024/cockpit', () => HttpResponse.json(null)),
+    http.get('*/v1/verlauf', () => HttpResponse.json({ list: [
+      { year: 2025, kind: 'bescheid' }, { year: 2024, kind: 'offen', withoutAssessment: true, filedElsewhere: { answer: 'ja' } },
+    ] })),
+  )
+  renderCockpit({ taxYear: 2024, isSignedIn: true })
+  expect((await screen.findByTestId('cockpit-eingereicht-stand')).textContent).toContain('2024')
+  expect(screen.queryByTestId('cockpit-bescheid-stand')).toBeNull()
+  expect(screen.queryByTestId('cockpit-interview')).toBeNull()
+  expect(screen.queryByTestId('cockpit-abgabe-vorbereiten')).toBeNull()
 })
 
 it('uses the year with an assessment from history in place of a general filing prompt', async () => {

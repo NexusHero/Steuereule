@@ -11,7 +11,9 @@ export function useYearNotices(year: number, isSignedIn: boolean, answers: Answe
   // H5: the deadline banner waits for the answers — whether the deadline binds depends on them — and for the Freibetrag.
   const history = useYearHistoryControllerGet({ query: { enabled: isSignedIn && year < runningTaxYear(), staleTime: 60_000 } })
   const yearItem = history.data?.data.list.find((item) => item.year === year)
-  const assessed = isSignedIn && (yearItem?.kind === 'bescheid' || yearItem?.kind === 'eckjahr')
+  const assessed = isSignedIn && !yearItem?.withoutAssessment && (yearItem?.kind === 'bescheid' || yearItem?.kind === 'eckjahr')
+  const filed = isSignedIn && (assessed || yearItem?.kind === 'eingereicht' || yearItem?.withoutAssessment === true ||
+    yearItem?.filedElsewhere?.answer === 'ja' || ['eingereicht', 'rueckfrage', 'bescheid', 'abgeschlossen', 'extern-erledigt'].includes(yearItem?.status ?? ''))
   const deadlineAnswers = isSignedIn && allowanceQuery.isPending ? null : answers
-  return { deadlineAnswers, deadlineFacts, assessed, wageTaxAllowance }
+  return { deadlineAnswers, deadlineFacts, assessed, filed, wageTaxAllowance }
 }
