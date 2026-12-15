@@ -66,6 +66,8 @@ export async function completeCommuteDistance(page, oneWayKm) {
   await waitForStromStep(page, 'arbeitsweg')
   await page.locator('[data-testid="arbeitstage-km"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="arbeitstage-km"]').fill(String(oneWayKm))
+  await page.locator('[data-testid="arbeitstage-transport-pkw"]').click()
+  await page.locator('[data-testid="arbeitstage-fahrtage"]').fill('210')
   await page.locator('[data-testid="arbeitstage-weiter"]').click()
 }
 

@@ -314,11 +314,12 @@ async function selectionAndTopics(page, webOrigin, c, book) {
     for (const field of topic.options ?? []) await page.locator(tid(`katalog-option-${field}-${book.take('interview', field)}`)).click()
     await page.locator(tid('strom-weiter')).click()
   }
+  if (chosen.includes('einkuenfte')) await capitalMask(page, book)
   await waitForStromStep(page, 'fertig')
 }
 
-async function capitalMask(page, webOrigin, c, book) {
-  await page.goto(`${webOrigin}/app/steuerjahr/${c.year}/kapital`, { waitUntil: 'networkidle' })
+async function capitalMask(page, book) {
+  await waitForStromStep(page, 'kapital')
   await visible(page, 'kapital-kapitalertraege')
   await page.locator(tid(`kapital-inhaber-${book.take('kapital', 'inhaber')}`)).click()
   for (const field of book.of('kapital')) await type(page, `kapital-${field}`, book.take('kapital', field))
@@ -368,7 +369,6 @@ async function runYear(browser, webOrigin, c) {
   await commuteMask(page, webOrigin, c, book, 'B')
   await childMask(page, webOrigin, c, book)
   await selectionAndTopics(page, webOrigin, c, book)
-  await capitalMask(page, webOrigin, c, book)
   await occupation(page, webOrigin, book)
 
   const left = book.rest()
