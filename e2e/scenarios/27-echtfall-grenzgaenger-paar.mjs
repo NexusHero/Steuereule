@@ -189,6 +189,7 @@ async function commuteMask(page, webOrigin, c, book, person) {
   if (await extras.isVisible()) await extras.click()
   const fields = { travelDays: 'arbeitstage-fahrtage', homeOfficeDays: 'arbeitstage-homeoffice', workEquipmentEur: 'werbungskosten-arbeitsmittel', accountFeesEur: 'werbungskosten-kontofuehrung' }
   for (const [field, id] of Object.entries(fields)) {
+    if (c.year === 2024 && field === 'travelDays') continue // Complete each spouse separately from the summary.
     const value = book.take('commute', field, person)
     if (value !== undefined) await type(page, id, value)
   }
@@ -341,9 +342,26 @@ async function occupation(page, webOrigin, book) {
   if (!(await saved)?.ok()) fail(`[${TAG}] the occupation was not saved`)
 }
 
+async function correctTravelDays(page, webOrigin, year, book, distances) {
+  await goStrom(page, webOrigin, year, 'fertig')
+  for (const person of ['A', 'B']) {
+    await page.getByTestId(`strom-fahrten-${person}`).click()
+    const input = page.locator('[data-testid="arbeitstage-fahrtage"]:focus')
+    await input.waitFor({ state: 'visible', timeout: 10_000 })
+    const distance = await page.getByTestId('arbeitstage-km').inputValue()
+    if (distance !== distances[person]) fail(`[${TAG}] wrong commute for person ${person}: ${distance} km`)
+    await input.fill(book.take('commute', 'travelDays', person))
+    await page.getByTestId('arbeitstage-weiter').click()
+    await waitForStromStep(page, 'fertig')
+    await page.getByTestId(`strom-fahrten-${person}`).waitFor({ state: 'hidden', timeout: 10_000 })
+  }
+  await visible(page, 'strom-fertig-erstattung')
+}
+
 async function runYear(browser, webOrigin, c) {
   const y = c.year
   const book = ledger(c.answers)
+  const distances = { A: book.peek('commute', 'oneWayKm', 'A'), B: book.peek('commute', 'oneWayKm', 'B') }
   const ctx = await newContextAtBreakpoint(browser, 'l')
   const page = await ctx.newPage()
   guardAgainst429(page, fail)
@@ -371,6 +389,7 @@ async function runYear(browser, webOrigin, c) {
   await selectionAndTopics(page, webOrigin, c, book)
   await occupation(page, webOrigin, book)
 
+  if (y === 2024) await correctTravelDays(page, webOrigin, y, book, distances)
   const left = book.rest()
   if (left.length > 0) fail(`[${TAG}] ${y}: case fields not entered through a mask: ${left.join(', ')}`)
 
