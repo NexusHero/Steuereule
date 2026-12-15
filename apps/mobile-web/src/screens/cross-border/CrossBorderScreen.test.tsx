@@ -556,11 +556,11 @@ describe('GrenzgaengerScreen — Wechselkurs', () => {
     fireEvent.change(screen.getByTestId('ch-wechselkurs-kurs'), { target: { value: '0' } })
     fireEvent.click(screen.getByTestId('ch-lohnausweis-weiter'))
     expect(done).not.toHaveBeenCalled()
-    expect(bodies).toEqual([])
+    await waitFor(() => expect(bodies).toEqual([{ month: '2026-03', rate: 1.0996, mode: 'amtlich' }]))
     fireEvent.change(screen.getByTestId('ch-wechselkurs-kurs'), { target: { value: '1,08' } })
     fireEvent.click(screen.getByTestId('ch-lohnausweis-weiter'))
     await waitFor(() => expect(done).toHaveBeenCalledOnce())
-    expect(bodies).toEqual([{ month: '2026-03', rate: 1.08, mode: 'amtlich' }])
+    expect(bodies).toEqual([{ month: '2026-03', rate: 1.0996, mode: 'amtlich' }, { month: '2026-03', rate: 1.08, mode: 'amtlich' }])
   })
 
   it('retries a failed rate instead of leaving on a second click', async () => {
@@ -588,9 +588,10 @@ describe('GrenzgaengerScreen — Wechselkurs', () => {
     renderScreen()
     fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-12'))
     fireEvent.change(screen.getByTestId('ch-wechselkurs-kurs'), { target: { value: '1,07' } })
-    fireEvent.click(screen.getByText('Kurs speichern'))
-
+    fireEvent.blur(screen.getByTestId('ch-wechselkurs-kurs'))
     await waitFor(() => expect(bodies).toEqual([{ month: '2026-12', rate: 1.07, mode: 'amtlich' }]))
+    fireEvent.click(screen.getByText('Kurs speichern'))
+    expect(bodies).toHaveLength(1)
   })
 
   it('fills in the official BMF rate of a month, turned into euros per franc, so nobody divides by hand', async () => {
@@ -600,8 +601,6 @@ describe('GrenzgaengerScreen — Wechselkurs', () => {
     fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-03'))
     expect((screen.getByTestId('ch-wechselkurs-kurs') as HTMLInputElement).value).toBe('1,0996')
     expect(screen.getByTestId('ch-wechselkurs-amtlich-hinweis').textContent).toContain('1 € = 0,9094 CHF')
-    fireEvent.click(screen.getByText('Kurs speichern'))
-
     await waitFor(() => expect(bodies).toEqual([{ month: '2026-03', rate: 1.0996, mode: 'amtlich' }]))
   })
 

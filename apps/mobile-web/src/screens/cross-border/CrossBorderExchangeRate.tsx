@@ -29,13 +29,21 @@ export function CrossBorderExchangeRate({
   const { t: tr, i18n } = useTranslation(APP_NS)
   const styles = makeStyles(t)
   const [rateError, setRateError] = useState(false)
-  const { markEdited, commit } = useCertificateEdit(() => {
-    const data = exchangeRateToSave(month, rate, taxYear)
+  const { markEdited, commit, cancel } = useCertificateEdit(() => save(month, rate))
+  function save(chosenMonth: string, chosenRate: string) {
+    const data = exchangeRateToSave(chosenMonth, chosenRate, taxYear)
     setRateError(data === null)
     if (data === null) return false
     onSetExchangeRate({ jahr: taxYear, data })
     return true
-  })
+  }
+  function choose(chosenMonth: string, official?: number) {
+    const next = official === undefined ? '' : rateText(official)
+    onMonthChange(chosenMonth)
+    onRateChange(next)
+    if (next && save(chosenMonth, next)) cancel()
+    else edit()
+  }
   function edit() {
     setRateError(false)
     markEdited()
@@ -50,12 +58,7 @@ export function CrossBorderExchangeRate({
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }} testID="ch-wechselkurs-monat">
           <Chip
             active={month === String(taxYear)}
-            onPress={() => {
-              edit()
-              onMonthChange(String(taxYear))
-              const known = ANNUAL_AVERAGE_RATES[taxYear]
-              onRateChange(known === undefined ? '' : rateText(known))
-            }}
+            onPress={() => choose(String(taxYear), ANNUAL_AVERAGE_RATES[taxYear])}
             testID="ch-wechselkurs-jahresdurchschnitt"
           >
             {tr('grenzgaenger.lohnausweis.wechselkurs.jahresdurchschnitt')}
@@ -66,13 +69,7 @@ export function CrossBorderExchangeRate({
               <Chip
                 key={number}
                 active={month === value}
-                onPress={() => {
-                  edit()
-                  onMonthChange(value)
-                  // The BMF prints francs per euro; the field takes euros per franc, so the app turns it round.
-                  const official = officialMonthRate(taxYear, number)
-                  onRateChange(official === null ? '' : rateText(official.eurPerChf))
-                }}
+                onPress={() => choose(value, officialMonthRate(taxYear, number)?.eurPerChf)}
                 testID={`ch-wechselkurs-monat-${number}`}
               >
                 {monthLabel(taxYear, number, i18n.language)}
@@ -82,7 +79,7 @@ export function CrossBorderExchangeRate({
         </View>
       </Feld>
       <Feld label={tr('grenzgaenger.lohnausweis.wechselkurs.kurs')}>
-        <Input type="numeric" value={rate} onChange={(value) => { edit(); onRateChange(value) }} placeholder="1,07" accessibilityLabel={tr('grenzgaenger.lohnausweis.wechselkurs.kurs')} testID="ch-wechselkurs-kurs" />
+        <Input type="numeric" value={rate} onChange={(value) => { edit(); onRateChange(value) }} onBlur={commit} onSubmit={commit} placeholder="1,07" accessibilityLabel={tr('grenzgaenger.lohnausweis.wechselkurs.kurs')} testID="ch-wechselkurs-kurs" />
       </Feld>
       {month === String(taxYear) && ANNUAL_AVERAGE_RATES[taxYear] !== undefined ? (
         <Text style={styles.help}>
@@ -105,7 +102,7 @@ export function CrossBorderExchangeRate({
         variant="ghost"
         testID="ch-wechselkurs-speichern"
         onPress={() => {
-          markEdited()
+          if (!exchangeRateToSave(month, rate, taxYear)) markEdited()
           commit()
         }}
       >

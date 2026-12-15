@@ -277,12 +277,19 @@ function mainFormTarget(key: string): AcroFieldJumpTarget {
   return { screen: 'stammdaten', field: key, person: 'A', label: `Hauptvordruck ESt 1 A · ${key}` }
 }
 
+// Only years with verified form layouts have a printed line number.
+export function homeOfficeLine(year: number | undefined, abroad: boolean, ordinary: boolean): number | null {
+  if (!year || year < 2022 || year > 2025) return null
+  if (year === 2022) return ordinary ? (abroad ? 41 : 45) : null
+  return (abroad ? 53 : year === 2025 ? 58 : 61) + (ordinary ? 0 : 1)
+}
+
 function commuteTarget(prefix: 'anlN' | 'anlNGre', key: string, year?: number): AcroFieldJumpTarget | null {
   const abroad = prefix === 'anlNGre'
   const form = abroad ? 'Anlage N-Gre' : 'Anlage N'
   if (key === 'kz335' || key === 'kz336') {
-    const base = year === 2022 ? (abroad ? 41 : 45) : abroad ? 53 : year === 2025 ? 58 : 61
-    const line = year ? 'Zeile ' + (base + (key === 'kz336' ? 1 : 0)) + ' · ' : ''
+    const number = homeOfficeLine(year, abroad, key === 'kz335')
+    const line = number === null ? '' : 'Zeile ' + number + ' · '
     return { screen: 'commute', field: 'homeOfficeDays', label: `${form} · ${line}Homeoffice-Tage (Kz ${key.slice(2)})` }
   }
   const index = ['kz110Tage','kz111','kz112','kz130Tage','kz131','kz132'].indexOf(key)
@@ -292,7 +299,7 @@ function commuteTarget(prefix: 'anlN' | 'anlNGre', key: string, year?: number): 
   const line = year === 2022 ? (second ? 36 : 35) : (abroad ? 34 : year === 2025 ? 29 : 32) + offset + (second ? 8 : 0)
   const fields = second ? ['secondTravelDays','secondOneWayKm','secondTransport'] : ['travelDays','oneWayKm','transport']
   const label = ['Fahrtage', 'Einfache Entfernung in km', 'Davon mit Pkw in km'][offset]
-  return { screen: 'commute', field: fields[offset], label: `${form} · ${year ? 'Zeile ' + line + ' · ' : ''}${label} (Kz ${key.slice(2, 5)})` }
+  return { screen: 'commute', field: fields[offset], label: `${form} · ${year && year >= 2022 && year <= 2025 ? 'Zeile ' + line + ' · ' : ''}${label} (Kz ${key.slice(2, 5)})` }
 }
 
 function employmentTarget(key: string, year?: number): AcroFieldJumpTarget {

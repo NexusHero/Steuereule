@@ -188,3 +188,12 @@ describe('maskTargetForAcroField', () => {
     expect(maskTargetForAcroField('est1a.strasse').label).toContain('strasse')
   })
 })
+
+it.each([
+  ['anlN.kz335', 2022, 45], ['anlNGre.kz335', 2022, 41],
+  ['anlN.kz336', 2023, 62], ['anlNGre.kz335', 2024, 53],
+  ['anlN.kz335', 2025, 58], ['anlNGre.kz336', 2025, 54],
+] as const)('maps %s in %i to its printed line', (key, year, line) => {
+  expect(maskTargetForAcroField(key, year).label).toContain('Zeile ' + line)
+  expect(maskTargetForAcroField(key, 2026).label).not.toContain('Zeile')
+})

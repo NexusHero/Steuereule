@@ -1,5 +1,6 @@
+import { homeOfficeLine } from '../shared/formLineMapping'
 // Sections of employment income: Anlage N (Werbungskosten included) and Anlage N-Gre (Grenzgänger Schweiz).
-import { homeOfficeAllowance, amountFromAnswer, formatEuro, formatEuroCents, type Answers } from '@steuereule/core'
+import { missingHomeOfficeWorkplace, homeOfficeAllowance, amountFromAnswer, formatEuro, formatEuroCents, type Answers } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto, CommuteResponseDto, LstbResponseDto } from '@steuereule/api-client'
 import { anlageNWorkRows, copyOf, nGreRows as nGreRowsOf } from './liveFormRows'
 import { liveRowContextOf, type GlassFormRow, type GlassFormSection, type GlassLiveValues, type GlassRowContext } from './glassFormTypes'
@@ -106,12 +107,12 @@ export function anlageNSection(
       const abroad = copyOf(live.forms, 'anlage-n-gre', person)?.values
       if (abroad?.['anlNGre.kz335'] || abroad?.['anlNGre.kz336']) continue
       const ordinary = ctx.year === 2022 || inputs.otherWorkplaceAvailable !== false
-      const line = ctx.year === 2022 ? 45 : (ctx.year >= 2025 ? 58 : 61) + (ordinary ? 0 : 1)
+      const line = homeOfficeLine(ctx.year, false, ordinary)
       anlageNRows.push({
         id: `anlageN-ho-${person.toLowerCase()}`,
-        line: ctx.year >= 2023 && inputs.otherWorkplaceAvailable == null
+        line: missingHomeOfficeWorkplace(ctx.year, inputs)
           ? tr('arbeitstage.arbeitsplatzOffen')
-          : `Zeile ${line} (Kz ${ordinary ? 335 : 336})`,
+          : line === null ? `Kz ${ordinary ? 335 : 336}` : `Zeile ${line} (Kz ${ordinary ? 335 : 336})`,
         label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: inputs.homeOfficeDays }),
         value: formatEuro(homeOfficeAllowance(ctx.year, inputs.homeOfficeDays)),
         person,
@@ -217,9 +218,10 @@ export function nGreSection(
       const ordinary = copy?.values['anlNGre.kz335']
       const days = Number(ordinary ?? copy?.values['anlNGre.kz336'])
       if (!Number.isInteger(days) || days <= 0) continue
+      const line = homeOfficeLine(ctx.year, true, !!ordinary)
       nGreRows.push({
         id: 'ngre-ho-' + person.toLowerCase(), person,
-        line: `Zeile ${ctx.year === 2022 ? 41 : ordinary ? 53 : 54} (Kz ${ordinary ? 335 : 336})`,
+        line: line === null ? `Kz ${ordinary ? 335 : 336}` : `Zeile ${line} (Kz ${ordinary ? 335 : 336})`,
         label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: days }),
         value: formatEuro(homeOfficeAllowance(ctx.year, days)),
         provenanceLabel: prov('commute', 'homeOfficeDays'), screen: 'commute', field: 'homeOfficeDays',
