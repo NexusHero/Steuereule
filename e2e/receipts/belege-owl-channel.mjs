@@ -131,9 +131,15 @@ async function main() {
     await byId('belege-sammel-zuordnung').waitFor({ state: 'detached', timeout: 10_000 })
     console.log(`[${TAG}] ✅ Belege — both proposals are assigned in one tap`)
 
+    // The cockpit opened the inbox filtered to receipts without a confirmed year.
+    const readSecond = byId(`receipt-eule-${second}`)
+    await readSecond.waitFor({ state: 'detached', timeout: 10_000 })
+    await byId('belege-ohne-jahr').click()
+    await readSecond.waitFor({ state: 'visible', timeout: 10_000 })
+
     // A document whose original is gone cannot be read: the card says so instead of failing silently.
     await call(api, 'DELETE', `/v1/belege/${second}`)
-    await byId(`receipt-eule-${second}`).click()
+    await readSecond.click()
     await see(`receipt-eule-fehler-${second}`, 30_000)
     console.log(`[${TAG}] ✅ Belege — a document without its original says that the owl cannot read it`)
 

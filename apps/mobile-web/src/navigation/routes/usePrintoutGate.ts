@@ -14,7 +14,7 @@ export type PrintoutGate = 'invalid-year' | 'loading' | 'blocked' | 'open'
  */
 export function usePrintoutGate(year: number, navigation: NativeStackNavigationProp<CockpitStackParamList, 'Printout'>): PrintoutGate {
   const validYear = Number.isInteger(year)
-  const plausibility = usePlausibility(validYear ? year : runningTaxYear(), { enabled: validYear, requirePrintout: true })
+  const plausibility = usePlausibility(validYear ? year : runningTaxYear(), { enabled: validYear, printout: 'required' })
   const { areNoticesConfirmed } = useSubmissionGate()
 
   const gateBlocked =

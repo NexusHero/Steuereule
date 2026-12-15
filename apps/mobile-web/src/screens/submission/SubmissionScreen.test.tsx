@@ -93,6 +93,15 @@ describe('SubmissionScreen (§ 3.4)', () => {
     expect(screen.queryByText('Keine Widersprüche, nichts offen.')).toBeNull()
   })
 
+  it('keeps filing blocked when a completed year’s printout check failed', async () => {
+    mockCompleteLstb()
+    mockInterview({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
+    server.use(http.get(`*/v1/steuerjahre/${TAX_YEAR}/ausdruck/pruefung`, () => new HttpResponse(null, { status: 503 })))
+    renderSubmission()
+    expect(await screen.findByText('Noch mal versuchen')).toBeTruthy()
+    expect(screen.queryByTestId('abgabe-zum-ausdruck')).toBeNull()
+  })
+
   it('says everything is clear once nothing is missing for the printout', async () => {
     mockCompleteLstb()
     mockInterview({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
@@ -199,9 +208,13 @@ describe('SubmissionScreen (§ 3.4)', () => {
     mockInterview({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' }, RUNNING_YEAR)
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: [], familienstand: 'ledig' })))
 
+    const noForms = vi.fn(() => HttpResponse.json({ code: 'VORDRUCKE_MISSING' }, { status: 404 }))
+    server.use(http.get(`*/v1/steuerjahre/${RUNNING_YEAR}/ausdruck/pruefung`, noForms))
     renderSubmission({ taxYear: RUNNING_YEAR })
 
     expect(await screen.findByTestId('abgabe-laufendes-jahr')).toBeTruthy()
+    expect(noForms).not.toHaveBeenCalled()
+    expect(screen.queryByText('Keine Widersprüche, nichts offen.')).toBeNull()
     expect(
       screen.getByText('2026 läuft noch. Sammle Belege und Homeoffice-Tage — abgeben kannst du ab Januar 2027.'),
     ).toBeTruthy()
