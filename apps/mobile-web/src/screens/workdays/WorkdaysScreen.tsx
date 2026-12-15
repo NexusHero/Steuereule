@@ -15,6 +15,16 @@ import { stateForAddress } from '../shared/postalCodePrefill'
 import { TRANSPORT, useWorkdaysForm } from './useWorkdaysForm'
 import { RegionPicker } from './RegionPicker'
 
+function useTravelLabels(vacation: string, sick: string, homeOffice: string) {
+  const { t } = useTranslation(APP_NS)
+  const incomplete = [vacation, sick, homeOffice].some(value => !value.trim())
+  return {
+    first: t(incomplete ? 'arbeitstage.weg.fahrtage.direkt' : 'arbeitstage.weg.fahrtage.label'),
+    second: t(incomplete ? 'arbeitstage.weg.fahrtage.direktZweiter' : 'arbeitstage.weg.fahrtage.labelZweiter'),
+    placeholder: t(incomplete ? 'arbeitstage.weg.fahrtage.beispiel' : 'arbeitstage.weg.fahrtage.placeholder'),
+  }
+}
+
 export interface WorkdaysScreenProps {
   readonly onDone?: () => void
   readonly onBack?: () => void
@@ -95,6 +105,7 @@ function WorkdaysForm({
     claimHomeOffice, setClaimHomeOffice, otherWorkplaceAvailable, setOtherWorkplaceAvailable, secondRegion, selectSecondRegion,
     region, regionFromAddress, publicHolidays, setPublicHolidays,
   } = form.fields
+  const travel = useTravelLabels(vacation, sick, homeOffice)
   const { open, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
 
   const renderPreviousYear = () => {
@@ -225,8 +236,8 @@ function WorkdaysForm({
         <MaskLessonHint taxYear={taxYear} screen="commute" field="oneWayKm" person={lessonPerson} />
       </Feld>
       <ShortestRoute active={shortest} onToggle={() => setShortest(!shortest)} testID="arbeitstage-kuerzeste" />
-      <Feld label={tr('arbeitstage.weg.fahrtage.label')}>
-        <Input type="numeric" mono autoFocus={focusTravelDays === 'first'} value={travelDays} onChange={setTravelDays} placeholder={tr('arbeitstage.weg.fahrtage.placeholder')} accessibilityLabel={tr('arbeitstage.weg.fahrtage.label')} testID="arbeitstage-fahrtage" onBlur={saveOnLeave} />
+      <Feld label={travel.first}>
+        <Input type="numeric" mono autoFocus={focusTravelDays === 'first'} value={travelDays} onChange={setTravelDays} placeholder={travel.placeholder} accessibilityLabel={travel.first} testID="arbeitstage-fahrtage" onBlur={saveOnLeave} />
       </Feld>
       <Feld label={tr('arbeitstage.weg.verkehrsmittel')}>
         <View style={styles.weekdayRow}>
@@ -271,8 +282,8 @@ function WorkdaysForm({
             <Input type="numeric" mono value={secondKm} onChange={setSecondKm} placeholder="0" accessibilityLabel={`${tr('arbeitstage.weg.wechsel.titel')}: ${tr('arbeitstage.weg.km')}`} testID="arbeitsweg-zweiter-km" onBlur={saveOnLeave} />
           </Feld>
           <ShortestRoute active={secondShortest} onToggle={() => setSecondShortest(!secondShortest)} testID="arbeitsweg-zweiter-kuerzeste" />
-          <Feld label={tr('arbeitstage.weg.fahrtage.labelZweiter')}>
-            <Input type="numeric" mono autoFocus={focusTravelDays === 'second'} value={secondTravelDays} onChange={setSecondTravelDays} placeholder={tr('arbeitstage.weg.fahrtage.placeholder')} accessibilityLabel={tr('arbeitstage.weg.fahrtage.labelZweiter')} testID="arbeitsweg-zweiter-fahrtage" onBlur={saveOnLeave} />
+          <Feld label={travel.second}>
+            <Input type="numeric" mono autoFocus={focusTravelDays === 'second'} value={secondTravelDays} onChange={setSecondTravelDays} placeholder={travel.placeholder} accessibilityLabel={travel.second} testID="arbeitsweg-zweiter-fahrtage" onBlur={saveOnLeave} />
           </Feld>
           <Feld label={tr('arbeitstage.weg.verkehrsmittel')}>
             <View style={styles.weekdayRow}>

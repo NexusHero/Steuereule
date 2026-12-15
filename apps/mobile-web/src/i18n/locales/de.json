@@ -2721,6 +2721,9 @@
       },
       "kuerzeste": "Kürzeste Straßenverbindung, auch bei Umwegen (§ 9 Abs. 1 Nr. 4 EStG).",
       "fahrtage": {
+        "direkt": "Tatsächliche Fahrtage",
+        "direktZweiter": "Tatsächliche Fahrtage zum zweiten Arbeitsort",
+        "beispiel": "Anzahl der Tage",
         "label": "Tatsächlich aufgesucht an … Tagen (optional)",
         "labelZweiter": "Zweiter Weg: Tatsächlich aufgesucht an … Tagen (optional)",
         "placeholder": "leer = aus Arbeitstagen berechnet",

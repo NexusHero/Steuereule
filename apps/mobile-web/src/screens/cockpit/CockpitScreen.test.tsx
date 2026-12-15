@@ -110,6 +110,22 @@ function renderCockpit(opts: {
 }
 
 describe('CockpitScreen', () => {
+  it('keeps the year menu open while the first figures replace the empty cockpit', async () => {
+    mockCockpit(null)
+    renderCockpit()
+    await screen.findByText('Noch keine Angaben.')
+    const release = holdNextCockpitResponse(LOADED_SUMMARY)
+    regainFocus()
+    await screen.findByLabelText('Wird aktualisiert …')
+    fireEvent.click(screen.getByTestId('cockpit-year'))
+    const year = await screen.findByTestId('jahr-2025')
+    release()
+    await screen.findByText('Erfasstes Einkommen')
+    expect(year.isConnected).toBe(true)
+    fireEvent.click(year)
+    await waitFor(() => expect(screen.getByTestId('cockpit-year').getAttribute('aria-label')).toContain('2025'))
+  })
+
   it('moves focus around the year menu without changing the open return', async () => {
     const changeYear = vi.fn()
     renderWithQuery(<CockpitYear year={2026} onChange={changeYear} />)

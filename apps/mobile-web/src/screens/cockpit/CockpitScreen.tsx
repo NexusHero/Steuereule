@@ -1,5 +1,5 @@
 import { canPreview } from '../shared/guestPreview'
-import { ScrollView } from 'react-native'
+import { RefreshControl, ScrollView } from 'react-native'
 import { GuestEstimate } from './GuestEstimate'
 import { Appbar } from './CockpitHeader'
 import { makeStyles } from './CockpitScreen.styles'
@@ -37,10 +37,10 @@ export function CockpitScreen(props: CockpitScreenProps) {
       />
     )
   }
-  const { year, answers,  onYearChange, isRefreshing } = view.shared
+  const { year, answers, refresh, onYearChange, isRefreshing } = view.shared
+  const styles = makeStyles(theme, bp)
   if (props.previewActive && props.isSignedIn === false && !props.sessionPending &&
       props.onContinuePath && canPreview(year, answers)) {
-    const styles = makeStyles(theme, bp)
     return (
       <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
         <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
@@ -50,15 +50,23 @@ export function CockpitScreen(props: CockpitScreenProps) {
   }
   return (
     <MoreTopicsProvider>
-      {view.kind === 'empty' ? (
-        <CockpitEmpty {...view.shared} />
-      ) : (
-        <CockpitLoaded
-          {...view.shared}
-          summary={view.summary}
-          {...(view.onOpenConfirmation ? { onOpenConfirmation: view.onOpenConfirmation } : {})}
-        />
-      )}
+      {/* A refresh may replace the empty view with the first figures while the year menu is open. */}
+      <ScrollView
+        contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen}
+        refreshControl={<RefreshControl refreshing={refresh.pulling} onRefresh={refresh.onPull} />}
+        testID="screen-container"
+      >
+        <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
+        {view.kind === 'empty' ? (
+          <CockpitEmpty {...view.shared} />
+        ) : (
+          <CockpitLoaded
+            {...view.shared}
+            summary={view.summary}
+            {...(view.onOpenConfirmation ? { onOpenConfirmation: view.onOpenConfirmation } : {})}
+          />
+        )}
+      </ScrollView>
     </MoreTopicsProvider>
   )
 }

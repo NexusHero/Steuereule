@@ -307,6 +307,8 @@ describe('corrections from the summary', () => {
     fireEvent.click(await screen.findByTestId('strom-fahrten-' + who))
     const field = await screen.findByTestId(second ? 'arbeitsweg-zweiter-fahrtage' : 'arbeitstage-fahrtage')
     await waitFor(() => expect(document.activeElement === field).toBe(true))
+    expect(field.getAttribute('aria-label')).toContain('Tatsächliche Fahrtage')
+    expect(field.getAttribute('placeholder')).toBe('Anzahl der Tage')
     fireEvent.change(field, { target: { value: '40' } })
     fireEvent.click(screen.getByText('Weiter'))
     await waitFor(() => expect(saved.at(-1)).toMatchObject({ person: who, input: second ? { secondTravelDays: 40, travelDays: 100 } : { travelDays: 40 } }))

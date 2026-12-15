@@ -2721,6 +2721,9 @@
       },
       "kuerzeste": "Shortest road route, even for detours (§ 9(1) no. 4 EStG).",
       "fahrtage": {
+        "direkt": "Actual days travelled to work",
+        "direktZweiter": "Actual days travelled to the second workplace",
+        "beispiel": "Number of days",
         "label": "Actually visited on … days (optional)",
         "labelZweiter": "Second way: actually visited on … days (optional)",
         "placeholder": "empty = derived from working days",

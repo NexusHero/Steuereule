@@ -1,6 +1,6 @@
 import { CapitalEstimateForYear } from '../shared/CapitalEstimateNotice'
 import { useYearNotices } from './useYearNotices'
-import { RefreshControl, ScrollView, View, Text } from 'react-native'
+import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme } from '@steuereule/ui'
 import { useTaxEstimateControllerGet, type TaxEstimateDto, useConfirmationControllerGet, type CockpitSummaryDto } from '@steuereule/api-client'
@@ -11,7 +11,7 @@ import { tileRevisitFlag } from './CockpitTiles'
 import { tileById } from './tiles'
 import { makeStyles } from './CockpitScreen.styles'
 import { CockpitTask } from './CockpitTask'
-import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
+import { ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
 import { renderAssetIncome, GatedHero, NumericHero } from './CockpitHero'
 import { MasterDataBadge } from './MasterDataBadge'
@@ -27,7 +27,7 @@ export interface CockpitLoadedProps extends CockpitEmptyProps {
 }
 
 export function CockpitLoaded(props: CockpitLoadedProps) {
-  const { summary, year, onYearChange, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, progress, bp } = props
+  const { summary, year, onOpenConfirmation, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, progress, bp } = props
   const confirmation = useConfirmation(year, summary.status, onOpenConfirmation)
   const { deadlineAnswers, deadlineFacts, assessed, filed: filedInHistory, wageTaxAllowance } = useYearNotices(year, props.isSignedIn, props.answers)
   const t = useTheme()
@@ -115,12 +115,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen}
-      refreshControl={<RefreshControl refreshing={refresh.pulling} onRefresh={refresh.onPull} />}
-      testID="screen-container"
-    >
-      <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
+    <>
       {summary.submission ? marker : null}
       <EuleBannerNotice />
       {renderEstimate()}
@@ -145,7 +140,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       />
       {/* After printing: the year is marked as filed, so the Verlauf shows it waiting for its Bescheid (ADR-0098). */}
       {!summary.submission ? marker : null}
-    </ScrollView>
+    </>
   )
 }
 

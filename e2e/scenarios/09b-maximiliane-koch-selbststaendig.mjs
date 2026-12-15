@@ -21,6 +21,13 @@ import { snapshotPage } from '../harness/failure-snapshot.mjs'
 const YEAR = 2025
 const API = `**/v1/steuerjahre/${YEAR}/selbststaendig`
 const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
+// Preserve the negotiated currency header when decorating a real response.
+async function withFacts(route, facts) {
+  if (route.request().method() !== 'GET') return route.fallback()
+  const response = await route.fetch()
+  return route.fulfill({ response, json: { ...(await response.json()), ...facts } })
+}
+
 const SPARKASSE_CSV = [
   'Auftragskonto;Buchungstag;Valutadatum;Buchungstext;Verwendungszweck;Beguenstigter/Zahlungspflichtiger;Kontonummer/IBAN;BIC (SWIFT-Code);Betrag;Waehrung;Kundenreferenz (End-to-End)',
   'DE02100500000054540402;02.04.25;02.04.25;ENTGELT;Bueroartikel Rechnung 5;Buero GmbH;DE89370400440532013000;COBADEFFXXX;-42,00;EUR;',
@@ -294,8 +301,9 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await page.route(`${API}/anlagen`, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     try {
-      const body = await (await route.fetch()).json()
-      await route.fulfill(json({ ...body, priorYearProfitEur: 48000, records: (body.records ?? []).map((a) => ({ ...a, acquisitionInputVatCents: 28500 })) }))
+      const response = await route.fetch()
+      const body = await response.json()
+      await route.fulfill({ response, json: { ...body, priorYearProfitEur: { cent: 4800000 }, records: (body.records ?? []).map((a) => ({ ...a, acquisitionInputVatCents: 28500 })) } })
     } catch (error) {
       if (!/already handled|closed|disposed/i.test(String(error))) throw error
     }
@@ -420,7 +428,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await go('gewerbesteuer')
   await see('gewst-entfaellt')
   await page.unroute(`${API}/gewerbesteuer`)
-  await page.route(`${API}`, (route) => (route.request().method() === 'GET' ? route.fetch().then(async (r) => route.fulfill(json({ ...(await r.json()), smallBusiness: true }))) : route.fallback()))
+  await page.route(`${API}`, (route) => withFacts(route, { smallBusiness: true }))
   await go('umsatzsteuer')
   await see('ust-klein')
   await page.unroute(`${API}`)
@@ -615,7 +623,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   // The Kleinunternehmer limits: crossed in the founding year, and a year before without a book.
   const vat = { figures: {}, result: { outputVat: { standard: 0, reduced: 0, zero: 0 }, inputVatDeductibleEur: 0, inputVatCorrectionEur: 0, vatOfYearEur: 0, prepaymentsEur: 0, balanceEur: 0 }, cashAccountingAllowed: true, inputVatCorrections: [] }
   const small = { eligible: false, priorYearLimitEur: 25000, currentYearLimitEur: 25000, crossed: 'current_year', foundingYear: true, priorYearKnown: true, turnoverEur: 26000, matchesProfile: false, taxedFrom: '2025-12-01' }
-  await page.route(`${API}`, (route) => (route.request().method() === 'GET' ? route.fetch().then(async (r) => route.fulfill(json({ ...(await r.json()), smallBusiness: true }))) : route.fallback()))
+  await page.route(`${API}`, (route) => withFacts(route, { smallBusiness: true }))
   await page.route(`${API}/umsatzsteuer`, (route) =>
     route.fulfill(json({ ...vat, result: { ...vat.result, inputVatCorrectionEur: -570 }, smallBusiness: small, inputVatCorrections: [{ assetId: 'a1', label: 'Lager', correctionEur: -570, inPrepayment: false }] })),
   )
@@ -689,7 +697,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   // January's 300 € × 12 = 3.600 €: quarterly (§ 41a Abs. 2 EStG).
   await see('lohn-lsta-Q1/2025')
   // A community the Land's Anmeldung has no line for is said so (served by a route mock).
-  await page.route(`${API}/lohn`, (route) => (route.request().method() === 'GET' ? route.fetch().then(async (r) => route.fulfill(json({ ...(await r.json()), unassignedChurchCodes: ['iw'] }))) : route.fallback()))
+  await page.route(`${API}/lohn`, (route) => withFacts(route, { unassignedChurchCodes: ['iw'] }))
   await go('lohn')
   await see('lohn-kirche-ohne-zeile')
   await page.unroute(`${API}/lohn`)
