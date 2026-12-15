@@ -1,3 +1,4 @@
+import { PrismaChSalaryCertificateRepository } from '../../src/ch-salary-certificate/ch-salary-certificate.repository.prisma.js'
 import { PrismaLstbRepository } from '../../src/lstb/lstb.repository.prisma.js'
 import { decryptStringSync, encryptStringSync } from '@47ng/cloak'
 import { PrismaClient } from '@prisma/client'
@@ -54,6 +55,59 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       expect(await backfillTaxMoney(store, keys, { ...scope, apply: true })).toMatchObject({ changed: 0, unreadable: 0 })
     } finally {
       await owner.$disconnect()
+    }
+  })
+
+  it('keeps individual rappen in the Swiss certificate, N-Gre and encrypted columns across both versions', async () => {
+    const { userId, cookie } = await signUp('minor-swiss@example.com')
+    const root = baseUrl + '/v1/steuerjahre/2025/ch-lohnausweis'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const headers = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const put = (field: string, value: unknown, tagged = true) => fetch(root + '/' + field, {
+      method: 'PUT', headers: tagged ? headers : legacy, body: JSON.stringify(value),
+    })
+    for (const [questionId, value] of [['ch-wohnsitz', 'Deutschland'], ['ch-nichtrueckkehrtage', '10']]) {
+      const result = await fetch(baseUrl + '/v1/steuerjahre/2025/interview/antworten', {
+        method: 'POST', headers, body: JSON.stringify({ questionId, value }),
+      })
+      expect(result.status).toBe(200)
+    }
+    expect((await put('wechselkurs', { month: '2025', rate: 1.065, mode: 'jahresdurchschnitt' })).status).toBe(200)
+    expect((await put('bruttolohn-total', { kind: 'erfasst', value: 1234.01 }, false)).status).toBe(200)
+    expect((await put('andere-leistungen', { kind: 'erfasst', value: { rappen: -1 } })).status).toBe(200)
+    expect((await put('n-gre', { familienzulagenChf: { rappen: 12001 }, agreedDays: 220, nbuvArbeitgeberProzent: 50 })).status).toBe(200)
+    for (const value of [{ cent: 123401 }, { rappen: 1234.01 }, 123401, { rappen: -1 }]) {
+      expect((await put('bruttolohn-total', { kind: 'erfasst', value })).status).toBe(400)
+    }
+    const certs = new PrismaChSalaryCertificateRepository(prisma)
+    expect(await certs.findForUserAndYear(userId, 2025)).toMatchObject({
+      fields: { 'bruttolohn-total': 123401, 'andere-leistungen': -1 },
+      nGre: { familienzulagenChf: 12001, agreedDays: '220', nbuvArbeitgeberProzent: '50' },
+    })
+    const owner = new PrismaClient({ adapter: createDatabaseAdapter() })
+    try {
+      const row = await owner.chSalaryCertificate.findFirstOrThrow({ where: { userId, taxYear: 2025 } })
+      const keys = rotationKeys(resolveFieldEncryptionKey(process.env))
+      expect(decryptStringSync(row.grossWageTotal!, keys.encryptionKey)).toBe('rp1:123401')
+      expect(decryptStringSync(row.familienzulagenChf!, keys.encryptionKey)).toBe('rp1:12001')
+    } finally {
+      await owner.$disconnect()
+    }
+    for (const tagged of [true, false]) {
+      const body = await (await fetch(root, { headers: tagged ? headers : legacy })).json()
+      expect(body).toMatchObject({
+        fields: expect.arrayContaining([
+          expect.objectContaining({ id: 'bruttolohn-total', value: tagged ? { rappen: 123401 } : 1234.01 }),
+          expect.objectContaining({ id: 'andere-leistungen', value: tagged ? { rappen: -1 } : -0.01 }),
+        ]),
+        items: expect.arrayContaining([expect.objectContaining({
+          kind: 'Bruttolohn',
+          amountChf: tagged ? { rappen: 123401 } : 1234.01,
+          amountEur: tagged ? { cent: 131422 } : 1314.22,
+        })]),
+        foldStatus: { einnahmen: tagged ? { cent: 131400 } : 1314 },
+        nGre: { familienzulagenChf: tagged ? { rappen: 12001 } : 120.01, agreedDays: 220, nbuvArbeitgeberProzent: 50 },
+      })
     }
   })
 

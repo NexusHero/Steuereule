@@ -67,7 +67,7 @@ describe('the owl drafts the spouse’s figures for Person B', () => {
 
     await kit.service.applyBatch(USER, YEAR, { drafts: actions.map((a) => ({ actionId: a.actionId })) })
     expect((await kit.commuteRepo.findForUserAndYear(spouse, YEAR))?.oneWayKm).toBe(24)
-    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.fields['bruttolohn-total']).toBe('84000')
+    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.fields['bruttolohn-total']).toBe(8400000)
     expect((await kit.commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(12)
     expect(await kit.chRepo.findForUserAndYear(USER, YEAR)).toBeNull()
 

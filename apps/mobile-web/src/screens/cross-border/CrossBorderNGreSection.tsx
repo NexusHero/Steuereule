@@ -28,6 +28,7 @@ function NGreAmount({ field, nGre, onSet }: { readonly field: NGreAmountField; r
       label={tr(`grenzgaenger.nGre.felder.${field}`)}
       initial={nGre[field] === null || nGre[field] === undefined ? '' : String(nGre[field])}
       numeric
+      rappen={field.endsWith('Chf')}
       testID={`ch-ngre-${field}`}
       onCommit={(text) => onSet({ [field]: text === '' ? null : Number(text) })}
     />
@@ -188,6 +189,7 @@ export function NGreSection({
               label={tr(`grenzgaenger.nGre.felder.${chf}`)}
               initial={nGre[chf] === null ? '' : String(nGre[chf])}
               numeric
+              rappen
               testID={`ch-ngre-${chf}`}
               onCommit={(text) => {
                 if (text === '') onSet({ [chf]: null })

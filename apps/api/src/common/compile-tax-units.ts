@@ -1,3 +1,4 @@
+import { usesIntegerMoney } from './money-unit.js'
 import type { OpenAPIObject } from '@nestjs/swagger'
 import { taxWire } from '@steuereule/core'
 
@@ -14,11 +15,16 @@ type Schema = {
 }
 type Body = { content?: Record<string, { schema?: Schema }> }
 type Operation = { requestBody?: Body; responses?: Record<string, Body> }
-type Fields = Map<string, string>
+class Fields extends Map<string, string> {
+  constructor(readonly requireIntegers = false) { super() }
+}
 
 function register(fields: Fields, key: string, schema: Schema) {
   const marker = schema['x-money-unit']
   if (!marker) return
+  if (fields.requireIntegers && (marker === 'cent' || marker === 'rappen') && schema.type !== 'integer') {
+    throw new Error('Expected integer ' + marker + ' in canonical DTO at ' + key)
+  }
   let unit = marker === 'context' ? 'cent' : marker
   if (schema.type === 'string' && !['byKey', 'catalog', 'display'].includes(marker)) {
     if (unit !== 'cent' && unit !== 'rappen') throw new Error('Missing monetary unit for text ' + key)
@@ -51,11 +57,11 @@ function visit(schema: Schema | undefined, definitions: Record<string, Schema>, 
   }
 }
 
-function collect(paths: Record<string, Record<string, Operation>>, definitions: Record<string, Schema>) {
+function collect(paths: Record<string, Record<string, Operation>>, definitions: Record<string, Schema>, canonical = false) {
   const routes = new Map<string, Fields>()
   for (const [template, methods] of Object.entries(paths)) {
     const route = taxWire.path(template.replace('{jahr}', '2025'))[0]
-    const fields = (route && routes.get(route)) || new Map<string, string>()
+    const fields = (route && routes.get(route)) || new Fields(canonical && usesIntegerMoney(route))
     const seen = new Set<string>()
     for (const op of Object.values(methods)) {
       for (const body of [op.requestBody, ...Object.values(op.responses ?? {})]) {
@@ -66,6 +72,19 @@ function collect(paths: Record<string, Record<string, Operation>>, definitions: 
     if (fields.size && route) routes.set(route, fields)
   }
   return routes
+}
+
+/** Validate the actual Nest DTO schemas before publishing the installed v1 contract (ADR-0055). */
+export function publishLegacyMoneySchema(document: OpenAPIObject): void {
+  const definitions = document.components?.schemas as Record<string, Schema> | undefined
+  if (!definitions) return
+  collect(document.paths as Record<string, Record<string, Operation>>, definitions, true)
+  for (const dto of Object.values(definitions)) {
+    for (const field of Object.values(dto.properties ?? {})) {
+      const unit = field['x-money-unit']
+      if ((unit === 'cent' || unit === 'rappen') && field.type === 'integer') field.type = 'number'
+    }
+  }
 }
 
 // Generated output must be identical across locales and ICU versions.

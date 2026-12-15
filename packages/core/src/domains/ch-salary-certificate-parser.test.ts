@@ -65,6 +65,15 @@ const PDF = [
 ].join('\n')
 
 describe('parseChSalaryCertificateText', () => {
+  it('keeps printed rappen for both Swiss and German notation, including pension subtotals', () => {
+    const form = PDF.replace('103.800', "103'800.01").replace('6.000', '6.000,10').replace('1.000', "1'000.20")
+    const read = parseChSalaryCertificateText(form)
+    expect(read.amounts['bruttolohn-total']).toBe(103800.01)
+    expect(read.amounts['berufliche-vorsorge']).toBe(7000.30)
+    expect(familyAllowancesIn(["Kinderzulagen 1'234.01", 'Ausbildungszulagen 200,10'])).toBe(1434.11)
+    expect(familyAllowancesIn(['Kinderzulagen 1234.01'])).toBe(1234.01)
+  })
+
   it('reads the head and every Ziffer of a PDF text layer', () => {
     const read = parseChSalaryCertificateText(PDF)
     expect(read.taxYear).toBe(2025)
@@ -350,14 +359,14 @@ describe('familyAllowancesIn (both parents Grenzgänger, ADR-0088)', () => {
 })
 
 describe('dailyBenefitIn: a paid-out daily benefit named in the remarks (real-data run)', () => {
-  it('reads a sickness benefit with its amount in whole francs', () => {
+  it('reads a sickness benefit with its exact amount including rappen', () => {
     expect(dailyBenefitIn(["15. Bemerkungen   KK-Taggeld Verrechnung: 12'345.00 CHF"])).toEqual({ kind: 'sickness', amountChf: 12345 })
-    expect(dailyBenefitIn(['Krankentaggeld CHF 4’820.60 in Ziffer 1 enthalten'])).toEqual({ kind: 'sickness', amountChf: 4821 })
+    expect(dailyBenefitIn(['Krankentaggeld CHF 4’820.60 in Ziffer 1 enthalten'])).toEqual({ kind: 'sickness', amountChf: 4820.60 })
     expect(dailyBenefitIn(['Bemerkungen', 'Taggelder 3100'])).toEqual({ kind: 'sickness', amountChf: 3100 })
-    // German grouping (real case): „3.853,10“ is 3.853 CHF, not 3,85.
-    expect(dailyBenefitIn(['KK-Taggeld Verrechnung: 3.853,10 CHF'])).toEqual({ kind: 'sickness', amountChf: 3853 })
+    // German grouping (real case): „3.853,10“ includes ten rappen.
+    expect(dailyBenefitIn(['KK-Taggeld Verrechnung: 3.853,10 CHF'])).toEqual({ kind: 'sickness', amountChf: 3853.10 })
     expect(dailyBenefitIn(['KK-Taggeld Verrechnung: 20.843 CHF'])).toEqual({ kind: 'sickness', amountChf: 20843 })
-    expect(dailyBenefitIn(['KK-Taggeld Verrechnung 3853.10'])).toEqual({ kind: 'sickness', amountChf: 3853 })
+    expect(dailyBenefitIn(['KK-Taggeld Verrechnung 3853.10'])).toEqual({ kind: 'sickness', amountChf: 3853.10 })
   })
 
   it('tells an accident benefit apart', () => {
@@ -386,7 +395,7 @@ describe('dailyBenefitIn: a paid-out daily benefit named in the remarks (real-da
 // übernommen“ were not read. The employer's premiums are wage to add back (N-Gre Zeilen 18/19).
 describe('employerPremiumsIn: premiums the employer paid for the employee, named in the remarks', () => {
   it('reads the daily sickness insurance and the NBU premium the employer took over', () => {
-    expect(employerPremiumsIn(['15. Bemerkungen', 'Krankentaggeld 6.382,35 vom Arbeitgeber übernommen', 'NBU 608,40 vom Arbeitgeber übernommen'])).toEqual({ krankentaggeldArbeitgeberChf: 6382, nbuvArbeitgeberChf: 608 })
+    expect(employerPremiumsIn(['15. Bemerkungen', 'Krankentaggeld 6.382,35 vom Arbeitgeber übernommen', 'NBU 608,40 vom Arbeitgeber übernommen'])).toEqual({ krankentaggeldArbeitgeberChf: 6382.35, nbuvArbeitgeberChf: 608.40 })
     expect(employerPremiumsIn(["Prämie Nichtberufsunfallversicherung CHF 1'204.00 durch Arbeitgeber bezahlt"])).toEqual({ krankentaggeldArbeitgeberChf: null, nbuvArbeitgeberChf: 1204 })
   })
 

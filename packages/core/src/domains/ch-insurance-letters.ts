@@ -157,7 +157,7 @@ export function parseChPensionStatement(text: string): ChPensionStatement {
   const complete = !rowsLayout && [sides.AN, sides.AG].every((s) => s.total !== null && s.mandatory !== null && s.supplementary !== null)
   const split = !complete
     ? 'unknown'
-    : [sides.AN, sides.AG].every((s) => Math.abs(s.mandatory! + s.supplementary! - s.total!) <= 1)
+    : [sides.AN, sides.AG].every((s) => Math.abs(sumChfAmounts(s.mandatory!, s.supplementary!, -s.total!)) <= 1)
       ? 'ok'
       : 'conflict'
   return { taxYear: letterYear(text ?? ''), source: 'statement', employee: sides.AN, employer: sides.AG, checks: { split } }

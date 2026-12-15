@@ -58,7 +58,7 @@ function swissWage(chRecord: ChRecord): WageFacts | null {
   const rate = exchangeRateFromRecord(chRecord)
   if (chRecord === null || rate === null) return null
   const input = nGreInputFromRecord(chRecord, rate)
-  if (input.grossWageChf === 0 && chRecord.fields['bruttolohn-total'] !== '0') return null
+  if (input.grossWageChf === 0 && chRecord.fields['bruttolohn-total'] !== 0) return null
   const rows = annexNGreAmounts(input).eur
   return {
     gross: rows.z23,

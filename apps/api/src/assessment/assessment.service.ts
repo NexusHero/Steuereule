@@ -1,3 +1,4 @@
+import { statementFrancs } from '../ch-salary-certificate/salary-certificate-data.js'
 import { wageAmountsForEstimate } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
@@ -91,8 +92,8 @@ export class AssessmentService {
 
     const exchangeRate = exchangeRateFromRecord(chRecord)
     const status = crossBorderStatusFromAnswers(answers, taxYear, chRecord)
-    const saeule3aChf = chRecord === null || chRecord.saeule3aChf === null ? undefined : Number(chRecord.saeule3aChf)
-    const krankenkasseChf = chRecord === null || chRecord.krankenkasseChf === null ? undefined : Number(chRecord.krankenkasseChf)
+    const saeule3aChf = statementFrancs(chRecord?.saeule3aChf) ?? undefined
+    const krankenkasseChf = statementFrancs(chRecord?.krankenkasseChf) ?? undefined
 
     let ch: CalculationStatus | null = null
     if (exchangeRate !== null && status !== null) {

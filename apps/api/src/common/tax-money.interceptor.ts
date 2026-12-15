@@ -1,3 +1,4 @@
+import { usesIntegerMoney } from './money-unit.js'
 import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
 import { majorText, moneyQuery, taxWire } from '@steuereule/core'
 import type { FastifyReply, FastifyRequest } from 'fastify'
@@ -21,9 +22,6 @@ function decodeMoneyQuery(request: FastifyRequest, version: unknown) {
   }
 }
 
-// A route moves only with its request DTOs, repository, readback and derived lines.
-const integerRoutes = new Set(['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse'])
-
 /** Negotiate before validation. Only legacy callers omit the header. Never reinterpret a bare integer. */
 @Injectable()
 export class TaxMoneyInterceptor implements NestInterceptor {
@@ -34,7 +32,7 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     const version = request.headers[taxWire.header]
     decodeMoneyQuery(request, version)
     const url = request.url
-    const canonical = integerRoutes.has(taxWire.route(url) ?? '')
+    const canonical = usesIntegerMoney(taxWire.route(url))
     const tagged = version === taxWire.version
     if (version === undefined && !canonical) return next.handle()
     if (version !== undefined && !tagged) {

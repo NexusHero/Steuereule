@@ -6,7 +6,7 @@ import { useCertificateEdit } from '../shared/certificateEdits'
 import { parseGermanAmount } from '../shared/germanNumber'
 import { wholeEurosFrom } from '../shared/wholeEuros'
 
-/** One field of the Anlage N-Gre facts: saved on Enter or blur; an amount is rounded to whole units as stored. */
+/** One field of the Anlage N-Gre facts: saved on Enter or blur; money retains rappen, days and percentages use their own validation. */
 export function NGreInput({
   label,
   initial,
@@ -28,7 +28,10 @@ export function NGreInput({
   readonly testID: string
   readonly onCommit: (text: string) => void
 }) {
-  const [internalText, setInternalText] = useState(() => rappen && initial.includes(',') ? initial.padEnd(initial.indexOf(',') + 3, '0') : initial)
+  const [internalText, setInternalText] = useState(() => {
+    const value = rappen ? initial.replace('.', ',') : initial
+    return rappen && value.includes(',') ? value.padEnd(value.indexOf(',') + 3, '0') : value
+  })
   const text = controlledValue !== undefined ? controlledValue : internalText
   function setText(next: string) {
     if (onControlledChange) onControlledChange(next)
@@ -43,7 +46,6 @@ export function NGreInput({
       onCommit(trimmed)
       return true
     }
-    // Insurance premiums keep rappen through conversion. N-Gre itself takes whole units.
     const parsed = rappen ? parseGermanAmount(trimmed) : wholeEurosFrom(trimmed)
     const amount = percentage && !/^(?:0|[1-9]\d?|100)$/.test(trimmed) ? null : parsed
     setUnreadable(amount === null)

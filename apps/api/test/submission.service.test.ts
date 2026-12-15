@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the Abgabe (ADR-0098 §8) against fakes. The user prints the forms, files
 // them himself and says so in the cockpit; the version frozen then is what the Bescheid-Abgleich compares.
 import { describe, expect, it } from 'vitest'
@@ -97,7 +98,7 @@ describe('SubmissionService.submit', () => {
   const swissCertificate = (): CrossBorderSalaryStatementRecord => ({
     userId: USER,
     taxYear: YEAR,
-    fields: { 'bruttolohn-total': '60000', 'ahv-beitraege': '4000', 'berufliche-vorsorge': '3000', quellensteuer: '2000' } as CrossBorderSalaryStatementRecord['fields'],
+    fields: { 'bruttolohn-total': exactRappenFromText('60000'), 'ahv-beitraege': exactRappenFromText('4000'), 'berufliche-vorsorge': exactRappenFromText('3000'), quellensteuer: exactRappenFromText('2000') } as CrossBorderSalaryStatementRecord['fields'],
     bemerkungen: null,
     saeule3aChf: null,
     krankenkasseChf: null,
@@ -105,7 +106,7 @@ describe('SubmissionService.submit', () => {
     exchangeRateValue: 1,
     exchangeRateMode: 'amtlich',
     exchangeRateReceiptId: null,
-    nGre: { familienzulagenChf: '0', krankentaggeldChf: '0', pkArbeitnehmerChf: '3000', pkArbeitgeberChf: '3000' } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+    nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('3000'), pkArbeitgeberChf: exactRappenFromText('3000') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
   })
 
   it('freezes the German and the Swiss wage of one year together, the Werbungskosten the estimate used and no prepayments as credit', async () => {

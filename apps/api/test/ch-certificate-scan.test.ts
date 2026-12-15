@@ -107,7 +107,7 @@ describe('the Swiss salary certificate from an upload', () => {
     expect(drafts.find((d) => d.field === 'familienzulagenChf')).toMatchObject({ newValue: '2580', person: 'B' })
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
     const spouse = await kit.linkService.dataUser(USER, YEAR, 'B')
-    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.nGre.familienzulagenChf).toBe('2580')
+    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.nGre.familienzulagenChf).toBe(258000)
   })
 
   // Real-data run: the employer's premiums in the remarks were not read; they are wage (N-Gre Zeilen 18/19).
@@ -117,7 +117,7 @@ describe('the Swiss salary certificate from an upload', () => {
     const res = await parse(strategy, remarks.replace('; NBU', '\nNBU'))
     const drafts = res.assistantMessage?.meta?.actions ?? []
     const value = (field: string) => drafts.find((d) => d.field === field)?.newValue
-    expect([value('krankentaggeldArbeitgeberProzent'), value('krankentaggeldArbeitgeberChf'), value('nbuvArbeitgeberProzent'), value('nbuvArbeitgeberChf')]).toEqual(['100', '6382', '100', '608'])
+    expect([value('krankentaggeldArbeitgeberProzent'), value('krankentaggeldArbeitgeberChf'), value('nbuvArbeitgeberProzent'), value('nbuvArbeitgeberChf')]).toEqual(['100', '6382.35', '100', '608.4'])
     // Read from a remark: to be checked, never taken over as read.
     expect(drafts.find((d) => d.field === 'krankentaggeldArbeitgeberChf')?.confidenceStatus).toBe('pruefen')
     // Not a paid-out daily benefit: no two paths for it.
@@ -132,7 +132,7 @@ describe('the Swiss salary certificate from an upload', () => {
     expect(drafts.every((d) => d.person === 'B')).toBe(true)
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
     const spouse = await kit.linkService.dataUser(USER, YEAR, 'B')
-    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.fields['bruttolohn-total']).toBe('100000')
+    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.fields['bruttolohn-total']).toBe(10000000)
     expect(await kit.chRepo.findForUserAndYear(USER, YEAR)).toBeNull()
   })
 

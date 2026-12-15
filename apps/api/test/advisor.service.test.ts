@@ -795,7 +795,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
   it('writes an accident benefit (UVG/SUVA) through the confirmed write path, and it answers the daily-benefit question', async () => {
     await confirmationService.writeConfirmedByAdvisor(USER, YEAR, 'chLohnausweis.bruttolohn-total', '98000')
     await confirmationService.writeConfirmedByAdvisor(USER, YEAR, 'chLohnausweis.steuerfreiesUnfalltaggeldChf', '2250')
-    expect((await chRepo.findForUserAndYear(USER, YEAR))?.nGre).toMatchObject({ steuerfreiesUnfalltaggeldChf: '2250', steuerfreiesKrankentaggeldChf: null })
+    expect((await chRepo.findForUserAndYear(USER, YEAR))?.nGre).toMatchObject({ steuerfreiesUnfalltaggeldChf: 225000, steuerfreiesKrankentaggeldChf: null })
     expect(await confirmationService.readRawValue(USER, YEAR, 'chLohnausweis.steuerfreiesUnfalltaggeldChf')).toBe('2250')
   })
 

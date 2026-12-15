@@ -128,7 +128,7 @@ export function isAiWritableField(screen: string, field: string, personalDataCon
 
 const amount: FieldValueKind = { kind: 'amount', max: MAX_AMOUNT }
 const certificateAmount: FieldValueKind = { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT }
-const signedAmount: FieldValueKind = { kind: 'amount', max: MAX_AMOUNT, signed: true }
+const signedCertificateAmount: FieldValueKind = { ...certificateAmount, min: -MAX_AMOUNT }
 const text = (maxLength: number): FieldValueKind => ({ kind: 'text', maxLength })
 /** A day the masks keep as TT.MM.JJJJ (commute periods, childcare): checked here too, not only when the mask saves it. */
 const germanDate: FieldValueKind = { kind: 'pattern', pattern: /^\d{2}\.\d{2}\.\d{4}$/, shape: 'Datum TT.MM.JJJJ' }
@@ -233,34 +233,34 @@ const DECLARED: Readonly<Record<Screen, { readonly routes?: readonly string[]; r
     routes: ['ch-lohnausweis'],
     perInstance: false,
     fields: {
-      ...fromList(SALARY_CERTIFICATE_AMOUNT_FIELDS, amount),
+      ...fromList(SALARY_CERTIFICATE_AMOUNT_FIELDS, certificateAmount),
       /** Ziffer 7 can be a correction and therefore negative (ADR-0093). */
-      [SALARY_CERTIFICATE_SIGNED_FIELD]: signedAmount,
+      [SALARY_CERTIFICATE_SIGNED_FIELD]: signedCertificateAmount,
       bemerkungen: text(500),
-      saeule3aChf: amount,
-      krankenkasseChf: { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT },
+      saeule3aChf: certificateAmount,
+      krankenkasseChf: certificateAmount,
       /** Supplementary insurance (VVG): other provision, never basic health insurance (ADR-0093). */
-      krankenkasseZusatzChf: amount,
+      krankenkasseZusatzChf: certificateAmount,
       /** Anlage Vorsorgeaufwand Zeile 49: entitled to tax-free subsidies or employer contributions to health insurance. */
       kvZuschussAnspruch: bool,
       arbeitgeberName: text(100),
       arbeitgeberStrasse: text(100),
       arbeitgeberPlzOrt: text(100),
-      familienzulagenChf: amount,
+      familienzulagenChf: certificateAmount,
       /** Whether the family allowance is part of the gross wage of Ziffer 8; only then it is deducted (ADR-0093). */
       familienzulagenImBruttolohn: bool,
-      krankentaggeldChf: amount,
-      pkArbeitnehmerChf: amount,
-      pkArbeitgeberChf: amount,
-      pkArbeitgeberGesamtChf: amount,
-      steuerfreiesKrankentaggeldChf: amount,
-      steuerfreiesUnfalltaggeldChf: amount,
+      krankentaggeldChf: certificateAmount,
+      pkArbeitnehmerChf: certificateAmount,
+      pkArbeitgeberChf: certificateAmount,
+      pkArbeitgeberGesamtChf: certificateAmount,
+      steuerfreiesKrankentaggeldChf: certificateAmount,
+      steuerfreiesUnfalltaggeldChf: certificateAmount,
       /** Where a daily benefit in Ziffer 8 came from: decides which amount field it goes to, if any (ADR-0072, Punkt 5). */
       taggeldQuelle: oneOf(DAILY_BENEFIT_SOURCES),
       krankentaggeldArbeitgeberProzent: percent,
-      krankentaggeldArbeitgeberChf: amount,
+      krankentaggeldArbeitgeberChf: certificateAmount,
       nbuvArbeitgeberProzent: percent,
-      nbuvArbeitgeberChf: amount,
+      nbuvArbeitgeberChf: certificateAmount,
       /** Wechselkurs CHF→EUR (C4): the rate and what it is for — a year for the annual average, a month for the BMF monthly rate. */
       wechselkurs: { kind: 'decimal', min: 0.5, max: 2, places: 4 },
       wechselkursMonat: { kind: 'pattern', pattern: /^\d{4}(-(0[1-9]|1[0-2]))?$/, shape: 'JJJJ für den Jahresdurchschnitt oder JJJJ-MM für den Monatskurs' },
@@ -631,6 +631,7 @@ function describeShape(spec: FieldSpec): string {
     case 'integer':
       return `${spec.field} (ganze Zahl ${value.min}–${value.max})`
     case 'decimal':
+      if (spec.screen === 'chLohnausweis' && value.money) return `${spec.field} (Franken mit Rappen${value.min < 0 ? ', auch negativ' : ''})`
       if (spec.screen === 'lstb') return `${spec.field} (Euro mit Cent)`
       return `${spec.field} (Zahl ${value.min}–${value.max})`
     case 'enum':
@@ -683,11 +684,14 @@ function checkNumericField(kind: Extract<FieldValueKind, { kind: 'amount' | 'int
       return n >= kind.min && n <= kind.max ? valid(String(n)) : invalid(`Erlaubt ist eine ganze Zahl von ${kind.min} bis ${kind.max}.`)
     }
     case 'decimal': {
-      const dotted = kind.money ? decimalMoney(raw) : raw.replace(',', '.')
+      const negative = kind.money && kind.min < 0 && /^[-−–]/.test(raw)
+      const bare = negative ? raw.slice(1).trimStart() : raw
+      const dotted = kind.money ? decimalMoney(bare) : raw.replace(',', '.')
       const places = kind.places ?? 2
       if (!new RegExp(`^\\d+(\\.\\d{1,${places}})?$`).test(dotted)) return invalid(`„${raw}“ ist keine Zahl mit höchstens ${places} Nachkommastellen.`)
-      const n = Number(dotted)
-      return n >= kind.min && n <= kind.max ? valid(dotted) : invalid(`Erlaubt ist eine Zahl von ${kind.min} bis ${kind.max}.`)
+      const normalized = negative && Number(dotted) !== 0 ? '-' + dotted : dotted
+      const n = Number(normalized)
+      return n >= kind.min && n <= kind.max ? valid(normalized) : invalid(`Erlaubt ist eine Zahl von ${kind.min} bis ${kind.max}.`)
     }
   }
 }

@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 // REQ-001 + ticket 15 (Cockpit-Echtdaten) — pure service logic: userId+steuerjahr scoping and
 // the honest fold → wire mapping, against the fake repositories (no HTTP, no DB). The
 // Schätz-Platzhalter is gone: the stand now derives from @steuereule/core's cockpitSpanneAusEingaben
@@ -238,7 +239,7 @@ describe('CockpitService', () => {
     it('shows the converted Lohnausweis Bruttolohn as a point value once everything is there', async () => {
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, CROSS_BORDER)
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
 
       const summary = await service.getSummary('user-a', 2025)
 
@@ -248,7 +249,7 @@ describe('CockpitService', () => {
     it('counts the missing rate and the missing Lohnausweis figures as open, never the LStB', async () => {
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, CROSS_BORDER)
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500' }, null))
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500') }, null))
 
       const summary = await service.getSummary('user-a', 2025)
 
@@ -258,7 +259,7 @@ describe('CockpitService', () => {
     it('adds the German LStB of a commuter who also worked in Germany (Echtdatentest 18.11.2026)', async () => {
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, { ...CROSS_BORDER, 'de-job': 'Auch in Deutschland' })
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
       lstb.seed({ userId: 'user-a', taxYear: 2025, bruttoarbeitslohn: '78565', lohnsteuer: '18669', sozialversicherung: '18147' })
 
       const summary = await service.getSummary('user-a', 2025)
@@ -276,8 +277,8 @@ describe('CockpitService', () => {
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, { ...CROSS_BORDER, familienstand: 'Verheiratet', 'partner-job': 'Angestellt', 'partner-ausland': 'Ja, in die Schweiz', 'partner-de-job': 'Nur in der Schweiz' })
       interview.seed(b, 2025, { 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
-      ch.seed({ ...salaryCertificate({ 'bruttolohn-total': '100000', 'berufliche-vorsorge': '4000', quellensteuer: '4600' }, 1.07), userId: b })
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
+      ch.seed({ ...salaryCertificate({ 'bruttolohn-total': exactRappenFromText('100000'), 'berufliche-vorsorge': exactRappenFromText('4000'), quellensteuer: exactRappenFromText('4600') }, 1.07), userId: b })
 
       const summary = await service.getSummary('user-a', 2025)
 
@@ -295,8 +296,8 @@ describe('CockpitService', () => {
       // No familienstand / partner-job / partner-ausland: the owl set up the joint return and B's records directly.
       interview.seed('user-a', 2025, CROSS_BORDER)
       interview.seed(b, 2025, { 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
-      ch.seed({ ...salaryCertificate({ 'bruttolohn-total': '100000', 'berufliche-vorsorge': '4000', quellensteuer: '4600' }, 1.07), userId: b })
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
+      ch.seed({ ...salaryCertificate({ 'bruttolohn-total': exactRappenFromText('100000'), 'berufliche-vorsorge': exactRappenFromText('4000'), quellensteuer: exactRappenFromText('4600') }, 1.07), userId: b })
       lstb.seed({ userId: b, taxYear: 2025, bruttoarbeitslohn: '12000', lohnsteuer: '1500', sozialversicherung: '2400' })
 
       const summary = await service.getSummary('user-a', 2025)
@@ -312,7 +313,7 @@ describe('CockpitService', () => {
       await link.set('user-a', 2025, { filingType: 'zusammen' })
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, CROSS_BORDER)
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
 
       const summary = await service.getSummary('user-a', 2025)
 

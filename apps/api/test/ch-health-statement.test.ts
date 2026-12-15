@@ -88,7 +88,7 @@ describe('the health insurer’s statement', () => {
     await parse(strategy, perPerson('Kemal Muster', "2'000.00"))
     const drafts = (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => m.meta?.actions ?? [])
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
-    expect((await kit.chRepo.findForUserAndYear(USER, YEAR))?.krankenkasseChf).toBe('2000')
+    expect((await kit.chRepo.findForUserAndYear(USER, YEAR))?.krankenkasseChf).toBe(200000)
 
     const again = await parse(strategy, perPerson('Kemal Muster', "2'000.00"))
     expect(again.assistantMessage).toBeNull()

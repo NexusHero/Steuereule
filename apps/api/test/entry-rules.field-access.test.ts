@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 import { asCents } from '@steuereule/core'
 // ADR-0093: the fixed rules on the one write path of masks and owl drafts.
 import { annexNGreAmounts, annualAverageRate, wageTaxCertificateStatus } from '@steuereule/core'
@@ -112,11 +113,11 @@ describe('Swiss certificate', () => {
   it('takes a negative Ziffer 7 from the owl and from the mask, and nothing negative elsewhere', async () => {
     const { chSalaryCertificate, interview, audit, write } = setup()
     await write('chLohnausweis.andere-leistungen', '-75')
-    expect((await chSalaryCertificate.findForUserAndYear('u', YEAR))?.fields['andere-leistungen']).toBe('-75')
+    expect((await chSalaryCertificate.findForUserAndYear('u', YEAR))?.fields['andere-leistungen']).toBe(-7500)
     const service = new ChSalaryCertificateService(chSalaryCertificate, interview, audit)
-    const state = await service.setField('u', YEAR, 'andere-leistungen', { kind: 'erfasst', value: -80 })
-    expect(state.fields.find((f) => f.id === 'andere-leistungen')).toMatchObject({ kind: 'erfasst', value: -80 })
-    await expect(service.setField('u', YEAR, 'lohn', { kind: 'erfasst', value: -80 })).rejects.toThrow(/non-negative/)
+    const state = await service.setField('u', YEAR, 'andere-leistungen', { kind: 'erfasst', value: exactRappenFromText('-80') })
+    expect(state.fields.find((f) => f.id === 'andere-leistungen')).toMatchObject({ kind: 'erfasst', value: exactRappenFromText('-80') })
+    await expect(service.setField('u', YEAR, 'lohn', { kind: 'erfasst', value: exactRappenFromText('-80') })).rejects.toThrow(/non-negative/)
   })
 
   it('deducts the family allowance only when Ziffer 8 contains it', async () => {
@@ -137,11 +138,11 @@ describe('Swiss certificate', () => {
     // The mask saves each provision field with its own request; a field the request leaves out stays as it is.
     const { chSalaryCertificate, interview, audit } = setup()
     const service = new ChSalaryCertificateService(chSalaryCertificate, interview, audit)
-    await service.setProvision('u', YEAR, { krankenkasseChf: 3593 })
-    await service.setProvision('u', YEAR, { saeule3aChf: 0 })
-    expect(await chSalaryCertificate.findForUserAndYear('u', YEAR)).toMatchObject({ krankenkasseChf: '3593', saeule3aChf: '0' })
+    await service.setProvision('u', YEAR, { krankenkasseChf: exactRappenFromText('3593') })
+    await service.setProvision('u', YEAR, { saeule3aChf: exactRappenFromText('0') })
+    expect(await chSalaryCertificate.findForUserAndYear('u', YEAR)).toMatchObject({ krankenkasseChf: exactRappenFromText('3593'), saeule3aChf: exactRappenFromText('0') })
     await service.setProvision('u', YEAR, { krankenkasseChf: null })
-    expect(await chSalaryCertificate.findForUserAndYear('u', YEAR)).toMatchObject({ krankenkasseChf: null, saeule3aChf: '0' })
+    expect(await chSalaryCertificate.findForUserAndYear('u', YEAR)).toMatchObject({ krankenkasseChf: null, saeule3aChf: exactRappenFromText('0') })
   })
 
   it('keeps the supplementary insurance apart from the basic one', async () => {
@@ -150,6 +151,6 @@ describe('Swiss certificate', () => {
     await write('chLohnausweis.krankenkasseZusatzChf', '900')
     await write('chLohnausweis.kvZuschussAnspruch', 'false')
     const record = await chSalaryCertificate.findForUserAndYear('u', YEAR)
-    expect(record).toMatchObject({ krankenkasseChf: '4200', nGre: { krankenkasseZusatzChf: '900', kvZuschussAnspruch: false } })
+    expect(record).toMatchObject({ krankenkasseChf: 420000, nGre: { krankenkasseZusatzChf: 90000, kvZuschussAnspruch: false } })
   })
 })

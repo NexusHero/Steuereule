@@ -1,9 +1,11 @@
+import { statementText, wholeEurosFromStatement } from '../ch-salary-certificate/salary-certificate-data.js'
 import { wageText } from '@steuereule/core'
 import { emptyMasterData, maritalStatusFor } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
 import {
-  chfToEur,
+  asRappen,
+  type Rappen,
   YEAR_INDEPENDENT,
   amountFromAnswer,
   missingConfirmations,
@@ -531,25 +533,25 @@ function chSalaryCertificateFacts(ch: CrossBorderSalaryStatementRecord | null, a
   return {
     status: crossBorderStatusFromAnswers(answers, ch.taxYear, ch),
     rate: ch.exchangeRateValue,
-    grossWageChf: ch.fields['bruttolohn-total'],
-    ahvContributionsChf: ch.fields['ahv-beitraege'],
-    withholdingTaxChf: ch.fields['quellensteuer'],
+    grossWageChf: statementText(ch.fields['bruttolohn-total']),
+    ahvContributionsChf: statementText(ch.fields['ahv-beitraege']),
+    withholdingTaxChf: statementText(ch.fields['quellensteuer']),
     arbeitgeberName: ch.nGre.arbeitgeberName,
     arbeitgeberStrasse: ch.nGre.arbeitgeberStrasse,
     arbeitgeberPlzOrt: ch.nGre.arbeitgeberPlzOrt,
-    familienzulagenChf: ch.nGre.familienzulagenImBruttolohn === false ? '0' : ch.nGre.familienzulagenChf,
-    krankentaggeldChf: ch.nGre.krankentaggeldChf,
-    pkArbeitnehmerChf: ch.nGre.pkArbeitnehmerChf,
-    pkArbeitgeberChf: ch.nGre.pkArbeitgeberChf,
-    pkArbeitnehmerGesamtChf: ch.fields['berufliche-vorsorge'],
-    pkArbeitgeberGesamtChf: ch.nGre.pkArbeitgeberGesamtChf,
-    steuerfreiesKrankentaggeldChf: ch.nGre.steuerfreiesKrankentaggeldChf,
-    steuerfreiesUnfalltaggeldChf: ch.nGre.steuerfreiesUnfalltaggeldChf,
+    familienzulagenChf: ch.nGre.familienzulagenImBruttolohn === false ? '0' : statementText(ch.nGre.familienzulagenChf),
+    krankentaggeldChf: statementText(ch.nGre.krankentaggeldChf),
+    pkArbeitnehmerChf: statementText(ch.nGre.pkArbeitnehmerChf),
+    pkArbeitgeberChf: statementText(ch.nGre.pkArbeitgeberChf),
+    pkArbeitnehmerGesamtChf: statementText(ch.fields['berufliche-vorsorge']),
+    pkArbeitgeberGesamtChf: statementText(ch.nGre.pkArbeitgeberGesamtChf),
+    steuerfreiesKrankentaggeldChf: statementText(ch.nGre.steuerfreiesKrankentaggeldChf),
+    steuerfreiesUnfalltaggeldChf: statementText(ch.nGre.steuerfreiesUnfalltaggeldChf),
     taggeldQuelle: ch.nGre.taggeldQuelle,
     krankentaggeldArbeitgeberProzent: ch.nGre.krankentaggeldArbeitgeberProzent,
-    krankentaggeldArbeitgeberChf: ch.nGre.krankentaggeldArbeitgeberChf,
+    krankentaggeldArbeitgeberChf: statementText(ch.nGre.krankentaggeldArbeitgeberChf),
     nbuvArbeitgeberProzent: ch.nGre.nbuvArbeitgeberProzent,
-    nbuvArbeitgeberChf: ch.nGre.nbuvArbeitgeberChf,
+    nbuvArbeitgeberChf: statementText(ch.nGre.nbuvArbeitgeberChf),
     specialCases: ch.nGre.nGreSonderfaelle,
   }
 }
@@ -593,15 +595,15 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
  */
 function healthInsurances(
   answers: Record<string, string>,
-  ch: { krankenkasseChf: string | null; exchangeRateValue: number | null } | null,
+  ch: { krankenkasseChf: Rappen | null; exchangeRateValue: number | null } | null,
 ): HealthInsurance[] {
   const list: HealthInsurance[] = []
-  const chf = ch?.krankenkasseChf ? Number(ch.krankenkasseChf) : 0
+  const premium = ch?.krankenkasseChf ?? asRappen(0)
   const fromInterview = healthInsuranceFromAnswers(answers)
   // The Swiss insurer of the mask and a foreign one named in the interview are the same policy (ADR-0090).
-  if (fromInterview && countsInterviewHealthInsurance(answers, chf > 0)) list.push(fromInterview)
-  if (chf > 0 && ch?.exchangeRateValue) {
-    list.push({ kind: 'ausland', basicHealthAmount: chfToEur(chf, ch.exchangeRateValue, 'whole'), withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 })
+  if (fromInterview && countsInterviewHealthInsurance(answers, premium > 0)) list.push(fromInterview)
+  if (premium > 0 && ch?.exchangeRateValue) {
+    list.push({ kind: 'ausland', basicHealthAmount: wholeEurosFromStatement(premium, ch.exchangeRateValue), withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 })
   }
   return list
 }

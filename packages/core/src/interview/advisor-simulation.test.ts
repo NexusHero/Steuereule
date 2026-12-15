@@ -484,6 +484,7 @@ it('previews decimal money at the recorded scale and leaves an unreadable draft 
   expect(applyCandidateToDigest(base, 'lstb', 'lohnsteuer', '8.134,09').lstbPersonA.wageTaxEur).toBe(8134.09)
   expect(applyCandidateToDigest(base, 'chLohnausweis', 'krankenkasseChf', '3.593').crossBorder.healthInsuranceChf).toBe(3593)
   expect(applyCandidateToDigest(base, 'lstb', 'lohnsteuer', '8134.09').lstbPersonA.wageTaxEur).toBe(8134.09)
+  expect(applyCandidateToDigest(base, 'chLohnausweis', 'krankentaggeldChf', '412,35').crossBorder.dailySicknessBenefitChf).toBe(412.35)
   expect(applyCandidateToDigest(base, 'chLohnausweis', 'krankenkasseChf', '1480,20').crossBorder.healthInsuranceChf).toBe(1480.2)
   expect(applyCandidateToDigest(base, 'lstb', 'lohnsteuer', 'unlesbar')).toBe(base)
 })

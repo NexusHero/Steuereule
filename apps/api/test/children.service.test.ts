@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { ChildrenService } from '../src/children/children.service.js'
 import { FakeChildRepository } from './fakes/fake-child.repository.js'
@@ -112,8 +113,8 @@ describe('KinderService', () => {
     // Markus Brenner: 5.160 CHF Familienzulagen, rate 1.065
     await chRepo.setNGre('user-mb', 2025, {
       arbeitgeberName: 'Rheinpharma AG',
-      familienzulagenChf: '5160',
-    } as any)
+      familienzulagenChf: exactRappenFromText('5160'),
+    })
     await chRepo.setExchangeRate('user-mb', 2025, {
       month: '2025-12',
       rate: 1.065,
@@ -151,7 +152,7 @@ describe('KinderService', () => {
   it('leaves the Kindergeld figures open for a year outside the tax parameters, not the 250 € of the old fallback (§ 66 EStG)', async () => {
     const repo = new FakeChildRepository()
     const chRepo = new FakeChSalaryCertificateRepository()
-    await chRepo.setNGre('user-mb', 2027, { arbeitgeberName: 'Rheinpharma AG', familienzulagenChf: '2580' } as any)
+    await chRepo.setNGre('user-mb', 2027, { arbeitgeberName: 'Rheinpharma AG', familienzulagenChf: exactRappenFromText('2580') })
     await chRepo.setExchangeRate('user-mb', 2027, { month: '2027-12', rate: 1.065, mode: 'amtlich' })
     const service = new ChildrenService(repo, new FakeAuditService() as any, chRepo)
 
@@ -169,8 +170,8 @@ describe('KinderService', () => {
     // Swiss salary statement has family allowance, but NO exchange rate is set
     await chRepo.setNGre('user-mb', 2025, {
       arbeitgeberName: 'Rheinpharma AG',
-      familienzulagenChf: '5160',
-    } as any)
+      familienzulagenChf: exactRappenFromText('5160'),
+    })
 
     const service = new ChildrenService(repo, audit as any, chRepo)
 
@@ -193,7 +194,7 @@ describe('ChildrenService — the Swiss Kinderzulage when both parents are Grenz
     ({
       userId, taxYear: 2025, fields: {} as never, bemerkungen: null, saeule3aChf: null, krankenkasseChf: null,
       exchangeRateMonth: '2025', exchangeRateValue: 1.065, exchangeRateMode: 'jahresdurchschnitt', exchangeRateReceiptId: null,
-      nGre: { familienzulagenChf: allowancesChf } as never,
+      nGre: { familienzulagenChf: exactRappenFromText(allowancesChf) } as never,
     }) as never
   async function setup(aChf: string, bChf: string) {
     const repo = new FakeChildRepository()

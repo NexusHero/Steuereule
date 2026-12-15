@@ -106,6 +106,7 @@ export function DailyBenefitQuestion({
             label={amountLabel === null || amountLabel === 'ungeklaert' ? tr(`grenzgaenger.nGre.felder.${field}`) : tr(`grenzgaenger.nGre.taggeld.betrag.${amountLabel}`)}
             initial={amounts[field] === null ? '' : String(amounts[field])}
             numeric
+            rappen
             testID={`ch-ngre-${field}`}
             onCommit={(text) => {
               const value = text === '' ? null : Number(text)

@@ -1,3 +1,4 @@
+import { chfFromRappen, exactRappenFromText, sumChfAmounts } from '../common/cents'
 import type { SalaryCertificateAmountFieldId } from './cross-border'
 
 /**
@@ -24,7 +25,7 @@ export type ChCertificateCheck = 'ok' | 'conflict' | 'unknown'
 
 /**
  * A daily benefit paid out with the wage, as a remark names it: for sickness (Krankentaggeld) or for an
- * accident (Unfalltaggeld, UVG, SUVA), which is taxed differently. The amount in whole CHF where readable.
+ * accident (Unfalltaggeld, UVG, SUVA), which is taxed differently. The amount in CHF including rappen where readable.
  */
 export interface ChDailyBenefitRemark {
   readonly kind: 'sickness' | 'accident'
@@ -40,7 +41,7 @@ export interface ChCertificateRead {
   readonly freeTransport: boolean
   /** The name line of box H, only to find out whose certificate it is; never stored or sent. */
   readonly holder: string | null
-  /** CHF as printed, whole francs; negative where the certificate prints a negative figure. */
+  /** CHF as printed, including rappen; negative where the certificate prints a negative figure. */
   readonly amounts: Partial<Record<SalaryCertificateAmountFieldId, number>>
   readonly fields: Partial<Record<SalaryCertificateAmountFieldId, ChCertificateField>>
   /** Kinder-, Ausbildungs- or Familienzulagen the remarks (Ziffer 15) name, CHF: Anlage N-Gre Z. 8 (ADR-0088). */
@@ -92,19 +93,17 @@ const GROSS_PARTS: readonly SalaryCertificateAmountFieldId[] = [
   'andere-leistungen',
 ]
 
-/** The last amount of a line: "119.580", "19'900", "-118", "377,55". Whole francs. */
-const TRAILING_AMOUNT = /(?:^|\s)(-?\d{1,3}(?:[.'’]\d{3})+(?:,\d{2})?-?|-?\d{1,7}(?:,\d{2})?-?)\s*$/
+/** The last amount of a line: "119.580", "19'900.01", "-118", "377,55". */
+const TRAILING_AMOUNT = /(?:^|\s)(-?\d{1,3}(?:[.'’]\d{3})+(?:[.,]\d{2})?-?|-?\d{1,7}(?:[.,]\d{2})?-?)\s*$/
 
 function parseSwissAmount(token: string): number | null {
-  const negative = token.startsWith('-') || token.endsWith('-')
-  const body = token.replace(/^-|-$/g, '')
-  let value: number
-  if (/^\d{1,3}(?:[.'’]\d{3})+(?:,\d{2})?$/.test(body)) value = Number(body.replace(/[.'’]/g, '').replace(',', '.'))
-  else if (/^\d+(?:,\d{2})?$/.test(body)) value = Number(body.replace(',', '.'))
-  else return null
-  if (!Number.isFinite(value) || value > 10_000_000) return null
-  const rounded = Math.round(value)
-  return negative ? -rounded : rounded
+  const match = /^(-?)(\d{1,3}(?:[.'’\s]\d{3})+|\d+)(?:[.,](\d{2}))?(-?)$/.exec(token)
+  if (!match || (match[1] && match[4])) return null
+  const digits = match[2]!.replace(/[.'’\s]/g, '')
+  if (digits.length > 8) return null
+  const sign = match[1] || match[4] || ''
+  const count = exactRappenFromText(sign + digits + '.' + (match[3] ?? '00'))
+  return Math.abs(count) <= 1_000_000_000 ? chfFromRappen(count) : null
 }
 
 function trailingAmount(rawLine: string): number | null {
@@ -235,11 +234,11 @@ function readAmounts(blocks: readonly Block[]) {
     if (block.digit === 10) {
       for (const { line, amount } of found) {
         if (/[14]0\.2/.test(line)) buyIn = abs(amount!)
-        else ordinary = (ordinary ?? 0) + abs(amount!)
+        else ordinary = sumChfAmounts(ordinary ?? 0, abs(amount!))
       }
-      amounts[id] = (ordinary ?? 0) + (buyIn ?? 0)
+      amounts[id] = sumChfAmounts(ordinary ?? 0, buyIn ?? 0)
     } else if (block.digit === 2) {
-      amounts[id] = found.reduce((sum, x) => sum + x.amount!, 0)
+      amounts[id] = sumChfAmounts(...found.map(x => x.amount!))
     } else {
       amounts[id] = abs(found.at(-1)!.amount!)
       digitRuns[id] = trailingDigitRun(found.at(-1)!.line)
@@ -273,15 +272,15 @@ function repairBySums(
   }
   const gross = a['bruttolohn-total']
   if (gross !== undefined && checksOf(a).gross === 'conflict') {
-    tryRepair('lohn', gross - GROSS_PARTS.filter((id) => id !== 'lohn').reduce((s, id) => s + (a[id] ?? 0), 0))
+    tryRepair('lohn', sumChfAmounts(gross, ...GROSS_PARTS.filter(id => id !== 'lohn').map(id => -(a[id] ?? 0))))
   }
   if (checksOf(a).net === 'conflict') {
     const [b, v, p, n] = [a['bruttolohn-total']!, a['ahv-beitraege']!, a['berufliche-vorsorge']!, a.nettolohn!]
-    tryRepair('nettolohn', b - v - p)
-    if (checksOf(a).net === 'conflict') tryRepair('bruttolohn-total', n + v + p)
+    tryRepair('nettolohn', sumChfAmounts(b, -v, -p))
+    if (checksOf(a).net === 'conflict') tryRepair('bruttolohn-total', sumChfAmounts(n, v, p))
   }
   if (a.lohn !== undefined && a['bruttolohn-total'] !== undefined && checksOf(a).gross === 'conflict') {
-    tryRepair('bruttolohn-total', GROSS_PARTS.reduce((s, id) => s + (a[id] ?? 0), 0))
+    tryRepair('bruttolohn-total', sumChfAmounts(...GROSS_PARTS.map(id => a[id] ?? 0)))
   }
   return a
 }
@@ -291,13 +290,13 @@ function checksOf(amounts: Partial<Record<SalaryCertificateAmountFieldId, number
   const gross: ChCertificateCheck =
     a.lohn === undefined || a['bruttolohn-total'] === undefined
       ? 'unknown'
-      : Math.abs(GROSS_PARTS.reduce((s, id) => s + (a[id] ?? 0), 0) - a['bruttolohn-total']) <= 1
+      : Math.abs(sumChfAmounts(-a['bruttolohn-total'], ...GROSS_PARTS.map(id => a[id] ?? 0))) <= 1
         ? 'ok'
         : 'conflict'
   const net: ChCertificateCheck =
     a['bruttolohn-total'] === undefined || a['ahv-beitraege'] === undefined || a['berufliche-vorsorge'] === undefined || a.nettolohn === undefined
       ? 'unknown'
-      : Math.abs(a['bruttolohn-total'] - a['ahv-beitraege'] - a['berufliche-vorsorge'] - a.nettolohn) <= 1
+      : Math.abs(sumChfAmounts(a['bruttolohn-total'], -a['ahv-beitraege'], -a['berufliche-vorsorge'], -a.nettolohn)) <= 1
         ? 'ok'
         : 'conflict'
   return { gross, net }
@@ -357,18 +356,18 @@ export function familyAllowancesIn(lines: readonly string[]): number | null {
   for (const line of lines) {
     // „davon …“ is a part of an amount already counted.
     if (/\bdavon\b/i.test(line)) continue
-    const m = /(kinder|ausbildungs|familien)zulage[n]?\b[^\d]{0,30}?(\d{1,3}(?:['’.\s]\d{3})*|\d+)(?:[.,]\d{2})?/i.exec(line)
+    const m = /(?:kinder|ausbildungs|familien)zulagen?\b[^\d]{0,30}(\d{1,3}(?:['’.\s]\d{3})+|\d+)([.,]\d{2})?(?![\d.,]\d)/i.exec(line)
     if (!m) continue
-    const chf = Number(m[2]!.replace(/['’.\s]/g, ''))
-    if (Number.isFinite(chf) && chf > 0) {
-      sum += chf
+    const chf = parseSwissAmount(m[1]! + (m[2] ?? ''))
+    if (chf !== null && chf > 0) {
+      sum = sumChfAmounts(sum, chf)
       found = true
     }
   }
   return found ? sum : null
 }
 
-/** The premiums the employer took over for the employee (Kollektivkrankentaggeld, NBUV), whole CHF; null = not named. */
+/** The premiums the employer took over for the employee (Kollektivkrankentaggeld, NBUV), including rappen; null = not named. */
 export interface ChEmployerPremiums {
   readonly krankentaggeldArbeitgeberChf: number | null
   readonly nbuvArbeitgeberChf: number | null
@@ -383,8 +382,8 @@ export const CHF_AMOUNT = /(?<!\d)(\d{1,3}(?:['’.\s]\d{3})+|\d+)(?:[.,](\d{2})
 function chfIn(line: string): number | null {
   const m = CHF_AMOUNT.exec(line)
   if (!m) return null
-  const chf = Math.round(Number(`${m[1]!.replace(/['’.\s]/g, '')}.${m[2] ?? '0'}`))
-  return Number.isFinite(chf) && chf > 0 ? chf : null
+  const chf = parseSwissAmount(m[0])
+  return chf !== null && chf > 0 ? chf : null
 }
 
 /**
@@ -432,7 +431,7 @@ export function dailyBenefitIn(lines: readonly string[]): ChDailyBenefitRemark |
     const word = DAILY_BENEFIT.exec(line)
     if (!word || NOT_PAID_OUT.test(line)) continue
     const amount = DAILY_BENEFIT_AMOUNT.exec(line.slice(word.index + word[0].length))
-    const chf = amount ? Math.round(Number(`${amount[1]!.replace(/['’\s.]/g, '')}.${amount[2] ?? '0'}`)) : null
+    const chf = amount ? parseSwissAmount(amount[0]) : null
     return { kind: ACCIDENT.test(line) ? 'accident' : 'sickness', amountChf: chf !== null && Number.isFinite(chf) && chf > 0 ? chf : null }
   }
   return null
@@ -460,7 +459,7 @@ export function selectChCertificateRelevantLines(rawText: string): string {
 
 function amountsPrintedIn(text: string): readonly number[] {
   const printed: number[] = []
-  for (const m of text.matchAll(/-?\d{1,3}(?:[.'’]\d{3})+(?:,\d{2})?-?|-?\d+(?:,\d{2})?-?/g)) {
+  for (const m of text.matchAll(/-?\d{1,3}(?:[.'’]\d{3})+(?:[.,]\d{2})?-?|-?\d+(?:[.,]\d{2})?-?/g)) {
     const v = parseSwissAmount(m[0])
     if (v !== null) printed.push(Math.abs(v))
   }
@@ -481,8 +480,8 @@ export function applyChCertificateTextFallback(
   const suggested = new Set<SalaryCertificateAmountFieldId>()
   for (const [id, value] of Object.entries(suggestion) as [SalaryCertificateAmountFieldId, number | null][]) {
     if (value === null || !Number.isFinite(value) || amounts[id] !== undefined) continue
-    if (!printed.some((p) => Math.abs(p - Math.abs(value)) < 0.5)) continue
-    amounts[id] = Math.round(value)
+    if (!printed.includes(Math.abs(value))) continue
+    amounts[id] = value
     suggested.add(id)
   }
   const checks = checksOf(amounts)

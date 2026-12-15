@@ -1,7 +1,12 @@
 import {
   officialMonthlyRate,
   annualAverageRate,
-  deserializeSalaryCertificateField,
+  chfFromRappen,
+  majorText,
+  convertRappen,
+  WHOLE_EURO,
+  euroFromCents,
+  type Rappen,
   isDailyBenefitSource,
   swissTreatyStatus,
   actualRate,
@@ -13,12 +18,24 @@ import {
 } from '@steuereule/core'
 import type { CrossBorderSalaryStatementRecord } from './ch-salary-certificate.repository.js'
 
+export function statementText(value: Rappen | 'unklar' | null | undefined) {
+  return typeof value === 'number' ? majorText(value) : value ?? null
+}
+
+export function statementFrancs(value: Rappen | 'unklar' | null | undefined) {
+  return typeof value === 'number' ? chfFromRappen(value) : null
+}
+
+/** The existing estimate and form lines require whole EUR at the chosen Lohnausweis rate. */
+export function wholeEurosFromStatement(value: Rappen, rate: number) {
+  return euroFromCents(convertRappen(value, rate, WHOLE_EURO))
+}
+
 export function salaryCertificateValuesFromRecord(record: CrossBorderSalaryStatementRecord | null): SalaryCertificateValues {
   const values: SalaryCertificateValues = {}
   if (record === null) return values
   for (const [fieldId, stored] of Object.entries(record.fields)) {
-    const value = deserializeSalaryCertificateField(stored, fieldId as keyof SalaryCertificateValues)
-    if (typeof value === 'number') values[fieldId as keyof SalaryCertificateValues] = value
+    if (typeof stored === 'number') values[fieldId as keyof SalaryCertificateValues] = chfFromRappen(stored)
   }
   return values
 }
@@ -54,6 +71,11 @@ function optionalAmount(value: string | null | undefined): number | undefined {
   return value === null || value === undefined ? undefined : Number(value)
 }
 
+/** Compatibility with the estimate while its N-Gre inputs still use major units. */
+function optionalFrancs(value: Rappen | null): number | undefined {
+  return value == null ? undefined : chfFromRappen(value)
+}
+
 /** The Anlage-N-Gre input from what is stored — one place for the estimate and every other reader. */
 export function nGreInputFromRecord(record: CrossBorderSalaryStatementRecord, rate: ExchangeRate): NGreInput {
   const values = salaryCertificateValuesFromRecord(record)
@@ -61,21 +83,21 @@ export function nGreInputFromRecord(record: CrossBorderSalaryStatementRecord, ra
   return {
     grossWageChf: values['bruttolohn-total'] ?? 0,
     // Deducted only when the allowance is part of Ziffer 8 (ADR-0093); null is a record from before the question.
-    familienzulagenChf: n.familienzulagenImBruttolohn === false ? 0 : Number(n.familienzulagenChf ?? 0),
+    familienzulagenChf: n.familienzulagenImBruttolohn === false ? 0 : (optionalFrancs(n.familienzulagenChf) ?? 0),
     ahvContributionsChf: values['ahv-beitraege'] ?? 0,
     withholdingTaxChf: values.quellensteuer ?? 0,
-    krankentaggeldChf: Number(n.krankentaggeldChf ?? 0),
-    pkArbeitnehmerChf: Number(n.pkArbeitnehmerChf ?? 0),
-    pkArbeitgeberChf: Number(n.pkArbeitgeberChf ?? 0),
+    krankentaggeldChf: (optionalFrancs(n.krankentaggeldChf) ?? 0),
+    pkArbeitnehmerChf: (optionalFrancs(n.pkArbeitnehmerChf) ?? 0),
+    pkArbeitgeberChf: (optionalFrancs(n.pkArbeitgeberChf) ?? 0),
     pkArbeitnehmerGesamtChf: values['berufliche-vorsorge'],
-    pkArbeitgeberGesamtChf: optionalAmount(n.pkArbeitgeberGesamtChf),
-    steuerfreiesKrankentaggeldChf: optionalAmount(n.steuerfreiesKrankentaggeldChf),
-    steuerfreiesUnfalltaggeldChf: optionalAmount(n.steuerfreiesUnfalltaggeldChf),
+    pkArbeitgeberGesamtChf: optionalFrancs(n.pkArbeitgeberGesamtChf),
+    steuerfreiesKrankentaggeldChf: optionalFrancs(n.steuerfreiesKrankentaggeldChf),
+    steuerfreiesUnfalltaggeldChf: optionalFrancs(n.steuerfreiesUnfalltaggeldChf),
     taggeldQuelle: isDailyBenefitSource(n.taggeldQuelle) ? n.taggeldQuelle : null,
     krankentaggeldArbeitgeberProzent: optionalAmount(n.krankentaggeldArbeitgeberProzent),
-    krankentaggeldArbeitgeberChf: optionalAmount(n.krankentaggeldArbeitgeberChf),
+    krankentaggeldArbeitgeberChf: optionalFrancs(n.krankentaggeldArbeitgeberChf),
     nbuvArbeitgeberProzent: optionalAmount(n.nbuvArbeitgeberProzent),
-    nbuvArbeitgeberChf: optionalAmount(n.nbuvArbeitgeberChf),
+    nbuvArbeitgeberChf: optionalFrancs(n.nbuvArbeitgeberChf),
     rate: rate.rate,
   }
 }

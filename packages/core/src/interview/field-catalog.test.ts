@@ -60,7 +60,7 @@ describe('validateFieldValue', () => {
   it('preserves gross wage cents even when the form later takes whole euros', () => {
     const cases: [string, string][] = [['5000,50', '5000.50'], ['948,60', '948.60'], ["3'592.80 EUR", '3592.80'], ['7.021,48 €', '7021.48'], ['2938.17', '2938.17'], ['0,49', '0.49']]
     for (const [written, stored] of cases) expect(validateFieldValue('lstb', 'bruttoarbeitslohn', written), written).toEqual(ok(stored))
-    expect(validateFieldValue('chLohnausweis', 'andere-leistungen', '-118,40')).toEqual(ok('-118'))
+    expect(validateFieldValue('chLohnausweis', 'andere-leistungen', '-118,40')).toEqual(ok('-118.40'))
   })
 
   it('refuses an explicit currency that does not match the target field', () => {

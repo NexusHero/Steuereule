@@ -292,16 +292,16 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
       expect(screen.getByText('Steuerfrei, erhöht aber den Steuersatz (Progressionsvorbehalt).')).toBeTruthy()
       expect(screen.queryByTestId('ch-ngre-steuerfreiesKrankentaggeldChf')).toBeNull()
 
-      // Typed as on the benefit statement, with cents: rounded to whole CHF, shown as stored.
+      // The amount typed on the benefit statement keeps its rappen.
       fireEvent.change(accident, { target: { value: '2249,60' } })
       fireEvent.blur(accident)
       await waitFor(() =>
         expect(bodies).toEqual([
           { taggeldQuelle: 'unfallversicherung', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null },
-          { steuerfreiesUnfalltaggeldChf: 2250 },
+          { steuerfreiesUnfalltaggeldChf: 2249.60 },
         ]),
       )
-      expect((accident as HTMLInputElement).value).toBe('2250')
+      expect((accident as HTMLInputElement).value).toBe('2249,60')
     })
 
     it('asks only for the insurer’s part for „beides“ and says the top-up stays wage', async () => {

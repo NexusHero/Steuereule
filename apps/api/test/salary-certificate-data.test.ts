@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 import { asCents } from '@steuereule/core'
 import { wageFacts } from '../src/year-history/person-facts.js'
 import { describe, expect, it } from 'vitest'
@@ -16,7 +17,7 @@ const fields = Object.fromEntries(
 const RECORD: CrossBorderSalaryStatementRecord = {
   userId: 'u1',
   taxYear: 2025,
-  fields: { ...fields, 'bruttolohn-total': '100000', 'ahv-beitraege': '6600', 'berufliche-vorsorge': '7186', quellensteuer: '4500' },
+  fields: { ...fields, 'bruttolohn-total': exactRappenFromText('100000'), 'ahv-beitraege': exactRappenFromText('6600'), 'berufliche-vorsorge': exactRappenFromText('7186'), quellensteuer: exactRappenFromText('4500') },
   bemerkungen: null,
   saeule3aChf: null,
   krankenkasseChf: null,
@@ -26,15 +27,15 @@ const RECORD: CrossBorderSalaryStatementRecord = {
   exchangeRateReceiptId: null,
   nGre: {
     ...EMPTY_N_GRE,
-    familienzulagenChf: '2400',
-    krankentaggeldChf: '0',
-    pkArbeitnehmerChf: '2892',
-    pkArbeitgeberChf: '2892',
-    pkArbeitgeberGesamtChf: '7186',
-    steuerfreiesKrankentaggeldChf: '3853',
+    familienzulagenChf: exactRappenFromText('2400'),
+    krankentaggeldChf: exactRappenFromText('0'),
+    pkArbeitnehmerChf: exactRappenFromText('2892'),
+    pkArbeitgeberChf: exactRappenFromText('2892'),
+    pkArbeitgeberGesamtChf: exactRappenFromText('7186'),
+    steuerfreiesKrankentaggeldChf: exactRappenFromText('3853'),
     taggeldQuelle: 'eigenerAnspruch',
     nbuvArbeitgeberProzent: '100',
-    nbuvArbeitgeberChf: '540',
+    nbuvArbeitgeberChf: exactRappenFromText('540'),
   },
 }
 
@@ -46,7 +47,7 @@ describe('salary certificate record → core inputs', () => {
   it('feeds the daily accident benefit (UVG/SUVA) to the Anlage N-Gre; absent when not recorded', () => {
     const rate = annualAverageRate('2025', 1.065)
     expect(nGreInputFromRecord(RECORD, rate).steuerfreiesUnfalltaggeldChf).toBeUndefined()
-    const withAccident = { ...RECORD, nGre: { ...RECORD.nGre, steuerfreiesUnfalltaggeldChf: '2250' } }
+    const withAccident = { ...RECORD, nGre: { ...RECORD.nGre, steuerfreiesUnfalltaggeldChf: exactRappenFromText('2250') } }
     expect(nGreInputFromRecord(withAccident, rate).steuerfreiesUnfalltaggeldChf).toBe(2250)
   })
 

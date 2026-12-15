@@ -1,3 +1,4 @@
+import { statementFrancs, statementText } from '../ch-salary-certificate/salary-certificate-data.js'
 import { Inject, Injectable, Optional, type OnModuleInit } from '@nestjs/common'
 import { holderWithoutPartner } from './document-holder.js'
 import {
@@ -123,13 +124,13 @@ abstract class ChLetterParseStrategy implements DocumentParseStrategy, OnModuleI
     const personNotRecordable = person === 'B' && household.B?.recordable !== true
     const dataUser = person !== null && !personNotRecordable ? await this.linkService.dataUser(userId, year, person) : null
     const stored = dataUser ? await this.chRepo?.findForUserAndYear(dataUser, year) : null
-    const ziffer10 = stored?.fields['berufliche-vorsorge'] ? Number(stored.fields['berufliche-vorsorge']) : null
+    const ziffer10 = statementFrancs(stored?.fields['berufliche-vorsorge'])
     return {
       person,
       personNotRecordable,
       dataUser,
       ziffer10: Number.isFinite(ziffer10) ? ziffer10 : null,
-      stored: { krankentaggeldChf: stored?.nGre.krankentaggeldChf ?? null },
+      stored: { krankentaggeldChf: statementText(stored?.nGre.krankentaggeldChf) },
     }
   }
 
@@ -178,7 +179,7 @@ function letterSummary(kind: ChInsuranceLetterKind, letter: LetterRead, activeYe
 
 const field = (name: string, value: number, fromOcr: boolean, conflict = false): ChLetterFieldDto => ({
   field: name,
-  value: Math.round(value),
+  value,
   status: conflict || fromOcr ? 'pruefen' : 'ok',
   reason: conflict ? 'plausibility_conflict' : fromOcr ? 'ocr_source' : null,
 })

@@ -1,14 +1,14 @@
 import type { Cents } from '@steuereule/core'
-import { moneyUnit } from '../../common/money-unit.js'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator'
 
-const line = (example: number, description: string) => ({ ...moneyUnit('cent'), type: Number, example, description: `${description} Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist.` })
+const line = (example: number, description: string) => ({ ...moneyCount('cent'), example, description: `${description} Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist.` })
 
 /** The further lines of a scanned LStB the user confirmed (ADR-0093): one per field of the mask. */
 export class ConfirmLstbScanLinesDto {
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 12.34, description: 'Zeile 5: Solidaritätszuschlag, Euro mit Cent.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), example: 12.34, description: 'Zeile 5: Solidaritätszuschlag, Euro mit Cent.' })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -71,18 +71,17 @@ export class ConfirmLstbScanLinesDto {
 
 /** Atomic batch confirmation DTO for pre-filled LStB scan values with explicit receipt provenance (#444). */
 export class ConfirmLstbScanDto {
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 54320, description: 'Bruttoarbeitslohn (Zeile 3) in EUR with cents.' })
+  @ApiProperty({ ...moneyCount('cent'), example: 54320, description: 'Bruttoarbeitslohn (Zeile 3) in EUR with cents.' })
   @IsInt()
   @Min(0)
   bruttoarbeitslohn!: Cents
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 9840, description: 'Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents.' })
+  @ApiProperty({ ...moneyCount('cent'), example: 9840, description: 'Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents.' })
   @IsInt()
   @Min(0)
   lohnsteuer!: Cents
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'),
-    type: Number,
+  @ApiPropertyOptional({ ...moneyCount('cent'),
     nullable: true,
     example: 10912,
     description:

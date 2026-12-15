@@ -1,7 +1,8 @@
-import { SALARY_CERTIFICATE_AMOUNT_FIELDS, type SalaryCertificateAmountFieldId } from '@steuereule/core'
+import { exactRappenFromText, majorText, SALARY_CERTIFICATE_AMOUNT_FIELDS, type SalaryCertificateAmountFieldId } from '@steuereule/core'
+import { statementText } from './salary-certificate-data.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { ScreenAccess } from '../common/screen-access.js'
-import { N_GRE_BOOLEAN_FIELDS, type CrossBorderSalaryStatementRepository, type NGreDetails } from './ch-salary-certificate.repository.js'
+import { N_GRE_AMOUNTS, N_GRE_BOOLEAN_FIELDS, type CrossBorderSalaryStatementRepository, type NGreDetails } from './ch-salary-certificate.repository.js'
 
 const NGRE_FIELDS: readonly (keyof NGreDetails)[] = [
   'arbeitgeberName',
@@ -74,6 +75,15 @@ function parseBoolean(value: string | null): boolean | null {
   return value === null ? null : value === 'true'
 }
 
+function rappen(value: string | null) {
+  if (value == null) return null
+  try {
+    return exactRappenFromText(value)
+  } catch {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', 'Expected an exact amount in francs.')
+  }
+}
+
 /** The confirmation path's view of the screen `chLohnausweis` (ADR-0066): the Swiss certificate and the Anlage N-Gre. */
 export function chSalaryCertificateFieldAccess(repository: CrossBorderSalaryStatementRepository): ScreenAccess {
   return {
@@ -84,30 +94,30 @@ export function chSalaryCertificateFieldAccess(repository: CrossBorderSalaryStat
       const nGreFields: Record<string, string | null> = {}
       if (r?.nGre) {
         for (const [k, v] of Object.entries(r.nGre)) {
-          nGreFields[k] = v === null ? null : typeof v === 'boolean' ? String(v) : v
+          nGreFields[k] = v === null ? null : typeof v === 'number' ? majorText(v) : String(v)
         }
       }
       return {
-        ...(r?.fields),
+        ...Object.fromEntries(Object.entries(r?.fields ?? {}).map(([id, value]) => [id, statementText(value)])),
         wechselkurs: r?.exchangeRateValue === null || r?.exchangeRateValue === undefined ? null : String(r.exchangeRateValue),
         wechselkursMonat: r?.exchangeRateMonth ?? null,
         bemerkungen: r?.bemerkungen ?? null,
-        saeule3aChf: r?.saeule3aChf ?? null,
-        krankenkasseChf: r?.krankenkasseChf ?? null,
+        saeule3aChf: statementText(r?.saeule3aChf),
+        krankenkasseChf: statementText(r?.krankenkasseChf),
         ...nGreFields,
       }
     },
     async write(userId, taxYear, _instance, field, value) {
       if (isOneOf(SALARY_CERTIFICATE_AMOUNT_FIELDS, field)) {
-        await repository.setField(userId, taxYear, field as SalaryCertificateAmountFieldId, value)
+        await repository.setField(userId, taxYear, field as SalaryCertificateAmountFieldId, value === 'unklar' ? value : rappen(value))
       } else if (field === 'bemerkungen') {
         await repository.setRemarks(userId, taxYear, value)
       } else if (isOneOf(EXCHANGE_RATE_FIELDS, field)) {
         await storeExchangeRate(repository, userId, taxYear, field as ExchangeRateField, value)
       } else if (field === 'saeule3aChf' || field === 'krankenkasseChf') {
-        await repository.setProvision(userId, taxYear, { [field]: value })
+        await repository.setProvision(userId, taxYear, { [field]: rappen(value) })
       } else if (isOneOf(NGRE_FIELDS, field)) {
-        await repository.setNGre(userId, taxYear, { [field]: value })
+        await repository.setNGre(userId, taxYear, { [field]: isOneOf(N_GRE_AMOUNTS, field) ? rappen(value) : value })
       } else if (isOneOf(N_GRE_BOOLEAN_FIELDS, field)) {
         await repository.setNGre(userId, taxYear, { [field]: parseBoolean(value) })
       } else {

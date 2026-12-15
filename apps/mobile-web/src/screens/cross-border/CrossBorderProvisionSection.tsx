@@ -35,7 +35,7 @@ export function ProvisionSection({
         return (
           <NGreInput
             key={field}
-            rappen={field === 'krankenkasseChf'}
+            rappen
             label={tr(`grenzgaenger.vorsorge.${field}`)}
             initial={initial === undefined ? '' : String(initial).replace('.', ',')}
             numeric
@@ -52,6 +52,7 @@ export function ProvisionSection({
         label={tr('grenzgaenger.vorsorge.krankenkasseZusatzChf')}
         initial={nGre.krankenkasseZusatzChf === null ? '' : String(nGre.krankenkasseZusatzChf)}
         numeric
+        rappen
         testID="ch-vorsorge-krankenkasseZusatzChf"
         onCommit={(text) => {
           if (text === '') onSetNGre({ krankenkasseZusatzChf: null })

@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 // Completeness of the estimate at the service boundary: income a person has recorded is never left out without a word.
 // For every kind of return the service estimates, and for every record of further income, recording it either moves
 // the estimate by the amount the law gives, or leaves the estimate open. A figure that ignores the record is the
@@ -83,7 +84,7 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
       env.ch.seed({
         userId: 'u',
         taxYear: YEAR,
-        fields: { 'bruttolohn-total': '90000', 'ahv-beitraege': '6660', 'berufliche-vorsorge': '4500', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+        fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'ahv-beitraege': exactRappenFromText('6660'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
         bemerkungen: null,
         saeule3aChf: null,
         krankenkasseChf: null,
@@ -91,7 +92,7 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
         exchangeRateValue: 1.07,
         exchangeRateMode: 'amtlich',
         exchangeRateReceiptId: null,
-        nGre: { familienzulagenChf: '0', krankentaggeldChf: '0', pkArbeitnehmerChf: '4500', pkArbeitgeberChf: '4500' } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+        nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('4500'), pkArbeitgeberChf: exactRappenFromText('4500') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
       })
       await env.masterData.save('u', NO_CHURCH)
     },

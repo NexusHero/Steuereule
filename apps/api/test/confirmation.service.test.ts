@@ -340,7 +340,7 @@ describe('BestaetigungService', () => {
     expect(await service.write(USER, YEAR, 'chLohnausweis.bruttolohn-total', '120000', CLAUDE)).toBe('geschrieben')
     expect(await service.write(USER, YEAR, 'chLohnausweis.arbeitgeberName', 'Rheinpharma AG', CLAUDE)).toBe('geschrieben')
     const cert = await chSalary.findForUserAndYear(USER, YEAR)
-    expect(cert?.fields['bruttolohn-total']).toBe('120000')
+    expect(cert?.fields['bruttolohn-total']).toBe(12000000)
     expect(cert?.nGre.arbeitgeberName).toBe('Rheinpharma AG')
 
     // 6. kind (with instance)

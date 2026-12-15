@@ -1,5 +1,5 @@
 import type { Cents } from '@steuereule/core'
-import { moneyUnit } from '../../common/money-unit.js'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { LstbConflictDto } from './lstb-conflict.dto.js'
 
@@ -17,12 +17,12 @@ export class LstbStatusDto {
   @ApiPropertyOptional({ type: [LstbConflictDto], description: 'The named contradictions (only when kind is widerspruch).' })
   conflicts?: LstbConflictDto[]
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Bruttoarbeitslohn, euros with cents (only when kind is vollstaendig).' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'Bruttoarbeitslohn, euros with cents (only when kind is vollstaendig).' })
   bruttoarbeitslohn?: Cents
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Einbehaltene Lohnsteuer, euros with cents (only when kind is vollstaendig).' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'Einbehaltene Lohnsteuer, euros with cents (only when kind is vollstaendig).' })
   lohnsteuer?: Cents
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'SV-Arbeitnehmeranteil, euros with cents (only when kind is vollstaendig).' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'SV-Arbeitnehmeranteil, euros with cents (only when kind is vollstaendig).' })
   sozialversicherung?: Cents
 }

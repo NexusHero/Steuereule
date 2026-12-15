@@ -14,6 +14,19 @@ export function storeCents(value: Cents | 'unklar' | null): string | null {
   return minorStorageEnabled() ? encodeStored('cent', count) : majorText(count)
 }
 
+export function storeRappen(value: Rappen | 'unklar' | null): string | null {
+  if (value === 'unklar' || value === null) return value
+  const count = asRappen(value)
+  return minorStorageEnabled() ? encodeStored('rappen', count) : majorText(count)
+}
+
+export function loadRappen(value: string | null | undefined): Rappen | null {
+  if (value == null) return null
+  const count = decodeStored('rappen', value)
+  if (typeof count !== 'number') throw new RangeError('Expected an amount in rappen')
+  return asRappen(count)
+}
+
 export function loadCents(value: string | null | undefined): Cents | null {
   if (value == null) return null
   const count = decodeStored('cent', value)

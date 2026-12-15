@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 // Saving the Anlage-N-Gre facts writes the known N-Gre fields only. The keys of the body are the
 // client's (CodeQL #128): one that is no N-Gre field never reaches the repository.
 import { describe, expect, it } from 'vitest'
@@ -26,8 +27,8 @@ function serviceWithSpy() {
 describe('saving the N-Gre facts', () => {
   it('writes text and amount fields as text, null as null, and the yes/no facts as they are', async () => {
     const { service, written } = serviceWithSpy()
-    await service.setNGre('u', YEAR, { arbeitgeberName: 'Muster AG', familienzulagenChf: 2400, krankentaggeldChf: null, specialCases: true, kvZuschussAnspruch: false })
-    expect(written).toEqual([{ arbeitgeberName: 'Muster AG', familienzulagenChf: '2400', krankentaggeldChf: null, nGreSonderfaelle: true, kvZuschussAnspruch: false }])
+    await service.setNGre('u', YEAR, { arbeitgeberName: 'Muster AG', familienzulagenChf: exactRappenFromText('2400'), krankentaggeldChf: null, specialCases: true, kvZuschussAnspruch: false })
+    expect(written).toEqual([{ arbeitgeberName: 'Muster AG', familienzulagenChf: exactRappenFromText('2400'), krankentaggeldChf: null, nGreSonderfaelle: true, kvZuschussAnspruch: false }])
   })
 
   it('passes on no key that is not an N-Gre field', async () => {

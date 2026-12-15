@@ -1,6 +1,6 @@
 import { nonMonetaryText } from './support/non-monetary-text.js'
 import type { OpenAPIObject } from '@nestjs/swagger'
-import { renderTaxUnits } from '../src/common/compile-tax-units.js'
+import { publishLegacyMoneySchema, renderTaxUnits } from '../src/common/compile-tax-units.js'
 import { readFileSync } from 'node:fs'
 import { taxWire } from '@steuereule/core'
 import { expect, it } from 'vitest'
@@ -304,4 +304,20 @@ it('refuses to publish a monetary field on a route with no transport mapping', (
     '/v1/new-area': { post: { requestBody: { content: { 'application/json': { schema } } } } },
   } }
   expect(() => renderTaxUnits(spec as unknown as OpenAPIObject)).toThrow('Unroutable monetary schema: /v1/new-area')
+})
+
+it.each([
+  ['lstb', 'cent'], ['ch-lohnausweis', 'rappen'],
+])('rejects a decimal canonical field in %s before publishing the old numeric contract', (route, unit) => {
+  const value = { type: 'number', 'x-money-unit': unit }
+  const input = {
+    paths: { ['/v1/steuerjahre/{jahr}/' + route]: {
+      put: { requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/Amount' } } } } },
+    } },
+    components: { schemas: { Amount: { type: 'object', properties: { value } } } },
+  } as unknown as OpenAPIObject
+  expect(() => publishLegacyMoneySchema(input)).toThrow('Expected integer ' + unit)
+  value.type = 'integer'
+  publishLegacyMoneySchema(input)
+  expect(value).toEqual({ type: 'number', 'x-money-unit': unit })
 })

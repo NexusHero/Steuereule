@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): KapitalService against FakeKapitalRepository +
 // FakeInterviewAnswerRepository + FakeLstbRepository + FakeTaxYearRepository + FakeAuditRepository.
 // Mirrors rente.service.test.ts. The full real-Postgres proof (ciphertext at rest, audit
@@ -35,7 +36,7 @@ const NO_COMMUTE: CommuteRepository = { findForUserAndYear: async () => null, sa
 const swissCertificate = (userId: string, grossChf: string, withholdingChf: string): CrossBorderSalaryStatementRecord => ({
   userId,
   taxYear: 2025,
-  fields: { 'bruttolohn-total': grossChf, 'ahv-beitraege': String(Math.round(Number(grossChf) * 0.074)), 'berufliche-vorsorge': '4500', quellensteuer: withholdingChf } as CrossBorderSalaryStatementRecord['fields'],
+  fields: { 'bruttolohn-total': exactRappenFromText(grossChf), 'ahv-beitraege': exactRappenFromText(String(Math.round(Number(grossChf) * 0.074))), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText(withholdingChf) } as CrossBorderSalaryStatementRecord['fields'],
   bemerkungen: null,
   saeule3aChf: null,
   krankenkasseChf: null,
@@ -43,7 +44,7 @@ const swissCertificate = (userId: string, grossChf: string, withholdingChf: stri
   exchangeRateValue: 1.07,
   exchangeRateMode: 'amtlich',
   exchangeRateReceiptId: null,
-  nGre: { familienzulagenChf: '0', krankentaggeldChf: '0', pkArbeitnehmerChf: '4500', pkArbeitgeberChf: '4500' } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+  nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('4500'), pkArbeitgeberChf: exactRappenFromText('4500') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
 })
 
 describe('KapitalService', () => {

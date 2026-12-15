@@ -9,7 +9,7 @@ import { parseGermanDecimal } from '../shared/germanNumber'
 import { integerFrom } from '../shared/integer'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { makeStyles } from './CrossBorderScreen.styles'
-import { GROSS_COMPONENT_IDS, grossComponentSum, isAdditionalGrossComponent, movesNetWage, netWageFrom, salaryAmountFrom, valueFromResponse } from './salaryCertificateAmounts'
+import { grossComponentSum, isAdditionalGrossComponent, movesNetWage, netWageFrom, salaryAmountFrom, valueFromResponse } from './salaryCertificateAmounts'
 import type { SetExchangeRateVars, SetFieldVars } from './useCrossBorder'
 import { ChFieldInput } from './ChFieldInput'
 import { CrossBorderReceiptUpload } from './CrossBorderReceiptUpload'
@@ -112,10 +112,7 @@ export function SalaryCertificateStep({
       if (fieldId === 'bruttolohn-total') {
         setManualGrossOverride(nextText.trim() !== '')
       } else if (isAdditionalGrossComponent(fieldId) && !manualGrossOverride) {
-        const sum = GROSS_COMPONENT_IDS.reduce((acc, id) => {
-          const v = salaryAmountFrom(id === fieldId ? nextText : next[id] ?? '', id)
-          return acc + (v ?? 0)
-        }, 0)
+        const sum = grossComponentSum(next)
         if (sum > 0) {
           next['bruttolohn-total'] = String(sum)
         }

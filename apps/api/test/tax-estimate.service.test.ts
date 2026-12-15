@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 import { describe, expect, it, vi } from 'vitest'
 import { AMOUNT_LATER, UNCERTAINTY_PER_ITEM } from '@steuereule/core'
 import type { CommuteInputs, CommuteRepository } from '../src/commute/commute.repository.js'
@@ -289,7 +290,7 @@ describe('SteuerschaetzungService', () => {
     ch.seed({
       userId: 'u',
       taxYear: 2025,
-      fields: { 'bruttolohn-total': '90000', 'ahv-beitraege': '6660', 'berufliche-vorsorge': '4500', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+      fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'ahv-beitraege': exactRappenFromText('6660'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
       bemerkungen: null,
       saeule3aChf: null,
       krankenkasseChf: null,
@@ -297,7 +298,7 @@ describe('SteuerschaetzungService', () => {
       exchangeRateValue: 1.07,
       exchangeRateMode: 'amtlich',
       exchangeRateReceiptId: null,
-      nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 4500, pkArbeitgeberChf: 4500 } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+      nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('4500'), pkArbeitgeberChf: exactRappenFromText('4500') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
     })
 
     const status = range(await service.getState('u', 2025))
@@ -310,7 +311,7 @@ describe('SteuerschaetzungService', () => {
     const swiss = (userId: string): CrossBorderSalaryStatementRecord => ({
       userId,
       taxYear: 2025,
-      fields: { 'bruttolohn-total': '31200', 'ahv-beitraege': '1997', 'berufliche-vorsorge': '1450', quellensteuer: '1404' } as CrossBorderSalaryStatementRecord['fields'],
+      fields: { 'bruttolohn-total': exactRappenFromText('31200'), 'ahv-beitraege': exactRappenFromText('1997'), 'berufliche-vorsorge': exactRappenFromText('1450'), quellensteuer: exactRappenFromText('1404') } as CrossBorderSalaryStatementRecord['fields'],
       bemerkungen: null,
       saeule3aChf: null,
       krankenkasseChf: null,
@@ -318,7 +319,7 @@ describe('SteuerschaetzungService', () => {
       exchangeRateValue: 1.065,
       exchangeRateMode: 'jahresdurchschnitt',
       exchangeRateReceiptId: null,
-      nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 1100, pkArbeitgeberChf: 1100 } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+      nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('1100'), pkArbeitgeberChf: exactRappenFromText('1100') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
     })
     const couple = async (bAnswers: Record<string, string>) => {
       const env = setup()
@@ -349,20 +350,20 @@ describe('SteuerschaetzungService', () => {
       env.ch.seed({
         userId: 'spouse_a_2025',
         taxYear: 2025,
-        fields: { 'bruttolohn-total': '90000', 'ahv-beitraege': '5800', 'berufliche-vorsorge': '4000', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+        fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'ahv-beitraege': exactRappenFromText('5800'), 'berufliche-vorsorge': exactRappenFromText('4000'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
         bemerkungen: null,
         saeule3aChf: null,
-        krankenkasseChf: '3500',
+        krankenkasseChf: exactRappenFromText('3500'),
         exchangeRateMonth: '2025',
         exchangeRateValue: 1.065,
         exchangeRateMode: 'jahresdurchschnitt',
         exchangeRateReceiptId: null,
-        nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 3000, pkArbeitgeberChf: 3000, ...nGre } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+        nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('3000'), pkArbeitgeberChf: exactRappenFromText('3000'), ...nGre } as unknown as CrossBorderSalaryStatementRecord['nGre'],
       })
       return range(await env.service.getState('a', 2025))
     }
     const without = await couple({})
-    const withNbuv = await couple({ nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: 4000 })
+    const withNbuv = await couple({ nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: exactRappenFromText('4000') })
     // 4.000 CHF: 2.000 in Z. 81, the other 2.000 CHF × 1,065 = 2.130 € as Werbungskosten of B — above
     // B's Arbeitnehmer-Pauschbetrag of 1.230 €, which B had without them.
     expect(withNbuv.werbungskosten - without.werbungskosten).toBe(2130 - 1230)
@@ -399,10 +400,10 @@ describe('SteuerschaetzungService', () => {
     const seed = (env: ReturnType<typeof setup>, userId: string, days: string) => {
       env.ch.seed({
         userId, taxYear: 2025,
-        fields: { 'bruttolohn-total': '90000', 'ahv-beitraege': '6660', 'berufliche-vorsorge': '4500', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+        fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'ahv-beitraege': exactRappenFromText('6660'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
         bemerkungen: null, saeule3aChf: null, krankenkasseChf: null,
         exchangeRateMonth: '2025', exchangeRateValue: 1.065, exchangeRateMode: 'jahresdurchschnitt', exchangeRateReceiptId: null,
-        nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 4500, pkArbeitgeberChf: 4500 } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+        nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('4500'), pkArbeitgeberChf: exactRappenFromText('4500') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
       })
       return { 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': days }
     }
@@ -452,7 +453,7 @@ describe('SteuerschaetzungService', () => {
       env.ch.seed({
         userId: 'u',
         taxYear: 2025,
-        fields: { 'bruttolohn-total': '20000', 'ahv-beitraege': '1480', 'berufliche-vorsorge': '1200', quellensteuer: '900' } as CrossBorderSalaryStatementRecord['fields'],
+        fields: { 'bruttolohn-total': exactRappenFromText('20000'), 'ahv-beitraege': exactRappenFromText('1480'), 'berufliche-vorsorge': exactRappenFromText('1200'), quellensteuer: exactRappenFromText('900') } as CrossBorderSalaryStatementRecord['fields'],
         bemerkungen: null,
         saeule3aChf: null,
         krankenkasseChf: null,
@@ -460,7 +461,7 @@ describe('SteuerschaetzungService', () => {
         exchangeRateValue: 1.065,
         exchangeRateMode: 'jahresdurchschnitt',
         exchangeRateReceiptId: null,
-        nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 470, pkArbeitgeberChf: 470 } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+        nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('470'), pkArbeitgeberChf: exactRappenFromText('470') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
       })
     }
     const swissOnly = setup()
@@ -481,7 +482,7 @@ describe('SteuerschaetzungService', () => {
     ch.seed({
       userId: 'u',
       taxYear: 2025,
-      fields: { 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+      fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
       bemerkungen: null,
       saeule3aChf: null,
       krankenkasseChf: null,

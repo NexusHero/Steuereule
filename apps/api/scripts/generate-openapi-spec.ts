@@ -1,4 +1,4 @@
-import { renderTaxUnits } from '../src/common/compile-tax-units.js'
+import { publishLegacyMoneySchema, renderTaxUnits } from '../src/common/compile-tax-units.js'
 import { documentRevisions } from '../src/common/case-contract.js'
 import 'reflect-metadata'
 import { writeFileSync } from 'node:fs'
@@ -23,6 +23,7 @@ async function main(): Promise<void> {
     .setVersion('1.0')
     .build()
   const document = SwaggerModule.createDocument(app, config)
+  publishLegacyMoneySchema(document)
   documentRevisions(document)
 
   const outFile = fileURLToPath(new URL('../openapi.json', import.meta.url))

@@ -1,3 +1,4 @@
+import { asCents, convertRappen, minorAmount, roundHalfUp, WHOLE_EURO, type Cents, type Rappen } from '../common/cents'
 import { SWISS_RETURN_RULE } from '../math/tax-parameters'
 import type { IncomeType } from './income-types'
 import { calculate, type CalculationStatus, type Item } from './calculation'
@@ -85,7 +86,7 @@ export const SALARY_CERTIFICATE_FIELDS: readonly SalaryCertificateField[] = [
   { digit: '15', id: 'bemerkungen', kind: 'freitext', itemsRelevant: false },
 ]
 
-export type SalaryCertificateValues = Partial<Record<SalaryCertificateFieldId, number>>
+export type SalaryCertificateValues<Amount extends number = number> = Partial<Record<SalaryCertificateFieldId, Amount>>
 
 export type SalaryCertificateAmountFieldId = Exclude<SalaryCertificateFieldId, 'bemerkungen'>
 
@@ -112,13 +113,13 @@ export type ChItemKind =
   | 'Familienzulage'
 
 /** A CH line item with full provenance: Lohnausweis-Ziffer times exchange rate. */
-export interface ChItem {
+export interface ChItem<Franc extends number = number, Euro extends number = number> {
   readonly id: string
   readonly kind: ChItemKind
   readonly digit?: string
-  readonly amountChf: number
+  readonly amountChf: Franc
   readonly exchangeRate: ExchangeRate
-  readonly amountEur: number
+  readonly amountEur: Euro
 }
 
 function fieldToItemKind(field: SalaryCertificateFieldId): ChItemKind {
@@ -140,15 +141,22 @@ function makeChItem(id: string, kind: ChItemKind, amountChf: number, exchangeRat
   return { id, kind, amountChf, exchangeRate, amountEur: chfToEur(amountChf, exchangeRate.rate), ...(digit !== undefined ? { digit } : {}) }
 }
 
-export function chItemsFromSalaryCertificate(values: SalaryCertificateValues, exchangeRate: ExchangeRate): readonly ChItem[] {
-  const items: ChItem[] = []
+function certificateItems<Amount extends number, Euro extends number>(
+  values: SalaryCertificateValues<Amount>, exchangeRate: ExchangeRate,
+  create: (id: string, kind: ChItemKind, value: Amount, rate: ExchangeRate, digit?: string) => ChItem<Amount, Euro>,
+): ChItem<Amount, Euro>[] {
+  const items: ChItem<Amount, Euro>[] = []
   for (const field of SALARY_CERTIFICATE_FIELDS) {
     if (!field.itemsRelevant || field.kind !== 'chf-betrag') continue
     const amountChf = values[field.id]
     if (amountChf === undefined) continue
-    items.push(makeChItem(`ch-lohnausweis-${field.id}`, fieldToItemKind(field.id), amountChf, exchangeRate, field.digit))
+    items.push(create(`ch-lohnausweis-${field.id}`, fieldToItemKind(field.id), amountChf, exchangeRate, field.digit))
   }
   return items
+}
+
+export function chItemsFromSalaryCertificate(values: SalaryCertificateValues, exchangeRate: ExchangeRate): readonly ChItem[] {
+  return certificateItems(values, exchangeRate, makeChItem)
 }
 
 export function pillar3aDeduction(paidInChf: number, exchangeRate: ExchangeRate): ChItem {
@@ -173,6 +181,10 @@ export function grossWageAsCoreItem(items: ChItem): Item | null {
 }
 
 export function chItemsAsCoreItems(items: ChItem): Item | null {
+  return toCalculationItem(items, Math.round(items.amountEur))
+}
+
+function toCalculationItem(items: ChItem, amount: number): Item | null {
   let role: Item['role']
   let source: Item['source']
   switch (items.kind) {
@@ -201,7 +213,7 @@ export function chItemsAsCoreItems(items: ChItem): Item | null {
     id: items.id,
     incomeType: 'Grenzgänger',
     role,
-    amount: Math.round(items.amountEur),
+    amount,
     source,
   }
 }
@@ -236,18 +248,53 @@ export function crossBorderFold(input: CrossBorderCalculationInput): Calculation
   return calculate({ items: coreItems, openItems, conflicts: [], gated: input.gated })
 }
 
+export type MinorChItem = ChItem<Rappen, Cents>
+
+function createMinorItem(id: string, kind: ChItemKind, amountChf: Rappen, exchangeRate: ExchangeRate, digit?: string): MinorChItem {
+  const amountEur = convertRappen(amountChf, exchangeRate.rate)
+  return { id, kind, amountChf, amountEur, exchangeRate, ...(digit === undefined ? {} : { digit }) }
+}
+
+/** @pure-helper Build the line items once. Keep the existing whole-euro summary per line (ADR-0036) in cent units. */
+export function crossBorderInRappen(input: {
+  salaryCertificate: SalaryCertificateValues<Rappen>
+  exchangeRate: ExchangeRate
+  saeule3aChf?: Rappen
+  krankenkasseChf?: Rappen
+  status: CrossBorderStatus
+  gated: readonly IncomeType[]
+}) {
+  const { exchangeRate, salaryCertificate, status, gated } = input
+  const items = certificateItems(salaryCertificate, exchangeRate, createMinorItem)
+  if (input.saeule3aChf !== undefined) items.push(createMinorItem('ch-saeule-3a', 'Saeule3a', input.saeule3aChf, exchangeRate))
+  if (input.krankenkasseChf !== undefined) items.push(createMinorItem('ch-krankenkasse', 'Krankenkasse', input.krankenkasseChf, exchangeRate))
+  const lines = items.map(item => toCalculationItem(item, roundHalfUp(item.amountEur, WHOLE_EURO)))
+  const openItems = openSalaryCertificateFields(salaryCertificate, status).length
+  const summary = calculate({ items: lines.filter((item): item is Item => item !== null), openItems, conflicts: [], gated })
+  return {
+    items: items.map((item, index) => ({ ...item, role: lines[index]?.role ?? 'einnahme' })),
+    summary: { ...summary, einnahmen: asCents(summary.einnahmen), vorsorgeaufwand: asCents(summary.vorsorgeaufwand), anrechnung: asCents(summary.anrechnung) },
+  }
+}
+
 export const SALARY_CERTIFICATE_UNCLEAR = 'unklar'
 
-/** A whole-CHF amount of the Lohnausweis; only Ziffer 7 (`field` given as such) may be below zero. */
+/** An amount in francs with at most two places on the Lohnausweis; only Ziffer 7 (`field` given as such) may be below zero. */
 export function isValidSalaryCertificateAmount(value: number, field?: SalaryCertificateFieldId): boolean {
-  return Number.isFinite(value) && Number.isInteger(value) && (value >= 0 || field === SALARY_CERTIFICATE_SIGNED_FIELD)
+  if (value < 0 && field !== SALARY_CERTIFICATE_SIGNED_FIELD) return false
+  try {
+    minorAmount(value)
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function serializeSalaryCertificateField(value: number | null | typeof SALARY_CERTIFICATE_UNCLEAR, field?: SalaryCertificateFieldId): string | null {
   if (value === null) return null
   if (value === SALARY_CERTIFICATE_UNCLEAR) return SALARY_CERTIFICATE_UNCLEAR
   if (!isValidSalaryCertificateAmount(value, field)) {
-    throw new RangeError(`lohnausweis: erfasst value must be a non-negative integer`)
+    throw new RangeError(`lohnausweis: invalid amount in francs`)
   }
   return String(value)
 }

@@ -1,3 +1,4 @@
+import { statementFrancs } from '../ch-salary-certificate/salary-certificate-data.js'
 import { wageText } from '@steuereule/core'
 import {
   PROFESSION_VALUES,
@@ -94,7 +95,7 @@ export class AdvisorCaseFacts {
     ])
     const figures: PersonBFigures = {
       grossWageEur: parseNum(wageText(lstb?.bruttoarbeitslohn)),
-      grossWageChf: parseNum(ch?.fields['bruttolohn-total']),
+      grossWageChf: statementFrancs(ch?.fields['bruttolohn-total']),
       ...(isDailyBenefitSource(ch?.nGre?.taggeldQuelle) ? { dailyBenefitSource: ch.nGre.taggeldQuelle } : {}),
       commuteKm: commute?.oneWayKm ?? null,
       pensionAnnualEur: parseNum(pension?.jahresbetrag),
@@ -161,12 +162,12 @@ export class AdvisorCaseFacts {
         },
         crossBorder: {
           isCrossBorderCh: answerMap['ausland'] === 'Ja, in die Schweiz',
-          grossWageChf: parseNum(chRecord?.fields['bruttolohn-total']),
-          withholdingTaxChf: parseNum(chRecord?.fields['quellensteuer']),
-          pillar3aChf: parseNum(chRecord?.saeule3aChf),
-          healthInsuranceChf: parseNum(chRecord?.krankenkasseChf),
+          grossWageChf: statementFrancs(chRecord?.fields['bruttolohn-total']),
+          withholdingTaxChf: statementFrancs(chRecord?.fields['quellensteuer']),
+          pillar3aChf: statementFrancs(chRecord?.saeule3aChf),
+          healthInsuranceChf: statementFrancs(chRecord?.krankenkasseChf),
           ...(isDailyBenefitSource(chRecord?.nGre?.taggeldQuelle) ? { dailyBenefitSource: chRecord.nGre.taggeldQuelle } : {}),
-          dailySicknessBenefitChf: parseNum(chRecord?.nGre?.krankentaggeldChf),
+          dailySicknessBenefitChf: statementFrancs(chRecord?.nGre?.krankentaggeldChf),
           nonReturnDays: parseNum(answerMap['ch-nichtrueckkehrtage']),
         },
       }

@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 // Drafts staged from an uploaded document (real-data run, Lauf 4): the effect a card names comes from
 // the app's estimate, and a Swiss wage statement asks for what the certificate does not say.
 import { describe, expect, it } from 'vitest'
@@ -105,14 +106,14 @@ describe('a Swiss wage statement read from a document', () => {
 
   it('does not ask again once the answer is recorded, also as 0', async () => {
     const kit = buildAdvisorTestKit()
-    await kit.chRepo.setNGre(USER, YEAR, { steuerfreiesKrankentaggeldChf: '0' })
+    await kit.chRepo.setNGre(USER, YEAR, { steuerfreiesKrankentaggeldChf: exactRappenFromText('0') })
     const { assistantMessage } = await wage(kit)
     expect(assistantMessage.content).toBe('Lohnausweis gelesen.')
   })
 
   it('does not ask again once an accident benefit (UVG/SUVA) is recorded on its own field', async () => {
     const kit = buildAdvisorTestKit()
-    await kit.chRepo.setNGre(USER, YEAR, { steuerfreiesUnfalltaggeldChf: '2250' })
+    await kit.chRepo.setNGre(USER, YEAR, { steuerfreiesUnfalltaggeldChf: exactRappenFromText('2250') })
     const { assistantMessage } = await wage(kit)
     expect(assistantMessage.content).toBe('Lohnausweis gelesen.')
   })

@@ -1,6 +1,6 @@
-import { SALARY_CERTIFICATE_SIGNED_FIELD, isValidSalaryCertificateAmount } from '@steuereule/core'
+import { sumChfAmounts, SALARY_CERTIFICATE_SIGNED_FIELD, isValidSalaryCertificateAmount } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto } from '@steuereule/api-client'
-import { signedWholeAmountFrom } from '../shared/wholeEuros'
+import { parseSignedGermanAmount } from '../shared/germanNumber'
 
 /** Ziffern 1–7 of the Swiss Lohnausweis sum up to Ziffer 8 (Bruttolohn total / AHV). */
 export const GROSS_COMPONENT_IDS = [
@@ -13,9 +13,9 @@ export const GROSS_COMPONENT_IDS = [
   'andere-leistungen',
 ] as const
 
-/** Whole CHF of one Lohnausweis Ziffer; only Ziffer 7 may be negative (ADR-0093). Empty or unreadable is null. */
+/** CHF including rappen of one Lohnausweis Ziffer; only Ziffer 7 may be negative (ADR-0093). Empty or unreadable is null. */
 export function salaryAmountFrom(text: string, fieldId: string): number | null {
-  const value = signedWholeAmountFrom(text)
+  const value = parseSignedGermanAmount(text)
   if (value === null) return null
   return isValidSalaryCertificateAmount(value, fieldId === SALARY_CERTIFICATE_SIGNED_FIELD ? SALARY_CERTIFICATE_SIGNED_FIELD : undefined) ? value : null
 }
@@ -25,7 +25,7 @@ export function grossComponentSum(drafts: Readonly<Record<string, string>>): num
   const grossComponentValues = GROSS_COMPONENT_IDS.map((id) => salaryAmountFrom(drafts[id] ?? '', id)).filter(
     (v): v is number => v !== null && v !== 0,
   )
-  return grossComponentValues.reduce((acc, n) => acc + n, 0)
+  return sumChfAmounts(...grossComponentValues)
 }
 
 /** Ziffern 2–7: an edit to one of them updates the Ziffer 8 sum unless it was typed by hand. */
@@ -52,7 +52,7 @@ export const NET_WAGE_INPUT_IDS = ['bruttolohn-total', 'ahv-beitraege', 'berufli
 export function netWageFrom(drafts: Readonly<Record<string, string>>): number | null {
   const [gross, social, pension] = NET_WAGE_INPUT_IDS.map((id) => salaryAmountFrom(drafts[id] ?? '', id))
   if (gross === null || gross === undefined || social === null || social === undefined || pension === null || pension === undefined) return null
-  const net = gross - social - pension
+  const net = sumChfAmounts(gross, -social, -pension)
   return net >= 0 ? net : null
 }
 

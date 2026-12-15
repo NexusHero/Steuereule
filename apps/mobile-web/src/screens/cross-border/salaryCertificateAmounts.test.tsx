@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChSalaryCertificateResponseDto } from '@steuereule/api-client'
 import { EMPTY_CH_SALARY_CERTIFICATE_RESPONSE } from '../../../test/test-msw-server'
-import { grossComponentSum, isAdditionalGrossComponent, salaryAmountFrom, valueFromResponse, wageFieldValue } from './salaryCertificateAmounts'
+import { netWageFrom, grossComponentSum, isAdditionalGrossComponent, salaryAmountFrom, valueFromResponse, wageFieldValue } from './salaryCertificateAmounts'
 
 const WITH_GROSS: ChSalaryCertificateResponseDto = {
   ...EMPTY_CH_SALARY_CERTIFICATE_RESPONSE,
@@ -11,7 +11,12 @@ const WITH_GROSS: ChSalaryCertificateResponseDto = {
 describe('salaryAmountFrom', () => {
   it('reads a whole or printed CHF amount', () => {
     expect(salaryAmountFrom('84000', 'lohn')).toBe(84000)
-    expect(salaryAmountFrom("84'000.60", 'lohn')).toBe(84001)
+    expect(salaryAmountFrom("84'000.60", 'lohn')).toBe(84000.60)
+  })
+
+  it('retains individual rappen through gross and net including a signed correction', () => {
+    expect(grossComponentSum({ lohn: "1'234.10", sitzungsgelder: '0,20', 'andere-leistungen': '−0,29' })).toBe(1234.01)
+    expect(netWageFrom({ 'bruttolohn-total': '1234,01', 'ahv-beitraege': '0,10', 'berufliche-vorsorge': '0,20' })).toBe(1233.71)
   })
 
   it('lets only Ziffer 7 be negative', () => {

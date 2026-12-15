@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 // The Swiss letters beside the Lohnausweis (ADR-0075): the pension fund's statement and the
 // employer's premium letter become N-Gre drafts for the right person, checked against Ziffer 10.
 import { describe, expect, it } from 'vitest'
@@ -69,15 +70,15 @@ describe('the pension fund statement', () => {
     ])
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
     const spouse = await kit.linkService.dataUser(USER, YEAR, 'B')
-    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.nGre.pkArbeitgeberGesamtChf).toBe('7300')
+    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.nGre.pkArbeitgeberGesamtChf).toBe(730000)
   })
 
   it('checks the employee total against Ziffer 10 of the Lohnausweis already entered', async () => {
     const { kit, pension } = await setUp()
     const spouse = await kit.linkService.dataUser(USER, YEAR, 'B')
-    await kit.chRepo.setField(spouse, YEAR, 'berufliche-vorsorge', '4800')
+    await kit.chRepo.setField(spouse, YEAR, 'berufliche-vorsorge', exactRappenFromText('4800'))
     expect((await parse(pension, pensionTable('Anna Muster'))).assistantMessage?.content).toContain('passen zu Ziffer 10')
-    await kit.chRepo.setField(spouse, YEAR, 'berufliche-vorsorge', '5900')
+    await kit.chRepo.setField(spouse, YEAR, 'berufliche-vorsorge', exactRappenFromText('5900'))
     const off = await parse(pension, pensionTable('Anna Muster'))
     expect(off.assistantMessage?.content).toContain('weichen von Ziffer 10')
     expect(off.chLetter.fields.find((f) => f.field === 'pkArbeitgeberGesamtChf')).toMatchObject({ status: 'pruefen', reason: 'plausibility_conflict' })
@@ -122,14 +123,19 @@ describe('the pension fund statement', () => {
 
 describe('the employer’s premium letter', () => {
   it('drafts what the employer paid and asks whether that is the whole premium', async () => {
-    const { premiums } = await setUp()
+    const { kit, premiums } = await setUp()
     const res = await parse(premiums, premiumLetter('Kemal Muster', false))
     expect(res.chLetter.person).toBe('A')
     expect((res.assistantMessage?.meta?.actions ?? []).map((d) => [d.field, d.newValue])).toEqual([
-      ['krankentaggeldArbeitgeberChf', '412'],
-      ['nbuvArbeitgeberChf', '498'],
+      ['krankentaggeldArbeitgeberChf', '412.35'],
+      ['nbuvArbeitgeberChf', '498.15'],
     ])
     expect(res.assistantMessage?.content).toContain('Zahlt dein Arbeitgeber sie ganz?')
+    const drafts = res.assistantMessage?.meta?.actions ?? []
+    await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map(d => ({ actionId: d.actionId })) })
+    expect((await kit.chRepo.findForUserAndYear(USER, YEAR))?.nGre).toMatchObject({
+      krankentaggeldArbeitgeberChf: 41235, nbuvArbeitgeberChf: 49815,
+    })
   })
 
   it('adds 100 % when the letter says the employer pays the full premium', async () => {
@@ -145,7 +151,7 @@ describe('the employer’s premium letter', () => {
 
   it('drafts 100 % for sickness pay when the person’s own premium is 0 in the mask, and still asks about NBU', async () => {
     const { kit, premiums } = await setUp()
-    await kit.chRepo.setNGre(USER, YEAR, { krankentaggeldChf: '0' } as never)
+    await kit.chRepo.setNGre(USER, YEAR, { krankentaggeldChf: exactRappenFromText('0') })
     const res = await parse(premiums, premiumLetter('Kemal Muster', false))
     expect((res.assistantMessage?.meta?.actions ?? []).map((d) => d.field)).toContain('krankentaggeldArbeitgeberProzent')
     expect((res.assistantMessage?.meta?.actions ?? []).map((d) => d.field)).not.toContain('nbuvArbeitgeberProzent')

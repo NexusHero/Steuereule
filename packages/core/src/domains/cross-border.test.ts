@@ -259,7 +259,9 @@ describe('Lohnausweis-mask persistence encoding — one truth (ADR-0033)', () =>
 
   it('rejects an invalid amount and a corrupt stored value', () => {
     expect(() => serializeSalaryCertificateField(-1)).toThrow(RangeError)
-    expect(() => serializeSalaryCertificateField(1.5)).toThrow(RangeError)
+    expect(serializeSalaryCertificateField(1.5)).toBe('1.5')
+    expect(deserializeSalaryCertificateField('1234.01')).toBe(1234.01)
+    expect(() => serializeSalaryCertificateField(1.005)).toThrow(RangeError)
     expect(() => deserializeSalaryCertificateField('kaputt')).toThrow(Error)
   })
 })

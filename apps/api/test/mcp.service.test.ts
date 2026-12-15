@@ -228,6 +228,21 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     expect(JSON.parse(getText(read)).felder).toMatchObject([{ feld: 'lohnsteuer', wert: { cent: 12345 } }])
   })
 
+  it('retains a single rappen in salary, signed corrections and N-Gre, refusing cents for Swiss amounts', async () => {
+    const client = await connectClient()
+    const base = { screen: 'chLohnausweis', taxYear: YEAR }
+    const result = await client.callTool({ name: 'maske_eintragen_stapel', arguments: {
+      ...base, felder: { 'bruttolohn-total': { rappen: 123401 }, 'andere-leistungen': { rappen: -1 }, familienzulagenChf: { rappen: 201 }, lohn: { cent: 123401 } },
+    } })
+    expect(JSON.parse(getText(result))).toMatchObject({ geschrieben: 3, abgelehnt: 1 })
+    const read = await client.callTool({ name: 'maske_lesen', arguments: { ...base, nurGefuellte: true } })
+    expect(JSON.parse(getText(read)).felder).toEqual(expect.arrayContaining([
+      expect.objectContaining({ feld: 'bruttolohn-total', wert: { rappen: 123401 } }),
+      expect.objectContaining({ feld: 'andere-leistungen', wert: { rappen: -1 } }),
+      expect.objectContaining({ feld: 'familienzulagenChf', wert: { rappen: 201 } }),
+    ]))
+  })
+
   it('maske_eintragen refuses a value the field cannot hold', async () => {
     const client = await connectClient()
     const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: 'viel Geld' } })
