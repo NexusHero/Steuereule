@@ -121,6 +121,14 @@ describe('SteuerschaetzungService', () => {
     expect(range(await service.getState('u', 2025)).result).toEqual({ from: -3847.06, to: -837.12 })
   })
 
+  it('adds prepayments in cents even when the range crosses zero', async () => {
+    const { interview, service } = setup()
+    interview.seed('u', 2025, { ...EMPLOYED, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '100' })
+    const estimate = { kind: 'spanne', result: { from: -100.01, to: -99.99 } }
+    vi.spyOn(service as unknown as { calculate: () => Promise<unknown> }, 'calculate').mockResolvedValue(estimate)
+    expect(range(await service.getState('u', 2025)).result).toEqual({ from: -0.01, to: 0.01 })
+  })
+
   it('ignores a prepayment amount behind a „Nein“', async () => {
     const { lstb, interview, service } = setup()
     lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })

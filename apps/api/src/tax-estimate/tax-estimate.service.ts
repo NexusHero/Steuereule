@@ -15,7 +15,7 @@ import {
   isUnpricedCircumstance,
   wageTaxCertificateStatus,
   openSalaryCertificateFields,
-  roundToCents,
+  sumEuroAmounts,
   taxEstimateEmployee,
   taxEstimatePensioner,
   churchMembership,
@@ -151,7 +151,7 @@ export class TaxEstimateService {
     // Abs. 2 Nr. 1 EStG); in a joint return there is one assessment, so they are asked once, of Person A.
     const prepayments = amountAnswer(answersFrom(inputs.interviewRows), 'vorauszahlungen')
     if (prepayments === 0) return status
-    return { ...status, prepayments, result: { from: roundToCents(status.result.from + prepayments), to: roundToCents(status.result.to + prepayments) } }
+    return { ...status, prepayments, result: { from: sumEuroAmounts(status.result.from, prepayments), to: sumEuroAmounts(status.result.to, prepayments) } }
   }
 
   private async calculate(userId: string, year: number, inputs: EstimateInputs): Promise<TaxEstimateStatus> {
@@ -298,7 +298,7 @@ export class TaxEstimateService {
             childrenBracket,
             churchTax,
             // The daily benefit of the accident insurance (UVG/SUVA) left the wage (Zeile 10) and raises the tax rate (§ 32b EStG).
-            wageReplacementEur: wageReplacement + rows.z10,
+            wageReplacementEur: sumEuroAmounts(wageReplacement, rows.z10),
           }),
           laterCount,
         ))
@@ -352,7 +352,7 @@ export class TaxEstimateService {
     return {
       kind: 'ok',
       income: {
-        rentalSurplusEur: surpluses.reduce((sum, s) => sum + (s.kind === 'known' ? s.surplusEur : 0), 0),
+        rentalSurplusEur: surpluses.reduce((sum, s) => s.kind === 'known' ? sumEuroAmounts(sum, s.surplusEur) : sum, 0),
         ...(capital === null ? {} : { capital: singleCapital(capital, year) }),
       },
     }
@@ -425,7 +425,7 @@ export class TaxEstimateService {
     if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     const bAnswers = b?.kind === 'ok' || b?.kind === 'none' ? b.answers : {}
     const householdReductionEur = jointHouseholdReduction(a.answers, bAnswers, year)
-    const healthExpensesEur = extraordinaryBurdenFromAnswers(a.answers) + extraordinaryBurdenFromAnswers(bAnswers)
+    const healthExpensesEur = sumEuroAmounts(extraordinaryBurdenFromAnswers(a.answers), extraordinaryBurdenFromAnswers(bAnswers))
     // ADR-0101: each spouse's business; Person B recorded in A's account keeps B's book in A's account.
     const [businessA, businessB] = await Promise.all([
       this.businessOf(link.personAUserId, year),
@@ -469,17 +469,19 @@ export class TaxEstimateService {
         b: b?.kind === 'ok' ? b.spouse : null,
         children: kinder.length,
         childBenefit: rankedChildren.reduce((sum, k, index) => sum + childBenefitForComparison(k.geburtsdatum, year, index + 1), 0),
-        rentalSurplus: surpluses.reduce((sum, s) => sum + (s.kind === 'known' ? s.surplusEur : 0), 0),
+        rentalSurplus: surpluses.reduce((sum, s) => s.kind === 'known' ? sumEuroAmounts(sum, s.surplusEur) : sum, 0),
         // Childcare is the household's, recorded with the children of the user (A).
-        donations: a.donations + (b?.kind === 'ok' ? b.donations : 0),
+        donations: sumEuroAmounts(a.donations, b?.kind === 'ok' ? b.donations : 0),
         childcareDeductionEur: childcareDeduction(kinder, year),
         churchTax: jointChurchTax(first, second),
         householdReductionEur,
         healthExpensesEur,
         childrenBracket: burdenChildrenBracket(a.answers.kinder ?? bAnswers.kinder, kinder.length),
         // Each spouse's benefits, and what a Swiss accident insurance paid with the wage (N-Gre Zeile 10).
-        wageReplacementEur:
-          (wageReplacementFrom(a.answers) ?? 0) + (wageReplacementFrom(bAnswers) ?? 0) + (a.accidentBenefitEur ?? 0) + (b?.kind === 'ok' ? (b.accidentBenefitEur ?? 0) : 0),
+        wageReplacementEur: sumEuroAmounts(
+          wageReplacementFrom(a.answers) ?? 0, wageReplacementFrom(bAnswers) ?? 0,
+          a.accidentBenefitEur ?? 0, b?.kind === 'ok' ? (b.accidentBenefitEur ?? 0) : 0,
+        ),
       })
     }
     const estimate = jointEstimate()
@@ -841,7 +843,7 @@ function churchTaxInput(
 ): ChurchTaxInput {
   const lstb = churchTaxDtoFrom(lstbRecord)
   const own = lstb.kirchensteuer
-  const withheld = own === null ? null : own + (lines === 'with-spouse-line' ? (lstb.kirchensteuerEhegatte ?? 0) : 0)
+  const withheld = own === null ? null : sumEuroAmounts(own, lines === 'with-spouse-line' ? (lstb.kirchensteuerEhegatte ?? 0) : 0)
   return {
     membership: churchMembership(masterData?.religion, masterData?.kirchensteuerpflichtig),
     state: stateFromPostalCode(masterData?.plz),

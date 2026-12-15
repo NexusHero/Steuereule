@@ -4,6 +4,7 @@ import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
   isValidAmount,
   roundToCents,
+  sumEuroAmounts,
   validWageAmount,
   wageTaxCertificateStatus,
   serializeWageTaxCertificateField,
@@ -276,7 +277,7 @@ export class LstbService {
       const before = adding ? current.existing[id] : null
       // An unreadable value adds nothing: the recorded sum stands, or the field stays open.
       if (value === null) return before !== null && before !== undefined ? { kind: 'erfasst', value: before } : { kind: 'offen' }
-      return { kind: 'erfasst', value: roundToCents(value + (before ?? 0)) }
+      return { kind: 'erfasst', value: sumEuroAmounts(value, before ?? 0) }
     }
     const candidate: WageTaxCertificateData = {
       bruttoarbeitslohn: total('bruttoarbeitslohn'),
