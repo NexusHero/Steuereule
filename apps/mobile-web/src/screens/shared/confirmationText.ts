@@ -1,7 +1,7 @@
 // How „Prüfen & bestätigen“ words a value (MCP-5, MCP-25): the field by its name, the record it belongs to, and
 // the value as its field type reads — never a raw field id, never a distance as euros.
 import type { TFunction } from 'i18next'
-import { QUESTIONS, fieldLabel as coreFieldLabel, fieldSpec, formatChf, formatEuro, formatEuroCents, formatNumber, parseBookingDraft, toGermanDate } from '@steuereule/core'
+import { QUESTIONS, fieldLabel as coreFieldLabel, fieldSpec, fieldUnit, formatChf, formatEur, formatEuro, formatEuroCents, formatNumber, parseBookingDraft, toGermanDate } from '@steuereule/core'
 import type { FieldProvenanceDto } from '@steuereule/api-client'
 
 type Tr = TFunction
@@ -66,16 +66,12 @@ export function valueText(tr: Tr, w: Field, value: string | null): string {
 
 function formatFieldValue(tr: Tr, w: Field, value: string): string {
   const kind = fieldSpec(w.screen, w.field)?.value.kind
-  const swiss = w.screen === 'chLohnausweis' || w.field.endsWith('Chf')
+  const unit = fieldUnit(w.screen, w.field)
   switch (kind) {
     case 'amount':
-      return numberOr(value, swiss ? formatChf : formatEuro)
     case 'integer':
     case 'decimal':
-      if (w.screen === 'lstb' && kind === 'decimal') return numberOr(value, (n) => Number.isInteger(n) ? formatEuro(n) : formatEuroCents(n))
-      // The Bescheid and the children's sums are money in whole euros; the rest are counts, distances, shares.
-      if (w.screen === 'assessment' || w.field.endsWith('Eur')) return numberOr(value, formatEuro)
-      if (w.field.endsWith('Chf')) return numberOr(value, formatChf)
+      if (unit) return numberOr(value, unit === 'rappen' ? formatChf : formatEur)
       // A year is a name, not a quantity: „2019“, never „2.019“.
       if (/jahr$/i.test(w.field)) return value
       return numberOr(value, formatNumber)

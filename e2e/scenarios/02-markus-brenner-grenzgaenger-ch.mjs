@@ -123,7 +123,8 @@ export async function runScenario02(browser, webOrigin, _sql, { keepOpen = false
     await pageMarkus.locator('[data-testid="kind-inland-ja"]').click()
     // UX review H3: the married household is known from the interview, so the single-parent questions stay hidden.
     await pageMarkus.locator('[data-testid="kind-speichern"]').click()
-    await pageMarkus.waitForTimeout(400)
+    // The form stays mounted during a slow write. Only start the next child once this name is confirmed.
+    await pageMarkus.locator('[data-testid="kind-gespeichert"]').filter({ hasText: child.firstName }).waitFor({ state: 'visible' })
   }
 
   await pageMarkus.locator('[data-testid="kinder-weiter"]').click()
