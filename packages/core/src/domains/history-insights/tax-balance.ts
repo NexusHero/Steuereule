@@ -1,4 +1,4 @@
-import { sumEuroAmounts } from '../../common/cents'
+import { asCents, euroFromCents, sumEuroAmounts, type Cents } from '../../common/cents'
 import type { Range } from '../../common/range'
 import type { HistoryValue } from '../year-history'
 
@@ -14,8 +14,8 @@ export interface OwlEffectEntry {
   readonly year: number
   readonly fieldKey: string
   /** The change of the refund in euros by the app's own estimate, at its lower and at its upper end; positive = more refund. */
-  readonly effectFromEur: number
-  readonly effectToEur: number
+  readonly effectFromCent: Cents
+  readonly effectToCent: Cents
   /** The day of the confirmation, `YYYY-MM-DD`. */
   readonly day: string
 }
@@ -31,6 +31,8 @@ export interface TaxBalance {
   readonly owl: { readonly since: string; readonly sum: Range; readonly count: number } | null
 }
 
+// The history DTO still presents euros. Sum recorded effects as integer cents before projecting the result.
+const effectTotal = (amounts: readonly Cents[]) => euroFromCents(amounts.reduce((a, b) => asCents(a + b), asCents(0)))
 const sum = (values: readonly number[]): number => sumEuroAmounts(...values)
 
 /**
@@ -50,6 +52,6 @@ export function taxBalance(years: readonly BalanceYear[], owlEffects: readonly O
     refundsReceived: { sum: sum(refunds.filter((r) => r.value > 0).map((r) => r.value)), years: refunds.filter((r) => r.value > 0).map((r) => r.year) },
     backPayments: { sum: sum(refunds.filter((r) => r.value < 0).map((r) => -r.value)), years: refunds.filter((r) => r.value < 0).map((r) => r.year) },
     yearsWithoutFigures: years.filter((y) => y.incomeTax.tier === 'offen' && y.refund.tier === 'offen').map((y) => y.year),
-    owl: firstDay === null ? null : { since: firstDay, sum: { from: sum(owlEffects.map((e) => e.effectFromEur)), to: sum(owlEffects.map((e) => e.effectToEur)) }, count: owlEffects.length },
+    owl: firstDay === null ? null : { since: firstDay, sum: { from: effectTotal(owlEffects.map((e) => e.effectFromCent)), to: effectTotal(owlEffects.map((e) => e.effectToCent)) }, count: owlEffects.length },
   }
 }

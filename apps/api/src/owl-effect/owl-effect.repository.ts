@@ -1,3 +1,5 @@
+import type { Cents } from '@steuereule/core'
+
 /** What a confirmed owl draft was worth when the user confirmed it (ADR-0120). */
 export interface OwlEffectRecord {
   readonly userId: string
@@ -6,9 +8,9 @@ export interface OwlEffectRecord {
   readonly actionId: string
   /** The provenance key of the field the draft wrote. */
   readonly fieldKey: string
-  /** The change of the refund in whole euros by the app's own estimate, at its lower and at its upper end; positive = more refund. */
-  readonly effectFromEur: number
-  readonly effectToEur: number
+  /** The change of the refund in cents by the app's own estimate, at its lower and at its upper end; positive = more refund. */
+  readonly effectFromCent: Cents
+  readonly effectToCent: Cents
   /** The day of the confirmation, `YYYY-MM-DD`. */
   readonly confirmedOn: string
 }

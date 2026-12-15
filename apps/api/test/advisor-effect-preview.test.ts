@@ -1,3 +1,5 @@
+import { taxWire } from '@steuereule/core'
+import { usesIntegerMoney } from '../src/common/money-unit.js'
 // ADR-0066: what the draft card says about the refund, from the two estimates of a preview.
 import { describe, expect, it } from 'vitest'
 import { effectFromEstimates, effectRangeFromEstimates } from '../src/advisor/advisor-effect-previewer.js'
@@ -42,16 +44,25 @@ describe('effectFromEstimates', () => {
 })
 
 describe('effectRangeFromEstimates', () => {
+  it('retains a single cent at either end of a proposed change', () => {
+    const delta = effectRangeFromEstimates({ before: range(1234.01, 1300), after: range(1234, 1300.01) })
+    expect(delta).toEqual({ kind: 'computed', from: -1, to: 1 })
+    const url = '/v1/steuerjahre/2025/advisor/actions/preview-batch'
+    expect(usesIntegerMoney(taxWire.path(url))).toBe(true)
+    expect(taxWire.toResponse(url, delta, true)).toEqual({ kind: 'computed', from: { cent: -1 }, to: { cent: 1 } })
+    expect(taxWire.toResponse(url, delta, false)).toEqual({ kind: 'computed', from: -0.01, to: 0.01 })
+  })
+
   it('is the change at the lower ends and at the upper ends of the two ranges, never their middle', () => {
-    expect(effectRangeFromEstimates({ before: range(1900, 2100), after: range(2000, 2192) })).toEqual({ kind: 'computed', from: 92, to: 100 })
+    expect(effectRangeFromEstimates({ before: range(1900, 2100), after: range(2000, 2192) })).toEqual({ kind: 'computed', from: 9200, to: 10000 })
   })
 
   it('orders the ends, whichever way the draft moves them', () => {
-    expect(effectRangeFromEstimates({ before: range(1000, 1400), after: range(1300, 1500) })).toEqual({ kind: 'computed', from: 100, to: 300 })
+    expect(effectRangeFromEstimates({ before: range(1000, 1400), after: range(1300, 1500) })).toEqual({ kind: 'computed', from: 10000, to: 30000 })
   })
 
   it('is a single value where the estimate is one number', () => {
-    expect(effectRangeFromEstimates({ before: range(2000, 2000), after: range(1800, 1800) })).toEqual({ kind: 'computed', from: -200, to: -200 })
+    expect(effectRangeFromEstimates({ before: range(2000, 2000), after: range(1800, 1800) })).toEqual({ kind: 'computed', from: -20000, to: -20000 })
   })
 
   it('has no range where the card has no figure', () => {

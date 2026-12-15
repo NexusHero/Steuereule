@@ -1,6 +1,6 @@
 import { orderAdvisorWrites } from './advisor-write-order.js'
 import { Logger } from '@nestjs/common'
-import { provenanceKey, type AdvisorPreviewEffect, type AdvisorPreviewTarget } from '@steuereule/core'
+import { asCents, centsFromEuro, type Cents, provenanceKey, type AdvisorPreviewEffect, type AdvisorPreviewTarget } from '@steuereule/core'
 import type { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { passThroughTransactionRunner, type TransactionRunner } from '../common/transaction-runner.js'
 import type { LinkService } from '../link/link.service.js'
@@ -32,7 +32,7 @@ export function effectFromEstimates(states: { readonly before: TaxEstimateStatus
 
 
 /** The change of the refund as a range: at the lower ends and at the upper ends of the two estimates, ordered. */
-export type AdvisorEffectRange = { readonly kind: 'computed'; readonly from: number; readonly to: number } | { readonly kind: 'not-computable'; readonly hint: string }
+export type AdvisorEffectRange = { readonly kind: 'computed'; readonly from: Cents; readonly to: Cents } | { readonly kind: 'not-computable'; readonly hint: string }
 
 /**
  * What a draft changes in the refund, without the midpoint of the card: the estimates are ranges, so the change is
@@ -40,9 +40,9 @@ export type AdvisorEffectRange = { readonly kind: 'computed'; readonly from: num
  */
 export function effectRangeFromEstimates(states: { readonly before: TaxEstimateStatus; readonly after: TaxEstimateStatus } | null): AdvisorEffectRange {
   if (states !== null && states.before.kind === 'spanne' && states.after.kind === 'spanne') {
-    const atLower = states.after.result.from - states.before.result.from
-    const atUpper = states.after.result.to - states.before.result.to
-    return { kind: 'computed', from: Math.min(atLower, atUpper), to: Math.max(atLower, atUpper) }
+    const atLower = centsFromEuro(states.after.result.from) - centsFromEuro(states.before.result.from)
+    const atUpper = centsFromEuro(states.after.result.to) - centsFromEuro(states.before.result.to)
+    return { kind: 'computed', from: asCents(Math.min(atLower, atUpper)), to: asCents(Math.max(atLower, atUpper)) }
   }
   // Where the card has no figure it says why; the range says the same.
   const card = effectFromEstimates(states)

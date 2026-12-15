@@ -25,9 +25,10 @@ const integerModels: Readonly<Record<string, readonly string[]>> = {
   Pension: ['rente'],
   Capital: ['kapital'],
   RentalProperty: ['vermietung'],
+  OwlEffect: ['advisor/actions/preview-batch'],
   InterviewAnswer: ['interview'],
   Assessment: ['bescheid'],
 }
 const integerRoutes = new Set(Object.values(integerModels).flat())
-export const usesIntegerMoney = (route: string | undefined) => integerRoutes.has(route ?? '')
+export const usesIntegerMoney = (path: readonly string[]) => integerRoutes.has(path[0] ?? '') || integerRoutes.has(path.join('/'))
 export const usesIntegerStorage = (model: string) => Object.hasOwn(integerModels, model)

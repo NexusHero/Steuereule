@@ -62,8 +62,9 @@ function visit(schema: Schema | undefined, definitions: Record<string, Schema>, 
 function collect(paths: Record<string, Record<string, Operation>>, definitions: Record<string, Schema>, canonical = false) {
   const routes = new Map<string, Fields>()
   for (const [template, methods] of Object.entries(paths)) {
-    const route = taxWire.path(template.replace('{jahr}', '2025'))[0]
-    const fields = (route && routes.get(route)) || new Fields(canonical && usesIntegerMoney(route))
+    const path = taxWire.path(template.replace('{jahr}', '2025'))
+    const route = path[0]
+    const fields = (!canonical && route && routes.get(route)) || new Fields(canonical && usesIntegerMoney(path))
     const seen = new Set<string>()
     for (const op of Object.values(methods)) {
       for (const body of [op.requestBody, ...Object.values(op.responses ?? {})]) {

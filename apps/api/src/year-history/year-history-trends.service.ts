@@ -67,7 +67,7 @@ export class YearHistoryTrendsService {
       statistics: statisticsYears(years, entries, this.reference.workExpenseAverages),
       balance: taxBalance(
         entries.map((e) => ({ year: e.year, incomeTax: e.steuerquote.incomeTax, refund: e.erstattung.amount })),
-        effects.map((e) => ({ year: e.taxYear, fieldKey: e.fieldKey, effectFromEur: e.effectFromEur, effectToEur: e.effectToEur, day: e.confirmedOn })),
+        effects.map((e) => ({ year: e.taxYear, fieldKey: e.fieldKey, effectFromCent: e.effectFromCent, effectToCent: e.effectToCent, day: e.confirmedOn })),
       ),
       pensionRoom: pension.rooms,
       pensionRoomUnavailable: pension.unavailable,

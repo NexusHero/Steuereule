@@ -1,3 +1,4 @@
+import { asCents } from '../../common/cents'
 import { describe, expect, it } from 'vitest'
 import type { HistoryValue } from '../year-history'
 import { taxBalance } from './tax-balance'
@@ -28,11 +29,11 @@ describe('taxBalance', () => {
   })
   it('sums the owl effects as a range since the day of the first one, as an estimate at the time of the confirmation', () => {
     const balance = taxBalance([], [
-      { year: 2024, fieldKey: 'pendler.km', effectFromEur: 100, effectToEur: 140, day: '2026-03-02' },
-      { year: 2024, fieldKey: 'arbeitsmittel.x', effectFromEur: 45, effectToEur: 45, day: '2026-02-11' },
-      { year: 2025, fieldKey: 'spenden.y', effectFromEur: -5, effectToEur: 10, day: '2026-04-01' },
+      { year: 2024, fieldKey: 'pendler.km', effectFromCent: asCents(10000), effectToCent: asCents(14000), day: '2026-03-02' },
+      { year: 2024, fieldKey: 'arbeitsmittel.x', effectFromCent: asCents(4500), effectToCent: asCents(4500), day: '2026-02-11' },
+      { year: 2025, fieldKey: 'spenden.y', effectFromCent: asCents(-501), effectToCent: asCents(1000), day: '2026-04-01' },
     ])
-    expect(balance.owl).toEqual({ since: '2026-02-11', sum: { from: 140, to: 195 }, count: 3 })
+    expect(balance.owl).toEqual({ since: '2026-02-11', sum: { from: 139.99, to: 195 }, count: 3 })
   })
   it('shows no owl value before the first confirmation', () => {
     expect(taxBalance([], []).owl).toBeNull()

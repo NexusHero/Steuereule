@@ -1,4 +1,5 @@
-import { moneyUnit } from '../../common/money-unit.js'
+import type { Cents } from '@steuereule/core'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, ValidateNested, registerDecorator } from 'class-validator'
@@ -84,11 +85,11 @@ export class BatchPreviewDto {
   @ApiProperty({ type: String })
   kind!: string
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number })
-  from?: number
+  @ApiPropertyOptional({ ...moneyCount('cent') })
+  from?: Cents
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number })
-  to?: number
+  @ApiPropertyOptional({ ...moneyCount('cent') })
+  to?: Cents
 
   @ApiPropertyOptional({ type: String })
   hint?: string

@@ -33,7 +33,7 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     const version = request.headers[taxWire.header]
     decodeMoneyQuery(request, version)
     const url = request.url
-    const canonical = usesIntegerMoney(taxWire.route(url))
+    const canonical = usesIntegerMoney(taxWire.path(url))
     const tagged = version === taxWire.version
     if (version === undefined && !canonical) return next.handle()
     if (version !== undefined && !tagged) {

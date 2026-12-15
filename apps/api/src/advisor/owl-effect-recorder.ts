@@ -29,7 +29,7 @@ export class OwlEffectRecorder implements ConfirmedDraftEffects {
       const target = { screen: draft.screen, instance: draft.instance, ...(draft.person ? { person: draft.person } : {}), values: [...Object.entries(draft.companionFields ?? {}), [draft.field, draft.newValue]] as [string, string][] }
       const effect = await previewEffect(target)
       if (effect.kind === 'computed') {
-        records.push({ userId, taxYear, actionId: draft.actionId, fieldKey: provenanceKey(draft.screen, draft.field, draft.instance ?? undefined), effectFromEur: Math.round(effect.from), effectToEur: Math.round(effect.to), confirmedOn: day })
+        records.push({ userId, taxYear, actionId: draft.actionId, fieldKey: provenanceKey(draft.screen, draft.field, draft.instance ?? undefined), effectFromCent: effect.from, effectToCent: effect.to, confirmedOn: day })
       }
     }
     return records

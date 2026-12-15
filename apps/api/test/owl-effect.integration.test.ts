@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Real Postgres (ADR-0004, ADR-0120): the owl's recorded effect is stored encrypted, read back whole, and one
 // account never sees the rows of another (row-level security).
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
@@ -33,20 +34,20 @@ describe('PrismaOwlEffectRepository, real Postgres', () => {
   })
 
   it('keeps the field and the amount encrypted at rest and reads them back', async () => {
-    await asDatabaseUser(USERS[0]!, repository).append([{ userId: USERS[0]!, taxYear: 2024, actionId: 'act-1', fieldKey: 'interview.spenden-betrag', effectFromEur: 190, effectToEur: 205, confirmedOn: '2026-12-03' }])
+    await asDatabaseUser(USERS[0]!, repository).append([{ userId: USERS[0]!, taxYear: 2024, actionId: 'act-1', fieldKey: 'interview.spenden-betrag', effectFromCent: asCents(-19001), effectToCent: asCents(20501), confirmedOn: '2026-12-03' }])
     const [raw] = await prisma.$queryRawUnsafe<{ feldschluessel: string; wirkungBisEur: string }[]>(`SELECT "feldschluessel", "wirkungBisEur" FROM "EulenWirkung" WHERE "userId" = '${USERS[0]}'`)
-    expect(raw!.wirkungBisEur).not.toBe('205')
+    expect(raw!.wirkungBisEur).not.toMatch(/^(?:205\.01|ct1:20501)$/)
     expect(raw!.feldschluessel).not.toContain('spenden')
-    expect(await asDatabaseUser(USERS[0]!, repository).listForUser(USERS[0]!)).toEqual([{ userId: USERS[0], taxYear: 2024, actionId: 'act-1', fieldKey: 'interview.spenden-betrag', effectFromEur: 190, effectToEur: 205, confirmedOn: '2026-12-03' }])
+    expect(await asDatabaseUser(USERS[0]!, repository).listForUser(USERS[0]!)).toEqual([{ userId: USERS[0], taxYear: 2024, actionId: 'act-1', fieldKey: 'interview.spenden-betrag', effectFromCent: asCents(-19001), effectToCent: asCents(20501), confirmedOn: '2026-12-03' }])
   })
 
   it('shows an account nothing of another’s rows', async () => {
-    await asDatabaseUser(USERS[0]!, repository).append([{ userId: USERS[0]!, taxYear: 2024, actionId: 'act-2', fieldKey: 'a.b', effectFromEur: 1, effectToEur: 2, confirmedOn: '2026-12-03' }])
+    await asDatabaseUser(USERS[0]!, repository).append([{ userId: USERS[0]!, taxYear: 2024, actionId: 'act-2', fieldKey: 'a.b', effectFromCent: asCents(100), effectToCent: asCents(200), confirmedOn: '2026-12-03' }])
     expect(await asDatabaseUser(USERS[1]!, repository).listForUser(USERS[0]!)).toEqual([])
   })
 
   it('records a draft once and removes only the own row of an undone draft', async () => {
-    const row = (userId: string) => ({ userId, taxYear: 2024, actionId: 'act-3', fieldKey: 'a.b', effectFromEur: 5, effectToEur: 5, confirmedOn: '2026-12-03' })
+    const row = (userId: string) => ({ userId, taxYear: 2024, actionId: 'act-3', fieldKey: 'a.b', effectFromCent: asCents(500), effectToCent: asCents(500), confirmedOn: '2026-12-03' })
     await asDatabaseUser(USERS[0]!, repository).append([row(USERS[0]!)])
     await expect(asDatabaseUser(USERS[0]!, repository).append([row(USERS[0]!)])).rejects.toBeDefined()
     await asDatabaseUser(USERS[1]!, repository).append([row(USERS[1]!)])
