@@ -17,7 +17,7 @@ export function looksLikeAssessmentNotice(text: string): boolean {
 
 export interface AssessmentNoticeRead {
   readonly taxYear: number | null
-  /** The date printed on the notice (ISO); the Einspruchsfrist runs from it. */
+  /** The printed notice date (ISO). Service and the objection period are separate facts. */
   readonly assessmentDate: string | null
   readonly positions: Partial<Record<AssessmentPositionId, number>>
   /** The Finanzamt's explanations as printed, one per paragraph. */
@@ -74,7 +74,7 @@ const TAX_YEAR = /(?:bescheid\s+f(?:ü|ue|u)r\s+(?:das\s+jahr\s+)?|einkommensteu
 const DATE = /(\d{2})\.(\d{2})\.(20\d\d)/
 
 export function parseAssessmentNotice(text: string): AssessmentNoticeRead {
-  const lines = (text ?? '').split(/\r?\n/)
+  const lines = (text ?? '').normalize('NFC').split(/\r?\n/)
   const head = lines.findIndex((l) => EXPLANATIONS_HEAD.test(l))
   const body = head === -1 ? lines : lines.slice(0, head)
   const positions: Partial<Record<AssessmentPositionId, number>> = {}
@@ -82,7 +82,13 @@ export function parseAssessmentNotice(text: string): AssessmentNoticeRead {
     if (value !== undefined && positions[id] === undefined) positions[id] = value
   }
 
+  // A combined notice can include a second table for future instalments. Neither the
+  // amount requested there nor its due date is this year's settlement or notice date.
+  let instalments = false
   for (const line of body) {
+    if (/^\s*(?:festsetzung\s+(?:der|von)\s+)?(?:einkommensteuer[- ]?)?vorauszahlungen?\b/i.test(line)) instalments = true
+    if (/^\s*(?:abrechnung|(?:berechnung der )?besteuerungsgrundlagen|ermittlung des einkommens|rechtsbehelfsbelehrung)\b/i.test(line)) instalments = false
+    if (instalments || /vorauszahlungen?|zahlungsfrist|einspruchsfrist|fällig am|faellig am/i.test(line)) continue
     const amounts = amountsOf(line)
     if (amounts.length === 0) continue
     if (ASSESSED_LINE.test(line)) {
@@ -109,10 +115,14 @@ export function parseAssessmentNotice(text: string): AssessmentNoticeRead {
     }
   }
 
-  const year = TAX_YEAR.exec(text ?? '')?.[1]
-  const date = lines.slice(0, 15).map((l) => DATE.exec(l)).find((m) => m !== null)
+  const titles = lines.join('\n')
+  const explicit = [...titles.matchAll(/(?:^|[^\p{L}])(?:einkommensteuer)?bescheid\s+f(?:ü|ue|u)r\s+(?:das\s+jahr\s+)?(20\d\d)/giu)]
+  const years = new Set(explicit.map(m => Number(m[1])))
+  const year = years.size > 1 ? null : (explicit[0]?.[1] ?? TAX_YEAR.exec(body.join('\n'))?.[1])
+  const header = lines.slice(0, 15).filter(l => !/vorauszahlung|abrechnung|frist|fällig|faellig|zahlungstermin|bis zum|zu zahlen|stand vom/i.test(l))
+  const date = header.map(l => DATE.exec(l)).find(m => m !== null)
   return {
-    taxYear: year === undefined ? null : Number(year),
+    taxYear: year == null ? null : Number(year),
     assessmentDate: date ? `${date[3]}-${date[2]}-${date[1]}` : null,
     positions,
     explanations: head === -1 ? [] : paragraphs(lines.slice(head + 1)),

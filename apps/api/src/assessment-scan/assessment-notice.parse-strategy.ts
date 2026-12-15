@@ -43,7 +43,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
     const read = parseAssessmentNotice(dto.rawText ?? '')
     await this.auditService.append({ userId, action: 'READ', resource: 'beleg_analyse' })
 
-    const filingYear = receiptFilingYear(read.taxYear, dto.taxYear)
+    const filingYear = read.taxYear === null ? null : receiptFilingYear(read.taxYear, dto.taxYear)
     // Only a PDF text layer is read as is; a scan's figures are offered to be checked (ADR-0060).
     const status = isFromOcr(dto) ? ('pruefen' as const) : ('ok' as const)
     const readIds = ASSESSMENT_POSITION_IDS.filter((id) => read.positions[id] !== undefined)
@@ -69,7 +69,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
     return {
       mode: 'deterministic_fallback',
       securityBlocked: explanations === null && read.explanations.length > 0,
-      parsed: assessmentSummary(read, readIds, filingYear ?? dto.taxYear, dto.taxYear),
+      parsed: assessmentSummary(read, readIds, dto.taxYear),
       stagedAction: staged.stagedAction,
       assistantMessage: staged.assistantMessage,
       assessmentNotice,
@@ -88,6 +88,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
       engine: DETERMINISTIC_ENGINE,
       summaryText: [
         `Ich habe den Steuerbescheid für ${filingYear} gelesen.`,
+        ...(filingYear !== dto.taxYear ? [`Geöffnet ist ${dto.taxYear}. Bitte prüfe vor der Übernahme das Jahr auf dem Bescheid. Diese Vorschläge gehören zu ${filingYear}.`] : []),
         ...(input.fromScan ? [SCAN_CHECK_NOTE] : []),
         ...(input.createsEckjahr ? [`Für ${filingYear} gibt es in der App keine Erklärung: Übernimmst du die Werte, steht ${filingYear} im Verlauf als extern erledigt.`] : []),
       ].join('\n'),
@@ -142,7 +143,7 @@ export function assessmentDraftFields(
 }
 
 /** The receipt-level summary every reader returns, pointing at the first position read. */
-function assessmentSummary(read: AssessmentRead, readIds: readonly AssessmentPositionId[], year: number, activeYear: number): ParseReceiptResponseDto['parsed'] {
+function assessmentSummary(read: AssessmentRead, readIds: readonly AssessmentPositionId[], activeYear: number): ParseReceiptResponseDto['parsed'] {
   const first: AssessmentPositionId | undefined = readIds[0]
   return {
     vendorCategory: 'sonstiges',
@@ -151,7 +152,7 @@ function assessmentSummary(read: AssessmentRead, readIds: readonly AssessmentPos
     suggestedScreen: 'assessment',
     suggestedField: first ?? null,
     suggestedValue: first === undefined ? null : String(read.positions[first]),
-    summary: `Steuerbescheid ${read.taxYear ?? year} gelesen.`,
+    summary: read.taxYear == null ? 'Das Steuerjahr auf dem Bescheid ist nicht eindeutig. Bitte einzeln prüfen.' : `Steuerbescheid ${read.taxYear} gelesen.`,
     taxYear: read.taxYear ?? activeYear,
   }
 }

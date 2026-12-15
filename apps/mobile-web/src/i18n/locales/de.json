@@ -3082,6 +3082,7 @@
     "upload": {
       "cta": "PDF oder Foto hochladen",
       "uploading": "Wird verschlüsselt hochgeladen …",
+      "retry": "„{{datei}}“ erneut hochladen",
       "success": "Beleg gespeichert.",
       "errorUnsupported": "Bitte wähle eine PDF-, JPEG-, PNG- oder WebP-Datei aus.",
       "errorFailed": "Der Upload hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.",
@@ -3176,7 +3177,9 @@
     },
     "bescheid": {
       "cta": "Steuerbescheid ablegen",
-      "gespeichert": "Steuerbescheid ({{datei}}) gespeichert und gelesen. Du findest ihn im Ordner „Bescheide & Nachweise“. Den Abgleich mit deiner Erklärung startest du im Cockpit unter „Bescheid prüfen“."
+      "gespeichert": "Bescheid für {{jahr}} ({{datei}}) gespeichert und gelesen. Prüfe die Werte vor der Übernahme.",
+      "abweichend": "Datei {{datei}} gespeichert. Im Bescheid steht {{jahr}}, geöffnet ist {{offen}}. Prüfe die Jahreszahl im Dokument, bevor du Werte für {{jahr}} übernimmst.",
+      "ungeprueft": "Datei {{datei}} gespeichert. Bescheid, Jahr oder Beträge waren nicht eindeutig lesbar. Prüfe die Belegkarte."
     },
     "eule": {
       "lesen": "Noch mal lesen",

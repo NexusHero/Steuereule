@@ -14,7 +14,7 @@ import { type ReceiptReader } from '../../lib/receipts/useReceiptReader'
 
 /** Stores a file in the Belege inbox; the caller reads it right after (ADR-0097 §4). Null when it could not be stored. */
 /** The tax assessment has its own kind and folder: a quiet second way in, inside the upload bar. */
-export function BescheidPicker({ reader }: { readonly reader: ReceiptReader }) {
+export function BescheidPicker({ reader, year }: { readonly reader: ReceiptReader; readonly year: number }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const queryClient = useQueryClient()
@@ -41,8 +41,17 @@ export function BescheidPicker({ reader }: { readonly reader: ReceiptReader }) {
       }
       void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
       // The same pipeline as every other upload: what the reading found shows on the Beleg's card.
-      await reader.read(stored.id, file, stored.id)
-      setCheckResult({ kind: 'ok', text: tr('belege.bescheid.gespeichert', { datei: file.name }) })
+      const result = await reader.read(stored.id, file, stored.id)
+      const notice = result.ok ? result.response.assessmentNotice : null
+      const printed = notice?.taxYearOnDocument
+      const datei = file.name.normalize('NFC')
+      if (!printed || !notice?.read?.length) {
+        setCheckResult({ kind: 'error', text: tr('belege.bescheid.ungeprueft', { datei }) })
+        return
+      }
+      const filenameYear = /(?:^|\D)(20\d\d)(?=\D|$)/.exec(datei)?.[1]
+      const different = printed !== year || (filenameYear !== undefined && Number(filenameYear) !== printed)
+      setCheckResult({ kind: different ? 'error' : 'ok', text: tr(different ? 'belege.bescheid.abweichend' : 'belege.bescheid.gespeichert', { datei, jahr: printed, offen: year }) })
     } finally {
       setChecking(false)
     }

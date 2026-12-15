@@ -85,7 +85,11 @@ export function useReceiptReader({ taxYear, context = {} }: { readonly taxYear: 
           question: question !== null && printed !== null ? { question, printed } : null,
         })
       }
-      const years = new Set([taxYear, ...(result.ok && result.response.filedInTaxYear != null ? [result.response.filedInTaxYear] : [])])
+      const years = new Set([taxYear])
+      if (result.ok) {
+        if (result.response.filedInTaxYear != null) years.add(result.response.filedInTaxYear)
+        if (result.response.draftsTaxYear != null) years.add(result.response.draftsTaxYear)
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() }),
         ...[...years].flatMap((year) => [

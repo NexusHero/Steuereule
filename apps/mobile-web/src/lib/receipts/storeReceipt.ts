@@ -9,7 +9,7 @@ export type StoreReceiptResult = { readonly ok: true; readonly id: string } | { 
  */
 export async function storeReceipt(file: File, kind: CreateReceiptDtoKind): Promise<StoreReceiptResult> {
   try {
-    const result = await uploadReceiptFile({ file, fileName: file.name, kind })
+    const result = await uploadReceiptFile({ file, fileName: file.name.normalize('NFC'), kind })
     return result.ok ? { ok: true, id: result.data.id } : { ok: false, error: uploadFailureError(result) }
   } catch (thrown) {
     return { ok: false, error: thrownUploadError(thrown) }

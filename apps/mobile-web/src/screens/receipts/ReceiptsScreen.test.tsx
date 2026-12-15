@@ -289,6 +289,28 @@ describe('BelegeScreen', () => {
     expect(screen.getByTestId(`receipt-eule-${ASSIGNED.id}`).textContent).toBe('Noch mal lesen')
   })
 
+  it('retries only the failed member of a batch, even with equivalent Unicode filenames', async () => {
+    mockReceipts([])
+    const fetches = vi.spyOn(globalThis, 'fetch')
+    let uploads = 0
+    mockExtractDocumentText.mockResolvedValue({ kind: 'pdf', mimeType: 'application/pdf', text: 'Spende 55 EUR', usedOcrFallback: false, pagesProcessed: 1 })
+    server.use(http.post('*/v1/belege/upload', () => {
+      uploads += 1
+      return uploads === 2 ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json({ ...ASSIGNED, id: 's-' + uploads }, { status: 201 })
+    }), http.post('*/v1/belege/parse', () => HttpResponse.json(parseResponse())))
+    renderReceipts()
+    const files = [new File(['%PDF-1.4'], 'Büro.pdf', { type: 'application/pdf' }), new File(['%PDF-1.4 xyz'], 'Bu\u0308ro.pdf', { type: 'application/pdf' })]
+    fireEvent.change(await screen.findByTestId('belege-file-input'), { target: { files } })
+    const retry = await screen.findByTestId('belege-upload-retry-2')
+    expect(retry.textContent).toContain('Büro.pdf')
+    fireEvent.click(retry)
+    await waitFor(() => expect(uploads).toBe(3))
+    const bodies = fetches.mock.calls.filter(([url]) => String(url).endsWith('/v1/belege/upload')).map(([, init]) => init?.body as FormData)
+    expect(bodies.map(body => (body.get('file') as File).size)).toEqual([8, 12, 12])
+    fetches.mockRestore()
+    await waitFor(() => expect(screen.queryByTestId('belege-upload-retry-2')).toBeNull())
+  })
+
   it('shows an honest error when multipart upload fails on the server', async () => {
     mockReceipts([])
     server.use(http.post('*/v1/belege/upload', () => HttpResponse.json({ message: 'Server error' }, { status: 500 })))
@@ -953,7 +975,7 @@ describe('BelegeScreen', () => {
       renderReceipts()
       await screen.findByTestId('belege-bescheid-check-card')
       fireEvent.change(screen.getByTestId('belege-bescheid-file-input'), { target: { files: [new File(['%PDF-1.4'], 'bescheid-2025.pdf', { type: 'application/pdf' })] } })
-      expect((await screen.findByTestId('belege-bescheid-check-status')).textContent).toContain('gelesen')
+      expect((await screen.findByTestId('belege-bescheid-check-status')).textContent).toContain('nicht eindeutig')
       expect(parseBodies).toEqual([expect.objectContaining({ receiptId: 'b-bescheid', stageDraft: true })])
     })
   })

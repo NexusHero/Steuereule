@@ -32,6 +32,33 @@ function setUp() {
 }
 
 describe('the Steuerbescheid reader', () => {
+  it('uses the printed year on two swapped filenames and separates later advances and due dates', async () => {
+    const { parse } = setUp()
+    for (const [year, fileYear] of [[2024, 2025], [2025, 2024]] as const) {
+      const body = [
+        'Bescheid für ' + year + ' über Einkommensteuer',
+        'Abrechnung zum 17.04.2026',
+        'festgesetzt werden 6.410,00 €',
+        'Vorauszahlungen für ' + (year + 1),
+        'Bitte zahlen Sie bis zum 10.06.2026 1.234,00 €',
+      ].join('\n')
+      const result = await parse(body, { fileName: 'Steuerbescheid-' + fileYear + '.pdf' })
+      expect(result.draftsTaxYear).toBe(year)
+      expect(result.assessmentNotice?.assessmentDate).toBeNull()
+      expect(result.assistantMessage?.meta?.actions?.map(d => d.field)).toEqual(['festgesetzteSteuer'])
+      if (year !== Number(OPEN_YEAR)) expect(result.assistantMessage?.content).toContain('Geöffnet ist')
+    }
+  })
+
+  it('never applies an ambiguous or missing assessment year to the active year', async () => {
+    const { parse } = setUp()
+    for (const text of [notice(2024) + '\n' + notice(2025), 'festgesetzt werden 6.410,00 €']) {
+      const result = await parse(text)
+      expect(result.draftsTaxYear).toBeNull()
+      expect(result.noValuesReason).toBe('kein_steuerjahr')
+    }
+  })
+
   it('stages the read positions as drafts for the year the Bescheid is for, not the open one', async () => {
     const { kit, parse } = setUp()
     const res = await parse(notice(2021))

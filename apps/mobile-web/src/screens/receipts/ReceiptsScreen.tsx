@@ -105,7 +105,7 @@ export function ReceiptsScreen() {
           {tr('cockpit.eingang.belege', { count: counts.unassigned })}
         </Text>
       ) : null}
-      <UploadCard reader={reader} />
+      <UploadCard key={openYear} reader={reader} />
       <AssignmentActions state={assignments} proposals={counts.proposals} refreshing={query.isFetching} placeholder={query.isPlaceholderData} />
       {deleteResult !== null ? (
         <Text style={styles.deleteResultText} accessibilityLiveRegion="polite" testID="belege-delete-ergebnis">
@@ -194,55 +194,52 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
   const s = makeStyles(t)
   const queryClient = useQueryClient()
   const [uploading, setUploading] = useState(false)
-  const [statusMessage, setStatusMessage] = useState<{ readonly kind: 'ok' | 'error'; readonly text: string } | null>(null)
+  type BatchEntry = { name: string; error?: string; retry?: File; stored?: boolean; read?: boolean }
+  const [results, setResults] = useState<Record<number, BatchEntry>>({})
+  const nextId = useRef(0)
   const uploadYear = useOptionalShellTaxYear() ?? defaultTaxYear()
   const failureMessage = useApiFailureMessage()
 
   const queue = useRef<Promise<void>>(Promise.resolve())
   const waiting = useRef(0)
-  const [failures, setFailures] = useState<string[]>([])
-
-  function enqueue(file: File) {
-    if (waiting.current === 0) {
-      setFailures([])
-      setStatusMessage(null)
-    }
+  function enqueue(file: File, retry?: number) {
+    if (retry !== undefined && waiting.current > 0) return
+    if (waiting.current === 0 && retry === undefined) setResults({})
+    const id = retry ?? ++nextId.current
+    const name = file.name.normalize('NFC')
+    const update = (outcome: Omit<BatchEntry, 'name'>) => setResults(previous => ({ ...previous, [id]: { name, ...outcome } }))
+    update({})
     waiting.current += 1
     setUploading(true)
     queue.current = queue.current.then(async () => {
+      let storedId: string | null = null
       try {
-        await handleFileSelected(file)
+        if (detectDocumentMimeType(new Uint8Array(0), file.type, name) === null) {
+          triggerSaveErrorHaptic()
+          update({ error: tr('belege.upload.errorUnsupported') })
+          return
+        }
+        const stored = await storeReceipt(file, CreateReceiptDtoKind.Sonstiges)
+        if (!stored.ok) {
+          triggerSaveErrorHaptic()
+          update({ retry: file, error: failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }) })
+          return
+        }
+        // Once stored, a retry must read the card's original, never upload another copy.
+        storedId = stored.id
+        update({ stored: true })
+        void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
+        const result = await reader.read(stored.id, file, stored.id)
+        update({ stored: true, read: result.ok })
       } catch {
-        setFailures((old) => [...old, file.name + ' · ' + tr('belege.upload.errorFailed')])
+        update(storedId ? { stored: true, read: false } : { retry: file, error: tr('belege.upload.errorFailed') })
       } finally {
         waiting.current -= 1
         if (!waiting.current) setUploading(false)
       }
     })
   }
-
-  async function handleFileSelected(file: File) {
-
-    const detectedMime = detectDocumentMimeType(new Uint8Array(0), file.type, file.name)
-    if (detectedMime === null) {
-      triggerSaveErrorHaptic()
-      setFailures((old) => [...old, tr('belege.upload.errorUnsupported')])
-      return
-    }
-
-    const stored = await storeReceipt(file, CreateReceiptDtoKind.Sonstiges)
-    if (!stored.ok) {
-      // WEB-10: a 413 names the 10 MB limit, a 429 says when to retry, only a dropped request blames the connection.
-      triggerSaveErrorHaptic()
-      const failure = failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') })
-      setFailures((old) => [...old, failure])
-      return
-    }
-    setStatusMessage({ kind: 'ok', text: tr('belege.upload.success') })
-    void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
-    await reader.read(stored.id, file, stored.id)
-  }
-
+  const batch = Object.entries(results)
   return (
     <Card style={s.uploadCard} testID="belege-upload-card">
 
@@ -260,13 +257,28 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
 
       <Text style={s.uploadBody} testID="belege-upload-grenze">{tr('belege.upload.limit')}</Text>
 
-      {statusMessage !== null && failures.length === 0 && (
-        <Text style={statusMessage.kind === 'ok' ? s.uploadOkText : s.uploadErrText} accessibilityLiveRegion="polite" testID="belege-upload-status">
-          {statusMessage.text}
-        </Text>
-      )}
-      {failures.length > 0 ? <Text style={s.uploadErrText} testID="belege-upload-status" accessibilityRole="alert">{failures.join('\n')}</Text> : null}
-      <BescheidPicker reader={reader} />
+      {batch.length > 0 ? (
+        <View testID="belege-upload-status" accessibilityLiveRegion="polite">
+          {batch.map(([id, entry]) => (
+            <View key={id} style={{ gap: t.space.s1 }}>
+              {batch.length > 1 || entry.error ? <Text style={s.uploadBody}>{entry.name}</Text> : null}
+              {entry.error ? (
+                <Text accessibilityRole="alert" style={s.uploadErrText}>{entry.error}</Text>
+              ) : (
+                <Text style={entry.read === false ? s.uploadErrText : s.uploadOkText}>
+                  {tr(entry.read === false ? 'belege.eule.ergebnis.unreadable' : entry.stored ? 'belege.upload.success' : 'belege.upload.uploading')}
+                </Text>
+              )}
+              {entry.retry ? (
+                <Button variant="ghost" disabled={uploading} testID={`belege-upload-retry-${id}`} onPress={() => enqueue(entry.retry!, Number(id))}>
+                  {tr('belege.upload.retry', { datei: entry.name })}
+                </Button>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <BescheidPicker reader={reader} year={uploadYear} />
       <BusinessReceiptUpload taxYear={uploadYear} onlyForSelfEmployed />
     </Card>
   )

@@ -3082,6 +3082,7 @@
     "upload": {
       "cta": "Upload PDF or photo",
       "uploading": "Encrypting and uploading …",
+      "retry": "Upload “{{datei}}” again",
       "success": "Document saved.",
       "errorUnsupported": "Please select a PDF, JPEG, PNG, or WebP file.",
       "errorFailed": "Upload didn't work. Check your connection and try again.",
@@ -3176,7 +3177,9 @@
     },
     "bescheid": {
       "cta": "File tax assessment",
-      "gespeichert": "Tax assessment ({{datei}}) saved and read. You find it in the folder “Assessments & certificates”. Start the comparison with your return in the cockpit under “Check assessment”."
+      "gespeichert": "Assessment for {{jahr}} ({{datei}}) saved and read. Review the figures before applying.",
+      "abweichend": "Saved {{datei}}. The notice shows {{jahr}} and the open return is {{offen}}. Check the printed year before applying figures to {{jahr}}.",
+      "ungeprueft": "Saved {{datei}}. The notice, year or figures could not be read reliably. Review the document card."
     },
     "eule": {
       "lesen": "Read again",
