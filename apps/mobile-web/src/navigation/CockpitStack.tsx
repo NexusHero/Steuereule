@@ -152,22 +152,32 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
   return route.params?.step === 'basis' ? screen : <RequiresAccount>{screen}</RequiresAccount>
 }
 
-function AccountWallRoute({ navigation }: Props<'AccountWall'>) {
+function AccountWallRoute({ navigation, route }: Props<'AccountWall'>) {
   const { funnelPath, taxYear, onRegister, onLogin, guestTopics } = useShellState()
+  const topic = route.params?.topic
+  const direct = topic === 'kapital' || topic === 'vermietung' ? topic : null
   function proceed(go: () => void) {
-    if (guestTopics?.length) rememberReturnTo(`/app/steuerjahr/${taxYear}/katalog/einkuenfte`)
+    // RequiresAccount already recorded the exact tile. Keep it ahead of a prior basis selection.
+    if (!direct && guestTopics?.length) rememberReturnTo(`/app/steuerjahr/${taxYear}/katalog/einkuenfte`)
     go()
   }
   const answers = useInterviewControllerGetInterview(taxYear).data?.data.answers as Record<string, string> | undefined
   return (
     <AccountWallScreen
-      path={funnelPath}
+      path={answers?.job ? pathFromAnswers(answers) : direct ? 'angestellte' : funnelPath}
       job={answers?.job}
       germanJob={answers?.['de-job']}
-      topics={guestTopics}
+      topics={direct ? [direct] : guestTopics}
+      onEdit={() => {
+        rememberReturnTo(null)
+        navigation.replace('Strom', { year: taxYear, step: 'basis' })
+      }}
       onRegister={() => proceed(onRegister)}
       onLogin={() => proceed(onLogin)}
-      onLater={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
+      onLater={() => {
+        rememberReturnTo(null)
+        navigation.navigate('CockpitHome', undefined, { pop: true })
+      }}
       pendingVerificationEmail={readPendingVerification()}
     />
   )

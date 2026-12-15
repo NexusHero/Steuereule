@@ -21,6 +21,7 @@ export interface AccountWallScreenProps {
   readonly path: FunnelPath
   readonly onRegister: () => void
   readonly onLogin: () => void
+  readonly onEdit?: () => void
   readonly onLater: () => void
   /** A registration from this browser that waits for its verification link (WEB-4). */
   readonly pendingVerificationEmail?: string | null
@@ -32,7 +33,7 @@ const STEPS: Record<FunnelPath, readonly string[]> = {
   ch: ['lohnausweis', 'nichtrueckkehrtage'],
 }
 
-export function AccountWallScreen({ topics = [], germanJob, job, path, onRegister, onLogin, onLater, pendingVerificationEmail = null }: AccountWallScreenProps) {
+export function AccountWallScreen({ topics = [], germanJob, job, path, onRegister, onLogin, onEdit, onLater, pendingVerificationEmail = null }: AccountWallScreenProps) {
   const t = useTheme()
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
@@ -40,16 +41,17 @@ export function AccountWallScreen({ topics = [], germanJob, job, path, onRegiste
   const [, selfEmployed] = JOB_VALUES
   const solo = job === selfEmployed
   const mixed = job === 'Beides'
-  const standard = solo ? ['betrieb', 'lebenslagen', 'sonderausgaben'] : mixed ? [...STEPS[path], 'betrieb'] : STEPS[path]
+  const topicsOnly = topics.length > 0 && !job
+  const standard = topicsOnly ? [] : solo ? ['betrieb', 'lebenslagen', 'sonderausgaben'] : mixed ? [...STEPS[path], 'betrieb'] : STEPS[path]
 
-  const switchCountry = path === 'ch' && germanJob === GERMAN_JOB_TOO
+  const switchCountry = !topicsOnly && path === 'ch' && germanJob === GERMAN_JOB_TOO
   const steps = [...standard, ...(switchCountry ? ['lstb', 'beideWege'] : []), ...topics]
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <Text style={styles.heading} accessibilityRole="header">
         {tr('funnel.kontoWand.titleBefore')}
-        <Text style={styles.mark}>{solo ? tr('interview.job.options.selbststaendig') : mixed ? tr('interview.job.options.beides') : tr(`funnel.kontoWand.pfad.${path}`)}</Text>
-        {topics.map(topic => <Text key={topic}> · {tr(`cockpit.kachel.${topic}.titel`)}</Text>)}
+        {topicsOnly ? null : <Text style={styles.mark}>{solo ? tr('interview.job.options.selbststaendig') : mixed ? tr('interview.job.options.beides') : tr(`funnel.kontoWand.pfad.${path}`)}</Text>}
+        {topics.map((topic, index) => <Text key={topic}>{topicsOnly && index === 0 ? '' : ' · '}{tr(`cockpit.kachel.${topic}.titel`)}</Text>)}
         {tr('funnel.kontoWand.titleAfter')}
       </Text>
 
@@ -84,6 +86,7 @@ export function AccountWallScreen({ topics = [], germanJob, job, path, onRegiste
         </>
       )}
       {/* A button like the two above, one width for all three: a small chip read as an afterthought (#682). */}
+      {onEdit ? <Button variant="ghost" onPress={onEdit} testID="konto-wand-basis">{tr('guestEstimate.edit')}</Button> : null}
       <Button variant="ghost" onPress={onLater} style={styles.secondaryCta} testID="konto-wand-spaeter">
         {tr('funnel.kontoWand.later')}
       </Button>

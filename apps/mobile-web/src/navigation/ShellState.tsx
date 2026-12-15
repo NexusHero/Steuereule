@@ -47,6 +47,7 @@ export interface ShellStateValue {
   readonly onOpenConfirmation: ((year: number) => void) | undefined
 }
 
+const NO_TOPICS: readonly GuestTopic[] = []
 const ShellStateContext = createContext<ShellStateValue | null>(null)
 
 export interface ShellStateProviderProps {
@@ -78,7 +79,9 @@ export function ShellStateProvider({
   useEffect(() => {
     if (!pickedRef.current) setTaxYearState(rememberedTaxYear(defaultTaxYear(), selectableTaxYears()))
   }, [runningYear])
-  const [guestTopics, setGuestTopics] = useState<readonly GuestTopic[]>([])
+  const [selection, setSelection] = useState<{ year: number; topics: readonly GuestTopic[] } | null>(null)
+  const guestTopics = selection !== null && selection.year === taxYear ? selection.topics : NO_TOPICS
+  const setGuestTopics = useCallback((topics: readonly GuestTopic[]) => setSelection({ year: taxYear, topics }), [taxYear])
   const [funnelPath, setFunnelPath] = useState<FunnelPath>('angestellte')
   const [pendingPath, setPendingPath] = useState<FunnelPath | null>(null)
   // ADR-0054: Person A records a partner's figures (no own account) without putting the name in the URL.
@@ -170,6 +173,7 @@ export function ShellStateProvider({
       taxYear,
       setTaxYear,
       guestTopics,
+      setGuestTopics,
       funnelPath,
       pendingPath,
       partner,

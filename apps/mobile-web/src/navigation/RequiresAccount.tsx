@@ -29,7 +29,8 @@ export function RequiresAccount({ children }: RequiresAccountProps) {
     const state = navigation.getState()
     if (!state) return
     if (state.routeNames.includes('AccountWall')) {
-      navigation.dispatch(StackActions.replace('AccountWall'))
+      const topic = route.name === 'Capital' ? 'kapital' : route.name === 'Rental' ? 'vermietung' : null
+      navigation.dispatch(StackActions.replace('AccountWall', topic ? { topic } : undefined))
       return
     }
     if (state.index > 0) {

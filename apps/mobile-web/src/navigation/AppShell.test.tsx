@@ -177,6 +177,20 @@ describe('the interview and the Strom', () => {
     await at('CockpitHome')
   })
 
+  it.each(['kapital', 'vermietung'])('keeps the explicit %s guest tile as the plan and login destination', async (topic) => {
+    signedIn(false)
+    const onLogin = vi.fn()
+    await open('/app/steuerjahr/2025/' + topic, { onLogin })
+    await at('AccountWall')
+    await screen.findByTestId('stub-wall')
+    expect(propsOf('wall')).toMatchObject({ topics: [topic] })
+    press('wall', 'onLogin')
+    expect(rememberedReturnTo()).toBe('/app/steuerjahr/2025/' + topic)
+    press('wall', 'onEdit')
+    await at('Strom', { year: YEAR, step: 'basis' })
+    expect(rememberedReturnTo()).toBeNull()
+  })
+
   it('has the account wall hand the registration and login to the shell', async () => {
     const onRegister = vi.fn()
     const onLogin = vi.fn()

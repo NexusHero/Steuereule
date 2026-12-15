@@ -16,7 +16,7 @@ export type PartnerAreaParam = 'lstb' | 'arbeitsweg' | 'schweiz' | 'rente'
 export type CockpitStackParamList = {
   CockpitHome: undefined
   Interview: { year: number }
-  AccountWall: undefined
+  AccountWall: { topic: 'kapital' | 'vermietung' } | undefined
   Lstb: { year: number }
   Pension: { year: number }
   CrossBorder: { year: number }
