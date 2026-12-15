@@ -14900,6 +14900,26 @@
             "type": "number",
             "example": 20
           },
+          "claimHomeOffice": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "vacationDaysKnown": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "sickDaysKnown": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "homeOfficeDaysKnown": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "secondPublicHolidayRegion": {
+            "type": "string",
+            "nullable": true
+          },
           "oneWayKm": {
             "type": "number",
             "nullable": true,

@@ -33,8 +33,8 @@ export const LUMP_SUM_NEAR_EUR = YEAR_END_LEVER_RULES.lumpSumNearEur
 export function enteredEmployeeExpenses(digest: CaseDigest): number | null {
   const { commuteAndWorkdays: work, catalogExpenses: costs, taxYear } = digest
   const parts: (number | null)[] = [
-    work.distanceKm !== null && work.workdays !== null ? commuterAllowanceFrom(Math.max(0, work.workdays - (work.homeOfficeDays ?? 0)), work.distanceKm, taxYear) : null,
-    work.homeOfficeDays !== null && work.homeOfficeDays > 0 ? homeOfficeAllowance(taxYear, work.homeOfficeDays) : null,
+    work.distanceKm !== null && work.workdays !== null ? commuterAllowanceFrom(work.travelDays ?? Math.max(0, work.workdays - (work.homeOfficeDays ?? 0)), work.distanceKm, taxYear) : null,
+    work.claimHomeOffice !== false && work.homeOfficeDays !== null && work.homeOfficeDays > 0 ? homeOfficeAllowance(taxYear, work.homeOfficeDays) : null,
     costs.hasTraining ? (costs.trainingCostsEur ?? null) : null,
     costs.relocationCostsEur,
     costs.doubleHouseholdRentEur,
@@ -93,7 +93,7 @@ export function unusedSavingsLevers(digest: CaseDigest): readonly SavingsLever[]
 
   function suggestMissingFacts() {
     if (work.distanceKm === null || work.workdays === null) add('arbeitsweg', 'Arbeitsweg: Entfernung oder Arbeitstage fehlen')
-    if (work.homeOfficeDays === null || work.homeOfficeDays === 0) add('homeoffice', 'Homeoffice-Tagespauschale: keine Tage angegeben')
+    if (work.claimHomeOffice !== false && (work.homeOfficeDays === null || work.homeOfficeDays === 0)) add('homeoffice', 'Homeoffice-Tagespauschale: keine Tage angegeben')
     if (!costs.hasTraining) add('fortbildung', 'Fortbildung: nichts angegeben')
     else if (costs.trainingCostsEur === null || costs.trainingCostsEur === undefined) add('fortbildung-betrag', 'Fortbildung: Kosten fehlen')
     if (costs.donationsEur === null) add('spenden', 'Spenden: nichts angegeben')

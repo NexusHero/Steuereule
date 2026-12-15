@@ -81,12 +81,23 @@ describe('ArbeitstageScreen', () => {
     expect((screen.getByLabelText('Einfache Entfernung in km') as HTMLInputElement).value).toBe('30')
   })
 
-  it('previews the Entfernungspauschale once distance and means of travel are known', async () => {
+  it('keeps the actual remote days when the allowance is declined', async () => {
+    const bodies = recordCommutePuts()
+    renderWorkdays(() => {}, 2025)
+    fireEvent.change(await screen.findByTestId('arbeitstage-homeoffice'), { target: { value: '60' } })
+    fireEvent.click(screen.getByTestId('arbeitstage-homeoffice-abzug'))
+    fireEvent.click(screen.getByTestId('arbeitstage-weiter'))
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ homeOfficeDays: 60, homeOfficeDaysKnown: true, claimHomeOffice: false }))
+  })
+
+  it('only previews derived travel days once absences are known', async () => {
     renderWorkdays(() => {}, 2025)
 
     fireEvent.change(await screen.findByLabelText('Einfache Entfernung in km'), { target: { value: '15' } })
     fireEvent.click(screen.getByText('Eigenes Auto'))
 
+    expect(screen.queryByText('1.175 €')).toBeNull()
+    for (const id of ['urlaub', 'krank', 'homeoffice']) fireEvent.change(screen.getByTestId('arbeitstage-' + id), { target: { value: '0' } })
     expect(await screen.findByText('1.175 €')).toBeTruthy()
   })
 
@@ -96,7 +107,7 @@ describe('ArbeitstageScreen', () => {
     renderWorkdays(onDone, 2025)
     fireEvent.change(await screen.findByLabelText('Einfache Entfernung in km'), { target: { value: '15' } })
     fireEvent.click(screen.getByText('Eigenes Auto'))
-    expect(await screen.findByText('1.175 €')).toBeTruthy()
+    expect(await screen.findByTestId('arbeitstage-offen')).toBeTruthy()
 
     fireEvent.change(screen.getByTestId('arbeitstage-fahrtage'), { target: { value: '100' } })
     // 100 days x 15 km x 0,30 € = 450 €, not the 1.175 € of the derived days.
@@ -194,6 +205,11 @@ describe('ArbeitstageScreen', () => {
     expect(bodies).toEqual([
       {
         workdays: [1, 2, 3, 4, 5],
+        vacationDaysKnown: true,
+        sickDaysKnown: false,
+        homeOfficeDaysKnown: false,
+        secondPublicHolidayRegion: null,
+        claimHomeOffice: true,
         vacationDays: 30,
         sickDays: 0,
         homeOfficeDays: 0,

@@ -88,9 +88,10 @@ function WorkdaysForm({
     secondKm, setSecondKm, secondTransport, setSecondTransport, secondWorkplace, setSecondWorkplace, secondFrom, setSecondFrom,
     bodies, setBodies, bodiesNote, setBodiesNote, tools, setTools, toolsNote, setToolsNote,
     accountFees, setAccountFees, other, setOther, otherNote, setOtherNote,
+    claimHomeOffice, setClaimHomeOffice, secondRegion, selectSecondRegion,
     region, regionFromAddress, publicHolidays, setPublicHolidays,
   } = form.fields
-  const { result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
+  const { open, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
 
   const renderPreviousYear = () => {
     return (
@@ -151,6 +152,14 @@ function WorkdaysForm({
         </View>
       </View>
 
+      {Number(homeOffice) > 0 ? (
+        <Feld label={tr('arbeitstage.homeofficeAbzug')}>
+          <Chip active={claimHomeOffice} onPress={() => setClaimHomeOffice(!claimHomeOffice)} testID="arbeitstage-homeoffice-abzug">
+            {tr(claimHomeOffice ? 'arbeitstage.mitAbzug' : 'arbeitstage.ohneAbzug')}
+          </Chip>
+          <Text style={styles.honestyNote}>{tr('arbeitstage.homeofficeHinweis')}</Text>
+        </Feld>
+      ) : null}
       <Feld label={tr('arbeitstage.feiertage.region')}>
         <RegionPicker region={region} onSelect={selectRegion} label={tr('arbeitstage.feiertage.region')} />
         {regionFromAddress && region !== null ? (
@@ -171,7 +180,8 @@ function WorkdaysForm({
         />
       </Feld>
 
-      {result !== null ? <Result result={result} /> : null}
+      {result !== null ? <Result result={result} showCommute={!open && firstTravel === null && !changed && [vacation, sick, homeOffice].every(v => v.trim() !== '')} /> : null}
+      {open ? <Text style={styles.honestyNote} testID="arbeitstage-offen">{tr('arbeitstage.fahrtenOffen')}</Text> : null}
 
       <Text style={styles.sectionLabel}>{tr('arbeitstage.weg.titel')}</Text>
       <Feld label={tr('arbeitstage.weg.km')} {...unreadableError(unreadable.km, tr('arbeitstage.zahlUnlesbar'))}>
@@ -205,6 +215,9 @@ function WorkdaysForm({
       {changed ? (
         <>
           <Text style={styles.regionHint}>{tr('arbeitstage.weg.wechsel.hilfe')}</Text>
+          <Feld label={tr('arbeitstage.zweiteRegion')}>
+            <RegionPicker prefix="feiertage-zweiter" region={secondRegion} onSelect={selectSecondRegion} label={tr('arbeitstage.zweiteRegion')} />
+          </Feld>
           <Feld label={tr('arbeitstage.weg.wechsel.bis')}>
             <Input type="text" mono value={firstUntil} onChange={setFirstUntil} placeholder={tr('arbeitstage.weg.wechsel.datumPlaceholder')} accessibilityLabel={tr('arbeitstage.weg.wechsel.bis')} testID="arbeitsweg-bis" onBlur={saveOnLeave} />
           </Feld>
@@ -293,7 +306,7 @@ function WorkdaysForm({
 
       <OfficialFormLink screen="commute" taxYear={taxYear} />
 
-      <Button onPress={next} disabled={moving || result?.kind === 'widerspruch' || travelInvalid || anyUnreadable} style={styles.cta} testID="arbeitstage-weiter">
+      <Button onPress={next} disabled={moving || !datesValid || result?.kind === 'widerspruch' || travelInvalid || anyUnreadable} style={styles.cta} testID="arbeitstage-weiter">
         {tr('arbeitstage.weiter')}
       </Button>
     </ScrollView>
@@ -312,7 +325,7 @@ function ShortestRoute({ active, onToggle, testID }: { readonly active: boolean;
   )
 }
 
-function Result({ result }: { readonly result: ReturnType<typeof calculateWorkdays> }) {
+function Result({ result, showCommute }: { readonly showCommute: boolean; readonly result: ReturnType<typeof calculateWorkdays> }) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -330,7 +343,7 @@ function Result({ result }: { readonly result: ReturnType<typeof calculateWorkda
     <View style={styles.ergebnisBlock}>
       <Row label={tr('arbeitstage.wochentage')} value={String(result.weekdays)} />
       <Row label={tr('arbeitstage.werktage')} value={String(result.workdays)} />
-      <Row label={tr('arbeitstage.pendlertage')} value={String(result.commuteDays)} />
+      {showCommute ? <Row label={tr('arbeitstage.pendlertage')} value={String(result.commuteDays)} /> : null}
       <Text style={styles.honestyNote}>{tr('arbeitstage.honestyNote')}</Text>
     </View>
   )

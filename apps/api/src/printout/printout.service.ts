@@ -5,6 +5,7 @@ import {
   amountFromAnswer,
   calculateWorkdays,
   missingConfirmations,
+  commuteIncomplete,
   countsInterviewHealthInsurance,
   healthInsuranceFromAnswers,
   classifyCapitalDepot,
@@ -328,6 +329,7 @@ export class PrintoutService {
     const answers: Record<string, string> = {}
     for (const row of interviewRows) answers[row.questionId] = row.value
 
+    let openCommuteB = false
     let personBFacts: PersonBFacts | null = null
     let spouseChRecord: TaxCaseRecords['salaryStatement'] = null
     if (link?.filingType === 'zusammen' && link.personBUserId) {
@@ -344,6 +346,7 @@ export class PrintoutService {
       spouseChRecord = spouseCh
       const spouseAnswers: Record<string, string> = {}
       for (const row of spouseInterview) spouseAnswers[row.questionId] = row.value
+      openCommuteB = !!spouseCommute && commuteIncomplete(spouseCommute)
       personBFacts = {
         firstName: spouseProf?.firstName ?? null,
         lastName: spouseProf?.lastName ?? null,
@@ -487,7 +490,10 @@ export class PrintoutService {
     ])
     const fullName = (person: { firstName: string | null; lastName: string | null } | null | undefined) => [person?.firstName, person?.lastName].filter(Boolean).join(' ')
     const persons = [fullName(profile), ...(personBFacts ? [fullName(personBFacts)] : [])].filter((name) => name !== '')
-    return { ...printed, entityIds, names, persons }
+    const missing = [...printed.missing]
+    if (commute && commuteIncomplete(commute)) missing.push('arbeitswegUnvollstaendig')
+    if (openCommuteB) missing.push('arbeitswegUnvollstaendigB')
+    return { ...printed, missing, entityIds, names, persons }
   }
 }
 
@@ -538,7 +544,7 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
     homeOfficeDays: inputs.homeOfficeDays,
     publicHolidays: effectivePublicHolidays(year, inputs),
   })
-  if (result.kind !== 'bestimmt') return null
+  if (result.kind !== 'bestimmt' || commuteIncomplete(inputs)) return null
   // Two ways after a change of job share the year's commute days by the time each lasted (ADR-0079).
   const ways = waysToWork(inputs)
   const days = commuteDaysByWay(year, inputs.workdays, result.commuteDays, ways)
@@ -547,7 +553,7 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
   const secondDays = hasFirst ? days[1] : days[0]
   return {
     workdaysPerWeek: inputs.workdays.length,
-    homeOfficeDays: inputs.homeOfficeDays,
+    homeOfficeDays: inputs.claimHomeOffice === false ? 0 : inputs.homeOfficeDays,
     daysOff: inputs.vacationDays + inputs.sickDays + inputs.homeOfficeDays,
     commuteDays: hasFirst ? (days[0] ?? result.commuteDays) : result.commuteDays,
     oneWayKm: inputs.oneWayKm,

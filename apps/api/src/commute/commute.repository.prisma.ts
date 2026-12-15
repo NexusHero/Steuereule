@@ -4,6 +4,11 @@ import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypte
 import { MEANS_OF_TRANSPORT, WAY_FACT_FIELDS, WAY_TEXT_FIELDS, WORK_EXPENSE_AMOUNT_FIELDS, WORK_EXPENSE_NOTE_FIELDS, type CommuteInputs, type CommuteRepository, type MeansOfTransport } from './commute.repository.js'
 
 interface CommuteRow {
+  claimHomeOffice?: boolean | null
+  vacationDaysKnown?: boolean | null
+  sickDaysKnown?: boolean | null
+  homeOfficeDaysKnown?: boolean | null
+  secondPublicHolidayRegion?: string | null
   workdays: string
   vacationDays: number
   sickDays: number
@@ -38,6 +43,11 @@ const wholeEuros = (raw: string | null | undefined): number | null => (raw !== n
 function inputsFrom(row: CommuteRow): CommuteInputs {
   return {
     workdays: row.workdays === '' ? [] : row.workdays.split(',').map((tag) => Number(tag) as IsoWeekday),
+    ...(row.claimHomeOffice == null ? {} : { claimHomeOffice: row.claimHomeOffice }),
+    ...(row.vacationDaysKnown == null ? {} : { vacationDaysKnown: row.vacationDaysKnown }),
+    ...(row.sickDaysKnown == null ? {} : { sickDaysKnown: row.sickDaysKnown }),
+    ...(row.homeOfficeDaysKnown == null ? {} : { homeOfficeDaysKnown: row.homeOfficeDaysKnown }),
+    ...(row.secondPublicHolidayRegion == null ? {} : { secondPublicHolidayRegion: row.secondPublicHolidayRegion }),
     vacationDays: row.vacationDays,
     sickDays: row.sickDays,
     homeOfficeDays: row.homeOfficeDays,

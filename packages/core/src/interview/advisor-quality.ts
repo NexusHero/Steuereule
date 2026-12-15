@@ -47,7 +47,7 @@ export function reviewAdvisorQuestion(message: string, digest: CaseDigest) {
   if (/selbstanzeige|steuerstrafverfahren|steuerfahndung|durchsuchungsbeschluss/i.test(message))
     return reply('Bitte lass das zeitnah durch eine Steuerkanzlei mit Erfahrung im Steuerstrafrecht prüfen. Ich erstelle dafür keinen Entwurf. Sichere Schreiben, Fristen und die betroffenen Jahre.')
   // Do not guess missing money when a slash-separated list resembles a tax number or a phone.
-  if (/[\/\d]\[(?:STEUERNR|KONTAKT|STEUER-ID)-GESCHÜTZT\]|\[(?:STEUERNR|KONTAKT|STEUER-ID)-GESCHÜTZT\]\//.test(message)
+  if (/[/\d]\[(?:STEUERNR|KONTAKT|STEUER-ID)-GESCHÜTZT\]|\[(?:STEUERNR|KONTAKT|STEUER-ID)-GESCHÜTZT\]\//.test(message)
       && /Lohnausweis|Brutto|Betreuung|CHF|Lohnsteuer/i.test(message)) {
     return reply('In der Betragsreihe wurden Zahlen zum Datenschutz verdeckt. Kannst du für ' + digest.taxYear + ' je Person die verdeckten Werte einzeln mit Feldnamen und Währung angeben? Zum Beispiel „Person B, AHV 5100 CHF, Netto 84000 CHF“. Lass Kennungen weg.')
   }

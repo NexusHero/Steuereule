@@ -1,4 +1,4 @@
-import { type Answers, calculateWorkdays, effectivePublicHolidays, employeeFromAnswers, furtherWorkExpensesEur, homeOfficeAllowance } from '@steuereule/core'
+import { type Answers, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, employeeFromAnswers, furtherWorkExpensesEur, homeOfficeAllowance } from '@steuereule/core'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { allowanceOverWays } from '../commute/ways-to-work.js'
 
@@ -49,6 +49,7 @@ export function workExpensesAllowance(year: number, path: CommuteInputs | null):
  */
 export function commuterAllowanceFrom(year: number, path: CommuteInputs | null): number | null {
   if (path === null) return 0
+  if (commuteIncomplete(path)) return null
   try {
     const days = calculateWorkdays({
       year,
@@ -68,5 +69,5 @@ export function commuterAllowanceFrom(year: number, path: CommuteInputs | null):
 
 /** Homeoffice-Pauschale from the home-office days of the Arbeitstage mask (#450 Teil 6). */
 function homeOfficeAllowanceFrom(year: number, path: CommuteInputs | null): number {
-  return path?.homeOfficeDays ? homeOfficeAllowance(year, path.homeOfficeDays) : 0
+  return path?.homeOfficeDays && path.claimHomeOffice !== false ? homeOfficeAllowance(year, path.homeOfficeDays) : 0
 }

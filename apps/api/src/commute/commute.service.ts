@@ -1,5 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
-import { calculateWorkdays, effectivePublicHolidays } from '@steuereule/core'
+import { calculateWorkdays, commuteIncomplete, effectivePublicHolidays } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
@@ -54,8 +54,10 @@ function status(taxYear: number, inputs: CommuteInputs): CommuteStatus {
     throw new InvalidInputError('ARBEITSTAGE_WIDERSPRUCH', `The days off exceed the working days (${result.conflict.kind}).`)
   }
   assertTravelDaysFit(taxYear, inputs)
+  const open = commuteIncomplete(inputs)
+  if (open && [inputs.vacationDaysKnown, inputs.sickDaysKnown, inputs.homeOfficeDaysKnown].includes(false)) return { inputs, workdays: null, commuterAllowance: null }
   const { weekdays, workdays } = result
-  const allowance = allowanceOverWays(taxYear, inputs, result.commuteDays)
+  const allowance = open ? null : allowanceOverWays(taxYear, inputs, result.commuteDays)
   // Stated travel days stand in for the derived ones wherever the days are shown (ADR-0093).
   const commuteDays = travelDaysOverWays(taxYear, inputs, result.commuteDays) ?? result.commuteDays
   return { inputs, workdays: { weekdays, workdays, commuteDays }, commuterAllowance: allowance }

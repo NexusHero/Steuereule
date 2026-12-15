@@ -306,6 +306,8 @@ export interface CaseDigest {
     readonly workdays: number | null
     readonly homeOfficeAnswer: string | null
     readonly homeOfficeDays: number | null
+    readonly claimHomeOffice?: boolean | null
+    readonly travelDays?: number | null
     readonly distanceKm: number | null
     /**
      * The means of transport stored in the commute mask, per way (null: not entered); absent when

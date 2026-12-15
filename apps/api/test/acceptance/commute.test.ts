@@ -38,6 +38,17 @@ describe('Arbeitsweg, against the real server', () => {
 
   const signUp = async (email: string): Promise<string> => (await signUpAccount(email, { name: 'Pendler' })).cookie
 
+  it('round-trips an opt-out, two distinct regions and unknown sickness', async () => {
+    const cookie = await signUp('calendar@example.com')
+    const inputs = { ...INPUTS, sickDays: 0, sickDaysKnown: false, claimHomeOffice: false, publicHolidayRegion: 'BW',
+      secondPublicHolidayRegion: 'ZH', periodTo: '31.10.2025', secondFrom: '01.11.2025', secondOneWayKm: 55, secondTransport: 'pkw' }
+    const url = `${baseUrl}/v1/steuerjahre/2025/arbeitsweg`
+    const put = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/json', cookie, ...ORIGIN }, body: JSON.stringify(inputs) })
+    expect(put.status).toBe(200)
+    const get = await fetch(url, { headers: { cookie } })
+    expect(await get.json()).toMatchObject({ inputs, workdays: null, commuterAllowance: null })
+  })
+
   it('stores the commute and returns Pendlertage and Entfernungspauschale, also after a reload', async () => {
     const cookie = await signUp('pendler@example.com')
 

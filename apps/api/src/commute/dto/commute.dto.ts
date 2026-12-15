@@ -31,6 +31,32 @@ export class CommuteInputsDto {
   @Max(366)
   homeOfficeDays!: number
 
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  claimHomeOffice?: boolean | null
+
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  vacationDaysKnown?: boolean | null
+
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  sickDaysKnown?: boolean | null
+
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  homeOfficeDaysKnown?: boolean | null
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8)
+  secondPublicHolidayRegion?: string | null
+
   @ApiProperty({ type: Number, nullable: true, example: 23, description: 'One-way distance in full kilometres.' })
   @IsOptional()
   @IsInt()

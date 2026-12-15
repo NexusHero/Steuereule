@@ -206,7 +206,14 @@ export function weekdaysInPeriod(year: number, workdays: readonly IsoWeekday[], 
  */
 export function commuteDaysByWay(year: number, workdays: readonly IsoWeekday[], commuteDays: number, ways: readonly Pick<WayToWork, 'from' | 'to' | 'days'>[]): number[] {
   // Days the user stated for a way stand; only the other ways get a derived share.
-  return derivedDaysByWay(year, workdays, commuteDays, ways).map((derived, i) => ways[i]!.days ?? derived)
+  let remaining = Math.max(0, commuteDays - ways.reduce((total, way) => total + (way.days ?? 0), 0))
+  return derivedDaysByWay(year, workdays, commuteDays, ways).map((derived, i) => {
+    const stated = ways[i]!.days
+    if (stated != null) return stated
+    const days = Math.min(derived, remaining)
+    remaining -= days
+    return days
+  })
 }
 
 function derivedDaysByWay(year: number, workdays: readonly IsoWeekday[], commuteDays: number, ways: readonly Pick<WayToWork, 'from' | 'to'>[]): number[] {
@@ -224,4 +231,42 @@ function derivedDaysByWay(year: number, workdays: readonly IsoWeekday[], commute
 export function commuterAllowanceByWay(year: number, workdays: readonly IsoWeekday[], commuteDays: number, ways: readonly WayToWork[]): { days: number; allowance: number }[] {
   const days = commuteDaysByWay(year, workdays, commuteDays, ways)
   return ways.map((w, i) => ({ days: days[i]!, allowance: commuterAllowance({ oneWayKm: w.oneWayKm, days: days[i]!, year, withCar: w.withCar }) }))
+}
+
+/** Dates typed into the commute mask must be real dates in this return's year. */
+export function validCommutePeriod(year: number, from?: string | null, to?: string | null): boolean {
+  const valid = (date: string | null | undefined) => {
+    if (!date) return true
+    const [day, month, y] = date.split('.').map(Number)
+    if (year !== y || !day || !month) return false
+    const d = new Date(Date.UTC(year, month - 1, day))
+    return d.getUTCDate() === day && d.getUTCMonth() === month - 1
+  }
+  return valid(from) && valid(to) && dayIndex(year, from ?? null, 0) <= dayIndex(year, to ?? null, calendarDaysInYear(year) - 1)
+}
+
+interface Attendance {
+  readonly vacationDaysKnown?: boolean | null | undefined
+  readonly sickDaysKnown?: boolean | null | undefined
+  readonly homeOfficeDaysKnown?: boolean | null | undefined
+  readonly travelDays?: number | null | undefined
+  readonly secondTravelDays?: number | null | undefined
+  readonly oneWayKm?: number | null | undefined
+  readonly transport?: string | null | undefined
+  readonly secondOneWayKm?: number | null | undefined
+  readonly secondTransport?: string | null | undefined
+  readonly secondFrom?: string | null | undefined
+  readonly secondTo?: string | null | undefined
+  readonly secondWorkplace?: string | null | undefined
+  readonly secondPublicHolidayRegion?: string | null | undefined
+}
+
+/** A stated count, including zero, replaces the calendar estimate for that route only. */
+export function commuteIncomplete(a: Attendance): boolean {
+  const unknown = a.vacationDaysKnown === false || a.sickDaysKnown === false || a.homeOfficeDaysKnown === false
+  const first = a.oneWayKm != null || a.transport != null || a.travelDays != null
+  const second = a.secondOneWayKm != null || a.secondTransport != null || a.secondTravelDays != null ||
+    !!(a.secondWorkplace || a.secondFrom || a.secondTo || a.secondPublicHolidayRegion)
+  return (first && (a.oneWayKm == null || a.transport == null || (unknown && a.travelDays == null))) ||
+    (second && (a.secondOneWayKm == null || a.secondTransport == null || (unknown && a.secondTravelDays == null)))
 }

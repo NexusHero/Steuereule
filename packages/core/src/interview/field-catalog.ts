@@ -202,6 +202,8 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
       transport: oneOf(['pkw', 'oepnv', 'andere']),
       publicHolidays: integer(0, 30),
       publicHolidayRegion: text(8),
+      secondPublicHolidayRegion: text(8),
+      claimHomeOffice: bool,
       professionalBodiesEur: amount,
       professionalBodiesNote: text(100),
       workEquipmentEur: amount,

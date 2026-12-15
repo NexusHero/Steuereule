@@ -1,3 +1,4 @@
+import { workExpensesAllowance } from '../src/tax-estimate/estimate-work-expenses.js'
 import { describe, expect, it } from 'vitest'
 import type { CommuteInputs, CommuteRepository } from '../src/commute/commute.repository.js'
 import { CommuteService } from '../src/commute/commute.service.js'
@@ -101,5 +102,27 @@ describe('ArbeitswegService', () => {
     await expect(service.save('user-1', 2025, { ...INPUTS, secondWorkplace: fullAddress })).rejects.toMatchObject({ code: 'ARBEITSORT_ZU_LANG' })
     expect(repository.saved.size).toBe(0)
     await expect(service.save('user-1', 2025, { ...INPUTS, workplace: 'Musterfirma AG, 12345 Beispielstadt' })).resolves.toBeDefined()
+  })
+})
+
+describe('calendar facts and the requested allowance', () => {
+  const attendance = { ...INPUTS, vacationDays: 61, sickDays: 0, homeOfficeDays: 60, claimHomeOffice: false }
+  it('allows the commute but no remote allowance for 140 out of 200 workdays', async () => {
+    const result = await new CommuteService(fakeRepository()).save('a', 2025, attendance)
+    expect(result.workdays).toMatchObject({ commuteDays: 140, workdays: 200 })
+    expect(workExpensesAllowance(2025, attendance)).toBe(result.commuterAllowance)
+    expect(workExpensesAllowance(2025, { ...attendance, claimHomeOffice: true })).toBeGreaterThan(result.commuterAllowance!)
+  })
+
+  it('keeps an unknown count open until the user expressly states zero journeys', async () => {
+    const open = { ...attendance, sickDaysKnown: false }
+    const service = new CommuteService(fakeRepository())
+    expect(await service.save('a', 2025, open)).toMatchObject({ workdays: null, commuterAllowance: null })
+    expect(workExpensesAllowance(2025, open)).toBeNull()
+    expect(await service.save('a', 2025, { ...open, travelDays: 0 })).toMatchObject({ workdays: { commuteDays: 0 }, commuterAllowance: 0 })
+  })
+
+  it.each([{ travelDays: 141 }, { periodTo: '31.02.2025' }, { periodTo: '31.10.2025', secondFrom: '30.10.2025' }])('refuses inconsistent dates or days %o', async (extra) => {
+    await expect(new CommuteService(fakeRepository()).save('a', 2025, { ...attendance, ...extra })).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
   })
 })

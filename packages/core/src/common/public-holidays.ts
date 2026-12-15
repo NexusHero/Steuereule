@@ -100,8 +100,28 @@ export function isHolidayRegion(value: string | null | undefined): value is Holi
  */
 export function effectivePublicHolidays(
   year: number,
-  inputs: { readonly workdays: readonly IsoWeekday[]; readonly publicHolidays?: number | null | undefined; readonly publicHolidayRegion?: string | null | undefined },
+  inputs: {
+    readonly workdays: readonly IsoWeekday[]
+    readonly publicHolidays?: number | null | undefined
+    readonly publicHolidayRegion?: string | null | undefined
+    readonly secondPublicHolidayRegion?: string | null | undefined
+    readonly periodFrom?: string | null | undefined
+    readonly periodTo?: string | null | undefined
+    readonly secondFrom?: string | null | undefined
+    readonly secondTo?: string | null | undefined
+  },
 ): number {
   if (inputs.publicHolidays !== null && inputs.publicHolidays !== undefined) return inputs.publicHolidays
-  return isHolidayRegion(inputs.publicHolidayRegion) ? holidaysOnWorkdays(year, inputs.publicHolidayRegion, inputs.workdays) : 0
+  const dates = new Set<string>()
+  const dateKey = (value: string) => value.slice(6) + '-' + value.slice(3, 5) + '-' + value.slice(0, 2)
+  function count(region?: string | null, from?: string | null, to?: string | null) {
+    if (!isHolidayRegion(region)) return
+    for (const date of publicHolidays(year, region)) {
+      if ((from && date < dateKey(from)) || (to && date > dateKey(to))) continue
+      if (inputs.workdays.includes((new Date(date + 'T00:00:00Z').getUTCDay() || 7) as IsoWeekday)) dates.add(date)
+    }
+  }
+  count(inputs.publicHolidayRegion, inputs.periodFrom, inputs.periodTo)
+  if (inputs.secondFrom) count(inputs.secondPublicHolidayRegion ?? inputs.publicHolidayRegion, inputs.secondFrom, inputs.secondTo)
+  return dates.size
 }

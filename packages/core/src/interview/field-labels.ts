@@ -46,6 +46,8 @@ const LABELS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>
     vacationDays: 'Urlaubstage',
     sickDays: 'Krankheitstage',
     homeOfficeDays: 'Homeoffice-Tage',
+    claimHomeOffice: 'Homeoffice-Tagespauschale beantragen',
+    secondPublicHolidayRegion: 'Feiertagsregion am zweiten Arbeitsort',
     workplace: 'Arbeitsstätte',
     shortestRouteConfirmed: 'Kürzeste Strecke bestätigt',
     secondOneWayKm: 'Entfernung zweiter Arbeitsweg (km)',

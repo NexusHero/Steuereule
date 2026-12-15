@@ -1,4 +1,4 @@
-import { commuterAllowanceByWay, weekdaysInPeriod, type WayToWork } from '@steuereule/core'
+import { calculateWorkdays, effectivePublicHolidays, validCommutePeriod, commuterAllowanceByWay, weekdaysInPeriod, type WayToWork } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { CommuteInputs } from './commute.repository.js'
 
@@ -38,6 +38,15 @@ export function travelDaysOverWays(year: number, inputs: CommuteInputs, commuteD
  */
 export function assertTravelDaysFit(year: number, inputs: CommuteInputs): void {
   if (inputs.workdays.length === 0) return
+  if (!validCommutePeriod(year, inputs.periodFrom, inputs.periodTo) ||
+      !validCommutePeriod(year, inputs.secondFrom, inputs.secondTo) ||
+      (inputs.periodTo && inputs.secondFrom && (inputs.periodTo === inputs.secondFrom || !validCommutePeriod(year, inputs.periodTo, inputs.secondFrom)))) {
+    throw new InvalidInputError('FAHRTAGE_WIDERSPRUCH', 'Bitte prüfe die Zeiträume der beiden Arbeitswege im Steuerjahr.')
+  }
+  const calendar = calculateWorkdays({ ...inputs, year, publicHolidays: effectivePublicHolidays(year, inputs) })
+  if (calendar.kind === 'bestimmt' && (inputs.travelDays ?? 0) + (inputs.secondTravelDays ?? 0) > calendar.commuteDays) {
+    throw new InvalidInputError('FAHRTAGE_WIDERSPRUCH', 'Die Fahrtage übersteigen die verfügbaren Tage nach Abzug der Abwesenheiten.')
+  }
   const check = (days: number | null | undefined, from: string | null | undefined, to: string | null | undefined, field: string): void => {
     if (days === null || days === undefined) return
     const possible = weekdaysInPeriod(year, inputs.workdays, from ?? null, to ?? null)

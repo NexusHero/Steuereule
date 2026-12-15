@@ -1689,6 +1689,11 @@ model Commute {
   vacationDays                 Int      @default(0) @map("urlaubstage")
   sickDays                     Int      @default(0) @map("krankheitstage")
   homeOfficeDays               Int      @default(0) @map("homeofficeTage")
+  claimHomeOffice              Boolean? @map("homeofficeAbzug")
+  vacationDaysKnown            Boolean? @map("urlaubstageBekannt")
+  sickDaysKnown                Boolean? @map("krankheitstageBekannt")
+  homeOfficeDaysKnown          Boolean? @map("homeofficeTageBekannt")
+  secondPublicHolidayRegion    String?  @map("zweiterWegFeiertageRegion")
   /// One-way distance in full kilometres; null = not entered yet.
   oneWayKm                     Int?     @map("einfacheKm")
   /// "pkw" | "oepnv" | "andere"; null = not entered yet.

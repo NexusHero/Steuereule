@@ -91,7 +91,8 @@ const FIELD_PARSERS: ReadonlyMap<string, FieldParser> = new Map<string, FieldPar
   ...each(['oneWayKm', 'secondOneWayKm'], integerBetween(0, 999)),
   ...each(['transport', 'secondTransport'], parseTransport),
   ['publicHolidays', integerBetween(0, 30)],
-  ['publicHolidayRegion', textUpTo(MAX_REGION_LENGTH)],
+  ...each(['publicHolidayRegion', 'secondPublicHolidayRegion'], textUpTo(MAX_REGION_LENGTH)),
+  ['claimHomeOffice', parseBoolean],
   ...each(['travelDays', 'secondTravelDays'], integerBetween(0, 366)),
   ...each(['shortestRouteConfirmed', 'secondShortestRouteConfirmed'], parseBoolean),
   ...each(['workplace', 'secondWorkplace'], parseWorkplace),
@@ -104,5 +105,9 @@ const FIELD_PARSERS: ReadonlyMap<string, FieldParser> = new Map<string, FieldPar
 export function commuteInputsWith(current: CommuteInputs, field: string, value: string | null): CommuteInputs | null {
   const parse = FIELD_PARSERS.get(field)
   if (parse === undefined) return null
-  return { ...current, [field]: parse(value, field) }
+  const parsed = parse(value, field)
+  if (['sickDays', 'vacationDays', 'homeOfficeDays'].includes(field)) {
+    return { ...current, [field]: parsed, [field + 'Known']: !!value?.trim() }
+  }
+  return { ...current, [field]: parsed }
 }

@@ -16,6 +16,7 @@ export function matchingRegions(search: string, nameOf: (code: HolidayRegion) =>
 }
 
 export interface RegionPickerProps {
+  readonly prefix?: string
   readonly region: HolidayRegion | null
   readonly onSelect: (region: HolidayRegion) => void
   readonly label: string
@@ -25,7 +26,7 @@ export interface RegionPickerProps {
  * Bundesland or canton as one field: it shows what is chosen, and the 22 regions with a search fold out
  * on a tap and fold away again once one is picked.
  */
-export function RegionPicker({ region, onSelect, label }: RegionPickerProps) {
+export function RegionPicker({ region, onSelect, label, prefix = 'feiertage-region' }: RegionPickerProps) {
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -41,23 +42,23 @@ export function RegionPicker({ region, onSelect, label }: RegionPickerProps) {
   }
   return (
     <View style={s.box}>
-      <Pressable accessibilityRole="button" aria-expanded={open} aria-label={labelInName(label, shown)} onPress={() => setOpen((v) => !v)} style={s.field} testID="feiertage-region-auswahl">
-        <Text style={region === null ? s.placeholder : s.value} testID="feiertage-region-gewaehlt">
+      <Pressable accessibilityRole="button" aria-expanded={open} aria-label={labelInName(label, shown)} onPress={() => setOpen((v) => !v)} style={s.field} testID={`${prefix}-auswahl`}>
+        <Text style={region === null ? s.placeholder : s.value} testID={`${prefix}-gewaehlt`}>
           {shown}
         </Text>
         <StrokeIcon name={open ? 'chevronUp' : 'chevronDown'} size={20} color={t.color.tinte} />
       </Pressable>
       {open ? (
         <>
-          <Input value={search} onChange={setSearch} placeholder={tr('arbeitstage.feiertage.regionSuchen')} accessibilityLabel={tr('arbeitstage.feiertage.regionSuchen')} testID="feiertage-region-suche" />
+          <Input value={search} onChange={setSearch} placeholder={tr('arbeitstage.feiertage.regionSuchen')} accessibilityLabel={tr('arbeitstage.feiertage.regionSuchen')} testID={`${prefix}-suche`} />
           <View style={s.options}>
             {matches.map((code) => (
-              <Chip key={code} active={region === code} onPress={() => pick(code)} testID={`feiertage-region-${code}`}>
+              <Chip key={code} active={region === code} onPress={() => pick(code)} testID={`${prefix}-${code}`}>
                 {nameOf(code)}
               </Chip>
             ))}
           </View>
-          {matches.length === 0 ? <Text style={s.none} testID="feiertage-region-keine">{tr('arbeitstage.feiertage.regionKeine')}</Text> : null}
+          {matches.length === 0 ? <Text style={s.none} testID={`${prefix}-keine`}>{tr('arbeitstage.feiertage.regionKeine')}</Text> : null}
         </>
       ) : null}
     </View>

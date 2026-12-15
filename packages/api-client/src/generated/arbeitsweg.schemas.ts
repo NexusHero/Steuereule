@@ -35,6 +35,16 @@ export interface CommuteInputsDto {
   vacationDays: number;
   sickDays: number;
   homeOfficeDays: number;
+  /** @nullable */
+  claimHomeOffice?: boolean | null;
+  /** @nullable */
+  vacationDaysKnown?: boolean | null;
+  /** @nullable */
+  sickDaysKnown?: boolean | null;
+  /** @nullable */
+  homeOfficeDaysKnown?: boolean | null;
+  /** @nullable */
+  secondPublicHolidayRegion?: string | null;
   /**
      * One-way distance in full kilometres.
      * @nullable

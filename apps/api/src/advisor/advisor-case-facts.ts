@@ -9,6 +9,7 @@ import {
   type Profession,
   ageAtEndOfYear,
   calculateWorkdays,
+  commuteIncomplete,
   filingDeadlineFor,
   isSupportedIncomeTaxYear,
   voluntaryFilingDeadlineFor,
@@ -139,7 +140,7 @@ export class AdvisorCaseFacts {
       : undefined
 
     const homeOfficeDays =
-      commuteRecord && commuteRecord.homeOfficeDays > 0
+      commuteRecord && (commuteRecord.homeOfficeDaysKnown === true || commuteRecord.homeOfficeDays > 0)
         ? commuteRecord.homeOfficeDays
         : homeOfficeDaysFromInterview(answerMap)
 
@@ -191,7 +192,9 @@ export class AdvisorCaseFacts {
       ...wageFacts(),
       commuteAndWorkdays: {
         // The Arbeitstage mask counts the year's own calendar, holidays and leave; the interview's answer is the fallback.
-        workdays: workdaysFromMask(taxYear, commuteRecord) ?? parseNum(answerMap['tage']) ?? 220,
+        workdays: commuteRecord && commuteIncomplete(commuteRecord) ? null : workdaysFromMask(taxYear, commuteRecord) ?? parseNum(answerMap['tage']) ?? 220,
+        claimHomeOffice: commuteRecord?.claimHomeOffice ?? null,
+        travelDays: commuteRecord?.travelDays ?? null,
         homeOfficeAnswer: answerMap['homeoffice'] ?? null,
         homeOfficeDays,
         distanceKm: commuteRecord?.oneWayKm ?? parseNum(answerMap['weg']),
