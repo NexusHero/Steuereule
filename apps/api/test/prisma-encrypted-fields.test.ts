@@ -201,6 +201,7 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   { model: 'Commute', field: 'otherWorkExpensesEur', encrypt: true, strictDecryption: true },
   { model: 'Commute', field: 'otherWorkExpensesNote', encrypt: true, strictDecryption: true },
   { model: 'Marking', field: 'proposalValue', encrypt: true, strictDecryption: true },
+  { model: 'RentalProperty', field: 'depreciationStatement', encrypt: true, strictDecryption: true },
   { model: 'RentalProperty', field: 'mieteinnahmen', encrypt: true, strictDecryption: true },
   { model: 'RentalProperty', field: 'anschaffungskosten', encrypt: true, strictDecryption: true },
   { model: 'RentalProperty', field: 'baujahr', encrypt: true, strictDecryption: true },

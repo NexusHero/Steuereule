@@ -11,6 +11,7 @@ import {
 const HEADING = /^(?:[ \t]*Ausdruck der elektronischen[ \t]+)?[ \t]*Lohnsteuerbescheinigung\b/gim
 const PERIOD = /(?:Bescheinigungszeitraum|Zeitraum)\s*:?\s*(\d{2})\.(\d{2})\.(\d{4})?\s*(?:-|–|bis)\s*(\d{2})\.(\d{2})\.(\d{4})?/i
 
+/** @pure-helper Separates printed certificate headings, deduplicating only identical pages. */
 export function splitLstbCertificates(text: string) {
   const clean = text.replaceAll('\f', '\n')
   const starts = [...clean.matchAll(HEADING)].map(match => match.index)
@@ -53,6 +54,7 @@ function combineCertificates(parts: LstbExtractionResult[]): LstbExtractionResul
   return { taxYear: parts[0]!.taxYear, fields, lines, svBreakdown, unresolvedFields: [...new Set(parts.flatMap(part => part.unresolvedFields))] }
 }
 
+/** @pure-helper Combines unambiguous rows for review. Incompatible BMF Anlage N columns require separate input. */
 export function readLstbBundle(text: string) {
   const pages = splitLstbCertificates(text)
   const first = pages[0]!

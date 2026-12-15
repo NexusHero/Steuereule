@@ -21,7 +21,7 @@ export function isValidAmount(value: number): boolean {
   return Number.isFinite(value) && Number.isInteger(value) && value >= 0
 }
 
-/** The withheld tax goes to the euro-and-cent field 140. Other mandatory rows use whole euros. */
+/** BMF Anlage N, Kz 140 accepts euros and cents. Other mandatory rows use whole euros. */
 export function validWageAmount(field: WageTaxCertificateFieldId, value: number): boolean {
   return field === 'lohnsteuer' ? Number.isFinite(value) && value >= 0 && roundToCents(value) === value : isValidAmount(value)
 }

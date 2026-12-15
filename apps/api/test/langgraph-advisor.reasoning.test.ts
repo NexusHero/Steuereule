@@ -425,8 +425,8 @@ describe('tool schemas as the providers accept them (#476)', () => {
       })) as never
       const { result } = await run(new LangGraphAdvisorEngine(runtime('google-genai'), () => failing))
       expect(result.mode).toBe('deterministic_fallback')
-      expect(warnings.join('\n')).toContain('google-genai/test-model')
-      expect(warnings.join('\n')).toContain('propertyNames')
+      expect(warnings.join('\n')).toContain('Gemini · HTTP 400')
+      expect(warnings.join('\n')).not.toMatch(/propertyNames|Invalid JSON payload|test-model/)
     } finally {
       Logger.prototype.warn = original
     }

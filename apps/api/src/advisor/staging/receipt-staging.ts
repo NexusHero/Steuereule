@@ -172,7 +172,7 @@ export class ReceiptDraftStaging {
           ? 'write'
           : ACCUMULATING_KEYS.has(`${screen}.${item.field}`)
             ? sumFieldCombination(existing.value, incoming, existing.source, false)
-            : item.accumulate && existing.source === 'other' && Number(existing.value) > 0 && Number(incoming) === Number(existing.value)
+            : item.accumulate && existing.fromDocument && existing.source === 'other' && Number(existing.value) > 0 && Number(incoming) === Number(existing.value)
               ? 'ask'
               : amountCombination(existing.value, incoming, existing.source)
       if (how === 'write') {
