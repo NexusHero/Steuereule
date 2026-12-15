@@ -74,6 +74,10 @@ async function main() {
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
     await page.getByRole('tab', { name: 'Eule' }).click()
     await page.locator('[data-testid="advisor-chat-panel"]').waitFor({ state: 'visible', timeout: 15_000 })
+    // On an empty return the opening replaces the initial shortcuts with the interview.
+    // Wait for that settled state, then expand the shortcuts just as the user does.
+    await page.locator('[data-testid="advisor-opening-start"]').waitFor({ state: 'visible', timeout: 15_000 })
+    await page.locator('[data-testid="advisor-chips-more"]').click()
     const writesBefore = writes.length
 
     // Row A — the quick start sends forgotten_check and the checklist changes live (AC 11, AC 12).
