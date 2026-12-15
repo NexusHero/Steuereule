@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
   ADVISOR_LEGAL_SOURCES,
-  amountCombination,
   simulateAdvisorFieldDelta,
   simulatedDraftEffect,
   type AdvisorActionProposal,
@@ -76,12 +75,12 @@ export class LstbDraftStaging {
         }
       }
       // The mask asks „hinzufügen oder ersetzen“ itself; the chat gets both ways as drafts (ADR-0092 §6).
-      // Soli has cents: no „zusätzlich“ sum of whole amounts for it, a plain draft.
+      // Two employers can withhold the same amount, including Soli down to the cent.
       const existing =
-        input.askCombination === true && item.extracted.value !== null && /^\d+$/.test(valueStr)
+        input.askCombination === true && item.extracted.value !== null && item.extracted.value > 0 && /^\d+(?:\.\d{1,2})?$/.test(valueStr)
           ? await this.lookup.existingAmount(userId, taxYear, input.digestUserId ?? userId, { screen: 'lstb', field: item.field, person: input.person ?? 'A' }, input.receiptId)
           : null
-      if (existing === null || amountCombination(existing.value, valueStr, existing.source) === 'write') {
+      if (existing?.source !== 'other' || !existing.value || !/^\d+(?:\.\d{1,2})?$/.test(existing.value) || Number(existing.value) === 0) {
         const plain = draft(valueStr)
         rawActions.push(plain)
         scanActionIds.push(plain.actionId)

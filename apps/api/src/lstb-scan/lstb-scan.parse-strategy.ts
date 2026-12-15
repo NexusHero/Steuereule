@@ -8,7 +8,7 @@ import {
   capOcrSourcedExtraction,
   certificateHolderPerson,
   extractLstbEmployer,
-  parseLstbTextDeterministically,
+  readLstbBundle,
   receiptFilingYear,
   selectLstbRelevantLines,
   type LstbExtractionResult,
@@ -100,8 +100,11 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
 
   async parse(userId: string, dto: ParseReceiptDto): Promise<ParseReceiptResponseDto> {
     const rawText = dto.rawText ?? ''
-    const stage1 = readLstbDeterministically(dto)
-    const { extraction, stage, slot, securityBlocked } = await this.fillEmptyFieldsWithModel(userId, dto, stage1)
+    const bundle = readLstbBundle(rawText)
+    const stage1 = readLstbDeterministically(dto, bundle.extraction)
+    const { extraction, stage, slot, securityBlocked }: ModelFill = bundle.multiple
+      ? { extraction: stage1, stage: 'deterministic', slot: null, securityBlocked: false }
+      : await this.fillEmptyFieldsWithModel(userId, dto, stage1)
 
     // Security Firewall: guarantees zero Steuer-ID/IBAN/PII anywhere in structured extraction
     checkPiiFree(extraction)
@@ -112,13 +115,16 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
     const filingYear = receiptFilingYear(extraction.taxYear, dto.taxYear)
     const holder = await this.resolveHolder(userId, dto, rawText, filingYear ?? dto.taxYear)
     const existingLstbConflict = await this.lstbService.existingValues(holder.targetUserId, filingYear ?? dto.taxYear)
-    const employer = readEmployer(dto)
-    const parsedSummary = lstbSummary(extraction, dto.taxYear)
+    const employer = bundle.multiple ? extractLstbEmployer('') : readEmployer(dto)
+    const summary = lstbSummary(extraction, dto.taxYear)
+    const parsedSummary = bundle.splitRequired
+      ? { ...summary, summary: 'Die Bescheinigungen bitte einzeln prüfen. Person, Jahr, Steuerklasse, Zeitraum oder Lohn sind nicht eindeutig zusammenführbar.' }
+      : summary
 
     // Another year no longer blocks: the drafts go to the document's year and the response says so
     // (`yearConflict`, `draftsTaxYear`). Only a year the app does not keep stages nothing.
     const staged =
-      (dto.stageDraft ?? true) && filingYear !== null && holder.person !== null && !holder.personNotRecordable
+      !bundle.splitRequired && (dto.stageDraft ?? true) && filingYear !== null && holder.person !== null && !holder.personNotRecordable
         ? await this.stageDrafts(userId, dto, filingYear, { extraction, stage, slot, holder, summary: parsedSummary.summary, employerRead: employer.value !== null })
         : NOTHING_STAGED
 
@@ -236,8 +242,7 @@ interface LstbHolder {
 }
 
 /** Stage 1: the Core rule. Only a PDF text layer may produce green values; OCR text is capped to `pruefen` (ADR-0060). */
-export function readLstbDeterministically(dto: ParseReceiptDto): LstbExtractionResult {
-  const parsed = parseLstbTextDeterministically(dto.rawText ?? '')
+export function readLstbDeterministically(dto: ParseReceiptDto, parsed = readLstbBundle(dto.rawText ?? '').extraction): LstbExtractionResult {
   return isFromOcr(dto) ? capOcrSourcedExtraction(parsed) : parsed
 }
 

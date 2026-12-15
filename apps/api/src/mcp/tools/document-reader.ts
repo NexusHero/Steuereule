@@ -1,6 +1,6 @@
 import {
   looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
-  parseChPremiumLetter, parseChSalaryCertificateText, parseLstbTextDeterministically,
+  parseChPremiumLetter, parseChSalaryCertificateText, readLstbBundle,
   parsePensionNotice, parsePrepaymentNotice, type Screen,
 } from '@steuereule/core'
 import { applyCraftsmanInvoice, extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
@@ -24,9 +24,12 @@ export function readDocument(rawText: string, taxYear: number) {
   }
   switch (art) {
     case 'lstb': {
-      const read = parseLstbTextDeterministically(rawText)
-      const fields = { ...read.fields, ...read.lines }
-      return result('lstb', read.taxYear, Object.fromEntries(Object.entries(fields).map(([field, item]) => [field, item.value])))
+      const { extraction: read, splitRequired } = readLstbBundle(rawText)
+      if (splitRequired) return { ...result('lstb', null, {}), hinweis: 'Bitte die Bescheinigungen einzeln prüfen. Person, Jahr, Zeitraum, Steuerklasse und Beträge abgleichen.' }
+      const entries = Object.entries({ ...read.fields, ...read.lines })
+      const pruefen = entries.flatMap(([feld, item]) => item.status !== 'ok' && item.value !== null ? [{ feld, wert: String(item.value), grund: item.reason }] : [])
+      const safe = result('lstb', read.taxYear, Object.fromEntries(entries.filter(([, item]) => item.status === 'ok').map(([field, item]) => [field, item.value])))
+      return { ...safe, pruefen, hinweis: pruefen.length ? safe.hinweis + ' Unklare Zeilen unter „pruefen“ am Original abgleichen.' : safe.hinweis }
     }
     case 'kapitalbescheinigung': {
       const read = parseCapitalCertificate(rawText)

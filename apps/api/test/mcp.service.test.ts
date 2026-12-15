@@ -755,6 +755,15 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     expect(text).not.toContain('Gemini')
   })
 
+  it('keeps overlapping pay periods and ambiguous payroll out of writable fields', async () => {
+    const client = await connectClient()
+    const page = 'Lohnsteuerbescheinigung 2025\nArbeitnehmer: Eva Muster\nZeitraum 01.01.2025 - 30.06.2025\nSteuerklasse IV\n3. Bruttoarbeitslohn 21.000,49\n4. Einbehaltene Lohnsteuer 4.500,00'
+    const rawText = page + '\n' + page.replace('21.000','22.000')
+    const result = JSON.parse(getText(await client.callTool({ name: 'beleg_auslesen', arguments: { taxYear: YEAR, rawText } })))
+    expect(result).toMatchObject({ art: 'lstb', felder: [], hinweis: expect.stringContaining('einzeln') })
+    expect(JSON.stringify(result)).not.toMatch(/Eva|IV|21\.000|22\.000/)
+  })
+
   it('reads a certificate without storing it and flags a different year', async () => {
     const client = await connectClient()
     const rawText = 'Ausdruck der elektronischen Lohnsteuerbescheinigung für 2024\n3. Bruttoarbeitslohn 54.320,00\n4. Einbehaltene Lohnsteuer 9.100,00'

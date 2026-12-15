@@ -2040,11 +2040,13 @@
         "same": "Diese Bescheinigung ist schon erfasst. Dazurechnen würde sie doppelt zählen.",
         "cancel": "Abbrechen"
       },
+      "classReview": "{{period}} · Steuerklasse {{taxClass}}",
       "error": {
         "unsupportedFile": "Bitte wähle eine PDF-, JPEG-, PNG- oder WebP-Datei aus.",
         "readFailed": "Die Datei ließ sich auf deinem Gerät nicht lesen (beschädigt oder passwortgeschützt?). Trag die Werte bitte von Hand ein.",
         "emptyOcr": "Auf dem Dokument konnte kein lesbarer Text erkannt werden. Bitte prüfe die Datei oder trag die Werte manuell ein.",
         "parseFailed": "Die Lohnsteuerbescheinigung konnte gerade nicht ausgewertet werden. Bitte versuch es noch mal.",
+        "separate": "Bitte prüfe Person, Jahr, Steuerklasse und Zeitraum. Diese Bescheinigungen lassen sich nicht sicher zusammenfassen. Lade sie einzeln hoch.",
         "confirmFailed": "Die Werte konnten nicht gespeichert werden. Bitte prüf die Verbindung und versuch es noch mal.",
         "noTaxYear": "Diese Lohnsteuerbescheinigung ist für {{jahr}}, ein Jahr, das die App nicht führt. Es wurde nichts übernommen."
       }

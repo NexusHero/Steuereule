@@ -2040,11 +2040,13 @@
         "same": "This certificate is already saved. Adding it would count it twice.",
         "cancel": "Cancel"
       },
+      "classReview": "{{period}} · Tax class {{taxClass}}",
       "error": {
         "unsupportedFile": "Please select a PDF, JPEG, PNG, or WebP file.",
         "readFailed": "The file could not be read on your device (damaged or password-protected?). Please enter the values by hand.",
         "emptyOcr": "No readable text could be detected on the document. Please check the file or enter the values manually.",
         "parseFailed": "The wage tax statement could not be parsed right now. Please try again.",
+        "separate": "Please check the person, year, tax class and dates. These certificates cannot be combined reliably. Upload them separately.",
         "confirmFailed": "The values could not be saved. Please check your connection and try again.",
         "noTaxYear": "This wage tax certificate is for {{jahr}}, a year the app does not keep. Nothing was taken over."
       }

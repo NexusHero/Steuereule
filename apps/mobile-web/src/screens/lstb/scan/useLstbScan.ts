@@ -20,7 +20,7 @@ import {
 import { APP_NS } from '../../../i18n/resources'
 import { classifyApiFailure, useApiFailureMessage } from '../../../net/apiFailure'
 import type { AssignmentQuestionDto } from '@steuereule/api-client'
-import { printedPersonDetails, receiptFilingYear } from '@steuereule/core'
+import { printedPersonDetails, receiptFilingYear, readLstbBundle, splitLstbCertificates } from '@steuereule/core'
 import { captureReceipt, type CapturePhase } from '../../../lib/receipts/captureReceipt'
 import { createHolderFromDocument, detailsFromDocument, takeNameIntoProfile, type NewHolderDetails } from '../../../lib/receipts/documentAssignment'
 import { wholeEurosFrom } from '../../shared/wholeEuros'
@@ -51,6 +51,7 @@ export interface LstbScanState {
   readonly evaluation: StagedDraftEvaluation
   readonly canApply: boolean
   readonly busyPhase: CapturePhase | null
+  readonly certificates: readonly string[]
   readonly error: string | null
   readonly yearConflict: LstbOtherYear | null
   readonly overwriteConflict: boolean
@@ -98,6 +99,7 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
   const [stagedScan, setStagedScan] = useState<StagedLstbScanDraft | null>(null)
   const [locallyDismissed, setLocallyDismissed] = useState(false)
   const [busyPhase, setBusyPhase] = useState<CapturePhase | null>(null)
+  const [certificates, setCertificates] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [yearConflict, setYearConflict] = useState<LstbOtherYear | null>(null)
   const [overwriteConflict, setOverwriteConflict] = useState(false)
@@ -112,6 +114,7 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
     setStagedScan(null)
     setLocallyDismissed(false)
     setError(null)
+    setCertificates([])
     setYearConflict(null)
     setOverwriteConflict(false)
     setPreviewOpen(false)
@@ -159,6 +162,13 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
         )
         return
       }
+      const pages = splitLstbCertificates(captured.rawText ?? '')
+      if (pages.length > 1 && readLstbBundle(captured.rawText).splitRequired) {
+        setError(tr('lstb.scan.error.separate'))
+        setStagedScan(null)
+        setLocallyDismissed(true)
+        return
+      }
       const question = captured.response.assignment?.question ?? null
       if (question !== null) {
         setAssignment({
@@ -194,6 +204,9 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
         if (filedIn !== null) void queryClient.invalidateQueries({ queryKey: getAdvisorControllerGetSessionQueryKey(filedIn) })
         return
       }
+      setCertificates(pages.flatMap(page => page.taxClass
+        ? [tr('lstb.scan.classReview', { period: page.period ?? String(taxYear), taxClass: page.taxClass })]
+        : []))
       setStagedScan({
         stage: lstbScan.stage,
         receiptId: lstbScan.receiptId ?? captured.receiptId,
@@ -375,6 +388,7 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
       !confirmScan.isPending,
     busyPhase,
     error,
+    certificates,
     yearConflict,
     overwriteConflict,
     sameCertificate,
