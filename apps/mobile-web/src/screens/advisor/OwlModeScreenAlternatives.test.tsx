@@ -128,12 +128,17 @@ describe('the workbench never applies alternatives together (K1)', () => {
     const apply = renderScreen([assistant('a1', {
       actions: [draft('course', 'fortbildung-kosten', '300'), draft('other', 'spenden-betrag', '100')],
     })])
-    fireEvent.click(screen.getByTestId('draft-select-course'))
+    const course = screen.getByTestId('draft-select-course')
+    expect(course.getAttribute('role')).toBe('checkbox')
+    expect(course.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(course)
+    expect(course.getAttribute('aria-checked')).toBe('false')
     fireEvent.click(screen.getByTestId('draft-select-other'))
     fireEvent.click(screen.getByTestId('eule-batch-apply-btn'))
     expect(apply).not.toHaveBeenCalled()
     fireEvent.click(screen.getByTestId('draft-select-other'))
     fireEvent.click(screen.getByTestId('eule-batch-apply-btn'))
+    expect(screen.getByTestId('draft-select-other').getAttribute('aria-checked')).toBe('true')
     await waitFor(() => expect(apply).toHaveBeenCalledWith('other'))
     expect(apply).toHaveBeenCalledTimes(1)
   })

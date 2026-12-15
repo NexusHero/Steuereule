@@ -69,20 +69,22 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
           <View style={styles.draftList}>
             {pendingDrafts.map((draft) => {
               const isReceipt = bridge?.receiptLinkedActionIds.has(draft.actionId) ?? false
+              const selected = ids.includes(draft.actionId)
               const isZeroPauschbetrag = isWithinEmployeeAllowance(draft)
               return (
                 <View key={draft.actionId} style={styles.draftRowCard} testID={`draft-card-${draft.actionId}`}>
                   {canSelect ? (
                     <Pressable
                       accessibilityRole="checkbox"
-                      accessibilityState={{ checked: ids.includes(draft.actionId) }}
+                      accessibilityState={{ checked: selected }}
+                      aria-checked={selected}
                       accessibilityLabel={draft.label}
                       disabled={bridge?.batchApplying || !!bridge?.staleConflict}
                       onPress={() => toggleDraft(draft.actionId)}
                       testID={`draft-select-${draft.actionId}`}
                       style={{ minHeight: 44, justifyContent: 'center' }}
                     >
-                      <Text style={styles.help}>{tr(ids.includes(draft.actionId) ? 'eule.workspace.inSelection' : 'eule.workspace.notSelected')}</Text>
+                      <Text style={styles.help}>{tr(selected ? 'eule.workspace.inSelection' : 'eule.workspace.notSelected')}</Text>
                     </Pressable>
                   ) : null}
                   <View style={styles.draftTopRow}>
