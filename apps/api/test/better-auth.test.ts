@@ -1,3 +1,7 @@
+import Fastify from 'fastify'
+import cookie from '@fastify/cookie'
+import { getCookies } from 'better-auth/cookies'
+import { clearSessionCookies } from '../src/auth/clear-session-cookies.js'
 import type { PrismaClient } from '@prisma/client'
 import { describe, expect, it, vi } from 'vitest'
 import { createBetterAuth, OAUTH_REGISTRATION_RATE_LIMIT } from '../src/auth/better-auth.js'
@@ -39,6 +43,36 @@ describe('resolveBetterAuthUrl', () => {
 })
 
 describe('createBetterAuth', () => {
+  it('expires the HTTPS session, remember marker and cached chunks with their original cross-site attributes', async () => {
+    const bundle = createBetterAuth({
+      prisma: {} as PrismaClient, secret: 'test-secret', baseUrl: 'https://api.example.test',
+      webAppUrl: 'https://web.example.test', trustedOrigins: [], emailSender: fakeEmailSender(),
+    })
+    const { sessionData, dontRememberToken } = getCookies(bundle.auth.options)
+    const names = [bundle.sessionCookieName, sessionData.name, sessionData.name + '.0', dontRememberToken.name]
+    const app = Fastify()
+    await app.register(cookie)
+    app.get('/', (req, reply) => {
+      clearSessionCookies(reply, bundle, req.cookies)
+      return reply.code(204).send()
+    })
+    try {
+      const result = await app.inject({ url: '/', cookies: Object.fromEntries([...names, sessionData.name + '.other'].map(n => [n, 'old'])) })
+      expect(result.statusCode).toBe(204)
+      const headers = [result.headers['set-cookie']].flat()
+      expect(headers).toHaveLength(names.length)
+      for (const name of names) {
+        const value = headers.find(header => header?.startsWith(name + '='))
+        expect(value).toContain('Max-Age=0')
+        expect(value).toMatch(/; Secure(?:;|$)/)
+        expect(value).toContain('SameSite=None')
+        expect(value).toContain('Path=/')
+      }
+    } finally {
+      await app.close()
+    }
+  })
+
   function sessionCookieNameFor(baseUrl: string): string {
     return createBetterAuth({
       prisma: {} as PrismaClient,

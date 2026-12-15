@@ -250,7 +250,7 @@ export class LstbService {
       const value = values[id]
       if (id === 'sozialversicherung' && value === null) continue
       if (value === null || !validWageAmount(id, value)) {
-        throw new InvalidInputError('FIELD_VALUE_INVALID', `Field "${id}" requires a non-negative whole-euro integer.`)
+        throw new InvalidInputError('FIELD_VALUE_INVALID', id === 'lohnsteuer' ? 'Wage tax requires a non-negative amount in euros and cents.' : `Field "${id}" requires a non-negative whole-euro integer.`)
       }
     }
     const current = await this.existingValues(userId, taxYear)

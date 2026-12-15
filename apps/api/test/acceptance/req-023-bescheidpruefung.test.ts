@@ -93,6 +93,18 @@ describe('REQ-023 — Bescheidprüfung, against the real server', () => {
     })
   }
 
+  it('reads the notice after a wage tax payment with cents', async () => {
+    const { cookie } = await signUp('bescheid-cents@example.com')
+    await seedEmployed(cookie, 50_000)
+    const saved = await fetch(`${baseUrl}/v1/steuerjahre/${TAX_YEAR}/lstb/lohnsteuer`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ kind: 'erfasst', value: 8350.37 }),
+    })
+    expect(saved.status).toBe(200)
+    expect((await getAssessment(cookie)).status).toBe(200)
+  })
+
   it(
     'GWT — a transcribed figure is abgeglichen against the computed stand (never silent), the ' +
       '§ 355 AO Frist runs from the Bescheiddatum, and the phase transitions are server-validated',

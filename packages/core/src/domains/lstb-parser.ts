@@ -255,13 +255,13 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
         }, 0)
       : null
   const bruttoRounded = line3 !== null ? Math.round(line3) : null
-  const lohnsteuerRounded = line4
+  const wageTax = line4
 
-  const certStatus = certificateStatus(bruttoRounded, lohnsteuerRounded, svRounded)
+  const certStatus = certificateStatus(bruttoRounded, wageTax, svRounded)
   const lstExceedsBrutto =
     bruttoRounded !== null &&
-    lohnsteuerRounded !== null &&
-    (lohnsteuerRounded > bruttoRounded ||
+    wageTax !== null &&
+    (wageTax > bruttoRounded ||
       (certStatus.kind === 'widerspruch' &&
         certStatus.conflicts.some((c) => c.kind === 'lohnsteuer-uebersteigt-brutto')))
   const svExceedsBrutto =
@@ -880,14 +880,14 @@ function rowByHeading(line: string): MatchedRowKey | null {
   return null
 }
 
-function certificateStatus(bruttoRounded: number | null, lohnsteuerRounded: number | null, svRounded: number | null) {
+function certificateStatus(bruttoRounded: number | null, wageTax: number | null, svRounded: number | null) {
   // Plausibility check via shared domain rule wageTaxCertificateStatus
   let certData: WageTaxCertificateData = EMPTY_WAGE_TAX_CERTIFICATE
   if (bruttoRounded !== null && isValidAmount(bruttoRounded)) {
     certData = setWageTaxCertificateField(certData, 'bruttoarbeitslohn', { kind: 'erfasst', value: bruttoRounded })
   }
-  if (lohnsteuerRounded !== null && validWageAmount('lohnsteuer', lohnsteuerRounded)) {
-    certData = setWageTaxCertificateField(certData, 'lohnsteuer', { kind: 'erfasst', value: lohnsteuerRounded })
+  if (wageTax !== null && validWageAmount('lohnsteuer', wageTax)) {
+    certData = setWageTaxCertificateField(certData, 'lohnsteuer', { kind: 'erfasst', value: wageTax })
   }
   if (svRounded !== null && isValidAmount(svRounded)) {
     certData = setWageTaxCertificateField(certData, 'sozialversicherung', { kind: 'erfasst', value: svRounded })

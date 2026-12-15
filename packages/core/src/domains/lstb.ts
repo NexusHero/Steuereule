@@ -180,12 +180,12 @@ export function serializeWageTaxCertificateField(state: WageTaxCertificateFieldS
   }
 }
 
-export function deserializeWageTaxCertificateField(value: string | null, field: WageTaxCertificateFieldId = 'bruttoarbeitslohn'): WageTaxCertificateFieldState {
+export function deserializeWageTaxCertificateField(value: string | null, field: WageTaxCertificateFieldId | 'kirchensteuer'): WageTaxCertificateFieldState {
   if (value === null) return { kind: 'offen' }
   if (value === WAGE_TAX_CERTIFICATE_UNCLEAR) return { kind: 'unklar' }
   const rawValue = Number(value)
-  if (!validWageAmount(field, rawValue)) {
-    throw new Error(`lstb: stored value "${value}" is neither offen, unklar, nor a valid amount`)
+  if (!(field === 'kirchensteuer' ? isValidAmount(rawValue) : validWageAmount(field, rawValue))) {
+    throw new Error(`lstb: stored ${field} is neither offen, unklar, nor a valid amount`)
   }
   return { kind: 'erfasst', value: rawValue }
 }

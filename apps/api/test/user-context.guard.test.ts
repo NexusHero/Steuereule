@@ -237,7 +237,7 @@ describe('UserContextGuard', () => {
       expect(setCookie).not.toHaveBeenCalled()
       expect(request[USER_ID_REQUEST_KEY]).toBeUndefined()
       expect(request[USER_ID_KIND_REQUEST_KEY]).toBeUndefined()
-      expect(clearCookie).toHaveBeenCalledWith(SESSION_COOKIE_NAME, { path: '/' })
+      expect(clearCookie).toHaveBeenCalledWith(SESSION_COOKIE_NAME, expect.objectContaining({ path: '/', secure: true }))
     })
   })
 

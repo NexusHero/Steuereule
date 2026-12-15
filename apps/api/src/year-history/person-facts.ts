@@ -27,7 +27,7 @@ export function wageFacts(lstbRecord: LstbRecord, chRecord: ChRecord): WageFacts
     const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
     if (state.kind === 'vollstaendig') {
       const amount = (v: string | null | undefined) => {
-        const f = deserializeWageTaxCertificateField(v ?? null)
+        const f = deserializeWageTaxCertificateField(v ?? null, 'kirchensteuer')
         return f.kind === 'erfasst' ? f.value : 0
       }
       const soli = lstbRecord.solidaritaetszuschlag && /^\d+(\.\d{1,2})?$/.test(lstbRecord.solidaritaetszuschlag) ? Math.round(Number(lstbRecord.solidaritaetszuschlag)) : 0

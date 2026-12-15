@@ -1,3 +1,4 @@
+import { wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
@@ -5,7 +6,6 @@ import {
   employeeFromData,
   assessmentCalculationStatus,
   deserializeAssessmentField,
-  deserializeWageTaxCertificateField,
   ASSESSMENT_POSITIONS,
   appealDeadline,
   diffAssessment,
@@ -87,14 +87,7 @@ export class AssessmentService {
     } = await this.cases.read(userId, taxYear, ['wageTaxCertificate', 'interviewRows', 'salaryStatement'])
     const answers = answersFrom(interviewRows)
 
-    const employee = employeeFromData(
-      {
-        bruttoarbeitslohn: deserializeWageTaxCertificateField(lstbRecord?.bruttoarbeitslohn ?? null),
-        lohnsteuer: deserializeWageTaxCertificateField(lstbRecord?.lohnsteuer ?? null),
-        sozialversicherung: deserializeWageTaxCertificateField(lstbRecord?.sozialversicherung ?? null),
-      },
-      answers,
-    )
+    const employee = employeeFromData(wageTaxCertificateDataFrom(lstbRecord), answers)
 
     const exchangeRate = exchangeRateFromRecord(chRecord)
     const status = crossBorderStatusFromAnswers(answers, taxYear, chRecord)

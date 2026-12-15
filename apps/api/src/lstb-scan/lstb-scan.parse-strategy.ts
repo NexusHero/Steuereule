@@ -115,7 +115,7 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
     const filingYear = receiptFilingYear(extraction.taxYear, dto.taxYear)
     const holder = await this.resolveHolder(userId, dto, rawText, filingYear ?? dto.taxYear)
     const existingLstbConflict = await this.lstbService.existingValues(holder.targetUserId, filingYear ?? dto.taxYear)
-    const employer = bundle.multiple ? extractLstbEmployer('') : readEmployer(dto)
+    const employer = bundle.multiple ? NO_SINGLE_EMPLOYER : readEmployer(dto)
     const summary = lstbSummary(extraction, dto.taxYear)
     const parsedSummary = bundle.splitRequired
       ? { ...summary, summary: 'Die Bescheinigungen bitte einzeln prüfen. Person, Jahr, Steuerklasse, Zeitraum oder Lohn sind nicht eindeutig zusammenführbar.' }
@@ -261,6 +261,8 @@ export function textFallbackOf(validated: z.infer<typeof LSTB_STAGE2_SCHEMA>): P
     },
   }
 }
+
+const NO_SINGLE_EMPLOYER: ParsedLstbResponseDto['employer'] = { value: null, status: 'pruefen', reason: 'missing' }
 
 /** The employer is read on the server only, from the text the device sent; it never goes to a model. */
 function readEmployer(dto: ParseReceiptDto): ParsedLstbResponseDto['employer'] {

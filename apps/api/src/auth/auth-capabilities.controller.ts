@@ -1,3 +1,4 @@
+import { clearSessionCookies } from './clear-session-cookies.js'
 import { Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common'
 import type { FastifyReply } from 'fastify'
 import { PublicRoute } from './public-route.js'
@@ -25,7 +26,7 @@ export class AuthCapabilitiesController {
       throw new ConflictError('SESSION_ACTIVE', 'Bitte melde dich vor dem Gastzugang ab.')
     }
     const name = this.bundle.sessionCookieName
-    if (request.cookies?.[name]) void reply.clearCookie(name, { path: '/' })
+    if (request.cookies?.[name]) clearSessionCookies(reply, this.bundle, request.cookies)
   }
 
   @Get('capabilities')

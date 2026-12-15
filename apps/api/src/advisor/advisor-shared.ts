@@ -33,8 +33,8 @@ export interface ResolvedDraft {
 }
 
 export function parseNum(raw: string | null | undefined): number | null {
-  if (!raw || raw === 'unklar') return null
-  const n = Number.parseInt(raw, 10)
+  if (!raw || !/^-?\d+(?:\.\d+)?$/.test(raw)) return null
+  const n = Number(raw)
   return Number.isFinite(n) ? n : null
 }
 
