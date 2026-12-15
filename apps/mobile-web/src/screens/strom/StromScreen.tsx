@@ -88,6 +88,31 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
   const resumeStep = () => {
     return requested === null && settled ? (isSignedIn ? nextOpenStep(answers, facts, options) : { kind: 'basis' as const }) : null
   }
+  function renderIncomeStart() {
+    if (isSignedIn && (!onOpenIncome || answers.job)) return null
+    return isSignedIn && onOpenIncome ? (
+      <View style={{ gap: t.space.s2, marginVertical: t.space.s3 }}>
+        <Text style={styles.listTitle}>{tr('funnel.kontoWand.nurAnlagen')}</Text>
+        {(['kapital', 'vermietung'] as const).map(topic => (
+          <Button key={topic} testID={`einstieg-${topic}`} variant="ghost" onPress={() => onOpenIncome(topic)}>
+            {tr(`cockpit.kachel.${topic}.titel`)}
+          </Button>
+        ))}
+      </View>
+    ) : (
+      <View style={{ gap: t.space.s2, marginVertical: t.space.s3 }}>
+        <Text style={styles.listTitle}>{tr('funnel.kontoWand.gastThemen')}</Text>
+        {(['kapital', 'vermietung'] as const).map(topic => (
+          <Chip key={topic} testID={`gast-${topic}`} active={topics.includes(topic)}
+            onPress={() => setTopics(selected => selected.includes(topic) ? selected.filter(id => id !== topic) : [...selected, topic])}>
+            {tr(`cockpit.kachel.${topic}.titel`)}
+          </Chip>
+        ))}
+        <Text style={styles.rowText}>{tr('funnel.kontoWand.gastGrenze')}</Text>
+      </View>
+    )
+  }
+
   const continueAt = resumeStep()
   const step = requested ?? continueAt
   // After a save the next step is worked out from the fresh answers: the selection changes the plan.
@@ -161,27 +186,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
             key={`basis-${taxYear}`}
             taxYear={taxYear}
             stored={answers}
-            beforeNext={isSignedIn ? onOpenIncome && !answers.job ? (
-              <View style={{ gap: t.space.s2, marginVertical: t.space.s3 }}>
-                <Text style={styles.listTitle}>{tr('funnel.kontoWand.nurAnlagen')}</Text>
-                {(['kapital', 'vermietung'] as const).map(topic => (
-                  <Button key={topic} variant="ghost" onPress={() => onOpenIncome(topic)}>
-                    {tr(`cockpit.kachel.${topic}.titel`)}
-                  </Button>
-                ))}
-              </View>
-            ) : null : (
-              <View style={{ gap: t.space.s2, marginVertical: t.space.s3 }}>
-                <Text style={styles.listTitle}>{tr('funnel.kontoWand.gastThemen')}</Text>
-                {(['kapital', 'vermietung'] as const).map(topic => (
-                  <Chip key={topic} testID={`gast-${topic}`} active={topics.includes(topic)}
-                    onPress={() => setTopics(selected => selected.includes(topic) ? selected.filter(id => id !== topic) : [...selected, topic])}>
-                    {tr(`cockpit.kachel.${topic}.titel`)}
-                  </Chip>
-                ))}
-                <Text style={styles.rowText}>{tr('funnel.kontoWand.gastGrenze')}</Text>
-              </View>
-            )}
+            beforeNext={renderIncomeStart()}
             onSaved={(latest) => {
               if (isSignedIn) goNext()
               else if (topics.length) onGuestBasisDone(pathFromAnswers(latest), topics)

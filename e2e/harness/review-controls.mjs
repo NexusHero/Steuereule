@@ -21,7 +21,7 @@ export async function assertReviewControls(page) {
       'cockpit-eingereicht-stand', 'haushalt-bereits-erfasst', 'saldo-vorauszahlungen', 'chat-question-pending',
     ]) check(id)
     for (const id of [
-      'cockpit-veranlagungsart', 'chat-year-status', 'chat-haushalt-oeffnen', 'chat-haushalt-spaeter',
+      'einstieg-kapital', 'einstieg-vermietung', 'cockpit-veranlagungsart', 'chat-year-status', 'chat-haushalt-oeffnen', 'chat-haushalt-spaeter',
       'chat-haushalt-zurueck', 'chat-open-business', 'review-edit', 'review-book',
     ]) check(id, true)
     const both = (a, b) => {

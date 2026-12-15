@@ -143,12 +143,7 @@ async function main() {
     console.log(`[${TAG}] ✅ Row A — draft shown, no write request without a click`)
 
     // Row B — apply, then undo restores the exact previous value.
-    const draftId = (await page.locator('[data-testid^="draft-card-"]:visible').first().getAttribute('data-testid')).slice('draft-card-'.length)
-    const selection = page.getByTestId(`draft-select-${draftId}`)
-    await selection.click()
-    if (await selection.getAttribute('aria-checked') !== 'false') fail('Row C: deselection must be announced')
-    await selection.click()
-    if (await selection.getAttribute('aria-checked') !== 'true') fail('Row C: reselecting must be announced')
+    if (await stage.locator('[data-testid^="draft-select-"]').count()) fail('Row B: a lone draft has no selection checkbox')
     await page.locator('[data-testid="eule-batch-apply-btn"]').click()
     await until(async () => (await commute(user.api)).oneWayKm === 38, 'Row B: apply must write 38 km')
     // After „übernehmen“ the user stays in the conversation (#503); the cockpit shows the
@@ -182,6 +177,12 @@ async function main() {
     await ask(page, 'Ich war oft im Homeoffice')
     await page.locator('[data-testid^="draft-card-"]', { hasText: '→ 60' }).first().waitFor({ state: 'visible', timeout: 15_000 })
     if ((await page.locator('[data-testid^="draft-card-"]:visible').count()) !== 2) fail('Row C: expected two drafts in the stage')
+    const draftId = (await page.locator('[data-testid^="draft-card-"]:visible').first().getAttribute('data-testid')).slice('draft-card-'.length)
+    const selection = page.getByTestId(`draft-select-${draftId}`)
+    await selection.click()
+    if (await selection.getAttribute('aria-checked') !== 'false') fail('Row C: deselection must be announced')
+    await selection.click()
+    if (await selection.getAttribute('aria-checked') !== 'true') fail('Row C: reselecting must be announced')
     await page.locator('[data-testid="eule-batch-apply-btn"]').click()
     await until(async () => {
       const both = await commute(user.api)

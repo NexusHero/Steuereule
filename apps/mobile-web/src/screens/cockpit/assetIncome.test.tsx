@@ -24,6 +24,16 @@ describe('income overview without an estimate', () => {
     expect(screen.getAllByText(/Kaltmiete vor Kosten/)).toHaveLength(1)
     expect(screen.getByText(/^0,00/)).toBeTruthy()
   })
+  it('keeps the original property number when the first is incomplete and uses a known street', () => {
+    const facts = { rental: { properties: [
+      { id: 'one', mieteinnahmen: { kind: 'offen' } },
+      { id: 'two', mieteinnahmen: { kind: 'erfasst', value: 7000 } },
+      { id: 'three', strasse: ' Waldweg ', hausnummer: '2', mieteinnahmen: { kind: 'erfasst', value: 6900 } },
+    ] } } as unknown as TileFacts
+    renderWithQuery(<Income facts={facts} />)
+    expect(screen.getByText('Kaltmiete vor Kosten · Objekt 2')).toBeTruthy()
+    expect(screen.getByText('Kaltmiete vor Kosten · Waldweg 2')).toBeTruthy()
+  })
   it('returns no substitute when both amounts are missing', () => {
     renderWithQuery(<Income facts={{}} />)
     expect(screen.queryByText('Erfasste Kapitalerträge')).toBeNull()

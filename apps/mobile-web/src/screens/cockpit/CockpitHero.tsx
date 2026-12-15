@@ -18,9 +18,11 @@ type IncomeStyles = ReturnType<typeof makeStyles>
 export function renderAssetIncome(facts: TileFacts, tr: IncomeLabel, styles: IncomeStyles) {
   const capital = facts.capital?.kapitalertraege
   const income = capital?.kind === 'erfasst' ? capital.value : undefined
-  const rents = (facts.rental?.properties ?? []).flatMap(property => {
+  const rents = (facts.rental?.properties ?? []).flatMap((property, index) => {
     const rent = property.mieteinnahmen
-    return rent.kind === 'erfasst' && rent.value !== undefined ? [{ id: property.id, amount: rent.value }] : []
+    const street = property.strasse?.trim()
+    const label = street ? [street, property.hausnummer?.trim()].filter(Boolean).join(' ') : tr('cockpit.hero.property', { number: index + 1 })
+    return rent.kind === 'erfasst' && rent.value !== undefined ? [{ id: property.id, label, amount: rent.value }] : []
   })
   if (income === undefined && !rents.length) return null
   return <>
@@ -28,8 +30,8 @@ export function renderAssetIncome(facts: TileFacts, tr: IncomeLabel, styles: Inc
       <Text style={styles.heroLabel}>{tr('cockpit.hero.capital')}</Text>
       <Text style={styles.heroValueSmall}>{formatEuroCents(income)}</Text>
     </> : null}
-    {rents.map(({ id, amount }, index) => <View key={id}>
-      <Text style={styles.heroLabel}>{tr('cockpit.hero.rent', { number: index + 1 })}</Text>
+    {rents.map(({ id, label, amount }) => <View key={id}>
+      <Text style={styles.heroLabel}>{tr('cockpit.hero.rent', { label })}</Text>
       <Text style={styles.heroValueSmall}>{formatEuroCents(amount)}</Text>
     </View>)}
   </>
