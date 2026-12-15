@@ -4275,7 +4275,11 @@
       "nichtGelesen": "nicht gelesen",
       "nichtErklaert": "nicht erklärt",
       "warumSumme": "Warum die Summe abweicht",
-      "nichtLinear": "Jede Zeile setzt nur diese Position auf den Bescheid-Wert. Die Summe ({{summe}}) weicht um {{abstand}} von der Gesamtwirkung ({{gesamt}}) ab, weil der Tarif nicht linear ist.",
+      "rest": "Nach Abzug der Einzelwirkungen bleiben {{betrag}} zu erklären. Prüfe auch Rundungen und fehlende Positionen.",
+      "restOffen": "Der verbleibende Unterschied ist offen. Mindestens eine Einzelwirkung lässt sich noch nicht berechnen.",
+      "quelle": "Eingaben für {{jahr}} prüfen · {{quelle}}",
+      "arbeitsweg": "Werbungskosten Person {{person}}",
+      "nichtLinear": "Jede Zeile setzt nur diese Position auf den Bescheid-Wert. Die Summe ({{summe}}) weicht um {{abstand}} von der Gesamtwirkung ({{gesamt}}) ab. Prüfe fehlende Positionen und Rundungen. Auch der Steuertarif kann zum Unterschied beitragen.",
       "eingereicht": "Eingereicht am {{datum}}",
       "bescheidVom": "Bescheid vom {{datum}}",
       "gruppe": {

@@ -4,7 +4,7 @@ import { amountFromAnswer, formatEuro, type Answers } from '@steuereule/core'
 import type { LinkResponseDto, LstbResponseDto, MasterDataResponseDto } from '@steuereule/api-client'
 import { copyOf, provisionRows } from './liveFormRows'
 import type { GlassFormRow, GlassFormSection, GlassLiveValues, GlassRowContext } from './glassFormTypes'
-import { GLASS_SECTION_TITLES } from './officialFormNames'
+import { GLASS_SECTION_TITLES } from '../shared/officialFormNames'
 
 /** 1. Hauptvordruck ESt 1 A */
 export function est1aSection(

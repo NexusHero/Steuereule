@@ -2,7 +2,7 @@
 import { formatEuro } from '@steuereule/core'
 import type { KapitalResponseDto, ChildrenResponseDto, PensionResponseDto, RentalResponseDto } from '@steuereule/api-client'
 import type { GlassFormRow, GlassFormSection, GlassRowContext } from './glassFormTypes'
-import { GLASS_SECTION_TITLES } from './officialFormNames'
+import { GLASS_SECTION_TITLES } from '../shared/officialFormNames'
 
 /** 5. Anlage Kind */
 export function kindSection(kinderData: ChildrenResponseDto | null, { isJoint, tr, prov }: GlassRowContext): GlassFormSection | null {

@@ -4,7 +4,7 @@ import type { ChSalaryCertificateResponseDto, CommuteResponseDto, LstbResponseDt
 import { anlageNWorkRows, copyOf, nGreRows as nGreRowsOf } from './liveFormRows'
 import { liveRowContextOf, type GlassFormRow, type GlassFormSection, type GlassLiveValues, type GlassRowContext } from './glassFormTypes'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
-import { GLASS_SECTION_TITLES } from './officialFormNames'
+import { GLASS_SECTION_TITLES } from '../shared/officialFormNames'
 
 /** Every way behind the year's allowance: after a change of job the first one alone would mislead („0 km“). */
 export const waysKm = (inputs: { oneWayKm?: number | null; secondOneWayKm?: number | null }): string =>

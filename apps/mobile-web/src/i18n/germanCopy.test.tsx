@@ -22,7 +22,7 @@ const SCANNED = ['screens', 'navigation']
 /** Modules that are German by design, with the reason. Each file says so in its own header too. */
 const DELIBERATELY_GERMAN: Readonly<Record<string, string>> = {
   'screens/legal/texts.ts': 'Impressum, Datenschutzerklärung and AGB are published and binding in German only; the legal screen shows them as they are.',
-  'screens/printout/officialFormNames.ts': 'the names of the official BMF Vordrucke as the printed forms carry them; the tax office only knows the German forms.',
+  'screens/shared/officialFormNames.ts': 'the names of the official BMF Vordrucke as the printed forms carry them; the tax office only knows the German forms.',
   'screens/shared/formLineMapping.ts': 'the official Vordruck names and line/Kennziffer references a field lands on, as printed on the German forms.',
 }
 

@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { FLOW_CONTENT_MAX_WIDTH, useTheme, type UiTheme } from '@steuereule/ui'
 import type { AppealDeadlineDto, AssessmentDiffDto, AssessmentDiffRowDto, AssessmentLessonDto, AssessmentOwnDeviationDto } from '@steuereule/api-client'
-import { formatEuro, formatNumber, nextYearRepeat, type AppealDraftPosition } from '@steuereule/core'
+import { assessmentSources, type OpenAssessmentSource } from '../shared/assessmentSources'
+import { OFFICIAL_VORDRUCKE } from '../shared/officialFormNames'
+import { formatEuro, formatEuroCents, roundToCents, formatNumber, nextYearRepeat, type AppealDraftPosition } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { germanDate, signedEuro } from './historyFormat'
 import { usePositionLabel } from '../shared/positionLabels'
@@ -13,6 +15,7 @@ import { Icon } from '../../icons/Icon'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 
 export interface AssessmentDiffViewProps {
+  readonly onOpenSource?: OpenAssessmentSource | undefined
   readonly diff: AssessmentDiffDto
   readonly deadline: AppealDeadlineDto | null
   readonly submittedOn?: string | null | undefined
@@ -47,7 +50,7 @@ const toneOf = (n: number | null): Tone => (n === null || n === 0 ? null : n < 0
  * view one tap away. Each line opens to its values, the reason, the Finanzamt's quote and the lesson. The same view in the
  * Verlauf and in „Bescheid prüfen“.
  */
-export function AssessmentDiffView({ diff, deadline, submittedOn, assessmentDate, person = null, lessons = [], maskYear = null, onPrepareAppeal, yearInTitle = true, testID = 'bescheid-abgleich' }: AssessmentDiffViewProps) {
+export function AssessmentDiffView({ onOpenSource, diff, deadline, submittedOn, assessmentDate, person = null, lessons = [], maskYear = null, onPrepareAppeal, yearInTitle = true, testID = 'bescheid-abgleich' }: AssessmentDiffViewProps) {
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -57,6 +60,7 @@ export function AssessmentDiffView({ diff, deadline, submittedOn, assessmentDate
   const own = [...diff.ownDeviations].sort((a, b) => Math.abs(b.refundEffect ?? 0) - Math.abs(a.refundEffect ?? 0))
   const refundRow = diff.groups.flatMap((g) => g.rows).find((r) => r.position === 'erstattung') ?? null
   const total = diff.totalRefundEffect
+  const remaining = total === null || diff.singleEffectsSum === null ? null : roundToCents(total - diff.singleEffectsSum)
   const personName = person === null ? null : tr(`verlauf.person.${person}`)
   const title = yearInTitle
     ? personName === null
@@ -142,7 +146,14 @@ export function AssessmentDiffView({ diff, deadline, submittedOn, assessmentDate
         </Text>
       ) : null}
 
-      {diff.counts.deviations === 0 ? (
+      {remaining !== null && remaining !== 0 && (!diff.effectsDifferFromTotal || diff.counts.deviations === 0) ? (
+        <Text style={s.body} testID={`${testID}-rest`}>
+          {tr('verlauf.abgleich.rest', { betrag: formatEuroCents(remaining) })}
+        </Text>
+      ) : total !== null && diff.singleEffectsSum === null ? (
+        <Text style={s.body}>{tr('verlauf.abgleich.restOffen')}</Text>
+      ) : null}
+      {diff.counts.deviations === 0 && (total === null || total === 0) ? (
         <>
           <Text style={s.body} testID={`${testID}-gleich`}>
             {tr(diff.filingType === 'einzel' && person !== null ? 'verlauf.abgleich.gleichEinzeln' : 'verlauf.abgleich.gleich', { count: diff.counts.same })}
@@ -165,13 +176,13 @@ export function AssessmentDiffView({ diff, deadline, submittedOn, assessmentDate
           ) : null}
           {whyOpen && diff.singleEffectsSum !== null && total !== null ? (
             <Text style={s.muted} testID={`${testID}-nichtlinear`}>
-              {tr('verlauf.abgleich.nichtLinear', { summe: signedEuro(diff.singleEffectsSum), abstand: formatEuro(Math.abs(diff.singleEffectsSum - total)), gesamt: signedEuro(total) })}
+              {tr('verlauf.abgleich.nichtLinear', { summe: signedEuro(diff.singleEffectsSum), abstand: Number.isInteger(total - diff.singleEffectsSum) ? formatEuro(Math.abs(diff.singleEffectsSum - total)) : formatEuroCents(Math.abs(diff.singleEffectsSum - total)), gesamt: signedEuro(total) })}
             </Text>
           ) : null}
 
           <View style={s.rows}>
             {own.map((d) => (
-              <DeviationRow key={d.position} row={d} lesson={lessons.find((l) => l.position === d.position) ?? null} maskYear={maskYear} testID={testID} />
+              <DeviationRow key={d.position} row={d} year={diff.year} onOpenSource={onOpenSource} lesson={lessons.find((l) => l.position === d.position) ?? null} maskYear={maskYear} testID={testID} />
             ))}
           </View>
 
@@ -199,7 +210,7 @@ function reasonParts(row: AssessmentOwnDeviationDto, lesson: AssessmentLessonDto
 }
 
 /** A change as one line, like a diff: sign, position, effect on the refund. The values, the reason and the lesson open on a tap. */
-function DeviationRow({ row, lesson, maskYear, testID }: { readonly row: AssessmentOwnDeviationDto; readonly lesson: AssessmentLessonDto | null; readonly maskYear: number | null; readonly testID: string }) {
+function DeviationRow({ row, year, onOpenSource, lesson, maskYear, testID }: { readonly year: number; readonly onOpenSource: OpenAssessmentSource | undefined; readonly row: AssessmentOwnDeviationDto; readonly lesson: AssessmentLessonDto | null; readonly maskYear: number | null; readonly testID: string }) {
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -250,6 +261,18 @@ function DeviationRow({ row, lesson, maskYear, testID }: { readonly row: Assessm
           ) : null}
           {row.explanation !== null ? <Text style={s.quote}>{tr('verlauf.zitat', { text: row.explanation })}</Text> : null}
           {hint !== null ? <Text style={s.body}>{hint}</Text> : null}
+          {onOpenSource && assessmentSources(row.position, row.person).map(({ form, commutePerson }) => {
+            const source = commutePerson
+              ? tr('verlauf.abgleich.arbeitsweg', { person: commutePerson })
+              : OFFICIAL_VORDRUCKE.find(entry => entry.id === form)?.short
+            return (
+              <Pressable key={form} accessibilityRole="button" style={s.more}
+                testID={`${testID}-quelle-${row.position}-${form}`}
+                onPress={() => onOpenSource(year, form, commutePerson)}>
+                <Text style={s.moreText}>{tr('verlauf.abgleich.quelle', { jahr: year, quelle: source })}</Text>
+              </Pressable>
+            )
+          })}
           {maskName !== null ? (
             <Text style={s.muted}>{maskYear === null ? tr('verlauf.lehre.maskeNaechstes', { maske: maskName }) : tr('verlauf.lehre.maske', { jahr: maskYear, maske: maskName })}</Text>
           ) : null}

@@ -4275,7 +4275,11 @@
       "nichtGelesen": "not read",
       "nichtErklaert": "not declared",
       "warumSumme": "Why the sum differs",
-      "nichtLinear": "Each row sets only this item to the assessed value. The sum ({{summe}}) differs by {{abstand}} from the total effect ({{gesamt}}) because the tariff is not linear.",
+      "rest": "The individual effects leave {{betrag}} unexplained. Check rounding and missing items.",
+      "restOffen": "The remaining difference is unknown. At least one individual effect cannot yet be calculated.",
+      "quelle": "Check {{jahr}} entries · {{quelle}}",
+      "arbeitsweg": "Employment expenses for person {{person}}",
+      "nichtLinear": "Each row sets only this item to the assessed value. The sum ({{summe}}) differs by {{abstand}} from the total effect ({{gesamt}}). Check missing items and rounding. The tax rate can also contribute to the difference.",
       "eingereicht": "Filed on {{datum}}",
       "bescheidVom": "assessment of {{datum}}",
       "gruppe": {

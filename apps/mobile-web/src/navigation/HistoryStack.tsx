@@ -54,6 +54,12 @@ function HistoryYearRoute({ navigation, route }: Props<'HistoryYear'>) {
         setTaxYear(year)
         openCockpitScreen('CockpitHome')
       }}
+      onOpenSource={(year, form, commutePerson) => {
+        setTaxYear(year)
+        if (commutePerson === 'B') openCockpitScreen('Partner', { year, area: 'arbeitsweg' })
+        else if (commutePerson === 'A') openCockpitScreen('Workdays', { year })
+        else openCockpitScreen('OfficialForm', { year, form })
+      }}
       onPrepareAppeal={(year) => {
         setTaxYear(year)
         openCockpitScreen('Assessment', { year })

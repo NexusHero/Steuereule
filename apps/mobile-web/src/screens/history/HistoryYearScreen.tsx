@@ -24,6 +24,7 @@ export interface HistoryYearScreenProps {
   readonly onRegister?: (() => void) | undefined
   readonly onLogin?: (() => void) | undefined
   /** Opens the year's cockpit. */
+  readonly onOpenSource?: import('../shared/assessmentSources').OpenAssessmentSource | undefined
   readonly onOpenYear?: ((year: number) => void) | undefined
   /** „Einspruch vorbereiten“: the Bescheidprüfung of the year with its Einspruch. */
   readonly onPrepareAppeal?: ((year: number) => void) | undefined
@@ -59,7 +60,7 @@ function statusSentence(item: YearListItemDto, tr: TFunction): string {
   }
 }
 
-function YearLoaded({ data, year, onBack, onOpenYear, onPrepareAppeal, onOpenReceipts }: HistoryYearScreenProps & { readonly data: YearHistoryResponseDto }) {
+function YearLoaded({ data, year, onBack, onOpenYear, onPrepareAppeal, onOpenReceipts, onOpenSource }: HistoryYearScreenProps & { readonly data: YearHistoryResponseDto }) {
   const bp = useBreakpoint()
   const t = useTheme()
   const s = makeStyles(t)
@@ -116,7 +117,7 @@ function YearLoaded({ data, year, onBack, onOpenYear, onPrepareAppeal, onOpenRec
       </View>
       {asksFiledElsewhere(item) ? <FiledElsewhereQuestion year={year} tone="hell" testID={`verlauf-jahr-frage-${year}`} /> : null}
       {data.recurring !== null && data.recurring.year === year && data.recurring.items.length > 0 ? <RecurringChecklist checklist={data.recurring} onOpenReceipts={onOpenReceipts} /> : null}
-      <YearBody data={data} item={item} onPrepareAppeal={onPrepareAppeal && selectable ? () => onPrepareAppeal(year) : undefined} />
+      <YearBody onOpenSource={selectable && !filedElsewhere ? onOpenSource : undefined} data={data} item={item} onPrepareAppeal={onPrepareAppeal && selectable ? () => onPrepareAppeal(year) : undefined} />
       <View style={s.notes}>
         <RepeatedCutNotes data={data} year={year} />
         <UnusualPositionNotes data={data} year={year} />
@@ -134,7 +135,7 @@ function YearLoaded({ data, year, onBack, onOpenYear, onPrepareAppeal, onOpenRec
   )
 }
 
-function YearBody({ data, item, onPrepareAppeal }: { readonly data: YearHistoryResponseDto; readonly item: YearListItemDto; readonly onPrepareAppeal?: (() => void) | undefined }) {
+function YearBody({ data, item, onPrepareAppeal, onOpenSource }: { readonly onOpenSource: HistoryYearScreenProps['onOpenSource']; readonly data: YearHistoryResponseDto; readonly item: YearListItemDto; readonly onPrepareAppeal?: (() => void) | undefined }) {
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -157,6 +158,7 @@ function YearBody({ data, item, onPrepareAppeal }: { readonly data: YearHistoryR
             person={d.person}
             lessons={d.lessons}
             maskYear={maskYear}
+            onOpenSource={onOpenSource}
             onPrepareAppeal={onPrepareAppeal}
             yearInTitle={false}
             testID={d.person === null ? `verlauf-abgleich-${year}` : `verlauf-abgleich-${year}-${d.person}`}

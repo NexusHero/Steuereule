@@ -53,12 +53,13 @@ const REASONS: readonly { id: 'betrag-falsch' | 'beleg-nicht-beruecksichtigt' | 
 ]
 
 export interface AssessmentScreenProps {
+  readonly onOpenSource?: import('../shared/assessmentSources').OpenAssessmentSource | undefined
   readonly onDone?: () => void
   readonly onBack?: () => void
   readonly taxYear?: number
 }
 
-export function AssessmentScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear() }: AssessmentScreenProps) {
+export function AssessmentScreen({ onOpenSource, onDone = () => {}, onBack, taxYear = runningTaxYear() }: AssessmentScreenProps) {
   const bp = useBreakpoint()
   const t = useTheme()
   const styles = makeStyles(t)
@@ -139,7 +140,7 @@ export function AssessmentScreen({ onDone = () => {}, onBack, taxYear = runningT
 
       {response.diff ? (
         <View style={styles.section}>
-          <AssessmentDiffView diff={response.diff} deadline={deadlineOf(response.frist)} assessmentDate={response.assessmentDate} testID="bescheid-abgleich" />
+          <AssessmentDiffView onOpenSource={onOpenSource && ((...args) => saves.flushThen(() => onOpenSource(...args)))} diff={response.diff} deadline={deadlineOf(response.frist)} assessmentDate={response.assessmentDate} testID="bescheid-abgleich" />
         </View>
       ) : (
         <ReconciliationSection response={response} />

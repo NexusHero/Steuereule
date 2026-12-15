@@ -36,7 +36,12 @@ export function AssessmentRoute({ navigation, route }: Props<'Assessment'>) {
   const home = () => navigation.navigate('CockpitHome', undefined, { pop: true })
   return (
     <RequiresAccount>
-      <AssessmentScreen taxYear={year} onDone={home} onBack={home} />
+      <AssessmentScreen taxYear={year} onDone={home} onBack={home}
+        onOpenSource={(targetYear, form, commutePerson) => {
+          if (commutePerson === 'B') navigation.navigate('Partner', { year: targetYear, area: 'arbeitsweg' })
+          else if (commutePerson === 'A') navigation.navigate('Workdays', { year: targetYear })
+          else navigation.navigate('OfficialForm', { year: targetYear, form })
+        }} />
     </RequiresAccount>
   )
 }

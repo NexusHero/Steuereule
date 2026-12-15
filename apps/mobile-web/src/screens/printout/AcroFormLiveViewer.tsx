@@ -13,7 +13,7 @@ import type { SaveAcroField } from './useAcroFieldSaver'
 import { DEFAULT_ACRO_FORM_LOADER, useAcroFormTemplate, type AcroFormPdfLoader } from './useAcroFormTemplate'
 import { usePdfPage } from './usePdfPage'
 import type { GlassFormRow } from './glassFormTypes'
-import { OFFICIAL_VORDRUCKE } from './officialFormNames'
+import { OFFICIAL_VORDRUCKE } from '../shared/officialFormNames'
 import { NativeFormShare } from './NativeFormShare'
 
 export type PreviewPositions = Map<number, { id: string; page: number; scale: number | null }>
