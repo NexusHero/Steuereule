@@ -1,3 +1,4 @@
+import { usesIntegerMoney } from './money-unit.js'
 import { taxWire } from '@steuereule/core'
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus, Logger } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
@@ -30,14 +31,13 @@ export interface ErrorResponseBody {
 
 // Errors bypass response interceptors. Their recoverable amounts use the same contract as a successful read.
 function errorDetails(error: DomainError, request: FastifyRequest) {
-  const { details, code } = error
-  if (!details) return undefined
-  if (code === 'LSTB_PLAUSIBILITY_CONFLICT' || code === 'LSTB_SAME_CERTIFICATE' || code === 'LSTB_EXISTING_VALUES_CONFLICT') {
-    const tagged = request.headers[taxWire.header] === taxWire.version
-    if (details.existing) return { ...details, existing: taxWire.toResponse(request.url, details.existing, tagged) }
-    return taxWire.toResponse(request.url, details, tagged) as Readonly<Record<string, unknown>>
-  }
-  return details
+  const { details } = error
+  if (!details || !request?.url || !usesIntegerMoney(taxWire.route(request.url))) return details
+  const tagged = request.headers?.[taxWire.header] === taxWire.version
+  const result = taxWire.toResponse(request.url, details, tagged) as Readonly<Record<string, unknown>>
+  // The existing draft in a conflict follows the top-level mask schema.
+  if (!details.existing) return result
+  return { ...result, existing: taxWire.toResponse(request.url, details.existing, tagged) }
 }
 
 /** Translates every DomainError into one uniform HTTP error body and logs it without request data. */

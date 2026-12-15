@@ -121,21 +121,38 @@ const handlers = new Map<string, MarkerHandler>([
   }],
 ])
 
+/** Attach only the property path to failed input, never a submitted amount or other personal data. */
+export class TaxMoneyFieldError extends RangeError {
+  constructor(readonly field: string) {
+    super('Invalid monetary value')
+  }
+}
+
+function atField<T>(key: string, mode: Conversion, read: () => T): T {
+  try {
+    return read()
+  } catch (error) {
+    if (mode !== 'fromLegacy' && mode !== 'fromTagged' && mode !== 'unwrap') throw error
+    const name = /^[a-zA-Z0-9_-]{1,100}$/.test(key) ? key : 'value'
+    throw new TaxMoneyFieldError(error instanceof TaxMoneyFieldError ? name + '.' + error.field : name)
+  }
+}
+
 function transform(data: unknown, ctx: Context, mode: Conversion): unknown {
   if (ctx.depth > 32) throw new RangeError('Invalid tax document nesting')
-  if (Array.isArray(data)) return data.map(item => transform(item, { ...ctx, depth: ctx.depth + 1 }, mode))
+  if (Array.isArray(data)) return data.map((item, index) => atField(String(index), mode, () => transform(item, { ...ctx, depth: ctx.depth + 1 }, mode)))
   if (!data || typeof data !== 'object') return data
   const obj = data as Dict
   const target = targetOf(obj, ctx)
   const { route, parent } = ctx
   const definitions = declarations.get(route)
-  return Object.fromEntries(Object.entries(obj).map(([key, value]) => {
+  return Object.fromEntries(Object.entries(obj).map(([key, value]) => atField(key, mode, () => {
     const marker = definitions?.get(parent ? parent + '.' + key : key) ?? (target.text ? definitions?.get(key) : undefined)
     const handle = marker && !(marker === 'display' && parent === 'undoSnapshot') && handlers.get(marker)
     if (handle) return [key, handle(value, mode, target)]
     const unit = unitFor(key, { ...ctx, target }, marker)
     const stringAmount = marker === 'byKey' || marker?.startsWith('text_') === true
-    if (unit && marker && Array.isArray(value)) return [key, value.map(item => convert(item, unit, stringAmount, mode))]
+    if (unit && marker && Array.isArray(value)) return [key, value.map((item, index) => atField(String(index), mode, () => convert(item, unit, stringAmount, mode)))]
     // History groups named prepayments, werbungskosten or delta contain figures of their own.
     const nested = nestedMask(value, target.screen)
     if (unit && !nested) {
@@ -146,7 +163,7 @@ function transform(data: unknown, ctx: Context, mode: Conversion): unknown {
     // PUT /{feld} returns the whole mask. Its non-monetary siblings must not inherit the input field.
     const next = nested && fieldSpec(screen, key) ? { screen, field: key, text: false } : target
     return [key, transform(value, { parent: key, route, target: next, depth: ctx.depth + 1, dictionary: marker === 'companions' }, mode)]
-  }))
+  })))
 }
 
 function payload(url: string, data: unknown, mode: Conversion) {

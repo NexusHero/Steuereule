@@ -116,6 +116,15 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     const root = baseUrl + '/v1/steuerjahre/2025/'
     const headers = { cookie, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
     const send = (path: string, body: unknown) => fetch(root + path, { method: 'PUT', headers, body: JSON.stringify(body) })
+    const subCent = await fetch(root + 'lstb', {
+      method: 'PUT', headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ bruttoarbeitslohn: 0.015, lohnsteuer: 0, sozialversicherung: 0 }),
+    })
+    expect(subCent.status).toBe(400)
+    expect(await subCent.json()).toMatchObject({ code: 'VALIDATION_FAILED', fields: [{ field: 'bruttoarbeitslohn' }] })
+    const nested = await send('lstb', { bruttoarbeitslohn: { cent: 20 }, lines: { kirchensteuer: { rappen: 1 } } })
+    expect(nested.status).toBe(400)
+    expect(await nested.json()).toMatchObject({ code: 'MONEY_UNIT_INVALID', fields: [{ field: 'lines.kirchensteuer' }] })
     const rollover = await fetch(root + 'uebernahme', { headers: { cookie } })
     const negotiated = await fetch(root + 'uebernahme', { headers })
     expect(rollover.status).toBe(200)

@@ -79,8 +79,8 @@ describe('LstbService', () => {
     it('rejects negatives and fractions of a cent', async () => {
       await service.setChurchTax(USER_ID, 2025, { kirchensteuer: asCents(1050), kirchensteuerEhegatte: asCents(1) })
       expect(await service.getChurchTax(USER_ID, 2025)).toEqual({ kirchensteuer: asCents(1050), kirchensteuerEhegatte: asCents(1) })
-      await expect(service.setChurchTax(USER_ID, 2025, { kirchensteuer: asCents(-100), kirchensteuerEhegatte: null })).rejects.toThrow(/euros and cents/)
-      await expect(service.setChurchTax(USER_ID, 2025, { kirchensteuer: 1050.1 as Cents, kirchensteuerEhegatte: null })).rejects.toThrow(/euros and cents/)
+      await expect(service.setChurchTax(USER_ID, 2025, { kirchensteuer: asCents(-100), kirchensteuerEhegatte: null })).rejects.toThrow(/whole cents/)
+      await expect(service.setChurchTax(USER_ID, 2025, { kirchensteuer: 1050.1 as Cents, kirchensteuerEhegatte: null })).rejects.toThrow(/whole cents/)
     })
   })
 
@@ -172,12 +172,12 @@ describe('LstbService', () => {
 
     it('a health part of 0 answers Zeile 24 without a care part', async () => {
       expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: asCents(0) })).toEqual({ zuschuesseKvPv: asCents(0) })
-      expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: asCents(-100) }).catch((e: Error) => e.message)).toMatch(/euros and cents/)
+      expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: asCents(-100) }).catch((e: Error) => e.message)).toMatch(/whole cents/)
     })
 
     it('rejects negatives and fractions of a cent', async () => {
-      await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: asCents(-100) })).rejects.toThrow(/euros and cents/)
-      await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: 150.1 as Cents })).rejects.toThrow(/euros and cents/)
+      await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: asCents(-100) })).rejects.toThrow(/whole cents/)
+      await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: 150.1 as Cents })).rejects.toThrow(/whole cents/)
     })
   })
 

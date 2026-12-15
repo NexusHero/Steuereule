@@ -56,7 +56,7 @@ function stateFromDto(dto: LstbFieldDto): WageTaxCertificateFieldState<Cents> {
   if (dto.kind === 'offen') return { kind: 'offen' }
   if (dto.kind === 'unklar') return { kind: 'unklar' }
   if (dto.value === undefined || !validCertificateAmount(dto.value)) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', 'A certificate field requires a non-negative amount in euros and cents.')
+    throw new InvalidInputError('FIELD_VALUE_INVALID', 'A certificate field requires a non-negative amount in whole cents.')
   }
   return { kind: 'erfasst', value: dto.value }
 }
@@ -137,7 +137,7 @@ export class LstbService {
   async setChurchTax(userId: string, taxYear: number, dto: LstbChurchTaxDto): Promise<LstbChurchTaxDto> {
     for (const value of [dto.kirchensteuer, dto.kirchensteuerEhegatte]) {
       if (value !== null && value !== undefined && !validCertificateAmount(value)) {
-        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Kirchensteuer requires a non-negative amount in euros and cents or null.')
+        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Kirchensteuer requires a non-negative amount in whole cents or null.')
       }
     }
     const record = await this.repository.setChurchTax(userId, taxYear, {
@@ -170,7 +170,7 @@ export class LstbService {
   async setSubsidies(userId: string, taxYear: number, dto: SetLstbSubsidiesDto): Promise<LstbSubsidiesDto> {
     for (const given of [dto.zuschuesseKvPv, dto.zuschussKv]) {
       if (given !== null && given !== undefined && !validCertificateAmount(given)) {
-        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Zuschüsse require a non-negative amount in euros and cents or null.')
+        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Zuschüsse require a non-negative amount in whole cents or null.')
       }
     }
     // The health part (24a or 24b) given: the app adds the care part 24c, so nobody sums Zeile 24 by hand.
@@ -194,7 +194,7 @@ export class LstbService {
     for (const line of LSTB_SOCIAL_LINES) {
       const value = dto[line]
       if (value === undefined) continue
-      if (value !== null && !validCertificateAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative amount in euros and cents or null.`)
+      if (value !== null && !validCertificateAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative amount in whole cents or null.`)
       patch[line] = value
     }
     const soli = dto.solidaritaetszuschlag
@@ -261,7 +261,7 @@ export class LstbService {
       const value = values[id]
       if (id === 'sozialversicherung' && value === null) continue
       if (value === null || !validCertificateAmount(value)) {
-        throw new InvalidInputError('FIELD_VALUE_INVALID', 'A certificate field requires a non-negative amount in euros and cents.')
+        throw new InvalidInputError('FIELD_VALUE_INVALID', 'A certificate field requires a non-negative amount in whole cents.')
       }
     }
     const current = await this.existingValues(userId, taxYear)
@@ -343,7 +343,7 @@ export async function applyScannedLstbLines(
   for (const line of LSTB_SOCIAL_LINES) {
     const value = scanned.lines[line]
     if (value === undefined) continue
-    if (!validCertificateAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative amount in euros and cents.`)
+    if (!validCertificateAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative amount in whole cents.`)
     patch[line] = total(line, value)
     written.push(line)
   }
@@ -361,7 +361,7 @@ export async function applyScannedLstbLines(
     const next = (line: 'kirchensteuer' | 'kirchensteuerEhegatte'): Cents | null => {
       const value = church[line]
       if (value === undefined) return stored?.[line] ?? null
-      if (!validCertificateAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative amount in euros and cents.`)
+      if (!validCertificateAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative amount in whole cents.`)
       written.push(line)
       return total(line, value)
     }
@@ -369,7 +369,7 @@ export async function applyScannedLstbLines(
   }
   const subsidies = scanned.lines.zuschuesseKvPv
   if (subsidies !== undefined) {
-    if (!validCertificateAmount(subsidies)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"zuschuesseKvPv" requires a non-negative amount in euros and cents.')
+    if (!validCertificateAmount(subsidies)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"zuschuesseKvPv" requires a non-negative amount in whole cents.')
     await repository.setSubsidies(userId, taxYear, total('zuschuesseKvPv', subsidies))
     written.push('zuschuesseKvPv')
   }

@@ -68,7 +68,7 @@ describe('LStB Zeilen 22–27 through the field access', () => {
     expect(await service.getLines('u', YEAR)).toMatchObject({ subsidyOpen: false, zuschuesseKvPv: asCents(150000) })
     // A later save of one line keeps the others.
     expect(await service.setLines('u', YEAR, { zuschussPv: asCents(30000) })).toMatchObject({ kvArbeitnehmer: asCents(310000), zuschussPv: asCents(30000), sozialversicherung: asCents(1041000) })
-    await expect(service.setLines('u', YEAR, { kvArbeitnehmer: asCents(-100) })).rejects.toThrow(/euros and cents/)
+    await expect(service.setLines('u', YEAR, { kvArbeitnehmer: asCents(-100) })).rejects.toThrow(/whole cents/)
   })
 })
 

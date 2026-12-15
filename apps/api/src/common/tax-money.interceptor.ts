@@ -1,6 +1,7 @@
 import { usesIntegerMoney } from './money-unit.js'
 import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
-import { majorText, moneyQuery, taxWire } from '@steuereule/core'
+import { validationExceptionFactory } from './validation-exception-factory.js'
+import { majorText, moneyQuery, TaxMoneyFieldError, taxWire } from '@steuereule/core'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { map } from 'rxjs'
 import { InvalidInputError } from './domain-error.js'
@@ -42,8 +43,16 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     if (!taxWire.applies(url)) return next.handle()
     try {
       if (request.body != null) request.body = canonical ? taxWire.fromRequest(url, request.body, tagged) : taxWire.decode(url, request.body)
-    } catch {
-      throw new InvalidInputError('MONEY_UNIT_INVALID', 'Betrag und Einheit prüfen. Erwartet werden ganze Cent oder Rappen im passenden Geldfeld.')
+    } catch (error) {
+      const field = error instanceof TaxMoneyFieldError ? error.field : 'value'
+      if (!tagged) {
+        const name = field.split('.').at(-1)
+        throw validationExceptionFactory([{ property: field, constraints: {
+          isNumber: name + ' must be a number conforming to the specified constraints',
+        } }])
+      }
+      const message = 'Betrag und Einheit prüfen. Erwartet werden ganze Cent oder Rappen im passenden Geldfeld.'
+      throw new InvalidInputError('MONEY_UNIT_INVALID', message, undefined, { fields: [{ field, message }] })
     }
     const reply = http.getResponse<FastifyReply>()
     if (tagged) reply.header(taxWire.header, taxWire.version)
