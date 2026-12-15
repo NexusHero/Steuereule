@@ -32,14 +32,14 @@ export const NO_LIFE_SITUATIONS: LifeSituationFacts = { trainingEur: null, reloc
 
 export const COMMUTE: CommuteFacts = {
   workdaysPerWeek: 5,
-  daysOff: 30,
+  daysOff: 15,
   commuteDays: 140,
   oneWayKm: 18,
   withCar: true,
   workplace: 'Freiburg',
   from: '01.01.2025',
   to: '30.06.2025',
-  second: { commuteDays: 90, oneWayKm: 9, withCar: false, workplace: 'Basel', from: '01.07.2025', to: '31.12.2025' },
+  second: { daysOff: 15, commuteDays: 90, oneWayKm: 9, withCar: false, workplace: 'Basel', from: '01.07.2025', to: '31.12.2025' },
   workExpenses: {
     professionalBodiesEur: 120,
     professionalBodiesNote: null,

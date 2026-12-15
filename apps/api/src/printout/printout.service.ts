@@ -13,6 +13,7 @@ import {
   type HealthInsurance,
   effectivePublicHolidays,
   commuteDaysByWay,
+  weekdaysInPeriod,
   deserializeRentalRepairs,
   immediatelyDeductibleRepairsEur,
 } from '@steuereule/core'
@@ -570,11 +571,16 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
   const hasFirst = inputs.oneWayKm !== null && inputs.transport !== null
   const secondWay = hasFirst ? ways[1] : ways[0]
   const secondDays = hasFirst ? days[1] : days[0]
+  // Annual absences, like derived commute days, are shared by time at each
+  // workplace. Explicit journeys are never a weight. Round only once.
+  const daysOff = inputs.vacationDays + inputs.sickDays + inputs.homeOfficeDays
+  const [firstPeriod = 0, secondPeriod = 0] = ways.map(way => weekdaysInPeriod(year, inputs.workdays, way.from, way.to))
+  const firstDaysOff = secondPeriod > 0 ? Math.round(daysOff * firstPeriod / (firstPeriod + secondPeriod)) : daysOff
   return {
     workdaysPerWeek: inputs.workdays.length,
     homeOfficeDays: inputs.claimHomeOffice === false || missingWorkplace(year, inputs) ? 0 : inputs.homeOfficeDays,
     otherWorkplaceAvailable: year === 2022 ? true : inputs.otherWorkplaceAvailable ?? null,
-    daysOff: inputs.vacationDays + inputs.sickDays + inputs.homeOfficeDays,
+    daysOff: firstDaysOff,
     commuteDays: hasFirst ? (days[0] ?? result.commuteDays) : result.commuteDays,
     oneWayKm: inputs.oneWayKm,
     withCar: inputs.transport === 'pkw',
@@ -583,7 +589,7 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
     to: inputs.periodTo ?? null,
     second:
       secondWay && secondDays !== undefined
-        ? { commuteDays: secondDays, oneWayKm: secondWay.oneWayKm, withCar: secondWay.withCar, workplace: inputs.secondWorkplace ?? null, from: secondWay.from, to: secondWay.to }
+        ? { daysOff: hasFirst ? daysOff - firstDaysOff : daysOff, commuteDays: secondDays, oneWayKm: secondWay.oneWayKm, withCar: secondWay.withCar, workplace: inputs.secondWorkplace ?? null, from: secondWay.from, to: secondWay.to }
         : null,
     workExpenses,
   }

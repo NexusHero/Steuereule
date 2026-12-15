@@ -145,6 +145,7 @@ export interface CommuteFacts {
 }
 
 export interface SecondWayFacts {
+  daysOff: number
   commuteDays: number
   oneWayKm: number
   withCar: boolean

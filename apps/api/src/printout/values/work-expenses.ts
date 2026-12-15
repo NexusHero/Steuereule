@@ -94,11 +94,11 @@ export function commuteValues(a: CommuteFacts | null | undefined, prefix: 'anlN'
     a.oneWayKm === null ? null : { commuteDays: a.commuteDays, oneWayKm: a.oneWayKm, withCar: a.withCar, workplace: a.workplace, from: a.from ?? null, to: a.to ?? null }
   const second = a.second ?? null
   if (ways === 'second') {
-    if (second) Object.assign(values, wayValues(second, a.workdaysPerWeek, a.daysOff, prefix, 1))
+    if (second) Object.assign(values, wayValues(second, a.workdaysPerWeek, second.daysOff, prefix, 1))
     return values
   }
   if (first) Object.assign(values, wayValues(first, a.workdaysPerWeek, a.daysOff, prefix, 1))
-  if (ways === 'all' && second) Object.assign(values, wayValues(second, a.workdaysPerWeek, a.daysOff, prefix, first ? 2 : 1))
+  if (ways === 'all' && second) Object.assign(values, wayValues(second, a.workdaysPerWeek, second.daysOff, prefix, first ? 2 : 1))
   return values
 }
 

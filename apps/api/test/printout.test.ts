@@ -659,13 +659,14 @@ describe('ausdruckWerte', () => {
         bruttoarbeitslohn: '40000',
         chSalaryCertificate: CH,
         commute: {
-          workdaysPerWeek: 5, daysOff: 30, commuteDays: 180, oneWayKm: 12, withCar: true, workplace: '78000 Musterstadt',
+          workdaysPerWeek: 5, daysOff: 25, commuteDays: 180, oneWayKm: 12, withCar: true, workplace: '78000 Musterstadt',
           from: '01.01.2025', to: '31.10.2025',
-          second: { commuteDays: 36, oneWayKm: 80, withCar: true, workplace: '4058 Basel', from: '01.11.2025', to: '31.12.2025' },
+          second: { daysOff: 5, commuteDays: 36, oneWayKm: 80, withCar: true, workplace: '4058 Basel', from: '01.11.2025', to: '31.12.2025' },
           workExpenses: { professionalBodiesEur: null, professionalBodiesNote: null, workEquipmentEur: null, workEquipmentNote: null, accountFeesEur: 16, otherWorkExpensesEur: null, otherWorkExpensesNote: null },
         },
       })
       expect(values).toMatchObject({
+        'anlN.wegFreieTage': '25', 'anlNGre.wegFreieTage': '5',
         'anlN.kz110Tage': '180', 'anlN.kz111': '12', 'anlN.wegVon': '01.01.', 'anlN.wegBis': '31.10.', 'anlN.kz380': '16',
         'anlNGre.kz110Tage': '36', 'anlNGre.kz111': '80', 'anlNGre.wegOrt': '4058 Basel', 'anlNGre.wegVon': '01.11.', 'anlNGre.wegBis': '31.12.',
       })
@@ -680,10 +681,11 @@ describe('ausdruckWerte', () => {
       const { values } = printoutValues({
         ...FACTS,
         commute: {
-          workdaysPerWeek: 5, daysOff: 30, commuteDays: 150, oneWayKm: 12, withCar: true, workplace: '78000 Musterstadt', from: null, to: '31.07.2025',
-          second: { commuteDays: 66, oneWayKm: 30, withCar: false, workplace: '79000 Beispielort', from: '01.08.2025', to: null },
+          workdaysPerWeek: 5, daysOff: 17, commuteDays: 150, oneWayKm: 12, withCar: true, workplace: '78000 Musterstadt', from: null, to: '31.07.2025',
+          second: { daysOff: 13, commuteDays: 66, oneWayKm: 30, withCar: false, workplace: '79000 Beispielort', from: '01.08.2025', to: null },
         },
       })
+      expect(values).toMatchObject({ 'anlN.wegFreieTage': '17', 'anlN.weg2FreieTage': '13' })
       expect(values).toMatchObject({ 'anlN.kz110Tage': '150', 'anlN.wegBis': '31.07.', 'anlN.weg2Art': '1', 'anlN.kz130Tage': '66', 'anlN.kz131': '30', 'anlN.weg2Von': '01.08.' })
       expect(values['anlN.kz132']).toBeUndefined()
     })
