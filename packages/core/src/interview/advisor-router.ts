@@ -286,6 +286,12 @@ function homeOfficeDraft({ digest, makeActionId }: RoutedMessage, stated: number
 
 const homeOfficeTurn: TopicHandler = (routed) => {
   if (!includesAny(routed.lower, HOME_OFFICE_KEYWORDS)) return null
+  if (/\b(?:kein(?:e|en)?|ohne)\s+(?:home[- ]?office[- ]?(?:abzug|pauschale)|tagespauschale)|home[- ]?office[- ]?(?:abzug|pauschale)\s+nicht\b/i.test(routed.message)) {
+    return {
+      replyText: 'Ich habe keinen Abzug für das Homeoffice vorbereitet. Für die Arbeitswege bleiben die tatsächlichen Fahrten wichtig. Prüfe bitte die Fahrtage für jeden Arbeitsort.',
+      meta: { choices: [] },
+    }
+  }
   const { digest } = routed
   // The rate, the maximum and the lump sum come only from the year's parameters; another year's are no stand-in.
   if (!isSupportedIncomeTaxYear(digest.taxYear)) return homeOfficeUnknownYear(digest.taxYear)

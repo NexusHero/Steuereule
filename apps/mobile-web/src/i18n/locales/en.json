@@ -3935,7 +3935,11 @@
         "Recalculating …",
         "Wording the answer …"
       ],
-      "basisMode": "Basic mode: the AI is unavailable right now, this answer comes from the Owl’s fixed rules.",
+      "basisMode": "The Owl used its built-in rules for this answer.",
+      "householdHint": "Would you like to file together for {{jahr}}? You can choose how to file and enter partner details here.",
+      "householdOpen": "Set up a joint return",
+      "householdLater": "Decide later",
+      "householdBack": "Back to the conversation",
       "choicesCaption": "Choose a quick reply:",
       "legalSourceCloseAria": "Close legal source",
       "legalSourceClose": "Close",

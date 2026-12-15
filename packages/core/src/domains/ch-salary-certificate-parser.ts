@@ -312,6 +312,12 @@ function fieldsOf(
     ...(checks.gross === 'conflict' ? [...GROSS_PARTS, 'bruttolohn-total' as const] : []),
     ...(checks.net === 'conflict' ? (['bruttolohn-total', 'ahv-beitraege', 'berufliche-vorsorge', 'nettolohn'] as const) : []),
   ])
+  // Swapping boxes 9 and 11 still balances 8 = 9 + 10 + 11. Never swap back on
+  // a guess. Ask for the two printed values, even if a different box is missing.
+  if (amounts.nettolohn !== undefined && amounts['ahv-beitraege'] !== undefined && amounts.nettolohn < amounts['ahv-beitraege']) {
+    inConflict.add('ahv-beitraege')
+    inConflict.add('nettolohn')
+  }
   const fields: Partial<Record<SalaryCertificateAmountFieldId, ChCertificateField>> = {}
   for (const [id, value] of Object.entries(amounts) as [SalaryCertificateAmountFieldId, number][]) {
     const reason: ChCertificateFieldReason = suggested.has(id) ? 'llm_suggested' : value < 0 ? 'negative' : inConflict.has(id) ? 'plausibility_conflict' : null

@@ -98,12 +98,21 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
         deps.confirmation.readRawValues(userId, taxYear, ['kopplung.filingType']),
         deps.children?.list(userId, taxYear),
       ])
+      const own = await person(userId, 'A')
+      const undecided = filing['kopplung.filingType'] == null && !spouse
       return json({
         taxYear,
         status: summary?.status ?? null,
         veranlagung: filing['kopplung.filingType'] ?? (spouse ? 'zusammen' : 'einzel'),
+        ...(undecided ? {
+          veranlagungFestgelegt: false,
+          naechsterSchritt: {
+            hinweis: 'Für eine gemeinsame Erklärung zuerst die Wahl für dieses Steuerjahr bestätigen lassen. Danach den Haushalt erneut lesen.',
+            werkzeug: 'maske_eintragen', taxYear, screen: 'kopplung', field: 'filingType', value: 'zusammen',
+          },
+        } : { veranlagungFestgelegt: true }),
         personen: [
-          await person(userId, 'A'),
+          own,
           ...(spouse ? [spouse.recordable ? { ...(await person(spouse.spouseUserId, 'B')), angaben: 'führt der Nutzer' } : { person: 'B', angaben: 'eigenes Konto, hier nicht lesbar' }] : []),
         ],
         kinder: (kinder?.kinder ?? []).map((k) => ({ instance: k.id, nummer: k.sequenceNumber, alterJahre: ageAtYearEnd(k.geburtsdatum, taxYear) })),

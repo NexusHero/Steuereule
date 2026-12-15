@@ -20,7 +20,7 @@ export function describeAdviceLead(digest: CaseDigest): string[] {
 }
 
 // Distinguish the requested tax year from years in facts, amounts, dates and citations.
-function requestedYears(message: string): number[] {
+function requestedYears(message: string, caseYear: number): number[] {
   const years = new Set<number>()
   for (const match of message.matchAll(/\b(?:19|20)\d{2}\b/g)) {
     const before = message.slice(Math.max(0, match.index - 40), match.index).trimEnd()
@@ -30,6 +30,10 @@ function requestedYears(message: string): number[] {
     if (!before || /(?:jahr|veranlagungszeitraum|erklärung|für|in|aus|im|von|bis|oder|und|gegenüber|pauschale|homeoffice|grenzgänger|schweiz|absetzen|steuer|[,/–-])$/i.test(before) ||
       /^(?:eintragen|übernehmen|absetzen|für|galt|oder|und|bis|[?])/i.test(after) || after === '') years.add(Number(match[0]))
   }
+  // Multi-year source material may explicitly limit the task to the open file.
+  const activeOnly = /\b(?:nur|ausschließlich)\s+(?:das|im|für das)\s+(?:aktiven?|geöffneten?|aktuellen?)\s+(?:Steuer)?jahr\b/i.test(message)
+  const conflicting = /\b(?:in|für)\s+beiden?\s+(?:Steuer)?jahren?\s+(?:eintragen|übernehmen|speichern|erfassen)\b/i.test(message)
+  if (activeOnly && !conflicting && years.size > 1 && years.has(caseYear)) return [caseYear]
   return [...years]
 }
 
@@ -42,9 +46,14 @@ const ENTRY = /eintrag|übernimm|übernehm|speicher|einsetz|erfass/i
 export function reviewAdvisorQuestion(message: string, digest: CaseDigest) {
   if (/selbstanzeige|steuerstrafverfahren|steuerfahndung|durchsuchungsbeschluss/i.test(message))
     return reply('Bitte lass das zeitnah durch eine Steuerkanzlei mit Erfahrung im Steuerstrafrecht prüfen. Ich erstelle dafür keinen Entwurf. Sichere Schreiben, Fristen und die betroffenen Jahre.')
+  // Do not guess missing money when a slash-separated list resembles a tax number or a phone.
+  if (/[\/\d]\[(?:STEUERNR|KONTAKT|STEUER-ID)-GESCHÜTZT\]|\[(?:STEUERNR|KONTAKT|STEUER-ID)-GESCHÜTZT\]\//.test(message)
+      && /Lohnausweis|Brutto|Betreuung|CHF|Lohnsteuer/i.test(message)) {
+    return reply('In der Betragsreihe wurden Zahlen zum Datenschutz verdeckt. Kannst du für ' + digest.taxYear + ' je Person die verdeckten Werte einzeln mit Feldnamen und Währung angeben? Zum Beispiel „Person B, AHV 5100 CHF, Netto 84000 CHF“. Lass Kennungen weg.')
+  }
   if (![OFFICE, TREATY, HOUSEHOLD, ENTRY, /BFH|BVerfG|EuGH|BMF[- ]?Schreiben|\bDBA\b|Steuerjahr/i].some(pattern => pattern.test(message))) return null
-  const years = requestedYears(message)
-  if (years.length > 1) return reply('Die Rechtslage kann sich zwischen den Jahren ändern. Welches Steuerjahr sollen wir zuerst prüfen?')
+  const years = requestedYears(message, digest.taxYear)
+  if (years.length > 1) return reply('Geöffnet ist ' + digest.taxYear + '. Sollen wir zuerst nur dieses Steuerjahr prüfen und die anderen Jahre getrennt bearbeiten?')
   const year = years[0] ?? digest.taxYear
   if (year !== digest.taxYear && ENTRY.test(message))
     return reply('Du bearbeitest ' + digest.taxYear + '. Bitte wechsle für diesen Eintrag zuerst zu ' + year + '.')
@@ -62,12 +71,12 @@ function numericFollowUp(message: string): boolean {
 /** Only catalog data enters the turn context. Never copy user text or infer days from it. */
 export function describeReviewedEvidence(message: string, caseYear: number, priorMessages: readonly string[] = []): string[] {
   let topic = message
-  let year = requestedYears(message)[0]
+  let year = requestedYears(message, caseYear)[0]
   const recent = priorMessages.slice(-3)
   for (let index = recent.length - 1; index >= 0; index--) {
     if (!numericFollowUp(topic)) break
     topic = recent[index]!
-    year ??= requestedYears(topic)[0]
+    year ??= requestedYears(topic, caseYear)[0]
   }
   year ??= caseYear
   const lines: string[] = []

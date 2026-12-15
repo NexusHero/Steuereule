@@ -714,6 +714,9 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const parsed = JSON.parse(text)
 
     // Derived, never the detail (ADR-0052 amendment 3).
+    expect(parsed).toMatchObject({ veranlagungFestgelegt: false, naechsterSchritt: {
+      werkzeug: 'maske_eintragen', taxYear: YEAR, screen: 'kopplung', field: 'filingType', value: 'zusammen',
+    } })
     expect(parsed.personen[0]).toMatchObject({ person: 'A', alterJahre: YEAR - 1985, familienstand: 'verheiratet', kirchensteuerpflichtig: null })
     for (const secret of ['Markus', 'Brenner', '12345678901', '0812345678', 'Grenzacherstrasse', 'DE89370400440532013000', '07621', '4058', 'Basel', 'Entwickler', '1985-05-15']) {
       expect(text, secret).not.toContain(secret)

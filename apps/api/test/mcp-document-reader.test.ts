@@ -32,6 +32,27 @@ describe('beleg_auslesen', () => {
     for (const item of result.felder) expect(catalogue).toContain(item.feld)
   })
 
+  it.each(['5.000', '7'])('separates swapped or truncated certificate figures from proposed fields (net %s)', (net) => {
+    const text = [
+      'Lohnausweis - Certificat de salaire - Certificato di salario',
+      '8 Bruttolohn total / Rente - Salaire brut total / Rente = 100.000',
+      '9. Beiträge AHV/IV/EO/ALV/NBUV - 89.000',
+      '10 Berufliche Vorsorge 10.1 Ordentliche Beiträge - 6.000',
+      '11. Nettolohn / Rente - Salaire net / Rente = ' + net,
+    ].join('\n')
+    const result = reader.readDocument(text, 2025)
+    expect(result.felder.map(f => f.feld)).not.toContain('ahv-beitraege')
+    expect(result.felder.map(f => f.feld)).not.toContain('nettolohn')
+    expect(result).toMatchObject({ pruefen: expect.arrayContaining([expect.objectContaining({ feld: 'nettolohn' })]) })
+  })
+
+  it('uses the invoice labour and travel lines even when the bill names computer hardware', () => {
+    const rows = 'Hardware für Wallbox\nArbeitslohn inkl. MwSt. 300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR\nEndsumme in EUR 940,00 EUR'
+    const result = reader.readDocument('Rechnung vom 12.06.2025\n' + rows, 2025)
+    expect(result).toMatchObject({ kategorie: 'handwerker', betragEur: 940, felder: [{ feld: 'haushalt-handwerker-betrag', wert: '350' }] })
+    expect(reader.readDocument('Auftragsbestätigung\n' + rows, 2025)).toMatchObject({ felder: [], arbeitskostenEur: null })
+  })
+
   it('keeps Swiss premiums separate until the household is matched', () => {
     const text = 'Helsana Versicherungen AG\nAuszug fur die Steuererklarung 2025\nMia Beispiel, 01.02.1990, Versicherten Nr. 100 000 001\nTotal selbstgetragene Krankheits- und Unfallkosten 120.50\n01.01.2025 - 30.06.2025 Pramie Grundversicherung (KVG) 2\'001.00'
     const result = reader.readDocument(text, 2025)

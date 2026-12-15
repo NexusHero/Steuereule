@@ -8,6 +8,7 @@ import {
   simulateAdvisorFieldDelta,
   type CaseDigest,
 } from './advisor'
+import { scrubUserMessagePii } from '../common/pii-masking'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import type { AdvisorActionStatus } from '../domains/action-status'
 
@@ -291,6 +292,29 @@ function answer(message: string, taxYear = 2025) {
 }
 
 describe('reviewed advice before model selection', () => {
+  it('uses the active year for an explicitly limited multi-year task and its evidence', () => {
+    const message = 'Homeoffice für 2024 und 2025. Bearbeite im aktuellen Fall nur das aktive Jahr.'
+    expect(routeAdvisorBoundary(message, sampleDigest)).toBeNull()
+    expect(describeReviewedEvidence(message, 2025)).toEqual(describeReviewedEvidence('Homeoffice für 2025', 2025))
+    expect(answer('Homeoffice für 2024 eintragen. Nur das aktive Jahr.')).toContain('wechsle')
+    expect(answer(message + ' In beiden Jahren eintragen.')).toContain('zuerst')
+  })
+
+  it('asks for labelled values locally instead of using a partly masked list', () => {
+    const masked = scrubUserMessagePii('Lohnausweis CHF 84000/2400/5400/76200. Steuer-ID 12345678901. Telefon 07621 123456. IBAN DE89370400440532013000.')
+    expect(masked).not.toMatch(/12345678901|07621|37040044/)
+    expect(masked).not.toContain('84000/2400/5400')
+    expect(answer(masked)).toContain('Feldnamen')
+    expect(scrubUserMessagePii('Person B, AHV 5400 CHF, Netto 76200 CHF')).toBe('Person B, AHV 5400 CHF, Netto 76200 CHF')
+  })
+
+  it('does not propose the home office allowance when it was explicitly excluded', () => {
+    const reply = evaluateAdvisorTurn({ message: '60 Tage Homeoffice, bitte keinen Homeoffice-Abzug ansetzen.', digest: sampleDigest, actionIdFactory: () => 'a' })
+    expect(reply.meta.action).toBeUndefined()
+    expect(reply.meta.choices).toEqual([])
+    expect(reply.replyText).toContain('Fahrtage')
+  })
+
   it('clarifies ambiguous years without changing the open case', () => {
     expect(answer('Homeofficepauschale 2022 oder 2024?')).toContain('zuerst')
     expect(answer('Homeofficepauschale 2022 eintragen')).toContain('wechsle')

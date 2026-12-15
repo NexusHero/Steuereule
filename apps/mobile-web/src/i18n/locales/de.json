@@ -3423,7 +3423,7 @@
         "offen": "Noch offen — beantworte die zwei Fragen."
       },
       "stand": {
-        "label": "Faltung",
+        "label": "Umrechnung in Euro",
         "einnahmen": "Einnahmen",
         "vorsorgeaufwand": "Vorsorgeaufwand",
         "anrechnung": "Quellensteuer-Anrechnung",
@@ -3935,7 +3935,11 @@
         "Rechnet nach …",
         "Formuliert die Antwort …"
       ],
-      "basisMode": "Basis-Modus: Die KI ist gerade nicht erreichbar, diese Antwort stammt aus den festen Regeln der Eule.",
+      "basisMode": "Die Eule hat diese Antwort mit ihren festen Regeln erstellt.",
+      "householdHint": "Möchtet ihr für {{jahr}} gemeinsam abgeben? Eure Wahl und die Partnerdaten bleiben in der App.",
+      "householdOpen": "Gemeinsame Erklärung einrichten",
+      "householdLater": "Später entscheiden",
+      "householdBack": "Zurück zum Gespräch",
       "choicesCaption": "Schnellantwort wählen:",
       "legalSourceCloseAria": "Rechtsquelle schließen",
       "legalSourceClose": "Schließen",

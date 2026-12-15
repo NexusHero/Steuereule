@@ -5,6 +5,7 @@ import { LEGAL_STATUS_DATE } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { ChatDocumentAssignment } from './ChatDocumentAssignment'
 import { ChatReceiptResults } from './ChatReceiptResults'
+import { ChatHouseholdSetup } from './ChatHouseholdSetup'
 import { AdvisorChatPanel } from './AdvisorChatPanel'
 import { SituationChip } from './chat/SituationChip'
 import { StoredReceiptPicker } from './chat/StoredReceiptPicker'
@@ -135,6 +136,9 @@ export function OwlModeChat({
       }
       model={{ models, chatModel, onPickModel: onPickModel ? (picked) => void onPickModel(picked) : undefined }}
       messages={displayedMessages}
+      householdSetup={bridge && lastSaid && !effectiveSending ? (
+        <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} message={lastSaid.content} />
+      ) : null}
       opening={opening}
       situationChip={hasSituationDialog ? <SituationChip text={situation ?? ''} onPress={() => setSituationOpen(true)} /> : undefined}
       footnote={tr('eule.workspace.topbar.legalStatus', { date: formatLegalDate(LEGAL_STATUS_DATE, i18n.language) })}

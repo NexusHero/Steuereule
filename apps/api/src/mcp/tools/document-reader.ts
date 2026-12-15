@@ -1,9 +1,9 @@
 import {
-  classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
+  looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
   parseChPremiumLetter, parseChSalaryCertificateText, parseLstbTextDeterministically,
   parsePensionNotice, parsePrepaymentNotice, type Screen,
 } from '@steuereule/core'
-import { extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
+import { applyCraftsmanInvoice, extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
 
 type Values = Record<string, string | number | undefined | null>
 
@@ -49,10 +49,18 @@ export function readDocument(rawText: string, taxYear: number) {
     }
     case 'chLohnausweis': {
       const read = parseChSalaryCertificateText(rawText)
-      return result('chLohnausweis', read.taxYear, {
-        ...Object.fromEntries(Object.entries(read.fields).map(([field, item]) => [field, item.value])),
+      const entries = Object.entries(read.fields)
+      const pruefen = entries.flatMap(([feld, item]) =>
+        item.status === 'pruefen' ? [{ feld, wert: String(item.value), grund: item.reason }] : [],
+      )
+      const safe = result('chLohnausweis', read.taxYear, {
+        ...Object.fromEntries(entries.filter(([, item]) => item.status === 'ok').map(([field, item]) => [field, item.value])),
         familienzulagenChf: read.familyAllowancesChf,
       })
+      return {
+        ...safe, pruefen, fehlend: read.missing,
+        hinweis: pruefen.length ? safe.hinweis + ' Die gesonderten Werte unter „pruefen“ erst am Original klären. Vorzeichen beibehalten.' : safe.hinweis,
+      }
     }
     case 'chPensionskasse': {
       const read = parseChPensionStatement(rawText)
@@ -78,9 +86,15 @@ export function readDocument(rawText: string, taxYear: number) {
       }
     }
     case 'auto': {
-      const read = extractDeterministically({ rawText, taxYear, fileName: '' })
+      const initial = extractDeterministically({ rawText, taxYear, fileName: '' })
+      const invoice = looksLikeCraftsmanInvoice(rawText) ? parseCraftsmanInvoice(rawText) : null
+      const read = invoice ? applyCraftsmanInvoice(initial, invoice) : initial
       return {
         ...result(read.suggestedScreen, read.receiptDate ? read.taxYear : null, read.suggestedField ? { [read.suggestedField]: read.suggestedValue } : {}),
+        ...(invoice ? {
+          arbeitskostenEur: invoice.notAnInvoice ? null : invoice.labourEur,
+          klaeren: invoice.notAnInvoice ? ['Rechnung und Überweisungsbeleg'] : ['Eigener Haushalt', 'Zahlung und Zahlungsjahr', 'Förderung', 'Abschläge'],
+        } : {}),
         kategorie: read.vendorCategory, betragEur: read.amountEur, belegdatum: read.receiptDate,
       }
     }

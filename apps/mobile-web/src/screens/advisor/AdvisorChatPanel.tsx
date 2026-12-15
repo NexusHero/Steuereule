@@ -35,6 +35,7 @@ export function AdvisorChatPanel({
   drafts = {},
   receipts = {},
   greeting,
+  householdSetup,
   messages: allMessages,
   quickChips = [],
   situationChip,
@@ -117,6 +118,7 @@ export function AdvisorChatPanel({
         <AdvisorChatLiveTurn chat={chat} stream={stream} styles={styles} />
       </View>
 
+      {householdSetup}
       {basisMode && !isSending ? (
         <Text style={styles.streamStepText} testID="advisor-basis-mode">
           {tr('advisor.chat.basisMode')}
