@@ -66,16 +66,22 @@ function collect(paths: Record<string, Record<string, Operation>>, definitions: 
   return routes
 }
 
+// Generated output must be identical across locales and ICU versions.
+function byCodeUnit(left: string, right: string): number {
+  if (left === right) return 0
+  return left < right ? -1 : 1
+}
+
 export function renderTaxUnits(document: OpenAPIObject): string {
   const routes = collect(document.paths as Record<string, Record<string, Operation>>, document.components?.schemas as Record<string, Schema>)
   const rows = ['// Generated from DTO x-money-unit metadata by pnpm --filter @steuereule/api openapi:spec.',
     'export const taxUnits = {']
-  for (const route of [...routes.keys()].sort()) {
+  for (const route of [...routes.keys()].sort(byCodeUnit)) {
     const fields = routes.get(route)!
     if (!fields.size) continue
     rows.push("  '" + route + "': {")
-    for (const unit of [...new Set(fields.values())].sort()) {
-      const keys = [...fields.keys()].filter(k => fields.get(k) === unit).sort().join(' ')
+    for (const unit of [...new Set(fields.values())].sort(byCodeUnit)) {
+      const keys = [...fields.keys()].filter(k => fields.get(k) === unit).sort(byCodeUnit).join(' ')
       rows.push('    ' + unit + ": '" + keys + "',")
     }
     rows.push('  },')
