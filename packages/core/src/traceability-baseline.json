@@ -212,7 +212,6 @@
   "domains/submission.ts#canWithdrawSubmission",
   "domains/submission.ts#declaredPersonPositions",
   "domains/submission.ts#submissionDateProblem",
-  "domains/swiss-family-allowance.ts#swissAllowancePerChild",
   "domains/takeover.ts#adoptedLineItem",
   "domains/takeover.ts#adoptionProvenance",
   "domains/takeover.ts#confirmLineItem",

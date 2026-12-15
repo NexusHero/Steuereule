@@ -1,11 +1,11 @@
-import { euroFromCents } from '@steuereule/core'
+import { asCents, euroFromCents } from '@steuereule/core'
 import { statementFrancs } from '../ch-salary-certificate/salary-certificate-data.js'
 import { wageText } from '@steuereule/core'
 import {
   PROFESSION_VALUES,
   isDailyBenefitSource,
   amountFromAnswer,
-  childcareDeductionEur,
+  childcareDeductionCents,
   homeOfficeDaysFromInterview,
   buildRecordHandles,
   type AdvisorRecordHandles,
@@ -192,7 +192,7 @@ export class AdvisorCaseFacts {
             accountFeesEur: commuteRecord?.accountFeesEur == null ? null : euroFromCents(commuteRecord.accountFeesEur),
             otherWorkExpensesEur: commuteRecord?.otherWorkExpensesEur == null ? null : euroFromCents(commuteRecord.otherWorkExpensesEur),
           },
-          childcareDeductionEur: children.reduce((sum, k) => sum + childcareDeductionEur(taxYear, k.childcareEur ? Number(k.childcareEur) : null, k.geburtsdatum), 0),
+          childcareDeductionEur: euroFromCents(asCents(children.reduce((sum, k) => sum + childcareDeductionCents(taxYear, k.childcareEur, k.geburtsdatum), 0))),
         },
       }
     }

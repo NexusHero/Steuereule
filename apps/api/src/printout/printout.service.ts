@@ -29,7 +29,7 @@ import { PROVENANCE_REPOSITORY, type ProvenanceRepository } from '../marking/mar
 import { religionForReturn } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
-import { childAllowancesEur } from '../children/swiss-allowance.js'
+import { childAllowanceCents } from '../children/swiss-allowance.js'
 import { isFieldKind, type FieldKind, type FilledReturnState } from './filled-return.js'
 import { fillInForms, lineNumbersOf } from './fill-in-lines.js'
 import { liveForms, type LiveForm, type LiveFormWithLines } from './live-values.js'
@@ -413,16 +413,16 @@ export class PrintoutService {
     }))
 
     // The Swiss Kinderzulage per child: its own amount or its share of the paying parent's (ADR-0088).
-    const allowances = childAllowancesEur(kinder, ch, spouseChRecord)
+    const allowances = childAllowanceCents(kinder, ch, spouseChRecord)
     const childrenFacts = kinder.map((k, i) => {
-      const swissFamilyAllowanceEur = allowances[i] != null ? String(allowances[i]) : null
+      const swissFamilyAllowanceEur = wageText(allowances[i])
       return {
         sequenceNumber: String(i + 1),
         firstName: k.firstName,
         lastName: k.lastName,
         geburtsdatum: k.geburtsdatum,
         taxId: k.taxId,
-        childBenefitClaimEur: k.childBenefitClaimEur,
+        childBenefitClaimEur: wageText(k.childBenefitClaimEur),
         swissFamilyAllowanceEur,
         kinship: k.kinship,
         kinshipB: k.kinshipB,
@@ -436,13 +436,13 @@ export class PrintoutService {
         otherParentDiedOn: k.otherParentDiedOn,
         registeredWithMeAllYear: k.registeredWithMeAllYear,
         childBenefitToMeAllYear: k.childBenefitToMeAllYear,
-        healthBasicEur: k.healthBasicEur,
+        healthBasicEur: wageText(k.healthBasicEur),
         healthInsuranceAbroad: k.healthInsuranceAbroad ?? null,
-        childcareEur: k.childcareEur ?? null,
+        childcareEur: wageText(k.childcareEur),
         childcareProvider: k.childcareProvider ?? null,
         childcareFrom: k.childcareFrom ?? null,
         childcareTo: k.childcareTo ?? null,
-        careEur: k.careEur,
+        careEur: wageText(k.careEur),
       }
     })
 

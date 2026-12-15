@@ -1,3 +1,4 @@
+import { PrismaChildRepository } from '../../src/children/child.repository.prisma.js'
 import { PrismaPrepaymentNoticeRepository } from '../../src/prepayment/prepayment-notice.repository.prisma.js'
 import { PrismaCommuteRepository } from '../../src/commute/commute.repository.prisma.js'
 import { PrismaChSalaryCertificateRepository } from '../../src/ch-salary-certificate/ch-salary-certificate.repository.prisma.js'
@@ -22,6 +23,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     },
     cleanup: async () => {
       await prisma.prepaymentNotice.deleteMany()
+      await prisma.child.deleteMany()
       await prisma.commute.deleteMany()
       await prisma.lstb.deleteMany()
       await prisma.chSalaryCertificate.deleteMany()
@@ -58,6 +60,35 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+  })
+
+  it('keeps monetary child fields as cents through legacy create, tagged edit, reads and allowance totals', async () => {
+    const { userId, cookie } = await signUp('minor-children@example.com')
+    const root = baseUrl + '/v1/steuerjahre/2025/kinder'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const children = new PrismaChildRepository(prisma)
+    const result = await fetch(root, { method: 'POST', headers: legacy, body: JSON.stringify({
+      firstName: 'Lina', lastName: 'Muster', geburtsdatum: '2020-03-15', childcareEur: '1234',
+      healthBasicEur: '1050', careEur: '0', swissFamilyAllowanceEur: '2000',
+    }) })
+    expect(result.status).toBe(201)
+    const [child] = await children.listForUserAndYear(userId, 2025)
+    expect(child).toMatchObject({ childcareEur: 123400, healthBasicEur: 105000, careEur: 0, swissFamilyAllowanceEur: 200000 })
+    const edit = (body: object) => fetch(root + '/' + child!.id, { method: 'PUT', headers: tagged, body: JSON.stringify(body) })
+    expect((await edit({ childcareEur: { cent: 150000 }, childBenefitClaimEur: { cent: 306000 } })).status).toBe(200)
+    expect(await children.listForUserAndYear(userId, 2025)).toMatchObject([{ childcareEur: 150000, childBenefitClaimEur: 306000 }])
+    const read = async (headers: typeof legacy) => (await fetch(root, { headers })).json()
+    expect(await read(tagged)).toMatchObject({
+      kinder: [{ childcareEur: { cent: 150000 }, careEur: { cent: 0 }, differentialChildBenefitEur: { cent: 106000 } }],
+      childBenefitSum: { cent: 306000 }, swissFamilyAllowanceSum: { cent: 200000 },
+    })
+    expect(await read(legacy)).toMatchObject({
+      kinder: [{ childcareEur: '1500', careEur: '0', differentialChildBenefitEur: '1060' }],
+      childBenefitSum: 3060, swissFamilyAllowanceSum: 2000,
+    })
+    expect((await edit({ careEur: { rappen: 12500 } })).status).toBe(400)
+    expect((await edit({ childcareEur: { cent: 150001 } })).status).toBe(400)
   })
 
   it('keeps expense cents at the commute repository boundary in either HTTP version', async () => {

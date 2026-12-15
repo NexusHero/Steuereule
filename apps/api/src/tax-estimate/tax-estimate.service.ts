@@ -12,7 +12,7 @@ import {
   pensionAsCoreLineItem,
   employeeFromAnswers,
   countsInterviewHealthInsurance,
-  childcareDeductionEur,
+  childcareDeductionCents,
   asRappen,
   gatedIncomeTypes,
   isUnpricedCircumstance,
@@ -462,7 +462,7 @@ export class TaxEstimateService {
         // § 31 Satz 4 EStG: allowance against Kindergeld for each child on its own, the oldest first.
         childAllowances: rankedChildren.map((k, index) => ({ allowanceEur: Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), childBenefitEur: childBenefitForComparison(k.geburtsdatum, year, index + 1) })),
         // Anlage Kind Zeilen 27–29: what the parents pay for the children's basic insurance.
-        childrenProvision: { healthBasicEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.healthBasicEur, 'kind.healthBasicEur'), 0), careEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.careEur, 'kind.careEur'), 0), otherEur: 0 },
+        childrenProvision: { healthBasicEur: euroFromCents(asCents(kinder.reduce((sum, k) => sum + (k.healthBasicEur ?? 0), 0))), careEur: euroFromCents(asCents(kinder.reduce((sum, k) => sum + (k.careEur ?? 0), 0))), otherEur: 0 },
         capitalIncomeEur: capital.incomeEur,
         capitalTaxWithheldEur: capital.withheldEur,
         capitalIncomeOfBEur: capital.incomeOfBEur,
@@ -863,7 +863,7 @@ function amountAnswer(answers: Answers, gate: 'vorauszahlungen'): number {
 
 /** Use the same records for childcare, relief and the church tax estimate. */
 function childcareDeduction(children: TaxCaseRecords['children'], year: number): number {
-  return children.reduce((sum, child) => sum + childcareDeductionEur(year, child.childcareEur ? Number(child.childcareEur) : null, child.geburtsdatum), 0)
+  return euroFromCents(asCents(children.reduce((sum, child) => sum + childcareDeductionCents(year, child.childcareEur, child.geburtsdatum), 0)))
 }
 
 function childrenForRelief(answers: Answers, recorded: number): number {

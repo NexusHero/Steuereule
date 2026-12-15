@@ -56,12 +56,13 @@ export function sumChfAmounts(...amounts: number[]): number {
   return chfFromRappen(rappen as Rappen)
 }
 
-/** Multiply a signed amount by an exact positive ratio, including factors above one. */
-export function scaleCents(amount: Cents, numerator: number, denominator: number): Cents {
+/** Multiply a signed amount by an exact positive ratio, rounding once to the specified unit. */
+export function scaleCents(amount: Cents, numerator: number, denominator: number, unitCents = 1): Cents {
+  checkUnit(unitCents)
   if (!Number.isSafeInteger(numerator) || numerator < 0 || !Number.isSafeInteger(denominator)) {
     throw new RangeError('Expected a ratio of whole numbers')
   }
-  return divideHalfUp(BigInt(amount) * BigInt(numerator), BigInt(denominator)) as Cents
+  return asCents(divideHalfUp(BigInt(amount) * BigInt(numerator), BigInt(denominator) * BigInt(unitCents)) * unitCents)
 }
 
 /** Apply the exact decimal quote once, before rounding to cents or whole EUR. */

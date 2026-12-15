@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { exactRappenFromText } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { ChildrenService } from '../src/children/children.service.js'
@@ -30,11 +31,11 @@ describe('KinderService', () => {
       lastName: 'Mustermann',
       geburtsdatum: '2016-05-10',
       taxId: '12345678901',
-      childBenefitClaimEur: '3000',
+      childBenefitClaimEur: centsFromEuro(3000),
     })
     expect(res1.count).toBe(1)
-    expect(res1.childBenefitSum).toBe(3000)
-    expect(res1.totalAllowance).toBe(9600)
+    expect(res1.childBenefitSum).toBe(centsFromEuro(3000))
+    expect(res1.totalAllowance).toBe(centsFromEuro(9600))
     expect(res1.kinder[0]!.firstName).toBe('Lina')
 
     const res2 = await service.create(userId, year, {
@@ -43,8 +44,8 @@ describe('KinderService', () => {
       geburtsdatum: '2019-09-15',
     })
     expect(res2.count).toBe(2)
-    expect(res2.childBenefitSum).toBe(3000 + 255 * 12)
-    expect(res2.totalAllowance).toBe(2 * 9600)
+    expect(res2.childBenefitSum).toBe(centsFromEuro(3000 + 255 * 12))
+    expect(res2.totalAllowance).toBe(centsFromEuro(2 * 9600))
 
     const updated = await service.update(userId, year, res2.kinder[1]!.id, {
       firstName: 'Noah-Elias',
@@ -133,20 +134,20 @@ describe('KinderService', () => {
     // Difference: 3.060 - 2.748 = 312 €
     expect(res.kinder[0]).toMatchObject({
       firstName: 'Mia',
-      swissFamilyAllowanceEur: '2748',
-      differentialChildBenefitEur: '312',
-      totalClaimEur: '3060',
+      swissFamilyAllowanceEur: 274800,
+      differentialChildBenefitEur: 31200,
+      totalClaimEur: 306000,
     })
     expect(res.kinder[1]).toMatchObject({
       firstName: 'Noah',
-      swissFamilyAllowanceEur: '2748',
-      differentialChildBenefitEur: '312',
-      totalClaimEur: '3060',
+      swissFamilyAllowanceEur: 274800,
+      differentialChildBenefitEur: 31200,
+      totalClaimEur: 306000,
     })
-    expect(res.swissFamilyAllowanceSum).toBe(5496)
-    expect(res.differentialChildBenefitSum).toBe(624)
-    expect(res.childBenefitSum).toBe(6120)
-    expect(res.totalAllowance).toBe(19200)
+    expect(res.swissFamilyAllowanceSum).toBe(centsFromEuro(5496))
+    expect(res.differentialChildBenefitSum).toBe(centsFromEuro(624))
+    expect(res.childBenefitSum).toBe(centsFromEuro(6120))
+    expect(res.totalAllowance).toBe(centsFromEuro(19200))
   })
 
   it('leaves the Kindergeld figures open for a year outside the tax parameters, not the 250 € of the old fallback (§ 66 EStG)', async () => {
@@ -158,8 +159,8 @@ describe('KinderService', () => {
 
     const res = await service.create('user-mb', 2027, { firstName: 'Mia', lastName: 'Brenner', geburtsdatum: '2016-03-14' })
 
-    expect(res.kinder[0]).toMatchObject({ swissFamilyAllowanceEur: '2748', differentialChildBenefitEur: null, totalClaimEur: null })
-    expect(res).toMatchObject({ childBenefitSum: null, differentialChildBenefitSum: null, totalAllowance: null, swissFamilyAllowanceSum: 2748 })
+    expect(res.kinder[0]).toMatchObject({ swissFamilyAllowanceEur: 274800, differentialChildBenefitEur: null, totalClaimEur: null })
+    expect(res).toMatchObject({ childBenefitSum: null, differentialChildBenefitSum: null, totalAllowance: null, swissFamilyAllowanceSum: 274800 })
   })
 
   it('leaves Swiss family allowance open when exchange rate is missing (ADR-032, no 1.0 fallback)', async () => {
@@ -184,8 +185,8 @@ describe('KinderService', () => {
     expect(res.kinder[0]!.differentialChildBenefitEur).toBeNull()
     expect(res.kinder[1]!.swissFamilyAllowanceEur).toBeNull()
     expect(res.kinder[1]!.differentialChildBenefitEur).toBeNull()
-    expect(res.swissFamilyAllowanceSum).toBe(0)
-    expect(res.differentialChildBenefitSum).toBe(0)
+    expect(res.swissFamilyAllowanceSum).toBe(centsFromEuro(0))
+    expect(res.differentialChildBenefitSum).toBe(centsFromEuro(0))
   })
 })
 
@@ -213,8 +214,8 @@ describe('ChildrenService — the Swiss Kinderzulage when both parents are Grenz
     await repo.create('a', 2025, { firstName: 'Ida', lastName: 'S', geburtsdatum: '2021-08-21' })
     const res = await service.list('a', 2025)
     // 5.160 CHF at 1,065 = 5.495 €, half each; 3.060 € Kindergeld a child less 2.748 € = 312 €.
-    expect(res.kinder.map((k) => k.swissFamilyAllowanceEur)).toEqual(['2748', '2748'])
-    expect(res.kinder.map((k) => k.differentialChildBenefitEur)).toEqual(['312', '312'])
+    expect(res.kinder.map((k) => k.swissFamilyAllowanceEur)).toEqual([274800, 274800])
+    expect(res.kinder.map((k) => k.differentialChildBenefitEur)).toEqual([31200, 31200])
     // A share of B's allowances, not entered for the child: the mask offers it but does not store it.
     expect(res.kinder.map((k) => k.swissFamilyAllowanceDerived)).toEqual([true, true])
   })
@@ -224,6 +225,6 @@ describe('ChildrenService — the Swiss Kinderzulage when both parents are Grenz
     await repo.create('a', 2025, { firstName: 'Lio', lastName: 'S', geburtsdatum: '2019-04-03', swissFamilyAllowancePayer: 'A' } as never)
     await repo.create('a', 2025, { firstName: 'Ida', lastName: 'S', geburtsdatum: '2021-08-21', swissFamilyAllowancePayer: 'B' } as never)
     const res = await service.list('a', 2025)
-    expect(res.kinder.map((k) => [k.swissFamilyAllowancePayer, k.swissFamilyAllowanceEur])).toEqual([['A', '2748'], ['B', '2748']])
+    expect(res.kinder.map((k) => [k.swissFamilyAllowancePayer, k.swissFamilyAllowanceEur])).toEqual([['A', 274800], ['B', 274800]])
   })
 })

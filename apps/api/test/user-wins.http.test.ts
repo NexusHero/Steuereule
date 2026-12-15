@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // „The user wins“ (ADR-0052 §7, amendment 1) on every mask, over real HTTP against fakes (ADR-0004): the
 // assistant writes a value unconfirmed, the user changes it on the mask, and the assistant's marking is
 // gone — so the assistant's next write is only a proposal and it cannot take the value back (MCP-1, MCP-21).
@@ -112,7 +113,7 @@ describe('a user write on a mask clears the assistant’s marking of the fields 
   it('Kind (MCP-1)', async () => {
     const children = app.get<ChildRepository>(CHILD_REPOSITORY)
     const child = await children.create(USER, YEAR, { firstName: 'Mia', lastName: 'Muster', geburtsdatum: '2018-04-01' })
-    await userWins(`kind:${child.id}.childcareEur`, '2400', () => app.get(UserWriteMarkings).around(USER, YEAR, ['kind'], () => children.update(USER, YEAR, child.id, { childcareEur: '2000' })), '2400')
+    await userWins(`kind:${child.id}.childcareEur`, '2400', () => app.get(UserWriteMarkings).around(USER, YEAR, ['kind'], () => children.update(USER, YEAR, child.id, { childcareEur: centsFromEuro(2000) })), '2400')
   })
 
   it('Bescheid (MCP-1)', async () => {

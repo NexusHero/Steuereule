@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Regression (#452): since the English-naming refactor (#423) PrismaChildRepository.update wrote
 // the DATABASE column names (vorname, idnr, …) instead of the Prisma field names, so every
 // PUT /kinder/:id answered 500. This pins the keys against the Prisma model itself.
@@ -26,10 +27,10 @@ describe('PrismaChildRepository.update', () => {
       $transaction: async (ops: Promise<unknown>[]) => Promise.all(ops),
     }
     await new PrismaChildRepository(prisma as never).update('u', 2026, 'k1', {
-      firstName: 'Mila Sophie', lastName: 'Weber', geburtsdatum: '2019-05-12', taxId: '86095742719', childBenefitClaimEur: '3108',
+      firstName: 'Mila Sophie', lastName: 'Weber', geburtsdatum: '2019-05-12', taxId: '86095742719', childBenefitClaimEur: centsFromEuro(3108),
       kinship: '1', kinshipB: '1', familyBenefitsOffice: 'Familienkasse Bayern Süd', domesticResidenceAllYear: true, otherParent: 'lebt',
       otherParentName: 'Muster, Max', otherParentBirthDate: '1984-02-11', otherParentAddress: 'Musterstr. 1', otherParentKind: '1', otherParentDiedOn: null,
-      registeredWithMeAllYear: true, childBenefitToMeAllYear: true, healthBasicEur: '400', careEur: '60', swissFamilyAllowanceEur: '2400',
+      registeredWithMeAllYear: true, childBenefitToMeAllYear: true, healthBasicEur: centsFromEuro(400), careEur: centsFromEuro(60), swissFamilyAllowanceEur: centsFromEuro(2400),
     })
     const modelFields = new Set(SCHEMA_MODEL.datamodel.models.find((m) => m.name === 'Child')!.fields.map((f) => f.name))
     const unknown = Object.keys(written).filter((key) => !modelFields.has(key))

@@ -233,7 +233,7 @@ export class YearHistoryInsightsService {
                   accountFeesEur: way.accountFeesEur == null ? null : euroFromCents(way.accountFeesEur),
                   professionalBodiesEur: way.professionalBodiesEur == null ? null : euroFromCents(way.professionalBodiesEur),
                 },
-          children: sources.children.filter((c) => c.taxYear === g.year).map((c) => ({ childcareEur: amountOf(c.childcareEur), healthBasicEur: amountOf(c.healthBasicEur) })),
+          children: sources.children.filter((c) => c.taxYear === g.year).map((c) => ({ childcareEur: c.childcareEur == null ? null : euroFromCents(c.childcareEur), healthBasicEur: c.healthBasicEur == null ? null : euroFromCents(c.healthBasicEur) })),
           churchTax: church > 0 ? church : null,
           capitalIncome: capitalIncome.kind === 'erfasst' ? capitalIncome.value : null,
           rentalIncome: rentSum > 0 ? rentSum : null,

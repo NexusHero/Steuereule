@@ -1,3 +1,4 @@
+import { asCents, type Cents, centsFromEuro, euroFromCents, scaleCents, WHOLE_EURO } from '../common/cents'
 import { isValidDate } from '../common/master-data'
 import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
 import { CHILD_BENEFIT_2022, getTaxYearParameters, type UnsupportedTaxYear } from '../math/tax-parameters'
@@ -8,14 +9,14 @@ export const OTHER_CHILD_RELATIONSHIPS = ['1', '2'] as const
 export const OTHER_PARENT_STATUSES = ['Inland', 'Ausland', 'Verstorben', 'Unbekannt'] as const
 export type OtherParentStatus = (typeof OTHER_PARENT_STATUSES)[number]
 
-export interface ChildData {
+export interface ChildData<T extends number = number> {
   readonly id: string
   readonly firstName: string
   readonly lastName: string
   readonly birthDate: string
   readonly taxId: string | null
-  readonly childBenefit: number | null
-  readonly swissFamilyAllowanceEur?: number | null
+  readonly childBenefit: T | null
+  readonly swissFamilyAllowanceEur?: T | null
 }
 
 /** @pure-helper — validates a date input: a real calendar date not after the tax year. */
@@ -67,25 +68,23 @@ export function childBenefitForComparison(birthDate: string, year: IncomeTaxYear
   return monthly * months + rates.bonus
 }
 
-export interface DifferentialChildBenefitResult {
-  readonly statutoryClaim: number
-  readonly swissAllowanceEur: number
-  readonly differentialChildBenefit: number
-  readonly totalClaim: number
+export interface DifferentialChildBenefitResult<T extends number = number> {
+  readonly statutoryClaim: T
+  readonly swissAllowanceEur: T
+  readonly differentialChildBenefit: T
+  readonly totalClaim: T
 }
 
 /** Differenzkindergeld beside a Swiss Kinderzulage: the German claim (§ 66 EStG) less the foreign benefit (§ 65 Abs. 1 Satz 1 Nr. 2 EStG, with the priority rules of Art. 68 VO (EG) Nr. 883/2004 that the FZA applies to Switzerland), never below 0. A year outside the tax parameters has no figure (`unsupported-year`). */
-export function calculateDifferentialChildBenefit(birthDate: string, taxYear: IncomeTaxYear, swissAllowanceEur: number): DifferentialChildBenefitResult
-export function calculateDifferentialChildBenefit(birthDate: string, taxYear: number, swissAllowanceEur: number): DifferentialChildBenefitResult | UnsupportedTaxYear
-export function calculateDifferentialChildBenefit(birthDate: string, taxYear: number, swissAllowanceEur: number): DifferentialChildBenefitResult | UnsupportedTaxYear {
+export function differentialChildBenefitCents(birthDate: string, taxYear: number, swissAllowanceEur: Cents): DifferentialChildBenefitResult<Cents> | UnsupportedTaxYear {
   if (!Number.isFinite(swissAllowanceEur) || swissAllowanceEur < 0) {
     throw new RangeError('swissAllowanceEur must be a non-negative finite number')
   }
   if (!isSupportedIncomeTaxYear(taxYear)) return { kind: 'unsupported-year', year: taxYear }
   const months = claimMonths(birthDate, taxYear)
-  const statutoryClaim = monthlyChildBenefitClaim(taxYear) * months
-  const differentialChildBenefit = Math.max(0, statutoryClaim - swissAllowanceEur)
-  const totalClaim = Math.max(statutoryClaim, swissAllowanceEur)
+  const statutoryClaim = centsFromEuro(monthlyChildBenefitClaim(taxYear) * months)
+  const differentialChildBenefit = asCents(Math.max(0, statutoryClaim - swissAllowanceEur))
+  const totalClaim = asCents(Math.max(statutoryClaim, swissAllowanceEur))
   return {
     statutoryClaim,
     swissAllowanceEur,
@@ -94,24 +93,37 @@ export function calculateDifferentialChildBenefit(birthDate: string, taxYear: nu
   }
 }
 
-export interface ChildrenStatus {
+/** @pure-helper Existing major-unit display contract. */
+export function calculateDifferentialChildBenefit(birthDate: string, taxYear: IncomeTaxYear, swissAllowanceEur: number): DifferentialChildBenefitResult
+export function calculateDifferentialChildBenefit(birthDate: string, taxYear: number, swissAllowanceEur: number): DifferentialChildBenefitResult | UnsupportedTaxYear
+export function calculateDifferentialChildBenefit(birthDate: string, taxYear: number, swissAllowanceEur: number): DifferentialChildBenefitResult | UnsupportedTaxYear {
+  if (!Number.isFinite(swissAllowanceEur) || swissAllowanceEur < 0) throw new RangeError('swissAllowanceEur must be a non-negative finite number')
+  const result = differentialChildBenefitCents(birthDate, taxYear, centsFromEuro(swissAllowanceEur))
+  if ('kind' in result) return result
+  return {
+    statutoryClaim: euroFromCents(result.statutoryClaim), swissAllowanceEur,
+    differentialChildBenefit: euroFromCents(result.differentialChildBenefit), totalClaim: euroFromCents(result.totalClaim),
+  }
+}
+
+export interface ChildrenStatus<T extends number = number> {
   readonly count: number
   /** The Kindergeld claims (§ 66 EStG): entered, else the statutory claim; null when a child needs the statutory claim of a year outside the tax parameters. */
-  readonly childBenefitSum: number | null
+  readonly childBenefitSum: T | null
   /** The allowances of § 32 Abs. 6 EStG for the months of the year; null for a year outside the tax parameters. */
-  readonly totalAllowance: number | null
-  readonly swissFamilyAllowanceSum: number
+  readonly totalAllowance: T | null
+  readonly swissFamilyAllowanceSum: T
   /** Differenzkindergeld beside Swiss allowances; null when a year outside the tax parameters leaves the German claim open. */
-  readonly differentialChildBenefitSum: number | null
+  readonly differentialChildBenefitSum: T | null
 }
 
 /** Sums of the children of a year: Kindergeld claim (§ 66 EStG), Swiss allowance and Differenzkindergeld, and the Freibeträge by months (§ 32 Abs. 6 Satz 1, 2 and 5 EStG). */
-export function calculateChildrenStatus(children: readonly ChildData[], year: number): ChildrenStatus {
+export function childrenStatusCents(children: readonly ChildData<Cents>[], year: number): ChildrenStatus<Cents> {
   let childBenefitSum: number | null = 0
   let allowanceSum = 0
   const supported = isSupportedIncomeTaxYear(year)
-  const perChildAllowance = supported ? childTaxAllowance(year) : null
-  const monthlyBenefit = supported ? monthlyChildBenefitClaim(year) : null
+  const perChildAllowance = supported ? centsFromEuro(childTaxAllowance(year)) : null
+  const monthlyBenefit = supported ? centsFromEuro(monthlyChildBenefitClaim(year)) : null
   let swissFamilyAllowanceSum = 0
   let differentialChildBenefitSum: number | null = 0
   const add = (sum: number | null, amount: number | null): number | null => (sum === null || amount === null ? null : sum + amount)
@@ -129,14 +141,28 @@ export function calculateChildrenStatus(children: readonly ChildData[], year: nu
       childBenefitSum = add(childBenefitSum, benefit ?? statutory)
     }
 
-    if (perChildAllowance !== null) allowanceSum += Math.round((perChildAllowance * months) / 12)
+    if (perChildAllowance !== null) allowanceSum += scaleCents(perChildAllowance, months, 12, WHOLE_EURO)
   }
 
   return {
     count: children.length,
-    childBenefitSum,
-    totalAllowance: perChildAllowance === null && children.length > 0 ? null : allowanceSum,
-    swissFamilyAllowanceSum,
-    differentialChildBenefitSum,
+    childBenefitSum: childBenefitSum === null ? null : asCents(childBenefitSum),
+    totalAllowance: perChildAllowance === null && children.length > 0 ? null : asCents(allowanceSum),
+    swissFamilyAllowanceSum: asCents(swissFamilyAllowanceSum),
+    differentialChildBenefitSum: differentialChildBenefitSum === null ? null : asCents(differentialChildBenefitSum),
+  }
+}
+
+/** @pure-helper The mobile form consumes the legacy representation. */
+export function calculateChildrenStatus(children: readonly ChildData[], year: number): ChildrenStatus {
+  const amount = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? null : centsFromEuro(value)
+  const result = childrenStatusCents(children.map(k => ({
+    ...k, childBenefit: amount(k.childBenefit), swissFamilyAllowanceEur: amount(k.swissFamilyAllowanceEur),
+  })), year)
+  const major = (value: Cents | null) => value === null ? null : euroFromCents(value)
+  return {
+    count: result.count, childBenefitSum: major(result.childBenefitSum), totalAllowance: major(result.totalAllowance),
+    swissFamilyAllowanceSum: euroFromCents(result.swissFamilyAllowanceSum),
+    differentialChildBenefitSum: major(result.differentialChildBenefitSum),
   }
 }

@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Real-data run, finding 4: a child could not be created through the chat, so Kinderfreibetrag,
 // Kindergeld comparison and childcare were missing. End to end through the AdvisorService with the
 // real LangGraph engine and the scripted fake model (#450 D8): the consent card appears whatever the
@@ -97,14 +98,14 @@ describe('a child through the chat (ADR-0091, real-data run finding 4)', () => {
     expect(children[0]).toMatchObject({
       firstName: 'Mila',
       geburtsdatum: '2021-03-09',
-      childBenefitClaimEur: '660',
+      childBenefitClaimEur: centsFromEuro(660),
       kinship: '1',
       kinshipB: '1',
-      swissFamilyAllowanceEur: '2400',
+      swissFamilyAllowanceEur: centsFromEuro(2400),
       swissFamilyAllowancePayer: 'A',
-      childcareEur: '6000',
+      childcareEur: centsFromEuro(6000),
       childcareProvider: 'Kita, Gemeinde Musterdorf',
-      healthBasicEur: '1200',
+      healthBasicEur: centsFromEuro(1200),
     })
 
     const after = computed(await kit.taxEstimate.getState(USER, YEAR))
@@ -130,16 +131,16 @@ describe('a child through the chat (ADR-0091, real-data run finding 4)', () => {
       firstName: 'Mila',
       lastName: 'Muster',
       geburtsdatum: '2021-03-09',
-      childBenefitClaimEur: '660',
+      childBenefitClaimEur: centsFromEuro(660),
       kinship: '1',
       kinshipB: '1',
-      swissFamilyAllowanceEur: '2400',
+      swissFamilyAllowanceEur: centsFromEuro(2400),
       swissFamilyAllowancePayer: 'A',
-      childcareEur: '6000',
+      childcareEur: centsFromEuro(6000),
       childcareProvider: 'Kita, Gemeinde Musterdorf',
       childcareFrom: '01.01.2025',
       childcareTo: '31.12.2025',
-      healthBasicEur: '1200',
+      healthBasicEur: centsFromEuro(1200),
     })
 
     const strip = ({ id: _id, ...rest }: Record<string, unknown>) => rest
@@ -150,7 +151,7 @@ describe('a child through the chat (ADR-0091, real-data run finding 4)', () => {
 
     // § 31 Satz 4 EStG: the comparison counts the claim to Kindergeld for the months, not what was
     // paid. Entering the full 3.060 € instead of the 660 € Differenzkindergeld changes nothing.
-    await mask.children.update(USER, YEAR, maskChild!.id, { childBenefitClaimEur: '3060' })
+    await mask.children.update(USER, YEAR, maskChild!.id, { childBenefitClaimEur: centsFromEuro(3060) })
     expect(await mask.taxEstimate.getState(USER, YEAR)).toEqual(await chat.taxEstimate.getState(USER, YEAR))
   })
 

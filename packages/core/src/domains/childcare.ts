@@ -1,3 +1,4 @@
+import { asCents, type Cents, centsFromEuro, euroFromCents, scaleCents, WHOLE_EURO } from '../common/cents'
 import { ageAtEndOfYear } from '../common/dates'
 import { CHILDCARE_DEDUCTION_STEPS, valueForYear } from '../math/tax-parameters'
 
@@ -7,9 +8,14 @@ import { CHILDCARE_DEDUCTION_STEPS, valueForYear } from '../math/tax-parameters'
  * child under 14 at the time of care. The form asks for eligible costs before the birthday, never
  * a prorated annual expense. The disability exception is outside this calculation.
  */
+export function childcareDeductionCents(year: number, paidEur: Cents | null | undefined, birthDate?: string | null): Cents {
+  if (!paidEur || paidEur <= 0) return asCents(0)
+  if (birthDate && (ageAtEndOfYear(birthDate, year) ?? 0) > 14) return asCents(0)
+  const { numerator, denominator, capEur } = valueForYear(CHILDCARE_DEDUCTION_STEPS, year)
+  return asCents(Math.min(scaleCents(paidEur, numerator, denominator, WHOLE_EURO), centsFromEuro(capEur)))
+}
+
+/** @pure-helper Major-unit entry point for the UI. */
 export function childcareDeductionEur(year: number, paidEur: number | null | undefined, birthDate?: string | null): number {
-  if (!paidEur || paidEur <= 0) return 0
-  if (birthDate && (ageAtEndOfYear(birthDate, year) ?? 0) > 14) return 0
-  const { share, capEur } = valueForYear(CHILDCARE_DEDUCTION_STEPS, year)
-  return Math.min(Math.round(paidEur * share), capEur)
+  return euroFromCents(childcareDeductionCents(year, centsFromEuro(paidEur ?? 0), birthDate))
 }

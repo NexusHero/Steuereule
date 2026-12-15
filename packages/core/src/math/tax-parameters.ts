@@ -446,9 +446,9 @@ export function appliesFrom(change: RuleChange, year: number): boolean {
 }
 
 /** § 10 Abs. 1 Nr. 5 EStG: share of Kinderbetreuungskosten and cap per child. */
-export const CHILDCARE_DEDUCTION_STEPS: YearSteps<{ readonly share: number; readonly capEur: number }> = [
-  { from: ALWAYS, value: { share: 2 / 3, capEur: 4000 } },
-  { from: RULE_CHANGE_YEARS.childcareEightyPercent, value: { share: 0.8, capEur: 4800 } },
+export const CHILDCARE_DEDUCTION_STEPS: YearSteps<{ readonly numerator: number; readonly denominator: number; readonly capEur: number }> = [
+  { from: ALWAYS, value: { numerator: 2, denominator: 3, capEur: 4000 } },
+  { from: RULE_CHANGE_YEARS.childcareEightyPercent, value: { numerator: 4, denominator: 5, capEur: 4800 } },
 ]
 
 /**

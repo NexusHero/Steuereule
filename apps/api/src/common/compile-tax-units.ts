@@ -7,6 +7,7 @@ type Schema = {
   $ref?: string
   type?: string
   'x-money-unit'?: string
+  'x-money-legacy-text'?: boolean
   properties?: Record<string, Schema>
   items?: Schema
   allOf?: Schema[]
@@ -84,7 +85,9 @@ export function publishLegacyMoneySchema(document: OpenAPIObject): void {
       const unit = field['x-money-unit']
       if (unit !== 'cent' && unit !== 'rappen') continue
       const numeric = field.type === 'array' ? field.items : field
-      if (numeric?.type === 'integer') numeric.type = 'number'
+      if (numeric?.type !== 'integer') continue
+      numeric.type = field['x-money-legacy-text'] ? 'string' : 'number'
+      delete field['x-money-legacy-text']
     }
   }
 }

@@ -197,7 +197,7 @@ describe('SteuerschaetzungService', () => {
     lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
     const child = await kinder.create('u', 2025, { firstName: 'Mia', lastName: 'Muster', geburtsdatum: '2021-03-14' } as never)
     const without = range(await service.getState('u', 2025))
-    await kinder.update('u', 2025, child.id, { childcareEur: '1000' })
+    await kinder.update('u', 2025, child.id, { childcareEur: centsFromEuro(1000) })
 
     const withCare = range(await service.getState('u', 2025))
     expect(withCare.specialExpenses).toBe(800)

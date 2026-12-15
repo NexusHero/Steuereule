@@ -231,7 +231,7 @@ describe('YearHistoryService · „Kommt jedes Jahr wieder“ from every source'
       professionalBodiesEur: centsFromEuro(120),
     } as unknown as CommuteInputs)
     ctx.lstb.seed({ userId: USER, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '6000', sozialversicherung: '9600', kirchensteuer: '420' })
-    void ctx.children.create(USER, 2025, { firstName: 'Kim', lastName: 'Beispiel', geburtsdatum: '2019-02-01', childcareEur: '2400', healthBasicEur: '180' })
+    void ctx.children.create(USER, 2025, { firstName: 'Kim', lastName: 'Beispiel', geburtsdatum: '2019-02-01', childcareEur: centsFromEuro(2400), healthBasicEur: centsFromEuro(180) })
     ctx.capital.seed({ userId: USER, taxYear: 2025, kapitalertraege: '1500' })
     ctx.pension.seed({ userId: USER, taxYear: 2025, rentenart: 'Betriebsrente', jahresbetrag: '3600', rentenbeginnJahr: '2022', alterBeiRentenbeginn: null })
     ctx.rental.seed({ id: 'r1', propertyKey: 'whg', userId: USER, taxYear: 2025, mieteinnahmen: '6000', anschaffungskosten: null, baujahr: null, werbungskosten: null })
