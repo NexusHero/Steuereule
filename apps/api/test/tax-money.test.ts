@@ -35,8 +35,11 @@ describe('encrypted tax money', () => {
   ] as const)('dual reads %s.%s and writes only tagged integers', (model, field, plain, stored) => {
     const unit = storageUnit(model, field, { questionId: 'spenden-betrag', itemKey: 'chLohnausweis.krankenkasseChf' })
     expect(encodeStored(unit, plain)).toBe(stored)
-    expect(decodeStored(unit, plain)).toBe(plain)
-    expect(decodeStored(unit, stored)).toBe(plain)
+    const count = Number(stored.slice(4))
+    expect(decodeStored(unit, plain)).toBe(count)
+    expect(decodeStored(unit, stored)).toBe(count)
+    expect(encodeStored(unit, decodeStored(unit, stored))).toBe(stored)
+    expect(decodeStored(unit, 'unklar')).toBe('unklar')
     expect(encodeStored(unit, 'unklar')).toBe('unklar')
     expect(() => encodeStored(unit, stored)).toThrow()
   })

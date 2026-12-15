@@ -168,9 +168,17 @@ export function toWireAmount(unit: MoneyUnit, major: string | number): WireMoney
   return unit === 'cent' ? { cent: exactCentsFromText(text) } : { rappen: exactRappenFromText(text) }
 }
 
-export function readWireAmount(unit: MoneyUnit, amount: unknown): string {
+/** Constructors for tagged input. Unlike centsFromEuro these never scale or round. */
+export function asCents(count: number): Cents { return safeInteger(count) as Cents }
+export function asRappen(count: number): Rappen { return safeInteger(count) as Rappen }
+
+export function readWireMinor(unit: MoneyUnit, amount: unknown): Cents | Rappen {
   if (!amount || typeof amount !== 'object' || Object.keys(amount).length !== 1 || !Object.hasOwn(amount, unit)) throw new RangeError('Wrong monetary unit')
   const count = (amount as Record<string, unknown>)[unit]
   if (typeof count !== 'number') throw new RangeError('Expected an integer')
-  return majorText(count)
+  return unit === 'cent' ? asCents(count) : asRappen(count)
+}
+
+export function readWireAmount(unit: MoneyUnit, amount: unknown): string {
+  return majorText(readWireMinor(unit, amount))
 }

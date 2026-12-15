@@ -3,7 +3,7 @@ import { TAX_MASK_ROUTES, fieldSpec } from './field-catalog'
 import { taxUnits } from './tax-units.generated'
 import { decomposeProvenanceKey } from './marking'
 import { fieldUnit } from './money'
-import { minorAmount, readWireAmount, toWireAmount, type MoneyUnit } from '../common/cents'
+import { majorText, minorAmount, readWireAmount, readWireMinor, toWireAmount, type MoneyUnit } from '../common/cents'
 
 // The OpenAPI generator assigns a unit only to explicitly annotated fields. A polymorphic
 // question, proposal or mask line takes its unit from the field catalog at runtime.
@@ -64,12 +64,28 @@ function unitFor(key: string, context: Context, declared: string | undefined): M
   return fieldUnit(target.screen, key)
 }
 
-function convert(value: unknown, unit: MoneyUnit, text: boolean, encode: boolean) {
+type Conversion = 'wrap' | 'unwrap' | 'fromTagged' | 'fromLegacy' | 'toTagged' | 'toLegacy'
+
+function outputAmount(value: unknown, unit: MoneyUnit, text: boolean, tagged: boolean) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) throw new RangeError('Expected an integer monetary amount')
+  if (tagged) return { [unit]: value }
+  const major = majorText(value)
+  if (text) return major
+  const numeric = Number(major)
+  if (minorAmount(numeric) !== value) throw new RangeError('Amount exceeds legacy precision')
+  return numeric
+}
+
+function convert(value: unknown, unit: MoneyUnit, text: boolean, mode: Conversion) {
   // An unreadable certificate line carries an empty draft until the user supplies a value.
   if (value == null || (text && value === '') || value === 'spaeter' || value === 'unklar') return value
-  if (encode) {
+  if (mode === 'fromTagged') return readWireMinor(unit, value)
+  if (mode === 'toTagged' || mode === 'toLegacy') return outputAmount(value, unit, text, mode === 'toTagged')
+  if (mode === 'fromLegacy' || mode === 'wrap') {
     if (typeof value !== 'number' && typeof value !== 'string') throw new RangeError('Expected a monetary scalar')
-    return toWireAmount(unit, value)
+    if (mode === 'wrap') return toWireAmount(unit, value)
+    if (typeof value !== (text ? 'string' : 'number')) throw new RangeError('Wrong legacy amount type')
+    return minorAmount(value)
   }
   const major = readWireAmount(unit, value)
   if (text) return major
@@ -85,29 +101,29 @@ function nestedMask(value: unknown, screen: string) {
 
 // A VAT return can use the same line numbers for amounts.
 const counts = new Set<string>(Object.values(payrollCountLines))
-function returnAmounts(value: unknown, payroll: boolean, encode: boolean) {
+function returnAmounts(value: unknown, payroll: boolean, mode: Conversion) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RangeError('Expected tax return entries')
   return Object.fromEntries(Object.entries(value).map(([k, v]) =>
-    [k, payroll && counts.has(k) ? v : convert(v, 'cent', false, encode)]))
+    [k, payroll && counts.has(k) ? v : convert(v, 'cent', false, mode)]))
 }
 
-type MarkerHandler = (value: unknown, encode: boolean, target: Target) => unknown
+type MarkerHandler = (value: unknown, mode: Conversion, target: Target) => unknown
 const handlers = new Map<string, MarkerHandler>([
-  ['centMap', (value, encode) => returnAmounts(value, false, encode)],
-  ['payrollMap', (value, encode) => returnAmounts(value, true, encode)],
-  ['euroOrText', (value, encode) => typeof value === 'string' ? value : convert(value, 'cent', false, encode)],
+  ['centMap', (value, mode) => returnAmounts(value, false, mode)],
+  ['payrollMap', (value, mode) => returnAmounts(value, true, mode)],
+  ['euroOrText', (value, mode) => typeof value === 'string' ? value : convert(value, 'cent', false, mode)],
   ['minor', value => value],
   ['percent', value => value],
   // Card labels are prose. Older tagged snapshots remain readable.
-  ['display', (value, encode, target) => {
+  ['display', (value, mode, target) => {
     const unit = fieldUnit(target.screen, target.field)
-    return !encode && unit && typeof value === 'object' ? convert(value, unit, true, false) : value
+    return mode === 'unwrap' && unit && typeof value === 'object' ? convert(value, unit, true, 'unwrap') : value
   }],
 ])
 
-function transform(data: unknown, ctx: Context, encode: boolean): unknown {
+function transform(data: unknown, ctx: Context, mode: Conversion): unknown {
   if (ctx.depth > 32) throw new RangeError('Invalid tax document nesting')
-  if (Array.isArray(data)) return data.map(item => transform(item, { ...ctx, depth: ctx.depth + 1 }, encode))
+  if (Array.isArray(data)) return data.map(item => transform(item, { ...ctx, depth: ctx.depth + 1 }, mode))
   if (!data || typeof data !== 'object') return data
   const obj = data as Dict
   const target = targetOf(obj, ctx)
@@ -116,28 +132,28 @@ function transform(data: unknown, ctx: Context, encode: boolean): unknown {
   return Object.fromEntries(Object.entries(obj).map(([key, value]) => {
     const marker = definitions?.get(parent ? parent + '.' + key : key) ?? (target.text ? definitions?.get(key) : undefined)
     const handle = marker && !(marker === 'display' && parent === 'undoSnapshot') && handlers.get(marker)
-    if (handle) return [key, handle(value, encode, target)]
+    if (handle) return [key, handle(value, mode, target)]
     const unit = unitFor(key, { ...ctx, target }, marker)
     const stringAmount = marker === 'byKey' || marker?.startsWith('text_') === true
-    if (unit && marker && Array.isArray(value)) return [key, value.map(item => convert(item, unit, stringAmount, encode))]
+    if (unit && marker && Array.isArray(value)) return [key, value.map(item => convert(item, unit, stringAmount, mode))]
     // History groups named prepayments, werbungskosten or delta contain figures of their own.
     const nested = nestedMask(value, target.screen)
     if (unit && !nested) {
       const text = parent === 'answers' || ctx.dictionary || stringAmount || (target.text && (marker === 'catalog' || key === 'value' || parent === 'undoSnapshot'))
-      return [key, convert(value, unit, text, encode)]
+      return [key, convert(value, unit, text, mode)]
     }
     const screen = target.screen
     // PUT /{feld} returns the whole mask. Its non-monetary siblings must not inherit the input field.
     const next = nested && fieldSpec(screen, key) ? { screen, field: key, text: false } : target
-    return [key, transform(value, { parent: key, route, target: next, depth: ctx.depth + 1, dictionary: marker === 'companions' }, encode)]
+    return [key, transform(value, { parent: key, route, target: next, depth: ctx.depth + 1, dictionary: marker === 'companions' }, mode)]
   }))
 }
 
-function payload(url: string, data: unknown, encode: boolean) {
+function payload(url: string, data: unknown, mode: Conversion) {
   const path = pathOf(url)
   const route = path[0] ?? ''
   const target = { screen: TAX_MASK_ROUTES.get(route) ?? '', field: path.at(-1) ?? '', text: false }
-  return transform(data, { route, parent: '', target, depth: 0 }, encode)
+  return transform(data, { route, parent: '', target, depth: 0 }, mode)
 }
 
 export const taxWire = {
@@ -145,10 +161,10 @@ export const taxWire = {
   header: 'x-tax-money',
   version: 'minor-v1',
   report(route: 'verlauf' | 'vorschau', data: unknown) {
-    return transform(data, { route, parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, true)
+    return transform(data, { route, parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, 'wrap')
   },
   advisorMeta(data: unknown, encode: boolean) {
-    return transform(data, { route: 'advisor', parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, encode)
+    return transform(data, { route: 'advisor', parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, encode ? 'wrap' : 'unwrap')
   },
   requestUrl(url: string): string {
     const units = moneyQuery(url)
@@ -173,6 +189,8 @@ export const taxWire = {
   applies(url: string): boolean {
     return taxWire.route(url) !== undefined
   },
-  encode: (url: string, data: unknown) => payload(url, data, true),
-  decode: (url: string, data: unknown) => payload(url, data, false),
+  fromRequest: (url: string, data: unknown, tagged: boolean) => payload(url, data, tagged ? 'fromTagged' : 'fromLegacy'),
+  toResponse: (url: string, data: unknown, tagged: boolean) => payload(url, data, tagged ? 'toTagged' : 'toLegacy'),
+  encode: (url: string, data: unknown) => payload(url, data, 'wrap'),
+  decode: (url: string, data: unknown) => payload(url, data, 'unwrap'),
 }

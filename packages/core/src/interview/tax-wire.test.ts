@@ -35,6 +35,10 @@ describe('tax HTTP format', () => {
     const original = JSON.stringify(domain)
     expect(taxWire.encode(url, domain)).toEqual(wire)
     expect(taxWire.decode(url, wire)).toEqual(domain)
+    const canonical = taxWire.fromRequest(url, wire, true)
+    expect(taxWire.fromRequest(url, domain, false)).toEqual(canonical)
+    expect(taxWire.toResponse(url, canonical, false)).toEqual(domain)
+    expect(taxWire.toResponse(url, canonical, true)).toEqual(wire)
     expect(JSON.stringify(domain)).toBe(original)
   })
 
@@ -123,4 +127,18 @@ it('negotiates reassigned receipts, late fees and payroll without scaling native
     .toEqual({ periods: [{ kennzahlen: { 86: { cent: 400 } } }] })
   expect(taxWire.encode(business + 'anlagen', { acquisitionCostCents: 123401 })).toEqual({ acquisitionCostCents: 123401 })
   expect(() => taxWire.decode(business + 'lohn', { grossEur: 123401 })).toThrow()
+})
+
+it('passes the full safe integer range directly through tagged input and output', () => {
+  const url = '/v1/steuerjahre/2025/lstb/lohnsteuer'
+  const value = Number.MAX_SAFE_INTEGER
+  const body = { kind: 'erfasst', value: { cent: value } }
+  const internal = taxWire.fromRequest(url, body, true)
+  expect(internal).toEqual({ kind: 'erfasst', value })
+  expect(taxWire.toResponse(url, internal, true)).toEqual(body)
+  for (const invalid of [123, { rappen: 5 }, { cent: 1.1 }, { cent: value + 1 }, { cent: 2, rappen: 2 }]) {
+    expect(() => taxWire.fromRequest(url, { value: invalid }, true)).toThrow()
+  }
+  expect(() => taxWire.fromRequest(url, { value: '1.23' }, false)).toThrow()
+  expect(() => taxWire.toResponse(url, { value: 12.34 }, true)).toThrow()
 })

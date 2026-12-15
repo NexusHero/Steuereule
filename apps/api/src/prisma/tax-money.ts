@@ -1,4 +1,4 @@
-import { decomposeProvenanceKey, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit } from '@steuereule/core'
+import { asCents, asRappen, type Cents, type Rappen, decomposeProvenanceKey, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit } from '@steuereule/core'
 
 import { SCHEMA_MODEL } from './schema-model.js'
 
@@ -45,7 +45,12 @@ export function storageUnit(model: string, field: string, row: Record<string, un
 const tags = { cent: 'ct1:', rappen: 'rp1:' } as const
 
 /** Called on the clear side of field encryption. Untagged integers always mean legacy EUR/CHF. */
-export function encodeStored(unit: StoredUnit, value: string): string {
+export function encodeStored(unit: StoredUnit, value: string | Cents | Rappen): string {
+  if (typeof value === 'number') {
+    if (unit === 'cent') return tags.cent + asCents(value)
+    if (unit === 'rappen') return tags.rappen + asRappen(value)
+    throw new RangeError('Missing monetary unit')
+  }
   if (!unit || value === 'unklar' || value === 'spaeter') return value
   if (unit === 'advisor') {
     const meta: unknown = JSON.parse(value)
@@ -56,14 +61,18 @@ export function encodeStored(unit: StoredUnit, value: string): string {
   return tags[unit] + minorAmount(value)
 }
 
-export function decodeStored(unit: StoredUnit, value: string): string {
-  if (!unit) return value
+/** Decode once on the encrypted storage boundary. Legacy untagged digits always mean major units. */
+export function decodeStored(unit: StoredUnit, value: string): string | Cents | Rappen {
+  if (!unit || value === 'unklar' || value === 'spaeter') return value
   if (unit === 'advisor') return value.startsWith('ad1:') ? JSON.stringify(taxWire.advisorMeta(JSON.parse(value.slice(4)), false)) : value
   if (unit === 'repairs') return convertRepairs(value, false)
-  if (!value.includes(':')) return value
+  if (!value.includes(':')) {
+    const count = minorAmount(value)
+    return unit === 'cent' ? asCents(count) : asRappen(count)
+  }
   const digits = value.slice(tags[unit].length)
   if (!value.startsWith(tags[unit]) || !/^-?\d+$/.test(digits)) throw new RangeError('Invalid monetary unit or value')
-  return majorText(Number(digits))
+  return unit === 'cent' ? asCents(Number(digits)) : asRappen(Number(digits))
 }
 
 function convertRepairs(text: string, write: boolean): string {
