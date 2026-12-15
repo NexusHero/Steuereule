@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparison, progressionClauseFrom, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type Answers, type EntryStepId, type Screen } from '@steuereule/core'
+import { exactCentsFromText, sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparison, progressionClauseFrom, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type Answers, type EntryStepId, type Screen } from '@steuereule/core'
 import { estimateReadingFrom } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
@@ -211,7 +211,7 @@ export class McpReportService {
       ok: true,
       taxYear,
       aktuell: status.jointAssessment === true ? 'zusammen' : 'einzeln',
-      zuVersteuerndesEinkommen: { personA: zveA, personB: zveB },
+      zuVersteuerndesEinkommen: { personACent: exactCentsFromText(String(zveA)), personBCent: exactCentsFromText(String(zveB)) },
       einzelveranlagungEur: comparison.single,
       zusammenveranlagungEur: comparison.joint,
       differenzEur: comparison.delta,

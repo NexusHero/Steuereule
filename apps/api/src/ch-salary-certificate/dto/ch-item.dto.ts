@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
 import { DAILY_BENEFIT_SOURCES, type DailyBenefitSource } from '@steuereule/core'
@@ -14,10 +15,10 @@ export class ChItemDto {
   @ApiPropertyOptional({ type: String, description: 'The Lohnausweis Ziffer (when from the Lohnausweis).' })
   digit?: string
 
-  @ApiProperty({ type: Number, description: 'CHF amount as entered (ADR-036: CHF führt).' })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, description: 'CHF amount as entered (ADR-036: CHF führt).' })
   amountChf!: number
 
-  @ApiProperty({ type: Number, description: 'EUR amount = chfNachEur(betragChf, kurs), rounded to cents.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'EUR amount = chfNachEur(betragChf, kurs), rounded to cents.' })
   amountEur!: number
 
   @ApiProperty({ enum: ['einnahme', 'vorsorgeaufwand', 'anrechnung'], description: 'The fold bucket (Rolle).' })
@@ -29,13 +30,13 @@ export class ChItemDto {
 
 /** The PUT body for the optional Säule 3a / Krankenkasse amounts. */
 export class PutProvisionDto {
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Säule 3a whole-CHF amount, or null to clear.' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Säule 3a whole-CHF amount, or null to clear.' })
   @IsOptional()
   @IsInt()
   @Min(0)
   saeule3aChf?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Krankenkasse in CHF including rappen, or null to clear.' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Krankenkasse in CHF including rappen, or null to clear.' })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Max(999999999)
@@ -94,43 +95,43 @@ export class PutNGreDto {
   @MaxLength(100)
   arbeitgeberPlzOrt?: string | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — Kinder-/Ausbildungszulagen in Ziffer 8 (Zeilen 8/76).' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — Kinder-/Ausbildungszulagen in Ziffer 8 (Zeilen 8/76).' })
   @IsOptional()
   @IsInt()
   @Min(0)
   familienzulagenChf?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — employee Krankentaggeld premium (Zeile 80), not the Taggeld paid out.' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — employee Krankentaggeld premium (Zeile 80), not the Taggeld paid out.' })
   @IsOptional()
   @IsInt()
   @Min(0)
   krankentaggeldChf?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — Säule 2a Obligatorium, employee (Zeile 84).' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — Säule 2a Obligatorium, employee (Zeile 84).' })
   @IsOptional()
   @IsInt()
   @Min(0)
   pkArbeitnehmerChf?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — Säule 2a Obligatorium, employer (Zeile 87).' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — Säule 2a Obligatorium, employer (Zeile 87).' })
   @IsOptional()
   @IsInt()
   @Min(0)
   pkArbeitgeberChf?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — all employer pension contributions; the part above the Obligatorium is taxable wage (Zeile 20).' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — all employer pension contributions; the part above the Obligatorium is taxable wage (Zeile 20).' })
   @IsOptional()
   @IsInt()
   @Min(0)
   pkArbeitgeberGesamtChf?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — tax-free Krankentaggeld paid out and contained in Ziffer 8 (Zeilen 9/76).' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — tax-free Krankentaggeld paid out and contained in Ziffer 8 (Zeilen 9/76).' })
   @IsOptional()
   @IsInt()
   @Min(0)
   steuerfreiesKrankentaggeldChf?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — daily benefit of the Swiss accident insurance (UVG/SUVA) paid out and contained in Ziffer 8 (line „SUVA – Geld“). Tax-free, but it raises the tax rate (§ 32b EStG).' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — daily benefit of the Swiss accident insurance (UVG/SUVA) paid out and contained in Ziffer 8 (line „SUVA – Geld“). Tax-free, but it raises the tax rate (§ 32b EStG).' })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -154,7 +155,7 @@ export class PutNGreDto {
   @Max(100)
   krankentaggeldArbeitgeberProzent?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — employer Krankentaggeld contribution; only needed when the employer pays 100 %.' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — employer Krankentaggeld contribution; only needed when the employer pays 100 %.' })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -167,7 +168,7 @@ export class PutNGreDto {
   @Max(100)
   nbuvArbeitgeberProzent?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — employer NBUV contribution; only needed when the employer pays 100 %.' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — employer NBUV contribution; only needed when the employer pays 100 %.' })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -178,7 +179,7 @@ export class PutNGreDto {
   @IsBoolean()
   specialCases?: boolean | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Whole CHF — supplementary health insurance (VVG): other provision, not basic cover (ADR-0093).' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, nullable: true, description: 'Whole CHF — supplementary health insurance (VVG): other provision, not basic cover (ADR-0093).' })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -216,25 +217,25 @@ export class NGreDetailsDto {
   @ApiProperty({ type: String, nullable: true })
   arbeitgeberPlzOrt!: string | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   familienzulagenChf!: number | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   krankentaggeldChf!: number | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   pkArbeitnehmerChf!: number | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   pkArbeitgeberChf!: number | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   pkArbeitgeberGesamtChf!: number | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   steuerfreiesKrankentaggeldChf!: number | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   steuerfreiesUnfalltaggeldChf!: number | null
 
   @ApiProperty({ type: String, enum: DAILY_BENEFIT_SOURCES, nullable: true, description: 'Where a daily benefit in Ziffer 8 came from; null = not answered.' })
@@ -243,19 +244,19 @@ export class NGreDetailsDto {
   @ApiProperty({ type: Number, nullable: true })
   krankentaggeldArbeitgeberProzent!: number | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   krankentaggeldArbeitgeberChf!: number | null
 
   @ApiProperty({ type: Number, nullable: true })
   nbuvArbeitgeberProzent!: number | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   nbuvArbeitgeberChf!: number | null
 
   @ApiProperty({ type: Boolean, nullable: true })
   specialCases!: boolean | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true })
   krankenkasseZusatzChf!: number | null
 
   @ApiProperty({ type: Boolean, nullable: true })

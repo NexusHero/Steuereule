@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { CockpitSubmissionDto } from '../../submission/dto/submission.dto.js'
 
@@ -6,13 +7,13 @@ export class CockpitStatusDto {
   @ApiProperty({ type: String, enum: ['bestimmt', 'spanne', 'gated'], example: 'spanne' })
   kind!: 'bestimmt' | 'spanne' | 'gated'
 
-  @ApiPropertyOptional({ type: Number, example: 1444, description: 'The settled point value (only when kind === "bestimmt").' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 1444, description: 'The settled point value (only when kind === "bestimmt").' })
   value?: number
 
-  @ApiPropertyOptional({ type: Number, example: 1227, description: 'Lower bound (only when kind === "spanne").' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 1227, description: 'Lower bound (only when kind === "spanne").' })
   from?: number
 
-  @ApiPropertyOptional({ type: Number, example: 1587, description: 'Upper bound (only when kind === "spanne").' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 1587, description: 'Upper bound (only when kind === "spanne").' })
   to?: number
 
   @ApiPropertyOptional({ type: Number, example: 3, description: 'Still-open required line items (only when kind === "spanne").' })
@@ -24,10 +25,10 @@ export class CockpitStatusDto {
   @ApiPropertyOptional({ type: Number, example: 1, description: 'Übernommene, noch unbestätigte Posten (ADR-021, only when kind === "spanne").' })
   unconfirmedItems?: number
 
-  @ApiPropertyOptional({ type: Number, example: 50000, description: 'Einnahmen-Summe der unbestätigten Posten (ADR-021, only when kind === "spanne").' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 50000, description: 'Einnahmen-Summe der unbestätigten Posten (ADR-021, only when kind === "spanne").' })
   unconfirmedSum?: number
 
-  @ApiPropertyOptional({ type: Number, example: 0, description: 'The settled partial sum (only when kind === "gated").' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 0, description: 'The settled partial sum (only when kind === "gated").' })
   sum?: number
 
   @ApiPropertyOptional({ type: [String], example: ['Gewerbe'], description: 'The gated Einkunftsarten (only when kind === "gated").' })
@@ -37,10 +38,10 @@ export class CockpitStatusDto {
 /** The one response shape for `GET /v1/steuerjahre/{jahr}/cockpit`. */
 /** The recorded income of a joint return, split by person (Echtdatentest 18.11.2026). */
 export class CockpitIncomeByPersonDto {
-  @ApiProperty({ type: Number, example: 96300, description: 'Recorded wages and pension of Person A (EUR).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 96300, description: 'Recorded wages and pension of Person A (EUR).' })
   a!: number
 
-  @ApiProperty({ type: Number, example: 107000, description: 'Recorded wages and pension of Person B (EUR).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 107000, description: 'Recorded wages and pension of Person B (EUR).' })
   b!: number
 }
 

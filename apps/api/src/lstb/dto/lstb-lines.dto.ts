@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { IsDefined, IsObject, ValidateNested, IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator'
@@ -60,7 +61,7 @@ export class WageColumnsDto {
   additional!: WageColumnDto
 }
 
-const line = (example: number, description: string) => ({ type: Number, nullable: true, example, description: `${description} Ganze Euro; weggelassen = unverändert, null = leeren.` })
+const line = (example: number, description: string) => ({ ...moneyUnit('cent'), type: Number, nullable: true, example, description: `${description} Ganze Euro; weggelassen = unverändert, null = leeren.` })
 
 /** LStB Zeilen 22–27, 24c und 5 (ADR-0093): one field per printed line, the app adds them. */
 export class LstbLinesDto {
@@ -113,7 +114,7 @@ export class LstbLinesDto {
   @Max(999_999_999)
   zuschussPv?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 92.31, description: 'Zeile 5: einbehaltener Solidaritätszuschlag, Euro mit Cent; weggelassen = unverändert, null = leeren.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, nullable: true, example: 92.31, description: 'Zeile 5: einbehaltener Solidaritätszuschlag, Euro mit Cent; weggelassen = unverändert, null = leeren.' })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
@@ -125,21 +126,21 @@ export class LstbLinesDto {
 export class LstbLinesResponseDto {
   @ApiPropertyOptional({ type: WageColumnsDto, nullable: true })
   wageColumns?: WageColumnsDto | null
-  @ApiProperty({ type: Number, nullable: true }) rvArbeitnehmer!: number | null
-  @ApiProperty({ type: Number, nullable: true }) rvArbeitgeber!: number | null
-  @ApiProperty({ type: Number, nullable: true }) kvArbeitnehmer!: number | null
-  @ApiProperty({ type: Number, nullable: true }) pvArbeitnehmer!: number | null
-  @ApiProperty({ type: Number, nullable: true }) avArbeitnehmer!: number | null
-  @ApiProperty({ type: Number, nullable: true }) zuschussPv!: number | null
-  @ApiProperty({ type: Number, nullable: true }) solidaritaetszuschlag!: number | null
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) rvArbeitnehmer!: number | null
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) rvArbeitgeber!: number | null
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) kvArbeitnehmer!: number | null
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) pvArbeitnehmer!: number | null
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) avArbeitnehmer!: number | null
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) zuschussPv!: number | null
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) solidaritaetszuschlag!: number | null
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Zeile 24 a–c zusammen, as stored through `lstb-zuschuesse`.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'Zeile 24 a–c zusammen, as stored through `lstb-zuschuesse`.' })
   zuschuesseKvPv!: number | null
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Zeile 24a or 24b, the health part: Zeile 24 less 24c; null while Zeile 24 is not answered.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'Zeile 24a or 24b, the health part: Zeile 24 less 24c; null while Zeile 24 is not answered.' })
   zuschussKv!: number | null
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Sum of Zeilen 23, 25, 26 and 27 once all four are recorded; the app stores it as `sozialversicherung`.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'Sum of Zeilen 23, 25, 26 and 27 once all four are recorded; the app stores it as `sozialversicherung`.' })
   sozialversicherung!: number | null
 
   @ApiProperty({ type: Boolean, description: 'Zeile 25 or 26 is filled and Zeile 24 not answered yet: the social security counts as incomplete.' })

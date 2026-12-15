@@ -86,3 +86,14 @@ it('tags the partner income query in cents without changing rates or other route
     expect(() => taxWire.requestUrl(url + invalid)).toThrow()
   }
 })
+
+it('keeps wage provenance as text even beside gross wages and sends both query amounts as cents', () => {
+  const url = '/v1/steuerjahre/2025/steuerklassenvergleich'
+  const source = { grossA: 'lstb', grossB: 'eingabe' }
+  const input = { source, prefill: { grossA: 60000, grossB: null } }
+  const wire = { source, prefill: { grossA: { cent: 6000000 }, grossB: null } }
+  expect(taxWire.encode(url, input)).toEqual(wire)
+  expect(taxWire.decode(url, wire)).toEqual(input)
+  expect(taxWire.requestUrl(url + '?bruttoA=60000.01&bruttoB=25000&kirchensteuerA=0.08'))
+    .toBe(url + '?kirchensteuerA=0.08&bruttoACent=6000001&bruttoBCent=2500000')
+})

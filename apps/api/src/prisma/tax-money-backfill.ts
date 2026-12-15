@@ -3,7 +3,7 @@ import { ownerOf } from '../common/person-ids.js'
 import { parsePerUserCiphertext, type PerUserFieldKeyRing } from '../keystore/per-user-field-encryption.js'
 import { rotationTargets, type RotationStore, type RotationTarget, type rotationKeys } from './field-key-rotation.js'
 import { SCHEMA_MODEL } from './schema-model.js'
-import { decodeStored, encodeStored, storageUnit, minorStorageEnabled } from './tax-money.js'
+import { decodeStored, encodeStored, storageUnit, moneyColumn, minorStorageEnabled } from './tax-money.js'
 
 type Keys = ReturnType<typeof rotationKeys>
 type Row = Record<string, string | null>
@@ -17,12 +17,13 @@ function plans(): Plan[] {
     let discriminator: string | undefined
     for (const field of model.fields) {
       const column = field.dbName ?? field.name
-      if (target.model === 'InterviewAnswer' && field.name === 'questionId' ||
-          target.model === 'Marking' && field.name === 'itemKey') discriminator = column
       if (!target.columns.includes(column)) continue
-      const dynamic = target.model === 'InterviewAnswer' && field.name === 'value' ||
-        target.model === 'Marking' && field.name === 'proposalValue'
-      if (dynamic || storageUnit(target.model, field.name, {})) fields.set(column, field.name)
+      const unit = moneyColumn(target.model, field.name)
+      if (unit === 'questionId' || unit === 'itemKey') {
+        const key = model.fields.find(f => f.name === unit)!
+        discriminator = key.dbName ?? key.name
+      }
+      if (unit) fields.set(column, field.name)
     }
     return fields.size ? [{ target: { ...target, columns: [...fields.keys()] }, fields, ...(discriminator && { discriminator }) }] : []
   })

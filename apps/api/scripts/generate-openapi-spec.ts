@@ -1,3 +1,4 @@
+import { renderTaxUnits } from '../src/common/compile-tax-units.js'
 import { documentRevisions } from '../src/common/case-contract.js'
 import 'reflect-metadata'
 import { writeFileSync } from 'node:fs'
@@ -26,6 +27,7 @@ async function main(): Promise<void> {
 
   const outFile = fileURLToPath(new URL('../openapi.json', import.meta.url))
   writeFileSync(outFile, `${JSON.stringify(document, null, 2)}\n`)
+  writeFileSync(new URL('../../../packages/core/src/interview/tax-units.generated.ts', import.meta.url), renderTaxUnits(document))
   console.log(`Wrote ${outFile}`)
 
   await app.close()

@@ -1,0 +1,80 @@
+import type { OpenAPIObject } from '@nestjs/swagger'
+import { taxWire } from '@steuereule/core'
+
+// Compile once from Swagger for both the browser and the server. No OpenAPI document ships to the browser.
+type Schema = {
+  $ref?: string
+  type?: string
+  'x-money-unit'?: string
+  properties?: Record<string, Schema>
+  items?: Schema
+  allOf?: Schema[]
+  anyOf?: Schema[]
+  oneOf?: Schema[]
+}
+type Body = { content?: Record<string, { schema?: Schema }> }
+type Operation = { requestBody?: Body; responses?: Record<string, Body> }
+type Fields = Map<string, string>
+
+function register(fields: Fields, key: string, schema: Schema) {
+  const marker = schema['x-money-unit']
+  if (!marker) return
+  const unit = marker === 'context' ? 'cent' : schema.type === 'string' ? 'text' : marker
+  const existing = fields.get(key)
+  if (existing && existing !== unit) {
+    throw new Error('Ambiguous monetary field ' + key)
+  }
+  fields.set(key, unit)
+}
+
+function visit(schema: Schema | undefined, definitions: Record<string, Schema>, fields: Fields, seen: Set<string>, parent = '') {
+  if (!schema) return
+  if (schema.$ref) {
+    const identity = parent + '.' + schema.$ref
+    if (seen.has(identity)) return
+    seen.add(identity)
+    visit(definitions[schema.$ref.split('/').at(-1)!], definitions, fields, seen, parent)
+    return
+  }
+  for (const variant of [...schema.allOf ?? [], ...schema.anyOf ?? [], ...schema.oneOf ?? []]) visit(variant, definitions, fields, seen, parent)
+  visit(schema.items, definitions, fields, seen, parent)
+  for (const [key, property] of Object.entries(schema.properties ?? {})) {
+    register(fields, parent ? parent + '.' + key : key, property)
+    // A percentage sub-tree can share RangeDto with money. Do not register its children as currency.
+    if (property['x-money-unit'] !== 'percent') visit(property, definitions, fields, seen, key)
+  }
+}
+
+function collect(paths: Record<string, Record<string, Operation>>, definitions: Record<string, Schema>) {
+  const routes = new Map<string, Fields>()
+  for (const [template, methods] of Object.entries(paths)) {
+    const route = taxWire.route(template.replace('{jahr}', '2025'))
+    if (!route) continue
+    const fields = routes.get(route) ?? new Map<string, string>()
+    routes.set(route, fields)
+    const seen = new Set<string>()
+    for (const op of Object.values(methods)) {
+      for (const body of [op.requestBody, ...Object.values(op.responses ?? {})]) {
+        visit(body?.content?.['application/json']?.schema, definitions, fields, seen)
+      }
+    }
+  }
+  return routes
+}
+
+export function renderTaxUnits(document: OpenAPIObject): string {
+  const routes = collect(document.paths as Record<string, Record<string, Operation>>, document.components?.schemas as Record<string, Schema>)
+  const rows = ['// Generated from DTO x-money-unit metadata by pnpm --filter @steuereule/api openapi:spec.',
+    'export const taxUnits = {']
+  for (const route of [...routes.keys()].sort()) {
+    const fields = routes.get(route)!
+    if (!fields.size) continue
+    rows.push("  '" + route + "': {")
+    for (const unit of [...new Set(fields.values())].sort()) {
+      const keys = [...fields.keys()].filter(k => fields.get(k) === unit).sort().join(' ')
+      rows.push('    ' + unit + ": '" + keys + "',")
+    }
+    rows.push('  },')
+  }
+  return [...rows, '} as const', ''].join('\n')
+}

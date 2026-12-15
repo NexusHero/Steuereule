@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 import { RangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
 
@@ -6,17 +7,17 @@ export type WageTaxAllowanceFilingDto = 'ja' | 'nein' | 'unklar'
 
 /** The amounts by number of § 39a Abs. 1 Satz 1 EStG. */
 export class WageTaxAllowancePartsDto {
-  @ApiProperty({ type: Number, description: 'Nr. 1: Werbungskosten above the Arbeitnehmer-Pauschbetrag.' }) workExpensesEur!: number
-  @ApiProperty({ type: Number, description: 'Nr. 2: Sonderausgaben above the Sonderausgaben-Pauschbetrag.' }) specialExpensesEur!: number
-  @ApiProperty({ type: Number, description: 'Nr. 3: außergewöhnliche Belastungen above the zumutbare Belastung.' }) extraordinaryBurdensEur!: number
-  @ApiProperty({ type: Number, description: 'Nr. 4: Pauschbeträge for Menschen mit Behinderungen and Hinterbliebene.' }) disabilityEur!: number
-  @ApiProperty({ type: Number, description: 'Nr. 5: rental losses and four times the § 35a reduction.' }) negativeIncomeEur!: number
-  @ApiProperty({ type: Number, description: 'Nr. 6: Freibeträge for children without Kindergeld.' }) childrenEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Nr. 1: Werbungskosten above the Arbeitnehmer-Pauschbetrag.' }) workExpensesEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Nr. 2: Sonderausgaben above the Sonderausgaben-Pauschbetrag.' }) specialExpensesEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Nr. 3: außergewöhnliche Belastungen above the zumutbare Belastung.' }) extraordinaryBurdensEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Nr. 4: Pauschbeträge for Menschen mit Behinderungen and Hinterbliebene.' }) disabilityEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Nr. 5: rental losses and four times the § 35a reduction.' }) negativeIncomeEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Nr. 6: Freibeträge for children without Kindergeld.' }) childrenEur!: number
 }
 
 export class WageTaxAllowancePersonDto {
-  @ApiProperty({ type: Number }) annualEur!: number
-  @ApiProperty({ type: Number }) monthlyEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number }) annualEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number }) monthlyEur!: number
 }
 
 export class WageTaxAllowanceWindowDto {
@@ -54,13 +55,13 @@ export class WageTaxAllowanceDto {
   @ApiProperty({ type: () => RecordedWageTaxAllowanceDto, nullable: true })
   recorded!: RecordedWageTaxAllowanceDto | null
 
-  @ApiProperty({ type: Number, required: false, description: 'The amount tested against the Antragsgrenze (§ 39a Abs. 2 Satz 4 EStG).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'The amount tested against the Antragsgrenze (§ 39a Abs. 2 Satz 4 EStG).' })
   testedEur?: number
 
-  @ApiProperty({ type: Number, required: false, description: 'The Antragsgrenze: 600 €.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'The Antragsgrenze: 600 €.' })
   limitEur?: number
 
-  @ApiProperty({ type: Number, required: false }) annualEur?: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false }) annualEur?: number
   @ApiProperty({ type: () => WageTaxAllowancePartsDto, required: false }) parts?: WageTaxAllowancePartsDto
   @ApiProperty({ type: () => WageTaxAllowancePersonDto, isArray: true, required: false }) perPerson?: WageTaxAllowancePersonDto[]
   @ApiProperty({ type: Number, required: false, description: 'The first month the employer applies it (1–12).' }) firstMonth?: number

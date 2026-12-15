@@ -1,3 +1,4 @@
+import { moneyUnit } from '../money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   ADVISOR_FEEDBACK_RATINGS,
@@ -66,7 +67,7 @@ export class CalculationTermDto {
   @ApiProperty({ type: String, example: '23a' })
   line!: string
 
-  @ApiProperty({ type: Number, example: 5051.76 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 5051.76 })
   amount!: number
 }
 
@@ -141,13 +142,13 @@ export class AdvisorActionProposalDto implements AdvisorActionProposal {
   @ApiProperty({ type: String, example: '250' })
   newValue!: string
 
-  @ApiProperty({ type: Number, example: 840 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 840 })
   beforeRefundEur!: number
 
-  @ApiProperty({ type: Number, example: 925 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 925 })
   afterRefundEur!: number
 
-  @ApiProperty({ type: Number, example: 85 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 85 })
   deltaEur!: number
 
   @ApiPropertyOptional({
@@ -236,7 +237,7 @@ export class AdvisorAnswerNoticeDto implements AdvisorAnswerNotice {
   @ApiProperty({ type: String, example: 'Die Eule trägt nichts selbst ein.' })
   text!: string
 
-  @ApiPropertyOptional({ type: [Number], description: 'For unbacked-amount: the amounts the app did not work out.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: [Number], description: 'For unbacked-amount: the amounts the app did not work out.' })
   amounts?: readonly number[] | undefined
 }
 

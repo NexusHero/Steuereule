@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { fieldUnit, minorAmount, majorText } from './money'
+import { fieldUnit } from './money'
+import { minorAmount, majorText, exactCentsFromText, exactRappenFromText, centsFromEuro } from '../common/cents'
 
 describe('tax money', () => {
+  it('distinguishes exact external amounts from deliberate calculation rounding', () => {
+    expect(exactCentsFromText('10.01')).toBe(1001)
+    expect(exactRappenFromText('10.01')).toBe(1001)
+    expect(() => exactCentsFromText('1.005')).toThrow()
+    expect(() => exactRappenFromText('1.005')).toThrow()
+    expect(centsFromEuro(1.005)).toBe(101)
+  })
+
   it.each([
     ['0', 0], ['-0.01', -1], ['0.1', 10], ['1.00', 100], ['12345.67', 1234567], ['90071992547409.91', Number.MAX_SAFE_INTEGER],
   ] as const)('converts %s without multiplying a float', (input, expected) => {

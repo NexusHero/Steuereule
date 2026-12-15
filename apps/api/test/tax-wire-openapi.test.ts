@@ -1,3 +1,5 @@
+import type { OpenAPIObject } from '@nestjs/swagger'
+import { renderTaxUnits } from '../src/common/compile-tax-units.js'
 import { readFileSync } from 'node:fs'
 import { taxWire } from '@steuereule/core'
 import { expect, it } from 'vitest'
@@ -118,6 +120,7 @@ const examples: Record<string, string> = {
 }
 
 type Schema = {
+  'x-money-unit'?: string
   $ref?: string
   type?: string
   properties?: Record<string, Schema>
@@ -132,7 +135,7 @@ type Document = { components: { schemas: Record<string, Schema> }; paths: Record
 const doc = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8')) as Document
 
 // Probe one leaf at a time. Supply discriminators for the polymorphic DTOs used by the field masks.
-function probe(schema: Schema, check: (dto: string, field: string, path: string[], sample: (leaf: unknown) => unknown) => void,
+function probe(schema: Schema, check: (dto: string, field: string, path: string[], sample: (leaf: unknown) => unknown, text: boolean) => void,
   path: string[] = [], dto = '', fields: string[] = [], stack: string[] = [], wrap: (v: unknown) => unknown = v => v): void {
   if (schema.$ref) {
     const name = schema.$ref.split('/').at(-1)!
@@ -141,7 +144,7 @@ function probe(schema: Schema, check: (dto: string, field: string, path: string[
   }
   for (const variant of [...schema.allOf ?? [], ...schema.anyOf ?? [], ...schema.oneOf ?? []]) probe(variant, check, path, dto, fields, stack, wrap)
   if (schema.items) probe(schema.items, check, path, dto, fields, stack, v => wrap([v]))
-  if (schema.type === 'number' || schema.type === 'integer') check(dto, fields.join('.'), path, wrap)
+  if (schema.type === 'number' || schema.type === 'integer' || schema.type === 'string') check(dto, fields.join('.'), path, wrap, schema.type === 'string')
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
     const tags: Record<string, string> = {}
     if (schema.properties?.kind) tags.kind = 'erfasst'
@@ -154,6 +157,11 @@ function probe(schema: Schema, check: (dto: string, field: string, path: string[
   }
 }
 
+it('keeps the web and API manifest in sync with DTO metadata', () => {
+  const compiled = new URL('../../../packages/core/src/interview/tax-units.generated.ts', import.meta.url)
+  expect(readFileSync(compiled, 'utf8')).toBe(renderTaxUnits(doc as unknown as OpenAPIObject))
+})
+
 function expected(dto: string, field: string, path: string[]) {
   if (unchanged[dto]?.split(' ').includes(field)) return 12
   if (path.some(key => ['percentRange', 'nettoQuote', 'marginal', 'effective', 'baujahr', 'alterBeiRentenbeginn', 'rentenbeginnJahr'].includes(key))) return 12
@@ -161,9 +169,10 @@ function expected(dto: string, field: string, path: string[]) {
   return { cent: 1200 }
 }
 
-it('covers every numeric DTO leaf on negotiated routes in both directions', () => {
+it('covers every numeric and text DTO leaf on negotiated routes in both directions', () => {
   const failures = new Set<string>()
   let count = 0
+  let texts = 0
   for (const [template, methods] of Object.entries(doc.paths)) {
     const route = template.split('/')[4] ?? ''
     const url = template.replace('{jahr}', '2025').replace('{feld}', examples[route] ?? 'field')
@@ -172,9 +181,25 @@ it('covers every numeric DTO leaf on negotiated routes in both directions', () =
       for (const body of [op.requestBody, ...Object.values(op.responses ?? {})]) {
         const schema = body?.content?.['application/json']?.schema
         if (!schema) continue
-        probe(schema, (dto, field, path, sample) => {
-          count++
+        probe(schema, (dto, field, path, sample, text) => {
           const label = template + ' ' + path.join('.') + ' (' + dto + '.' + field + ')'
+          const property = doc.components.schemas[dto]?.properties?.[field]
+          const marker = property?.['x-money-unit']
+          if (text) {
+            texts++
+            try {
+              const plain = sample(marker ? '12' : 'source')
+              const encoded = taxWire.encode(url, plain)
+              const wanted = marker ? sample({ cent: 1200 }) : plain
+              if (JSON.stringify(encoded) !== JSON.stringify(wanted)) failures.add('text ' + label)
+              if (JSON.stringify(taxWire.decode(url, encoded)) !== JSON.stringify(plain)) failures.add('decode ' + label)
+            } catch {
+              failures.add('text error ' + label)
+            }
+            return
+          }
+          count++
+          if (!marker && !unchanged[dto]?.split(' ').includes(field)) failures.add('unclassified ' + label)
           try {
             const sent = taxWire.encode(url, sample(12))
             if (JSON.stringify(sent) !== JSON.stringify(sample(expected(dto, field, path)))) failures.add(label)
@@ -187,5 +212,6 @@ it('covers every numeric DTO leaf on negotiated routes in both directions', () =
     }
   }
   expect(count).toBeGreaterThan(1000)
+  expect(texts).toBeGreaterThan(1000)
   expect([...failures]).toEqual([])
 })

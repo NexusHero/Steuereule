@@ -1,6 +1,7 @@
 import { taxWire, minorAmount, fieldSpec, fieldUnit, readWireAmount, toWireAmount, type WireMoney } from '@steuereule/core'
 
-export type EntryValue = string | WireMoney
+// The untrusted SDK input becomes a monetary value only after validation against the target field.
+export type EntryValue = string | { cent: number } | { rappen: number }
 
 export function unitInfo(screen: string, field: string) {
   const unit = fieldUnit(screen, field)
@@ -8,7 +9,7 @@ export function unitInfo(screen: string, field: string) {
   return { einheit: unit, schrittweite: fieldSpec(screen, field)?.value.kind === 'decimal' ? 1 : 100 }
 }
 
-export function outputValue(screen: string | null, field: string, value: string | number | null): EntryValue | null {
+export function outputValue(screen: string | null, field: string, value: string | number | null): string | WireMoney | null {
   if (value === null || value === 'spaeter' || value === 'unklar') return value
   const unit = screen && fieldUnit(screen, field)
   return unit ? toWireAmount(unit, value) : String(value)
@@ -33,12 +34,11 @@ type ReportKind = 'verlauf' | 'vorschau' | 'report'
 
 /** History and preview share HTTP's field units. Only MCP's presentation differs. */
 export function reportAmounts(data: unknown, kind: ReportKind = 'report'): unknown {
-  if (kind === 'report') return present(data, true)
-  return present(taxWire.report(kind, data), false)
+  return present(kind === 'report' ? data : taxWire.report(kind, data))
 }
 
-function present(data: unknown, report: boolean): unknown {
-  if (Array.isArray(data)) return data.map(item => present(item, report))
+function present(data: unknown): unknown {
+  if (Array.isArray(data)) return data.map(present)
   if (data === null || typeof data !== 'object') return data
   return Object.fromEntries(Object.entries(data).map(([name, value]: [string, unknown]) => {
     if (name === 'lesehilfe' && typeof value === 'string') return [name, value.replaceAll(/Eur\b/g, 'Cent').replaceAll(/Chf\b/g, 'Rappen')]
@@ -47,7 +47,8 @@ function present(data: unknown, report: boolean): unknown {
       if ('rappen' in value && typeof value.rappen === 'number') return [name.replace(/Chf$/, '') + 'Rappen', value.rappen]
     }
     const key = name.replace(/Eur$/, 'Cent').replace(/Chf$/, 'Rappen')
-    if (report && key !== name && typeof value === 'number') return [key, minorAmount(value)]
-    return [key, present(value, report)]
+    // MCP-only projections (e.g. splitting.advantageEur) use explicit unit suffixes.
+    if (key !== name && typeof value === 'number') return [key, minorAmount(value)]
+    return [key, present(value)]
   }))
 }

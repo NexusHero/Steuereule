@@ -1,10 +1,11 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator'
 
 /** One repair of the year (ADR-0099 §8): its net amount and, if known, when the work was done. */
 export class RentalRepairDto {
-  @ApiProperty({ type: Number, example: 4300, description: 'Erhaltungsaufwand net of VAT, whole euros.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 4300, description: 'Erhaltungsaufwand net of VAT, whole euros.' })
   @IsInt()
   betrag!: number
 
@@ -51,18 +52,18 @@ export class PutRentalAddressDto {
   @IsBoolean()
   depreciationAsLastYear?: boolean
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Annual linear building depreciation per separate statement, whole euros.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true, description: 'Annual linear building depreciation per separate statement, whole euros.' })
   @IsOptional()
   @IsString()
   @Matches(/^[1-9]\d{0,8}$/)
   depreciationStatement?: string | null
 
-  @ApiPropertyOptional({ type: String, example: '2400', description: 'Anlage V Zeile 20: laufende Umlagen / Nebenkosten received, whole euros.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, example: '2400', description: 'Anlage V Zeile 20: laufende Umlagen / Nebenkosten received, whole euros.' })
   @IsOptional()
   @Matches(/^\d{1,7}$/)
   umlagen?: string
 
-  @ApiPropertyOptional({ type: String, example: '3100', description: 'Anlage V Zeilen 46/48: Schuldzinsen (without repayment), whole euros.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, example: '3100', description: 'Anlage V Zeilen 46/48: Schuldzinsen (without repayment), whole euros.' })
   @IsOptional()
   @Matches(/^\d{1,7}$/)
   schuldzinsen?: string

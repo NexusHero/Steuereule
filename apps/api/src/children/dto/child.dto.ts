@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { OTHER_CHILD_RELATIONSHIPS, OTHER_PARENT_STATUSES, CHILD_RELATIONSHIPS, GERMAN_DATE_PATTERN, ISO_DATE_PATTERN } from '@steuereule/core'
 import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator'
@@ -67,22 +68,22 @@ class ChildDetailsDto {
   @IsBoolean()
   childBenefitToMeAllYear?: boolean | null
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '1080', description: 'Zeile 27 (Kz 66): KV Basisabsicherung of the child paid by the parents, whole euros.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true, example: '1080', description: 'Zeile 27 (Kz 66): KV Basisabsicherung of the child paid by the parents, whole euros.' })
   @IsOptional()
   @Matches(/^\d{1,7}$/)
   healthBasicEur?: string | null
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '0', description: 'Zeile 28 (Kz 67): PV of the child paid by the parents, whole euros.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true, example: '0', description: 'Zeile 28 (Kz 67): PV of the child paid by the parents, whole euros.' })
   @IsOptional()
   @Matches(/^\d{1,7}$/)
   careEur?: string | null
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '2748', description: 'Zeile 6 (Kz 15): Schweizer Kinderzulage / Familienzulage in whole EUR.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true, example: '2748', description: 'Zeile 6 (Kz 15): Schweizer Kinderzulage / Familienzulage in whole EUR.' })
   @IsOptional()
   @Matches(/^\d{1,7}$/)
   swissFamilyAllowanceEur?: string | null
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '739', description: 'Zeile 67 (Kz 51): childcare the parents paid, whole euros (ADR-0076).' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true, example: '739', description: 'Zeile 67 (Kz 51): childcare the parents paid, whole euros (ADR-0076).' })
   @IsOptional()
   @Matches(/^\d{1,7}$/)
   childcareEur?: string | null
@@ -139,7 +140,7 @@ export class CreateChildDto extends ChildDetailsDto {
   @MaxLength(11)
   taxId?: string
 
-  @ApiPropertyOptional({ type: String, example: '3000' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, example: '3000' })
   @IsOptional()
   @IsString()
   @Matches(/^\d+$/)
@@ -171,7 +172,7 @@ export class UpdateChildDto extends ChildDetailsDto {
   @MaxLength(11)
   taxId?: string
 
-  @ApiPropertyOptional({ type: String, example: '3000' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, example: '3000' })
   @IsOptional()
   @IsString()
   @Matches(/^\d+$/)
@@ -197,7 +198,7 @@ export class ChildResponseDto {
   @ApiPropertyOptional({ type: String, nullable: true, example: '12345678901' })
   taxId?: string | null
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '3000' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true, example: '3000' })
   childBenefitClaimEur?: string | null
 
   @ApiProperty({ enum: CHILD_RELATIONSHIPS, nullable: true })
@@ -236,16 +237,16 @@ export class ChildResponseDto {
   @ApiProperty({ type: Boolean, nullable: true })
   childBenefitToMeAllYear!: boolean | null
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ ...moneyUnit('cent'), type: String, nullable: true })
   healthBasicEur!: string | null
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ ...moneyUnit('cent'), type: String, nullable: true })
   careEur!: string | null
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '2748', description: 'Zeile 6 (Kz 15): Schweizer Kinderzulage in whole EUR.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true, example: '2748', description: 'Zeile 6 (Kz 15): Schweizer Kinderzulage in whole EUR.' })
   swissFamilyAllowanceEur?: string | null
 
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true })
   childcareEur?: string | null
 
   @ApiPropertyOptional({ type: String, nullable: true })
@@ -266,10 +267,10 @@ export class ChildResponseDto {
   @ApiPropertyOptional({ type: Boolean, description: 'The allowance is a share of a parent’s Swiss allowances, not entered for the child (ADR-0088).' })
   swissFamilyAllowanceDerived?: boolean
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '312', description: 'Differenz-Kindergeld der deutschen Familienkasse in whole EUR.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true, example: '312', description: 'Differenz-Kindergeld der deutschen Familienkasse in whole EUR.' })
   differentialChildBenefitEur?: string | null
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '3060', description: 'Gesamtanspruch auf Kindergeld oder vergleichbare Leistungen (Zeile 6).' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: String, nullable: true, example: '3060', description: 'Gesamtanspruch auf Kindergeld oder vergleichbare Leistungen (Zeile 6).' })
   totalClaimEur?: string | null
 }
 
@@ -280,15 +281,15 @@ export class ChildrenResponseDto {
   @ApiProperty({ type: Number, example: 1 })
   count!: number
 
-  @ApiProperty({ type: Number, nullable: true, example: 3000, description: 'Kindergeld claims of the year (§ 66 EStG); null when a child needs the statutory claim of a year outside the tax parameters.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 3000, description: 'Kindergeld claims of the year (§ 66 EStG); null when a child needs the statutory claim of a year outside the tax parameters.' })
   childBenefitSum!: number | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 9600, description: 'Kinderfreibetrag and BEA of the year (§ 32 Abs. 6 EStG); null for a year outside the tax parameters.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 9600, description: 'Kinderfreibetrag and BEA of the year (§ 32 Abs. 6 EStG); null for a year outside the tax parameters.' })
   totalAllowance!: number | null
 
-  @ApiProperty({ type: Number, example: 5496, description: 'Summe der Schweizer Kinderzulagen in EUR.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 5496, description: 'Summe der Schweizer Kinderzulagen in EUR.' })
   swissFamilyAllowanceSum!: number
 
-  @ApiProperty({ type: Number, nullable: true, example: 624, description: 'Summe des Differenz-Kindergeldes in EUR; null for a year outside the tax parameters.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 624, description: 'Summe des Differenz-Kindergeldes in EUR; null for a year outside the tax parameters.' })
   differentialChildBenefitSum!: number | null
 }

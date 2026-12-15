@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
 import { RECEIPT_READ_REASONS, SCREENS, type WireMoney, type LstbFieldReason, type ReceiptReadReason, type Screen } from '@steuereule/core'
@@ -229,7 +230,7 @@ export class ParsedReceiptDataDto {
   @ApiProperty({ type: String, nullable: true, example: '2025-05-10' })
   receiptDate!: string | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 480 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 480 })
   amountEur!: number | null
 
   @ApiPropertyOptional({
@@ -260,7 +261,7 @@ export class ParsedReceiptDataDto {
 }
 
 export class LstbExtractedFieldDto {
-  @ApiProperty({ type: Number, nullable: true, example: 54320 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 54320 })
   value!: number | null
 
   @ApiProperty({ type: String, enum: ['ok', 'pruefen'], example: 'ok' })
@@ -346,13 +347,13 @@ export class LstbYearConflictDto {
 }
 
 export class LstbExistingValuesDto {
-  @ApiProperty({ type: Number, nullable: true, example: 50000 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 50000 })
   bruttoarbeitslohn!: number | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 9000 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 9000 })
   lohnsteuer!: number | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 10000 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 10000 })
   sozialversicherung!: number | null
 }
 
@@ -412,7 +413,7 @@ export class ChCertificateFieldDto {
   @ApiProperty({ type: String, example: '8' })
   digit!: string
 
-  @ApiProperty({ type: Number, example: 121022, description: 'CHF as printed; negative where the certificate prints one.' })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, example: 121022, description: 'CHF as printed; negative where the certificate prints one.' })
   value!: number
 
   @ApiProperty({ type: String, enum: ['ok', 'pruefen'] })
@@ -434,7 +435,7 @@ export class ChDailyBenefitDto {
   @ApiProperty({ type: String, enum: ['sickness', 'accident'], description: 'Krankentaggeld, or a benefit after an accident (Unfalltaggeld, UVG, SUVA), which is taxed differently.' })
   kind!: 'sickness' | 'accident'
 
-  @ApiProperty({ type: Number, nullable: true, example: 12345, description: 'Whole CHF as the remark prints it; null when it names no amount.' })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, nullable: true, example: 12345, description: 'Whole CHF as the remark prints it; null when it names no amount.' })
   amountChf!: number | null
 }
 
@@ -493,7 +494,7 @@ export class ChLetterFieldDto {
   @ApiProperty({ type: String, example: 'pkArbeitgeberGesamtChf' })
   field!: string
 
-  @ApiProperty({ type: Number, example: 7362 })
+  @ApiProperty({ ...moneyUnit('rappen'), type: Number, example: 7362 })
   value!: number
 
   @ApiProperty({ type: String, enum: ['ok', 'pruefen'] })

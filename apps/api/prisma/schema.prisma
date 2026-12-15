@@ -389,7 +389,7 @@ model InterviewAnswer {
   /// user (employment status, foreign work, children) that are joinable to Profile's
   /// Steuer-ID via the same userId. `mode=strict` — see Profile.steuerId's comment
   /// for why a tampered/corrupted ciphertext must throw on read, never pass through.
-  value      String /// @encrypted?mode=strict
+  value      String /// @encrypted?mode=strict @money=questionId
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -589,32 +589,32 @@ model Lstb {
   /// The tax year these figures belong to (same granularity as TaxYear/InterviewAnswer).
   taxYear               Int      @map("steuerjahr")
   /// Bruttoarbeitslohn (Zeile 3). Encrypted at rest (ADR-0008); null=offen, "unklar"=unreadable.
-  bruttoarbeitslohn     String? /// @encrypted?mode=strict
+  bruttoarbeitslohn     String? /// @encrypted?mode=strict @money=cent
   /// Einbehaltene Lohnsteuer (Zeile 4). Encrypted at rest; same state encoding.
-  lohnsteuer            String? /// @encrypted?mode=strict
+  lohnsteuer            String? /// @encrypted?mode=strict @money=cent
   /// Arbeitnehmer-Anteil der SV-Beiträge (Zeilen 22/23). Encrypted at rest; same state encoding.
-  sozialversicherung    String? /// @encrypted?mode=strict
+  sozialversicherung    String? /// @encrypted?mode=strict @money=cent
   /// Einbehaltene Kirchensteuer des Arbeitnehmers (Zeile 6), whole euros; null = not entered (ADR-0063).
-  kirchensteuer         String? /// @encrypted?mode=strict
+  kirchensteuer         String? /// @encrypted?mode=strict @money=cent
   /// Kirchensteuer des Ehegatten, nur bei konfessionsverschiedener Ehe (Zeile 7); null = not entered.
-  kirchensteuerEhegatte String? /// @encrypted?mode=strict
+  kirchensteuerEhegatte String? /// @encrypted?mode=strict @money=cent
   /// Steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung (Zeile 24 a–c), whole euros; null = not entered (ADR-0090).
-  zuschuesseKvPv        String? /// @encrypted?mode=strict
+  zuschuesseKvPv        String? /// @encrypted?mode=strict @money=cent
   /// The insurance block line by line (ADR-0093), whole euros; null = not entered. Zeile 23 a/b:
   /// employee pension contribution.
-  rvArbeitnehmer        String? /// @encrypted?mode=strict
+  rvArbeitnehmer        String? /// @encrypted?mode=strict @money=cent
   /// Zeile 22 a/b: employer pension contribution.
-  rvArbeitgeber         String? /// @encrypted?mode=strict
+  rvArbeitgeber         String? /// @encrypted?mode=strict @money=cent
   /// Zeile 25: employee contribution to statutory health insurance.
-  kvArbeitnehmer        String? /// @encrypted?mode=strict
+  kvArbeitnehmer        String? /// @encrypted?mode=strict @money=cent
   /// Zeile 26: employee contribution to care insurance.
-  pvArbeitnehmer        String? /// @encrypted?mode=strict
+  pvArbeitnehmer        String? /// @encrypted?mode=strict @money=cent
   /// Zeile 27: employee contribution to unemployment insurance.
-  avArbeitnehmer        String? /// @encrypted?mode=strict
+  avArbeitnehmer        String? /// @encrypted?mode=strict @money=cent
   /// Zeile 24c: the care-insurance part of the tax-free employer subsidy.
-  zuschussPv            String? /// @encrypted?mode=strict
+  zuschussPv            String? /// @encrypted?mode=strict @money=cent
   /// Zeile 5: withheld Solidaritätszuschlag, euros with cents as a decimal string ("165.44").
-  solidaritaetszuschlag String? /// @encrypted?mode=strict
+  solidaritaetszuschlag String? /// @encrypted?mode=strict @money=cent
   /// The employer named on the certificate (ADR-0099 §8), for „neuer Arbeitgeber“ in the Verlauf.
   arbeitgeber           String? /// @encrypted?mode=strict
   wageColumns           String? /// @encrypted?mode=strict
@@ -645,41 +645,41 @@ model ChSalaryCertificate {
   /// The tax year these figures belong to (same granularity as TaxYear/Lstb).
   taxYear                          Int      @map("steuerjahr")
   /// Ziffer 1 — Lohn (Grundlohn). Encrypted at rest; null=offen, "unklar"=unreadable.
-  lohn                             String? /// @encrypted?mode=strict
+  lohn                             String? /// @encrypted?mode=strict @money=rappen
   /// Ziffer 2 — Gehaltsnebenleistungen. Encrypted at rest.
-  gehaltsnebenleistungen           String? /// @encrypted?mode=strict
+  gehaltsnebenleistungen           String? /// @encrypted?mode=strict @money=rappen
   /// Ziffer 3 — Unregelmäßige Leistungen. Encrypted at rest.
-  irregularBenefits                String?  @map("unregelmaessigeLeistungen") /// @encrypted?mode=strict
+  irregularBenefits                String?  @map("unregelmaessigeLeistungen") /// @encrypted?mode=strict @money=rappen
   /// Ziffer 4 — Kapitalleistungen. Encrypted at rest.
-  kapitalleistungen                String? /// @encrypted?mode=strict
+  kapitalleistungen                String? /// @encrypted?mode=strict @money=rappen
   /// Ziffer 5 — Beteiligungsrechte. Encrypted at rest.
-  beteiligungsrechte               String? /// @encrypted?mode=strict
+  beteiligungsrechte               String? /// @encrypted?mode=strict @money=rappen
   /// Ziffer 6 — Sitzungsgelder. Encrypted at rest.
-  sitzungsgelder                   String? /// @encrypted?mode=strict
+  sitzungsgelder                   String? /// @encrypted?mode=strict @money=rappen
   /// Ziffer 7 — Andere Leistungen. Encrypted at rest.
-  otherBenefits                    String?  @map("andereLeistungen") /// @encrypted?mode=strict
+  otherBenefits                    String?  @map("andereLeistungen") /// @encrypted?mode=strict @money=rappen
   /// Ziffer 8 — Total Bruttolohn (postenRelevant: Einkünfte). Encrypted at rest.
-  grossWageTotal                   String?  @map("bruttolohnTotal") /// @encrypted?mode=strict
+  grossWageTotal                   String?  @map("bruttolohnTotal") /// @encrypted?mode=strict @money=rappen
   /// Ziffer 9 — AHV/IV/EO/ALV/NBUV (1. Säule). Encrypted at rest.
-  ahvContributions                 String?  @map("ahvBeitraege") /// @encrypted?mode=strict
+  ahvContributions                 String?  @map("ahvBeitraege") /// @encrypted?mode=strict @money=rappen
   /// Ziffer 10 — berufliche Vorsorge (2. Säule / PK, postenRelevant: Vorsorgeaufwand). Encrypted.
-  occupationalPension              String?  @map("beruflicheVorsorge") /// @encrypted?mode=strict
+  occupationalPension              String?  @map("beruflicheVorsorge") /// @encrypted?mode=strict @money=rappen
   /// Ziffer 11 — Nettolohn. Encrypted at rest.
-  nettolohn                        String? /// @encrypted?mode=strict
+  nettolohn                        String? /// @encrypted?mode=strict @money=rappen
   /// Ziffer 12 — Quellensteuerabzug (postenRelevant: Anrechnung). Encrypted at rest.
-  quellensteuer                    String? /// @encrypted?mode=strict
+  quellensteuer                    String? /// @encrypted?mode=strict @money=rappen
   /// Ziffer 13 — Spesen. Encrypted at rest.
-  spesen                           String? /// @encrypted?mode=strict
+  spesen                           String? /// @encrypted?mode=strict @money=rappen
   /// Ziffer 14 — Weitere Nebenleistungen. Encrypted at rest.
-  otherFringeBenefits              String?  @map("weitereNebenleistungen") /// @encrypted?mode=strict
+  otherFringeBenefits              String?  @map("weitereNebenleistungen") /// @encrypted?mode=strict @money=rappen
   /// Ziffer 15 — Bemerkungen (Freitext). Encrypted at rest (free text can carry PII).
   bemerkungen                      String? /// @encrypted?mode=strict
   /// Säule 3a (ADR-029 point 4) — optional whole-CHF amount, null = not entered. Encrypted.
-  saeule3aChf                      String? /// @encrypted?mode=strict
+  saeule3aChf                      String? /// @encrypted?mode=strict @money=rappen
   /// CH-Krankenkasse (ADR-029 point 5) — optional whole-CHF amount, null = not entered. Encrypted.
-  krankenkasseChf                  String? /// @encrypted?mode=strict
+  krankenkasseChf                  String? /// @encrypted?mode=strict @money=rappen
   /// Supplementary health insurance (VVG), whole CHF: other provision, not basic cover (ADR-0093).
-  krankenkasseZusatzChf            String? /// @encrypted?mode=strict
+  krankenkasseZusatzChf            String? /// @encrypted?mode=strict @money=rappen
   /// Anlage Vorsorgeaufwand Zeile 49: entitled to tax-free subsidies to health insurance; null = not answered.
   kvZuschussAnspruch               Boolean?
   /// Whether the family allowance is contained in the gross wage of Ziffer 8; only then N-Gre Zeile 8
@@ -693,18 +693,18 @@ model ChSalaryCertificate {
   arbeitgeberName                  String? /// @encrypted?mode=strict
   arbeitgeberStrasse               String? /// @encrypted?mode=strict
   arbeitgeberPlzOrt                String? /// @encrypted?mode=strict
-  familienzulagenChf               String? /// @encrypted?mode=strict
-  krankentaggeldChf                String? /// @encrypted?mode=strict
-  pkArbeitnehmerChf                String? /// @encrypted?mode=strict
-  pkArbeitgeberChf                 String? /// @encrypted?mode=strict
+  familienzulagenChf               String? /// @encrypted?mode=strict @money=rappen
+  krankentaggeldChf                String? /// @encrypted?mode=strict @money=rappen
+  pkArbeitnehmerChf                String? /// @encrypted?mode=strict @money=rappen
+  pkArbeitgeberChf                 String? /// @encrypted?mode=strict @money=rappen
   /// All employer pension contributions (Obligatorium + Überobligatorium); the part above
   /// pkArbeitgeberChf is taxable wage on N-Gre Zeile 20 (ADR-0072). Whole CHF, null = not entered.
-  pkArbeitgeberGesamtChf           String? /// @encrypted?mode=strict
+  pkArbeitgeberGesamtChf           String? /// @encrypted?mode=strict @money=rappen
   /// Tax-free Krankentaggeld paid out and contained in Ziffer 8 (N-Gre Zeilen 9/76). Whole CHF.
-  steuerfreiesKrankentaggeldChf    String? /// @encrypted?mode=strict
+  steuerfreiesKrankentaggeldChf    String? /// @encrypted?mode=strict @money=rappen
   /// Daily benefit of the Swiss accident insurance (UVG/SUVA) paid out and contained in Ziffer 8 (N-Gre
   /// line „SUVA – Geld“). Tax-free, but under the progression clause (§ 32b EStG). Whole CHF.
-  steuerfreiesUnfalltaggeldChf     String? /// @encrypted?mode=strict
+  steuerfreiesUnfalltaggeldChf     String? /// @encrypted?mode=strict @money=rappen
   /// Where a daily benefit in Ziffer 8 came from (core DAILY_BENEFIT_SOURCES): the insurance (deducted, sickness
   /// field), the employer's continued pay (wage, nothing deducted), both (only the insurer's part deducted), the
   /// accident insurance (accident field), maternity / IV, or none (ADR-0072, Punkt 5). Health data: encrypted.
@@ -712,9 +712,9 @@ model ChSalaryCertificate {
   /// Who pays the Kollektivkrankentaggeld / NBUV premium (N-Gre Zeilen 18/19, 95–98): employer share in
   /// percent (0–100), plus the employer CHF only when it pays everything; null = not entered.
   krankentaggeldArbeitgeberProzent String? /// @encrypted?mode=strict
-  krankentaggeldArbeitgeberChf     String? /// @encrypted?mode=strict
+  krankentaggeldArbeitgeberChf     String? /// @encrypted?mode=strict @money=rappen
   nbuvArbeitgeberProzent           String? /// @encrypted?mode=strict
-  nbuvArbeitgeberChf               String? /// @encrypted?mode=strict
+  nbuvArbeitgeberChf               String? /// @encrypted?mode=strict @money=rappen
   /// Any of N-Gre Zeilen 7, 10–14, 16, 17, 21, 22 applies — not printable yet.
   nGreSonderfaelle                 Boolean?
   /// Wechselkurs-Monat (yyyy-mm), or the year (yyyy) for the Jahresdurchschnittskurs (ADR-012, ADR-0072).
@@ -757,12 +757,12 @@ model Pension {
   /// One of rente.ts's five `Rentenart` values, null = not yet chosen. Clear (plain discriminator).
   rentenart            String?
   /// Jahresbetrag der Rente (whole euros). Encrypted at rest; null=offen, "unklar"=unreadable.
-  jahresbetrag         String? /// @encrypted?mode=strict
+  jahresbetrag         String? /// @encrypted?mode=strict @money=cent
   /// Jahr des Rentenbeginns — fixes the Besteuerungsanteil (aa). Encrypted at rest; same encoding.
   rentenbeginnJahr     String? /// @encrypted?mode=strict
   /// Vollendetes Lebensjahr bei Rentenbeginn — fixes the Ertragsanteil (bb). Encrypted at rest.
   alterBeiRentenbeginn String? /// @encrypted?mode=strict
-  rentenfreibetrag     String? /// @encrypted?mode=strict
+  rentenfreibetrag     String? /// @encrypted?mode=strict @money=cent
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
@@ -792,12 +792,12 @@ model Capital {
   taxYear               Int      @map("steuerjahr")
   /// Kapitalerträge (Einkünfte aus Kapitalvermögen, whole euros). Encrypted at rest;
   /// null=offen, "unklar"=unreadable.
-  kapitalertraege       String? /// @encrypted?mode=strict
+  kapitalertraege       String? /// @encrypted?mode=strict @money=cent
   /// Anlage KAP Zeile 16/17 and the withheld taxes of Zeilen 37–39, same encoding.
-  sparerPauschbetrag    String? /// @encrypted?mode=strict
-  kapitalertragsteuer   String? /// @encrypted?mode=strict
-  solidaritaetszuschlag String? /// @encrypted?mode=strict
-  kirchensteuer         String? /// @encrypted?mode=strict
+  sparerPauschbetrag    String? /// @encrypted?mode=strict @money=cent
+  kapitalertragsteuer   String? /// @encrypted?mode=strict @money=cent
+  solidaritaetszuschlag String? /// @encrypted?mode=strict @money=cent
+  kirchensteuer         String? /// @encrypted?mode=strict @money=cent
   /// Whose capital income (ADR-0054): A, B or gemeinsam (a joint account, split half and half). Clear —
   /// it carries no amount. null = A.
   inhaber               String?
@@ -823,10 +823,10 @@ model PrepaymentNotice {
   taxYear         Int      @map("steuerjahr")
   /// The date printed on the notice (ISO yyyy-mm-dd), null = not entered. Clear: it carries no amount.
   noticeDate      String?  @map("bescheiddatum")
-  amountMarch     String?  @map("betragMaerz") /// @encrypted?mode=strict
-  amountJune      String?  @map("betragJuni") /// @encrypted?mode=strict
-  amountSeptember String?  @map("betragSeptember") /// @encrypted?mode=strict
-  amountDecember  String?  @map("betragDezember") /// @encrypted?mode=strict
+  amountMarch     String?  @map("betragMaerz") /// @encrypted?mode=strict @money=cent
+  amountJune      String?  @map("betragJuni") /// @encrypted?mode=strict @money=cent
+  amountSeptember String?  @map("betragSeptember") /// @encrypted?mode=strict @money=cent
+  amountDecember  String?  @map("betragDezember") /// @encrypted?mode=strict @money=cent
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -860,13 +860,13 @@ model RentalProperty {
   /// The tax year these figures belong to (same granularity as Lstb/ChLohnausweis/Rente).
   taxYear                Int      @map("steuerjahr")
   /// Jahreskaltmiete (whole euros). Encrypted at rest; null=offen, "unklar"=unreadable.
-  mieteinnahmen          String? /// @encrypted?mode=strict
+  mieteinnahmen          String? /// @encrypted?mode=strict @money=cent
   /// Gebäude-Anschaffungskosten (whole euros). Encrypted at rest; same encoding.
-  anschaffungskosten     String? /// @encrypted?mode=strict
+  anschaffungskosten     String? /// @encrypted?mode=strict @money=cent
   /// Baujahr (Fertigstellung) — fixes the § 7 Abs. 4 Satz 1 AfA-Satz. Encrypted at rest.
   baujahr                String? /// @encrypted?mode=strict
   /// Laufende Werbungskosten (whole euros). Encrypted at rest; same encoding.
-  werbungskosten         String? /// @encrypted?mode=strict
+  werbungskosten         String? /// @encrypted?mode=strict @money=cent
   /// Lage des Objekts für Anlage V (ADR-0050). Encrypted at rest.
   strasse                String? /// @encrypted?mode=strict
   hausnummer             String? /// @encrypted?mode=strict
@@ -876,11 +876,11 @@ model RentalProperty {
   /// Anlage V Zeile 33: the building AfA is unchanged from last year (1 = wie Vorjahr).
   depreciationAsLastYear Boolean? @map("afaWieVorjahr")
   /// Confirmed annual amount per separate linear depreciation statement (Anlage V line 33).
-  depreciationStatement  String? @map("afaLautErlaeuterung") /// @encrypted?mode=strict
+  depreciationStatement  String? @map("afaLautErlaeuterung") /// @encrypted?mode=strict @money=cent
   /// Anlage V Z. 20 Umlagen, Z. 46/48 Schuldzinsen (whole euros), Z. 13 number of flats, Z. 86 Person A's share
   /// in percent (ADR-0054). Encrypted at rest; null = not entered.
-  umlagen                String? /// @encrypted?mode=strict
-  schuldzinsen           String? /// @encrypted?mode=strict
+  umlagen                String? /// @encrypted?mode=strict @money=cent
+  schuldzinsen           String? /// @encrypted?mode=strict @money=cent
   einheiten              String? /// @encrypted?mode=strict
   anteilA                String? /// @encrypted?mode=strict
   /// The object across the years (ADR-0099 §8): each year has its own row, the Jahresübernahme carries
@@ -890,7 +890,7 @@ model RentalProperty {
   anschaffungsdatum      String? /// @encrypted?mode=strict
   /// Erhaltungsaufwand of the year as JSON `[{ "betrag": 4300, "datum": "2024-05-02" | null }]`, whole
   /// euros net of VAT (§ 6 Abs. 1 Nr. 1a EStG). Encrypted at rest; null = none recorded.
-  erhaltungsaufwand      String? /// @encrypted?mode=strict
+  erhaltungsaufwand      String? /// @encrypted?mode=strict @money=repairs
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
 
@@ -927,38 +927,38 @@ model Assessment {
   /// teilweise | abgelehnt | zurueckgenommen. The amount it changed the refund by is encrypted.
   appealDate                    String?  @map("einspruchDatum")
   appealOutcome                 String?  @map("einspruchErgebnis")
-  appealOutcomeAmount           String?  @map("einspruchBetrag") /// @encrypted?mode=strict
+  appealOutcomeAmount           String?  @map("einspruchBetrag") /// @encrypted?mode=strict @money=cent
   /// Einkünfte laut Bescheid (comparable). Encrypted at rest; null=offen, "unklar"=unreadable.
-  einnahmen                     String? /// @encrypted?mode=strict
+  einnahmen                     String? /// @encrypted?mode=strict @money=cent
   /// Vorsorgeaufwendungen laut Bescheid (comparable). Encrypted at rest.
-  vorsorgeaufwand               String? /// @encrypted?mode=strict
+  vorsorgeaufwand               String? /// @encrypted?mode=strict @money=cent
   /// Anrechenbare Steuern (Quellensteuer) laut Bescheid (comparable). Encrypted at rest.
-  anrechnung                    String? /// @encrypted?mode=strict
+  anrechnung                    String? /// @encrypted?mode=strict @money=cent
   /// Festgesetzte Einkommensteuer (Bescheid-only, not comparable). Encrypted at rest.
-  festgesetzteSteuer            String? /// @encrypted?mode=strict
+  festgesetzteSteuer            String? /// @encrypted?mode=strict @money=cent
   /// Abschlusszahlung: Erstattung > 0, Nachzahlung < 0 (Bescheid-only, not comparable). Encrypted.
-  erstattung                    String? /// @encrypted?mode=strict
+  erstattung                    String? /// @encrypted?mode=strict @money=cent
   /// ADR-0098 §8: the Besteuerungsgrundlagen the Bescheid prints, per position (core
   /// `ASSESSMENT_POSITIONS`). Same encoding as above: null = not read, "unklar" = unreadable.
   /// A and B are the two columns of a joint Bescheid; a single Bescheid uses A.
-  bruttoarbeitslohnA            String? /// @encrypted?mode=strict
-  bruttoarbeitslohnB            String? /// @encrypted?mode=strict
-  fahrtwegA                     String? /// @encrypted?mode=strict
-  homeofficeA                   String? /// @encrypted?mode=strict
-  arbeitsmittelA                String? /// @encrypted?mode=strict
-  sonstigeWerbungskostenA       String? /// @encrypted?mode=strict
-  werbungskostenA               String? /// @encrypted?mode=strict
-  fahrtwegB                     String? /// @encrypted?mode=strict
-  homeofficeB                   String? /// @encrypted?mode=strict
-  arbeitsmittelB                String? /// @encrypted?mode=strict
-  sonstigeWerbungskostenB       String? /// @encrypted?mode=strict
-  werbungskostenB               String? /// @encrypted?mode=strict
-  sonderausgaben                String? /// @encrypted?mode=strict
-  aussergewoehnlicheBelastungen String? /// @encrypted?mode=strict
-  zuVersteuerndesEinkommen      String? /// @encrypted?mode=strict
-  steuerermaessigung35a         String? /// @encrypted?mode=strict
-  solidaritaetszuschlag         String? /// @encrypted?mode=strict
-  kirchensteuer                 String? /// @encrypted?mode=strict
+  bruttoarbeitslohnA            String? /// @encrypted?mode=strict @money=cent
+  bruttoarbeitslohnB            String? /// @encrypted?mode=strict @money=cent
+  fahrtwegA                     String? /// @encrypted?mode=strict @money=cent
+  homeofficeA                   String? /// @encrypted?mode=strict @money=cent
+  arbeitsmittelA                String? /// @encrypted?mode=strict @money=cent
+  sonstigeWerbungskostenA       String? /// @encrypted?mode=strict @money=cent
+  werbungskostenA               String? /// @encrypted?mode=strict @money=cent
+  fahrtwegB                     String? /// @encrypted?mode=strict @money=cent
+  homeofficeB                   String? /// @encrypted?mode=strict @money=cent
+  arbeitsmittelB                String? /// @encrypted?mode=strict @money=cent
+  sonstigeWerbungskostenB       String? /// @encrypted?mode=strict @money=cent
+  werbungskostenB               String? /// @encrypted?mode=strict @money=cent
+  sonderausgaben                String? /// @encrypted?mode=strict @money=cent
+  aussergewoehnlicheBelastungen String? /// @encrypted?mode=strict @money=cent
+  zuVersteuerndesEinkommen      String? /// @encrypted?mode=strict @money=cent
+  steuerermaessigung35a         String? /// @encrypted?mode=strict @money=cent
+  solidaritaetszuschlag         String? /// @encrypted?mode=strict @money=cent
+  kirchensteuer                 String? /// @encrypted?mode=strict @money=cent
   /// The Finanzamt's Erläuterungen as printed, one paragraph per line (quoted, never interpreted).
   erlaeuterungen                String? /// @encrypted?mode=strict
   createdAt                     DateTime @default(now())
@@ -1024,7 +1024,7 @@ model Marking {
   proposalReceiptId      String?  @map("vorschlagBelegId")
   proposalLastYear       Int?     @map("vorschlagVorjahr")
   proposalClientId       String?  @map("vorschlagClientId")
-  proposalValue          String?  @map("vorschlagWert") /// @encrypted?mode=strict
+  proposalValue          String?  @map("vorschlagWert") /// @encrypted?mode=strict @money=itemKey
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
 
@@ -1110,7 +1110,7 @@ model Child {
   lastName                  String   @map("nachname") /// @encrypted?mode=strict
   geburtsdatum              String /// @encrypted?mode=strict
   taxId                     String?  @map("idnr") /// @encrypted?mode=strict
-  childBenefitClaimEur      String?  @map("kindergeldAnspruchEur") /// @encrypted?mode=strict
+  childBenefitClaimEur      String?  @map("kindergeldAnspruchEur") /// @encrypted?mode=strict @money=cent
   /// Anlage Kind Zeile 10 (Kz 02 / Kz 03): 1 = leiblich/adoptiert, 2 = Pflegekind, 3 = Enkel-/Stiefkind.
   kinship                   String?  @map("kindschaftsverhaeltnis")
   kinshipB                  String?  @map("kindschaftsverhaeltnisB")
@@ -1128,13 +1128,13 @@ model Child {
   childBenefitToMeAllYear   Boolean? @map("kindergeldAnMichGanzjaehrig")
   /// Anlage Kind Zeilen 27/28 (Kz 66/67): the child's KV Basisabsicherung and PV, paid by the parents as
   /// policyholders; whole euros, null = not entered.
-  healthBasicEur            String?  @map("kvBasisEur") /// @encrypted?mode=strict
-  careEur                   String?  @map("pvEur") /// @encrypted?mode=strict
+  healthBasicEur            String?  @map("kvBasisEur") /// @encrypted?mode=strict @money=cent
+  careEur                   String?  @map("pvEur") /// @encrypted?mode=strict @money=cent
   /// Anlage Kind Zeile 6 (Kz 15): Schweizer Kinderzulage / Familienzulage in whole EUR (converted from Lohnausweis).
-  swissFamilyAllowanceEur   String?  @map("schweizerKinderzulageEur") /// @encrypted?mode=strict
+  swissFamilyAllowanceEur   String?  @map("schweizerKinderzulageEur") /// @encrypted?mode=strict @money=cent
   /// Anlage Kind Zeile 67 (Kz 51): childcare paid by the parents in whole euros, the kind of service with
   /// the provider's name and address, and the period (DD.MM.YYYY); null = not entered.
-  childcareEur              String?  @map("betreuungEur") /// @encrypted?mode=strict
+  childcareEur              String?  @map("betreuungEur") /// @encrypted?mode=strict @money=cent
   childcareProvider         String?  @map("betreuungDienstleister") /// @encrypted?mode=strict
   childcareFrom             String?  @map("betreuungVon") /// @encrypted?mode=strict
   childcareTo               String?  @map("betreuungBis") /// @encrypted?mode=strict
@@ -1465,8 +1465,8 @@ model OwlEffect {
   /// The field the draft wrote (a provenance key); it names what the user has, so it is encrypted too.
   fieldKey    String   @map("feldschluessel") /// @encrypted?mode=strict
   /// The change of the refund in whole euros, as text: at the lower and at the upper end of the estimate (never one midpoint).
-  effectFromEur String @map("wirkungVonEur") /// @encrypted?mode=strict
-  effectToEur   String @map("wirkungBisEur") /// @encrypted?mode=strict
+  effectFromEur String @map("wirkungVonEur") /// @encrypted?mode=strict @money=cent
+  effectToEur   String @map("wirkungBisEur") /// @encrypted?mode=strict @money=cent
   /// The day of the confirmation (ISO yyyy-mm-dd). Clear: it carries no amount.
   confirmedOn String   @map("bestaetigtAm")
   createdAt   DateTime @default(now())
@@ -1725,14 +1725,14 @@ model Commute {
   secondShortestRouteConfirmed Boolean? @map("zweiterWegKuerzesteStreckeBestaetigt")
   /// Further Werbungskosten of this person (Anlage N / N-Gre), whole euros; null = not entered.
   /// Zeile 53 / 48 (Kz 310): professional bodies, e.g. a trade union.
-  professionalBodiesEur        String?  @map("berufsverbaendeEur") /// @encrypted?mode=strict
+  professionalBodiesEur        String?  @map("berufsverbaendeEur") /// @encrypted?mode=strict @money=cent
   professionalBodiesNote       String?  @map("berufsverbaendeArt") /// @encrypted?mode=strict
   /// Zeilen 54–56 / 49–51 (Kz 320): work tools and typical work clothing, and what they were.
-  workEquipmentEur             String?  @map("arbeitsmittelEur") /// @encrypted?mode=strict
+  workEquipmentEur             String?  @map("arbeitsmittelEur") /// @encrypted?mode=strict @money=cent
   workEquipmentNote            String?  @map("arbeitsmittelArt") /// @encrypted?mode=strict
   /// Zeilen 62–64 / 57–59 (Kz 380): account fees, and any other Werbungskosten with what they were.
-  accountFeesEur               String?  @map("kontofuehrungEur") /// @encrypted?mode=strict
-  otherWorkExpensesEur         String?  @map("sonstigeWerbungskostenEur") /// @encrypted?mode=strict
+  accountFeesEur               String?  @map("kontofuehrungEur") /// @encrypted?mode=strict @money=cent
+  otherWorkExpensesEur         String?  @map("sonstigeWerbungskostenEur") /// @encrypted?mode=strict @money=cent
   otherWorkExpensesNote        String?  @map("sonstigeWerbungskostenArt") /// @encrypted?mode=strict
   createdAt                    DateTime @default(now())
   updatedAt                    DateTime @updatedAt
@@ -1750,7 +1750,7 @@ model AdvisorChatMessage {
   taxYear        Int                  @map("steuerjahr")
   role           String               @map("rolle")
   content        String               @map("inhalt") /// @encrypted?mode=strict
-  metaJson       String?              @map("metaDaten") /// @encrypted?mode=strict
+  metaJson       String?              @map("metaDaten") /// @encrypted?mode=strict @money=advisor
   createdAt      DateTime             @default(now())
   /// Lifecycle of the message (#476): streaming, complete, aborted or failed.
   status         String               @default("complete")

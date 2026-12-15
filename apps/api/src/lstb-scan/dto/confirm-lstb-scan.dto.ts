@@ -1,12 +1,13 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator'
 
-const line = (example: number, description: string) => ({ type: Number, example, description: `${description} Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist.` })
+const line = (example: number, description: string) => ({ ...moneyUnit('cent'), type: Number, example, description: `${description} Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist.` })
 
 /** The further lines of a scanned LStB the user confirmed (ADR-0093): one per field of the mask. */
 export class ConfirmLstbScanLinesDto {
-  @ApiPropertyOptional({ type: Number, example: 12.34, description: 'Zeile 5: Solidaritätszuschlag, Euro mit Cent.' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 12.34, description: 'Zeile 5: Solidaritätszuschlag, Euro mit Cent.' })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
@@ -69,17 +70,17 @@ export class ConfirmLstbScanLinesDto {
 
 /** Atomic batch confirmation DTO for pre-filled LStB scan values with explicit receipt provenance (#444). */
 export class ConfirmLstbScanDto {
-  @ApiProperty({ type: Number, example: 54320, description: 'Bruttoarbeitslohn (Zeile 3) in whole EUR.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 54320, description: 'Bruttoarbeitslohn (Zeile 3) in whole EUR.' })
   @IsInt()
   @Min(0)
   bruttoarbeitslohn!: number
 
-  @ApiProperty({ type: Number, example: 9840, description: 'Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 9840, description: 'Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents.' })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   lohnsteuer!: number
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('cent'),
     type: Number,
     nullable: true,
     example: 10912,

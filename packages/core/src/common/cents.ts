@@ -140,3 +140,37 @@ export function shareHalfUp(cents: Cents, rate: number): Cents {
   }
   return divideHalfUp(BigInt(cents) * BigInt(millionths), BigInt(MILLIONTHS)) as Cents
 }
+
+/** Decimal text at the legacy and display boundaries only. Never round a wire or stored value. */
+export function minorAmount(major: string | number): number {
+  const text = String(major)
+  if (text.length > 32 || !/^-?\d+(?:\.\d{1,2})?$/.test(text)) throw new RangeError('Expected an exact monetary amount')
+  const [whole, fraction = ''] = text.split('.')
+  const units = Number(whole + fraction.padEnd(2, '0'))
+  return safeInteger(units)
+}
+
+export function majorText(units: number): string {
+  if (!Number.isSafeInteger(units)) throw new RangeError('Expected whole cent or rappen')
+  const digits = String(Math.abs(units)).padStart(3, '0')
+  const fraction = digits.slice(-2).replace(/0{1,2}$/, '')
+  return (units < 0 ? '-' : '') + digits.slice(0, -2) + (fraction ? '.' + fraction : '')
+}
+
+export type MoneyUnit = 'cent' | 'rappen'
+export type WireMoney = { cent: Cents } | { rappen: Rappen }
+
+export const exactCentsFromText = (value: string): Cents => minorAmount(value) as Cents
+export const exactRappenFromText = (value: string): Rappen => minorAmount(value) as Rappen
+
+export function toWireAmount(unit: MoneyUnit, major: string | number): WireMoney {
+  const text = String(major)
+  return unit === 'cent' ? { cent: exactCentsFromText(text) } : { rappen: exactRappenFromText(text) }
+}
+
+export function readWireAmount(unit: MoneyUnit, amount: unknown): string {
+  if (!amount || typeof amount !== 'object' || Object.keys(amount).length !== 1 || !Object.hasOwn(amount, unit)) throw new RangeError('Wrong monetary unit')
+  const count = (amount as Record<string, unknown>)[unit]
+  if (typeof count !== 'number') throw new RangeError('Expected an integer')
+  return majorText(count)
+}

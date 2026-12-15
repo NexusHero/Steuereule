@@ -82,13 +82,24 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     }
     const result = await compare('zveBCent=2000000')
     expect(result.status).toBe(200)
-    for (const [questionId, value] of [['job', 'Angestellt'], ['ausland', 'Nein'], ['kinder', '1 Kind'], ['familienstand', 'Ledig']]) {
+    for (const [questionId, value] of [['job', 'Angestellt'], ['ausland', 'Nein'], ['kinder', '1 Kind'], ['familienstand', 'Verheiratet']]) {
       const answer = await fetch(root + 'interview/antworten', { method: 'POST', headers, body: JSON.stringify({ questionId, value }) })
       expect(answer.status).toBe(200)
     }
     const cockpit = await fetch(root + 'cockpit', { headers })
     expect(cockpit.status).toBe(200)
     expect(await cockpit.json()).toMatchObject({ status: { unconfirmedSum: { cent: expect.any(Number) } } })
+    const taxClass = (params: string) => fetch(root + 'steuerklassenvergleich?' + params, { headers })
+    for (const bad of ['bruttoB=25000', 'bruttoACent=1&bruttoA=1', 'bruttoBCent=12.34', 'bruttoBCent=1&bruttoBCent=1']) {
+      expect((await taxClass(bad)).status).toBe(400)
+    }
+    const classes = await taxClass('bruttoBCent=2500000')
+    expect(classes.status).toBe(200)
+    expect(await classes.json()).toMatchObject({
+      kind: 'vergleich', source: { grossA: 'lstb', grossB: 'eingabe' }, prefill: { grossA: { cent: 5000000 } },
+      annualTax: { total: { cent: expect.any(Number) } },
+    })
+    expect((await taxClass('bruttoACent=6000001&bruttoBCent=2500029')).status).toBe(200)
     const quarters = [{ cent: 250100 }, null, { cent: 0 }, { cent: 249900 }]
     const pay = (amountsEur: unknown) => send('vorauszahlungen', { amountsEur, noticeDate: null })
     expect((await pay(quarters)).status).toBe(200)

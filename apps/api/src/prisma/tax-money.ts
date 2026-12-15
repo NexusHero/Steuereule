@@ -1,34 +1,45 @@
-import { decomposeProvenanceKey, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit, type Screen } from '@steuereule/core'
+import { decomposeProvenanceKey, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit } from '@steuereule/core'
+
+import { SCHEMA_MODEL } from './schema-model.js'
 
 /** ADR-0055: keep writes rollback-compatible until every reader understands tagged amounts. */
 export function minorStorageEnabled(): boolean {
   return process.env.TAX_MONEY_STORAGE === 'minor-v1'
 }
 
-const masks = new Map<string, Screen>([
-  ['Lstb', 'lstb'], ['Capital', 'kapital'], ['Pension', 'rente'], ['Commute', 'commute'],
-  ['Child', 'kind'], ['RentalProperty', 'vermietung'], ['Assessment', 'assessment'],
-  ['PrepaymentNotice', 'vorauszahlung'], ['ChSalaryCertificate', 'chLohnausweis'],
-])
-
-// Swiss line ids with a different spelling in Prisma.
-const swissColumns = new Set(['irregularBenefits', 'otherBenefits', 'grossWageTotal', 'ahvContributions', 'occupationalPension', 'otherFringeBenefits'])
 type StoredUnit = MoneyUnit | 'advisor' | 'repairs' | undefined
+type Column = Exclude<StoredUnit, undefined> | 'questionId' | 'itemKey'
+
+function storageColumns() {
+  const columns = new Map<string, Column>()
+  for (const model of SCHEMA_MODEL.datamodel.models) {
+    for (const field of model.fields) {
+      const match = field.documentation?.match(/@money=(\w+)/)
+      if (!match) continue
+      const unit = match[1]
+      if (!field.documentation?.includes('@encrypted') ||
+          !(unit === 'cent' || unit === 'rappen' || unit === 'advisor' || unit === 'repairs' || unit === 'questionId' || unit === 'itemKey')) {
+        throw new Error('Invalid encrypted money annotation on ' + model.name + '.' + field.name)
+      }
+      columns.set(model.name + '.' + field.name, unit)
+    }
+  }
+  return columns
+}
+
+const columns = storageColumns()
+
+export const moneyColumn = (model: string, field: string) => columns.get(model + '.' + field)
 
 export function storageUnit(model: string, field: string, row: Record<string, unknown>): StoredUnit {
-  if (model === 'AdvisorChatMessage' && field === 'metaJson') return 'advisor'
-  if (model === 'InterviewAnswer' && field === 'value' && typeof row.questionId === 'string') return fieldUnit('interview', row.questionId)
-  if (model === 'Marking' && field === 'proposalValue' && typeof row.itemKey === 'string') {
+  const unit = moneyColumn(model, field)
+  if (unit === 'questionId') return typeof row.questionId === 'string' ? fieldUnit('interview', row.questionId) : undefined
+  if (unit === 'itemKey') {
+    if (typeof row.itemKey !== 'string') return undefined
     const { screen, field: name } = decomposeProvenanceKey(row.itemKey)
     return fieldUnit(screen, name)
   }
-  if (model === 'ChSalaryCertificate' && swissColumns.has(field)) return 'rappen'
-  if (model === 'RentalProperty' && field === 'erhaltungsaufwand') return 'repairs'
-  if (model === 'PrepaymentNotice' && ['amountMarch', 'amountJune', 'amountSeptember', 'amountDecember'].includes(field)) return 'cent'
-  if (model === 'Assessment' && field === 'appealOutcomeAmount') return 'cent'
-  if (model === 'OwlEffect' && (field === 'effectFromEur' || field === 'effectToEur')) return 'cent'
-  const screen = masks.get(model)
-  return screen && fieldUnit(screen, field)
+  return unit
 }
 
 const tags = { cent: 'ct1:', rappen: 'rp1:' } as const

@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsIn, IsInt, IsOptional } from 'class-validator'
 
@@ -12,7 +13,7 @@ export class SalaryCertificateFieldDto {
   @ApiProperty({ enum: ['erfasst', 'offen', 'unklar'], description: 'The field’s capture state.' })
   kind!: 'erfasst' | 'offen' | 'unklar'
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('rappen'),
     type: Number,
     example: 84000,
     description: 'The whole-CHF amount — present only when kind === "erfasst".',
@@ -26,7 +27,7 @@ export class PutSalaryCertificateFieldDto {
   @IsIn(['erfasst', 'offen', 'unklar'])
   kind!: 'erfasst' | 'offen' | 'unklar'
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('rappen'),
     type: Number,
     example: 84000,
     description: 'The whole-CHF amount — present only when kind === "erfasst". Zero or more; only Ziffer 7 (`andere-leistungen`) may be negative (checked per field via @steuereule/core, ADR-0093).',

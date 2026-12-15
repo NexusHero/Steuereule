@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 import { CAPITAL_FIELDS, type CapitalFieldId } from '@steuereule/core'
 import { CapitalFieldDto } from './capital-field.dto.js'
@@ -21,7 +22,7 @@ export class CapitalItemDto {
   @ApiProperty({ type: String, example: 'kapital', description: 'The stable posten id.' })
   id!: string
 
-  @ApiProperty({ type: Number, example: 2500, description: 'The Kapitalerträge (whole euros).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 2500, description: 'The Kapitalerträge (whole euros).' })
   amount!: number
 
   @ApiProperty({ type: String, example: 'eingabe', description: 'The Herkunft (Quelle art) of the amount.' })
@@ -33,13 +34,13 @@ export class CapitalStatusDto {
   @ApiProperty({ enum: ['bestimmt', 'offen'], description: 'Determined, or open (naming what blocks).' })
   kind!: 'bestimmt' | 'offen'
 
-  @ApiProperty({ type: Number, description: 'Sum of Einnahme Posten (whole euros).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Sum of Einnahme Posten (whole euros).' })
   einnahmen!: number
 
-  @ApiProperty({ type: Number, description: 'Sum of Vorsorgeaufwand Posten (whole euros).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Sum of Vorsorgeaufwand Posten (whole euros).' })
   vorsorgeaufwand!: number
 
-  @ApiProperty({ type: Number, description: 'Sum of Anrechnung Posten (whole euros).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Sum of Anrechnung Posten (whole euros).' })
   anrechnung!: number
 
   @ApiProperty({ type: Number, required: false, description: 'Required-but-empty line items (only when offen).' })

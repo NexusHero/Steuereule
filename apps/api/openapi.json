@@ -13318,16 +13318,19 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 1444,
             "description": "The settled point value (only when kind === \"bestimmt\")."
           },
           "from": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 1227,
             "description": "Lower bound (only when kind === \"spanne\")."
           },
           "to": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 1587,
             "description": "Upper bound (only when kind === \"spanne\")."
           },
@@ -13348,11 +13351,13 @@
           },
           "unconfirmedSum": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 50000,
             "description": "Einnahmen-Summe der unbestätigten Posten (ADR-021, only when kind === \"spanne\")."
           },
           "sum": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 0,
             "description": "The settled partial sum (only when kind === \"gated\")."
           },
@@ -13376,11 +13381,13 @@
         "properties": {
           "a": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 96300,
             "description": "Recorded wages and pension of Person A (EUR)."
           },
           "b": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 107000,
             "description": "Recorded wages and pension of Person B (EUR)."
           }
@@ -13508,6 +13515,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 50000,
             "description": "The amount (withheld wage tax allows cents, otherwise whole euros) — present only when kind === \"erfasst\" (validated in the service via @steuereule/core)."
           }
@@ -13529,14 +13537,17 @@
           },
           "lohnsteuer": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The einbehaltene Lohnsteuer (only when art is lohnsteuer-uebersteigt-brutto)."
           },
           "bruttoarbeitslohn": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The Bruttoarbeitslohn (both arts)."
           },
           "sozialversicherung": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The SV-Arbeitnehmeranteil (only when art is sozialversicherung-uebersteigt-brutto)."
           }
         },
@@ -13579,14 +13590,17 @@
           },
           "bruttoarbeitslohn": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Bruttoarbeitslohn, whole euros (only when kind is vollstaendig)."
           },
           "lohnsteuer": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Einbehaltene Lohnsteuer, whole euros (only when kind is vollstaendig)."
           },
           "sozialversicherung": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "SV-Arbeitnehmeranteil, whole euros (only when kind is vollstaendig)."
           }
         },
@@ -13622,12 +13636,14 @@
         "properties": {
           "kirchensteuer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 540,
             "description": "Zeile 6: einbehaltene Kirchensteuer des Arbeitnehmers, ganze Euro."
           },
           "kirchensteuerEhegatte": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": null,
             "description": "Zeile 7: Kirchensteuer des Ehegatten (nur konfessionsverschiedene Ehe), ganze Euro."
@@ -13702,44 +13718,54 @@
           },
           "rvArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "rvArbeitgeber": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "kvArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "pvArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "avArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "zuschussPv": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "solidaritaetszuschlag": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "zuschuesseKvPv": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Zeile 24 a–c zusammen, as stored through `lstb-zuschuesse`."
           },
           "zuschussKv": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Zeile 24a or 24b, the health part: Zeile 24 less 24c; null while Zeile 24 is not answered."
           },
           "sozialversicherung": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Sum of Zeilen 23, 25, 26 and 27 once all four are recorded; the app stores it as `sozialversicherung`."
           },
@@ -13776,42 +13802,49 @@
           },
           "rvArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 6150,
             "description": "Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
           },
           "rvArbeitgeber": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 6150,
             "description": "Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
           },
           "kvArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 3100,
             "description": "Zeile 25: Arbeitnehmerbeitrag zur gesetzlichen Krankenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
           },
           "pvArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 640,
             "description": "Zeile 26: Arbeitnehmerbeitrag zur sozialen Pflegeversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
           },
           "avArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 520,
             "description": "Zeile 27: Arbeitnehmerbeitrag zur Arbeitslosenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
           },
           "zuschussPv": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 300,
             "description": "Zeile 24c: Pflegeversicherungs-Teil des steuerfreien Arbeitgeberzuschusses. Ganze Euro; weggelassen = unverändert, null = leeren."
           },
           "solidaritaetszuschlag": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 92.31,
             "description": "Zeile 5: einbehaltener Solidaritätszuschlag, Euro mit Cent; weggelassen = unverändert, null = leeren."
@@ -13837,6 +13870,7 @@
         "properties": {
           "zuschuesseKvPv": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 5072,
             "description": "Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung, zusammen, ganze Euro."
@@ -13851,12 +13885,14 @@
         "properties": {
           "zuschuesseKvPv": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 5072,
             "description": "Zeile 24 a–c zusammen, ganze Euro; null = nicht eingetragen."
           },
           "zuschussKv": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 4762,
             "description": "Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, ganze Euro; die App rechnet Zeile 24c dazu. null = nicht eingetragen."
@@ -14262,6 +14298,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "rappen",
             "example": 84000,
             "description": "The whole-CHF amount — present only when kind === \"erfasst\"."
           }
@@ -14329,10 +14366,12 @@
           },
           "amountChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "description": "CHF amount as entered (ADR-036: CHF führt)."
           },
           "amountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "EUR amount = chfNachEur(betragChf, kurs), rounded to cents."
           },
           "role": {
@@ -14375,14 +14414,17 @@
           },
           "einnahmen": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Einnahme Posten (whole euros)."
           },
           "vorsorgeaufwand": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Vorsorgeaufwand Posten (whole euros)."
           },
           "anrechnung": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Anrechnung Posten (whole euros)."
           },
           "openItems": {
@@ -14437,30 +14479,37 @@
           },
           "familienzulagenChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "krankentaggeldChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "pkArbeitnehmerChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "pkArbeitgeberChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "pkArbeitgeberGesamtChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "steuerfreiesKrankentaggeldChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "steuerfreiesUnfalltaggeldChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "taggeldQuelle": {
@@ -14486,6 +14535,7 @@
           },
           "krankentaggeldArbeitgeberChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "nbuvArbeitgeberProzent": {
@@ -14494,6 +14544,7 @@
           },
           "nbuvArbeitgeberChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "specialCases": {
@@ -14502,6 +14553,7 @@
           },
           "krankenkasseZusatzChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true
           },
           "kvZuschussAnspruch": {
@@ -14574,10 +14626,12 @@
           },
           "krankenkasseChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "description": "Recorded health premiums in CHF, available even before conversion."
           },
           "saeule3aChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "description": "Recorded pillar 3a contributions in CHF, available even before conversion."
           },
           "items": {
@@ -14630,6 +14684,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "rappen",
             "example": 84000,
             "description": "The whole-CHF amount — present only when kind === \"erfasst\". Zero or more; only Ziffer 7 (`andere-leistungen`) may be negative (checked per field via @steuereule/core, ADR-0093)."
           }
@@ -14653,11 +14708,13 @@
         "properties": {
           "saeule3aChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Säule 3a whole-CHF amount, or null to clear."
           },
           "krankenkasseChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Krankenkasse in CHF including rappen, or null to clear."
           }
@@ -14695,36 +14752,43 @@
           },
           "familienzulagenChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — Kinder-/Ausbildungszulagen in Ziffer 8 (Zeilen 8/76)."
           },
           "krankentaggeldChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — employee Krankentaggeld premium (Zeile 80), not the Taggeld paid out."
           },
           "pkArbeitnehmerChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — Säule 2a Obligatorium, employee (Zeile 84)."
           },
           "pkArbeitgeberChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — Säule 2a Obligatorium, employer (Zeile 87)."
           },
           "pkArbeitgeberGesamtChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — all employer pension contributions; the part above the Obligatorium is taxable wage (Zeile 20)."
           },
           "steuerfreiesKrankentaggeldChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — tax-free Krankentaggeld paid out and contained in Ziffer 8 (Zeilen 9/76)."
           },
           "steuerfreiesUnfalltaggeldChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — daily benefit of the Swiss accident insurance (UVG/SUVA) paid out and contained in Ziffer 8 (line „SUVA – Geld“). Tax-free, but it raises the tax rate (§ 32b EStG)."
           },
@@ -14752,6 +14816,7 @@
           },
           "krankentaggeldArbeitgeberChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — employer Krankentaggeld contribution; only needed when the employer pays 100 %."
           },
@@ -14762,6 +14827,7 @@
           },
           "nbuvArbeitgeberChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — employer NBUV contribution; only needed when the employer pays 100 %."
           },
@@ -14772,6 +14838,7 @@
           },
           "krankenkasseZusatzChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "description": "Whole CHF — supplementary health insurance (VVG): other provision, not basic cover (ADR-0093)."
           },
@@ -15049,6 +15116,7 @@
           },
           "professionalBodiesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 110,
             "description": "Werbungskosten Kz 310: professional bodies, e.g. a trade union. Exact to cents. Omitted keeps what is stored."
@@ -15061,6 +15129,7 @@
           },
           "workEquipmentEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 110,
             "description": "Werbungskosten Kz 320: work tools and typical work clothing. Exact to cents. Omitted keeps what is stored."
@@ -15073,12 +15142,14 @@
           },
           "accountFeesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 110,
             "description": "Werbungskosten Kz 380: account fees (16 € a year are accepted without proof). Exact to cents. Omitted keeps what is stored."
           },
           "otherWorkExpensesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 110,
             "description": "Werbungskosten Kz 380: other expenses, e.g. applications. Exact to cents. Omitted keeps what is stored."
@@ -15206,6 +15277,7 @@
           },
           "commuterAllowance": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Entfernungspauschale in whole euros; null until distance and means of travel are known."
           }
@@ -15230,6 +15302,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "field",
             "example": 20000,
             "description": "The value — present only when kind === \"erfasst\" (validated via @steuereule/core)."
           }
@@ -15248,6 +15321,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 16000,
             "description": "The taxable share (whole euros)."
           },
@@ -15275,14 +15349,17 @@
           },
           "einnahmen": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Einnahme Posten (whole euros)."
           },
           "vorsorgeaufwand": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Vorsorgeaufwand Posten (whole euros)."
           },
           "anrechnung": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Anrechnung Posten (whole euros)."
           },
           "openItems": {
@@ -15390,6 +15467,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "field",
             "example": 20000,
             "description": "The value — present only when kind === \"erfasst\" (validated via @steuereule/core)."
           }
@@ -15412,6 +15490,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 2500,
             "description": "The value — present only when kind === \"erfasst\" (validated via @steuereule/core)."
           }
@@ -15449,6 +15528,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 2500,
             "description": "The Kapitalerträge (whole euros)."
           },
@@ -15477,14 +15557,17 @@
           },
           "einnahmen": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Einnahme Posten (whole euros)."
           },
           "vorsorgeaufwand": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Vorsorgeaufwand Posten (whole euros)."
           },
           "anrechnung": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Anrechnung Posten (whole euros)."
           },
           "openItems": {
@@ -15610,6 +15693,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 2500,
             "description": "The value — present only when kind === \"erfasst\" (validated via @steuereule/core)."
           }
@@ -15631,6 +15715,7 @@
           },
           "upperLimit": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 0,
             "description": "The computed bound (only when kind === \"bestimmt\")."
           },
@@ -15651,21 +15736,25 @@
         "properties": {
           "kapitalertraege": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 20000,
             "description": "The Kapitalerträge (whole euros) — the basis of both amounts."
           },
           "remainingZvE": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 60000,
             "description": "The taxable income of the Cockpit estimate without the capital income (the upper end of its range)."
           },
           "remainingZvEFrom": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 59000,
             "description": "The lower end of the estimate’s taxable income; the figures are those of the upper end."
           },
           "saversAllowance": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 1000,
             "description": "The applied Sparerpauschbetrag (§ 20 Abs. 9 EStG)."
           },
@@ -15720,16 +15809,19 @@
           },
           "flatRateTax": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 5011.25,
             "description": "Abgeltungsteuer + Soli (5,5 % without exemption limit) + KiSt, in euros with cents (only when kind !== \"nicht-anwendbar\")."
           },
           "personal": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 8012,
             "description": "The tariff tax the capital income adds to the estimate (tariff with minus tariff without, plus Soli and KiSt; only when kind !== \"nicht-anwendbar\")."
           },
           "delta": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 3262,
             "description": "persoenlich − abgeltung (only when kind !== \"nicht-anwendbar\")."
           },
@@ -15822,6 +15914,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "field",
             "example": 12000,
             "description": "The value — present only when kind === \"erfasst\" (validated via @steuereule/core)."
           }
@@ -15835,6 +15928,7 @@
         "properties": {
           "betrag": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 4300,
             "description": "Net of VAT, whole euros."
           },
@@ -15855,6 +15949,7 @@
         "properties": {
           "amount": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 4000,
             "description": "Anschaffungskosten × AfA-Satz, rounded to whole euros."
           },
@@ -15874,12 +15969,14 @@
         "properties": {
           "einnahmen": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 12000,
             "description": "The captured Mieteinnahmen, or null while open."
           },
           "werbungskosten": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 1500,
             "description": "The captured Werbungskosten (0 = the user entered 0), or null while open."
@@ -15953,14 +16050,17 @@
           },
           "depreciationStatement": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "umlagen": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "schuldzinsen": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "einheiten": {
@@ -16028,22 +16128,27 @@
           },
           "einnahmen": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of the Mieteinnahmen Einnahme-Posten (whole euros)."
           },
           "vorsorgeaufwand": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Vorsorgeaufwand Posten (whole euros)."
           },
           "anrechnung": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of Anrechnung Posten (whole euros)."
           },
           "werbungskosten": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of CAPTURED Werbungskosten — reported, never subtracted (partial truth as a partial truth)."
           },
           "depreciation": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Sum of the computed lineare AfA."
           },
           "openItems": {
@@ -16110,6 +16215,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "field",
             "example": 12000,
             "description": "The value — present only when kind === \"erfasst\" (validated via @steuereule/core)."
           }
@@ -16123,6 +16229,7 @@
         "properties": {
           "betrag": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 4300,
             "description": "Erhaltungsaufwand net of VAT, whole euros."
           },
@@ -16166,16 +16273,19 @@
           },
           "depreciationStatement": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Annual linear building depreciation per separate statement, whole euros."
           },
           "umlagen": {
             "type": "string",
+            "x-money-unit": "cent",
             "example": "2400",
             "description": "Anlage V Zeile 20: laufende Umlagen / Nebenkosten received, whole euros."
           },
           "schuldzinsen": {
             "type": "string",
+            "x-money-unit": "cent",
             "example": "3100",
             "description": "Anlage V Zeilen 46/48: Schuldzinsen (without repayment), whole euros."
           },
@@ -16234,6 +16344,7 @@
           },
           "childBenefitClaimEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "3000"
           },
@@ -16307,20 +16418,24 @@
           },
           "healthBasicEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "careEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "swissFamilyAllowanceEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "2748",
             "description": "Zeile 6 (Kz 15): Schweizer Kinderzulage in whole EUR."
           },
           "childcareEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "childcareProvider": {
@@ -16353,12 +16468,14 @@
           },
           "differentialChildBenefitEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "312",
             "description": "Differenz-Kindergeld der deutschen Familienkasse in whole EUR."
           },
           "totalClaimEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "3060",
             "description": "Gesamtanspruch auf Kindergeld oder vergleichbare Leistungen (Zeile 6)."
@@ -16401,23 +16518,27 @@
           },
           "childBenefitSum": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 3000,
             "description": "Kindergeld claims of the year (§ 66 EStG); null when a child needs the statutory claim of a year outside the tax parameters."
           },
           "totalAllowance": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 9600,
             "description": "Kinderfreibetrag and BEA of the year (§ 32 Abs. 6 EStG); null for a year outside the tax parameters."
           },
           "swissFamilyAllowanceSum": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 5496,
             "description": "Summe der Schweizer Kinderzulagen in EUR."
           },
           "differentialChildBenefitSum": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 624,
             "description": "Summe des Differenz-Kindergeldes in EUR; null for a year outside the tax parameters."
@@ -16516,24 +16637,28 @@
           },
           "healthBasicEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "1080",
             "description": "Zeile 27 (Kz 66): KV Basisabsicherung of the child paid by the parents, whole euros."
           },
           "careEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "0",
             "description": "Zeile 28 (Kz 67): PV of the child paid by the parents, whole euros."
           },
           "swissFamilyAllowanceEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "2748",
             "description": "Zeile 6 (Kz 15): Schweizer Kinderzulage / Familienzulage in whole EUR."
           },
           "childcareEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "739",
             "description": "Zeile 67 (Kz 51): childcare the parents paid, whole euros (ADR-0076)."
@@ -16589,6 +16714,7 @@
           },
           "childBenefitClaimEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "example": "3000"
           }
         },
@@ -16682,24 +16808,28 @@
           },
           "healthBasicEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "1080",
             "description": "Zeile 27 (Kz 66): KV Basisabsicherung of the child paid by the parents, whole euros."
           },
           "careEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "0",
             "description": "Zeile 28 (Kz 67): PV of the child paid by the parents, whole euros."
           },
           "swissFamilyAllowanceEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "2748",
             "description": "Zeile 6 (Kz 15): Schweizer Kinderzulage / Familienzulage in whole EUR."
           },
           "childcareEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": "739",
             "description": "Zeile 67 (Kz 51): childcare the parents paid, whole euros (ADR-0076)."
@@ -16754,6 +16884,7 @@
           },
           "childBenefitClaimEur": {
             "type": "string",
+            "x-money-unit": "cent",
             "example": "3000"
           }
         }
@@ -16816,6 +16947,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 50000,
             "description": "The whole-euro amount — present only when kind === \"erfasst\" (erstattung may be negative)."
           }
@@ -16838,14 +16970,17 @@
           },
           "assessment": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The Bescheid figure (whole euros)."
           },
           "calculated": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The computed figure (whole euros)."
           },
           "difference": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "bescheid − berechnet."
           }
         },
@@ -16938,16 +17073,19 @@
           },
           "declared": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "As declared in the frozen version (euros)."
           },
           "assessed": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "As assessed; null when not read."
           },
           "difference": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "assessed − declared; null unless both are there."
           },
@@ -17042,16 +17180,19 @@
           },
           "declared": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "As declared in the frozen version (euros)."
           },
           "assessed": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "As assessed; null when not read."
           },
           "difference": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "assessed − declared; null unless both are there."
           },
@@ -17078,6 +17219,7 @@
           },
           "refundEffect": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": -56,
             "description": "Effect on the refund of setting only this position to the Bescheid’s value; null when not computable."
@@ -17110,6 +17252,7 @@
           },
           "difference": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 300
           }
         },
@@ -17180,12 +17323,14 @@
           },
           "totalRefundEffect": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": -92,
             "description": "Assessed minus declared refund."
           },
           "singleEffectsSum": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": -94
           },
@@ -17259,6 +17404,7 @@
           },
           "appealOutcomeAmount": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 140,
             "description": "What the outcome changed the refund by, whole euros (negative = less); null when not given."
@@ -17348,6 +17494,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 50000,
             "description": "The whole-euro amount — present only when kind === \"erfasst\". Sign/validity per field is validated via @steuereule/core (erstattung may be negative)."
           }
@@ -17422,6 +17569,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 140,
             "description": "What it changed the refund by, whole euros (negative = less); null or absent when not known."
@@ -17435,10 +17583,12 @@
         "type": "object",
         "properties": {
           "from": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "context"
           },
           "to": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "context"
           }
         },
         "required": [
@@ -17477,6 +17627,7 @@
           },
           "withheld": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Church tax withheld per LStB (Zeilen 6 und 7)."
           },
           "capOnApplication": {
@@ -17517,13 +17668,16 @@
             "$ref": "#/components/schemas/RangeDto"
           },
           "werbungskosten": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "specialExpenses": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "anrechnung": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Lohnsteuer or creditable Swiss Quellensteuer already paid."
           },
           "churchTaxOpen": {
@@ -17555,6 +17709,7 @@
           },
           "prepayments": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Income tax prepayments of the year (§ 37 EStG), already included in the result (ADR-0081)."
           }
         },
@@ -21907,6 +22062,7 @@
           },
           "amountsEur": {
             "type": "array",
+            "x-money-unit": "cent",
             "items": {
               "type": "number",
               "nullable": true
@@ -21928,10 +22084,12 @@
           },
           "fixedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Set by the notice, whole euros."
           },
           "proposedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "After the proposed adjustment, whole euros."
           },
           "open": {
@@ -21975,6 +22133,7 @@
           },
           "fixedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The prepayments of the year as set, whole euros."
           },
           "expectedTax": {
@@ -21987,10 +22146,12 @@
           },
           "targetEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The prepayments of the year after the adjustment, whole euros."
           },
           "differenceEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "targetEur − fixedEur; negative for a reduction."
           },
           "belowMinimum": {
@@ -22016,6 +22177,7 @@
           },
           "amountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Whole euros."
           }
         },
@@ -22086,6 +22248,7 @@
           },
           "amountsEur": {
             "type": "array",
+            "x-money-unit": "cent",
             "items": {
               "type": "number",
               "nullable": true
@@ -22296,6 +22459,7 @@
           },
           "amountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 300
           },
           "description": {
@@ -22360,6 +22524,7 @@
           },
           "amountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 300
           },
@@ -22630,6 +22795,7 @@
             "example": "Die Eule trägt nichts selbst ein."
           },
           "amounts": {
+            "x-money-unit": "cent",
             "description": "For unbacked-amount: the amounts the app did not work out.",
             "type": "array",
             "items": {
@@ -22760,6 +22926,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 5051.76
           }
         },
@@ -22882,14 +23049,17 @@
           },
           "beforeRefundEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 840
           },
           "afterRefundEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 925
           },
           "deltaEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 85
           },
           "effect": {
@@ -23152,14 +23322,17 @@
           },
           "beforeRefundEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 840
           },
           "afterRefundEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 925
           },
           "deltaEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 85
           },
           "effect": {
@@ -24052,10 +24225,12 @@
             "type": "string"
           },
           "from": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "to": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "hint": {
             "type": "string"
@@ -25228,6 +25403,7 @@
           },
           "amountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 480
           },
@@ -25339,16 +25515,19 @@
         "properties": {
           "bruttoarbeitslohn": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 50000
           },
           "lohnsteuer": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 9000
           },
           "sozialversicherung": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 10000
           }
@@ -25380,6 +25559,7 @@
         "properties": {
           "value": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 54320
           },
@@ -25685,6 +25865,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "rappen",
             "example": 121022,
             "description": "CHF as printed; negative where the certificate prints one."
           },
@@ -25754,6 +25935,7 @@
           },
           "amountChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "nullable": true,
             "example": 12345,
             "description": "Whole CHF as the remark prints it; null when it names no amount."
@@ -25880,6 +26062,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "rappen",
             "example": 7362
           },
           "status": {
@@ -26570,51 +26753,61 @@
         "properties": {
           "solidaritaetszuschlag": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 12.34,
             "description": "Zeile 5: Solidaritätszuschlag, Euro mit Cent."
           },
           "kirchensteuer": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 576,
             "description": "Zeile 6: Kirchensteuer. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "kirchensteuerEhegatte": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 121,
             "description": "Zeile 7: Kirchensteuer des Ehegatten/Lebenspartners. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "rvArbeitgeber": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 4474,
             "description": "Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "rvArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 4464,
             "description": "Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "zuschuesseKvPv": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 2251,
             "description": "Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "zuschussPv": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 451,
             "description": "Zeile 24c: Pflegeversicherungs-Teil des Zuschusses. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "kvArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 3651,
             "description": "Zeile 25: Krankenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "pvArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 816,
             "description": "Zeile 26: Pflegeversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "avArbeitnehmer": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 624,
             "description": "Zeile 27: Arbeitslosenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
           }
@@ -26625,16 +26818,19 @@
         "properties": {
           "bruttoarbeitslohn": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 54320,
             "description": "Bruttoarbeitslohn (Zeile 3) in whole EUR."
           },
           "lohnsteuer": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 9840,
             "description": "Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents."
           },
           "sozialversicherung": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 10912,
             "description": "SV-Arbeitnehmeranteil (Summe Zeilen 23/23a/23b, 25, 26 und 27) in whole EUR. Absent or null when unreadable: the field stays open, or on a further certificate the recorded sum stands (ADR-0083)."
@@ -26699,6 +26895,7 @@
           },
           "absolute": {
             "type": "number",
+            "x-money-unit": "context",
             "description": "kind `exact`: the change in euros (percentage points for a quote)."
           },
           "percent": {
@@ -26715,6 +26912,7 @@
             ]
           },
           "percentRange": {
+            "x-money-unit": "percent",
             "nullable": true,
             "description": "kind `range`: the change in %, as a range.",
             "type": "object",
@@ -26751,6 +26949,7 @@
           },
           "value": {
             "type": "number",
+            "x-money-unit": "context",
             "description": "tier `bescheid`: the exact value (euros, or % for a quote)."
           },
           "range": {
@@ -26838,6 +27037,7 @@
             "$ref": "#/components/schemas/HistoryFigureDto"
           },
           "nettoQuote": {
+            "x-money-unit": "percent",
             "description": "Netto ÷ Brutto in %, one decimal; its delta is in percentage points.",
             "allOf": [
               {
@@ -26900,6 +27100,7 @@
             "$ref": "#/components/schemas/HistoryFigureDto"
           },
           "nettoQuote": {
+            "x-money-unit": "percent",
             "description": "Netto ÷ Brutto in %, one decimal; its delta is in percentage points.",
             "allOf": [
               {
@@ -26960,16 +27161,20 @@
         "type": "object",
         "properties": {
           "fahrtweg": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "homeoffice": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "arbeitsmittel": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "sonstiges": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           }
         },
         "required": [
@@ -27018,6 +27223,7 @@
           },
           "pauschbetrag": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 1230,
             "description": "The year’s Arbeitnehmer-Pauschbetrag times the persons shown (the line in the chart)."
@@ -27075,11 +27281,13 @@
           },
           "declared": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "The refund of the version filed in the app (the mark at the bar)."
           },
           "difference": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Assessed − declared (the cut area)."
           },
@@ -27118,6 +27326,7 @@
             ]
           },
           "effective": {
+            "x-money-unit": "percent",
             "description": "Income tax ÷ household gross, in %.",
             "allOf": [
               {
@@ -27126,6 +27335,7 @@
             ]
           },
           "marginal": {
+            "x-money-unit": "percent",
             "nullable": true,
             "description": "Grenzsteuersatz in whole % (splitting); null for single returns.",
             "type": "object",
@@ -27336,14 +27546,17 @@
           },
           "declaredRefund": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "assessedRefund": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "difference": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Assessed − declared."
           },
@@ -27469,6 +27682,7 @@
           },
           "refundDifference": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": -92,
             "description": "kind `einspruchsfrist`: assessed − declared refund in euros."
@@ -27520,13 +27734,16 @@
         "type": "object",
         "properties": {
           "declared": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "assessed": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "difference": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           }
         },
         "required": [
@@ -27552,6 +27769,7 @@
           },
           "declared": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "What the next year declares for the position; never an amount for its pending Bescheid."
           },
@@ -27840,6 +28058,7 @@
           },
           "lastAmount": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 32,
             "description": "That year’s amount, as a hint."
@@ -27856,6 +28075,7 @@
           },
           "currentAmount": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "What the open year itself has entered; null while nothing (never last year’s value)."
           },
@@ -27949,15 +28169,18 @@
           },
           "refund": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Abschlusszahlung laut Bescheid: positive = Erstattung, negative = Nachzahlung."
           },
           "backPayment": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "The Nachzahlung as a positive amount."
           },
           "prepayments": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "The prepayments the year’s answers name."
           },
@@ -27992,6 +28215,7 @@
           },
           "averageBackPayment": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "hint": {
@@ -28015,16 +28239,20 @@
             "type": "number"
           },
           "declared": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "assessed": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "difference": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "refundEffect": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           }
         },
@@ -28108,14 +28336,17 @@
           },
           "singleTax": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "status `gerechnet`: ESt + Soli (+ KiSt) of two single returns."
           },
           "jointTax": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "status `gerechnet`: the same, joint."
           },
           "jointSaving": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 1120,
             "description": "status `gerechnet`: singleTax − jointTax; > 0 the joint return is (or would have been) cheaper."
           },
@@ -28175,17 +28406,21 @@
             "description": "`yyyy` or `yyyy-mm`."
           },
           "grossChf": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "rappen"
           },
           "grossEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "socialChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "description": "The employee’s contributions of the Lohnausweis (Ziffer 9 and 10)."
           },
           "pensionChf": {
             "type": "number",
+            "x-money-unit": "rappen",
             "description": "The part of them deducted as basic pension (N-Gre Zeile 85)."
           },
           "rateChangePercent": {
@@ -28195,10 +28430,12 @@
             "description": "Change of the rate to the year before in %."
           },
           "withholdingTaxChf": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "rappen"
           },
           "creditedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Credited in Germany (N-Gre Zeile 25): at most 4,5 % of the gross wage."
           },
           "creditCapped": {
@@ -28264,6 +28501,7 @@
         "properties": {
           "annual": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 4200
           },
           "ratePercent": {
@@ -28284,6 +28522,7 @@
           },
           "result": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Mieten + Umlagen − Werbungskosten − Schuldzinsen − AfA; null while a part is missing."
           },
@@ -28298,10 +28537,12 @@
           },
           "depreciation": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "bookValueEnd": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Remaining book value at year end; null without the purchase date."
           }
@@ -28322,16 +28563,19 @@
             "example": "2026-04-01"
           },
           "limitEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "withinWindowEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "exceeds": {
             "type": "boolean"
           },
           "roomLeftEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "windowOpen": {
             "type": "boolean",
@@ -28384,6 +28628,7 @@
           },
           "bookValue": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "yearsLeft": {
@@ -28438,6 +28683,7 @@
           },
           "delta": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Personal rate minus flat rate tax; > 0 the flat rate is cheaper."
           },
           "recommendation": {
@@ -28462,16 +28708,20 @@
             "type": "number"
           },
           "income": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "allowanceLimit": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "allowanceUsed": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "aboveAllowance": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "fullyUsed": {
             "type": "boolean"
@@ -28519,10 +28769,12 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           },
           "taxablePart": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           }
         },
@@ -28547,6 +28799,7 @@
           },
           "allowance": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Rentenfreibetrag, fixed from the first full year."
           },
@@ -28725,6 +28978,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 140
           }
@@ -28880,7 +29134,12 @@
             "description": "rateTo − rateFrom in percentage points; the four parts add up to it exactly."
           },
           "parts": {
-            "$ref": "#/components/schemas/TaxRatePartsDto"
+            "x-money-unit": "percent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaxRatePartsDto"
+              }
+            ]
           },
           "steps": {
             "type": "array",
@@ -28920,7 +29179,8 @@
             "description": "An exact figure stays exact, an estimate stays a range."
           },
           "value": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "range": {
             "$ref": "#/components/schemas/RangeDto"
@@ -29019,14 +29279,17 @@
           },
           "taxAtNewTariff": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The old taxable income raised by the price change, taxed under the new tariff."
           },
           "taxRaised": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The old tax raised by the price change."
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "taxAtNewTariff − taxRaised."
           }
         },
@@ -29060,7 +29323,8 @@
             ]
           },
           "value": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "range": {
             "$ref": "#/components/schemas/RangeDto"
@@ -29185,10 +29449,12 @@
         "properties": {
           "excess": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Work expenses above the Arbeitnehmer-Pauschbetrag."
           },
           "taxSaved": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The income tax that excess saved."
           },
           "mostOfRefund": {
@@ -29241,10 +29507,12 @@
             "description": "A position id of the Bescheid-Abgleich."
           },
           "value": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "median": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The median of the same position in the earlier years with a value."
           },
           "basedOnYears": {
@@ -29284,10 +29552,12 @@
         "type": "object",
         "properties": {
           "lowerBoundEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "upperBoundEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true
           }
         },
@@ -29307,13 +29577,16 @@
             ]
           },
           "grossWage": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "workExpenses": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "average": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The average work expenses of the class of the person’s gross wage."
           },
           "class": {
@@ -29361,7 +29634,8 @@
         "type": "object",
         "properties": {
           "sum": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "years": {
             "type": "array",
@@ -29483,6 +29757,7 @@
         "properties": {
           "extraEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The extra amount paid in: 1.000 €, at most the room."
           },
           "saving": {
@@ -29520,14 +29795,17 @@
           },
           "cap": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The cap of § 10 Abs. 3 EStG: doubled for every joint return (Satz 2)."
           },
           "entered": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The basic provisions entered."
           },
           "room": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "What is left under the cap."
           },
           "whatIf": {
@@ -29592,10 +29870,12 @@
           },
           "nominalEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The net wage of the year."
           },
           "realEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The same net in the prices of `referenceYear`."
           },
           "referenceYear": {
@@ -29613,16 +29893,20 @@
         "type": "object",
         "properties": {
           "incomeTaxEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "soliEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "churchTaxEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "socialEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Social contributions on the extra gross."
           },
           "socialBasis": {
@@ -29635,15 +29919,18 @@
           },
           "provisionDeductionEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "How much of the extra gross the higher Vorsorgeaufwendungen keep out of the tax (§ 10 EStG); null while the person’s provision lines are not on record, the tax is then on all of it."
           },
           "extraEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The extra gross the figure is for (1.000 €)."
           },
           "netEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "What of the extra gross stays net."
           }
         },
@@ -29696,6 +29983,7 @@
           },
           "amountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The tax the step saved, in EUR."
           },
           "source": {
@@ -29718,6 +30006,7 @@
         "properties": {
           "withoutReductionsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The tax without any of the steps: the assessed tax plus all steps."
           },
           "steps": {
@@ -29728,10 +30017,12 @@
           },
           "assessedTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The Bescheid’s festgesetzte Einkommensteuer."
           },
           "enteredSavingEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "What the entered items saved (Werbungskosten above the lump sum, other Sonderausgaben, agB, § 35a)."
           }
         },
@@ -29747,18 +30038,22 @@
         "properties": {
           "grossEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "What the change of the rate moved the gross wage in euro by."
           },
           "socialEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The employee’s contributions of the Lohnausweis, moved by the rate."
           },
           "taxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The German tax on that change, from the tariff at the Bescheid’s taxable income."
           },
           "netEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           }
         },
         "required": [
@@ -29805,10 +30100,12 @@
             "description": "Active minutes measured for the year; 0 when none were."
           },
           "savingEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "perHourEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Null below 15 measured minutes."
           }
@@ -31139,11 +31436,13 @@
         "properties": {
           "zveA": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 60000,
             "description": "The primary zvE-basis (Einnahmen from @steuereule/core — layer 3 open, no real zvE yet)."
           },
           "zveB": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 40000,
             "description": "The partner zvE-basis (query param — M1 does not yet collect it)."
           },
@@ -31188,16 +31487,19 @@
           },
           "single": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 21442,
             "description": "Full assessed tax, single filing (only when kind !== \"nicht-anwendbar\")."
           },
           "joint": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 21096,
             "description": "Full assessed tax, joint filing (only when kind !== \"nicht-anwendbar\")."
           },
           "delta": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": -346,
             "description": "zusammen − einzel (only when kind !== \"nicht-anwendbar\")."
           },
@@ -31235,12 +31537,14 @@
         "properties": {
           "grossA": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 60000,
             "description": "The caller’s annual gross wage from the own Lohnsteuerbescheinigung (Zeile 3), when recorded."
           },
           "grossB": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 25000,
             "description": "The spouse’s annual gross wage through the coupling, only with the spouse’s consent for the year."
@@ -31279,19 +31583,23 @@
         "properties": {
           "incomeTax": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 10474,
             "description": "Y of § 39f Abs. 1 Satz 3 EStG: the income tax of the joint assessment, whole euros."
           },
           "solidaritySurcharge": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 0
           },
           "churchTax": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 0
           },
           "total": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 10474
           }
         },
@@ -31322,29 +31630,35 @@
           },
           "gross": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 5000,
             "description": "Monthly gross wage: the annual gross over twelve, cents dropped."
           },
           "wageTax": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 527.25
           },
           "solidaritySurcharge": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 0
           },
           "churchTax": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 0
           },
           "socialContributions": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 1057.5,
             "description": "Employee social contributions; null in the Übergangsbereich (≤ 2.000 € a month), where they are not modelled."
           },
           "net": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "example": 3415.25,
             "description": "Gross minus taxes minus contributions; null where the contributions are."
@@ -31387,11 +31701,13 @@
           },
           "withheldPerYear": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 9800,
             "description": "Wage tax, Soli and church tax of both over twelve months."
           },
           "settlement": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 674,
             "description": "Annual tax minus withheld: above 0 a back payment, below 0 a refund."
           },
@@ -31660,26 +31976,32 @@
         "properties": {
           "workExpensesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Nr. 1: Werbungskosten above the Arbeitnehmer-Pauschbetrag."
           },
           "specialExpensesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Nr. 2: Sonderausgaben above the Sonderausgaben-Pauschbetrag."
           },
           "extraordinaryBurdensEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Nr. 3: außergewöhnliche Belastungen above the zumutbare Belastung."
           },
           "disabilityEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Nr. 4: Pauschbeträge for Menschen mit Behinderungen and Hinterbliebene."
           },
           "negativeIncomeEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Nr. 5: rental losses and four times the § 35a reduction."
           },
           "childrenEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Nr. 6: Freibeträge for children without Kindergeld."
           }
         },
@@ -31696,10 +32018,12 @@
         "type": "object",
         "properties": {
           "annualEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "monthlyEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           }
         },
         "required": [
@@ -31753,14 +32077,17 @@
           },
           "testedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The amount tested against the Antragsgrenze (§ 39a Abs. 2 Satz 4 EStG)."
           },
           "limitEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The Antragsgrenze: 600 €."
           },
           "annualEur": {
-            "type": "number"
+            "type": "number",
+            "x-money-unit": "cent"
           },
           "parts": {
             "$ref": "#/components/schemas/WageTaxAllowancePartsDto"
@@ -31914,14 +32241,17 @@
         "properties": {
           "reductionEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The reduction of the tax the entered amounts already give."
           },
           "roomEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The reduction still free under the cap."
           },
           "spendForRoomEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "What has to be spent on labour to use the room in full."
           }
         },
@@ -31945,18 +32275,22 @@
           },
           "capEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "`altersvorsorge`: the cap of § 10 Abs. 3 EStG."
           },
           "enteredEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "`altersvorsorge`: the basic provisions entered."
           },
           "roomEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "`altersvorsorge`: what is left under the cap."
           },
           "extraEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "`altersvorsorge`: the further payment the saving is priced for."
           },
           "saving": {
@@ -31985,18 +32319,22 @@
           },
           "lumpSumEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "`pauschale`: the Arbeitnehmer-Pauschbetrag of the year."
           },
           "expensesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "`pauschale`: the work expenses entered."
           },
           "gapEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "`pauschale`: what is missing to the lump sum."
           },
           "exampleEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "`spende`: the donation the saving is priced for."
           }
         },

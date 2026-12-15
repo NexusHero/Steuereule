@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsIn, IsInt, IsOptional, Min } from 'class-validator'
 
@@ -6,7 +7,7 @@ export class RentalFieldDto {
   @ApiProperty({ enum: ['erfasst', 'offen', 'unklar'], description: 'The field’s capture state.' })
   kind!: 'erfasst' | 'offen' | 'unklar'
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('field'),
     type: Number,
     example: 12000,
     description: 'The value — present only when kind === "erfasst" (validated via @steuereule/core).',
@@ -20,7 +21,7 @@ export class PutRentalFieldDto {
   @IsIn(['erfasst', 'offen', 'unklar'])
   kind!: 'erfasst' | 'offen' | 'unklar'
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('field'),
     type: Number,
     example: 12000,
     description: 'The value — present only when kind === "erfasst" (validated via @steuereule/core).',

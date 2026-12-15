@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsIn, IsNumber, IsOptional, Min } from 'class-validator'
 
@@ -7,7 +8,7 @@ export class LstbFieldDto {
   @IsIn(['erfasst', 'offen', 'unklar'])
   kind!: 'erfasst' | 'offen' | 'unklar'
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('cent'),
     type: Number,
     example: 50000,
     description: 'The amount (withheld wage tax allows cents, otherwise whole euros) — present only when kind === "erfasst" (validated in the service via @steuereule/core).',

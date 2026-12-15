@@ -1,9 +1,10 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsInt, IsOptional, Min } from 'class-validator'
 
 /** LStB Zeile 24 a–c (ADR-0090): optional, null = not entered. */
 export class LstbSubsidiesDto {
-  @ApiProperty({
+  @ApiProperty({ ...moneyUnit('cent'),
     type: Number,
     nullable: true,
     example: 5072,
@@ -17,7 +18,7 @@ export class LstbSubsidiesDto {
 
 /** What the mask sends for Zeile 24: the whole line, or its health part (24a or 24b) to which the app adds 24c. */
 export class SetLstbSubsidiesDto {
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('cent'),
     type: Number,
     nullable: true,
     example: 5072,
@@ -28,7 +29,7 @@ export class SetLstbSubsidiesDto {
   @Min(0)
   zuschuesseKvPv?: number | null
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('cent'),
     type: Number,
     nullable: true,
     example: 4762,

@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsBoolean, IsNotEmpty } from 'class-validator'
 import type { OwlRecommendationPath, OwlCardsDisplay } from '@steuereule/core'
@@ -21,7 +22,7 @@ export class OwlPathDto implements OwlRecommendationPath {
   @ApiProperty({ type: String, example: 'Tagespauschale ansetzen' })
   name!: string
 
-  @ApiProperty({ type: Number, example: 300 })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 300 })
   amountEur!: number
 
   @ApiProperty({ type: String, example: 'Einfacher Nachweis ohne separates Arbeitszimmer' })
@@ -53,7 +54,7 @@ export class OwlCardDto implements OwlCardsDisplay {
   @ApiProperty({ type: String, example: 'weil der Gesetzgeber die Pauschale dauerhaft angehoben hat.' })
   reason!: string
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 300 })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, nullable: true, example: 300 })
   amountEur!: number | null
 
   @ApiProperty({ type: String, example: '01.01.2025' })

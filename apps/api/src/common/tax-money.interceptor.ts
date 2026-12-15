@@ -1,20 +1,24 @@
 import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
-import { taxWire } from '@steuereule/core'
+import { majorText, moneyQuery, taxWire } from '@steuereule/core'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { map } from 'rxjs'
 import { InvalidInputError } from './domain-error.js'
 
-function decodePartnerIncome(request: FastifyRequest, version: unknown) {
-  if (!request.url.split('?')[0]?.endsWith('/veranlagungsartenvergleich')) return
+function decodeMoneyQuery(request: FastifyRequest, version: unknown) {
+  const fields = moneyQuery(request.url)
+  if (!fields) return
   const query = request.query as Record<string, unknown>
-  const amount = query.zveBCent
-  if (amount === undefined && (version === undefined || query.zveB === undefined)) return
-  if (version !== taxWire.version || query.zveB !== undefined || typeof amount !== 'string' ||
-      !/^\d{1,16}$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) % 100 !== 0) {
-    throw new InvalidInputError('MONEY_UNIT_INVALID', 'Das Einkommen als ganze Euro in Cent angeben.')
+  for (const [name, step] of Object.entries(fields)) {
+    const key = name + 'Cent'
+    const amount = query[key]
+    if (amount === undefined && (version === undefined || query[name] === undefined)) continue
+    if (version !== taxWire.version || query[name] !== undefined || typeof amount !== 'string' ||
+        !/^\d{1,16}$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) % step !== 0) {
+      throw new InvalidInputError('MONEY_UNIT_INVALID', 'Das Einkommen in der vorgesehenen Schrittweite in Cent angeben.')
+    }
+    query[name] = majorText(Number(amount))
+    delete query[key]
   }
-  query.zveB = String(Number(amount) / 100)
-  delete query.zveBCent
 }
 
 /** Negotiate before validation. Only legacy callers omit the header. Never reinterpret a bare integer. */
@@ -25,7 +29,7 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     const http = context.switchToHttp()
     const request = http.getRequest<FastifyRequest>()
     const version = request.headers[taxWire.header]
-    decodePartnerIncome(request, version)
+    decodeMoneyQuery(request, version)
     if (version === undefined) return next.handle()
     const url = request.url
     if (version !== taxWire.version || !taxWire.applies(url)) {

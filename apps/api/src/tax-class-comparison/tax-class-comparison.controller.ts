@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Param, Query, UseGuards } from '@nestjs/common'
 import { ApiOkResponse, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
-import type { ChurchTaxFactor } from '@steuereule/core'
+import { exactCentsFromText, euroFromCents, type ChurchTaxFactor } from '@steuereule/core'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
@@ -15,11 +15,14 @@ const MAX_ANNUAL_GROSS = 10_000_000
 
 function parseGross(raw: unknown, name: string): number | undefined {
   if (raw === undefined || raw === '') return undefined
-  const parsed = Number(raw)
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed > MAX_ANNUAL_GROSS || Math.round(parsed * 100) !== parsed * 100) {
+  try {
+    if (typeof raw !== 'string' && typeof raw !== 'number') throw new RangeError()
+    const amount = exactCentsFromText(String(raw))
+    if (amount < 0 || amount > MAX_ANNUAL_GROSS * 100) throw new RangeError()
+    return euroFromCents(amount)
+  } catch {
     throw new InvalidInputError('QUERY_PARAMETER_INVALID', `${name} must be an annual gross wage in euros, at most two decimals`)
   }
-  return parsed
 }
 
 function parseChurchTax(raw: unknown, name: string): ChurchTaxFactor | undefined {

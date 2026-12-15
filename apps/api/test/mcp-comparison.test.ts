@@ -46,7 +46,7 @@ describe('veranlagung_vergleichen: joint against separate from the case data', (
     expect(result).toMatchObject({
       ok: true,
       taxYear: 2025,
-      zuVersteuerndesEinkommen: { personA: 90000, personB: 30000 },
+      zuVersteuerndesEinkommen: { personACent: 9000000, personBCent: 3000000 },
       einzelveranlagungEur: core.single,
       zusammenveranlagungEur: core.joint,
       differenzEur: core.delta,
@@ -125,16 +125,16 @@ describe('verlauf_auswerten over MCP (ADR-0126 §8)', () => {
       list: [{ assessedRefund: 0.01, declaredRefund: -10 }],
       years: [{ netto: { A: { netto: { delta: { percentRange, absoluteRange: { from: -12, to: 2 } } } } } }],
       couples: [{ jointTax: 1, singleTax: 2, jointSaving: 1 }],
-      trends: { balance: { estimate: { sum: 3 } } },
-      diffs: [{ declared: 1, assessed: 2, difference: 1 }],
+      trends: { balance: { refundsReceived: { sum: 3 } } },
+      diffs: [{ diff: { groups: [{ rows: [{ declared: 1, assessed: 2, difference: 1 }] }] } }],
       recurring: { items: [{ lastAmount: 12.34, currentAmount: 0 }] },
     }
     expect(reportAmounts(reading, 'verlauf')).toEqual({
       list: [{ assessedRefundCent: 1, declaredRefundCent: -1000 }],
       years: [{ netto: { A: { netto: { delta: { percentRange, absoluteRange: { fromCent: -1200, toCent: 200 } } } } } }],
       couples: [{ jointTaxCent: 100, singleTaxCent: 200, jointSavingCent: 100 }],
-      trends: { balance: { estimate: { sumCent: 300 } } },
-      diffs: [{ declaredCent: 100, assessedCent: 200, differenceCent: 100 }],
+      trends: { balance: { refundsReceived: { sumCent: 300 } } },
+      diffs: [{ diff: { groups: [{ rows: [{ declaredCent: 100, assessedCent: 200, differenceCent: 100 }] }] } }],
       recurring: { items: [{ lastAmountCent: 1234, currentAmountCent: 0 }] },
     })
     expect(reportAmounts({ period: { from: 2024, to: 2025 } })).toEqual({ period: { from: 2024, to: 2025 } })

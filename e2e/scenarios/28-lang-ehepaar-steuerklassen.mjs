@@ -71,7 +71,7 @@ export async function runScenario28(browser, webOrigin) {
   const grossB = page.locator('[data-testid="brutto-b"]')
   const [compared] = await Promise.all([
     page.waitForResponse(
-      (res) => res.request().method() === 'GET' && new URL(res.url()).pathname.endsWith('/steuerklassenvergleich') && new URL(res.url()).searchParams.get('bruttoB') === '25000',
+      (res) => res.request().method() === 'GET' && new URL(res.url()).pathname.endsWith('/steuerklassenvergleich') && new URL(res.url()).searchParams.get('bruttoBCent') === '2500000',
       { timeout: 15_000 },
     ),
     grossB.fill('25000'),

@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, ValidateNested, registerDecorator } from 'class-validator'
@@ -83,10 +84,10 @@ export class BatchPreviewDto {
   @ApiProperty({ type: String })
   kind!: string
 
-  @ApiPropertyOptional({ type: Number })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number })
   from?: number
 
-  @ApiPropertyOptional({ type: Number })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number })
   to?: number
 
   @ApiPropertyOptional({ type: String })

@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { LstbConflictDto } from './lstb-conflict.dto.js'
 
@@ -15,12 +16,12 @@ export class LstbStatusDto {
   @ApiPropertyOptional({ type: [LstbConflictDto], description: 'The named contradictions (only when kind is widerspruch).' })
   conflicts?: LstbConflictDto[]
 
-  @ApiPropertyOptional({ type: Number, description: 'Bruttoarbeitslohn, whole euros (only when kind is vollstaendig).' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Bruttoarbeitslohn, whole euros (only when kind is vollstaendig).' })
   bruttoarbeitslohn?: number
 
-  @ApiPropertyOptional({ type: Number, description: 'Einbehaltene Lohnsteuer, whole euros (only when kind is vollstaendig).' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Einbehaltene Lohnsteuer, whole euros (only when kind is vollstaendig).' })
   lohnsteuer?: number
 
-  @ApiPropertyOptional({ type: Number, description: 'SV-Arbeitnehmeranteil, whole euros (only when kind is vollstaendig).' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'SV-Arbeitnehmeranteil, whole euros (only when kind is vollstaendig).' })
   sozialversicherung?: number
 }

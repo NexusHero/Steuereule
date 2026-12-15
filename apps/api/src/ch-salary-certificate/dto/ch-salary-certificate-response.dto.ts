@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { SalaryCertificateFieldDto } from './salary-certificate-field.dto.js'
 import { ExchangeRateDto } from './exchange-rate.dto.js'
@@ -8,13 +9,13 @@ export class CalculationStatusDto {
   @ApiProperty({ enum: ['bestimmt', 'offen'], description: 'Determined, or open (naming what blocks).' })
   kind!: 'bestimmt' | 'offen'
 
-  @ApiProperty({ type: Number, description: 'Sum of Einnahme Posten (whole euros).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Sum of Einnahme Posten (whole euros).' })
   einnahmen!: number
 
-  @ApiProperty({ type: Number, description: 'Sum of Vorsorgeaufwand Posten (whole euros).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Sum of Vorsorgeaufwand Posten (whole euros).' })
   vorsorgeaufwand!: number
 
-  @ApiProperty({ type: Number, description: 'Sum of Anrechnung Posten (whole euros).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Sum of Anrechnung Posten (whole euros).' })
   anrechnung!: number
 
   @ApiPropertyOptional({ type: Number, description: 'Required-but-empty line items (only when offen).' })
@@ -49,10 +50,10 @@ export class ChSalaryCertificateResponseDto {
   @ApiPropertyOptional({ type: Boolean })
   needsReturnFacts?: boolean
 
-  @ApiPropertyOptional({ type: Number, description: 'Recorded health premiums in CHF, available even before conversion.' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, description: 'Recorded health premiums in CHF, available even before conversion.' })
   krankenkasseChf?: number
 
-  @ApiPropertyOptional({ type: Number, description: 'Recorded pillar 3a contributions in CHF, available even before conversion.' })
+  @ApiPropertyOptional({ ...moneyUnit('rappen'), type: Number, description: 'Recorded pillar 3a contributions in CHF, available even before conversion.' })
   saeule3aChf?: number
 
   @ApiProperty({ type: [ChItemDto], description: 'The folded CH line items (empty until the Kurs + status exist).' })

@@ -1,8 +1,9 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 
 export class RangeDto {
-  @ApiProperty({ type: Number }) from!: number
-  @ApiProperty({ type: Number }) to!: number
+  @ApiProperty({ ...moneyUnit('context'), type: Number }) from!: number
+  @ApiProperty({ ...moneyUnit('context'), type: Number }) to!: number
 }
 
 /** Kirchensteuer in the estimate (ADR-0063): none, honest "offen" with the reason, or a range. */
@@ -21,7 +22,7 @@ export class ChurchTaxEstimateDto {
   @ApiProperty({ type: () => RangeDto, required: false, description: 'Church tax due for the year (kind "spanne").' })
   due?: RangeDto
 
-  @ApiProperty({ type: Number, required: false, description: 'Church tax withheld per LStB (Zeilen 6 und 7).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'Church tax withheld per LStB (Zeilen 6 und 7).' })
   withheld?: number
 
   @ApiProperty({ type: Boolean, required: false, description: 'The church would cap the tax on application (Kappung auf Antrag).' })
@@ -45,13 +46,13 @@ export class TaxEstimateDto {
   @ApiProperty({ type: () => RangeDto, required: false })
   provision?: RangeDto
 
-  @ApiProperty({ type: Number, required: false })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false })
   werbungskosten?: number
 
-  @ApiProperty({ type: Number, required: false })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false })
   specialExpenses?: number
 
-  @ApiProperty({ type: Number, required: false, description: 'Lohnsteuer or creditable Swiss Quellensteuer already paid.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'Lohnsteuer or creditable Swiss Quellensteuer already paid.' })
   anrechnung?: number
 
   @ApiProperty({ type: Boolean, required: false, description: 'True when church tax applies but is not part of the estimate.' })
@@ -69,6 +70,6 @@ export class TaxEstimateDto {
   @ApiProperty({ type: Number, required: false, description: 'Number of deferred catalog deduction amounts.' })
   laterAmounts?: number
 
-  @ApiProperty({ type: Number, required: false, description: 'Income tax prepayments of the year (§ 37 EStG), already included in the result (ADR-0081).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'Income tax prepayments of the year (§ 37 EStG), already included in the result (ADR-0081).' })
   prepayments?: number
 }

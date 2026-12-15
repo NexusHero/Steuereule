@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0132 — Explicit units for tax amounts — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0132</p>
+        <h1>Explicit units for tax amounts <span class="status status-open">Draft</span></h1>
+      </header>
+      <article class="prose">
+<p>Proposed on 15 December 2026 for the tax return API, the browser, MCP and encrypted storage.</p>
+<h2 id="decision">Decision</h2>
+<p>A tax amount consists of a signed safe integer and a currency-specific unit. EUR uses cents and CHF uses rappen. Import decimal text exactly once. Reject an unknown currency, an ambiguous number or a fraction of a minor unit. A change in scale never implies an exchange rate. A conversion to a different currency requires an explicit quote in the relevant calculation.</p>
+<p>The core defines <code>Cents</code> and <code>Rappen</code> in <code>common/cents.ts</code>. Use the exact text readers for external data. Calculation helpers that round are reserved for named calculation steps. A whole-euro input requires a multiple of 100 cents. Keep missing, zero, pending and unreadable values distinct.</p>
+<h2 id="contracts">Contracts and sources of units</h2>
+<ul>
+<li>The tax field catalog and the required money flag on integer questions determine polymorphic answers. A proposal carries its own screen and field. An undo operation resolves each of its entries separately.</li>
+<li>Tax DTOs declare <code>x-money-unit</code>. The API spec generator compiles the browser and server lookup using the route, containing property and field. For example, <code>prefill.grossA</code> is an amount and <code>source.grossA</code> is a source label. Percentage subtrees can reuse the same range schema. A contract test walks numeric, text and enum fields in both directions and checks that the generated lookup matches the specification.</li>
+<li>On supported routes clients send <code>x-tax-money: minor-v1</code> for both directions. The original OpenAPI type describes the existing unversioned representation. A money field on the new wire has exactly one integer member, <code>cent</code> or <code>rappen</code>. Monetary query keys have a <code>Cent</code> suffix. Each comparison declares the allowed step. Reject mixed representations.</li>
+<li>MCP v2 accepts tagged values. Reports expose unit-suffixed integer keys. Shared history and preview projections use the same metadata as HTTP. A percentage, rate, count or date does not become an amount when returned next to one.</li>
+<li>Prisma field documentation declares <code>@money</code> beside <code>@encrypted</code>. The generated schema drives the write adapter and backfill. The unit stays inside the ciphertext. Historical submissions remain immutable.</li>
+</ul>
+<h2 id="release">Release and rollback</h2>
+<p>Follow <a href="0055-zero-downtime-database-migrations-expand-contract.html">ADR-0055</a>. Release one reads both storage formats and writes the old format. Ship readers to every instance, worker and rollback candidate before activating writers. Release two sets <code>TAX_MONEY_STORAGE=minor-v1</code>. Run the read-only inventory, resolve unreadable rows, then explicitly migrate eligible records. Recheck under concurrent writes. Roll back only to a dual reader after the first tagged write. Unsetting the switch does not undo a migration.</p>
+<h2 id="retirement">Removing the transitional adapters</h2>
+<p>The first rollout still decodes some tagged amounts to major-unit DTOs before validation. Some repositories also return decimal strings to existing services. These adapters isolate the migration, and do not establish that all server calculations use integer amounts.</p>
+<ol>
+<li>Move the write DTO and service for each mask to branded integers together. Start with wage statements and Swiss certificates, then expenses, children, prepayments, assessments and joint reports. Convert legacy clients at the edge. For each slice run the POST or PUT, persisted value, GET, MCP, estimate and editable-PDF checks with a one-cent or one-rappen remainder where the field permits it.</li>
+<li>Retire the corresponding major-unit repository adapter after both read formats, concurrent writes and rollback have passed. Keep explicit rounding only at form lines or calculation steps that require it. Keep decimal input and display in the UI.</li>
+<li>Proposed sunset for unversioned money writes is 30 June 2027, subject to client adoption and maintainer approval. Before removal, verify that supported app versions send the header, announce the retirement, and observe 30 days without legacy money writes using aggregate counters. No automatic cutoff is configured. Keep historical readers for archived tax returns.</li>
+</ol>
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0131-consistent-drafts-and-receipt-pages.html"><span class="eyebrow">Previous</span><span>ADR-0131</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

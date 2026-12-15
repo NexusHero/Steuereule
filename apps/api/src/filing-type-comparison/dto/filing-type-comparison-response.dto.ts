@@ -1,12 +1,13 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { UncertaintyDto } from '../../common/dto/uncertainty.dto.js'
 
 /** Herkunfts-Metadaten an beiden Zahlen: die zvE-Basen und die Bestandteile. */
 export class ComparisonSourceDto {
-  @ApiProperty({ type: Number, example: 60000, description: 'The primary zvE-basis (Einnahmen from @steuereule/core — layer 3 open, no real zvE yet).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 60000, description: 'The primary zvE-basis (Einnahmen from @steuereule/core — layer 3 open, no real zvE yet).' })
   zveA!: number
 
-  @ApiProperty({ type: Number, example: 40000, description: 'The partner zvE-basis (query param — M1 does not yet collect it).' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 40000, description: 'The partner zvE-basis (query param — M1 does not yet collect it).' })
   zveB!: number
 
   @ApiProperty({ type: [String], example: ['einkommensteuer', 'solidaritaetszuschlag'], description: 'Which tax components are folded into both amounts.' })
@@ -21,13 +22,13 @@ export class FilingTypeComparisonDto {
   @ApiPropertyOptional({ type: String, enum: ['einzel', 'zusammen'], description: 'The recommendation (only when kind === "eindeutig").' })
   recommendation?: 'einzel' | 'zusammen'
 
-  @ApiPropertyOptional({ type: Number, example: 21442, description: 'Full assessed tax, single filing (only when kind !== "nicht-anwendbar").' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 21442, description: 'Full assessed tax, single filing (only when kind !== "nicht-anwendbar").' })
   single?: number
 
-  @ApiPropertyOptional({ type: Number, example: 21096, description: 'Full assessed tax, joint filing (only when kind !== "nicht-anwendbar").' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 21096, description: 'Full assessed tax, joint filing (only when kind !== "nicht-anwendbar").' })
   joint?: number
 
-  @ApiPropertyOptional({ type: Number, example: -346, description: 'zusammen − einzel (only when kind !== "nicht-anwendbar").' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: -346, description: 'zusammen − einzel (only when kind !== "nicht-anwendbar").' })
   delta?: number
 
   @ApiPropertyOptional({ type: UncertaintyDto, description: 'The computed margin (only when kind !== "nicht-anwendbar").' })
