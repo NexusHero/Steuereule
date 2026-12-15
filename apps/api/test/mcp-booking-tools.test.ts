@@ -86,7 +86,9 @@ describe('booking drafts over MCP (#549)', () => {
 
     const open = (await confirmation.list(USER, YEAR)).find((m) => m.key === `buchung:${res.entwurf}.entry`)
     expect(open?.proposal?.provenance).toEqual({ kind: 'assistent', name: 'Claude', clientId: 'client-claude' })
-    expect(JSON.parse(open!.proposal!.value!)).toMatchObject({ documentNumber: 'Q-17', lines: [{ account: '4930' }, { account: '1200' }] })
+    const payload = open?.proposal?.value
+    if (typeof payload !== 'string') throw new Error('Expected booking JSON')
+    expect(JSON.parse(payload)).toMatchObject({ documentNumber: 'Q-17', lines: [{ account: '4930' }, { account: '1200' }] })
     const overview = await confirmation.overview(USER, YEAR)
     expect(overview.annexes.find((a) => a.annex === 'anlageEuer')?.values[0]).toMatchObject({ screen: 'buchung', field: 'entry', proposal: { provenance: { kind: 'assistent', name: 'Claude' } } })
   })

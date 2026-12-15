@@ -1,5 +1,5 @@
 import { outputValue } from './money.js'
-import { lookupPostalCode, type FieldSpec } from '@steuereule/core'
+import { fieldUnit, lookupPostalCode, type MarkedValue, type FieldSpec } from '@steuereule/core'
 
 /**
  * How the user's assistant reads a field back (ADR-0052 amendment 3): amounts and choices in plain,
@@ -48,7 +48,12 @@ export function churchTaxLiableFrom(religion: string | null | undefined): boolea
 }
 
 /** One value as the assistant may see it. */
-export function readView(spec: FieldSpec, raw: string | null, taxYear: number): Record<string, unknown> {
+export function readView(spec: FieldSpec, raw: MarkedValue, taxYear: number): Record<string, unknown> {
+  if (typeof raw === 'number') {
+    const unit = fieldUnit(spec.screen, spec.field)
+    if (!unit || readModeOf(spec) !== 'plain') throw new RangeError('Unexpected amount in a non-monetary field')
+    return { wert: { [unit]: raw } }
+  }
   const empty = raw === null || raw === ''
   switch (readModeOf(spec)) {
     case 'plain':

@@ -25,6 +25,7 @@ const integerModels: Readonly<Record<string, readonly string[]>> = {
   Pension: ['rente'],
   Capital: ['kapital'],
   RentalProperty: ['vermietung'],
+  Marking: ['bestaetigung'],
   OwlEffect: ['advisor/actions/preview-batch'],
   InterviewAnswer: ['interview'],
   Assessment: ['bescheid'],

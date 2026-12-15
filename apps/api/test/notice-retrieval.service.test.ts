@@ -109,7 +109,7 @@ describe('NoticeRetrievalService (ADR-0128)', () => {
     const record = await assessment.findForUserAndYear('u1', 2025)
     expect(record?.fields.festgesetzteSteuer).toBe(600000)
     expect(record?.assessmentDate).toBe('2026-09-01')
-    expect(markings.all().find((m) => m.key === 'assessment.festgesetzteSteuer')?.proposal).toEqual({ value: '6100', provenance: FROM_TAX_OFFICE })
+    expect(markings.all().find((m) => m.key === 'assessment.festgesetzteSteuer')?.proposal).toEqual({ value: 610000, provenance: FROM_TAX_OFFICE })
   })
 
   it('leaves out an amount the Bescheid cannot hold instead of rounding it, and a date that is none', async () => {

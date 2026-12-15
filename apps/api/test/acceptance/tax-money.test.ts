@@ -1,3 +1,4 @@
+import { PrismaMarkingRepository } from '../../src/marking/marking.repository.prisma.js'
 import { PrismaInterviewAnswerRepository } from '../../src/interview/interview-answer.repository.prisma.js'
 import { PrismaAssessmentRepository } from '../../src/assessment/assessment.repository.prisma.js'
 import { PrismaRentalRepository } from '../../src/rental/rental.repository.prisma.js'
@@ -27,6 +28,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       BETTER_AUTH_URL: 'http://127.0.0.1:39992',
     },
     cleanup: async () => {
+      await prisma.marking.deleteMany()
       await prisma.assessment.deleteMany()
       await prisma.rentalProperty.deleteMany()
       await prisma.prepaymentNotice.deleteMany()
@@ -69,6 +71,42 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+  })
+
+  it('distinguishes cents and rappen for proposals and their accepted values', async () => {
+    const { userId, cookie } = await signUp('minor-proposals@example.com')
+    const root = baseUrl + '/v1/steuerjahre/2025/bestaetigung'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const repo = new PrismaMarkingRepository(prisma)
+    for (const [itemKey, annex, unit] of [
+      ['lstb.lohnsteuer', 'anlageN', 'cent'],
+      ['chLohnausweis.krankenkasseChf', 'anlageNGre', 'rappen'],
+    ] as const) {
+      await prisma.marking.create({ data: {
+        userId, taxYear: 2025, itemKey, annex, confirmed: true, provenanceKind: 'nutzer',
+        proposalValue: '1234.01', proposalProvenanceKind: 'assistent', proposalProvenanceName: 'Test',
+      } })
+      const record = await repo.find(userId, 2025, itemKey)
+      expect(record?.proposal?.value).toBe(123401)
+      await repo.save(userId, 2025, record!)
+      const stored = await prisma.marking.findFirstOrThrow({ where: { userId, itemKey } })
+      expect(stored.proposalValue).toBe(unit === 'cent' ? 'ct1:123401' : 'rp1:123401')
+      for (const [headers, expected] of [[tagged, { [unit]: 123401 }], [legacy, '1234.01']] as const) {
+        expect(await (await fetch(root, { headers })).json()).toMatchObject({
+          annexes: expect.arrayContaining([expect.objectContaining({ annex, values: [
+            expect.objectContaining({ key: itemKey, proposal: expect.objectContaining({ value: expected }) }),
+          ] })]),
+        })
+      }
+      const accepted = await fetch(root + '/vorschlaege/' + itemKey, {
+        method: 'PUT', headers: tagged, body: JSON.stringify({ decision: 'annehmen' }),
+      })
+      expect(accepted.status).toBe(200)
+      expect((await repo.find(userId, 2025, itemKey))?.proposal).toBeNull()
+    }
+    expect((await new PrismaLstbRepository(prisma).findForUserAndYear(userId, 2025))?.lohnsteuer).toBe(123401)
+    expect(await new PrismaChSalaryCertificateRepository(prisma).findForUserAndYear(userId, 2025)).toMatchObject({ krankenkasseChf: 123401 })
   })
 
   it('distinguishes monetary interview answers from selections, days and deferred values', async () => {

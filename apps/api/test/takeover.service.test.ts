@@ -167,7 +167,7 @@ describe('UebernahmeService', () => {
     expect(await repository.find(USER_ID, TARGET_YEAR, 'lstb.bruttoarbeitslohn')).toMatchObject({
       provenance: { kind: 'nutzer' },
       confirmed: true,
-      proposal: { value: '50000', provenance: { kind: 'uebernahme', lastYear: 2025 } },
+      proposal: { value: 5000000, provenance: { kind: 'uebernahme', lastYear: 2025 } },
     })
   })
 

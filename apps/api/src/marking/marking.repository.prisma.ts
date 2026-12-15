@@ -1,3 +1,6 @@
+import { asCents, asRappen, type MarkedValue } from '@steuereule/core'
+import { decodeStored, storeCents, storeRappen } from '../prisma/tax-money.js'
+import { markedUnit } from './marking-value.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { annexOf, type Annex, type Provenance, type Marking } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
@@ -61,6 +64,16 @@ interface Row {
   updatedAt?: Date
 }
 
+function storeProposal(key: string, value: MarkedValue): string | null {
+  if (value === null || value === 'spaeter' || value === 'unklar') return value
+  const unit = markedUnit(key)
+  if (typeof value === 'number') {
+    if (unit === 'cent') return storeCents(asCents(value))
+    if (unit === 'rappen') return storeRappen(asRappen(value))
+  } else if (!unit) return value
+  throw new RangeError('Unexpected proposal unit')
+}
+
 function toRecord(row: Row): ProvenanceRecord {
   return {
     userId: row.userId,
@@ -73,7 +86,7 @@ function toRecord(row: Row): ProvenanceRecord {
       row.proposalProvenanceKind === null
         ? null
         : {
-            value: row.proposalValue,
+            value: row.proposalValue === null ? null : decodeStored(markedUnit(row.itemKey), row.proposalValue),
             provenance: provenanceFromColumns({ kind: row.proposalProvenanceKind, name: row.proposalProvenanceName, receiptId: row.proposalReceiptId, lastYear: row.proposalLastYear, clientId: row.proposalClientId }),
           },
   }
@@ -95,7 +108,7 @@ function toData(k: Omit<Marking, 'value'>) {
     proposalReceiptId: v?.receiptId ?? null,
     proposalLastYear: v?.lastYear ?? null,
     proposalClientId: v?.clientId ?? null,
-    proposalValue: k.proposal?.value ?? null,
+    proposalValue: storeProposal(k.key, k.proposal?.value ?? null),
   }
 }
 

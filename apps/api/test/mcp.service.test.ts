@@ -912,18 +912,22 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
         taxYear: YEAR,
         screen: 'lstb',
         field: 'bruttoarbeitslohn',
-        value: { cent: 6500000 },
+        value: { cent: 6500001 },
       },
     })
     const parsed = JSON.parse(getText(res))
 
     expect(parsed.ergebnis).toBe('vorschlag')
-    // Value remains 60000, proposal is 65000
+    // Value remains 60000, proposal is 65000.01
     expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(6000000)
 
     const overview = await confirmationService.overview(USER, YEAR)
     const prop = overview.annexes[0]?.values[0]?.proposal
-    expect(prop?.value).toBe('65000')
+    expect(prop?.value).toBe(6500001)
+    const read = await client.callTool({ name: 'maske_lesen', arguments: { screen: 'lstb', taxYear: YEAR, nurGefuellte: true } })
+    expect(JSON.parse(getText(read)).felder).toMatchObject([{
+      feld: 'bruttoarbeitslohn', wert: { cent: 6000000 }, vorschlag: { wert: { cent: 6500001 } },
+    }])
     // What the user reads carries the name only; the client id stays inside.
     expect(prop?.provenance).toEqual({ kind: 'assistent', name: 'Claude' })
   })

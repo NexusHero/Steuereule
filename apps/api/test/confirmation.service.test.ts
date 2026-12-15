@@ -114,10 +114,10 @@ describe('BestaetigungService', () => {
             instance: null,
             instanceLabel: null,
             field: 'bruttoarbeitslohn',
-            value: '4750',
+            value: 475000,
             provenance: { kind: 'nutzer' },
             confirmed: true,
-            proposal: { value: '4800', provenance: { kind: 'assistent', name: 'Claude' } },
+            proposal: { value: 480000, provenance: { kind: 'assistent', name: 'Claude' } },
             version: expect.any(String),
           },
         ],
@@ -204,7 +204,7 @@ describe('BestaetigungService', () => {
       const overview = await svc.overview(USER, YEAR)
       expect(overview.annexes).toHaveLength(1)
       expect(overview.annexes[0]!.unconfirmed).toBe(1)
-      expect(overview.annexes[0]!.values[0]).toMatchObject({ key: 'chLohnausweis.krankenkasseChf', person: 'B', value: '3593' })
+      expect(overview.annexes[0]!.values[0]).toMatchObject({ key: 'chLohnausweis.krankenkasseChf', person: 'B', value: 359300 })
     })
 
     it('confirming an Anlage confirms Person B’s values in it too, so her block lifts', async () => {

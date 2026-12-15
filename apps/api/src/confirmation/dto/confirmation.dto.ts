@@ -1,6 +1,6 @@
 import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { ANNEXES, SCREENS } from '@steuereule/core'
+import { ANNEXES, SCREENS, type MarkedValue } from '@steuereule/core'
 import { ASSISTANT_TASK_DECISIONS, ASSISTANT_TASK_KINDS, type AssistantTaskDecision, type AssistantTaskKind } from '../../assistant-task/assistant-task.repository.js'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator'
@@ -23,8 +23,8 @@ export class ProvenanceDto {
 }
 
 export class ProposalDto {
-  @ApiProperty({ ...moneyUnit('catalog'), type: String, nullable: true, example: '4800', description: 'Der vorgeschlagene Feld-Wert (null = leeren).' })
-  value!: string | null
+  @ApiProperty({ ...moneyUnit('catalog'), type: Object, oneOf: [{ type: 'string' }, { type: 'integer' }], nullable: true, example: '4800', description: 'Der vorgeschlagene Feld-Wert (null = leeren).' })
+  value!: MarkedValue
 
   @ApiProperty({ type: ProvenanceDto })
   provenance!: ProvenanceDto
@@ -49,8 +49,8 @@ export class FieldProvenanceDto {
   @ApiProperty({ type: String, example: 'bruttoarbeitslohn' })
   field!: string
 
-  @ApiProperty({ ...moneyUnit('catalog'), type: String, nullable: true, example: '4750', description: 'Der aktuell gespeicherte Feld-Wert (null = offen, "unklar").' })
-  value!: string | null
+  @ApiProperty({ ...moneyUnit('catalog'), type: Object, oneOf: [{ type: 'string' }, { type: 'integer' }], nullable: true, example: '4750', description: 'Der aktuell gespeicherte Feld-Wert (null = offen, "unklar").' })
+  value!: MarkedValue
 
   @ApiProperty({ type: ProvenanceDto })
   provenance!: ProvenanceDto

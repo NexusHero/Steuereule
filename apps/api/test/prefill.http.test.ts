@@ -93,7 +93,7 @@ describe('the Belegabruf (ADR-0121)', () => {
       expect(lstb?.lohnsteuer).toBe(620000)
       const markings = app.get(PROVENANCE_REPOSITORY)
       expect(await markings.find(USER, YEAR, 'lstb.lohnsteuer')).toMatchObject({ provenance: { kind: 'finanzamt', reportId: `fake-lstb-${YEAR}` }, confirmed: false })
-      expect(await markings.find(USER, YEAR, 'lstb.bruttoarbeitslohn')).toMatchObject({ confirmed: true, proposal: { value: '48000', provenance: { kind: 'finanzamt' } } })
+      expect(await markings.find(USER, YEAR, 'lstb.bruttoarbeitslohn')).toMatchObject({ confirmed: true, proposal: { value: 4800000, provenance: { kind: 'finanzamt' } } })
     })
 
     it('a second retrieval writes only what changed, so a dismissed proposal stays dismissed', async () => {

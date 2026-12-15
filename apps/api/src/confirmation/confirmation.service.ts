@@ -1,3 +1,4 @@
+import { markedValue, markedText, markedProposal, snapshotProposal } from '../marking/marking-value.js'
 import { createHash } from 'node:crypto'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, ForbiddenError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
@@ -165,9 +166,9 @@ export class ConfirmationService {
   }
 
   private async writeDecided(userId: string, a: Address, key: string, newValue: string | null, provenance: Provenance): Promise<WriteResult> {
-    const currentValue = await this.currentValue(userId, a)
+    const currentValue = markedValue(key, await this.currentValue(userId, a))
     const existing = await this.repository.find(userId, a.taxYear, key)
-    const decision = decideWriting({ key, existing: existing === null ? null : { ...existing, value: currentValue }, currentValue, newValue, provenance })
+    const decision = decideWriting({ key, existing: existing === null ? null : { ...existing, value: currentValue }, currentValue, newValue: markedValue(key, newValue), provenance })
     switch (decision.kind) {
       case 'unveraendert':
         return 'unveraendert'
@@ -272,7 +273,7 @@ export class ConfirmationService {
       appliedValue: valueToStore,
       ...(clearedStatement && basis ? { clearedStatement: { ...clearedStatement, basis } } : {}),
       previousMarking:
-        existing === null ? null : { provenance: existing.provenance, confirmed: existing.confirmed, proposal: existing.proposal },
+        existing === null ? null : { provenance: existing.provenance, confirmed: existing.confirmed, proposal: snapshotProposal(existing.proposal) },
     }
   }
 
@@ -290,7 +291,7 @@ export class ConfirmationService {
   private async statementBeforeReset(userId: string, a: Address) {
     const previousValue = await this.currentValue(userId, a)
     const mark = await this.repository.find(userId, a.taxYear, a.key)
-    const previousMarking = mark && { provenance: mark.provenance, confirmed: mark.confirmed, proposal: mark.proposal }
+    const previousMarking = mark && { provenance: mark.provenance, confirmed: mark.confirmed, proposal: snapshotProposal(mark.proposal) }
     return { previousValue, previousMarking }
   }
 
@@ -316,10 +317,10 @@ export class ConfirmationService {
     if (dependent && entry.clearedStatement) {
       const { previousValue, previousMarking } = entry.clearedStatement
       if (previousValue !== null) await this.writeValue(userId, dependent, previousValue)
-      if (previousMarking) await this.repository.save(userId, a.taxYear, { key: dependent.key, ...previousMarking })
+      if (previousMarking) await this.repository.save(userId, a.taxYear, { key: dependent.key, ...previousMarking, proposal: markedProposal(dependent.key, previousMarking.proposal) })
     }
     if (entry.previousMarking === null) await this.repository.remove(userId, a.taxYear, [entry.key])
-    else await this.repository.save(userId, a.taxYear, { key: entry.key, ...entry.previousMarking })
+    else await this.repository.save(userId, a.taxYear, { key: entry.key, ...entry.previousMarking, proposal: markedProposal(entry.key, entry.previousMarking.proposal) })
   }
 
   async list(userId: string, taxYear: number): Promise<ProvenanceRecord[]> {
@@ -368,7 +369,7 @@ export class ConfirmationService {
       const fields = access === undefined ? null : await read.get(cacheKey)
       const shown = {
         key: r.key,
-        value: fields?.[field] ?? null,
+        value: markedValue(r.key, fields?.[field] ?? null),
         provenance: provenanceDto(r.provenance),
         confirmed: r.confirmed,
         proposal: r.proposal === null ? null : { value: r.proposal.value, provenance: provenanceDto(r.proposal.provenance) },
@@ -460,7 +461,7 @@ export class ConfirmationService {
     if ((await this.repository.find(userId, a.taxYear, key)) !== null || (await this.currentValue(userId, a)) !== null) {
       throw new ConflictError('PROPOSAL_TARGET_TAKEN', `"${key}" already holds a value or a marking.`)
     }
-    await this.repository.save(userId, a.taxYear, { key, provenance: { kind: 'nutzer' }, confirmed: true, proposal: { value, provenance } })
+    await this.repository.save(userId, a.taxYear, { key, provenance: { kind: 'nutzer' }, confirmed: true, proposal: { value: markedValue(key, value), provenance } })
   }
 
   async decideProposal(userId: string, taxYear: number, key: string, decision: 'annehmen' | 'verwerfen', person: 'A' | 'B' = 'A'): Promise<ConfirmationResponseDto> {
@@ -468,10 +469,10 @@ export class ConfirmationService {
     const a = this.address(key, taxYear)
     const existing = await this.repository.find(dataUserId, a.taxYear, key)
     if (existing === null || existing.proposal === null) throw new NotFoundError('PROPOSAL_NOT_FOUND', `There is no open proposal for "${key}".`)
-    const marking: Marking = { ...existing, value: await this.currentValue(dataUserId, a) }
+    const marking: Marking = { ...existing, value: markedValue(key, await this.currentValue(dataUserId, a)) }
     if (decision === 'annehmen') {
       const assumed = acceptProposal(marking)
-      await this.writeValue(dataUserId, a, assumed.value)
+      await this.writeValue(dataUserId, a, markedText(assumed.value))
       await this.repository.save(dataUserId, a.taxYear, assumed)
     } else {
       const rest = dismissProposal(marking)
