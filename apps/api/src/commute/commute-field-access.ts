@@ -1,4 +1,4 @@
-import { calculateWorkdays, effectivePublicHolidays, germanStateOfAddress, isHolidayRegion } from '@steuereule/core'
+import { calculateWorkdays, commuteCalendarByWay, effectivePublicHolidays, hasSecondWay, validCommutePeriod, weekdaysInPeriod, germanStateOfAddress, isHolidayRegion } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { ScreenAccess } from '../common/screen-access.js'
 import { commuteInputsWith } from './commute-field-values.js'
@@ -103,6 +103,30 @@ function assertDaysOffFit(taxYear: number, inputs: CommuteInputs): void {
   }
 }
 
+// MCP and chat confirm fields one at a time. While a boundary is missing,
+// validate each period and the annual totals, but never invent the boundary.
+// The calendar, estimate and print paths still require both dates.
+function validateEntry(year: number, inputs: CommuteInputs): void {
+  if (!hasSecondWay(inputs) || (inputs.periodTo && inputs.secondFrom)) {
+    assertDaysOffFit(year, inputs)
+    assertTravelDaysFit(year, inputs)
+    return
+  }
+  if (!validCommutePeriod(year, inputs.periodFrom, inputs.periodTo) || !validCommutePeriod(year, inputs.secondFrom, inputs.secondTo)) {
+    throw new InvalidInputError('FAHRTAGE_WIDERSPRUCH', 'Bitte prüfe die Zeiträume der beiden Arbeitswege im Steuerjahr.')
+  }
+  const first = inputs.travelDays ?? 0
+  const second = inputs.secondTravelDays ?? 0
+  const annual = { ...inputs, periodFrom: null, periodTo: null, secondFrom: null, secondTo: null, secondPublicHolidayRegion: null,
+    secondOneWayKm: null, secondTransport: null, secondWorkplace: null, secondTravelDays: null, travelDays: first + second }
+  assertDaysOffFit(year, annual)
+  if (first > weekdaysInPeriod(year, inputs.workdays, inputs.periodFrom ?? null, inputs.periodTo ?? null) ||
+      second > weekdaysInPeriod(year, inputs.workdays, inputs.secondFrom ?? null, inputs.secondTo ?? null) ||
+      !commuteCalendarByWay(year, annual)) {
+    throw new InvalidInputError('FAHRTAGE_WIDERSPRUCH', 'Die Fahrtage übersteigen die verfügbaren Tage nach Abzug der Abwesenheiten.')
+  }
+}
+
 /**
  * The confirmation path's view of the screen `commute` (ADR-0066). A write is checked as a whole:
  * the days off against the working days, the days travelled against the period.
@@ -120,8 +144,7 @@ export function commuteFieldAccess(commute: CommuteRepository, homePostalCode?: 
       const changed = commuteInputsWith(current, field, value)
       if (changed === null) return false
       const updated = await withHolidayRegion(changed, field, userId, homePostalCode)
-      assertDaysOffFit(taxYear, updated)
-      assertTravelDaysFit(taxYear, updated)
+      validateEntry(taxYear, updated)
       await commute.save(userId, taxYear, updated)
       return true
     },

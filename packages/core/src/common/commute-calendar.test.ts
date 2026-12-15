@@ -38,7 +38,7 @@ describe('one calendar per way to work', () => {
   })
 })
 
-it.each([[true, 91], [false, 191]] as const)('uses the workplace answer %s for declared and derived journeys', (otherWorkplaceAvailable, expected) => {
+it.each([[true, 91], [false, 91]] as const)('uses the workplace answer %s for declared and derived journeys', (otherWorkplaceAvailable, expected) => {
   const input = { ...base, vacationDays: 60, homeOfficeDays: 100, otherWorkplaceAvailable }
   expect(calculateWorkdays({ ...input, year: 2025 })).toMatchObject({ workdays: 191, commuteDays: expected })
   expect(commuteCalendarByWay(2025, input)?.[0]?.commuteDays).toBe(expected)
@@ -46,4 +46,19 @@ it.each([[true, 91], [false, 191]] as const)('uses the workplace answer %s for d
   if (otherWorkplaceAvailable) expect(stated).toBeNull()
   else expect(stated?.[0]).toMatchObject({ commuteDays: 180, daysOff: 60 })
   expect(calculateWorkdays({ ...input, year: 2022 })).toMatchObject({ commuteDays: 90 })
+})
+
+it.each([true, false])('keeps the annual home office bound with workplace %s even with stated trips', otherWorkplaceAvailable => {
+  const input = { ...base, vacationDays: 60, homeOfficeDays: 300, otherWorkplaceAvailable, travelDays: 10 }
+  expect(calculateWorkdays({ ...input, year: 2025 })).toMatchObject({ kind: 'widerspruch', conflict: { workdays: 191 } })
+  expect(commuteCalendarByWay(2025, input)).toBeNull()
+})
+
+it('allows home work before the commute starts but only counts journeys in the actual period', () => {
+  const input = { ...base, periodFrom: '01.07.2025', vacationDays: 15, publicHolidays: 3, homeOfficeDays: 120, otherWorkplaceAvailable: true }
+  expect(calculateWorkdays({ ...input, year: 2025 })).toMatchObject({ kind: 'bestimmt', commuteDays: 0 })
+  expect(commuteCalendarByWay(2025, input)?.[0]?.commuteDays).toBe(0)
+  expect(commuteCalendarByWay(2025, { ...input, travelDays: 114 })?.[0]?.commuteDays).toBe(114)
+  expect(commuteCalendarByWay(2025, { ...input, travelDays: 115 })).toBeNull()
+  expect(commuteCalendarByWay(2025, { ...input, travelDays: 114, homeOfficeDays: 130 })).toBeNull()
 })

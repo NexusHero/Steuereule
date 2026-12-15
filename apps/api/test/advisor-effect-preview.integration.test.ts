@@ -59,15 +59,21 @@ describe('effect preview through the real estimate', () => {
     expect((await estimate.getState(employee, YEAR)).kind).toBe('spanne')
   }))
 
+  it('leaves a distance-only draft open until transport and journeys are known', () => runAsDatabaseUser(employee, async () => {
+    const preview = advisor.previewEffectFor(employee, YEAR)!
+    expect((await preview({ screen: 'commute', instance: null, values: [['oneWayKm', '38']] })).kind).toBe('not-computable')
+    expect(await confirmation.readRawValue(employee, YEAR, 'commute.oneWayKm')).toBeNull()
+  }))
+
   it('rolls back both parts of a combined preview', () => runAsDatabaseUser(employee, async () => {
     const before = await estimate.getState(employee, YEAR)
     const result = await app.get(AdvisorEffectPreviewer).previewTogether(employee, YEAR, [
       { screen: 'interview', instance: null, values: [['spenden', 'Ja'], ['spenden-betrag', '1000']] },
-      { screen: 'commute', instance: null, values: [['oneWayKm', '38']] },
+      { screen: 'commute', instance: null, values: [['oneWayKm', '38'], ['transport', 'pkw'], ['travelDays', '210']] },
     ])
     expect(result.kind).toBe('computed')
     if (result.kind === 'computed') expect(result.to).toBeGreaterThan(100)
-    for (const key of ['interview.spenden-betrag', 'commute.oneWayKm'] as const) {
+    for (const key of ['interview.spenden-betrag', 'commute.oneWayKm', 'commute.transport', 'commute.travelDays'] as const) {
       expect(await confirmation.readRawValue(employee, YEAR, key)).toBeNull()
     }
     expect(await estimate.getState(employee, YEAR)).toEqual(before)
@@ -91,10 +97,12 @@ describe('effect preview through the real estimate', () => {
 
   it('agrees with what the estimate says once the draft is really applied', () => runAsDatabaseUser(employee, async () => {
     const preview = advisor.previewEffectFor(employee, YEAR)!
-    const effect = await preview({ screen: 'commute', instance: null, values: [['oneWayKm', '38']] })
+    const effect = await preview({ screen: 'commute', instance: null, values: [['oneWayKm', '38'], ['transport', 'pkw'], ['travelDays', '210']] })
     expect(effect.kind).toBe('computed')
 
     await write(employee, 'commute.oneWayKm', '38')
+    await write(employee, 'commute.transport', 'pkw')
+    await write(employee, 'commute.travelDays', '210')
     const applied = await estimate.getState(employee, YEAR)
     expect(applied.kind).toBe('spanne')
     if (effect.kind !== 'computed' || applied.kind !== 'spanne') return

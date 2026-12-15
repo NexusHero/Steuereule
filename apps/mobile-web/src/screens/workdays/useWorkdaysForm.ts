@@ -4,6 +4,7 @@ import {
   GERMAN_DATE_PATTERN,
   calculateWorkdays,
   commuteIncomplete,
+  hasSecondWay,
   validCommutePeriods,
   effectivePublicHolidays,
   holidaysOnWorkdays,
@@ -113,10 +114,11 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     setTakenOver(true)
   }
 
+  const singleEnd = saved && !hasSecondWay(saved) ? saved.periodTo ?? null : null
   function routePeriods() {
     return {
       publicHolidayRegion: region, secondPublicHolidayRegion: changed ? secondRegion : null,
-      periodFrom: saved?.periodFrom, periodTo: changed ? dateOrNull(firstUntil) : null,
+      periodFrom: saved?.periodFrom, periodTo: changed ? dateOrNull(firstUntil) : singleEnd,
       secondFrom: changed ? dateOrNull(secondFrom) : null, secondTo: changed ? saved?.secondTo : null,
     }
   }
@@ -166,7 +168,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const secondTravel = changed ? travelDaysOf(secondTravelDays) : null
   const secondFromDate = dateOrNull(secondFrom)
   const open = commuteIncomplete({
-    ...attendance, oneWayKm, transport, travelDays: firstTravel, secondOneWayKm,
+    ...attendance, ...periods, oneWayKm, transport, travelDays: firstTravel, secondOneWayKm,
     secondFrom: changed ? secondFromDate : null, secondTravelDays: secondTravel,
     secondTransport: changed ? secondTransport : null, secondWorkplace: changed ? secondWorkplace : null,
   })
@@ -206,7 +208,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     accountFeesEur: wholeEurosFrom(accountFees),
     otherWorkExpensesEur: wholeEurosFrom(other),
     otherWorkExpensesNote: note(otherNote),
-    periodTo: changed ? dateOrNull(firstUntil) : null,
+    periodTo: changed ? dateOrNull(firstUntil) : singleEnd,
     ...(saved?.secondTo && !changed ? { secondTo: null } : {}),
     secondOneWayKm,
     secondTransport: changed ? secondTransport : null,
@@ -393,7 +395,7 @@ function useCommuteRoutes(saved: WorkdaysFormInput['saved']) {
   const [transport, setTransport] = useState<Transport | null>(saved?.transport ?? null)
   const [workplace, setWorkplace] = useState(saved?.workplace ?? '')
   // A change of job during the year (ADR-0079): the first way ends, a second one starts.
-  const [changed, setChanged] = useState(() => saved?.secondOneWayKm != null || saved?.secondTravelDays != null || Boolean(saved?.periodTo || saved?.secondFrom || saved?.secondWorkplace || saved?.secondTransport || saved?.secondPublicHolidayRegion))
+  const [changed, setChanged] = useState(() => !!saved && hasSecondWay(saved))
   const [firstUntil, setFirstUntil] = useState(saved?.periodTo ?? '')
   const [secondKm, setSecondKmText] = useState(textFrom(saved?.secondOneWayKm))
   function setSecondKm(value: string) {

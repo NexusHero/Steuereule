@@ -32,7 +32,7 @@ import { ConflictError } from '../src/common/domain-error.js'
 import { AssistantTaskService } from '../src/assistant-task/assistant-task.service.js'
 import { FakeAssistantTaskRepository } from './fakes/fake-assistant-task.repository.js'
 import { FakeUnlockRepository, stubPaymentProvider } from './fakes/fake-unlock.repository.js'
-import type { CommuteRepository } from '../src/commute/commute.repository.js'
+import { FakeCommuteRepository } from './fakes/fake-commute.repository.js'
 import { taxCaseReaderOver } from '../src/tax-case/repository-tax-case.reader.js'
 import { confirmAsShown } from './support/confirm-as-shown.js'
 import { connectMcpService } from './support/mcp-client.js'
@@ -44,14 +44,6 @@ const YEAR = 2025
 const PDF_BASE64 = Buffer.from('%PDF-1.4\n%âãÏÓ\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF').toString('base64')
 
 
-class FakeCommuteRepository implements CommuteRepository {
-  async findForUserAndYear() {
-    return null
-  }
-  async save(_u: string, _y: number, inputs: any) {
-    return inputs
-  }
-}
 
 describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   let profileRepo: FakeProfileRepository
@@ -68,6 +60,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   let linkRepo: FakeLinkRepository
   let taxYearRepo: FakeTaxYearRepository
   let auditService: AuditService
+  let commute: FakeCommuteRepository
   let confirmationService: ConfirmationService
   let cockpitService: CockpitService
   let printoutService: PrintoutService
@@ -101,7 +94,9 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const auditRepo = new FakeAuditRepository()
     auditService = new AuditService(auditRepo)
 
+    commute = new FakeCommuteRepository()
     const fieldAccess = fieldAccessFrom({
+      commute,
       lstb: lstbRepo,
       pension: pensionRepo,
       capital: capitalRepo,
@@ -119,7 +114,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
 
     unlockService = new UnlockService(new FakeUnlockRepository(), stubPaymentProvider('cs_test_123', 'https://checkout.stripe.com/c/pay/cs_test_123'), 'http://localhost:8081')
 
-    printoutService = new PrintoutService(taxCaseReaderOver({ profile: profileRepo, masterData: masterDataRepo, wageTaxCertificate: lstbRepo, pension: pensionRepo, capital: capitalRepo, rental: rentalRepo, salaryStatement: chSalaryRepo, children: childRepo, coupling: linkRepo, interview: interviewRepo, commute: new FakeCommuteRepository() }), markingsRepo, unlockService, auditService, new URL('../../assets/vordrucke/', import.meta.url))
+    printoutService = new PrintoutService(taxCaseReaderOver({ profile: profileRepo, masterData: masterDataRepo, wageTaxCertificate: lstbRepo, pension: pensionRepo, capital: capitalRepo, rental: rentalRepo, salaryStatement: chSalaryRepo, children: childRepo, coupling: linkRepo, interview: interviewRepo, commute }), markingsRepo, unlockService, auditService, new URL('../../assets/vordrucke/', import.meta.url))
 
     owlModeService = new OwlModeService(
       new FakeOwlSettingRepository(),
@@ -573,6 +568,19 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   })
 
   describe('maske_eintragen_stapel (ADR-0052 amendment 3, #544)', () => {
+    it.each([
+      ['secondOneWayKm', 'secondTransport', 'periodTo', 'secondFrom'],
+      ['periodTo', 'secondFrom', 'secondOneWayKm', 'secondTransport'],
+      ['secondFrom', 'secondTransport', 'secondOneWayKm', 'periodTo'],
+    ])('accepts a change of workplace starting with %s and %s', async (...order) => {
+      const client = await connectClient()
+      const fields: Record<string, string> = { secondOneWayKm: '31', secondTransport: 'pkw', periodTo: '30.06.2025', secondFrom: '01.07.2025' }
+      const felder = Object.fromEntries(order.map(key => [key, fields[key]]))
+      const read = JSON.parse(getText(await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'commute', felder } })))
+      expect(read).toMatchObject({ geschrieben: 4, abgelehnt: 0 })
+      expect(await commute.findForUserAndYear(USER, YEAR)).toMatchObject({ ...fields, secondOneWayKm: 31 })
+    })
+
     it('writes first and last name of an empty profile, and counts a proposal apart from a written value', async () => {
       const client = await connectClient()
       const names = JSON.parse(getText(await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'profil', felder: { firstName: 'Suhay', lastName: 'Sevinc' } } })))

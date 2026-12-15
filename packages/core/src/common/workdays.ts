@@ -96,18 +96,20 @@ export function calculateWorkdays(input: WorkdaysInput): WorkdaysResult & {
       },
     }
   }
-  const commuteDays = workdays - daysAtHomeOnly(year, input)
-  if (commuteDays < 0) {
+  // A commute can start after a period spent exclusively at home. In the
+  // absence of employment dates only the annual calendar limits home work.
+  const annualWorkdays = weekdaysInYear(year, input.workdays) - holidays - vacation - sick
+  if (homeOffice > annualWorkdays) {
     return {
       kind: 'widerspruch',
-      conflict: { kind: 'homeoffice-uebersteigt-werktage', workdays, homeOfficeDays: homeOffice },
+      conflict: { kind: 'homeoffice-uebersteigt-werktage', workdays: annualWorkdays, homeOfficeDays: homeOffice },
     }
   }
   return {
     kind: 'bestimmt',
     weekdays,
     workdays,
-    commuteDays,
+    commuteDays: Math.max(0, workdays - homeOffice),
   }
 }
 
@@ -248,8 +250,8 @@ export function validCommutePeriod(year: number, from?: string | null, to?: stri
 }
 
 /** § 4 Abs. 5 Satz 1 Nr. 6c Satz 2 EStG: home work can coincide with a journey if no other workplace is permanently available. */
-function daysAtHomeOnly(year: number, input: CommutePeriods & { readonly homeOfficeDays: number }): number {
-  return appliesFrom('homeOfficeReform', year) && input.otherWorkplaceAvailable === false ? 0 : input.homeOfficeDays
+function journeysMayOverlap(year: number, input: CommutePeriods): boolean {
+  return appliesFrom('homeOfficeReform', year) && input.otherWorkplaceAvailable === false
 }
 
 export function missingHomeOfficeWorkplace(year: number, inputs: {
@@ -273,7 +275,7 @@ interface CommutePeriods {
   readonly secondPublicHolidayRegion?: string | null | undefined
 }
 
-function hasSecondWay(input: CommutePeriods): boolean {
+export function hasSecondWay(input: CommutePeriods): boolean {
   return input.secondOneWayKm != null || input.secondTransport != null || input.secondTravelDays != null ||
     !!(input.secondWorkplace || input.secondFrom || input.secondTo || input.secondPublicHolidayRegion)
 }
@@ -312,6 +314,21 @@ function distribute(total: number, weights: number[], capacity: number[]): numbe
   return [first, total - first]
 }
 
+// Allow coincident home days only to accommodate stated journeys. Never
+// derive an extra journey from the absence of another workplace (§ 4 Abs. 5 Satz 1 Nr. 6c EStG).
+function allocateDaysOff(year: number, input: CommuteCalendarInput, weekdays: number[], holidays: number[], free: number[]) {
+  const away = input.vacationDays + input.sickDays
+  const capacity = free.map((n, i) => n - holidays[i]!)
+  const remaining = capacity.reduce((sum, n) => sum + n, 0) - away
+  const outside = weekdaysInYear(year, input.workdays) - weekdays.reduce((sum, n) => sum + n, 0)
+  const stated = (input.travelDays ?? 0) + (input.secondTravelDays ?? 0)
+  const limit = remaining + outside + (journeysMayOverlap(year, input) ? stated : 0)
+  if (input.homeOfficeDays > limit) return null
+  const atHome = free.every((_, i) => (i === 0 ? input.travelDays : input.secondTravelDays) != null) && journeysMayOverlap(year, input)
+    ? 0 : Math.min(input.homeOfficeDays, Math.max(0, remaining))
+  return distribute(away + atHome, weekdays, capacity)
+}
+
 export interface CommutePeriodDays {
   readonly weekdays: number
   readonly holidays: number
@@ -319,7 +336,7 @@ export interface CommutePeriodDays {
   readonly commuteDays: number
 }
 
-/** One calendar for the preview, assessment estimate and official forms. A gap is never a working period. */
+/** One calendar for the preview, assessment estimate and official forms. A gap can include home work but never journeys. */
 export function commuteCalendarByWay(year: number, input: CommuteCalendarInput): CommutePeriodDays[] | null {
   if (!validCommutePeriods(year, input)) return null
   const weekdays = weekdaysByWay(year, input)
@@ -335,7 +352,7 @@ export function commuteCalendarByWay(year: number, input: CommuteCalendarInput):
   const holidays = input.publicHolidays == null || input.publicHolidays === automatic.reduce((sum, h) => sum + h, 0)
     ? automatic : distribute(input.publicHolidays, weekdays, free)
   if (!holidays) return null
-  const daysOff = distribute(input.vacationDays + input.sickDays + daysAtHomeOnly(year, input), weekdays, free.map((n, i) => n - holidays[i]!))
+  const daysOff = allocateDaysOff(year, input, weekdays, holidays, free)
   if (!daysOff) return null
   return weekdays.map((n, i) => ({
     weekdays: n, holidays: holidays[i]!, daysOff: daysOff[i]!,
@@ -343,7 +360,7 @@ export function commuteCalendarByWay(year: number, input: CommuteCalendarInput):
   }))
 }
 
-interface Attendance {
+interface Attendance extends CommutePeriods {
   readonly vacationDaysKnown?: boolean | null | undefined
   readonly sickDaysKnown?: boolean | null | undefined
   readonly homeOfficeDaysKnown?: boolean | null | undefined
@@ -365,5 +382,5 @@ export function commuteIncomplete(a: Attendance): boolean {
   const first = a.oneWayKm != null || a.transport != null || a.travelDays != null
   const second = hasSecondWay(a)
   return (first && (a.oneWayKm == null || a.transport == null || (unknown && a.travelDays == null))) ||
-    (second && (a.secondOneWayKm == null || a.secondTransport == null || (unknown && a.secondTravelDays == null)))
+    (second && (!a.periodTo || !a.secondFrom || a.secondOneWayKm == null || a.secondTransport == null || (unknown && a.secondTravelDays == null)))
 }

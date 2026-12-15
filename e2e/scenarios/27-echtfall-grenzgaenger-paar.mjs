@@ -99,19 +99,11 @@ async function uploadPdf(page, inputId, fileName) {
   return body
 }
 
-/** The Eule's draft stage: picks the recommended path of every two-path card, then takes every draft over. */
-async function takeOverDrafts(page, fileName, dailyBenefitPath) {
+/** The Eule's draft stage: takes over the certificate only. The claim needs an independent answer. */
+async function takeOverDrafts(page, fileName) {
   await visible(page, 'eule-draft-stage', 30_000).catch(() => fail(`[${TAG}] ${fileName}: the read values should wait as drafts in the Eule`))
   const choices = page.locator('[data-testid^="draft-choose-"]')
-  if ((await choices.count()) > 0) {
-    if (!dailyBenefitPath) fail(`[${TAG}] ${fileName}: a two-path card appeared where the case expects none`)
-    const pick = page.locator(`[data-testid^="draft-choose-"][data-testid$="-${dailyBenefitPath}"]`).first()
-    const chosenId = await pick.getAttribute('data-testid')
-    await pick.click()
-    await page.locator(tid(chosenId)).waitFor({ state: 'detached' })
-  } else if (dailyBenefitPath) {
-    fail(`[${TAG}] ${fileName}: the daily benefit should offer its two paths`)
-  }
+  if (await choices.count()) fail(`[${TAG}] ${fileName}: a wage remark alone must not suggest a deduction`)
   // Confirm uncertain readings separately. Each action must leave the pending list.
   const reviews = page.locator('[data-testid^="draft-review-"]')
   while (await reviews.count()) {
@@ -144,7 +136,7 @@ async function swissMask(page, webOrigin, c, book, person) {
   await uploadPdf(page, 'ch-lohnausweis-upload-btn-input', doc.fileName)
   await visible(page, 'ch-lohnausweis-ergebnis-zu-vorschlaegen', 30_000)
   await page.locator(tid('ch-lohnausweis-ergebnis-zu-vorschlaegen')).click()
-  await takeOverDrafts(page, doc.fileName, doc.dailyBenefitPath)
+  await takeOverDrafts(page, doc.fileName)
   await goStrom(page, webOrigin, y, slug)
   if (await present(page, 'ch-tage-input', 2_000)) {
     await page.locator(tid('ch-wohnsitz-deutschland')).click().catch(() => {})
@@ -155,6 +147,7 @@ async function swissMask(page, webOrigin, c, book, person) {
 
   // What the certificate does not say: chips first (they open or close fields), then the amounts.
   const chips = {
+    taggeldQuelle: { eigenerAnspruch: 'ch-ngre-taggeldQuelle-eigenerAnspruch' },
     familienzulagenImBruttolohn: { true: 'ch-ngre-familienzulagen-im-brutto-ja', false: 'ch-ngre-familienzulagen-im-brutto-nein' },
     kvZuschussAnspruch: { true: 'ch-ngre-kv-zuschuss-ja', false: 'ch-ngre-kv-zuschuss-nein' },
     nGreSonderfaelle: { true: 'ch-ngre-sonderfaelle-ja', false: 'ch-ngre-sonderfaelle-nein' },

@@ -394,7 +394,7 @@ const HINTS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>>
     workEquipmentEur: 'Werbungskosten: Arbeitsmittel und typische Berufskleidung (Kz 320), Euro im Jahr; was es war, in workEquipmentNote',
     accountFeesEur: 'Werbungskosten: Kontoführungsgebühren (Kz 380); ohne Nachweis akzeptiert das Finanzamt 16 € im Jahr',
     otherWorkExpensesEur: 'Werbungskosten: Sonstiges wie Bewerbungen (Kz 380), Euro im Jahr; was es war, in otherWorkExpensesNote',
-    periodFrom: 'Arbeitsweg gilt erst ab diesem Tag, TT.MM.JJJJ; leer = ab Jahresbeginn. Bei einem Arbeitgeberwechsel je Arbeitgeber fragen, ob ein Weg angesetzt wird; für einen Zeitraum ohne Weg gibt es keine Pauschale',
+    periodFrom: 'Arbeitsweg gilt erst ab diesem Tag, TT.MM.JJJJ, leer = ab Jahresbeginn. Dieser Zeitraum begrenzt nur die Fahrten. Homeoffice-Tage für das gesamte Jahr erfassen. Bei einem Arbeitgeberwechsel je Arbeitgeber fragen, ob ein Weg angesetzt wird; für einen Zeitraum ohne Weg gibt es keine Pauschale',
     periodTo: 'Arbeitsweg gilt nur bis zu diesem Tag (z. B. Arbeitgeberwechsel), TT.MM.JJJJ; leer = bis Jahresende',
     secondOneWayKm: 'zweiter Arbeitsweg nach einem Arbeitgeberwechsel im Jahr: einfache Entfernung in km',
     secondTransport: 'Verkehrsmittel des zweiten Arbeitswegs',

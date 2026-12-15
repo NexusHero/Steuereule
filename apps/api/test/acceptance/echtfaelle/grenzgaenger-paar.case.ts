@@ -21,8 +21,6 @@ export interface Document {
   readonly kind: 'chLohnausweis' | 'lstb'
   readonly person: Person
   readonly text: string
-  /** The two-path card of a daily benefit: the path the user takes (the card recommends it here). */
-  readonly dailyBenefitPath?: 'max' | 'safe'
 }
 
 /** A reason the target differs from the notice, with its effect on the result after prepayments. */
@@ -149,13 +147,14 @@ const year2024: CaseYear = {
       kind: 'chLohnausweis',
       person: 'B',
       text: lohnausweis({ year: 2024, holder: `${B_NAME.firstName} ${B_NAME.lastName}`, from: '01.01.2024', to: '31.12.2024', lohn: 99784, unregelmaessig: 2099, andere: 853, brutto: 102736, ahv: 5205, bv: 4316, netto: 93215, quellensteuer: 4623, remarks: ["KK-Taggeld Verrechnung: 20'843 CHF", 'Krankentaggeld 5.124,00 vom Arbeitgeber übernommen', 'NBU 452,60 vom Arbeitgeber übernommen'] }),
-      dailyBenefitPath: 'max',
     },
   ],
   answers: [
     ...own('interview', { job: 'Angestellt', ausland: 'Ja, in die Schweiz', 'de-job': 'Auch in Deutschland', kinder: '1 Kind', familienstand: 'Verheiratet', 'partner-job': 'Angestellt', 'partner-ausland': 'Ja, in die Schweiz', 'partner-de-job': 'Nur in der Schweiz' }),
     ...PEOPLE,
     ...own('chLohnausweis', { ...NGRE_COMMON, krankenkasseChf: '949', familienzulagenImBruttolohn: 'true', pkArbeitnehmerChf: '469', pkArbeitgeberChf: '469', pkArbeitgeberGesamtChf: '1181', wechselkurs: '1.045', arbeitgeberName: A_EMPLOYER.name, arbeitgeberStrasse: A_EMPLOYER.street, arbeitgeberPlzOrt: A_EMPLOYER.place }, 'A'),
+    // Separate hypothetical answer after reviewing the benefit statement. The wage remark alone is insufficient.
+    ...own('chLohnausweis', { taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '20843' }, 'B'),
     ...own('chLohnausweis', { ...NGRE_COMMON, krankenkasseChf: '3794', familienzulagenChf: '0', pkArbeitnehmerChf: '2812', pkArbeitgeberChf: '2812', pkArbeitgeberGesamtChf: '6474', wechselkurs: '1.045', arbeitgeberName: B_EMPLOYER.name, arbeitgeberStrasse: B_EMPLOYER.street, arbeitgeberPlzOrt: B_EMPLOYER.place }, 'B'),
     ...own('commute', { oneWayKm: '67', transport: 'pkw', travelDays: '38', periodFrom: '01.11.2024', periodTo: '31.12.2024', homeOfficeDays: '0', shortestRouteConfirmed: 'true', workEquipmentEur: '110', accountFeesEur: '32' }, 'A'),
     ...own('commute', { oneWayKm: '26', transport: 'pkw', travelDays: '230', homeOfficeDays: '0', shortestRouteConfirmed: 'true', workEquipmentEur: '110', accountFeesEur: '32' }, 'B'),
@@ -195,8 +194,6 @@ const year2025: CaseYear = {
       kind: 'chLohnausweis',
       person: 'B',
       text: lohnausweis({ year: 2025, holder: `${B_NAME.firstName} ${B_NAME.lastName}`, from: '01.01.2025', to: '31.12.2025', lohn: 111839, unregelmaessig: 3302, andere: 462, brutto: 115603, ahv: 7257, bv: 4908, netto: 103438, quellensteuer: 5202, remarks: ['KK-Taggeld Verrechnung: 3.853,10 CHF', 'NBU 608,40 vom Arbeitgeber übernommen', 'Krankentaggeld 6.382,35 vom Arbeitgeber übernommen'] }),
-      // Ziffer 9 cannot tell the source here (too close); the user knows it from the benefit statement.
-      dailyBenefitPath: 'max',
     },
   ],
   answers: [
@@ -204,6 +201,7 @@ const year2025: CaseYear = {
     ...PEOPLE,
     // The Kinderzulage is in Ziffer 1 without a remark: the user names it from the payslips (215 CHF a month).
     ...own('chLohnausweis', { ...NGRE_COMMON, krankenkasseChf: '3593', familienzulagenChf: '2580', familienzulagenImBruttolohn: 'true', pkArbeitnehmerChf: '2892', pkArbeitgeberChf: '2892', pkArbeitgeberGesamtChf: '7186', wechselkurs: '1.065', arbeitgeberName: A_EMPLOYER.name, arbeitgeberStrasse: A_EMPLOYER.street, arbeitgeberPlzOrt: A_EMPLOYER.place }, 'A'),
+    ...own('chLohnausweis', { taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '3853.10' }, 'B'),
     ...own('chLohnausweis', { ...NGRE_COMMON, krankenkasseChf: '3593', familienzulagenChf: '0', pkArbeitnehmerChf: '2892', pkArbeitgeberChf: '2892', pkArbeitgeberGesamtChf: '7362', wechselkurs: '1.065', arbeitgeberName: B_EMPLOYER.name, arbeitgeberStrasse: B_EMPLOYER.street, arbeitgeberPlzOrt: B_EMPLOYER.place }, 'B'),
     ...own('commute', { oneWayKm: '67', transport: 'pkw', travelDays: '226', homeOfficeDays: '0', shortestRouteConfirmed: 'true', workEquipmentEur: '110', accountFeesEur: '32' }, 'A'),
     ...own('commute', { oneWayKm: '24', transport: 'pkw', travelDays: '226', homeOfficeDays: '0', shortestRouteConfirmed: 'true', workEquipmentEur: '110', accountFeesEur: '32' }, 'B'),
