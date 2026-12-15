@@ -209,6 +209,15 @@ export async function runScenario24(browser, webOrigin) {
   await assertReviewControls(page)
   await page.getByTestId('chat-haushalt-spaeter').click()
   await page.getByTestId('chat-haushalt-oeffnen').waitFor({ state: 'hidden' })
+  const household = 'Person A und Person B verdienen jeweils 40.000 Euro. Bitte erfasse die Einkommen.'
+  await chatInput.fill(household)
+  await page.getByTestId('chat-haushalt-oeffnen').waitFor()
+  await chatInput.press('Enter')
+  if (await chatInput.inputValue() !== household) fail('[Scenario 24] Joint draft left the composer before the household decision')
+  await page.getByTestId('chat-haushalt-spaeter').click()
+  await page.getByTestId('chat-haushalt-bereit').waitFor()
+  if (await chatInput.inputValue() !== household) fail('[Scenario 24] Choosing later must never send a draft')
+  await chatInput.fill('')
   await page.unroute('**/advisor/session', { behavior: 'ignoreErrors' })
   console.log('[Scenario 24] ✅ Markdown rendered (bold, list, table); javascript: link inert; no image fetched')
 

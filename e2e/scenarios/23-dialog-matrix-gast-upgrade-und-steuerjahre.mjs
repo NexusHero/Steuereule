@@ -129,6 +129,7 @@ export async function runScenario23(browser, webOrigin) {
   await page.locator('[data-testid="lstb-weiter"]').click()
   await waitForStromStep(page, 'arbeitsweg')
   await page.locator('[data-testid="arbeitstage-km"]').fill('10')
+  await page.getByTestId('arbeitstage-transport-pkw').click()
   await page.locator('[data-testid="arbeitstage-weiter"]').click()
 
   // #452: the donations page offers 2025's amount with one tap.
@@ -141,6 +142,12 @@ export async function runScenario23(browser, webOrigin) {
   if (donation !== '300') fail(`[Scenario 23] „wie im Vorjahr“ should take over 300, the field shows "${donation}"`)
   await fillTopic(page, 'spenden', {})
   await waitForStromStep(page, 'fertig')
+
+  // Attendance is unknown. A correction must land in the right field and may be left open.
+  await page.getByTestId('strom-fahrten-A').click()
+  await page.locator('[data-testid="arbeitstage-fahrtage"]:focus').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.getByRole('button', { name: 'Zurück', exact: true }).click()
+  await page.getByTestId('strom-fahrten-A').waitFor({ state: 'visible', timeout: 10_000 })
 
   // Return to Cockpit and check 2026 now has `cockpit-weiter` (Angestellte)
   await leaveStrom(page)
