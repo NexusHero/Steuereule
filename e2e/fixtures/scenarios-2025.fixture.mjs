@@ -325,8 +325,9 @@ export const SCENARIO_4_WEBER = {
     inhaber: 'gemeinsam',
     kapitalertraege: 50000, // 50.000 € über deutschen Broker
     sparerPauschbetrag: 2000, // 2.000 € Sparer-Pauschbetrag für Ehegatten
-    kapitalertragsteuer: 12000,
-    solidaritaetszuschlag: 660,
+    // Keep the 12,660 EUR credit fixed. Both odd cents must go to A in the downloaded annexes.
+    kapitalertragsteuer: 12000.01,
+    solidaritaetszuschlag: 659.99,
     kirchensteuer: 0,
   },
   rentals: [
@@ -401,6 +402,10 @@ export const SCENARIO_4_WEBER = {
     'anlN.kz110': '82000',
     'anlKap.personA': 'X',
     'anlKap.kz210': '25000',
+    'anlKap.kz280': '6000,01',
+    'anlKap.kz280#2': '6000,00',
+    'anlKap.kz281': '330,00',
+    'anlKap.kz281#2': '329,99',
     'anlV.strasse': 'Hölderlinstraße 3',
     'anlV.kz01': '14400',
     'anlV.strasse#2': 'Mühlstraße 21',

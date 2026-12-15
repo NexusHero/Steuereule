@@ -1,8 +1,8 @@
-import { asCents, convertRappen, minorAmount, roundHalfUp, WHOLE_EURO, type Cents, type Rappen } from '../common/cents'
+import { asCents, sumEuroAmounts, convertRappen, minorAmount, roundHalfUp, WHOLE_EURO, type Cents, type Rappen } from '../common/cents'
 import { SWISS_RETURN_RULE } from '../math/tax-parameters'
 import type { IncomeType } from './income-types'
-import { calculate, type CalculationStatus, type Item } from './calculation'
-import { chfToEur, type ExchangeRate } from './exchange-rate'
+import { calculate, type Item } from './calculation'
+import type { ExchangeRate } from './exchange-rate'
 import { CH_RESIDENCE_VALUES, type ChResidence } from './answers'
 
 export { CH_RESIDENCE_VALUES as CH_WOHNSITZ_VALUES }
@@ -113,13 +113,13 @@ export type ChItemKind =
   | 'Familienzulage'
 
 /** A CH line item with full provenance: Lohnausweis-Ziffer times exchange rate. */
-export interface ChItem<Franc extends number = number, Euro extends number = number> {
+export interface MinorChItem {
   readonly id: string
   readonly kind: ChItemKind
   readonly digit?: string
-  readonly amountChf: Franc
+  readonly amountChf: Rappen
   readonly exchangeRate: ExchangeRate
-  readonly amountEur: Euro
+  readonly amountEur: Cents
 }
 
 function fieldToItemKind(field: SalaryCertificateFieldId): ChItemKind {
@@ -137,34 +137,15 @@ function fieldToItemKind(field: SalaryCertificateFieldId): ChItemKind {
   }
 }
 
-function makeChItem(id: string, kind: ChItemKind, amountChf: number, exchangeRate: ExchangeRate, digit?: string): ChItem {
-  return { id, kind, amountChf, exchangeRate, amountEur: chfToEur(amountChf, exchangeRate.rate), ...(digit !== undefined ? { digit } : {}) }
-}
-
-function certificateItems<Amount extends number, Euro extends number>(
-  values: SalaryCertificateValues<Amount>, exchangeRate: ExchangeRate,
-  create: (id: string, kind: ChItemKind, value: Amount, rate: ExchangeRate, digit?: string) => ChItem<Amount, Euro>,
-): ChItem<Amount, Euro>[] {
-  const items: ChItem<Amount, Euro>[] = []
+function certificateItems(values: SalaryCertificateValues<Rappen>, exchangeRate: ExchangeRate): MinorChItem[] {
+  const items: MinorChItem[] = []
   for (const field of SALARY_CERTIFICATE_FIELDS) {
     if (!field.itemsRelevant || field.kind !== 'chf-betrag') continue
     const amountChf = values[field.id]
     if (amountChf === undefined) continue
-    items.push(create(`ch-lohnausweis-${field.id}`, fieldToItemKind(field.id), amountChf, exchangeRate, field.digit))
+    items.push(createMinorItem(`ch-lohnausweis-${field.id}`, fieldToItemKind(field.id), amountChf, exchangeRate, field.digit))
   }
   return items
-}
-
-export function chItemsFromSalaryCertificate(values: SalaryCertificateValues, exchangeRate: ExchangeRate): readonly ChItem[] {
-  return certificateItems(values, exchangeRate, makeChItem)
-}
-
-export function pillar3aDeduction(paidInChf: number, exchangeRate: ExchangeRate): ChItem {
-  return makeChItem('ch-saeule-3a', 'Saeule3a', paidInChf, exchangeRate)
-}
-
-export function healthInsurerDeduction(contributionChf: number, exchangeRate: ExchangeRate): ChItem {
-  return makeChItem('ch-krankenkasse', 'Krankenkasse', contributionChf, exchangeRate)
 }
 
 export function offsetAllowances(chAllowancesEur: number, deChildBenefitEur: number): number {
@@ -172,19 +153,10 @@ export function offsetAllowances(chAllowancesEur: number, deChildBenefitEur: num
   if (!Number.isFinite(deChildBenefitEur) || deChildBenefitEur < 0) {
     throw new RangeError('deKindergeldEur must be a non-negative finite number')
   }
-  return Math.round((chAllowancesEur - deChildBenefitEur) * 100) / 100
+  return sumEuroAmounts(chAllowancesEur, -deChildBenefitEur)
 }
 
-export function grossWageAsCoreItem(items: ChItem): Item | null {
-  if (items.kind !== 'Bruttolohn') return null
-  return chItemsAsCoreItems(items)
-}
-
-export function chItemsAsCoreItems(items: ChItem): Item | null {
-  return toCalculationItem(items, Math.round(items.amountEur))
-}
-
-function toCalculationItem(items: ChItem, amount: number): Item | null {
+function toCalculationItem(items: MinorChItem, amount: Cents): Item | null {
   let role: Item['role']
   let source: Item['source']
   switch (items.kind) {
@@ -218,38 +190,6 @@ function toCalculationItem(items: ChItem, amount: number): Item | null {
   }
 }
 
-/** The CH line items to fold, plus the honest open/gated facts that may block a determined result. */
-export interface CrossBorderCalculationInput {
-  readonly salaryCertificate: SalaryCertificateValues
-  readonly saeule3aChf?: number
-  readonly krankenkasseChf?: number
-  readonly status: CrossBorderStatus
-  readonly exchangeRate: ExchangeRate
-  readonly gated: readonly IncomeType[]
-}
-
-export function crossBorderChItems(input: {
-  readonly salaryCertificate: SalaryCertificateValues
-  readonly saeule3aChf?: number
-  readonly krankenkasseChf?: number
-  readonly exchangeRate: ExchangeRate
-}): readonly ChItem[] {
-  const items: ChItem[] = [...chItemsFromSalaryCertificate(input.salaryCertificate, input.exchangeRate)]
-  if (input.saeule3aChf !== undefined) items.push(pillar3aDeduction(input.saeule3aChf, input.exchangeRate))
-  if (input.krankenkasseChf !== undefined) items.push(healthInsurerDeduction(input.krankenkasseChf, input.exchangeRate))
-  return items
-}
-
-export function crossBorderFold(input: CrossBorderCalculationInput): CalculationStatus {
-  const coreItems = crossBorderChItems(input)
-    .map(chItemsAsCoreItems)
-    .filter((p): p is Item => p !== null)
-  const openItems = openSalaryCertificateFields(input.salaryCertificate, input.status).length
-  return calculate({ items: coreItems, openItems, conflicts: [], gated: input.gated })
-}
-
-export type MinorChItem = ChItem<Rappen, Cents>
-
 function createMinorItem(id: string, kind: ChItemKind, amountChf: Rappen, exchangeRate: ExchangeRate, digit?: string): MinorChItem {
   const amountEur = convertRappen(amountChf, exchangeRate.rate)
   return { id, kind, amountChf, amountEur, exchangeRate, ...(digit === undefined ? {} : { digit }) }
@@ -265,7 +205,7 @@ export function crossBorderInRappen(input: {
   gated: readonly IncomeType[]
 }) {
   const { exchangeRate, salaryCertificate, status, gated } = input
-  const items = certificateItems(salaryCertificate, exchangeRate, createMinorItem)
+  const items = certificateItems(salaryCertificate, exchangeRate)
   if (input.saeule3aChf !== undefined) items.push(createMinorItem('ch-saeule-3a', 'Saeule3a', input.saeule3aChf, exchangeRate))
   if (input.krankenkasseChf !== undefined) items.push(createMinorItem('ch-krankenkasse', 'Krankenkasse', input.krankenkasseChf, exchangeRate))
   const lines = items.map(item => toCalculationItem(item, roundHalfUp(item.amountEur, WHOLE_EURO)))
