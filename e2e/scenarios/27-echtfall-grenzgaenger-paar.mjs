@@ -120,6 +120,27 @@ async function takeOverDrafts(page, fileName) {
   await waitForNetworkQuiet(page)
 }
 
+/** A single rappen must survive a save and reload before restoring the fixture for the comparison. */
+async function verifyRappen(page) {
+  const field = 'ch-feld-quellensteuer'
+  const original = await page.getByTestId(field).inputValue()
+  if (!original) fail(`[${TAG}] no withholding tax from the certificate`)
+  async function save(text) {
+    const saved = page.waitForResponse(r => r.url().includes('/ch-lohnausweis/quellensteuer') && r.request().method() === 'PUT')
+    await type(page, field, text)
+    const response = await saved
+    if (!response.ok()) fail(`[${TAG}] withholding tax: HTTP ${response.status()}`)
+    return response.request().postDataJSON().value
+  }
+  const value = await save("1'234.01")
+  if (value?.rappen !== 123401) fail(`[${TAG}] expected 123401 rappen`)
+  await page.reload({ waitUntil: 'networkidle' })
+  await visible(page, field)
+  if (!/^1234[.,]01$/.test(await page.getByTestId(field).inputValue())) fail(`[${TAG}] one rappen was lost on reload`)
+  await save(original)
+  await waitForNetworkQuiet(page)
+}
+
 /** The Swiss certificate mask of A (`schweiz`) or B (`partner-schweiz`). */
 async function swissMask(page, webOrigin, c, book, person) {
   const slug = person === 'B' ? 'partner-schweiz' : 'schweiz'
@@ -144,6 +165,7 @@ async function swissMask(page, webOrigin, c, book, person) {
     await page.locator(tid('ch-tage-weiter')).click()
   }
   await visible(page, 'ch-feld-lohn')
+  if (person === 'A' && y === 2025) await verifyRappen(page)
 
   // What the certificate does not say: chips first (they open or close fields), then the amounts.
   const chips = {
