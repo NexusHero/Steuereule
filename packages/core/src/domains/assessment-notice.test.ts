@@ -120,7 +120,15 @@ it.each(['Vorauszahlungen ab 2026', 'Vorauszahlungen für 2026 und folgende Jahr
   expect(parseAssessmentNotice(header + '\nBitte zahlen Sie 700,00').positions.erstattung).toBeUndefined()
 })
 
-it('recognises assessed income following an advance payment schedule', () => {
+it('does not infer an unheaded income line inside an advance payment schedule', () => {
   const test = 'Festsetzung der Vorauszahlungen\nBitte zahlen Sie 700,00\nZu versteuerndes Einkommen 42.000,00\nFestgesetzt werden 6.000,00\nAbrechnung\nErstattung 200,00'
-  expect(parseAssessmentNotice(test).positions).toMatchObject({ zuVersteuerndesEinkommen: 42000, festgesetzteSteuer: 6000, erstattung: 200 })
+  expect(parseAssessmentNotice(test).positions).toMatchObject({ festgesetzteSteuer: 6000, erstattung: 200 })
+  expect(parseAssessmentNotice(test).positions.zuVersteuerndesEinkommen).toBeUndefined()
+})
+
+it.each([true, false])('excludes the basis for future instalments, schedule first %s', first => {
+  const schedule = 'Festsetzung der Vorauszahlungen\nDen Vorauszahlungen liegen folgende Beträge zugrunde:\nWerbungskosten 3.500,00\nSonderausgaben 2.000,00\nZu versteuerndes Einkommen 52.000,00'
+  const assessment = 'Abrechnung\nZu versteuerndes Einkommen 40.000,00\nErstattung 200,00'
+  const rows = first ? [schedule, assessment] : [assessment, schedule]
+  expect(parseAssessmentNotice(rows.join('\n')).positions).toEqual({ zuVersteuerndesEinkommen: 40000, erstattung: 200 })
 })

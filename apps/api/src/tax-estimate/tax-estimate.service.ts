@@ -5,6 +5,7 @@ import {
   annexNGreAmounts,
   sicknessClaimOpen,
   swissContributionConflict,
+  swissPremiumMissing,
   pensionAsCoreLineItem,
   employeeFromAnswers,
   countsInterviewHealthInsurance,
@@ -269,6 +270,7 @@ export class TaxEstimateService {
         if (missing.length > 0 || exchangeRate === null || !chRecord) return { kind: 'offen', missing }
         if (allowance === null) return commuteOpen()
         const nGreInput = nGreInputFromRecord(chRecord, exchangeRate)
+        if (swissPremiumMissing(nGreInput)) return { kind: 'offen', missing: ['beitrag-fehlt'] }
         if (swissContributionConflict(nGreInput)) return { kind: 'offen', missing: ['beitrag-pruefen'] }
         const nGreAmounts = annexNGreAmounts(nGreInput)
         const rows = nGreAmounts.eur
@@ -533,6 +535,7 @@ export class TaxEstimateService {
         if (missing.length > 0 || exchangeRate === null) return { kind: 'offen', missing }
         if (allowance === null) return commuteOpen()
         const nGreInput = nGreInputFromRecord(chRecord, exchangeRate)
+        if (swissPremiumMissing(nGreInput)) return { kind: 'offen', missing: ['beitrag-fehlt'] }
         if (swissContributionConflict(nGreInput)) return { kind: 'offen', missing: ['beitrag-pruefen'] }
         const nGreAmounts = annexNGreAmounts(nGreInput)
         const rows = nGreAmounts.eur

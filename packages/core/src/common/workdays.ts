@@ -1,3 +1,4 @@
+import { centsFromEuro } from './cents'
 import { effectivePublicHolidays } from './public-holidays'
 export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7
 export const ISO_WEEKDAYS: readonly IsoWeekday[] = [1, 2, 3, 4, 5, 6, 7]
@@ -167,7 +168,7 @@ export function commuterAllowance(input: CommuterAllowanceInput): number {
   const additionalKm = km - firstKm
   // Whole euros, rounded up as the tax office does on the notice (5.392,36 € → 5.393 €, ADR-0094); the
   // cents are fixed first so a float like 906,6800000001 does not gain a euro.
-  const amount = Math.ceil(Math.round(days * (firstKm * rateFirst + additionalKm * rateAdditional) * 100) / 100)
+  const amount = Math.ceil(days * (firstKm * centsFromEuro(rateFirst) + additionalKm * centsFromEuro(rateAdditional)) / 100)
   return withCar ? amount : Math.min(amount, maxCap)
 }
 

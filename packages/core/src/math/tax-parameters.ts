@@ -739,3 +739,9 @@ export const ADVICE_PERIODS = {
   uniformCommuteFrom: 2026,
   swissShareFrom: 2026,
 } as const
+
+/** Anlage N-Gre, Zeilen 25 und 78–83. Employee shares in basis points
+ * (BSV Merkblatt 2.01, ALV ceiling per Art. 22 UVV, Art. 15a DBA Schweiz). */
+export const SWISS_WAGE_RATES = {
+  ahvIvBp: 505, eoBp: 25, alvBp: 110, alvLimitChf: 148200, maxWithholdingBp: 450,
+} as const

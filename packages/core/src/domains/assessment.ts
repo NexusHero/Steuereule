@@ -1,3 +1,4 @@
+import { sumEuroAmounts } from '../common/cents'
 import type { CalculationStatus } from './calculation'
 import type { EmployeeFacts } from './employee'
 import { GERMAN_STATES, publicHolidays, type HolidayRegion } from '../common/public-holidays'
@@ -80,7 +81,7 @@ function comparePositions<P extends string>(
     } else if (d === undefined) {
       rows.push({ position, declared: null, assessed: a, difference: null, status: 'not_declared' })
     } else {
-      rows.push({ position, declared: d, assessed: a, difference: a - d, status: a === d ? 'same' : 'deviation' })
+      rows.push({ position, declared: d, assessed: a, difference: sumEuroAmounts(a, -d), status: a === d ? 'same' : 'deviation' })
     }
   }
   return rows
@@ -142,7 +143,7 @@ export function correctVersion(previousVersion: FilingVersion, corrections: read
     const before = version[k.field]
     version[k.field] = k.newAmount
     if (before !== k.newAmount) {
-      deviations.push({ field: k.field, before, after: k.newAmount, difference: k.newAmount - before })
+      deviations.push({ field: k.field, before, after: k.newAmount, difference: sumEuroAmounts(k.newAmount, -before) })
     }
   }
   return { version, deviations }
@@ -524,7 +525,7 @@ function singleRefundEffect(filed: FiledReturn, position: AssessmentPositionId, 
   const churchRate = tax > 0 && (base.kirchensteuer ?? 0) > 0 ? ((base.kirchensteuer ?? 0) / tax >= 0.085 ? 0.09 : 0.08) : 0
   const churchDelta = Math.round(taxDelta * churchRate)
   const creditDelta = (changed.anrechnung ?? 0) - (base.anrechnung ?? 0)
-  return Math.round(creditDelta - taxDelta - soliDelta - churchDelta)
+  return Math.round(sumEuroAmounts(creditDelta, -taxDelta, -soliDelta, -churchDelta))
 }
 
 /** Where a lesson shows again in the next open year (ADR-0098 §8, „Fürs nächste Mal“). */

@@ -1,13 +1,10 @@
+import { SWISS_WAGE_RATES } from '../math/tax-parameters'
+import { BASIS_POINTS_PER_UNIT, WHOLE_EURO, RAPPEN_PER_CHF, employerPremiumRappen, convertRappen, euroFromCents, rappenFromChf, wholeFrancShare, type Rappen } from '../common/cents'
 import { dailyBenefitAmountField, sicknessClaimOpen, type DailyBenefitSource } from './daily-benefit'
 
 /** The employee's AHV and IV contributions as a share of the wage; they have no ceiling and count as basic pension. */
-export const AHV_IV_EMPLOYEE_RATE = 0.0505
-const AHV_IV = AHV_IV_EMPLOYEE_RATE
-const EO = 0.0025
-const ALV = 0.011
-const ALV_MAX_AMOUNT_CHF = 148200
+export const AHV_IV_EMPLOYEE_RATE = SWISS_WAGE_RATES.ahvIvBp / BASIS_POINTS_PER_UNIT
 const FULL_SHARE_PERCENT = 100
-const WITHHOLDING_TAX_MAX_RATE = 0.045
 
 /** The CHF facts from the Lohnausweis and the Vorsorgeausweis, plus the EUR-per-CHF Kurs. */
 export interface NGreInput {
@@ -91,7 +88,7 @@ export interface NGreAmounts {
 
 /** The total minus the Obligatorium; without a total nothing above the Obligatorium is known. */
 function pensionSplit(mandatoryChf: number, totalChf: number | undefined): PensionSplit {
-  return { mandatoryChf, overMandatoryChf: totalChf === undefined ? 0 : Math.max(0, totalChf - mandatoryChf) }
+  return { mandatoryChf, overMandatoryChf: Math.max(0, rappenFromChf(totalChf ?? mandatoryChf) - rappenFromChf(mandatoryChf)) / RAPPEN_PER_CHF }
 }
 
 /**
@@ -108,7 +105,7 @@ function split(employeeChf: number, percent: number | undefined, employerChfGive
       ? employerChfGiven
       : employerPercent === 0 || employerPercent === FULL_SHARE_PERCENT
         ? 0
-        : Math.round((employeeChf * employerPercent) / (FULL_SHARE_PERCENT - employerPercent))
+        : employerPremiumRappen(rappenFromChf(employeeChf), employerPercent) / RAPPEN_PER_CHF
   return { employerPercent, employeePercent: FULL_SHARE_PERCENT - employerPercent, employerChf, employeeChf: employerPercent === FULL_SHARE_PERCENT ? 0 : employeeChf }
 }
 
@@ -117,38 +114,42 @@ export function annexNGreAmounts(e: NGreInput): NGreAmounts {
   const deducts = !e.taggeldQuelle || dailyBenefitAmountField(e.taggeldQuelle) !== null
   const sickPay = deducts && !sicknessClaimOpen(e.taggeldQuelle, e.steuerfreiesKrankentaggeldChf) ? (e.steuerfreiesKrankentaggeldChf ?? 0) : 0
   const accidentPay = deducts ? (e.steuerfreiesUnfalltaggeldChf ?? 0) : 0
-  const basis = e.grossWageChf - e.familienzulagenChf - sickPay - accidentPay
-  const ahv = Math.round(basis * AHV_IV)
-  const eo = Math.round(basis * EO)
-  const alv = Math.round(Math.min(basis, ALV_MAX_AMOUNT_CHF) * ALV)
-  const nbuvEmployee = Math.max(0, e.ahvContributionsChf - ahv - eo - alv)
+  const gross = rappenFromChf(e.grossWageChf)
+  const basis = (gross - rappenFromChf(e.familienzulagenChf) - rappenFromChf(sickPay) - rappenFromChf(accidentPay)) as Rappen
+  const ahv = wholeFrancShare(basis, SWISS_WAGE_RATES.ahvIvBp, BASIS_POINTS_PER_UNIT)
+  const eo = wholeFrancShare(basis, SWISS_WAGE_RATES.eoBp, BASIS_POINTS_PER_UNIT)
+  const alv = wholeFrancShare(Math.min(basis, rappenFromChf(SWISS_WAGE_RATES.alvLimitChf)) as Rappen, SWISS_WAGE_RATES.alvBp, BASIS_POINTS_PER_UNIT)
+  const nbuvEmployee = Math.max(0, rappenFromChf(e.ahvContributionsChf) - ahv - eo - alv) / RAPPEN_PER_CHF
   const dailySicknessAllowance = split(e.krankentaggeldChf, e.krankentaggeldArbeitgeberProzent, e.krankentaggeldArbeitgeberChf)
   const nbuv = split(nbuvEmployee, e.nbuvArbeitgeberProzent, e.nbuvArbeitgeberChf)
   const employeePension = pensionSplit(e.pkArbeitnehmerChf, e.pkArbeitnehmerGesamtChf)
   const employerPension = pensionSplit(e.pkArbeitgeberChf, e.pkArbeitgeberGesamtChf)
 
+  // Monetary parts and totals are whole rappen. Only the form and result DTOs
+  // expose major units. Round individual EUR lines separately from the tax base.
+  const nbuvTotal = (rappenFromChf(nbuv.employeeChf) + rappenFromChf(nbuv.employerChf)) as Rappen
   const parts = {
-    z6: e.grossWageChf,
-    z8: e.familienzulagenChf,
-    z9: sickPay,
-    z10: accidentPay,
+    z6: gross,
+    z8: rappenFromChf(e.familienzulagenChf),
+    z9: rappenFromChf(sickPay),
+    z10: rappenFromChf(accidentPay),
     // The employer's premiums are taxable wage (Z. 18/19, "vgl. Zeile 80/81") and therefore also count
     // as the employee's contributions in Z. 80/81.
-    z18: dailySicknessAllowance.employerChf,
-    z19: nbuv.employerChf,
+    z18: rappenFromChf(dailySicknessAllowance.employerChf),
+    z19: rappenFromChf(nbuv.employerChf),
     // The employer's contributions above the BVG-Obligatorium (Säule 2b) are taxable wage.
-    z20: employerPension.overMandatoryChf,
-    z25: Math.min(e.withholdingTaxChf, Math.round(e.grossWageChf * WITHHOLDING_TAX_MAX_RATE)),
+    z20: rappenFromChf(employerPension.overMandatoryChf),
+    z25: Math.min(rappenFromChf(e.withholdingTaxChf), wholeFrancShare(gross, SWISS_WAGE_RATES.maxWithholdingBp, BASIS_POINTS_PER_UNIT)),
     z78: eo,
     z79: alv,
-    z80: dailySicknessAllowance.employeeChf + dailySicknessAllowance.employerChf,
-    z81: Math.round((nbuv.employeeChf + nbuv.employerChf) / 2),
+    z80: rappenFromChf(dailySicknessAllowance.employeeChf) + rappenFromChf(dailySicknessAllowance.employerChf),
+    z81: wholeFrancShare(nbuvTotal, 1, 2),
     z83: ahv,
     // Only the Obligatorium is a basic pension contribution (Kz 300/304).
-    z84: employeePension.mandatoryChf,
-    z87: employerPension.mandatoryChf,
+    z84: rappenFromChf(employeePension.mandatoryChf),
+    z87: rappenFromChf(employerPension.mandatoryChf),
   }
-  const sums = (t: typeof parts): Record<NGreRow, number> => ({
+  const sums = (t: Record<keyof typeof parts, number>): Record<NGreRow, number> => ({
     ...t,
     z15: t.z6 - t.z8 - t.z9 - t.z10,
     z23: t.z6 - t.z8 - t.z9 - t.z10 + t.z18 + t.z19 + t.z20,
@@ -160,27 +161,35 @@ export function annexNGreAmounts(e: NGreInput): NGreAmounts {
     z86: t.z83,
     z88: t.z83 + t.z87,
   })
-  const inEur = Object.fromEntries(Object.entries(parts).map(([row, chf]) => [row, Math.round(chf * e.rate)])) as typeof parts
-  const nbuvWorkExpensesChf = nbuv.employeeChf + nbuv.employerChf - parts.z81
-  const chf = sums(parts)
-  const inCents = (amountChf: number) => Math.round(amountChf * e.rate * 100) / 100
+  const wholeEur = (amount: number) => euroFromCents(convertRappen(amount as Rappen, e.rate, WHOLE_EURO))
+  const inEur = Object.fromEntries(Object.entries(parts).map(([row, amount]) => [row, wholeEur(amount)])) as Record<keyof typeof parts, number>
+  const expenses = nbuvTotal - parts.z81
+  const totals = sums(parts)
+  const cents = (row: NGreRow) => convertRappen(totals[row] as Rappen, e.rate)
   return {
-    chf,
+    chf: Object.fromEntries(Object.entries(totals).map(([row, amount]) => [row, amount / RAPPEN_PER_CHF])) as Record<NGreRow, number>,
     eur: sums(inEur),
     assessed: {
-      wageEur: Math.floor(inCents(chf.z23)),
-      withholdingTaxEur: Math.ceil(inCents(chf.z25)),
-      pensionEmployeeEur: inCents(chf.z85),
-      pensionEmployerEur: inCents(chf.z88),
-      otherProvisionEur: inCents(chf.z82),
+      wageEur: Math.floor(cents('z23') / WHOLE_EURO),
+      withholdingTaxEur: Math.ceil(cents('z25') / WHOLE_EURO),
+      pensionEmployeeEur: euroFromCents(cents('z85')),
+      pensionEmployerEur: euroFromCents(cents('z88')),
+      otherProvisionEur: euroFromCents(cents('z82')),
     },
-    nbuvWorkExpenses: { chf: nbuvWorkExpensesChf, eur: Math.round(nbuvWorkExpensesChf * e.rate) },
+    nbuvWorkExpenses: { chf: expenses / RAPPEN_PER_CHF, eur: wholeEur(expenses) },
     split: { dailySicknessAllowance, nbuv },
     pension: { employee: employeePension, employer: employerPension },
   }
 }
 
 type Contribution = string | number | null | undefined
+
+/** @pure-helper A missing employer amount cannot be derived from an employee share of zero. */
+export function swissPremiumMissing(input: Parameters<typeof swissContributionConflict>[0]) {
+  const absent = (share: Contribution, amount: Contribution) => Number(share) === FULL_SHARE_PERCENT && !(Number(amount) > 0)
+  return (absent(input.krankentaggeldArbeitgeberProzent, input.krankentaggeldArbeitgeberChf) && !(Number(input.krankentaggeldChf) > 0)) ||
+    absent(input.nbuvArbeitgeberProzent, input.nbuvArbeitgeberChf)
+}
 
 /** @pure-helper Compares user-entered figures for internal consistency before pricing or printing. Do not silently hide a previously entered CHF amount
  * when the employer share changes. NBUV employee premiums cannot be read directly from box 9. */
@@ -203,11 +212,12 @@ export function swissContributionConflict(input: {
     if (share == null) return false
     const pct = Number(share)
     if (pct === 0) return Number(employer) > 0
-    if (pct === FULL_SHARE_PERCENT) return Number(employee) > 0 || !(Number(employer) > 0)
+    if (pct === FULL_SHARE_PERCENT) return Number(employee) > 0
     if (employee == null || employer == null) return false
     // Each CHF amount and the percentage may have been rounded to whole units.
-    const total = Number(employee) + Number(employer)
-    return Math.abs(Number(employer) - total * pct / FULL_SHARE_PERCENT) > 1 + total * 0.005
+    const paid = rappenFromChf(Number(employer))
+    const total = rappenFromChf(Number(employee)) + paid
+    return Math.abs(paid * FULL_SHARE_PERCENT - total * pct) * 2 > RAPPEN_PER_CHF * FULL_SHARE_PERCENT * 2 + total
   }
   return inconsistent(input.krankentaggeldArbeitgeberProzent, input.krankentaggeldArbeitgeberChf, input.krankentaggeldChf) ||
     inconsistent(input.nbuvArbeitgeberProzent, input.nbuvArbeitgeberChf)

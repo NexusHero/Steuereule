@@ -499,7 +499,7 @@ describe('ausdruckWerte', () => {
       expect(ngre({ krankentaggeldArbeitgeberProzent: null }).missing).toEqual(['grenzgaenger'])
       expect(ngre({ nbuvArbeitgeberProzent: null }).missing).toEqual(['grenzgaenger'])
       expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: null }).missing).toEqual([])
-      expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100' }).missing).toEqual(['beitragPruefen'])
+      expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100' }).missing).toEqual(['beitragFehlt'])
       expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100', krankentaggeldArbeitgeberChf: '1200' }).missing).toEqual([])
     })
 

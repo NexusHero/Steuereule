@@ -1,4 +1,4 @@
-import { swissContributionConflict } from './n-gre'
+import { swissContributionConflict, swissPremiumMissing } from './n-gre'
 import { describe, expect, it } from 'vitest'
 import { annexNGreAmounts, type NGreInput } from './n-gre'
 
@@ -243,11 +243,20 @@ it('catches conflicting shares, missing full premiums and mandatory contribution
   expect(swissContributionConflict({ pkArbeitgeberGesamtChf: 100, pkArbeitgeberChf: 150 })).toBe(true)
   expect(swissContributionConflict({ pkArbeitnehmerGesamtChf: 0, pkArbeitnehmerChf: 50 })).toBe(true)
   expect(swissContributionConflict({ nbuvArbeitgeberProzent: 0, nbuvArbeitgeberChf: '125' })).toBe(true)
-  expect(swissContributionConflict({ nbuvArbeitgeberProzent: 100 })).toBe(true)
+  expect(swissContributionConflict({ nbuvArbeitgeberProzent: 100 })).toBe(false)
+  expect(swissPremiumMissing({ nbuvArbeitgeberProzent: 100 })).toBe(true)
+  expect(swissPremiumMissing({ nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: 15 })).toBe(false)
   const shared = { krankentaggeldChf: 900, krankentaggeldArbeitgeberProzent: 10 }
   expect(swissContributionConflict({ ...shared, krankentaggeldArbeitgeberChf: 450 })).toBe(true)
   expect(swissContributionConflict({ ...shared, krankentaggeldArbeitgeberChf: 100 })).toBe(false)
   const derived = annexNGreAmounts({ ...INPUT, ...shared })
   const confirmed = annexNGreAmounts({ ...INPUT, ...shared, krankentaggeldArbeitgeberChf: 100 })
   expect(confirmed.assessed).toEqual(derived.assessed)
+})
+
+it('adds rappen before converting the total and rounds a half euro on a printed line exactly', () => {
+  const values = annexNGreAmounts({ ...INPUT, familienzulagenChf: 100, rate: 1.005, pkArbeitgeberGesamtChf: 223.01, pkArbeitgeberChf: 123.01 })
+  expect(values.chf.z20).toBe(100)
+  expect(values.eur.z20).toBe(101)
+  expect(values.eur.z8).toBe(101)
 })

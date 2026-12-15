@@ -253,7 +253,7 @@ const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/lstb-parser.ts': 13,
   'domains/medical-invoice.ts': 1,
   'domains/most-favourable-check.ts': 4,
-  'domains/n-gre.ts': 4,
+  'domains/n-gre.ts': 1,
   'domains/pension.ts': 5,
   'domains/provision.ts': 4,
   'domains/receipt-processing.ts': 2,

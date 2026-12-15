@@ -1,5 +1,5 @@
 // Anlage N-Gre: the Swiss wage of a Grenzgänger from the Lohnausweis, one form per commuting spouse.
-import { annexNGreAmounts, sicknessClaimOpen, swissContributionConflict, isDailyBenefitSource, type DailyBenefitSource, type NGreRow } from '@steuereule/core'
+import { annexNGreAmounts, sicknessClaimOpen, swissContributionConflict, swissPremiumMissing, isDailyBenefitSource, type DailyBenefitSource, type NGreRow } from '@steuereule/core'
 import type { ChSalaryCertificateFacts, CommuteFacts, PrintoutFacts } from './facts.js'
 import { addLifeSituationWorkExpenses } from './life-situations.js'
 import { germanWages, integer, jointPersonB, optionalNumber, type Fields, type Section } from './section.js'
@@ -52,6 +52,7 @@ function nGreAmountsGap(ch: ChSalaryCertificateFacts): string | null {
   if (ch.status === 'kein-grenzgaenger') return 'anlageNGreKeinGrenzgaenger'
   if (ch.specialCases) return 'anlageNGreSonderfall'
   if (sicknessClaimOpen(ch.taggeldQuelle, ch.steuerfreiesKrankentaggeldChf)) return 'taggeldAnspruch'
+  if (swissPremiumMissing(ch)) return 'beitragFehlt'
   if (swissContributionConflict(ch)) return 'beitragPruefen'
   const amounts = [ch.grossWageChf, ch.ahvContributionsChf, ch.withholdingTaxChf, ch.familienzulagenChf, ch.krankentaggeldChf, ch.pkArbeitnehmerChf, ch.pkArbeitgeberChf]
   const complete =
@@ -87,7 +88,7 @@ export function nGreValues(
   const gapFor = (code: string) => {
     if (role !== 'B') return code
     if (code === 'grenzgaenger') return 'grenzgaengerPersonB'
-    return code === 'taggeldAnspruch' || code === 'beitragPruefen' ? code + 'B' : code
+    return code === 'taggeldAnspruch' || code === 'beitragPruefen' || code === 'beitragFehlt' ? code + 'B' : code
   }
   if (amountsGap) return { values: {}, gap: gapFor(amountsGap) }
   const values: Fields = {}

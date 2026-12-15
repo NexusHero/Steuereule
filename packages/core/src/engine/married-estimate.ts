@@ -1,3 +1,4 @@
+import { sumEuroAmounts } from '../common/cents'
 import { soliWithheldCredit, type SoliWithheld, type SoliWithheldCredit, type TaxEstimate } from './tax-estimate'
 import type { Range } from '../common/range'
 import { churchTaxMixedMarriage, churchTaxOnIncome, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
@@ -184,7 +185,7 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
       werbungskosten,
       income: s.grossWage - werbungskosten,
       provision: { from: social.from + s.selfPaidHealthCare, to: social.to + s.selfPaidHealthCare },
-      credit: s.wageTax + soliWithheld.eur,
+      credit: sumEuroAmounts(s.wageTax, soliWithheld.eur),
       wage: { grossEur: s.grossWage, wageTaxEur: s.wageTax },
       detail: s.provision,
       soliWithheld,
@@ -199,8 +200,8 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
       werbungskosten,
       income: s.grossWage + s.wageEur - werbungskosten,
       provision: { from: social.from + s.pensionContributionsEur + s.selfPaidHealthCare, to: social.to + s.pensionContributionsEur + other },
-      credit: s.wageTax + soliWithheld.eur + s.swissWithholdingEur,
-      wage: { grossEur: s.grossWage + s.wageEur, wageTaxEur: s.wageTax + s.swissWithholdingEur },
+      credit: sumEuroAmounts(s.wageTax, soliWithheld.eur, s.swissWithholdingEur),
+      wage: { grossEur: s.grossWage + s.wageEur, wageTaxEur: sumEuroAmounts(s.wageTax, s.swissWithholdingEur) },
       detail: s.provision,
       soliWithheld,
     }
@@ -287,12 +288,12 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   // Each spouse's own Summe der Einkünfte: wage or pension plus the business; the rental surplus counts as A's, as for § 35.
   const ownIncomes = [a.incomeEur + businessTotal(businessA) + input.rentalSurplus, b.incomeEur + businessTotal(businessB)]
   const prepaidSoli = input.prepayments?.soliEur ?? 0
-  const credit = spouses.reduce((sum, s) => sum + s.credit, 0) + (input.capitalTaxWithheldEur ?? 0) + (input.prepayments?.incomeTaxEur ?? 0)
+  const credit = sumEuroAmounts(...spouses.map(s => s.credit), input.capitalTaxWithheldEur ?? 0, input.prepayments?.incomeTaxEur ?? 0)
   const { assessment: assessed, capital, settlement } = estimateCase({
     provision,
     capitalTax: () => capitalFlatTaxOfCouple(input, year),
     bankChurchTax: input.capitalChurchTaxWithheldEur,
-    balanceBeforeSoli: tax => credit + prepaidSoli - tax,
+    balanceBeforeSoli: tax => sumEuroAmounts(credit, prepaidSoli, -tax),
     churchOnIncome: liability => {
       const { zve, allowanceEur: allowance } = liability
       // Kirchensteuer is measured on the tax after the child allowances, without the § 35 credit (§ 51a Abs. 2 Satz 3 EStG).

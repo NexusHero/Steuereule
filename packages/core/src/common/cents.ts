@@ -1,5 +1,5 @@
 /** A euro amount in exact cents: sums of amounts with cents leave float noise (-3847.0600000000004) that must not reach a figure. */
-export const roundToCents = (value: number): number => Math.round(value * 100) / 100
+export const roundToCents = (value: number): number => euroFromCents(centsFromEuro(value))
 
 declare const centsBrand: unique symbol
 
@@ -12,14 +12,73 @@ export type Cents = number & { readonly [centsBrand]: 'Cents' }
 
 /** The amount in whole cents, the float noise of the euro value rounded away. Rejects NaN and ±∞. */
 export function centsFromEuro(eur: number): Cents {
-  if (!Number.isFinite(eur)) throw new RangeError(`not a finite euro amount: ${eur}`)
-  // `+ 0` turns the -0 of a tiny negative amount into 0.
-  return (Math.round(eur * 100) + 0) as Cents
+  return minorUnits(eur) as Cents
+}
+
+declare const rappenBrand: unique symbol
+export type Rappen = number & { readonly [rappenBrand]: 'Rappen' }
+
+function safeInteger(value: number): number {
+  if (!Number.isSafeInteger(value)) throw new RangeError('Monetary amount outside the safe integer range')
+  return value + 0
+}
+
+// Parse the decimal representation, including exponent notation. Multiplying
+// a binary fraction first loses half-cents such as 1.005.
+function ratio(value: number): [bigint, bigint] {
+  if (!Number.isFinite(value)) throw new RangeError('Expected a finite decimal')
+  const [mantissa, exponent] = String(value).split('e')
+  const [whole, fraction = ''] = mantissa!.split('.')
+  const places = fraction.length - Number(exponent ?? 0)
+  const digits = BigInt(whole! + fraction)
+  return places < 0 ? [digits * 10n ** BigInt(-places), 1n] : [digits, 10n ** BigInt(places)]
+}
+
+function divideHalfUp(numerator: bigint, denominator: bigint): number {
+  if (denominator <= 0n) throw new RangeError('Invalid monetary divisor')
+  const magnitude = numerator < 0n ? -numerator : numerator
+  const units = (magnitude + denominator / 2n) / denominator
+  return safeInteger(Number(numerator < 0n ? -units : units))
+}
+
+function minorUnits(value: number): number {
+  if (Number.isInteger(value)) return safeInteger(value * 100)
+  const [n, d] = ratio(value)
+  return divideHalfUp(n * 100n, d)
+}
+
+export const rappenFromChf = (chf: number): Rappen => minorUnits(chf) as Rappen
+export const chfFromRappen = (rappen: Rappen): number => rappen / 100
+
+/** Apply the exact decimal quote once, before rounding to cents or whole EUR. */
+export function convertRappen(rappen: Rappen, eurPerChf: number, unitCents = 1): Cents {
+  checkUnit(unitCents)
+  const [n, d] = ratio(eurPerChf)
+  return safeInteger(divideHalfUp(BigInt(rappen) * n, d * BigInt(unitCents)) * unitCents) as Cents
+}
+
+/** Round a fraction of a premium to the whole CHF used by Anlage N-Gre. */
+export function wholeFrancShare(rappen: Rappen, numerator: number, denominator: number): Rappen {
+  return safeInteger(divideHalfUp(BigInt(rappen) * BigInt(numerator), BigInt(denominator) * 100n) * 100) as Rappen
+}
+
+/** Recover the employer part from an employee part and an employer percentage, rounding once. */
+export function employerPremiumRappen(employee: Rappen, percent: number): Rappen {
+  const [n, d] = ratio(percent)
+  return safeInteger(divideHalfUp(BigInt(employee) * n, (100n * d - n) * 100n) * 100) as Rappen
+}
+
+/** Boundary for existing euro-valued DTOs. Only integer cents are added or subtracted. */
+export function sumEuroAmounts(...amounts: number[]): number {
+  const cents = amounts.reduce((sum, amount) => safeInteger(sum + centsFromEuro(amount)), 0)
+  return euroFromCents(cents as Cents)
 }
 
 export const euroFromCents = (cents: Cents): number => cents / 100
 
 /** Rounding units for `floorToUnit`, `floorShare` and `roundHalfUp`, in cents. */
+export const RAPPEN_PER_CHF = 100
+export const BASIS_POINTS_PER_UNIT = 10_000
 export const WHOLE_EURO = 100
 export const HUNDRED_EUROS = 10_000
 
@@ -65,5 +124,5 @@ export function shareHalfUp(cents: Cents, rate: number): Cents {
   if (!(rate >= 0 && rate <= 1) || Math.abs(rate * MILLIONTHS - millionths) > 1e-6) {
     throw new RangeError(`the rate must lie in 0..1 with at most six decimals: ${rate}`)
   }
-  return Math.floor((cents * millionths + MILLIONTHS / 2) / MILLIONTHS) as Cents
+  return divideHalfUp(BigInt(cents) * BigInt(millionths), BigInt(MILLIONTHS)) as Cents
 }

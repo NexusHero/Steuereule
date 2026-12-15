@@ -83,7 +83,9 @@ function* settlementRows(lines: string[]) {
   for (let i = 0; i < lines.length; i++) {
     const row = lines[i]!.trim()
     if (INSTALMENT_HEADING.test(row)) instalments = true
-    if (SETTLEMENT_SECTION.test(row) || (instalments && !/vorauszahlung/i.test(row) && (ASSESSED_LINE.test(row) || RULES.some(rule => rule.match.test(row))))) instalments = false
+    // The advance-payment basis can repeat every income and deduction label.
+    // Only an explicit assessment or settlement heading starts a new section.
+    if (!/vorauszahlung/i.test(row) && (SETTLEMENT_SECTION.test(row) || ASSESSED_LINE.test(row))) instalments = false
     if (instalments || /vorauszahlung(?:en)?|zahlungsfrist|einspruchsfrist|fällig am|faellig am/i.test(row)) continue
     const next = lines[i + 1]?.trim()
     // Only attach a standalone numeric row to an unambiguous label.

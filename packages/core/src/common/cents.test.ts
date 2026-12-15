@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, shareHalfUp, type Cents } from './cents'
+import { convertRappen, rappenFromChf, sumEuroAmounts, centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, shareHalfUp, type Cents } from './cents'
 
 describe('roundToCents', () => {
   it('drops the float noise of a sum', () => {
@@ -133,4 +133,17 @@ describe('shareHalfUp', () => {
     expect(() => shareHalfUp(c(100), 1.5)).toThrow(RangeError)
     expect(() => shareHalfUp(c(100), 0.000_000_1)).toThrow(RangeError)
   })
+})
+
+it('keeps German and Swiss minor units exact including half cents and non-terminating binary fractions', () => {
+  expect(centsFromEuro(1.005)).toBe(101)
+  expect(centsFromEuro(-1.005)).toBe(-101)
+  expect(rappenFromChf(19.99)).toBe(1999)
+  expect(convertRappen(rappenFromChf(10.1), 1.05)).toBe(1061)
+  expect(convertRappen(rappenFromChf(100), 1.005, 100)).toBe(10100)
+  expect(convertRappen(rappenFromChf(200), 1.065)).toBe(21300)
+  expect(sumEuroAmounts(8350.37, 0.1, 0.2, -8350.37)).toBe(0.3)
+  expect(sumEuroAmounts(223.01, -123.01)).toBe(100)
+  expect(() => centsFromEuro(Number.MAX_SAFE_INTEGER)).toThrow(RangeError)
+  expect(() => rappenFromChf(Infinity)).toThrow(RangeError)
 })

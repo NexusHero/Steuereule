@@ -1,4 +1,4 @@
-import { roundToCents } from '../common/cents'
+import { sumEuroAmounts } from '../common/cents'
 import type { Range } from '../common/range'
 import type { EstimateChurchTax } from '../domains/church-tax'
 import { assessIncome, type AssessmentInput } from './assess-income'
@@ -24,8 +24,8 @@ interface EstimatePlan<T extends EstimateChurchTax | undefined> {
 function reconcile(assessment: Assessment, balanceBeforeSoli: (tax: number) => number, church: Range): Range {
   const { incomeTax, soli } = assessment
   return {
-    from: roundToCents(balanceBeforeSoli(incomeTax.to) - soli.to + church.from),
-    to: roundToCents(balanceBeforeSoli(incomeTax.from) - soli.from + church.to),
+    from: sumEuroAmounts(balanceBeforeSoli(incomeTax.to), -soli.to, church.from),
+    to: sumEuroAmounts(balanceBeforeSoli(incomeTax.from), -soli.from, church.to),
   }
 }
 

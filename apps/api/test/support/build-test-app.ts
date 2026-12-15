@@ -1,3 +1,4 @@
+import { YEAR_HISTORY_REPOSITORY } from '../../src/year-history/year-history.repository.js'
 // Boots a real Nest + Fastify app — same guard, same ValidationPipe, same controller
 // wiring as production — but with every Prisma-backed repository (Profile, TaxYear,
 // AccountIdentity) and the PdfRenderer swapped for an in-memory/fake double, via
@@ -204,6 +205,10 @@ export async function buildTestApp(options?: {
   const builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PROFILE_REPOSITORY)
     .useValue(repository)
+    // Receipt drafts now ask the history reader for filing status. This no-DB
+    // fixture has no submitted years. Never let it fall through to Prisma.
+    .overrideProvider(YEAR_HISTORY_REPOSITORY)
+    .useValue({ yearsOf: async () => [] })
     .overrideProvider(TAX_YEAR_REPOSITORY)
     .useValue(taxYearRepository)
     .overrideProvider(WAGE_TAX_CERTIFICATE_REPOSITORY)

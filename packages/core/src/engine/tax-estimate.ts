@@ -1,3 +1,4 @@
+import { sumEuroAmounts } from '../common/cents'
 import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
@@ -276,7 +277,7 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
     donations: e.donations,
     childcareDeductionEur: e.childcareDeductionEur,
     turnoverAndPayrollEur: e.turnoverAndPayrollEur,
-    alreadyPaid: (taxAmount) => e.lohnsteuer - taxAmount + soliWithheld.eur,
+    alreadyPaid: (taxAmount) => sumEuroAmounts(e.lohnsteuer, -taxAmount, soliWithheld.eur),
     anrechnung: e.lohnsteuer,
     soliWithheld,
     wageIncome: true,
@@ -307,7 +308,7 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
     from: e.retirementProvisionEur + e.healthInsuranceEur + social.from,
     to: e.retirementProvisionEur + otherDeductible + social.to,
   }
-  const credited = e.withholdingTaxEur + (german?.wageTax ?? 0)
+  const credited = sumEuroAmounts(e.withholdingTaxEur, german?.wageTax ?? 0)
   const soliWithheld = german ? soliWithheldCredit(german.soliWithheldEur, german.wageTax, params.year) : undefined
   return estimate({
     year: e.year,
@@ -317,7 +318,7 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
     donations: e.donations,
     childcareDeductionEur: e.childcareDeductionEur,
     turnoverAndPayrollEur: e.turnoverAndPayrollEur,
-    alreadyPaid: (taxAmount) => credited - taxAmount + (soliWithheld?.eur ?? 0),
+    alreadyPaid: (taxAmount) => sumEuroAmounts(credited, -taxAmount, soliWithheld?.eur ?? 0),
     anrechnung: credited,
     soliWithheld,
     wageIncome: true,
@@ -441,7 +442,7 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
     donations: e.donations,
     childcareDeductionEur: e.childcareDeductionEur,
     turnoverAndPayrollEur: e.turnoverAndPayrollEur,
-    alreadyPaid: (taxAmount) => (wage ? wage.wageTax + (soliWithheld?.eur ?? 0) : 0) - taxAmount,
+    alreadyPaid: (taxAmount) => sumEuroAmounts(wage?.wageTax ?? 0, soliWithheld?.eur ?? 0, -taxAmount),
     anrechnung: wage?.wageTax ?? 0,
     soliWithheld,
     wageIncome: wage !== undefined,
@@ -532,13 +533,13 @@ function estimate(input: SingleEstimateInput): TaxEstimate {
   const church = input.churchTax
   const capitalIncome = Math.max(0, input.capital?.incomeEur ?? 0)
   const capitalWithheld = input.capital?.withheldEur ?? 0
-  const prepaid = (input.prepayments?.incomeTaxEur ?? 0) + (input.prepayments?.soliEur ?? 0)
+  const prepaid = sumEuroAmounts(input.prepayments?.incomeTaxEur ?? 0, input.prepayments?.soliEur ?? 0)
   const { assessment: assessed, capital, settlement } = estimateCase({
     provision: input.provision,
     capitalTax: () => flatTaxOnCapital(input.year, [{ amountEur: capitalIncome, membership: church?.membership }], church, church !== undefined && church.membership.kind !== 'unknown'),
     churchOnIncome: ({ taxableIncome }) => church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined,
     bankChurchTax: input.capital?.churchTaxWithheldEur,
-    balanceBeforeSoli: tax => input.alreadyPaid(tax) + capitalWithheld + prepaid,
+    balanceBeforeSoli: tax => sumEuroAmounts(input.alreadyPaid(tax), capitalWithheld, prepaid),
     income: facts,
   })
   const { taxableIncome, incomeTax: incomeTaxOwed, soli: soliRange, credited } = assessed
@@ -552,7 +553,7 @@ function estimate(input: SingleEstimateInput): TaxEstimate {
     taxableIncome,
     incomeTax: incomeTaxOwed,
     solidaritaetszuschlag: soliRange,
-    anrechnung: input.anrechnung + capitalWithheld + (input.prepayments?.incomeTaxEur ?? 0),
+    anrechnung: sumEuroAmounts(input.anrechnung, capitalWithheld, input.prepayments?.incomeTaxEur ?? 0),
     result,
     ...(churchTax ? { churchTax } : {}),
     breakdown: {
