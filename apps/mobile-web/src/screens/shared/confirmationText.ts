@@ -72,6 +72,7 @@ function formatFieldValue(tr: Tr, w: Field, value: string): string {
       return numberOr(value, swiss ? formatChf : formatEuro)
     case 'integer':
     case 'decimal':
+      if (w.screen === 'lstb' && kind === 'decimal') return numberOr(value, (n) => Number.isInteger(n) ? formatEuro(n) : formatEuroCents(n))
       // The Bescheid and the children's sums are money in whole euros; the rest are counts, distances, shares.
       if (w.screen === 'assessment' || w.field.endsWith('Eur')) return numberOr(value, formatEuro)
       if (w.field.endsWith('Chf')) return numberOr(value, formatChf)

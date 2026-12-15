@@ -2902,7 +2902,7 @@
       },
       "kirchensteuerKappung": "With a high income your church can cap the church tax on application.",
       "ladefehler": "The estimate could not be loaded just now.",
-      "veranlagungsartOffen": "You are married: set up the joint return under “Details for your return” – then we calculate for both of you.",
+      "veranlagungsartOffen": "Choose whether to file separately or jointly under “Details for your return” so we can calculate for both of you.",
       "offen_one": "The estimate still needs 1 detail.",
       "offen_other": "The estimate still needs {{count}} details.",
       "fehlt": {
@@ -4431,6 +4431,9 @@
       "a11y": "{{titel}} as a table"
     },
     "tippeJahr": "Tap a year for details.",
+    "ohneWerte": "No figures are available for this metric yet.",
+    "aktualisierung": "We are updating the amounts. Previous figures may still be visible.",
+    "wahlOffen": "Filing type still undecided",
     "delta": {
       "zumVorjahr": "{{wert}} on the previous year",
       "spanneWerte": "{{von}} to {{bis}}",
@@ -4511,7 +4514,7 @@
         "unter": "Below the lump sum were {{liste}}; there the lump sum counted.",
         "personJahr": "{{person}} {{jahr}} ({{betrag}})",
         "jahr": "{{jahr}} ({{betrag}})",
-        "ueber": "Work expenses exceeded the lump sum in all years with available figures.",
+        "ueber": "Work expenses exceeded the lump sum in {{jahre}}.",
         "groesster": "In {{jahr}} {{teil}} brings the most ({{betrag}}).",
         "leer": "A year with work expense details is still missing."
       },

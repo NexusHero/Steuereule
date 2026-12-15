@@ -21,7 +21,8 @@ export interface HistoryGateProps {
 export function HistoryGate({ isGuest, onRegister, onLogin, children }: HistoryGateProps) {
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
-  const query = useYearHistoryControllerGet({ query: { enabled: !isGuest } })
+  const t = useTheme()
+  const query = useYearHistoryControllerGet({ query: { enabled: !isGuest, refetchOnMount: 'always' } })
 
   if (isGuest) return <GuestState onRegister={onRegister} onLogin={onLogin} />
   if (query.isPending) return <LoadingState bp={bp} label={tr('verlauf.laden')} />
@@ -30,7 +31,10 @@ export function HistoryGate({ isGuest, onRegister, onLogin, children }: HistoryG
     if (classifyApiFailure(query.error).kind === 'account-required') return <GuestState onRegister={onRegister} onLogin={onLogin} />
     return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} testID="verlauf-fehler" />
   }
-  return <>{children(query.data.data)}</>
+  return <>
+    {query.isFetching ? <Text style={{ color: t.color.tinte }} accessibilityLiveRegion="polite" testID="verlauf-aktualisierung">{tr('verlauf.aktualisierung')}</Text> : null}
+    {children(query.data.data)}
+  </>
 }
 
 function GuestState({ onRegister, onLogin }: { readonly onRegister?: (() => void) | undefined; readonly onLogin?: (() => void) | undefined }) {

@@ -36,7 +36,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   const { openItems, status } = summary
   const hasOpenItems = openItems > 0
   const estimateQuery = useTaxEstimateControllerGet(year)
-  const estimate: TaxEstimateDto | null = estimateQuery.data?.data ?? null
+  const estimate: TaxEstimateDto | null = estimateQuery.isError || estimateQuery.isFetching ? null : estimateQuery.data?.data ?? null
   // UX review H1: as soon as there is a range, the refund is the headline and the income the detail.
   const refundFirst = estimate?.kind === 'spanne'
 
@@ -78,6 +78,9 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         {/* One count of what is left: the progress line has it once the steps are known, this line before that. */}
         {hasOpenItems && progress === null ? <Text style={styles.openItems}>{tr('cockpit.hero.openItems', { count: openItems })}</Text> : null}
         {refundFirst && tileFacts?.capital?.kapitalertraege?.kind === 'erfasst' ? <CapitalEstimateForYear year={year} style={styles.openItems} /> : null}
+        {estimate?.kind === 'offen' && estimate.missing?.includes('veranlagungsart') && props.masterData ? (
+          <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-veranlagungsart">{tr('verlauf.wahlOffen')}</Button>
+        ) : null}
         <Refund
           year={year}
           hideRange={refundFirst}

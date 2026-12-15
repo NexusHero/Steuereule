@@ -88,6 +88,7 @@ export function HistoryDevelopment({ onViewChange, data, person, onPersonChange,
   const [tableOpen, setTableOpen] = useState(false)
   const who = effectivePerson(metric, person)
   const model = buildChart(data.years, metric, person)
+  const hasValues = model.columns.some((column) => column.kind !== 'gap')
   const years = data.years
   const range = `${years[0]!.year}–${years[years.length - 1]!.year}`
   const personSuffix = who === 'beide' ? '' : ` · ${tr(`verlauf.person.${who}`)}`
@@ -105,25 +106,27 @@ export function HistoryDevelopment({ onViewChange, data, person, onPersonChange,
           {tr('verlauf.hinweisHaushalt')}
         </Text>
       ) : null}
-      <HistoryChart
-        model={model}
-        selectedYear={entry.year}
-        onSelectYear={onSelectYear}
-        accessibilityLabel={tr('verlauf.chart.a11y', { titel: title, zeitraum: range })}
-        height={bp === 's' ? 230 : 260}
-        testID="verlauf-diagramm"
-      />
-      <Legend metric={metric} showChange={who === 'beide' && model.filingTypeChanges.length > 0} />
+      {hasValues ? <>
+        <HistoryChart
+          model={model}
+          selectedYear={entry.year}
+          onSelectYear={onSelectYear}
+          accessibilityLabel={tr('verlauf.chart.a11y', { titel: title, zeitraum: range })}
+          height={bp === 's' ? 230 : 260}
+          testID="verlauf-diagramm"
+        />
+        <Legend metric={metric} showChange={who === 'beide' && model.filingTypeChanges.length > 0} />
+      </> : <Text style={s.hint} testID="verlauf-ohne-werte">{tr('verlauf.ohneWerte')}</Text>}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: tableOpen }} onPress={() => setTableOpen((v) => !v)} style={s.tableToggle} testID="verlauf-datentabelle-umschalten">
         <DisclosureLabel open={tableOpen} style={s.link}>{tr(tableOpen ? 'verlauf.datentabelle.zu' : 'verlauf.datentabelle.auf')}</DisclosureLabel>
       </Pressable>
       {tableOpen ? <DataTable entries={years} metric={metric} person={who} /> : null}
-      <View style={s.tiers}>
+      {hasValues ? <View style={s.tiers}>
         <Text style={s.muted}>{tr('verlauf.tippeJahr')}</Text>
-      </View>
+      </View> : null}
     </View>
   )
-  const detail = <YearDetail entry={entry} entries={years} data={data} metric={metric} person={who} onOpenDiff={onOpenDiff} openYear={openYear} onOpenDrafts={onOpenDrafts} />
+  const detail = <YearDetail key={entry.year} entry={entry} entries={years} data={data} metric={metric} person={who} onOpenDiff={onOpenDiff} openYear={openYear} onOpenDrafts={onOpenDrafts} />
   const owl = (
     <View style={s.owlBox} testID="verlauf-eule">
       <Text style={s.owlLabel}>{tr('verlauf.eule.label')}</Text>
@@ -509,7 +512,7 @@ function YearDetail({
         <Text style={s.detailYear}>{year}</Text>
         <TierPill entry={entry} figure={figure} metric={metric} />
       </View>
-      <Text style={s.muted}>{who}</Text>
+      <Text style={s.muted}>{person === 'beide' && entry.missing.includes('veranlagungsart') ? tr('verlauf.wahlOffen') : who}</Text>
       <DetailParts parts={rows} />
       {diffButton}
     </View>

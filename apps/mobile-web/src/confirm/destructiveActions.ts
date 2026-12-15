@@ -29,8 +29,8 @@ export interface DestructiveAction {
 
 export const DESTRUCTIVE_ACTIONS = {
   // WEB-37 / NM-03
-  singleAssessment: { tone: 'destructive', screen: 'src/screens/master-data/TaxYearLinkSection.tsx', trigger: 'kopplung-einzel', mutations: [] },
-  endPartnerLink: { tone: 'destructive', screen: 'src/screens/master-data/PartnerLinkStatus.tsx', trigger: 'kopplung-beenden', mutations: ['useHouseholdControllerEndPartner'] },
+  singleAssessment: { tone: 'destructive', screen: 'src/screens/shared/TaxYearLinkSection.tsx', trigger: 'kopplung-einzel', mutations: [] },
+  endPartnerLink: { tone: 'destructive', screen: 'src/screens/shared/PartnerLinkStatus.tsx', trigger: 'kopplung-beenden', mutations: ['useHouseholdControllerEndPartner'] },
   householdLeave: { tone: 'destructive', screen: 'src/screens/children/HouseholdChildrenSection.tsx', trigger: 'haushalt-nicht-mehr-dabei-', mutations: ['useHouseholdControllerLeave'] },
   householdDelete: { tone: 'destructive', screen: 'src/screens/children/HouseholdChildrenSection.tsx', trigger: 'haushalt-loeschen-', mutations: ['useHouseholdControllerDelete'] },
   lstbDiscardDraft: { tone: 'destructive', screen: 'src/screens/lstb/scan/LstbScanPanel.tsx', trigger: 'lstb-scan-discard', mutations: [] },
@@ -66,7 +66,7 @@ export const DESTRUCTIVE_ACTIONS = {
   // ADR-0121 rule 12
   prefillEnd: { tone: 'destructive', screen: 'src/screens/profile/ProfilePrefillSection.tsx', trigger: 'belegabruf-beenden', mutations: ['usePrefillControllerEnd'] },
   // Decision 3: Person B takes the consent of a year back
-  partnerConsentWithdraw: { tone: 'destructive', screen: 'src/screens/master-data/PartnerYearConsent.tsx', trigger: 'kopplung-zustimmung-zuruecknehmen', mutations: ['useLinkControllerWithdrawConsent'] },
+  partnerConsentWithdraw: { tone: 'destructive', screen: 'src/screens/shared/PartnerYearConsent.tsx', trigger: 'kopplung-zustimmung-zuruecknehmen', mutations: ['useLinkControllerWithdrawConsent'] },
 } as const satisfies Record<string, DestructiveAction>
 
 export type DestructiveActionId = keyof typeof DESTRUCTIVE_ACTIONS

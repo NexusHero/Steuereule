@@ -261,6 +261,8 @@ describe('HistoryDevelopmentScreen — tablet and desktop', () => {
     renderDevelopment()
     expect(await screen.findByTestId('verlauf-kennzahl-erstattung')).toBeTruthy()
     expect(screen.queryByTestId('verlauf-kpi-erstattung')).toBeNull()
+    expect(screen.queryByTestId('verlauf-diagramm')).toBeNull()
+    expect(screen.getByTestId('verlauf-ohne-werte')).toBeTruthy()
   })
 
   it('offers the group tabs under the KPI tiles and switches back by a tile', async () => {

@@ -28,11 +28,13 @@ export function Refund({ year, hideRange = false, partnerName, onOpenMissing }: 
   const styles = makeStyles(t)
   const { t: tr, i18n } = useTranslation(APP_NS)
   const query = useTaxEstimateControllerGet(year)
-  const estimate: TaxEstimateDto | null = query.data?.data ?? null
+  const estimate: TaxEstimateDto | null = query.isFetching || query.isError ? null : query.data?.data ?? null
   return (
     <>
       {/* C-05: a failed estimate says so, not „kommt später“. A guest is not a failure: the estimate needs an account. */}
-      {hideRange ? null : query.isError && classifyApiFailure(query.error).kind === 'account-required' ? (
+      {hideRange ? null : query.isFetching && query.data ? (
+        <Text style={styles.refundLater} accessibilityLiveRegion="polite">{tr('verlauf.aktualisierung')}</Text>
+      ) : query.isError && classifyApiFailure(query.error).kind === 'account-required' ? (
         <Text style={styles.refundLater} testID="cockpit-erstattung-mit-konto">
           {tr('cockpit.erstattung.mitKonto')}
         </Text>

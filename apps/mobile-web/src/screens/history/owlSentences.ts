@@ -54,7 +54,12 @@ function workSentence(entries: readonly YearHistoryEntryDto[], person: HistoryPe
       }
     }
   }
-  const first = below.length > 0 ? tr('verlauf.eule.werbungskosten.unter', { liste: joinList(below, tr) }) : entries.some((e) => workFor(e, person)?.total.tier !== 'offen') ? tr('verlauf.eule.werbungskosten.ueber') : ''
+  const above = entries.filter((entry) => {
+    const work = workFor(entry, person)
+    const minimum = bounds(work?.total)?.from
+    return minimum != null && work?.pauschbetrag != null && minimum > work.pauschbetrag
+  }).map((entry) => String(entry.year))
+  const first = below.length > 0 ? tr('verlauf.eule.werbungskosten.unter', { liste: joinList(below, tr) }) : above.length > 0 ? tr('verlauf.eule.werbungskosten.ueber', { jahre: joinList(above, tr) }) : ''
   const latest = newestFirst(entries).find((e) => workFor(e, person)?.parts != null)
   let second = ''
   const latestParts = latest ? workFor(latest, person)?.parts : null

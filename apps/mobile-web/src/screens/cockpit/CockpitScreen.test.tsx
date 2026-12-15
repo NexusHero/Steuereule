@@ -928,7 +928,7 @@ describe('CockpitScreen — die voraussichtliche Erstattung als ehrliche Spanne 
     mockCockpit(LOADED_SUMMARY)
     server.use(http.get(ESTIMATE_URL, () => HttpResponse.json({ kind: 'offen', missing: ['veranlagungsart'] })))
     renderCockpit()
-    expect(await screen.findByText(/Leg in „Angaben für die Erklärung“ die Zusammenveranlagung an/)).toBeTruthy()
+    expect(await screen.findByText(/Wählt in „Angaben für die Erklärung“/)).toBeTruthy()
   })
 
   it('names a back-payment as such, never as a negative refund', async () => {

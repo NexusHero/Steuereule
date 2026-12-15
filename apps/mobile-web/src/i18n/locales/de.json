@@ -2902,7 +2902,7 @@
       },
       "kirchensteuerKappung": "Bei hohem Einkommen kann deine Kirche die Kirchensteuer auf Antrag kappen.",
       "ladefehler": "Die Schätzung konnte gerade nicht geladen werden.",
-      "veranlagungsartOffen": "Ihr seid verheiratet: Leg in „Angaben für die Erklärung“ die Zusammenveranlagung an – dann rechnen wir für euch beide.",
+      "veranlagungsartOffen": "Wählt in „Angaben für die Erklärung“, ob ihr einzeln oder gemeinsam veranlagt werden möchtet. Erst danach können wir für euch beide rechnen.",
       "offen_one": "Für die Schätzung fehlt noch 1 Angabe.",
       "offen_other": "Für die Schätzung fehlen noch {{count}} Angaben.",
       "fehlt": {
@@ -4431,6 +4431,9 @@
       "a11y": "{{titel}} als Tabelle"
     },
     "tippeJahr": "Tippe ein Jahr für Details.",
+    "ohneWerte": "Für diese Kennzahl liegen noch keine Werte vor.",
+    "aktualisierung": "Wir aktualisieren die Beträge. Bis dahin siehst du den bisherigen Stand.",
+    "wahlOffen": "Veranlagungsart noch offen",
     "delta": {
       "zumVorjahr": "{{wert}} zum Vorjahr",
       "spanneWerte": "{{von}} bis {{bis}}",
@@ -4511,7 +4514,7 @@
         "unter": "Unter dem Pauschbetrag lagen {{liste}}; dort hat der Pauschbetrag gezählt.",
         "personJahr": "{{person}} {{jahr}} ({{betrag}})",
         "jahr": "{{jahr}} ({{betrag}})",
-        "ueber": "In allen ausgewerteten Jahren lagen die Werbungskosten über dem Pauschbetrag.",
+        "ueber": "Die Werbungskosten lagen {{jahre}} über dem Pauschbetrag.",
         "groesster": "{{jahr}} bringt {{teil}} am meisten ({{betrag}}).",
         "leer": "Für die Werbungskosten fehlt noch ein Jahr mit Angaben."
       },

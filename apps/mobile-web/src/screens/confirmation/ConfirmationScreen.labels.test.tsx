@@ -55,6 +55,7 @@ describe('values read as their field type (MCP-5)', () => {
     ['commute', 'oneWayKm', '25', '25'],
     ['interview', 'weg', '25', '25'],
     ['interview', 'spenden-betrag', '200', `200${NBSP}€`],
+    ['lstb', 'lohnsteuer', '7000.3', `7.000,30${NBSP}€`],
     ['lstb', 'lohnsteuer', '7000', `7.000${NBSP}€`],
     ['chLohnausweis', 'lohn', '85000', `85.000${NBSP}CHF`],
     ['stammdaten', 'geburtsdatum', '1990-05-01', '01.05.1990'],

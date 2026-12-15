@@ -226,9 +226,17 @@ describe('owlSentence — the cases the example household does not have', () => 
     expect(below).toContain('2023')
   })
 
-  it('says that all work expenses are above the lump sum when none is below', () => {
-    const above = [entry(2025)].map((e) => ({ ...e, werbungskosten: { ...e.werbungskosten, A: { ...e.werbungskosten.A!, belowLumpSum: false } } }))
-    expect(owlSentence('werbungskosten', above, [], 'A', tr)).toContain(tr('verlauf.eule.werbungskosten.ueber'))
+  it('only names years whose expenses actually exceed a known lump sum', () => {
+    const base = entry(2025)
+    const years = [2022, 2023, 2024, 2025].map((year) => ({
+      ...base, year, werbungskosten: { ...base.werbungskosten, A: {
+        ...base.werbungskosten.A!, total: year === 2022 ? open() : fig(year === 2025 ? 1230 : 1800), pauschbetrag: 1230, belowLumpSum: false, parts: null,
+      } },
+    }))
+    const sentence = owlSentence('werbungskosten', years, [], 'A', tr)
+    expect(sentence).toMatch(/2023.*2024/)
+    expect(sentence).not.toMatch(/2022|2025|allen/)
+    expect(owlSentence('werbungskosten', years.slice(0, 1), [], 'A', tr)).toBe(tr('verlauf.eule.werbungskosten.leer'))
   })
 
   it('reports refunds that were cut, raised or the same, the estimate and single filings', () => {
@@ -412,6 +420,7 @@ describe('a year far from the others', () => {
   it('writes a span of two back payments with one minus sign', () => {
     expect(rangeLabel(-45_700, -45_500)).toBe('−45,5–45,7k')
     expect(rangeLabel(5478, 5532)).toBe('5.478–5.532')
+    expect(rangeLabel(5478.11, 5478.21)).toBe('5.478,11–5.478,21')
     expect(rangeLabel(5478, 5478)).toBe('5.478')
     expect(rangeLabel(-5532, -5478)).toBe('−5.532–−5.478')
     expect(rangeLabel(300, 900)).toBe('0,3k–0,9k')
