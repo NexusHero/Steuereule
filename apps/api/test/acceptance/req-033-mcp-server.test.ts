@@ -42,6 +42,9 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
 
   // Contract comparison only. The live chat wording and provider latency are measured separately in the browser.
   it('T-46 compares the same confirmed facts from interview, MCP, chat drafts and mixed entry in two years', async () => {
+    const { PDFDocument } = await import('pdf-lib')
+    const { renderForms, FIELD_SETS } = await import('../../src/printout/form-renderer.js')
+    const { minorAmount } = await import('@steuereule/core')
     const { runAsDatabaseUser } = await import('../../src/common/database-identity.js')
     const { InterviewService } = await import('../../src/interview/interview.service.js')
     const { LstbService } = await import('../../src/lstb/lstb.service.js')
@@ -62,7 +65,7 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
     try {
       for (const year of [2024, 2025]) {
         const personal = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig', beruf: 'IT & Software' }
-        const wage = { bruttoarbeitslohn: 62000, lohnsteuer: year === 2024 ? 11800.37 : 11800.62, sozialversicherung: 11400 }
+        const wage = { bruttoarbeitslohn: year === 2024 ? 62000.01 : 52000.50, lohnsteuer: year === 2024 ? 11800.37 : 11800.62, sozialversicherung: 11400 }
         const results = []
         for (const [i, path] of paths.entries()) {
           const { userId, cookie } = accounts[i]!
@@ -81,7 +84,7 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
           }
           if (path === 'mcp') {
             for (const [screen, values] of [['interview', personal], ['lstb', wage]] as const) {
-              const felder = Object.fromEntries(Object.entries(values).map(([field, value]) => [field, screen === 'lstb' ? { cent: Number(value) * 100 } : String(value)]))
+              const felder = Object.fromEntries(Object.entries(values).map(([field, value]) => [field, screen === 'lstb' ? { cent: minorAmount(value) } : String(value)]))
               const res = await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: year, screen, felder } })
               expect(res.isError).not.toBe(true)
               expect(JSON.parse((res.content as { text: string }[])[0]!.text)).toMatchObject({ abgelehnt: 0 })
@@ -105,6 +108,21 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
               await app.get(AdvisorDrafts).applyBatch(userId, year, { drafts: actions.map(({ actionId }) => ({ actionId })) })
             })
           }
+          await runAsDatabaseUser(userId, async () => {
+            const saved = await app.get(LstbService).getState(userId, year)
+            expect(saved.bruttoarbeitslohn.value, path).toBe(wage.bruttoarbeitslohn)
+            const estimate = await app.get(TaxEstimateService).getState(userId, year)
+            expect(estimate, path).toMatchObject({ breakdown: { persons: [{ grossWageEur: wage.bruttoarbeitslohn }] } })
+            const live = await app.get(PrintoutService).liveValues(userId, year)
+            const employment = live.forms.find(form => form.formular === 'anlage-n')?.instances[0]
+            expect(employment, path).toBeDefined()
+            const bytes = await renderForms(FIELD_SETS[year]!, employment!.values, {
+              templatesDirectory: new URL(`../../assets/vordrucke/${year}/`, import.meta.url), editable: true,
+            })
+            const form = (await PDFDocument.load(bytes)).getForm()
+            expect(form.getTextField('anlN.kz110').getText(), path).toBe(year === 2024 ? '62000' : '52000')
+            expect(form.getTextField('anlN.kz140').getText(), path).toBe(year === 2024 ? '11800,37' : '11800,62')
+          })
           const after = await read()
           expect(after.result, path).not.toBeNull()
           if (i > 0) expect(after, path).toEqual(results[0])

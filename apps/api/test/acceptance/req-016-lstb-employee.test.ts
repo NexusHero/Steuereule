@@ -116,11 +116,14 @@ describe('REQ-016 — the LStB guided mask, against the real server', () => {
       expect(response.status).toBe(400)
     })
 
-    it('an erfasst value without a valid whole-euro amount is a 400', async () => {
+    it('rejects missing, negative and sub-cent gross wages', async () => {
       const { cookie } = await signUp('bad-wert@example.com')
 
       const response = await putField(cookie, 'bruttoarbeitslohn', { kind: 'erfasst', value: -5 })
       expect(response.status).toBe(400)
+
+      const subCent = await putField(cookie, 'bruttoarbeitslohn', { kind: 'erfasst', value: 52000.501 })
+      expect(subCent.status).toBe(400)
 
       const missing = await putField(cookie, 'bruttoarbeitslohn', { kind: 'erfasst' })
       expect(missing.status).toBe(400)
