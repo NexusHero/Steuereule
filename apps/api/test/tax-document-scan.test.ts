@@ -74,7 +74,7 @@ describe('the bank’s Steuerbescheinigung (§ 45a EStG)', () => {
     // Zero-Write: the mask holds nothing until the drafts are taken.
     expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toBeNull()
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
-    expect((await kit.capitalRepo.findForUserAndYear(USER, YEAR))?.kapitalertraege).toBe('3413')
+    expect((await kit.capitalRepo.findForUserAndYear(USER, YEAR))?.kapitalertraege).toBe(341300)
   })
 
   it('offers a scanned one to be checked, and stages nothing for a text it cannot read', async () => {

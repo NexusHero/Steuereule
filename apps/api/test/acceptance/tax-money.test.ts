@@ -1,3 +1,4 @@
+import { PrismaCapitalRepository } from '../../src/capital/capital.repository.prisma.js'
 import { PrismaPensionRepository } from '../../src/pension/pension.repository.prisma.js'
 import { PrismaChildRepository } from '../../src/children/child.repository.prisma.js'
 import { PrismaPrepaymentNoticeRepository } from '../../src/prepayment/prepayment-notice.repository.prisma.js'
@@ -24,6 +25,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     },
     cleanup: async () => {
       await prisma.prepaymentNotice.deleteMany()
+      await prisma.capital.deleteMany()
       await prisma.pension.deleteMany()
       await prisma.child.deleteMany()
       await prisma.commute.deleteMany()
@@ -62,6 +64,41 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+  })
+
+  it('distinguishes capital amounts from the owner, preserving every cent of the comparison', async () => {
+    const { userId, cookie } = await signUp('minor-capital@example.com')
+    const year = baseUrl + '/v1/steuerjahre/2025/'
+    const root = year + 'kapital'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const capital = new PrismaCapitalRepository(prisma)
+    const put = (field: string, value: unknown, headers: typeof legacy = tagged) => fetch(year + field, {
+      method: 'PUT', headers, body: JSON.stringify({ kind: 'erfasst', value }),
+    })
+    expect((await put('kapital/kapitalertraege', 20000, legacy)).status).toBe(200)
+    expect(await capital.findForUserAndYear(userId, 2025)).toMatchObject({ kapitalertraege: 2000000 })
+    expect((await put('kapital/kapitalertragsteuer', { cent: 475000 })).status).toBe(200)
+    expect((await put('kapital/solidaritaetszuschlag', { rappen: 26100 })).status).toBe(400)
+    expect((await put('kapital/kirchensteuer', { cent: 1 })).status).toBe(400)
+    expect((await fetch(root + '/inhaber', { method: 'PUT', headers: tagged, body: JSON.stringify({ inhaber: 'A' }) })).status).toBe(200)
+    expect(await (await fetch(root, { headers: tagged })).json()).toMatchObject({
+      inhaber: 'A', kapitalertraege: { value: { cent: 2000000 } }, status: { einnahmen: { cent: 2000000 } },
+    })
+    expect(await (await fetch(root, { headers: legacy })).json()).toMatchObject({ kapitalertragsteuer: { value: 4750 } })
+    for (const [questionId, value] of Object.entries({
+      job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', dhf: 'Nein', umzug: 'Nein', abfindung: 'Nein',
+      lohnersatz: 'Nein', einkuenfte: 'Kapitalerträge', 'kap-depot': 'Deutscher Broker',
+    })) {
+      const result = await fetch(year + 'interview/antworten', { method: 'POST', headers: tagged, body: JSON.stringify({ questionId, value }) })
+      expect(result.status, questionId).toBe(200)
+    }
+    for (const [field, cent] of Object.entries({ bruttoarbeitslohn: 6000001, lohnsteuer: 950000, sozialversicherung: 1200000 })) {
+      expect((await put('lstb/' + field, { cent })).status).toBe(200)
+    }
+    const read = async (headers: typeof legacy) => (await fetch(root + '/guenstigerpruefung', { headers })).json()
+    expect(await read(tagged)).toMatchObject({ flatRateTax: { cent: 501125 }, provenance: { kapitalertraege: { cent: 2000000 } } })
+    expect(await read(legacy)).toMatchObject({ flatRateTax: 5011.25, provenance: { kapitalertraege: 20000 } })
   })
 
   it('distinguishes pension amounts from the pension start year and age in the same field DTO', async () => {

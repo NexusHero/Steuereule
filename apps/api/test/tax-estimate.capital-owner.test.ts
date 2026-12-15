@@ -1,9 +1,10 @@
+import { centsFromEuro } from '@steuereule/core'
 // What the couple's estimate takes from the capital record (ADR-0054): the income above the Sparer-Pauschbetrag,
 // whose depot it is, and the taxes the bank withheld, the church tax apart from the rest.
 import { describe, expect, it } from 'vitest'
 import { flatRateCapital } from '../src/tax-estimate/tax-estimate.service.js'
 
-const record = { kapitalertraege: '9600', kapitalertragsteuer: '1862', solidaritaetszuschlag: '102', kirchensteuer: '148' }
+const record = { kapitalertraege: centsFromEuro(9600), kapitalertragsteuer: centsFromEuro(1862), solidaritaetszuschlag: centsFromEuro(102), kirchensteuer: centsFromEuro(148) }
 
 describe('capital record for the couple estimate', () => {
   it('counts the depot as A’s unless the record says otherwise', () => {

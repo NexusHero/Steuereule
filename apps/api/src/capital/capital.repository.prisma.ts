@@ -1,17 +1,19 @@
+import { loadOptionalCents, storeCents } from '../prisma/tax-money.js'
+import type { Capital } from '@prisma/client'
 import { Inject, Injectable } from '@nestjs/common'
 import type { CapitalFieldId } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
-import type { CapitalRecord, CapitalRepository, CapitalOwner } from './capital.repository.js'
+import type { CapitalCell, CapitalRecord, CapitalRepository, CapitalOwner } from './capital.repository.js'
 
-function toRecord(row: Omit<CapitalRecord, 'inhaber'> & { inhaber?: string | null }): CapitalRecord {
+function toRecord(row: Capital): CapitalRecord {
   return {
     userId: row.userId,
     taxYear: row.taxYear,
-    kapitalertraege: row.kapitalertraege,
-    sparerPauschbetrag: row.sparerPauschbetrag,
-    kapitalertragsteuer: row.kapitalertragsteuer,
-    solidaritaetszuschlag: row.solidaritaetszuschlag,
-    kirchensteuer: row.kirchensteuer,
+    kapitalertraege: loadOptionalCents(row.kapitalertraege),
+    sparerPauschbetrag: loadOptionalCents(row.sparerPauschbetrag),
+    kapitalertragsteuer: loadOptionalCents(row.kapitalertragsteuer),
+    solidaritaetszuschlag: loadOptionalCents(row.solidaritaetszuschlag),
+    kirchensteuer: loadOptionalCents(row.kirchensteuer),
     inhaber: (row.inhaber ?? null) as CapitalOwner | null,
   }
 }
@@ -31,12 +33,12 @@ export class PrismaCapitalRepository implements CapitalRepository {
     return rows.map(toRecord)
   }
 
-  async setField(userId: string, taxYear: number, field: CapitalFieldId, value: string | null): Promise<CapitalRecord> {
+  async setField(userId: string, taxYear: number, field: CapitalFieldId, value: CapitalCell): Promise<CapitalRecord> {
     const [row] = await this.prisma.$transaction([
       this.prisma.capital.upsert({
         where: { userId_taxYear: { userId, taxYear } },
-        create: { userId, taxYear, ...fieldData(field, value) },
-        update: fieldData(field, value),
+        create: { userId, taxYear, ...fieldData(field, storeCents(value)) },
+        update: fieldData(field, storeCents(value)),
       }),
       this.prisma.taxDataAccessLog.create({
         data: { userId, action: 'WRITE', resource: 'kapital' },

@@ -490,11 +490,11 @@ export class PrintoutService {
         capital: capital
           ? {
               depot: classifyCapitalDepot(answers['kap-depot']).kind,
-              kapitalertraege: capital.kapitalertraege,
-              sparerPauschbetrag: capital.sparerPauschbetrag,
-              kapitalertragsteuer: capital.kapitalertragsteuer,
-              solidaritaetszuschlag: capital.solidaritaetszuschlag,
-              kirchensteuer: capital.kirchensteuer,
+              kapitalertraege: wageText(capital.kapitalertraege),
+              sparerPauschbetrag: wageText(capital.sparerPauschbetrag),
+              kapitalertragsteuer: wageText(capital.kapitalertragsteuer),
+              solidaritaetszuschlag: wageText(capital.solidaritaetszuschlag),
+              kirchensteuer: wageText(capital.kirchensteuer),
               inhaber: capital.inhaber ?? null,
             }
           : null,

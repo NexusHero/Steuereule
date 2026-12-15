@@ -1,13 +1,15 @@
-import type { CapitalFieldId } from '@steuereule/core'
+import type { Cents, CapitalFieldId } from '@steuereule/core'
+
+export type CapitalCell = Cents | 'unklar' | null
 
 export interface CapitalRecord {
   userId: string
   taxYear: number
-  kapitalertraege: string | null
-  sparerPauschbetrag: string | null
-  kapitalertragsteuer: string | null
-  solidaritaetszuschlag: string | null
-  kirchensteuer: string | null
+  kapitalertraege: CapitalCell
+  sparerPauschbetrag: CapitalCell
+  kapitalertragsteuer: CapitalCell
+  solidaritaetszuschlag: CapitalCell
+  kirchensteuer: CapitalCell
   owner?: CapitalOwner | null
   inhaber?: CapitalOwner | null
 }
@@ -21,6 +23,6 @@ export interface CapitalRepository {
   findForUserAndYear(userId: string, taxYear: number): Promise<CapitalRecord | null>
   /** The records of several years in one query; a year without a record is simply absent. */
   listForUserAndYears(userId: string, taxYears: readonly number[]): Promise<CapitalRecord[]>
-  setField(userId: string, taxYear: number, field: CapitalFieldId, value: string | null): Promise<CapitalRecord>
+  setField(userId: string, taxYear: number, field: CapitalFieldId, value: CapitalCell): Promise<CapitalRecord>
   setOwner(userId: string, taxYear: number, inhaber: CapitalOwner): Promise<CapitalRecord>
 }

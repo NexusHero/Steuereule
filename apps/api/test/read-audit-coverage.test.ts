@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // API-15 / table 3 N4: twelve tax-data read paths wrote no READ row into the access trail while their
 // siblings (lstb, kapital, rente …) do. Each read below is called with fakes and must append one. A read
 // of Person B's figures is the caller's row (A's own export shows it); a Person B with an own account
@@ -166,7 +167,7 @@ describe('READ audit coverage (API-15)', () => {
     const taxYear = new FakeTaxYearRepository()
     taxYear.seed(A, { taxYear: YEAR, openItems: 0 })
     const capital = new FakeCapitalRepository()
-    capital.seed({ userId: A, taxYear: YEAR, kapitalertraege: '1200' })
+    capital.seed({ userId: A, taxYear: YEAR, kapitalertraege: centsFromEuro(1200) })
     const service = new CapitalService(capital, new FakeInterviewAnswerRepository(), taxYear, audit, { getState: () => Promise.reject(new Error('not reached')) } as never)
 
     await service.getMostFavourableCheck(A, YEAR, 0)

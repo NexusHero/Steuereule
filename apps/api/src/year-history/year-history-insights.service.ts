@@ -5,7 +5,6 @@ import {
   capitalGroup,
   coupleComparison,
   crossBorderGroup,
-  deserializeCapitalField,
   deserializePensionField,
   deserializeRentalField,
   deserializeRentalRepairs,
@@ -214,7 +213,7 @@ export class YearHistoryInsightsService {
       const way = await this.commute.findForUserAndYear(userId, g.year)
       const rents = sources.rentals.filter((r) => r.taxYear === g.year).map((r) => deserializeRentalField(r.mieteinnahmen))
       const rentSum = rents.reduce((sum, f) => sum + (f.kind === 'erfasst' ? f.value : 0), 0)
-      const capitalIncome = deserializeCapitalField(sources.capitals.get(g.year)?.kapitalertraege ?? null)
+      const capitalIncome = sources.capitals.get(g.year)?.kapitalertraege
       const pensionAmount = sources.pensions.get(g.year)?.jahresbetrag
       const lstb = g.persons.A.lstb
       const church = euroFromCents(asCents((lstb?.kirchensteuer ?? 0) + (lstb?.kirchensteuerEhegatte ?? 0)))
@@ -235,7 +234,7 @@ export class YearHistoryInsightsService {
                 },
           children: sources.children.filter((c) => c.taxYear === g.year).map((c) => ({ childcareEur: c.childcareEur == null ? null : euroFromCents(c.childcareEur), healthBasicEur: c.healthBasicEur == null ? null : euroFromCents(c.healthBasicEur) })),
           churchTax: church > 0 ? church : null,
-          capitalIncome: capitalIncome.kind === 'erfasst' ? capitalIncome.value : null,
+          capitalIncome: typeof capitalIncome === 'number' ? euroFromCents(capitalIncome) : null,
           rentalIncome: rentSum > 0 ? rentSum : null,
           pensionAmount: typeof pensionAmount === 'number' ? euroFromCents(pensionAmount) : null,
         }),
@@ -309,13 +308,13 @@ export class YearHistoryInsightsService {
       capital: capitalGroup(
         years.map((g) => {
           const record = capitals.get(g.year) ?? null
-          const income = deserializeCapitalField(record?.kapitalertraege ?? null)
-          const used = deserializeCapitalField(record?.sparerPauschbetrag ?? null)
+          const income = record?.kapitalertraege
+          const used = record?.sparerPauschbetrag
           return {
             year: g.year,
             filingType: g.input.filingType,
-            income: income.kind === 'erfasst' ? income.value : null,
-            allowanceUsed: used.kind === 'erfasst' ? used.value : null,
+            income: typeof income === 'number' ? euroFromCents(income) : null,
+            allowanceUsed: typeof used === 'number' ? euroFromCents(used) : null,
             zvE: zvEOf(g.filings[0]?.assessment ?? null) ?? null,
           }
         }),

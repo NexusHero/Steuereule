@@ -15,8 +15,8 @@ export type ProgressionClauseInput =
   | { readonly kind: 'lohnersatzleistungen'; readonly amount: number }
   | { readonly kind: 'nicht-angegeben' }
 
-export type Uncertainty =
-  | { readonly kind: 'bestimmt'; readonly upperLimit: number }
+export type Uncertainty<Amount extends number = number> =
+  | { readonly kind: 'bestimmt'; readonly upperLimit: Amount }
   | { readonly kind: 'unbestimmt'; readonly reason: 'progressionsvorbehalt-nicht-eingegeben' }
 
 export type TariffComponent = 'einkommensteuer' | 'solidaritaetszuschlag' | 'kirchensteuer'

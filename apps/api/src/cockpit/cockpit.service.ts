@@ -2,7 +2,7 @@ import { euroFromCents } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   employeeFromData,
-  chfToEur,
+  convertRappen, WHOLE_EURO,
   GERMAN_JOB_TOO,
   type WageTaxCertificateData,
   cockpitRangeFromInputs,
@@ -18,7 +18,7 @@ import type { CockpitStatusDto, CockpitSummaryDto } from './dto/cockpit-summary.
 import { answersFrom } from '../interview/answers.js'
 import { wageAmountsForEstimate } from '@steuereule/core'
 import type { CrossBorderSalaryStatementRecord } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
-import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { LinkService } from '../link/link.service.js'
 import { SubmissionService } from '../submission/submission.service.js'
 import { filingPathOf, interviewOptions, selfEmploymentEnabled } from '../config/self-employment.js'
@@ -55,13 +55,13 @@ const CH_FOREIGN = 'Ja, in die Schweiz'
 
 /** A Grenzgänger's income is the converted Lohnausweis; a missing rate or figure is open, never a guessed zero. */
 function crossBorderFacts(record: CrossBorderSalaryStatementRecord | null, answers: Answers, taxYear: number) {
-  const values = salaryCertificateValuesFromRecord(record)
+  const values = salaryRappenFromRecord(record)
   const exchangeRate = exchangeRateFromRecord(record)
   const status = crossBorderStatusFromAnswers(answers, record?.taxYear ?? taxYear, record)
   const gross = values['bruttolohn-total']
   const openFields = status === null ? 1 : openSalaryCertificateFields(values, status).length
   return {
-    einnahmen: gross !== undefined && exchangeRate !== null ? chfToEur(gross, exchangeRate.rate, 'whole') : 0,
+    einnahmen: gross !== undefined && exchangeRate !== null ? euroFromCents(convertRappen(gross, exchangeRate.rate, WHOLE_EURO)) : 0,
     openItems: openFields + (exchangeRate === null ? 1 : 0),
     conflicts: 0,
     gated: gatedIncomeTypes(answers, interviewOptions()),
@@ -184,7 +184,7 @@ export class CockpitService {
       } else if (fact === 'rente') {
         value = (typeof pensionRecord?.jahresbetrag === 'number' ? euroFromCents(pensionRecord.jahresbetrag) : null)
       } else if (fact === 'kapital') {
-        value = recordedValue(capitalRecord?.kapitalertraege ?? null)
+        value = typeof capitalRecord?.kapitalertraege === 'number' ? euroFromCents(capitalRecord.kapitalertraege) : null
       } else if (fact.startsWith('vermietung:')) {
         const propertyId = fact.slice('vermietung:'.length)
         const property = rentalRecords.find((o) => o.id === propertyId)

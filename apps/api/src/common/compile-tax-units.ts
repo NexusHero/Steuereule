@@ -17,13 +17,13 @@ type Schema = {
 type Body = { content?: Record<string, { schema?: Schema }> }
 type Operation = { requestBody?: Body; responses?: Record<string, Body> }
 class Fields extends Map<string, string> {
-  constructor(readonly requireIntegers = false, readonly requireFieldCounts = false) { super() }
+  constructor(readonly requireIntegers = false) { super() }
 }
 
 function register(fields: Fields, key: string, schema: Schema) {
   const marker = schema['x-money-unit']
   if (!marker) return
-  if (fields.requireIntegers && (marker === 'cent' || marker === 'rappen' || (marker === 'field' && fields.requireFieldCounts)) && (schema.type === 'array' ? schema.items?.type : schema.type) !== 'integer') {
+  if (fields.requireIntegers && (marker === 'cent' || marker === 'rappen' || marker === 'field') && (schema.type === 'array' ? schema.items?.type : schema.type) !== 'integer') {
     throw new Error('Expected integer ' + marker + ' in canonical DTO at ' + key)
   }
   let unit = marker === 'context' ? 'cent' : marker
@@ -62,7 +62,7 @@ function collect(paths: Record<string, Record<string, Operation>>, definitions: 
   const routes = new Map<string, Fields>()
   for (const [template, methods] of Object.entries(paths)) {
     const route = taxWire.path(template.replace('{jahr}', '2025'))[0]
-    const fields = (route && routes.get(route)) || new Fields(canonical && usesIntegerMoney(route), route === 'rente')
+    const fields = (route && routes.get(route)) || new Fields(canonical && usesIntegerMoney(route))
     const seen = new Set<string>()
     for (const op of Object.values(methods)) {
       for (const body of [op.requestBody, ...Object.values(op.responses ?? {})]) {
@@ -86,7 +86,9 @@ export function publishLegacyMoneySchema(document: OpenAPIObject): void {
       if (unit !== 'cent' && unit !== 'rappen' && unit !== 'field') continue
       const numeric = field.type === 'array' ? field.items : field
       if (numeric?.type !== 'integer') continue
-      numeric.type = field['x-money-legacy-text'] ? 'string' : 'number'
+      // Nest reuses the decorator's items object across app boots. Do not mutate it.
+      if (field.type === 'array') field.items = { ...numeric, type: 'number' }
+      else field.type = field['x-money-legacy-text'] ? 'string' : 'number'
       delete field['x-money-legacy-text']
     }
   }

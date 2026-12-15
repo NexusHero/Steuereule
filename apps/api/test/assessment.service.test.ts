@@ -1,3 +1,4 @@
+import { asRappen } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): BescheidService against the fake repositories. Mirrors
 // beleg.service.test.ts. The full real-Postgres proof (ciphertext at rest, audit atomicity,
 // cross-user isolation, the real Abgleich through the computed stand) lives in
@@ -54,6 +55,18 @@ describe('BescheidService', () => {
   })
 
   describe('setFeld — the guided mask, with a derived Abgleich (nie still)', () => {
+    it('combines German earnings with the same rappen-based lines as the Swiss certificate', async () => {
+      seedEmployeeIncome(50_000)
+      interview.seed(USER_ID, YEAR, { job: 'Angestellt', 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })
+      await ch.setField(USER_ID, YEAR, 'bruttolohn-total', asRappen(123401))
+      await ch.setNGre(USER_ID, YEAR, { agreedDays: '220', roundTrips: '220', nonReturnLimit: '60' })
+      await ch.setExchangeRate(USER_ID, YEAR, { month: String(YEAR), rate: 1.065, mode: 'jahresdurchschnitt' })
+      const state = await service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: 50_000 })
+      expect(state.reconciliation.deviations).toMatchObject([
+        { field: 'einnahmen', assessment: 50_000, calculated: 51_314, difference: -1_314 },
+      ])
+    })
+
     it('an erfasst figure that deviates from the computed stand is a named diff', async () => {
       seedEmployeeIncome(50_000)
       const state = await service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: 48_000 })

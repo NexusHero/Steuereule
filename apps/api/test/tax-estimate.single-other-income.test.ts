@@ -107,13 +107,13 @@ describe('single estimate: rental surplus', () => {
 
 describe('single estimate: capital record', () => {
   it('reads the record with the Sparer-Pauschbetrag of one person', () => {
-    const record = { kapitalertraege: '5000', kapitalertragsteuer: '1000', solidaritaetszuschlag: '55', kirchensteuer: null }
+    const record = { kapitalertraege: centsFromEuro(5000), kapitalertragsteuer: centsFromEuro(1000), solidaritaetszuschlag: centsFromEuro(55), kirchensteuer: null }
     expect(singleCapital(record, 2025)).toEqual({ incomeEur: 4_000, withheldEur: 1_055, churchTaxWithheldEur: 0 })
   })
 
   it('charges the flat tax on income no bank taxed', async () => {
     const plain = range(await employee())
-    const foreign = range(await employee((s) => s.capital.setField('u', 2025, 'kapitalertraege', '5000').then(() => {})))
+    const foreign = range(await employee((s) => s.capital.setField('u', 2025, 'kapitalertraege', centsFromEuro(5000)).then(() => {})))
 
     // 5.000 − 1.000 Sparer-Pauschbetrag = 4.000 € at 25 % plus 5,5 % Soli.
     expect(foreign.incomeTax.to).toBe(plain.incomeTax.to + 1_000)
@@ -124,9 +124,9 @@ describe('single estimate: capital record', () => {
     const plain = range(await employee())
     const refunded = range(
       await employee(async (s) => {
-        await s.capital.setField('u', 2025, 'kapitalertraege', '800')
-        await s.capital.setField('u', 2025, 'kapitalertragsteuer', '200')
-        await s.capital.setField('u', 2025, 'solidaritaetszuschlag', '11')
+        await s.capital.setField('u', 2025, 'kapitalertraege', centsFromEuro(800))
+        await s.capital.setField('u', 2025, 'kapitalertragsteuer', centsFromEuro(200))
+        await s.capital.setField('u', 2025, 'solidaritaetszuschlag', centsFromEuro(11))
       }),
     )
 

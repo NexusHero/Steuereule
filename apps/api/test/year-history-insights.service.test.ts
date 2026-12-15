@@ -232,7 +232,7 @@ describe('YearHistoryService · „Kommt jedes Jahr wieder“ from every source'
     } as unknown as CommuteInputs)
     ctx.lstb.seed({ userId: USER, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '6000', sozialversicherung: '9600', kirchensteuer: '420' })
     void ctx.children.create(USER, 2025, { firstName: 'Kim', lastName: 'Beispiel', geburtsdatum: '2019-02-01', childcareEur: centsFromEuro(2400), healthBasicEur: centsFromEuro(180) })
-    ctx.capital.seed({ userId: USER, taxYear: 2025, kapitalertraege: '1500' })
+    ctx.capital.seed({ userId: USER, taxYear: 2025, kapitalertraege: centsFromEuro(1500) })
     ctx.pension.seed({ userId: USER, taxYear: 2025, rentenart: 'Betriebsrente', jahresbetrag: centsFromEuro(3600), rentenbeginnJahr: '2022', alterBeiRentenbeginn: null })
     ctx.rental.seed({ id: 'r1', propertyKey: 'whg', userId: USER, taxYear: 2025, mieteinnahmen: '6000', anschaffungskosten: null, baujahr: null, werbungskosten: null })
     ctx.rental.seed({ id: 'r2', propertyKey: 'garage', userId: USER, taxYear: 2025, mieteinnahmen: '600', anschaffungskosten: null, baujahr: null, werbungskosten: null })
@@ -273,7 +273,7 @@ describe('YearHistoryService · „Kommt jedes Jahr wieder“ from every source'
 
   it('counts an item as done once the open year has its own amount, and never copies last year’s', async () => {
     const ctx = withLastYear()
-    ctx.capital.seed({ userId: USER, taxYear: 2026, kapitalertraege: '900' })
+    ctx.capital.seed({ userId: USER, taxYear: 2026, kapitalertraege: centsFromEuro(900) })
     const { recurring } = await ctx.service.get(USER, TODAY)
     expect(recurring!.items.find((i) => i.id === 'kapitalertraege')).toMatchObject({ lastAmount: 1_500, currentAmount: 900, status: 'erledigt' })
     expect(recurring!.done).toBe(1)
@@ -289,8 +289,8 @@ describe('YearHistoryService · „Kommt jedes Jahr wieder“ from every source'
 describe('YearHistoryService · Kapital and Rente groups', () => {
   it('follows Kapitalerträge per year against the Sparer-Pauschbetrag of a single return', async () => {
     const ctx = setup([record(2024, 'entwurf'), record(2025, 'entwurf')])
-    ctx.capital.seed({ userId: USER, taxYear: 2024, kapitalertraege: '3000', sparerPauschbetrag: '1000' })
-    ctx.capital.seed({ userId: USER, taxYear: 2025, kapitalertraege: '400' })
+    ctx.capital.seed({ userId: USER, taxYear: 2024, kapitalertraege: centsFromEuro(3000), sparerPauschbetrag: centsFromEuro(1000) })
+    ctx.capital.seed({ userId: USER, taxYear: 2025, kapitalertraege: centsFromEuro(400) })
     const { groups } = await ctx.service.get(USER, TODAY)
     // § 20 Abs. 9 S. 1 EStG (since 2023): 1.000 € for a single return. 2024: 3.000 − 1.000 = 2.000 € above it.
     // 2025: no amount used entered, so the used part is the income itself, 400 € < 1.000 €: not fully used.

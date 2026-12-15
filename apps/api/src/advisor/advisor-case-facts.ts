@@ -215,7 +215,7 @@ export class AdvisorCaseFacts {
       childrenCount: children.length,
       childrenAges: children.map((child) => ageAtEndOfYear(child.geburtsdatum, taxYear)).filter((age): age is number => age !== null),
       rentalObjectsCount: rentals.length,
-      capitalGainEur: parseNum(capitalRecord?.kapitalertraege),
+      capitalGainEur: typeof capitalRecord?.kapitalertraege === 'number' ? euroFromCents(capitalRecord.kapitalertraege) : null,
       priorYearComparison: {
         donationsEur: amountFromAnswer(lastYearMap['spenden-betrag']) ?? amountFromAnswer(lastYearMap['katalog_spenden']),
       },
@@ -278,8 +278,8 @@ export function furtherFactsOf(
       loanInterestEur: sumEntered(rentals.map((rental) => parseNum(rental.schuldzinsen))),
     },
     capital: {
-      withheldTaxEur: parseNum(capital?.kapitalertragsteuer),
-      saverAllowanceUsedEur: parseNum(capital?.sparerPauschbetrag),
+      withheldTaxEur: typeof capital?.kapitalertragsteuer === 'number' ? euroFromCents(capital.kapitalertragsteuer) : null,
+      saverAllowanceUsedEur: typeof capital?.sparerPauschbetrag === 'number' ? euroFromCents(capital.sparerPauschbetrag) : null,
       depot: answers['kap-depot'] ?? null,
     },
     sideJobGrossEur: amountIfYes(answers, 'nebenjob', 'nebenjob-brutto'),

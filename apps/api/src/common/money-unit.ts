@@ -15,6 +15,16 @@ export function moneyTextCount(unit: MoneyUnit) {
   return { ...moneyCount(unit), 'x-money-legacy-text': true }
 }
 
-// A route moves only with its request DTOs, repository, readback and derived lines.
-const integerRoutes = new Set(['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse', 'ch-lohnausweis', 'arbeitsweg', 'vorauszahlungen', 'kinder', 'rente'])
+// Temporary during migration. A route and its storage adapter move together.
+const integerModels: Readonly<Record<string, readonly string[]>> = {
+  Lstb: ['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse'],
+  ChSalaryCertificate: ['ch-lohnausweis'],
+  Commute: ['arbeitsweg'],
+  PrepaymentNotice: ['vorauszahlungen'],
+  Child: ['kinder'],
+  Pension: ['rente'],
+  Capital: ['kapital'],
+}
+const integerRoutes = new Set(Object.values(integerModels).flat())
 export const usesIntegerMoney = (route: string | undefined) => integerRoutes.has(route ?? '')
+export const usesIntegerStorage = (model: string) => Object.hasOwn(integerModels, model)

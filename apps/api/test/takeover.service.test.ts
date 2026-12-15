@@ -67,7 +67,7 @@ describe('UebernahmeService', () => {
   it('M2: kopiert ALLE Fakten — LStB + Rente + Kapital + jedes Vermietungsobjekt, je eine Kennzeichnung', async () => {
     lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: '9000' })
     pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
-    capital.seed({ userId: USER_ID, taxYear: 2025, kapitalertraege: '3000' })
+    capital.seed({ userId: USER_ID, taxYear: 2025, kapitalertraege: centsFromEuro(3000) })
     rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200' })
     rental.seed({ id: 'alt-2', userId: USER_ID, taxYear: 2025, mieteinnahmen: '7200', anschaffungskosten: '80000', baujahr: '2001', werbungskosten: null })
 
@@ -85,7 +85,7 @@ describe('UebernahmeService', () => {
     const pensionCopy = await pension.findForUserAndYear(USER_ID, TARGET_YEAR)
     expect(pensionCopy).toMatchObject({ rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
     const capitalCopy = await capital.findForUserAndYear(USER_ID, TARGET_YEAR)
-    expect(capitalCopy).toMatchObject({ kapitalertraege: '3000' })
+    expect(capitalCopy).toMatchObject({ kapitalertraege: centsFromEuro(3000) })
     const propertyCopies = await rental.listForUserAndYear(USER_ID, TARGET_YEAR)
     expect(propertyCopies).toHaveLength(2)
     expect(propertyCopies.map((o) => o.werbungskosten).sort()).toEqual(['1200', null])

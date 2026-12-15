@@ -21,7 +21,7 @@ export class PutPrepaymentNoticeDto {
     name: 'quarterlyPayment',
     validator: {
       validate: (value: unknown) => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value % WHOLE_EURO === 0 && value >= 0 && value <= 10_000_000_000),
-      defaultMessage: () => 'Each quarter must be null or a whole amount between 0 and 100000000.',
+      defaultMessage: () => 'Each quarter must be null or 0 to 100,000,000 whole EUR (0 to 10,000,000,000 cents in steps of 100).',
     },
   }, { each: true })
   amountsEur!: (Cents | null)[]

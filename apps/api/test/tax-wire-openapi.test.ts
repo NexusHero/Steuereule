@@ -331,7 +331,11 @@ it('requires integer items even for optional quarters and preserves the installe
     components: { schemas: { Notice: { type: 'object', properties: { amountsEur } } } },
   } as unknown as OpenAPIObject
   expect(() => publishLegacyMoneySchema(input)).toThrow('Expected integer cent')
-  amountsEur.items.type = 'integer'
+  const sharedItems = { type: 'integer', nullable: true }
+  amountsEur.items = sharedItems
+  publishLegacyMoneySchema(input)
+  expect(sharedItems.type).toBe('integer')
+  amountsEur.items = sharedItems
   publishLegacyMoneySchema(input)
   expect(amountsEur.items).toEqual({ type: 'number', nullable: true })
 })

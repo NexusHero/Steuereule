@@ -1,7 +1,7 @@
 import { calculate, type CalculationStatus, type Item } from './calculation'
 import type { IncomeType } from './income-types'
 import { PENSION_TAXABLE_SHARE_STEPS, PENSION_VALUE_FROM_JULY, valueForYear } from '../math/tax-parameters'
-import { asCents, scaleCents, WHOLE_EURO, centsFromEuro, euroFromCents, roundHalfUp, type Cents } from '../common/cents'
+import { asCents, percentOfCents, FULL_PERCENT, WHOLE_EURO, centsFromEuro, euroFromCents, roundHalfUp, type Cents } from '../common/cents'
 
 export type PensionType =
   | 'GesetzlicheRente'
@@ -159,7 +159,7 @@ export function pensionInCents(pension: PensionData<Cents>, taxYear?: number): (
     return {
       id: 'rente',
       incomeType: 'Rente',
-      amount: scaleCents(jahresbetrag, percent * 10, 1000, WHOLE_EURO),
+      amount: percentOfCents(jahresbetrag, percent, WHOLE_EURO),
       source: { kind: 'regel', rule: taxableShareSource(pension.rentenbeginnJahr.value, percent) },
     }
   }
@@ -170,7 +170,7 @@ export function pensionInCents(pension: PensionData<Cents>, taxYear?: number): (
   return {
     id: 'rente',
     incomeType: 'Rente',
-    amount: scaleCents(jahresbetrag, percentValue * 10, 1000, WHOLE_EURO),
+    amount: percentOfCents(jahresbetrag, percentValue, WHOLE_EURO),
     source: { kind: 'regel', rule: incomeShareSource(pension.alterBeiRentenbeginn.value, percentValue) },
   }
 }
@@ -199,8 +199,8 @@ export function pensionStatus(pension: PensionData, gated: readonly IncomeType[]
  */
 export function pensionAllowance(firstFullYearAmount: number, taxableSharePercentAtStart: number): number | null {
   if (!Number.isFinite(firstFullYearAmount) || firstFullYearAmount < 0) return null
-  if (!Number.isFinite(taxableSharePercentAtStart) || taxableSharePercentAtStart < 0 || taxableSharePercentAtStart > 100) return null
-  return Math.round((firstFullYearAmount * (100 - taxableSharePercentAtStart)) / 100)
+  if (!Number.isFinite(taxableSharePercentAtStart) || taxableSharePercentAtStart < 0 || taxableSharePercentAtStart > FULL_PERCENT) return null
+  return euroFromCents(percentOfCents(centsFromEuro(firstFullYearAmount), FULL_PERCENT - taxableSharePercentAtStart, WHOLE_EURO))
 }
 
 /**

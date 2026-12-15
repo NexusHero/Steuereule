@@ -1,5 +1,4 @@
-import { statementFrancs } from '../ch-salary-certificate/salary-certificate-data.js'
-import { wageAmountsForEstimate } from '@steuereule/core'
+import { asCents, centsFromEuro, euroFromCents, wageAmountsForEstimate } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
@@ -15,7 +14,7 @@ import {
   type AssessmentField,
   type AssessmentPositionId,
   reconcileAssessment,
-  crossBorderFold,
+  crossBorderInRappen,
   isAssessmentTransitionAllowed,
   isAppealOutcome,
   isAppealReason,
@@ -44,7 +43,7 @@ import type {
   SetAppealOutcomeDto,
 } from './dto/assessment-response.dto.js'
 import { answersFrom } from '../interview/answers.js'
-import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { interviewOptions } from '../config/self-employment.js'
 
 
@@ -92,22 +91,31 @@ export class AssessmentService {
 
     const exchangeRate = exchangeRateFromRecord(chRecord)
     const status = crossBorderStatusFromAnswers(answers, taxYear, chRecord)
-    const saeule3aChf = statementFrancs(chRecord?.saeule3aChf) ?? undefined
-    const krankenkasseChf = statementFrancs(chRecord?.krankenkasseChf) ?? undefined
+    const saeule3aChf = chRecord?.saeule3aChf ?? undefined
+    const krankenkasseChf = chRecord?.krankenkasseChf ?? undefined
 
     let ch: CalculationStatus | null = null
     if (exchangeRate !== null && status !== null) {
-      ch = crossBorderFold({
-        salaryCertificate: salaryCertificateValuesFromRecord(chRecord),
+      const { summary } = crossBorderInRappen({
+        salaryCertificate: salaryRappenFromRecord(chRecord),
         ...(saeule3aChf !== undefined ? { saeule3aChf } : {}),
         ...(krankenkasseChf !== undefined ? { krankenkasseChf } : {}),
         status,
         exchangeRate,
         gated: gatedIncomeTypes(answers, interviewOptions()),
       })
+      ch = summary
     }
 
-    return assessmentCalculationStatus(employee, ch)
+    const totals = assessmentCalculationStatus({ ...employee, einnahmen: centsFromEuro(employee.einnahmen) }, ch)
+    // Legacy assessment fields still expect euros. Convert only after both incomes have been combined.
+    return {
+      ...totals,
+      einnahmen: euroFromCents(asCents(totals.einnahmen)),
+      vorsorgeaufwand: euroFromCents(asCents(totals.vorsorgeaufwand)),
+      anrechnung: euroFromCents(asCents(totals.anrechnung)),
+      ...(totals.kind === 'offen' ? { unconfirmedSum: euroFromCents(asCents(totals.unconfirmedSum)) } : {}),
+    }
   }
 
   private async toResponse(userId: string, taxYear: number, record: AssessmentRecord | null): Promise<AssessmentResponseDto> {

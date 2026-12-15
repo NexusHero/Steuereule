@@ -1,20 +1,21 @@
-import { moneyUnit } from '../../common/money-unit.js'
+import type { Cents } from '@steuereule/core'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { UncertaintyDto } from '../../common/dto/uncertainty.dto.js'
 
 /** Herkunfts-Metadaten an beiden Zahlen. */
 export class MostFavourableCheckSourceDto {
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 20000, description: 'The Kapitalerträge (whole euros) — the basis of both amounts.' })
-  kapitalertraege!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 20000, description: 'The Kapitalerträge (whole euros) — the basis of both amounts.' })
+  kapitalertraege!: Cents
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 60000, description: 'The taxable income of the Cockpit estimate without the capital income (the upper end of its range).' })
-  remainingZvE!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 60000, description: 'The taxable income of the Cockpit estimate without the capital income (the upper end of its range).' })
+  remainingZvE!: Cents
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 59000, description: 'The lower end of the estimate’s taxable income; the figures are those of the upper end.' })
-  remainingZvEFrom?: number
+  @ApiPropertyOptional({ ...moneyCount('cent'), example: 59000, description: 'The lower end of the estimate’s taxable income; the figures are those of the upper end.' })
+  remainingZvEFrom?: Cents
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 1000, description: 'The applied Sparerpauschbetrag (§ 20 Abs. 9 EStG).' })
-  saversAllowance!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 1000, description: 'The applied Sparerpauschbetrag (§ 20 Abs. 9 EStG).' })
+  saversAllowance!: Cents
 
   @ApiProperty({ type: String, enum: ['einzel', 'zusammen'], description: 'Which Veranlagungsart both amounts compute.' })
   assessmentType!: 'einzel' | 'zusammen'
@@ -31,14 +32,14 @@ export class MostFavourableCheckDto {
   @ApiPropertyOptional({ type: String, enum: ['abgeltung', 'persoenlich'], description: 'The recommendation (only when kind === "eindeutig").' })
   recommendation?: 'abgeltung' | 'persoenlich'
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 5011.25, description: 'Abgeltungsteuer + Soli (5,5 % without exemption limit) + KiSt, in euros with cents (only when kind !== "nicht-anwendbar").' })
-  flatRateTax?: number
+  @ApiPropertyOptional({ ...moneyCount('cent'), example: 5011.25, description: 'Abgeltungsteuer + Soli (5,5 % without exemption limit) + KiSt, in euros with cents (only when kind !== "nicht-anwendbar").' })
+  flatRateTax?: Cents
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 8012, description: 'The tariff tax the capital income adds to the estimate (tariff with minus tariff without, plus Soli and KiSt; only when kind !== "nicht-anwendbar").' })
-  personal?: number
+  @ApiPropertyOptional({ ...moneyCount('cent'), example: 8012, description: 'The tariff tax the capital income adds to the estimate (tariff with minus tariff without, plus Soli and KiSt; only when kind !== "nicht-anwendbar").' })
+  personal?: Cents
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 3262, description: 'persoenlich − abgeltung (only when kind !== "nicht-anwendbar").' })
-  delta?: number
+  @ApiPropertyOptional({ ...moneyCount('cent'), example: 3262, description: 'persoenlich − abgeltung (only when kind !== "nicht-anwendbar").' })
+  delta?: Cents
 
   @ApiPropertyOptional({ type: UncertaintyDto, description: 'The computed margin (only when kind !== "nicht-anwendbar").' })
   uncertainty?: UncertaintyDto

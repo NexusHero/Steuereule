@@ -91,7 +91,7 @@ export class TakeoverService {
         }
       }
       if (pensionSource !== null) await copy('rente', ['rentenart' as const, ...PENSION_FIELDS], { ...pensionSource, jahresbetrag: wageText(pensionSource.jahresbetrag), rentenfreibetrag: wageText(pensionSource.rentenfreibetrag) })
-      if (capitalSource !== null) await copy('kapital', ['kapitalertraege' as const], capitalSource)
+      if (capitalSource !== null) await copy('kapital', ['kapitalertraege' as const], { kapitalertraege: wageText(capitalSource.kapitalertraege) })
       for (const property of rentalSources) {
         // The same object as last year's (ADR-0099 §8): its key and purchase date go along, the repairs stay in their year.
         const copied = await this.rentalRepository.create(userId, taxYear, { propertyKey: property.propertyKey ?? property.id, anschaffungsdatum: property.anschaffungsdatum ?? null })

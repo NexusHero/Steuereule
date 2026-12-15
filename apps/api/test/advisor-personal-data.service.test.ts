@@ -139,7 +139,7 @@ describe('personal data with the owl (ADR-0091)', () => {
     await kit.service.applyAction(USER, YEAR, 'k-2')
     const children = await kit.childRepo.listForUserAndYear(USER, YEAR)
     expect(children).toHaveLength(1)
-    expect(children[0]).toMatchObject({ firstName: 'Felix', lastName: 'Richter', geburtsdatum: '2019-05-12', childcareEur: '1200' })
+    expect(children[0]).toMatchObject({ firstName: 'Felix', lastName: 'Richter', geburtsdatum: '2019-05-12', childcareEur: 120000 })
   })
 
   it('creates the child once when both drafts are applied together', async () => {
@@ -154,7 +154,7 @@ describe('personal data with the owl (ADR-0091)', () => {
     await kit.service.applyBatch(USER, YEAR, { drafts: [{ actionId: 'k-2' }, { actionId: 'k-1' }] })
     const children = await kit.childRepo.listForUserAndYear(USER, YEAR)
     expect(children).toHaveLength(1)
-    expect(children[0]).toMatchObject({ firstName: 'Felix', childcareEur: '1200' })
+    expect(children[0]).toMatchObject({ firstName: 'Felix', childcareEur: 120000 })
   })
 
   it('removes the child it created when that draft is undone', async () => {

@@ -2,15 +2,13 @@ import { Inject, Injectable } from '@nestjs/common'
 import { InvalidInputError } from '../common/domain-error.js'
 import {
   EMPTY_CAPITAL,
-  deserializeCapitalField,
+  asCents, type Cents, centsFromEuro, WHOLE_EURO,
   gatedIncomeTypes,
-  mostFavourableCheckOnEstimate,
+  capitalCheckInCents,
   isValidCapitalAmount,
   capitalAsCoreLineItem,
   capitalStatus,
   classifyCapitalDepot,
-  serializeCapitalField,
-  setCapitalField,
   type Answers,
   type CalculationStatus,
   type MostFavourableCheck as GuenstigerpruefungKern,
@@ -37,27 +35,32 @@ import type { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
 import { answersFrom } from '../interview/answers.js'
 import { interviewOptions } from '../config/self-employment.js'
 
-function dataFromRecord(record: CapitalRecord | null): CapitalData {
+function fromCell(value: CapitalRecord['kapitalertraege']): CapitalFieldState<Cents> {
+  if (value === null) return { kind: 'offen' }
+  return value === 'unklar' ? { kind: 'unklar' } : { kind: 'erfasst', value }
+}
+
+function dataFromRecord(record: CapitalRecord | null): CapitalData<Cents> {
   if (record === null) return EMPTY_CAPITAL
   return {
-    kapitalertraege: deserializeCapitalField(record.kapitalertraege),
-    sparerPauschbetrag: deserializeCapitalField(record.sparerPauschbetrag),
-    kapitalertragsteuer: deserializeCapitalField(record.kapitalertragsteuer),
-    solidaritaetszuschlag: deserializeCapitalField(record.solidaritaetszuschlag),
-    kirchensteuer: deserializeCapitalField(record.kirchensteuer),
+    kapitalertraege: fromCell(record.kapitalertraege),
+    sparerPauschbetrag: fromCell(record.sparerPauschbetrag),
+    kapitalertragsteuer: fromCell(record.kapitalertragsteuer),
+    solidaritaetszuschlag: fromCell(record.solidaritaetszuschlag),
+    kirchensteuer: fromCell(record.kirchensteuer),
   }
 }
 
-function stateFromDto(dto: PutCapitalFieldDto): CapitalFieldState {
+function stateFromDto(dto: PutCapitalFieldDto): CapitalFieldState<Cents> {
   if (dto.kind === 'offen') return { kind: 'offen' }
   if (dto.kind === 'unklar') return { kind: 'unklar' }
-  if (dto.value === undefined || !isValidCapitalAmount(dto.value)) {
+  if (dto.value === undefined || !isValidCapitalAmount(dto.value) || !Number.isSafeInteger(dto.value) || dto.value % WHOLE_EURO !== 0) {
     throw new InvalidInputError('FIELD_VALUE_INVALID', 'kind "erfasst" requires a non-negative integer `wert`.')
   }
   return { kind: 'erfasst', value: dto.value }
 }
 
-function toFieldDto(state: CapitalFieldState): CapitalFieldDto {
+function toFieldDto(state: CapitalFieldState<Cents>): CapitalFieldDto {
   switch (state.kind) {
     case 'offen':
       return { kind: 'offen' }
@@ -85,27 +88,27 @@ function itemToDto(items: Item): CapitalItemDto {
   const source = items.source
   return {
     id: items.id,
-    amount: items.amount,
+    amount: asCents(items.amount),
     provenance: source.kind === 'regel' ? source.rule : 'eingabe',
   }
 }
 
 function statusToDto(status: CalculationStatus): CapitalStatusDto {
   if (status.kind === 'bestimmt') {
-    return { kind: 'bestimmt', einnahmen: status.einnahmen, vorsorgeaufwand: status.vorsorgeaufwand, anrechnung: status.anrechnung }
+    return { kind: 'bestimmt', einnahmen: asCents(status.einnahmen), vorsorgeaufwand: asCents(status.vorsorgeaufwand), anrechnung: asCents(status.anrechnung) }
   }
   return {
     kind: 'offen',
-    einnahmen: status.einnahmen,
-    vorsorgeaufwand: status.vorsorgeaufwand,
-    anrechnung: status.anrechnung,
+    einnahmen: asCents(status.einnahmen),
+    vorsorgeaufwand: asCents(status.vorsorgeaufwand),
+    anrechnung: asCents(status.anrechnung),
     openItems: status.openItems,
     conflicts: status.conflicts,
     gated: [...status.gated],
   }
 }
 
-function mostFavourableCheckToDto(result: GuenstigerpruefungKern, estimateTreatment: 'abgeltung' | 'quelle'): MostFavourableCheckDto {
+function mostFavourableCheckToDto(result: GuenstigerpruefungKern<Cents>, estimateTreatment: 'abgeltung' | 'quelle'): MostFavourableCheckDto {
   const uncertainty: UncertaintyDto =
     result.uncertainty.kind === 'bestimmt'
       ? { kind: 'bestimmt', upperLimit: result.uncertainty.upperLimit }
@@ -186,11 +189,9 @@ export class CapitalService {
   }
 
   async setField(userId: string, taxYear: number, field: CapitalFieldId, dto: PutCapitalFieldDto): Promise<CapitalResponseDto> {
-    const record = await this.repository.findForUserAndYear(userId, taxYear)
-    const data = dataFromRecord(record)
     const state = stateFromDto(dto)
-    setCapitalField(data, field, state)
-    const next = await this.repository.setField(userId, taxYear, field, serializeCapitalField(state))
+    const amount = state.kind === 'erfasst' ? state.value : state.kind === 'unklar' ? 'unklar' : null
+    const next = await this.repository.setField(userId, taxYear, field, amount)
     return this.toResponse(userId, taxYear, next)
   }
 
@@ -237,12 +238,12 @@ export class CapitalService {
     if (estimate.kind === 'nicht-moeglich') return { kind: 'nicht-anwendbar', reason: 'schaetzung-nicht-moeglich', estimateReason: estimate.reason }
 
     const joint = estimate.jointAssessment === true
-    const result = mostFavourableCheckOnEstimate({
+    const result = capitalCheckInCents({
       kapitalertraege: data.kapitalertraege.value,
       year: taxYear,
       assessmentType: joint ? 'zusammen' : 'einzel',
-      taxableIncome: estimate.taxableIncome,
-      progressionIncomeEur: estimate.breakdown?.progressionIncomeEur ?? 0,
+      taxableIncome: { from: centsFromEuro(estimate.taxableIncome.from), to: centsFromEuro(estimate.taxableIncome.to) },
+      progressionIncomeEur: centsFromEuro(estimate.breakdown?.progressionIncomeEur ?? 0),
       churchTaxFactor,
       // § 35 EStG: with a trade the credit comes off the tariff tax on both sides of the comparison.
       tradeTaxCredit: estimate.business?.tradeTaxCreditBasis,

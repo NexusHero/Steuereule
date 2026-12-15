@@ -65,6 +65,15 @@ export function scaleCents(amount: Cents, numerator: number, denominator: number
   return asCents(divideHalfUp(BigInt(amount) * BigInt(numerator), BigInt(denominator) * BigInt(unitCents)) * unitCents)
 }
 
+/** Apply an exact percentage, optionally prorated. Round only once, to the requested reporting unit. */
+export function percentOfCents(amount: Cents, percent: number, unitCents: number, parts = 1, total = 1): Cents {
+  checkUnit(unitCents)
+  const [n, d] = ratio(percent)
+  return asCents(divideHalfUp(BigInt(amount) * n * BigInt(parts), d * 100n * BigInt(unitCents) * BigInt(total)) * unitCents)
+}
+
+export const FULL_PERCENT = 100
+
 /** Apply the exact decimal quote once, before rounding to cents or whole EUR. */
 export function convertRappen(rappen: Rappen, eurPerChf: number, unitCents = 1): Cents {
   checkUnit(unitCents)

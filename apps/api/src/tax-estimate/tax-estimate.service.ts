@@ -1,3 +1,4 @@
+import type { CapitalCell, CapitalRecord } from '../capital/capital.repository.js'
 import { wholeEurosFromStatement } from '../ch-salary-certificate/salary-certificate-data.js'
 import { asCents, euroFromCents } from '@steuereule/core'
 import { isShadowId } from '../common/person-ids.js'
@@ -35,8 +36,7 @@ import {
   provisionFromWageTaxCertificate,
   sumProvision,
   deductibleSocialSecurityEur,
-  coupleFlatRateCapital,
-  singleFlatRateCapital,
+  capitalInCents,
   type OtherIncomeInput,
   type CoupleCapital,
   type SingleCapital,
@@ -69,7 +69,7 @@ import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import type { MasterDataRecord } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
-import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { answersFrom } from '../interview/answers.js'
 import { socialLinesForEstimate, wageAmountsForEstimate } from '@steuereule/core'
 import { pensionDataFromRecord } from '../pension/pension.service.js'
@@ -256,7 +256,7 @@ export class TaxEstimateService {
 
     if (answers.ausland === CH_FOREIGN) {
       const crossBorderEstimate = (): TaxEstimateStatus => {
-        const values = salaryCertificateValuesFromRecord(chRecord)
+        const values = salaryRappenFromRecord(chRecord)
         const exchangeRate = exchangeRateFromRecord(chRecord)
         const status = crossBorderStatusFromAnswers(answers, year, chRecord)
         // Not a Grenzgänger (> 60 days without return, or living in Switzerland): the Swiss wage is exempt in
@@ -531,7 +531,7 @@ export class TaxEstimateService {
     if (chRecord && (answersCrossBorder || lstbRecord === null)) {
       const swissEmployment = (): IndividualIncome => {
         if (crossBorderStatusFromAnswers(answers, year, chRecord) === null) return { kind: 'offen', missing: ['grenzgaenger-status'] }
-        const values = salaryCertificateValuesFromRecord(chRecord)
+        const values = salaryRappenFromRecord(chRecord)
         const exchangeRate = exchangeRateFromRecord(chRecord)
         const nGre = chRecord.nGre
         const missing = [...(sicknessClaimOpen(nGre.taggeldQuelle, nGre.steuerfreiesKrankentaggeldChf) ? ['taggeld-anspruch'] : []), ...(exchangeRate === null ? ['wechselkurs'] : []), ...(nGre.pkArbeitnehmerChf === null ? ['pk-obligatorium'] : [])]
@@ -701,34 +701,33 @@ function hasAnyLstbValue(record: WageTaxCertificateRecord): boolean {
   return record.bruttoarbeitslohn !== null || record.lohnsteuer !== null || record.sozialversicherung !== null
 }
 
-/** The capital record as the core's single capital takes it (§ 32d Abs. 1, § 20 Abs. 9 Satz 1 EStG). */
-export function singleCapital(
-  record: { kapitalertraege: string | null; kapitalertragsteuer: string | null; solidaritaetszuschlag: string | null; kirchensteuer?: string | null },
-  year: IncomeTaxYear,
-): SingleCapital {
-  const amount = (value: string | null | undefined, field: string) => storedWholeEuros(value, `kapital.${field}`)
-  return singleFlatRateCapital(year, {
-    incomeEur: amount(record.kapitalertraege, 'kapitalertraege'),
-    capitalGainsTaxWithheldEur: amount(record.kapitalertragsteuer, 'kapitalertragsteuer'),
-    soliWithheldEur: amount(record.solidaritaetszuschlag, 'solidaritaetszuschlag'),
-    churchTaxWithheldEur: amount(record.kirchensteuer, 'kirchensteuer'),
-  })
+type CapitalAmounts = Pick<CapitalRecord, 'kapitalertraege' | 'kapitalertragsteuer' | 'solidaritaetszuschlag'> & Partial<Pick<CapitalRecord, 'kirchensteuer' | 'inhaber'>>
+
+function capitalForEstimate(record: CapitalAmounts | null, year: IncomeTaxYear, joint: boolean) {
+  const count = (value: CapitalCell | undefined) => typeof value === 'number' ? value : asCents(0)
+  return capitalInCents(year, record === null ? null : {
+    incomeEur: count(record.kapitalertraege),
+    capitalGainsTaxWithheldEur: count(record.kapitalertragsteuer),
+    soliWithheldEur: count(record.solidaritaetszuschlag),
+    churchTaxWithheldEur: count(record.kirchensteuer),
+    owner: record.inhaber ?? null,
+  }, joint)
 }
 
-/** The capital record as the core's couple capital takes it (§ 32d Abs. 1, § 20 Abs. 9 EStG). */
-export function flatRateCapital(
-  record: { kapitalertraege: string | null; kapitalertragsteuer: string | null; solidaritaetszuschlag: string | null; kirchensteuer?: string | null; inhaber?: 'A' | 'B' | 'gemeinsam' | null } | null,
-  year: IncomeTaxYear,
-): CoupleCapital {
-  const amount = (value: string | null | undefined, field: string) => storedWholeEuros(value, `kapital.${field}`)
-  if (record === null) return coupleFlatRateCapital(year, null)
-  return coupleFlatRateCapital(year, {
-    incomeEur: amount(record.kapitalertraege, 'kapitalertraege'),
-    capitalGainsTaxWithheldEur: amount(record.kapitalertragsteuer, 'kapitalertragsteuer'),
-    soliWithheldEur: amount(record.solidaritaetszuschlag, 'solidaritaetszuschlag'),
-    churchTaxWithheldEur: amount(record.kirchensteuer, 'kirchensteuer'),
-    owner: record.inhaber ?? null,
-  })
+export function singleCapital(record: CapitalAmounts, year: IncomeTaxYear): SingleCapital {
+  const result = capitalForEstimate(record, year, false)
+  return {
+    incomeEur: euroFromCents(result.incomeEur), withheldEur: euroFromCents(result.withheldEur),
+    churchTaxWithheldEur: euroFromCents(result.churchTaxWithheldEur),
+  }
+}
+
+export function flatRateCapital(record: CapitalAmounts | null, year: IncomeTaxYear): CoupleCapital {
+  const result = capitalForEstimate(record, year, true)
+  return {
+    incomeEur: euroFromCents(result.incomeEur), withheldEur: euroFromCents(result.withheldEur),
+    incomeOfBEur: euroFromCents(result.incomeOfBEur), churchTaxWithheldEur: euroFromCents(result.churchTaxWithheldEur),
+  }
 }
 
 /** The German certificate of the year when it is complete and consistent; otherwise it stays out. */

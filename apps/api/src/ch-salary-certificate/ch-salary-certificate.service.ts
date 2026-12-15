@@ -38,12 +38,12 @@ import type { PutExchangeRateDto, ExchangeRateDto } from './dto/exchange-rate.dt
 import type { PutCrossBorderFactsDto } from './dto/cross-border-facts.dto.js'
 import type { ChItemDto, NGreDetailsDto, PutRemarksDto, PutNGreDto, PutProvisionDto } from './dto/ch-item.dto.js'
 import type { CalculationStatusDto, ChSalaryCertificateResponseDto } from './dto/ch-salary-certificate-response.dto.js'
-import { crossBorderStatusFromAnswers, exchangeRateFromRecord } from './salary-certificate-data.js'
+import { salaryRappenFromRecord, crossBorderStatusFromAnswers, exchangeRateFromRecord } from './salary-certificate-data.js'
 import { interviewOptions } from '../config/self-employment.js'
 
 function fieldsFromRecord(record: CrossBorderSalaryStatementRecord | null): { fields: SalaryCertificateFieldDto[]; values: SalaryCertificateValues<Rappen> } {
   const fields: SalaryCertificateFieldDto[] = []
-  const values: SalaryCertificateValues<Rappen> = {}
+  const values = salaryRappenFromRecord(record)
   for (const field of SALARY_CERTIFICATE_FIELDS) {
     if (field.kind !== 'chf-betrag') continue
     const value = record === null ? null : record.fields[field.id as keyof CrossBorderSalaryStatementRecord['fields']]
@@ -53,7 +53,6 @@ function fieldsFromRecord(record: CrossBorderSalaryStatementRecord | null): { fi
       fields.push({ id: field.id, digit: field.digit, kind: 'unklar' })
     } else {
       fields.push({ id: field.id, digit: field.digit, kind: 'erfasst', value })
-      values[field.id] = value
     }
   }
   return { fields, values }

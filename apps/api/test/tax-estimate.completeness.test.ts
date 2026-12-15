@@ -123,7 +123,7 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
 const FLAT = { id: 'o1', userId: 'u', taxYear: YEAR, mieteinnahmen: '14400', anschaffungskosten: '280000', baujahr: '1995', werbungskosten: '3200' }
 const FLAT_SURPLUS_EUR = 5_600
 // 5.000 € from a depot no bank taxed, less the Sparer-Pauschbetrag (1.000 €, jointly 2.000 €; § 20 Abs. 9 EStG), at 25 %.
-const UNTAXED_CAPITAL_EUR = '5000'
+const UNTAXED_CAPITAL_CENTS = centsFromEuro(5000)
 const flatTaxEur = (joint: boolean) => (joint ? 750 : 1_000)
 
 async function estimate(profile: keyof typeof PROFILES, record: (env: Env) => void | Promise<void> = () => {}): Promise<TaxEstimateStatus> {
@@ -169,7 +169,7 @@ describe('the estimate leaves no recorded income out', () => {
     it('recorded capital income no bank taxed bears the flat tax (§ 32d Abs. 1 EStG)', async () => {
       const joint = PROFILES[profile]!.joint
       const plain = range(await estimate(profile))
-      const withCapital = range(await estimate(profile, async (env) => void (await env.capital.setField('u', YEAR, 'kapitalertraege', UNTAXED_CAPITAL_EUR))))
+      const withCapital = range(await estimate(profile, async (env) => void (await env.capital.setField('u', YEAR, 'kapitalertraege', UNTAXED_CAPITAL_CENTS))))
 
       expect(withCapital.incomeTax).toEqual({ from: plain.incomeTax.from + flatTaxEur(joint), to: plain.incomeTax.to + flatTaxEur(joint) })
       expect(withCapital.taxableIncome).toEqual(plain.taxableIncome)

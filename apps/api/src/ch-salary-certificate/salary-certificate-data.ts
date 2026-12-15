@@ -32,11 +32,11 @@ export function wholeEurosFromStatement(value: Rappen, rate: number) {
   return euroFromCents(convertRappen(value, rate, WHOLE_EURO))
 }
 
-export function salaryCertificateValuesFromRecord(record: CrossBorderSalaryStatementRecord | null): SalaryCertificateValues {
-  const values: SalaryCertificateValues = {}
+export function salaryRappenFromRecord(record: CrossBorderSalaryStatementRecord | null): SalaryCertificateValues<Rappen> {
+  const values: SalaryCertificateValues<Rappen> = {}
   if (record === null) return values
   for (const [fieldId, stored] of Object.entries(record.fields)) {
-    if (typeof stored === 'number') values[fieldId as keyof SalaryCertificateValues] = chfFromRappen(stored)
+    if (typeof stored === 'number') values[fieldId as keyof SalaryCertificateValues] = stored
   }
   return values
 }
