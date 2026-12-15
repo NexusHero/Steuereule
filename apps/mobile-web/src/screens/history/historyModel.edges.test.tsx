@@ -421,6 +421,8 @@ describe('a year far from the others', () => {
     expect(rangeLabel(-45_700, -45_500)).toBe('−45,5–45,7k')
     expect(rangeLabel(5478, 5532)).toBe('5.478–5.532')
     expect(rangeLabel(5478.11, 5478.21)).toBe('5.478,11–5.478,21')
+    expect(rangeLabel(5478.11, 5478.21, 'en')).toBe('5,478.11–5,478.21')
+    expect(rangeLabel(-45_700, -45_500, 'en-GB')).toBe('−45.5–45.7k')
     expect(rangeLabel(5478, 5478)).toBe('5.478')
     expect(rangeLabel(-5532, -5478)).toBe('−5.532–−5.478')
     expect(rangeLabel(300, 900)).toBe('0,3k–0,9k')

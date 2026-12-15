@@ -1,3 +1,4 @@
+import { orderAdvisorWrites } from './advisor-write-order.js'
 import { Logger } from '@nestjs/common'
 import { provenanceKey, type AdvisorPreviewEffect, type AdvisorPreviewTarget } from '@steuereule/core'
 import type { ConfirmationService } from '../confirmation/confirmation.service.js'
@@ -105,11 +106,14 @@ export class AdvisorEffectPreviewer {
         const personalDataConsent = await this.personalDataConsent.hasConsent(userId)
         await this.transactions.run(async () => {
           const before = await estimate.getState(userId, taxYear)
-          for (const target of targets) {
-            const dataUserId = await this.link.dataUser(userId, taxYear, target.person ?? 'A')
-            for (const [field, value] of target.values) {
-              await this.confirmationService.writeConfirmedByAdvisor(dataUserId, taxYear, provenanceKey(target.screen, field, target.instance ?? undefined), value, undefined, undefined, { personalDataConsent })
-            }
+          const writes = targets.flatMap(target => target.values.map(([field, value]) => ({
+            key: provenanceKey(target.screen, field, target.instance ?? undefined), value, target,
+          })))
+          const users = new Map<AdvisorPreviewTarget, string>()
+          for (const { key, value, target } of orderAdvisorWrites(writes)) {
+            const dataUserId = users.get(target) ?? await this.link.dataUser(userId, taxYear, target.person ?? 'A')
+            users.set(target, dataUserId)
+            await this.confirmationService.writeConfirmedByAdvisor(dataUserId, taxYear, key, value, undefined, undefined, { personalDataConsent })
           }
           states = { before, after: await estimate.getState(userId, taxYear) }
           throw new PreviewRollback()

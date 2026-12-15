@@ -36,7 +36,7 @@ import { HistoryAnalysisPanel } from './HistoryAnalysisPanel'
 import { ActiveTimeNotice } from '../shared/ActiveTimeNotice'
 import { HistoryChips } from './HistoryChips'
 import type { AnalysisMetric, HistoryView } from './historyAnalysis'
-import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
+import { formatNumberIn } from '../../i18n/localeFormat'
 import { DisclosureLabel } from '../shared/Glyphs'
 
 export interface HistoryDevelopmentProps {
@@ -64,7 +64,7 @@ export function HistoryDevelopment({ onViewChange, data, person, onPersonChange,
   const bp = useBreakpoint()
   const t = useTheme()
   const s = makeStyles(t)
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const [metric, setMetric] = useState<HistoryMetric>('erstattung')
   // One of the six analyses of ADR-0126 replaces the key figure's chart while it is picked.
   const [analysis, setAnalysis] = useState<AnalysisMetric | null>(null)
@@ -87,7 +87,7 @@ export function HistoryDevelopment({ onViewChange, data, person, onPersonChange,
   const tiles = bp !== 's' && kpiYear(data.years, person) !== null
   const [tableOpen, setTableOpen] = useState(false)
   const who = effectivePerson(metric, person)
-  const model = buildChart(data.years, metric, person)
+  const model = buildChart(data.years, metric, person, i18n.language)
   const hasValues = model.columns.some((column) => column.kind !== 'gap')
   const years = data.years
   const range = `${years[0]!.year}–${years[years.length - 1]!.year}`
@@ -327,7 +327,7 @@ function YearDetail({
 }) {
   const t = useTheme()
   const s = makeStyles(t)
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const open = tr('verlauf.nochOffenKurz')
   const year = entry.year
   const who =
@@ -445,7 +445,7 @@ function YearDetail({
       for (const rate of net.exchangeRates) {
         rows.push(
           <Text key={`kurs${rate.period}`} style={s.muted}>
-            {tr('verlauf.detail.kurs', { kurs: formatNumberIn(GERMAN, rate.rate, { maximumFractionDigits: 4 }), zeitraum: rate.period })}
+            {tr('verlauf.detail.kurs', { kurs: formatNumberIn(i18n.language, rate.rate, { maximumFractionDigits: 4 }), zeitraum: rate.period })}
           </Text>,
         )
       }

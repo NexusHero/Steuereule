@@ -161,6 +161,8 @@ export interface AdvisorUndoEntry {
   readonly previousValue: string | null
   readonly appliedValue: string | null
   readonly previousMarking: Omit<Marking, 'key' | 'value'> | null
+  /** The basis change clears this dependent field. Restore it after the basis, guarded against intervening edits. */
+  readonly clearedStatement?: { readonly previousValue: string | null; readonly previousMarking: Omit<Marking, 'key' | 'value'> | null }
 }
 
 export interface AdvisorEngineInfo {

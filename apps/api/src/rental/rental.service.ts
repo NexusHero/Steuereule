@@ -1,3 +1,4 @@
+import { assertAcquisitionDate } from './acquisition-date.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import {
@@ -114,8 +115,7 @@ function attributesFrom(dto: PutRentalAddressDto, taxYear: number): RentalAttrib
   const { anschaffungsdatum, erhaltungsaufwand, ...rest } = dto
   const attributes: RentalAttributes = { ...rest }
   if (anschaffungsdatum !== undefined) {
-    if (anschaffungsdatum !== null && !isIsoDate(anschaffungsdatum)) throw new InvalidInputError('FIELD_VALUE_INVALID', 'anschaffungsdatum must be an ISO yyyy-mm-dd date or null.')
-    if (anschaffungsdatum !== null && Number(anschaffungsdatum.slice(0, 4)) > taxYear) throw new InvalidInputError('FIELD_VALUE_INVALID', 'anschaffungsdatum lies after the tax year.')
+    assertAcquisitionDate(anschaffungsdatum, taxYear)
     attributes.anschaffungsdatum = anschaffungsdatum
   }
   if (erhaltungsaufwand !== undefined) {

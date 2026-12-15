@@ -293,9 +293,10 @@ type DepreciationBasis = {
 }
 
 /** @pure-helper A separate AfA statement refers to a particular cost, period and method. */
+export const DEPRECIATION_BASIS_FIELDS = ['anschaffungskosten', 'baujahr', 'anschaffungsdatum', 'depreciationAsLastYear'] as const
+
 export function depreciationReset(existing: DepreciationBasis, change: DepreciationBasis) {
   if (change.depreciationStatement !== undefined) return {}
-  const fields = ['anschaffungskosten', 'baujahr', 'anschaffungsdatum', 'depreciationAsLastYear'] as const
-  const changed = fields.some(field => change[field] !== undefined && change[field] !== (existing[field] ?? null))
+  const changed = DEPRECIATION_BASIS_FIELDS.some(field => change[field] !== undefined && change[field] !== (existing[field] ?? null))
   return changed ? { depreciationStatement: null } : {}
 }

@@ -242,7 +242,9 @@ export class AdvisorCaseDigest {
       this.logger.warn(`printout plan failed: ${error instanceof Error ? error.name : 'error'}`)
       return undefined
     })
-    return { ...digest, furtherFacts: { ...digest.furtherFacts, printoutGaps: missing.map(describePrintoutGap), ...(printoutPlan ? { printoutPlan } : {}) } }
+    const blockers = printoutPlan?.unplanned.filter(code => code === 'anlageVAfa2022' || code === 'anlageVAfaAbweichung') ?? []
+    const gaps = [...missing.filter(code => code !== 'anlageVAfaNeu' || !blockers.includes('anlageVAfa2022')), ...blockers]
+    return { ...digest, furtherFacts: { ...digest.furtherFacts, printoutGaps: gaps.map(describePrintoutGap), ...(printoutPlan ? { printoutPlan } : {}) } }
   }
 
   /** What closes each printout gap, per person, child or object (ADR-0091, Nachtrag). */

@@ -1,3 +1,4 @@
+import { orderAdvisorWrites } from './advisor-write-order.js'
 import { euerYearOf, parseBookingDraft, serializeBookingDraft, ADVISOR_LEGAL_SOURCES, alternativeKeyOf, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { AuditService } from '../audit/audit.service.js'
@@ -502,36 +503,31 @@ export class AdvisorDrafts {
       const writtenRecords = new Set<string>()
       // The other drafts of the same answers, as they read before these writes (C3).
       const siblings = await this.siblingBaselines(userId, taxYear, placed, plans)
-      for (const { draft, writes, fresh } of plans) {
-        const undoSnapshot: AdvisorUndoEntry[] = []
-        const provenanceOverride = draft.action.receiptId
-          ? ({ kind: 'beleg', receiptId: draft.action.receiptId } as const)
-          : undefined
-        for (const write of writes) {
-          const record = `${draft.dataUserId}|${write.key.slice(0, write.key.lastIndexOf('.'))}`
-          const current = (await this.confirmationService.readRawValue(draft.dataUserId, taxYear, write.key)) ?? null
-          // A field that already holds the draft's value (checked above) is compared with itself: its undo keeps it.
-          const expected = fresh || writtenRecords.has(record) || current === write.newValue ? current : write.expected
-          undoSnapshot.push(
-            await this.confirmationService.writeConfirmedByAdvisor(
-              draft.dataUserId,
-              taxYear,
-              write.key,
-              write.newValue,
-              expected,
-              provenanceOverride,
-              { personalDataConsent: consent },
-            ),
-          )
-          writtenRecords.add(record)
-        }
+      const snapshots = plans.map((): AdvisorUndoEntry[] => [])
+      const batchWrites = plans.flatMap(({ writes }, index) => writes.map(write => ({ ...write, index })))
+      for (const write of orderAdvisorWrites(batchWrites)) {
+        const { draft, fresh } = plans[write.index]!
+        const record = recordOf(draft.dataUserId, write.key)
+        const current = (await this.confirmationService.readRawValue(draft.dataUserId, taxYear, write.key)) ?? null
+        const expected = fresh || writtenRecords.has(record) || current === write.newValue ? current : write.expected
+        snapshots[write.index]!.push(
+          await this.confirmationService.writeConfirmedByAdvisor(
+            draft.dataUserId, taxYear, write.key, write.newValue, expected,
+            draft.action.receiptId ? { kind: 'beleg', receiptId: draft.action.receiptId } : undefined,
+            { personalDataConsent: consent },
+          ),
+        )
+        writtenRecords.add(record)
+      }
+      for (const [index, { draft, fresh }] of plans.entries()) {
+        const undoSnapshot = snapshots[index]!
         const { undoneAt: _previousUndo, ...reapplicable } = draft.action
         appliedActions.push({
           ...reapplicable,
-          ...(fresh && created.get(this.placeholderKey(drafts[plans.findIndex((p) => p.draft === draft)]!))?.creator === draft.action.actionId ? { createdRecord: true as const } : {}),
+          ...(fresh && created.get(this.placeholderKey(drafts[index]!))?.creator === draft.action.actionId ? { createdRecord: true as const } : {}),
           status: 'applied',
           appliedAt,
-          previousValue: undoSnapshot[undoSnapshot.length - 1]!.previousValue,
+          previousValue: undoSnapshot.find(entry => entry.key === draft.key)!.previousValue,
           undoSnapshot,
         })
       }
@@ -702,7 +698,7 @@ export class AdvisorDrafts {
       if (removable) {
         await this.records.remove(draft.dataUserId, taxYear, draft.action.screen, draft.action.instance!)
       } else {
-        // Main field first, companions after — the reverse of the apply order.
+        // Reverse the actual write order, including any deferred statement.
         for (let i = snapshot.length - 1; i >= 0; i -= 1) {
           await this.confirmationService.restoreByAdvisor(draft.dataUserId, taxYear, snapshot[i]!, { personalDataConsent: consent })
         }

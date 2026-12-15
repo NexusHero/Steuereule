@@ -167,7 +167,7 @@ describe('VermietungService', () => {
     it('rejects a purchase after the tax year and a repair dated in another year', async () => {
       const { properties } = await service.createProperty(USER_ID, TAX_YEAR)
       const id = properties[0]!.id
-      await expect(service.setAddress(USER_ID, TAX_YEAR, id, { anschaffungsdatum: '2027-01-01' })).rejects.toThrow(/after the tax year/)
+      await expect(service.setAddress(USER_ID, TAX_YEAR, id, { anschaffungsdatum: '2027-01-01' })).rejects.toThrow(/spätestens im Steuerjahr/)
       await expect(service.setAddress(USER_ID, TAX_YEAR, id, { anschaffungsdatum: '2024-02-30' })).rejects.toThrow(/ISO/)
       await expect(service.setAddress(USER_ID, TAX_YEAR, id, { erhaltungsaufwand: [{ betrag: 100, datum: '2025-12-31' }] })).rejects.toThrow(/within the tax year/)
       await expect(service.setAddress(USER_ID, TAX_YEAR, id, { erhaltungsaufwand: [{ betrag: -1 }] })).rejects.toThrow(/whole euros/)

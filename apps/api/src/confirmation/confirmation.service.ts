@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, ForbiddenError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import {
+  DEPRECIATION_BASIS_FIELDS,
   validateFieldValue,
   ANNEXES,
   YEAR_INDEPENDENT,
@@ -254,7 +255,10 @@ export class ConfirmationService {
       throw staleValueConflict(key, previousValue)
     }
     const existing = await this.repository.find(userId, a.taxYear, key)
+    const dependent = previousValue !== valueToStore ? this.rentalStatement(a) : null
+    const clearedStatement = dependent ? await this.statementBeforeReset(userId, dependent) : undefined
     await this.writeValue(userId, a, valueToStore)
+    if (dependent) await this.repository.remove(userId, a.taxYear, [dependent.key])
     await this.repository.save(userId, a.taxYear, {
       key,
       provenance: provenanceOverride ?? { kind: 'assistent', name: 'SteuerEule' },
@@ -265,9 +269,22 @@ export class ConfirmationService {
       key,
       previousValue,
       appliedValue: valueToStore,
+      ...(clearedStatement ? { clearedStatement } : {}),
       previousMarking:
         existing === null ? null : { provenance: existing.provenance, confirmed: existing.confirmed, proposal: existing.proposal },
     }
+  }
+
+  private rentalStatement(a: Address): Address | null {
+    if (a.screen !== 'vermietung' || !DEPRECIATION_BASIS_FIELDS.some(field => field === a.field)) return null
+    return this.address('vermietung:' + a.instance + '.depreciationStatement', a.taxYear)
+  }
+
+  private async statementBeforeReset(userId: string, a: Address) {
+    const previousValue = await this.currentValue(userId, a)
+    const mark = await this.repository.find(userId, a.taxYear, a.key)
+    const previousMarking = mark && { provenance: mark.provenance, confirmed: mark.confirmed, proposal: mark.proposal }
+    return { previousValue, previousMarking }
   }
 
   /**
@@ -279,7 +296,17 @@ export class ConfirmationService {
     assertAiWritable(a.screen, a.field, entry.key, options.personalDataConsent === true)
     const currentValue = await this.currentValue(userId, a)
     if (currentValue !== entry.appliedValue) throw staleValueConflict(entry.key, currentValue)
+    const dependent = entry.clearedStatement && this.rentalStatement(a)
+    if (dependent) {
+      const current = await this.currentValue(userId, dependent)
+      if (current !== null || await this.repository.find(userId, a.taxYear, dependent.key)) throw staleValueConflict(dependent.key, current)
+    }
     await this.writeValue(userId, a, entry.previousValue)
+    if (dependent && entry.clearedStatement) {
+      const { previousValue, previousMarking } = entry.clearedStatement
+      if (previousValue !== null) await this.writeValue(userId, dependent, previousValue)
+      if (previousMarking) await this.repository.save(userId, a.taxYear, { key: dependent.key, ...previousMarking })
+    }
     if (entry.previousMarking === null) await this.repository.remove(userId, a.taxYear, [entry.key])
     else await this.repository.save(userId, a.taxYear, { key: entry.key, ...entry.previousMarking })
   }

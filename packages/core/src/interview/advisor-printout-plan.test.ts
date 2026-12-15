@@ -214,6 +214,22 @@ describe('planPrintoutGaps — the questions that close each gap', () => {
     expect(keysOf(plan)).not.toContain('A|vermietung:Objekt 2.depreciationStatement')
   })
 
+  it('states why a new AfA cannot print instead of requesting unhelpful values', () => {
+    const plan = (taxYear: number, amount?: string) => planPrintoutGaps(['anlageVAfaNeu'], { ...single, taxYear, rentals: ['V'] }, {
+      'A|vermietung:V.depreciationAsLastYear': 'false',
+      'A|vermietung:V.baujahr': '1995',
+      'A|vermietung:V.anschaffungskosten': '150000',
+      'A|vermietung:V.anschaffungsdatum': amount ? '2024-03-01' : null,
+      'A|vermietung:V.depreciationStatement': amount ?? null,
+    })
+    expect(keysOf(plan(2022))).not.toContain('A|vermietung:V.anschaffungsdatum')
+    expect(keysOf(plan(2022))).not.toContain('A|vermietung:V.depreciationStatement')
+    expect(plan(2022).unplanned).toEqual(['anlageVAfa2022'])
+    expect(plan(2025, '2800').unplanned).toEqual(['anlageVAfaAbweichung'])
+    expect(plan(2025, '3000').unplanned).toEqual([])
+    expect(plan(2024, '2500').unplanned).toEqual([])
+  })
+
   it('names the master data of A by the code, and rental gaps by the object', () => {
     const plan = planPrintoutGaps(['name', 'vorname', 'geburtsdatum', 'iban', 'vermietung'], { ...single, rentals: ['Objekt 1'] }, {
       'A|vermietung:Objekt 1.mieteinnahmen': '14400',

@@ -339,6 +339,36 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
   })
 
+  it.each(['cost-main', 'statement-main', 'cost-first', 'statement-first', 'cost-only'])('keeps the rental statement consistent on apply and undo (%s)', async order => {
+    const { id } = await kit.rentalRepo.create(USER, YEAR)
+    const key = (field: string) => 'vermietung:' + id + '.' + field
+    const put = (field: string, value: string) => confirmationService.writeConfirmedByAdvisor(USER, YEAR, key(field), value)
+    const read = (field: string) => confirmationService.readRawValue(USER, YEAR, key(field))
+    await put('depreciationAsLastYear', 'false')
+    await put('baujahr', '1995')
+    await put('anschaffungsdatum', '2024-03-01')
+    await put('anschaffungskosten', '140000')
+    await put('depreciationStatement', '2800')
+    const base = {
+      status: 'pending', screen: 'vermietung', instance: id, label: 'Gebäude', beforeRefundEur: 0,
+      afterRefundEur: 0, deltaEur: 0, reason: 'Grundlage', sourceId: 'estg-9-1',
+    } as const
+    const cost = { ...base, field: 'anschaffungskosten', actionId: 'cost', expectedPreviousValue: '140000', previousValue: '140000', newValue: '150000' }
+    const amount = { ...base, field: 'depreciationStatement', actionId: 'statement', expectedPreviousValue: '2800', previousValue: '2800', newValue: '3000' }
+    const actions = order === 'cost-main' ? [{ ...cost, companionFields: { depreciationStatement: '3000' }, companionExpectedValues: { depreciationStatement: '2800' } }]
+      : order === 'statement-main' ? [{ ...amount, companionFields: { anschaffungskosten: '150000' }, companionExpectedValues: { anschaffungskosten: '140000' } }]
+        : order === 'cost-first' ? [cost, amount] : order === 'statement-first' ? [amount, cost] : [cost]
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'AfA', meta: { actions } })
+    const applied = await advisorService.applyBatch(USER, YEAR, { drafts: actions.map(({ actionId }) => ({ actionId })) })
+    expect(applied.actions.map(a => a.actionId)).toEqual(actions.map(a => a.actionId))
+    expect(await read('anschaffungskosten')).toBe('150000')
+    expect(await read('depreciationStatement')).toBe(order === 'cost-only' ? null : '3000')
+    if (actions.length === 2) await advisorService.undoAction(USER, YEAR, 'statement')
+    await advisorService.undoAction(USER, YEAR, order === 'statement-main' ? 'statement' : 'cost')
+    expect(await read('anschaffungskosten')).toBe('140000')
+    expect(await read('depreciationStatement')).toBe('2800')
+  })
+
   it('limits journal edits to a single booking of the right year, preserving the original reference', async ({ onTestFinished }) => {
     vi.stubEnv('SELBSTSTAENDIGE_ENABLED', 'true')
     onTestFinished(() => { vi.unstubAllEnvs() })

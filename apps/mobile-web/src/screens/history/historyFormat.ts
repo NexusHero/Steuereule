@@ -20,14 +20,15 @@ const MINUS = '−'
 const NBSP = ' '
 
 /** `+809 €`, `−92 €`, `±0 €`. */
-export function signedEuro(n: number): string {
+export function signedEuro(n: number, language: string = GERMAN): string {
   const sign = n > 0 ? '+' : n < 0 ? MINUS : '±'
-  return `${sign}${formatEuro(Math.abs(Math.round(n)))}`
+  const amount = Math.abs(Math.round(n))
+  return `${sign}${language.startsWith('en') ? '€' + formatNumberIn(language, amount) : formatEuro(amount)}`
 }
 
 /** `31,4 %` with one decimal, as the mock and the core round. */
-export function percent(n: number): string {
-  return `${formatNumberIn(GERMAN, n, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${NBSP}%`
+export function percent(n: number, language: string = GERMAN): string {
+  return `${formatNumberIn(language, n, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${NBSP}%`
 }
 
 /** `+1,2 Pp.` for a change of a quote. */
@@ -43,8 +44,8 @@ export function signedPercent(n: number): string {
 }
 
 /** `1,2k` for a chart label. */
-export function thousands(n: number): string {
-  return `${formatNumberIn(GERMAN, n / 1000, { maximumFractionDigits: 1 })}k`
+export function thousands(n: number, language: string = GERMAN): string {
+  return `${formatNumberIn(language, n / 1000, { maximumFractionDigits: 1 })}k`
 }
 
 export type FigureUnit = 'euro' | 'percent'

@@ -4,6 +4,7 @@
 // are still empty, and says for each whether the owl may prepare it or where the user enters it.
 // Deterministic: the model gets it as a checklist, and the app asks it itself when the model does not.
 import { mandatoryCapitalFields, classifyCapitalDepot } from '../domains/capital'
+import { buildingDepreciationEur, depreciationMonths } from '../domains/rental'
 import { lstbSubsidyQuestionOpen } from '../domains/lstb'
 import { dailyBenefitAmountField, isDailyBenefitSource, needsClaimClarification, sicknessClaimOpen } from '../domains/daily-benefit'
 import { DAILY_BENEFIT_GAP_QUESTION, dailyBenefitHint } from './entry-rules'
@@ -507,12 +508,26 @@ function childGaps(ctx: PrintoutGapContext, read: (field: string) => string | nu
   return { hard, soft }
 }
 
-function rentalGaps(read: (field: string) => string | null | undefined): string[] {
+type RentalRead = (field: string) => string | null | undefined
+
+function differsFromStatement(read: RentalRead, year: number | undefined): boolean {
+  const built = read('baujahr')
+  const cost = read('anschaffungskosten')
+  const date = read('anschaffungsdatum')
+  const statement = read('depreciationStatement')
+  if (!year || year < 2023 || !date || !isInteger(built) || !isInteger(cost) || !isInteger(statement)) return false
+  const months = depreciationMonths(year, Number(built), date)
+  if (!months || Number(date.slice(0, 4)) < Number(built)) return false
+  const amount = buildingDepreciationEur(Number(cost), Number(built), months)
+  return amount !== null && amount !== Number(statement)
+}
+
+function rentalGaps(read: RentalRead, year: number | undefined): string[] {
   const out: string[] = []
   for (const field of ['mieteinnahmen', 'werbungskosten'] as const) if (!isInteger(read(field))) out.push(field)
   for (const field of ['anschaffungskosten', 'baujahr'] as const) if (read(field) === 'unklar') out.push(field)
   for (const field of ['strasse', 'hausnummer', 'plz', 'city'] as const) if (empty(read(field))) out.push(field)
-  if (read('depreciationAsLastYear') === 'false') {
+  if (read('depreciationAsLastYear') === 'false' && (year === undefined || year >= 2023)) {
     for (const field of ['anschaffungskosten', 'baujahr', 'anschaffungsdatum', 'depreciationStatement']) if (empty(read(field))) out.push(field)
   }
   if (isInteger(read('anschaffungskosten')) && isInteger(read('baujahr')) && empty(read('depreciationAsLastYear'))) out.push('depreciationAsLastYear')
@@ -545,7 +560,7 @@ export function planPrintoutGaps(missing: readonly string[], ctx: PrintoutGapCon
     } else if (code === 'kinder') {
       askChildQuestions(code)
     } else if (code === 'vermietung' || code === 'anlageVAfaNeu') {
-      for (const record of ctx.rentals) for (const field of rentalGaps((name) => valueOf('A', 'vermietung', name, record))) ask({ code, person: 'A', screen: 'vermietung', field, record })
+      askRentalQuestions(code)
     } else if (code === 'riester') {
       askRiesterQuestions(code)
     } else if (code === 'regelKindergeld') {
@@ -560,6 +575,18 @@ export function planPrintoutGaps(missing: readonly string[], ctx: PrintoutGapCon
     }
   }
   return { questions: [...questions.values()], unplanned }
+
+  function askRentalQuestions(code: string) {
+    for (const record of ctx.rentals) {
+      const read: RentalRead = name => valueOf('A', 'vermietung', name, record)
+      if (read('depreciationAsLastYear') === 'false') {
+        const blocker = ctx.taxYear !== undefined && ctx.taxYear < 2023 ? 'anlageVAfa2022'
+          : differsFromStatement(read, ctx.taxYear) ? 'anlageVAfaAbweichung' : null
+        if (blocker && !unplanned.includes(blocker)) unplanned.push(blocker)
+      }
+      for (const field of rentalGaps(read, ctx.taxYear)) ask({ code, person: 'A', screen: 'vermietung', field, record })
+    }
+  }
 
   function askChildQuestions(code: string) {
     if (ctx.children.length === 0) {
