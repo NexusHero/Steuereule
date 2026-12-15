@@ -115,7 +115,7 @@ export async function runScenario25(browser, webOrigin, sql) {
   const lstbB = await uploadInChat(page, 'lstb-nora.pdf', D.lstb({ name: 'Nora Sommer', employer: 'Südpraxis GmbH', gross: 21000, wageTax: 2150, rv: 1953, kv: 1722, pv: 315, av: 273 }))
   if (lstbB.lstb?.person !== 'B') fail(`Row A: the LStB naming Nora should be Person B's, got ${JSON.stringify(lstbB.lstb?.person)}`)
   const dentist = await uploadInChat(page, 'zahnarzt.pdf', D.dentist)
-  if (dentist.stagedAction?.field !== 'gesundheit-betrag' || dentist.stagedAction?.newValue !== '1700') {
+  if (dentist.stagedAction?.field !== 'gesundheit-betrag' || dentist.stagedAction?.newValue?.cent !== 170000) {
     fail(`Row A: the dentist's bill should be drafted as 1.700 € Krankheitskosten, got ${JSON.stringify(dentist.stagedAction)}`)
   }
   await uploadInChat(page, 'klinik.pdf', D.cosmetic)

@@ -642,11 +642,13 @@ async function main() {
     let firstRefund = null
     await page.route('**/v1/steuerjahre/2024/bescheid', async (route) => {
       if (route.request().method() !== 'GET') return route.continue()
-      const real = await (await route.fetch()).json()
-      const fields = firstRefund === null ? real.fields : [...real.fields.filter((f) => f.id !== 'erstattung'), { id: 'erstattung', kind: 'erfasst', value: firstRefund }]
+      const response = await route.fetch()
+      if (response.headers()['x-tax-money'] !== 'minor-v1') fail('The notice must identify the monetary units')
+      const real = await response.json()
+      const fields = firstRefund === null ? real.fields : [...real.fields.filter((f) => f.id !== 'erstattung'), { id: 'erstattung', kind: 'erfasst', value: { cent: firstRefund * 100 } }]
       const base = { ...real, fields, assessmentDate: '2026-11-02', frist: { assessmentDate: '2026-11-02', deadlineEnd: '2026-12-07', remainingDays: 19, running: true } }
-      if (lodged === null) return route.fulfill(json({ ...base, status: 'geprüft', nextStates: ['einspruch-eingelegt'] }))
-      return route.fulfill(json({ ...base, status: 'einspruch-eingelegt', nextStates: [], appealReason: lodged.reason, appealDate: lodged.date ?? HISTORY.today, appealOutcome: outcomes.at(-1)?.outcome ?? 'offen', appealOutcomeAmount: outcomes.at(-1)?.amount ?? null }))
+      if (lodged === null) return route.fulfill({ response, json: { ...base, status: 'geprüft', nextStates: ['einspruch-eingelegt'] } })
+      return route.fulfill({ response, json: { ...base, status: 'einspruch-eingelegt', nextStates: [], appealReason: lodged.reason, appealDate: lodged.date ?? HISTORY.today, appealOutcome: outcomes.at(-1)?.outcome ?? 'offen', appealOutcomeAmount: outcomes.at(-1)?.amount ?? null } })
     })
     await page.route('**/v1/steuerjahre/2024/bescheid/einspruch', async (route) => {
       lodged = route.request().postDataJSON()
@@ -670,7 +672,7 @@ async function main() {
     await byId('bescheid-einspruch-ergebnis-teilweise').click()
     await byId('bescheid-einspruch-betrag').fill('140')
     await byId('bescheid-einspruch-betrag').press('Tab')
-    await until(async () => JSON.stringify(outcomes.at(-1)), JSON.stringify({ outcome: 'teilweise', amount: 140 }), 'the outcome and its amount should be saved')
+    await until(async () => JSON.stringify(outcomes.at(-1)), JSON.stringify({ outcome: 'teilweise', amount: { cent: 14000 } }), 'the outcome and its amount should be saved')
     // With the first notice's refund recorded (500 €), the user types the new notice's refund; the change is worked out.
     firstRefund = 500
     await page.goto(`${webOrigin}/app/steuerjahr/2024/bescheid`, { waitUntil: 'networkidle' })
@@ -680,7 +682,7 @@ async function main() {
     await see('bescheid-einspruch-aenderung')
     if (!(await textOf('bescheid-einspruch-aenderung')).includes('+200')) fail(`a new refund of 700 € after 500 € should be a change of +200 €, got "${await textOf('bescheid-einspruch-aenderung')}"`)
     await byId('bescheid-einspruch-neue-erstattung').press('Tab')
-    await until(async () => JSON.stringify(outcomes.at(-1)), JSON.stringify({ outcome: 'teilweise', amount: 200 }), 'the worked-out change should be saved')
+    await until(async () => JSON.stringify(outcomes.at(-1)), JSON.stringify({ outcome: 'teilweise', amount: { cent: 20000 } }), 'the worked-out change should be saved')
     for (const glob of ['**/v1/steuerjahre/2024/bescheid', '**/v1/steuerjahre/2024/bescheid/einspruch', '**/v1/steuerjahre/2024/bescheid/einspruch/ergebnis']) await page.unroute(glob)
     console.log(`[${TAG}] ✅ Einspruch — lodged with its date, then „teilweise stattgegeben“ with +140 €`)
 

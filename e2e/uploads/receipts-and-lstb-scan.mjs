@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 // #450 5D — file uploads with `setInputFiles` and synthetic documents only:
 //  * Tab Belege: upload, preview (`receipt-file-modal`), delete with confirmation;
 //  * LStB scan: a text-layer PDF is read on the device, every field is confirmed one by one, nothing
@@ -48,6 +49,43 @@ async function retryPartialAssignment(page, api) {
   }
 }
 
+async function checkPdfPreview(page) {
+  const size = page.viewportSize()
+  const file = await pdf('Arbeitsmittel-lange-Rechnungsbezeichnung-Dezember-2025.pdf', ['Rechnung Monitor', 'Gesamtbetrag 1.234,56 EUR'])
+  const parsed = page.waitForResponse(r => r.url().endsWith('/v1/belege/parse') && r.request().method() === 'POST')
+  await page.getByTestId('belege-file-input').setInputFiles(file)
+  const response = await parsed
+  const body = await response.json()
+  if (!response.ok() || body.parsed?.originalAmount?.cent !== 123456 || body.parsed?.suggestedValue?.cent !== 123456) {
+    fail('The PDF and the work equipment proposal must both retain 123456 cents')
+  }
+  await page.getByText(file.name, { exact: true }).first().waitFor({ state: 'visible' })
+  await page.locator('[data-testid^="receipt-preview-"]').first().click()
+  const card = page.getByTestId('receipt-file-modal')
+  const download = card.getByRole('link', { name: 'Herunterladen' })
+  const close = page.getByTestId('receipt-file-close')
+  const large = await page.addStyleTag({ content: '[dir="auto"],a{font-size:24px!important;line-height:1.35!important}' })
+  try {
+    await page.setViewportSize({ width: 320, height: 640 })
+    for (const control of [close, download]) {
+      await control.click({ trial: true })
+      const outer = await card.boundingBox()
+      const box = await control.boundingBox()
+      if (!outer || !box || box.height < 44 || box.x < outer.x || box.x + box.width > outer.x + outer.width) {
+        fail('Both receipt actions must remain inside the card and at least 44 px high')
+      }
+    }
+    const [saved] = await Promise.all([page.waitForEvent('download'), download.click()])
+    if (saved.suggestedFilename() !== file.name || !file.buffer.equals(await readFile(await saved.path()))) {
+      fail('The receipt download must preserve the filename and exact PDF bytes')
+    }
+    await close.click()
+  } finally {
+    await large.evaluate(el => el.remove())
+    if (size) await page.setViewportSize(size)
+  }
+}
+
 async function main() {
   const { apiOrigin, webOrigin, sql, stop } = await startStack()
   browser = await launchBrowser()
@@ -83,6 +121,7 @@ async function main() {
     console.log(`[${TAG}] ✅ delete — only after the confirmation`)
 
     await retryPartialAssignment(page, api)
+    await checkPdfPreview(page)
 
     // --- LStB scan ---------------------------------------------------------------------------------
     const lstb = async () => call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb`)

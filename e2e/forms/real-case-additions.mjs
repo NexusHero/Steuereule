@@ -106,7 +106,7 @@ async function main() {
     // pressed, and reading after that one found the travel days missing (main, 28.11.2026).
     const carriesAll = (request) => {
       const body = request.postDataJSON()
-      return body?.travelDays === 150 && body?.otherWorkExpensesEur === 35 && body?.otherWorkExpensesNote === 'Bewerbungen'
+      return body?.travelDays === 150 && body?.otherWorkExpensesEur?.cent === 3500 && body?.otherWorkExpensesNote === 'Bewerbungen'
     }
     const savedCommute = page.waitForResponse((r) => r.url().includes('/arbeitsweg') && r.request().method() === 'PUT' && r.ok() && carriesAll(r.request()), { timeout: 15_000 })
     await page.locator(tid('arbeitstage-weiter')).click()
