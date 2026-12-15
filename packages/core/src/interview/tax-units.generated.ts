@@ -24,7 +24,7 @@ export const taxUnits = {
   },
   'kinder': {
     cent: 'childBenefitSum differentialChildBenefitSum swissFamilyAllowanceSum totalAllowance',
-    text: 'careEur childBenefitClaimEur childcareEur healthBasicEur kinder.careEur kinder.childBenefitClaimEur kinder.childcareEur kinder.differentialChildBenefitEur kinder.healthBasicEur kinder.swissFamilyAllowanceEur kinder.totalClaimEur swissFamilyAllowanceEur',
+    text_cent: 'careEur childBenefitClaimEur childcareEur healthBasicEur kinder.careEur kinder.childBenefitClaimEur kinder.childcareEur kinder.differentialChildBenefitEur kinder.healthBasicEur kinder.swissFamilyAllowanceEur kinder.totalClaimEur swissFamilyAllowanceEur',
   },
   'lohnsteuer-freibetrag': {
     cent: 'annual.from annual.to annualEur limitEur monthly.from monthly.to parts.childrenEur parts.disabilityEur parts.extraordinaryBurdensEur parts.negativeIncomeEur parts.specialExpensesEur parts.workExpensesEur perPerson.annualEur perPerson.monthlyEur testedEur',
@@ -66,7 +66,7 @@ export const taxUnits = {
   'vermietung': {
     cent: 'depreciation.amount erhaltungsaufwand.betrag facts.einnahmen facts.werbungskosten status.anrechnung status.depreciation status.einnahmen status.vorsorgeaufwand status.werbungskosten',
     field: 'anschaffungskosten.value baujahr.value mieteinnahmen.value value werbungskosten.value',
-    text: 'depreciationStatement properties.depreciationStatement properties.schuldzinsen properties.umlagen schuldzinsen umlagen',
+    text_cent: 'depreciationStatement properties.depreciationStatement properties.schuldzinsen properties.umlagen schuldzinsen umlagen',
   },
   'vorauszahlungen': {
     cent: 'amountsEur dates.fixedEur dates.proposedEur expectedTax.from expectedTax.to notice.amountsEur proposal.differenceEur proposal.fixedEur proposal.targetEur reasons.amountEur',

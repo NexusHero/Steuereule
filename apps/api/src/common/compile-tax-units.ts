@@ -19,7 +19,11 @@ type Fields = Map<string, string>
 function register(fields: Fields, key: string, schema: Schema) {
   const marker = schema['x-money-unit']
   if (!marker) return
-  const unit = marker === 'context' ? 'cent' : schema.type === 'string' ? 'text' : marker
+  let unit = marker === 'context' ? 'cent' : marker
+  if (schema.type === 'string') {
+    if (unit !== 'cent' && unit !== 'rappen') throw new Error('Missing monetary unit for text ' + key)
+    unit = 'text_' + unit
+  }
   const existing = fields.get(key)
   if (existing && existing !== unit) {
     throw new Error('Ambiguous monetary field ' + key)

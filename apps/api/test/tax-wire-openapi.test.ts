@@ -190,7 +190,7 @@ it('covers every numeric and text DTO leaf on negotiated routes in both directio
             try {
               const plain = sample(marker ? '12' : 'source')
               const encoded = taxWire.encode(url, plain)
-              const wanted = marker ? sample({ cent: 1200 }) : plain
+              const wanted = marker ? sample({ [marker]: 1200 }) : plain
               if (JSON.stringify(encoded) !== JSON.stringify(wanted)) failures.add('text ' + label)
               if (JSON.stringify(taxWire.decode(url, encoded)) !== JSON.stringify(plain)) failures.add('decode ' + label)
             } catch {
@@ -214,4 +214,17 @@ it('covers every numeric and text DTO leaf on negotiated routes in both directio
   expect(count).toBeGreaterThan(1000)
   expect(texts).toBeGreaterThan(1000)
   expect([...failures]).toEqual([])
+})
+
+it('preserves both currencies in generated metadata for string-valued fields', () => {
+  const properties = {
+    fee: { type: 'string', 'x-money-unit': 'rappen' },
+    paid: { type: 'string', 'x-money-unit': 'cent' },
+  }
+  const spec = { components: { schemas: {} }, paths: {
+    '/v1/steuerjahre/{jahr}/kinder': { put: { requestBody: { content: { 'application/json': { schema: { properties } } } } } },
+  } }
+  const generated = renderTaxUnits(spec as unknown as OpenAPIObject)
+  expect(generated).toContain("text_rappen: 'fee'")
+  expect(generated).toContain("text_cent: 'paid'")
 })

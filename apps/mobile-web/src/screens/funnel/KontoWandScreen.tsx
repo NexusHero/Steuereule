@@ -86,7 +86,7 @@ export function AccountWallScreen({ topics = [], germanJob, job, path, onRegiste
         </>
       )}
       {/* A button like the two above, one width for all three: a small chip read as an afterthought (#682). */}
-      {onEdit ? <Button variant="ghost" onPress={onEdit} testID="konto-wand-basis">{tr('guestEstimate.edit')}</Button> : null}
+      {onEdit ? <Button variant="ghost" onPress={onEdit} style={styles.secondaryCta} testID="konto-wand-basis">{tr('guestEstimate.edit')}</Button> : null}
       <Button variant="ghost" onPress={onLater} style={styles.secondaryCta} testID="konto-wand-spaeter">
         {tr('funnel.kontoWand.later')}
       </Button>

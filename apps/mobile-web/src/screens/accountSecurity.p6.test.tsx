@@ -57,6 +57,17 @@ describe('WEB-4: after a registration the wall asks to confirm the address', () 
     expect(screen.queryByText('Konto anlegen')).toBeNull()
   })
 
+  it('separates the correction action from sign-in on the guest plan', () => {
+    const edit = vi.fn()
+    const login = vi.fn()
+    renderWithQuery(wrap(<AccountWallScreen path="angestellte" onRegister={() => {}} onLogin={login} onEdit={edit} onLater={() => {}} />))
+    const button = screen.getByTestId('konto-wand-basis')
+    expect(Number.parseFloat(getComputedStyle(button).marginTop)).toBeGreaterThanOrEqual(12)
+    fireEvent.click(button)
+    expect(edit).toHaveBeenCalledOnce()
+    expect(login).not.toHaveBeenCalled()
+  })
+
   it('offers both ways when nothing waits', () => {
     renderWithQuery(wrap(<AccountWallScreen path="angestellte" onRegister={() => {}} onLogin={() => {}} onLater={() => {}} pendingVerificationEmail={readPendingVerification()} />))
     expect(screen.queryByText('Bestätige deine E-Mail')).toBeNull()

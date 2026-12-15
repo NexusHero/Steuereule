@@ -67,8 +67,8 @@ function unitFor(key: string, context: Context, declared: string | undefined): M
   if (context.percent) return undefined
   if (parent === 'answers') return fieldUnit('interview', key)
   if (companion.has(parent)) return fieldUnit(target.screen, key)
-  if (declared === 'text' || declared === 'cent') return 'cent'
-  if (declared === 'rappen') return 'rappen'
+  if (declared === 'text_cent' || declared === 'cent') return 'cent'
+  if (declared === 'text_rappen' || declared === 'rappen') return 'rappen'
   if (draftFields.has(key)) return fieldUnit(target.screen, target.field)
   return fieldUnit(target.screen, key)
 }
@@ -116,11 +116,12 @@ function transform(data: unknown, ctx: Context, encode: boolean): unknown {
     if (key === 'wageColumns' || key === 'originalAmount') return [key, value]
     const marker = declarations.get(route)?.get(parent ? parent + '.' + key : key)
     const unit = unitFor(key, { ...ctx, target }, marker)
-    if (unit && marker && Array.isArray(value)) return [key, value.map(item => convert(item, unit, false, encode))]
+    const stringAmount = marker?.startsWith('text_') === true
+    if (unit && marker && Array.isArray(value)) return [key, value.map(item => convert(item, unit, stringAmount, encode))]
     // History groups named prepayments, werbungskosten or delta contain figures of their own.
     const nested = nestedMask(value, route)
     if (unit && !nested) {
-      const text = parent === 'answers' || companion.has(parent) || marker === 'text' || (target.text && draftFields.has(key))
+      const text = parent === 'answers' || companion.has(parent) || stringAmount || (target.text && draftFields.has(key))
       if (text && key === 'previousValue') return [key, previousDisplay(value, unit, encode)]
       return [key, convert(value, unit, text, encode)]
     }
