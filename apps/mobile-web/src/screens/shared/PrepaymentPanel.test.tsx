@@ -50,6 +50,25 @@ describe('PrepaymentPanel', () => {
     expect(screen.queryByTestId('vorauszahlungen-schreiben')).toBeNull()
   })
 
+  it('distinguishes a voluntary increase from a reduction and hides a missing projection', async () => {
+    serve({ ...REDUCE, proposal: { kind: 'increase', fixedEur: 10000, targetEur: 14000, differenceEur: 4000,
+      expectedTax: { from: 14000, to: 15000 } }, projectedFromMonths: null, letter: 'Erhöhung 2026' })
+    renderWithQuery(<PrepaymentPanel taxYear={2026} />)
+    const panel = await screen.findByTestId('vorauszahlungen-vorschlag')
+    expect(panel.textContent).toContain('Erhöhung empfohlen')
+    expect(panel.textContent).toContain('14.000')
+    expect(screen.queryByText(/aufs Jahr hochgerechnet/)).toBeNull()
+    fireEvent.click(screen.getByTestId('vorauszahlungen-schreiben-umschalten'))
+    expect(screen.getByText('Erhöhung 2026')).toBeTruthy()
+  })
+
+  it('shows the minimum and no letter when a reduction removes all instalments', async () => {
+    serve({ ...REDUCE, proposal: { kind: 'reduce', belowMinimum: true, targetEur: 0 }, letter: null })
+    renderWithQuery(<PrepaymentPanel taxYear={2026} />)
+    expect(await screen.findByText(/Unter 400/)).toBeTruthy()
+    expect(screen.queryByTestId('vorauszahlungen-schreiben-umschalten')).toBeNull()
+  })
+
   it('a reduction: the new amount of each open date, the projection and the letter', async () => {
     serve(REDUCE)
     renderWithQuery(<PrepaymentPanel taxYear={2026} />)

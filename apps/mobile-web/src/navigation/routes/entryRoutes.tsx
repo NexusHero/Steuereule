@@ -9,11 +9,10 @@ import { SplashScreen } from '../../screens/SplashScreen'
 import { ACCOUNT_REMOVED_ERROR, LoginScreen } from '../../screens/LoginScreen'
 import { RegistrationScreen } from '../../screens/RegistrationScreen'
 import { OnboardingScreen } from '../../screens/OnboardingScreen'
-import { DeviceScreen } from '../../screens/device/DeviceScreen'
+import { deferredScreen } from '../deferredScreen'
 import { LegalScreen } from '../../screens/legal/LegalScreen'
 import { operatorFromEnv, LEGAL_PAGES } from '../../screens/legal/texts'
 import { PasswordResetScreen } from '../../screens/PasswordResetScreen'
-import { OauthConsentScreen } from '../../screens/oauth/OauthConsentScreen'
 import { isNativeApp } from '../../lib/native/platform'
 import { UnsubscribeScreen } from '../../screens/reminders/UnsubscribeScreen'
 import { carryAssistantSignIn } from '../../auth/assistant-sign-in'
@@ -21,6 +20,9 @@ import { useAccountSession } from '../../auth/useAccountSession'
 import { clearPendingVerification } from '../../auth/pendingVerification'
 import { resetSessionExpiry } from '../../net/sessionExpiry'
 import type { RootStackParamList } from '../routes'
+
+const DeviceScreen = deferredScreen('DeviceScreen', async () => (await import('../../screens/device/DeviceScreen')).DeviceScreen)
+const OauthConsentScreen = deferredScreen('OauthConsentScreen', async () => (await import('../../screens/oauth/OauthConsentScreen')).OauthConsentScreen)
 
 export function SplashRoute({ navigation }: NativeStackScreenProps<RootStackParamList, 'Splash'>) {
   // Someone already signed in who opens `/` goes to the app, not to the sign-in form (WEB-6).

@@ -140,6 +140,7 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   { model: 'Lstb', field: 'avArbeitnehmer', encrypt: true, strictDecryption: true },
   { model: 'Lstb', field: 'zuschussPv', encrypt: true, strictDecryption: true },
   { model: 'Lstb', field: 'solidaritaetszuschlag', encrypt: true, strictDecryption: true },
+  { model: 'Lstb', field: 'wageColumns', encrypt: true, strictDecryption: true },
   // ADR-0099 §8: the employer on the certificate.
   { model: 'Lstb', field: 'arbeitgeber', encrypt: true, strictDecryption: true },
   { model: 'ChSalaryCertificate', field: 'lohn', encrypt: true, strictDecryption: true },
