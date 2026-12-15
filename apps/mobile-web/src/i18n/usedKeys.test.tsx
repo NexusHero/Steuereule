@@ -183,7 +183,7 @@ const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly built
   { pattern: 'interview.*.titleMark', builtIn: 'screens/interview/QuestionScreen.tsx' },
   { pattern: 'interview.postError.*', builtIn: 'screens/interview/PostErrorNotice.tsx' },
   { pattern: 'kapital.felder.*', builtIn: 'screens/capital/CapitalScreen.tsx' },
-  { pattern: 'kapital.guenstigerpruefung.**', builtIn: 'screens/capital/CapitalScreen.tsx' },
+  { pattern: 'kapital.guenstigerpruefung.**', builtIn: 'screens/shared/CapitalEstimateNotice.tsx' },
   { pattern: 'kapital.inhaber.*', builtIn: 'screens/capital/CapitalScreen.tsx' },
   { pattern: 'katalog.hints.*', builtIn: 'screens/catalog/CatalogScreen.tsx' },
   { pattern: 'katalog.options.*', builtIn: 'screens/catalog/CatalogScreen.tsx' },

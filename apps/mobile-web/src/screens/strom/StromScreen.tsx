@@ -1,3 +1,5 @@
+import { MissingForPrintout } from '../shared/MissingForPrintout'
+import { CapitalEstimateForYear } from '../shared/CapitalEstimateNotice'
 import { canPreview } from '../shared/guestPreview'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View, Text, type TextStyle, type ViewStyle } from 'react-native'
@@ -9,6 +11,7 @@ import {
   useInterviewControllerGetInterview,
   useMasterDataControllerRead,
   useTaxEstimateControllerGet,
+  usePrintoutControllerCheck,
   type TaxEstimateDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
@@ -324,10 +327,12 @@ function Summary({
   const estimateQuery = useTaxEstimateControllerGet(taxYear)
   const estimate = estimateQuery.data?.data ?? null
   const options = useStromOptions()
+  const printout = usePrintoutControllerCheck(taxYear, { query: { retry: false } })
+  const missing = printout.isFetching || printout.isError ? null : printout.data?.data.missing
   const steps = facts === null ? [] : stromSteps(answers, facts, options).filter((s) => s.kind !== 'basis' && s.kind !== 'partner' && s.kind !== 'auswahl' && s.kind !== 'fertig')
   const open = facts === null ? [] : steps.filter((s) => isStepOpen(s, answers, facts, options))
   const awaitingIncome = open.some(step => step.kind === 'maske' && ['kapital', 'vermietung', 'rente', 'lstb', 'ch'].includes(step.id))
-  const refund = awaitingIncome || estimateQuery.isFetching ? null : refundLine(estimate, tr)
+  const refund = awaitingIncome || estimateQuery.isError || estimateQuery.isFetching ? null : refundLine(estimate, tr)
   const taken = steps.filter((s) => !open.includes(s))
   const titleOf = (s: StromStep) => stromStepTitle(s, tr, partnerNameOf(facts, tr))
   // #651: with both spouses earning wages the classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG).
@@ -345,6 +350,12 @@ function Summary({
         {refund !== null ? <Text style={styles.heroValue}>{refund.value}</Text> : null}
       </View>
       {refund && !estimateQuery.isError ? <PaymentBalance estimate={estimate} /> : null}
+      {refund && facts?.capital?.kapitalertraege?.kind === 'erfasst' ? <CapitalEstimateForYear year={taxYear} style={styles.rowText} /> : null}
+      {printout.isError ? (
+        <InlineLoadFailure what={tr('strom.fertig.druckpruefung')} error={printout.error} onRetry={() => void printout.refetch()} testID="strom-druck-fehler" />
+      ) : missing?.length ? (
+        <MissingForPrintout fields={missing} count={missing.length} style={styles.rowText} testID="strom-druck-offen" />
+      ) : null}
       {estimate?.churchTax?.kind === 'none' ? <Text style={styles.rowText}>{tr('strom.fertig.keineKirchensteuer')}</Text> : null}
       {estimate?.churchTax?.reason === 'konfession-fehlt' ? <Text style={styles.rowText}>{tr('cockpit.erstattung.kirchensteuerOffen.konfession-fehlt')}</Text> : null}
       {taken.length > 0 ? (
@@ -383,7 +394,7 @@ function Summary({
         </View>
       ) : null}
       <Button onPress={onOpenSubmission} testID="strom-abgabe">
-        {tr('strom.fertig.abgabe')}
+        {tr(!missing || missing.length || open.length ? 'strom.fertig.druckpruefung' : 'strom.fertig.abgabe')}
       </Button>
       <Button variant="leise" onPress={onExit} style={styles.openButton} testID="strom-cockpit">
         {tr('strom.fertig.cockpit')}

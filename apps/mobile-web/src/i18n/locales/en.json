@@ -1232,6 +1232,7 @@
     "anlagen": {
       "anlageV": "rental income (Anlage V)",
       "anlageKap": "capital income (Anlage KAP)",
+      "grenzgaengerPersonB": "B · Complete Swiss employment income",
       "taggeldAnspruch": "Check entitlement and amount of sickness benefit included in gross wages",
       "taggeldAnspruchB": "B · Check entitlement and amount of sickness benefit included in gross wages",
       "beitragPruefen": "Check pension fund totals and employer shares. A 100% employer share requires an amount in CHF.",
@@ -2527,6 +2528,7 @@
       "vorZahlungen": "Before prepayments",
       "angerechnet": "Prepayments already credited for this year · {{betrag}}",
       "keineKirchensteuer": "No church tax based on your entries.",
+      "druckpruefung": "Review print requirements",
       "ohneSchaetzung": "The estimate is pending. Review the outstanding entries.",
       "schaetzungLadefehler": "The estimate could not be loaded.",
       "uebernommen": "Taken into your return",

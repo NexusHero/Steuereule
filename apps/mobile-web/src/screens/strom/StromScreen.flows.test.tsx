@@ -165,6 +165,17 @@ describe('StromScreen summary', () => {
     expect(screen.getByTestId('strom-uebernommen-vorauszahlungen').textContent).toContain('2.000')
   })
 
+  it('distinguishes a completed interview from a print-ready return and names the outstanding checks', async () => {
+    serve(PENSIONER)
+    server.use(http.get('*/v1/steuerjahre/:jahr/ausdruck/pruefung', () => HttpResponse.json({ missing: ['taggeldAnspruchB', 'arbeitswegUnvollstaendig'] })))
+    renderStrom('fertig')
+    const details = await screen.findByTestId('strom-druck-offen')
+    expect(details.textContent).toContain('2 Angaben')
+    expect(details.textContent).toContain('Krankentaggeld')
+    expect(details.textContent).toContain('Fahrtage')
+    expect(screen.getByTestId('strom-abgabe').textContent).toContain('Druckprüfung')
+  })
+
   it('shows the estimated refund, what was taken over with its effect and what is still open', async () => {
     serve({ ...PENSIONER, spenden: 'Ja' })
     server.use(

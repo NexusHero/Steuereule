@@ -1,3 +1,4 @@
+import { CapitalEstimateForYear } from '../shared/CapitalEstimateNotice'
 import { useYearNotices } from './useYearNotices'
 import { RefreshControl, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -76,6 +77,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         ) : null}
         {/* One count of what is left: the progress line has it once the steps are known, this line before that. */}
         {hasOpenItems && progress === null ? <Text style={styles.openItems}>{tr('cockpit.hero.openItems', { count: openItems })}</Text> : null}
+        {refundFirst && tileFacts?.capital?.kapitalertraege?.kind === 'erfasst' ? <CapitalEstimateForYear year={year} style={styles.openItems} /> : null}
         <Refund
           year={year}
           hideRange={refundFirst}

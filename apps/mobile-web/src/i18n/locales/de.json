@@ -1232,6 +1232,7 @@
     "anlagen": {
       "anlageV": "Vermietung (Anlage V)",
       "anlageKap": "Kapitalerträge (Anlage KAP)",
+      "grenzgaengerPersonB": "B · Schweizer Arbeitslohn ergänzen",
       "taggeldAnspruch": "Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
       "taggeldAnspruchB": "B · Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
       "beitragPruefen": "Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Bei 100 % fehlt möglicherweise der CHF-Betrag.",
@@ -2527,6 +2528,7 @@
       "vorZahlungen": "Vor den Vorauszahlungen",
       "angerechnet": "Bereits angerechnete Vorauszahlungen für dieses Jahr · {{betrag}}",
       "keineKirchensteuer": "Keine Kirchensteuer laut deinen Angaben.",
+      "druckpruefung": "Druckprüfung öffnen",
       "ohneSchaetzung": "Die Schätzung ist noch offen. Prüfe die ausstehenden Angaben.",
       "schaetzungLadefehler": "Die Schätzung konnte nicht geladen werden.",
       "uebernommen": "In deine Erklärung übernommen",

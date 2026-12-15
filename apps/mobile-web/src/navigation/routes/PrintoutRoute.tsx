@@ -11,7 +11,7 @@ import { maskScreenFor } from './maskScreen'
 import { usePrintoutGate } from './usePrintoutGate'
 
 export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<CockpitStackParamList, 'Printout'>) {
-  const [mask, setMask] = useState<Mask | null>(null)
+  const [target, setTarget] = useState<{ mask: Mask; partner: boolean } | null>(null)
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
   const year = Number(route.params?.year)
@@ -19,14 +19,14 @@ export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<Cock
 
   if (gate === 'loading') return <LoadingState bp={bp} label={tr('abgabe.loading')} />
   if (gate !== 'open') return null
-  if (mask !== null) return maskScreenFor(mask, year, () => setMask(null))
+  if (target !== null) return maskScreenFor(target.mask, year, () => setTarget(null), target.partner ? { partnerName: tr('stammdaten.kopplung.personB') } : {})
   const payment = paymentReturnOf(route.params)
   return (
     <PrintoutScreen
       year={year}
       {...(payment ? { payment } : {})}
       onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('CockpitHome'))}
-      onOpenMask={setMask}
+      onOpenMask={(mask, person) => setTarget({ mask, partner: person === 'B' })}
       onConfirm={() => navigation.navigate('Confirmation', { year: String(year) })}
     />
   )

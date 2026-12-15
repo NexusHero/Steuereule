@@ -1,3 +1,4 @@
+import { CapitalEstimateNotice } from '../shared/CapitalEstimateNotice'
 import { CertificateEdits, patchQueue } from '../shared/certificateEdits'
 import { useState } from 'react'
 import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
@@ -283,24 +284,20 @@ function Result({ dto }: { readonly dto: GuenstigerpruefungDto }) {
 
       <Card>
         <Text style={s.zahlLabel}>{tr('kapital.guenstigerpruefung.abgeltung')}</Text>
-        <Text style={s.zahl} testID="guenstigerpruefung-abgeltung">{formatEuro(dto.flatRateTax ?? 0)}</Text>
+        <Text style={s.zahl} testID="guenstigerpruefung-abgeltung">{dto.flatRateTax == null ? '—' : formatEuro(dto.flatRateTax)}</Text>
       </Card>
 
       <Card>
         <Text style={s.zahlLabel}>{tr('kapital.guenstigerpruefung.persoenlich')}</Text>
-        <Text style={s.zahl} testID="guenstigerpruefung-persoenlich">{formatEuro(dto.personal ?? 0)}</Text>
+        <Text style={s.zahl} testID="guenstigerpruefung-persoenlich">{dto.personal == null ? '—' : formatEuro(dto.personal)}</Text>
       </Card>
 
       <Card>
         <Text style={s.zahlLabel}>{tr('kapital.guenstigerpruefung.unterschied')}</Text>
-        <Text style={s.zahl} testID="guenstigerpruefung-unterschied">{formatEuro(Math.abs(dto.delta ?? 0))}</Text>
+        <Text style={s.zahl} testID="guenstigerpruefung-unterschied">{dto.delta == null ? '—' : formatEuro(Math.abs(dto.delta))}</Text>
       </Card>
 
-      {dto.estimateTreatment ? (
-        <Text style={s.hinweis}>
-          {tr(`kapital.guenstigerpruefung.${dto.estimateTreatment === 'abgeltung' ? 'schaetzungAbgeltung' : 'schaetzungQuelle'}${estimateSide(dto)}`)}
-        </Text>
-      ) : null}
+      <CapitalEstimateNotice dto={dto} style={s.hinweis} />
 
       {dto.uncertainty?.kind === 'unbestimmt' ? (
         <Text style={s.hinweis}>{tr('kapital.guenstigerpruefung.progressionsvorbehaltHinweis')}</Text>
@@ -346,14 +343,4 @@ function makeStyles(t: UiTheme) {
     hinweis: notice,
     cta,
   }
-}
-
-/**
- * Whether the estimate's treatment is the cheaper side: the line about the estimate names the tariff as the
- * cheaper one only when it is (real-data run: „Die Abgeltungsteuer ist günstiger“ beside „… nicht mit dem
- * günstigeren Tarif“). '' keeps the line that says the cheaper tariff is left out.
- */
-function estimateSide(dto: { readonly kind: string; readonly recommendation?: string | undefined }): '' | 'Guenstiger' | 'Neutral' {
-  if (dto.kind !== 'eindeutig') return 'Neutral'
-  return dto.recommendation === 'persoenlich' ? '' : 'Guenstiger'
 }

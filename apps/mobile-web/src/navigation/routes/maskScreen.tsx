@@ -16,6 +16,7 @@ import type { Mask } from '../masks'
 export interface MaskScreenOptions {
   /** Capital and rental continue to the next interview step after an explicit save. */
   readonly onDone?: () => void
+  readonly partnerName?: string
   /** For `interview`: the question whose page opens; without it the interview starts at its minimal gate (#488). */
   readonly field?: string | undefined
   /** For `lstb`: the route follows a year switched inside the LStB. Without it the LStB offers no switch. */
@@ -27,13 +28,14 @@ export interface MaskScreenOptions {
  * to the route's own screen. WEB-43: every mask works on the route's year, never a default.
  */
 export function maskScreenFor(mask: Mask, year: number, back: () => void, options: MaskScreenOptions = {}): ReactElement {
+  const partner = options.partnerName === undefined ? {} : { partnerName: options.partnerName }
   switch (mask) {
     case 'stammdaten':
       return <MasterDataScreen taxYear={year} onBack={back} />
     case 'commute':
-      return <WorkdaysScreen taxYear={year} onDone={back} onBack={back} />
+      return <WorkdaysScreen {...partner} taxYear={year} onDone={back} onBack={back} />
     case 'chLohnausweis':
-      return <CrossBorderScreen taxYear={year} onDone={back} />
+      return <CrossBorderScreen {...partner} taxYear={year} onDone={back} onBack={back} />
     case 'kind':
       return <ChildrenScreen taxYear={year} onDone={back} onBack={back} />
     case 'assessment':

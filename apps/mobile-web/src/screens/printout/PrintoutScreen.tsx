@@ -1,3 +1,4 @@
+import { PRINT_CORRECTIONS } from '../shared/MissingForPrintout'
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -33,7 +34,7 @@ export interface PrintoutScreenProps {
   readonly payment?: 'erfolg' | 'abbruch'
   readonly onBack: () => void
   /** Opens the mask a missing or inspected value lives on; the host shows it and comes back here. */
-  readonly onOpenMask: (mask: Mask) => void
+  readonly onOpenMask: (mask: Mask, person?: 'B') => void
   readonly onConfirm: () => void
   readonly openCheckout?: (url: string) => void
 }
@@ -191,6 +192,12 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
           {masterDataMissing ? <Text style={styles.sectionBody}>{t('ausdruck.fehlendAngaben')}</Text> : null}
           {married ? <Text style={styles.sectionBody}>{t('ausdruck.fehlendEhegatte')}</Text> : null}
           {partnerConsentMissing ? <Text style={styles.sectionBody} testID="ausdruck-zustimmung-person-b">{t('ausdruck.fehlendZustimmungPersonB', { jahr: year })}</Text> : null}
+          {missing.filter(code => Object.hasOwn(PRINT_CORRECTIONS, code)).map(code => (
+            <Button key={code} variant="ghost" testID={`ausdruck-korrektur-${code}`}
+              onPress={() => code.endsWith('B') ? onOpenMask(PRINT_CORRECTIONS[code]!, 'B') : onOpenMask(PRINT_CORRECTIONS[code]!)}>
+              {t(`ausdruck.anlagen.${code}`)}
+            </Button>
+          ))}
           {annexes.map((annex) => (
             <Text key={annex} style={styles.sectionBody}>
               {t('ausdruck.anlageNochNicht', { anlage: t(`ausdruck.anlagen.${annex}`) })}
@@ -373,7 +380,7 @@ function printoutGaps(missing: readonly string[]) {
   const unprintable = missing.filter((key) => key.startsWith('nichtDruckbar.')).map((key) => key.slice('nichtDruckbar.'.length))
   // Decision 3: Person B (own account) has not agreed to this joint year; nothing of B may be read or printed.
   const partnerConsentMissing = missing.includes('personB.zustimmung')
-  const ownWay = new Set(['ehegatte', 'riester', 'kinder', 'vermietung', 'kapital', 'grenzgaenger', 'personADruckt', 'personB.zustimmung'])
+  const ownWay = new Set([...Object.keys(PRINT_CORRECTIONS), 'ehegatte', 'riester', 'kinder', 'vermietung', 'kapital', 'grenzgaenger', 'personADruckt', 'personB.zustimmung'])
   const masterDataMissing = missing.some((key) => !ownWay.has(key) && !key.startsWith('anlage') && !key.startsWith('unbestaetigt.') && !key.startsWith('zuLang.') && !key.startsWith('nichtDruckbar.'))
   const locked = missing.length > 0
   // ADR-0054: Person B of a joint return never prints or pays; Person A does (WEB-15).

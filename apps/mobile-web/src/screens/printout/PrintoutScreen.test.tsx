@@ -151,6 +151,16 @@ describe('AusdruckScreen (ADR-0050)', () => {
     expect(onOpenMask).toHaveBeenCalledWith('stammdaten')
   })
 
+  it('keeps Person B and the affected mask on direct corrections, outside the profile', async () => {
+    mock('offen', ['taggeldAnspruchB', 'arbeitswegUnvollstaendig'])
+    const { onOpenMask } = renderScreen()
+    fireEvent.click(await screen.findByTestId('ausdruck-korrektur-taggeldAnspruchB'))
+    expect(onOpenMask).toHaveBeenCalledWith('chLohnausweis', 'B')
+    fireEvent.click(screen.getByTestId('ausdruck-korrektur-arbeitswegUnvollstaendig'))
+    expect(onOpenMask).toHaveBeenCalledWith('commute')
+    expect(screen.queryByTestId('ausdruck-angaben-ergaenzen')).toBeNull()
+  })
+
   it('Riester without the Anlage-AV details: names them and leads to the Sonderausgaben questions', async () => {
     mock('offen', ['riester'])
     const { onOpenMask } = renderScreen()
