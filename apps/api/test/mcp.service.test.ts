@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { emptyMasterData } from '../src/master-data/household.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { McpRateLimiter } from '../src/mcp/mcp-rate-limit.js'
@@ -297,7 +298,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       const client = await clientWith(recordedB)
       const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 4200000 }, person: 'B' } })
       expect(JSON.parse(getText(res)).ergebnis).toBe('geschrieben')
-      expect((await lstbRepo.findForUserAndYear(SHADOW_B, YEAR))?.bruttoarbeitslohn).toBe('42000')
+      expect((await lstbRepo.findForUserAndYear(SHADOW_B, YEAR))?.bruttoarbeitslohn).toBe(4200000)
       expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn ?? null).toBeNull()
     })
 
@@ -430,7 +431,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       expect(getText(refused)).toContain('NOT_OWN_ENTRY')
       const read = JSON.parse(getText(await twin.callTool({ name: 'maske_lesen', arguments: { taxYear: YEAR, screen: 'lstb', nurGefuellte: true } })))
       expect(read.felder.find((f: { feld: string }) => f.feld === 'lohnsteuer').herkunft).toBe('anderer-assistent')
-      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.lohnsteuer).toBe('700')
+      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.lohnsteuer).toBe(70000)
     })
 
     it('eintrag_zuruecknehmen clears its own unconfirmed value and refuses one the user entered', async () => {
@@ -439,7 +440,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       const res = await client.callTool({ name: 'eintrag_zuruecknehmen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer' } })
       expect(JSON.parse(getText(res))).toMatchObject({ ok: true, ergebnis: 'zurueckgenommen' })
       expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.lohnsteuer ?? null).toBeNull()
-      await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '60000')
+      await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(6000000))
       const refused = await client.callTool({ name: 'eintrag_zuruecknehmen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn' } })
       expect((refused as { isError?: boolean }).isError).toBe(true)
       expect(getText(refused)).toContain('NOT_OWN_ENTRY')
@@ -601,7 +602,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       const names = JSON.parse(getText(await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'profil', felder: { firstName: 'Suhay', lastName: 'Sevinc' } } })))
       expect(names.felder.lastName).toMatchObject({ ergebnis: 'geschrieben' })
       expect(await profileRepo.findByUserId(USER)).toMatchObject({ firstName: 'Suhay', lastName: 'Sevinc' })
-      await lstbRepo.setField(USER, YEAR, 'lohnsteuer', '700')
+      await lstbRepo.setField(USER, YEAR, 'lohnsteuer', asCents(70000))
       const mixed = JSON.parse(getText(await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: { cent: 72000 }, bruttoarbeitslohn: { cent: 6500000 } } } })))
       expect(mixed).toMatchObject({ geschrieben: 1, vorschlaege: 1, abgelehnt: 0 })
     })
@@ -615,15 +616,15 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       expect(parsed.felder.bruttoarbeitslohn).toMatchObject({ ergebnis: 'geschrieben' })
       expect(parsed.felder.gibtEsNicht.fehler).toContain('UNKNOWN_FIELD')
       expect(parsed.felder.kirchensteuer.fehler).toContain('INVALID_VALUE')
-      expect(await lstbRepo.findForUserAndYear(USER, YEAR)).toMatchObject({ bruttoarbeitslohn: '65000', lohnsteuer: '12000' })
+      expect(await lstbRepo.findForUserAndYear(USER, YEAR)).toMatchObject({ bruttoarbeitslohn: 6500000, lohnsteuer: 1200000 })
     })
 
     it('keeps the user’s value and files a proposal, like the single entry', async () => {
-      await lstbRepo.setField(USER, YEAR, 'lohnsteuer', '700')
+      await lstbRepo.setField(USER, YEAR, 'lohnsteuer', asCents(70000))
       const client = await connectClient()
       const parsed = JSON.parse(getText(await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: { cent: 72000 } } } })))
       expect(parsed.felder.lohnsteuer.ergebnis).toBe('vorschlag')
-      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.lohnsteuer).toBe('700')
+      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.lohnsteuer).toBe(70000)
     })
 
     it('refuses more than 60 fields and needs the write scope', async () => {
@@ -691,7 +692,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
 
     it('vordruck_zeilen shows Kennzahlen with amounts only, no name, id or address', async () => {
       await profileRepo.upsert(USER, { firstName: 'Markus', lastName: 'Brenner', steuerId: '12345678901', steuernummer: '0812345678' })
-      await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '65000')
+      await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(6500000))
       const client = await connectClient()
       const text = getText(await client.callTool({ name: 'vordruck_zeilen', arguments: { taxYear: YEAR } }))
       const anlN = JSON.parse(text).formulare.find((f: { formular: string }) => f.formular === 'anlage-n')
@@ -782,7 +783,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
 
   it('maske_lesen reads amounts in plain with state and source, and people only derived', async () => {
     await masterDataRepo.save(USER, { geburtsdatum: '1985-05-15', strasse: 'Musterweg', hausnummer: '1', hausnummerZusatz: null, plz: '78176', wohnort: 'Blumberg', beruf: 'Entwickler', religion: 'RK', familienstand: 'verheiratet', familienstandSeit: null, iban: null, kontoinhaber: null, finanzamt: null, telefon: null, religionEinwilligungAm: null })
-    await lstbRepo.setField(USER, YEAR, 'lohnsteuer', '700')
+    await lstbRepo.setField(USER, YEAR, 'lohnsteuer', asCents(70000))
     const client = await connectClient()
     await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 6500000 } } })
     await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: { cent: 72000 } } })
@@ -832,7 +833,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   })
 
   it('links a receipt to a pending proposal without claiming it as the source of the confirmed value', async () => {
-    await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '60000')
+    await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(6000000))
     const client = await connectClient()
     const { belegId } = JSON.parse(getText(await client.callTool({ name: 'beleg_hochladen', arguments: { fileName: 'a.pdf', dateiBase64: PDF_BASE64 } })))
     await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 6500000 }, receiptId: belegId } })
@@ -867,7 +868,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     expect(parsed.ergebnis).toBe('geschrieben')
 
     // Confirm that lstb has the value
-    expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('65000')
+    expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(6500000)
 
     // Confirm marking exists and is unconfirmed
     const markings = await confirmationService.list(USER, YEAR)
@@ -880,12 +881,12 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const client = await connectClient()
     const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: ' bruttoarbeitslohn ', value: { cent: 5000000 } } })
     expect(JSON.parse(getText(res)).schluessel).toBe('lstb.bruttoarbeitslohn')
-    expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('50000')
+    expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(5000000)
   })
 
   it('maske_eintragen creates a proposal if user already entered a confirmed value', async () => {
     // User already entered 60000
-    await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '60000')
+    await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(6000000))
 
     const client = await connectClient()
     const res = await client.callTool({
@@ -901,7 +902,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
 
     expect(parsed.ergebnis).toBe('vorschlag')
     // Value remains 60000, proposal is 65000
-    expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('60000')
+    expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(6000000)
 
     const overview = await confirmationService.overview(USER, YEAR)
     const prop = overview.annexes[0]?.values[0]?.proposal

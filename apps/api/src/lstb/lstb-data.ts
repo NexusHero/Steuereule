@@ -1,8 +1,8 @@
 import {
-  lstbLineValuesFrom,
-  lstbSocialSecurityFromLines,
-  lstbSubsidyHealthPart,
-  lstbSubsidyTotal,
+  type WageLines,
+  socialSecurityCents,
+  healthSubsidyCents,
+  totalSubsidyCents,
 } from '@steuereule/core'
 import type { LstbLinePatch, WageTaxCertificateRecord, WageTaxCertificateRepository } from './lstb.repository.js'
 
@@ -29,16 +29,16 @@ export async function storeLstbLines(
   source: LstbWriteSource,
 ): Promise<WageTaxCertificateRecord> {
   const current = await repository.findForUserAndYear(userId, taxYear)
-  const before = lstbLineValuesFrom(current)
-  const merged = lstbLineValuesFrom({ ...current, ...patch })
-  const sum = lstbSocialSecurityFromLines(merged)
+  const before: WageLines = current ?? {}
+  const merged = { ...current, ...patch }
+  const sum = socialSecurityCents(merged)
   // A changed Zeile 24c moves the whole of Zeile 24; its health part (24a or 24b) stays as answered.
   const carePartKnownBefore = before.zuschussPv !== null && before.zuschussPv !== undefined
   const rederive = patch.zuschussPv !== undefined && (source === 'mask' || carePartKnownBefore)
-  const total = rederive ? lstbSubsidyTotal(lstbSubsidyHealthPart(before), merged.zuschussPv) : null
+  const total = rederive ? totalSubsidyCents(healthSubsidyCents(before), merged.zuschussPv) : null
   return repository.setLines(userId, taxYear, {
     ...patch,
-    ...(sum !== null ? { sozialversicherung: String(sum) } : {}),
-    ...(total !== null ? { zuschuesseKvPv: String(total) } : {}),
+    ...(sum !== null ? { sozialversicherung: sum } : {}),
+    ...(total !== null ? { zuschuesseKvPv: total } : {}),
   })
 }

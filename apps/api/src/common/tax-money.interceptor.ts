@@ -21,6 +21,9 @@ function decodeMoneyQuery(request: FastifyRequest, version: unknown) {
   }
 }
 
+// A route moves only with its request DTOs, repository, readback and derived lines.
+const integerRoutes = new Set(['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse'])
+
 /** Negotiate before validation. Only legacy callers omit the header. Never reinterpret a bare integer. */
 @Injectable()
 export class TaxMoneyInterceptor implements NestInterceptor {
@@ -30,20 +33,22 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     const request = http.getRequest<FastifyRequest>()
     const version = request.headers[taxWire.header]
     decodeMoneyQuery(request, version)
-    if (version === undefined) return next.handle()
     const url = request.url
-    if (version !== taxWire.version) {
+    const canonical = integerRoutes.has(taxWire.route(url) ?? '')
+    const tagged = version === taxWire.version
+    if (version === undefined && !canonical) return next.handle()
+    if (version !== undefined && !tagged) {
       throw new InvalidInputError('MONEY_VERSION_INVALID', 'Dieses Betragsformat wird hier nicht unterstützt.')
     }
     // Cached clients may still negotiate a tax route whose last amount was removed (ADR-0055).
     if (!taxWire.applies(url)) return next.handle()
     try {
-      if (request.body != null) request.body = taxWire.decode(url, request.body)
+      if (request.body != null) request.body = canonical ? taxWire.fromRequest(url, request.body, tagged) : taxWire.decode(url, request.body)
     } catch {
       throw new InvalidInputError('MONEY_UNIT_INVALID', 'Betrag und Einheit prüfen. Erwartet werden ganze Cent oder Rappen im passenden Geldfeld.')
     }
     const reply = http.getResponse<FastifyReply>()
-    reply.header(taxWire.header, taxWire.version)
-    return next.handle().pipe(map(data => taxWire.encode(url, data)))
+    if (tagged) reply.header(taxWire.header, taxWire.version)
+    return next.handle().pipe(map(data => canonical ? taxWire.toResponse(url, data, tagged) : taxWire.encode(url, data)))
   }
 }

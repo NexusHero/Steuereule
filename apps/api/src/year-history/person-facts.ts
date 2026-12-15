@@ -1,6 +1,7 @@
+import { euroFromCents, type Cents } from '@steuereule/core'
 import {
   annexNGreAmounts,
-  wageTaxCertificateDataFrom,
+  wageAmountsForEstimate,
   sumEuroAmounts,
   wageTaxCertificateStatus,
   type WageFacts,
@@ -39,9 +40,9 @@ export function wageFacts(lstbRecord: LstbRecord, chRecord: ChRecord): WageFacts
 
 function germanWage(record: LstbRecord): WageFacts | null {
   if (!record) return null
-  const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(record))
+  const state = wageTaxCertificateStatus(wageAmountsForEstimate(record))
   if (state.kind !== 'vollstaendig') return null
-  const amount = (v: string | null | undefined) => v && /^\d+(?:\.\d{1,2})?$/.test(v) ? Number(v) : 0
+  const amount = (v: Cents | null | undefined) => v == null ? 0 : euroFromCents(v)
   return {
     gross: state.bruttoarbeitslohn,
     wageTax: state.lohnsteuer,

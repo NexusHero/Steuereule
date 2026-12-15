@@ -10,7 +10,7 @@ import {
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import { answersFrom } from '../interview/answers.js'
-import { wageTaxCertificateDataFrom } from '@steuereule/core'
+import { wageAmountsForEstimate } from '@steuereule/core'
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
 
 /** What the caller typed into the calculator; every field optional. */
@@ -94,7 +94,7 @@ export class TaxClassComparisonService {
 }
 
 /** LStB Zeile 3, when recorded; „offen“ and „unklar“ give no wage to compute with. */
-function recordedGross(record: Parameters<typeof wageTaxCertificateDataFrom>[0]): number | null {
-  const field = wageTaxCertificateDataFrom(record).bruttoarbeitslohn
+function recordedGross(record: Parameters<typeof wageAmountsForEstimate>[0]): number | null {
+  const field = wageAmountsForEstimate(record).bruttoarbeitslohn
   return field.kind === 'erfasst' ? field.value : null
 }

@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { compareTaxClasses } from '@steuereule/core'
 import { AuditService } from '../src/audit/audit.service.js'
@@ -18,7 +19,7 @@ const MARRIED_BOTH_EMPLOYED = [
 ]
 
 function lstb(gross: number): WageTaxCertificateRecord {
-  return { userId: '', taxYear: YEAR, bruttoarbeitslohn: String(gross), lohnsteuer: null, sozialversicherung: null }
+  return { userId: '', taxYear: YEAR, bruttoarbeitslohn: centsFromEuro(gross), lohnsteuer: null, sozialversicherung: null }
 }
 
 function coupling(over: Partial<PartnerCouplingRecord & { personBWithheld: boolean }> = {}): PartnerCouplingRecord {

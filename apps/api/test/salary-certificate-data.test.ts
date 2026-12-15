@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { wageFacts } from '../src/year-history/person-facts.js'
 import { describe, expect, it } from 'vitest'
 import { annexNGreAmounts, annualAverageRate } from '@steuereule/core'
@@ -74,7 +75,7 @@ describe('daily benefit source → the deduction', () => {
 })
 
 it('adds German and Swiss wages for the same person once and keeps the German cents', () => {
-  const de = { userId: 'u1', taxYear: 2025, bruttoarbeitslohn: '20000', lohnsteuer: '1200.01', sozialversicherung: '3000', solidaritaetszuschlag: '0.09' }
+  const de = { userId: 'u1', taxYear: 2025, bruttoarbeitslohn: asCents(2000000), lohnsteuer: asCents(120001), sozialversicherung: asCents(300000), solidaritaetszuschlag: asCents(9) }
   const swiss = wageFacts(null, RECORD)!
   expect(wageFacts(de, RECORD)).toEqual({
     source: 'lohn_de_ch', exchangeRate: { rate: 1.065, period: '2025' },

@@ -1,3 +1,4 @@
+import { PrismaLstbRepository } from '../../src/lstb/lstb.repository.prisma.js'
 import { decryptStringSync, encryptStringSync } from '@47ng/cloak'
 import { PrismaClient } from '@prisma/client'
 import { createDatabaseAdapter } from '../../src/common/database-adapter.js'
@@ -39,16 +40,17 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
         userId, taxYear: 2025, lohnsteuer: encryptStringSync('100.01', keys.encryptionKey),
       } })
       const where = { id: row.id }
+      const certs = new PrismaLstbRepository(prisma)
       const store = prismaRotationStore(owner)
       const scope = { ownerIds: [userId] }
-      expect((await prisma.lstb.findUniqueOrThrow({ where })).lohnsteuer).toBe('100.01')
+      expect((await certs.findForUserAndYear(userId, 2025))?.lohnsteuer).toBe(10001)
       expect(await backfillTaxMoney(store, keys, scope)).toMatchObject({ pending: 1, changed: 0 })
       expect((await owner.lstb.findUniqueOrThrow({ where })).lohnsteuer).toBe(row.lohnsteuer)
       expect(await backfillTaxMoney(store, keys, { ...scope, apply: true })).toMatchObject({ changed: 1, unreadable: 0 })
       const migrated = await owner.lstb.findUniqueOrThrow({ where })
       expect(decryptStringSync(migrated.lohnsteuer!, keys.encryptionKey)).toBe('ct1:10001')
       expect(migrated.updatedAt).toEqual(row.updatedAt)
-      expect((await prisma.lstb.findUniqueOrThrow({ where })).lohnsteuer).toBe('100.01')
+      expect((await certs.findForUserAndYear(userId, 2025))?.lohnsteuer).toBe(10001)
       expect(await backfillTaxMoney(store, keys, { ...scope, apply: true })).toMatchObject({ changed: 0, unreadable: 0 })
     } finally {
       await owner.$disconnect()

@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Real-Postgres cascade (ADR-0004). Run via `pnpm --filter @steuereule/api
 // test:integration` against a migrated database (`DATABASE_URL` set, migrations
 // applied via `prisma migrate deploy`) — never the plain no-DB `pnpm -r test` job.
@@ -85,7 +86,7 @@ describe('GET /v1/steuerjahre/:jahr/cockpit — real Postgres (REQ-001 + ticket 
     // Seed through the real seams: job=Angestellt (writes the TaxYear projection), then only the
     // Bruttoarbeitslohn — lohnsteuer + sozialversicherung stay open (honest, never a fabricated 0).
     await asDatabaseUser(userId, interviewRepository).write({ userId, taxYear: 2026, questionId: 'job', value: 'Angestellt', openItems: 2 })
-    await asDatabaseUser(userId, lstbRepository).setField(userId, 2026, 'bruttoarbeitslohn', '50000')
+    await asDatabaseUser(userId, lstbRepository).setField(userId, 2026, 'bruttoarbeitslohn', asCents(5000000))
 
     const response = await app.inject({
       method: 'GET',
@@ -157,9 +158,9 @@ describe('GET /v1/steuerjahre/:jahr/cockpit — real Postgres (REQ-001 + ticket 
     const userId = userIdFromCookie(cookie)
 
     await asDatabaseUser(userId, interviewRepository).write({ userId, taxYear: 2026, questionId: 'job', value: 'Angestellt', openItems: 2 })
-    await asDatabaseUser(userId, lstbRepository).setField(userId, 2026, 'bruttoarbeitslohn', '50000')
-    await asDatabaseUser(userId, lstbRepository).setField(userId, 2026, 'lohnsteuer', '8000')
-    await asDatabaseUser(userId, lstbRepository).setField(userId, 2026, 'sozialversicherung', '9000')
+    await asDatabaseUser(userId, lstbRepository).setField(userId, 2026, 'bruttoarbeitslohn', asCents(5000000))
+    await asDatabaseUser(userId, lstbRepository).setField(userId, 2026, 'lohnsteuer', asCents(800000))
+    await asDatabaseUser(userId, lstbRepository).setField(userId, 2026, 'sozialversicherung', asCents(900000))
 
     const response = await app.inject({
       method: 'GET',

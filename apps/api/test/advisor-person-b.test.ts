@@ -255,7 +255,7 @@ describe('a scanned LStB of Person B (escalation case)', () => {
     expect(partner.actions.map((a) => a.person)).toEqual(['B'])
 
     await kit.service.applyBatch(USER, YEAR, { drafts: [...own.actions, ...partner.actions].map((a) => ({ actionId: a.actionId })) })
-    expect((await kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('36000')
-    expect((await kit.lstbRepo.findForUserAndYear(spouse, YEAR))?.bruttoarbeitslohn).toBe('21000')
+    expect((await kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(3600000)
+    expect((await kit.lstbRepo.findForUserAndYear(spouse, YEAR))?.bruttoarbeitslohn).toBe(2100000)
   })
 })

@@ -1,14 +1,14 @@
-import { sumEuroAmounts, minorAmount } from '../common/cents'
+import { asCents, euroFromCents, majorText, type Cents, sumEuroAmounts, minorAmount } from '../common/cents'
 export type WageTaxCertificateFieldId = 'bruttoarbeitslohn' | 'lohnsteuer' | 'sozialversicherung'
-export type WageTaxCertificateFieldState =
-  | { readonly kind: 'erfasst'; readonly value: number }
+export type WageTaxCertificateFieldState<Amount extends number = number> =
+  | { readonly kind: 'erfasst'; readonly value: Amount }
   | { readonly kind: 'offen' }
   | { readonly kind: 'unklar' }
 
-export interface WageTaxCertificateData {
-  readonly bruttoarbeitslohn: WageTaxCertificateFieldState
-  readonly lohnsteuer: WageTaxCertificateFieldState
-  readonly sozialversicherung: WageTaxCertificateFieldState
+export interface WageTaxCertificateData<Amount extends number = number> {
+  readonly bruttoarbeitslohn: WageTaxCertificateFieldState<Amount>
+  readonly lohnsteuer: WageTaxCertificateFieldState<Amount>
+  readonly sozialversicherung: WageTaxCertificateFieldState<Amount>
 }
 
 export const EMPTY_WAGE_TAX_CERTIFICATE: WageTaxCertificateData = {
@@ -43,21 +43,21 @@ export function setWageTaxCertificateField(
   return { ...data, [field]: state }
 }
 
-export type WageTaxCertificateConflict =
-  | { readonly kind: 'lohnsteuer-uebersteigt-brutto'; readonly lohnsteuer: number; readonly bruttoarbeitslohn: number }
+export type WageTaxCertificateConflict<Amount extends number = number> =
+  | { readonly kind: 'lohnsteuer-uebersteigt-brutto'; readonly lohnsteuer: Amount; readonly bruttoarbeitslohn: Amount }
   | {
       readonly kind: 'sozialversicherung-uebersteigt-brutto'
-      readonly sozialversicherung: number
-      readonly bruttoarbeitslohn: number
+      readonly sozialversicherung: Amount
+      readonly bruttoarbeitslohn: Amount
     }
-export type WageTaxCertificateStatus =
+export type WageTaxCertificateStatus<Amount extends number = number> =
   | { readonly kind: 'unvollstaendig'; readonly open: readonly WageTaxCertificateFieldId[]; readonly unclear: readonly WageTaxCertificateFieldId[] }
-  | { readonly kind: 'widerspruch'; readonly conflicts: readonly WageTaxCertificateConflict[] }
+  | { readonly kind: 'widerspruch'; readonly conflicts: readonly WageTaxCertificateConflict<Amount>[] }
   | {
       readonly kind: 'vollstaendig'
-      readonly bruttoarbeitslohn: number
-      readonly lohnsteuer: number
-      readonly sozialversicherung: number
+      readonly bruttoarbeitslohn: Amount
+      readonly lohnsteuer: Amount
+      readonly sozialversicherung: Amount
     }
 /**
  * Optional LStB lines next to the three required fields: church tax (Zeilen 6 und 7, ADR-0063) and the
@@ -131,12 +131,12 @@ export const WAGE_TAX_CERTIFICATE_FIELDS: readonly WageTaxCertificateFieldId[] =
   'sozialversicherung',
 ]
 
-function conflicts(data: WageTaxCertificateData): readonly WageTaxCertificateConflict[] {
-  const gross = (data.bruttoarbeitslohn as { kind: 'erfasst'; value: number }).value
-  const lohnsteuer = (data.lohnsteuer as { kind: 'erfasst'; value: number }).value
-  const sozialversicherung = (data.sozialversicherung as { kind: 'erfasst'; value: number }).value
+function conflicts<Amount extends number>(data: WageTaxCertificateData<Amount>): readonly WageTaxCertificateConflict<Amount>[] {
+  const gross = (data.bruttoarbeitslohn as { kind: 'erfasst'; value: Amount }).value
+  const lohnsteuer = (data.lohnsteuer as { kind: 'erfasst'; value: Amount }).value
+  const sozialversicherung = (data.sozialversicherung as { kind: 'erfasst'; value: Amount }).value
 
-  const result: WageTaxCertificateConflict[] = []
+  const result: WageTaxCertificateConflict<Amount>[] = []
   if (lohnsteuer > gross) {
     result.push({ kind: 'lohnsteuer-uebersteigt-brutto', lohnsteuer, bruttoarbeitslohn: gross })
   }
@@ -146,7 +146,7 @@ function conflicts(data: WageTaxCertificateData): readonly WageTaxCertificateCon
   return result
 }
 
-export function wageTaxCertificateStatus(data: WageTaxCertificateData): WageTaxCertificateStatus {
+export function wageTaxCertificateStatus<Amount extends number>(data: WageTaxCertificateData<Amount>): WageTaxCertificateStatus<Amount> {
   const open: WageTaxCertificateFieldId[] = []
   const unclear: WageTaxCertificateFieldId[] = []
   let allRecorded = true
@@ -164,9 +164,9 @@ export function wageTaxCertificateStatus(data: WageTaxCertificateData): WageTaxC
 
   if (!allRecorded) return { kind: 'unvollstaendig', open, unclear }
 
-  const gross = (data.bruttoarbeitslohn as { kind: 'erfasst'; value: number }).value
-  const lohnsteuer = (data.lohnsteuer as { kind: 'erfasst'; value: number }).value
-  const sozialversicherung = (data.sozialversicherung as { kind: 'erfasst'; value: number }).value
+  const gross = (data.bruttoarbeitslohn as { kind: 'erfasst'; value: Amount }).value
+  const lohnsteuer = (data.lohnsteuer as { kind: 'erfasst'; value: Amount }).value
+  const sozialversicherung = (data.sozialversicherung as { kind: 'erfasst'; value: Amount }).value
   const conflictsShort = conflicts(data)
   if (conflictsShort.length > 0) return { kind: 'widerspruch', conflicts: conflictsShort }
 
@@ -223,4 +223,75 @@ export function wageTaxCertificateDataFrom(record: StoredSocialLines & Record<Wa
     // whatever sum is stored (ADR-0093). The mask, the estimate and the owl's checklist all read this.
     sozialversicherung: lstbSubsidyQuestionOpen(lstbLineValuesFrom(record)) ? { kind: 'offen' } : deserializeWageTaxCertificateField(record.sozialversicherung, 'sozialversicherung'),
   }
+}
+
+/** Canonical certificate lines, including zero and explicit unreadable primary fields. */
+export type WageCell = Cents | 'unklar' | null
+export type WageLines = Partial<Record<LstbSocialLine | 'zuschuesseKvPv', Cents | null>>
+
+/** @pure-helper Preserve the exact recorded count or its open or unclear state. */
+export function wageCell(state: WageTaxCertificateFieldState<Cents>): WageCell {
+  if (state.kind === 'erfasst') return state.value
+  return state.kind === 'unklar' ? 'unklar' : null
+}
+
+/** @pure-helper Reconstruct the certificate from its stored cent counts. */
+export function certificateInCents(record: (Record<WageTaxCertificateFieldId, WageCell> & WageLines) | null): WageTaxCertificateData<Cents> {
+  const field = (value: WageCell | undefined): WageTaxCertificateFieldState<Cents> => {
+    if (value == null) return { kind: 'offen' }
+    if (value === 'unklar') return { kind: 'unklar' }
+    return { kind: 'erfasst', value: asCents(value) }
+  }
+  return {
+    bruttoarbeitslohn: field(record?.bruttoarbeitslohn),
+    lohnsteuer: field(record?.lohnsteuer),
+    sozialversicherung: field(record && !lstbSubsidyQuestionOpen(record) ? record.sozialversicherung : null),
+  }
+}
+
+/** Employee contributions from lines 23, 25, 26 and 27 of the § 41b EStG certificate. */
+export function socialSecurityCents(lines: WageLines): Cents | null {
+  let total = 0
+  for (const id of LSTB_EMPLOYEE_SOCIAL_LINES) {
+    const value = lines[id]
+    if (value == null) return null
+    total += value
+  }
+  return asCents(total)
+}
+
+/** Employer subsidy under § 3 Nr. 62 EStG excluding the care subsidy in line 24c. */
+export function healthSubsidyCents(lines: WageLines): Cents | null {
+  if (lines.zuschuesseKvPv == null) return null
+  return asCents(Math.max(0, lines.zuschuesseKvPv - (lines.zuschussPv ?? 0)))
+}
+
+/** Combine the § 3 Nr. 62 EStG subsidies for certificate line 24. */
+export function totalSubsidyCents(health: Cents | null, care: Cents | null | undefined): Cents | null {
+  return health === null ? null : asCents(health + (care ?? 0))
+}
+
+/** @pure-helper Compatibility with the estimate, provision and trend contracts that still use EUR. */
+export function wageAmountsForEstimate(record: Parameters<typeof certificateInCents>[0]): WageTaxCertificateData {
+  const values = certificateInCents(record)
+  const amount = (field: WageTaxCertificateFieldState<Cents>) =>
+    field.kind === 'erfasst' ? { ...field, value: euroFromCents(field.value) } : field
+  return {
+    bruttoarbeitslohn: amount(values.bruttoarbeitslohn),
+    lohnsteuer: amount(values.lohnsteuer),
+    sozialversicherung: amount(values.sozialversicherung),
+  }
+}
+
+/** @pure-helper Project cent counts to the old estimate input shape. */
+export function socialLinesForEstimate(record: WageLines | null): LstbLineValues {
+  return Object.fromEntries([...LSTB_SOCIAL_LINES, 'zuschuesseKvPv' as const].map(key => {
+    const value = record?.[key]
+    return [key, value == null ? null : euroFromCents(value)]
+  }))
+}
+
+/** @pure-helper Format one count for text consumers, preserving missing or unclear fields. */
+export function wageText(value: WageCell | undefined): string | null {
+  return typeof value === 'number' ? majorText(value) : value ?? null
 }

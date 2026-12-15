@@ -1,3 +1,4 @@
+import { wageText } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
@@ -84,7 +85,11 @@ export class TakeoverService {
           await this.confirmation.write(userId, taxYear, provenanceKey(screen, field, instance), source[field], provenance)
         }
       }
-      if (lstbSource !== null) await copy('lstb', WAGE_TAX_CERTIFICATE_FIELDS, lstbSource)
+      if (lstbSource !== null) {
+        for (const field of WAGE_TAX_CERTIFICATE_FIELDS) {
+          await this.confirmation.write(userId, taxYear, provenanceKey('lstb', field), wageText(lstbSource[field]), provenance)
+        }
+      }
       if (pensionSource !== null) await copy('rente', ['rentenart' as const, ...PENSION_FIELDS], { ...pensionSource, rentenfreibetrag: pensionSource.rentenfreibetrag ?? null })
       if (capitalSource !== null) await copy('kapital', ['kapitalertraege' as const], capitalSource)
       for (const property of rentalSources) {

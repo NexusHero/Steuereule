@@ -1,3 +1,4 @@
+import { wageText } from '@steuereule/core'
 import { emptyMasterData, maritalStatusFor } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
@@ -339,12 +340,12 @@ export class PrintoutService {
         geburtsdatum: spouseSd?.geburtsdatum ?? null,
         religion: religionForReturn(spouseSd),
         beruf: spouseSd?.beruf ?? null,
-        lohnsteuer: spouseLstb?.lohnsteuer ?? null,
+        lohnsteuer: wageText(spouseLstb?.lohnsteuer),
         wageColumns: spouseLstb?.wageColumns ?? null,
-        solidaritaetszuschlag: spouseLstb?.solidaritaetszuschlag ?? null,
-        kirchensteuer: spouseLstb?.kirchensteuer ?? null,
-        kirchensteuerEhegatte: spouseLstb?.kirchensteuerEhegatte ?? null,
-        bruttoarbeitslohn: spouseLstb?.bruttoarbeitslohn ?? null,
+        solidaritaetszuschlag: wageText(spouseLstb?.solidaritaetszuschlag),
+        kirchensteuer: wageText(spouseLstb?.kirchensteuer),
+        kirchensteuerEhegatte: wageText(spouseLstb?.kirchensteuerEhegatte),
+        bruttoarbeitslohn: wageText(spouseLstb?.bruttoarbeitslohn),
         pension: spousePension ? { rentenart: spousePension.rentenart, jahresbetrag: spousePension.jahresbetrag } : null,
         chSalaryCertificate: chSalaryCertificateFacts(spouseCh, spouseAnswers),
         commute: commuteFacts(year, spouseCommute),
@@ -477,12 +478,12 @@ export class PrintoutService {
           steuernummer: profile?.steuernummer ?? null,
         },
         masterData: masterData ? { ...masterData, religion: religionForReturn(masterData) } : masterData,
-        lohnsteuer: lstb?.lohnsteuer ?? null,
+        lohnsteuer: wageText(lstb?.lohnsteuer),
         wageColumns: lstb?.wageColumns ?? null,
-        solidaritaetszuschlag: lstb?.solidaritaetszuschlag ?? null,
-        kirchensteuer: lstb?.kirchensteuer ?? null,
-        kirchensteuerEhegatte: lstb?.kirchensteuerEhegatte ?? null,
-        bruttoarbeitslohn: lstb?.bruttoarbeitslohn ?? null,
+        solidaritaetszuschlag: wageText(lstb?.solidaritaetszuschlag),
+        kirchensteuer: wageText(lstb?.kirchensteuer),
+        kirchensteuerEhegatte: wageText(lstb?.kirchensteuerEhegatte),
+        bruttoarbeitslohn: wageText(lstb?.bruttoarbeitslohn),
         pension: pension ? { rentenart: pension.rentenart, jahresbetrag: pension.jahresbetrag } : null,
         capital: capital
           ? {

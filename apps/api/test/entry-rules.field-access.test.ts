@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // ADR-0093: the fixed rules on the one write path of masks and owl drafts.
 import { annexNGreAmounts, annualAverageRate, wageTaxCertificateStatus } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
@@ -7,7 +8,7 @@ import { ChSalaryCertificateService } from '../src/ch-salary-certificate/ch-sala
 import { CommuteService } from '../src/commute/commute.service.js'
 import { ConfirmationService } from '../src/confirmation/confirmation.service.js'
 import { fieldAccessFrom } from '../src/confirmation/field-access.js'
-import { wageTaxCertificateDataFrom } from '@steuereule/core'
+import { certificateInCents } from '@steuereule/core'
 import { LstbService } from '../src/lstb/lstb.service.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeCapitalRepository } from './fakes/fake-capital.repository.js'
@@ -42,7 +43,7 @@ describe('LStB Zeilen 22–27 through the field access', () => {
     await write('lstb.pvArbeitnehmer', '0')
     expect((await lstb.findForUserAndYear('u', YEAR))?.sozialversicherung ?? null).toBeNull()
     await write('lstb.avArbeitnehmer', '520')
-    expect((await lstb.findForUserAndYear('u', YEAR))?.sozialversicherung).toBe('6670')
+    expect((await lstb.findForUserAndYear('u', YEAR))?.sozialversicherung).toBe(667000)
   })
 
   it('counts the social security as open while Zeile 25 or 26 is filled and Zeile 24 unanswered', async () => {
@@ -50,23 +51,23 @@ describe('LStB Zeilen 22–27 through the field access', () => {
     for (const [field, value] of [['bruttoarbeitslohn', '60000'], ['lohnsteuer', '9000'], ['rvArbeitnehmer', '6150'], ['kvArbeitnehmer', '3100'], ['pvArbeitnehmer', '640'], ['avArbeitnehmer', '520']]) {
       await write(`lstb.${field}`, value!)
     }
-    const open = wageTaxCertificateStatus(wageTaxCertificateDataFrom(await lstb.findForUserAndYear('u', YEAR)))
+    const open = wageTaxCertificateStatus(certificateInCents(await lstb.findForUserAndYear('u', YEAR)))
     expect(open).toEqual({ kind: 'unvollstaendig', open: ['sozialversicherung'], unclear: [] })
     await write('lstb.zuschuesseKvPv', '0')
-    const complete = wageTaxCertificateStatus(wageTaxCertificateDataFrom(await lstb.findForUserAndYear('u', YEAR)))
-    expect(complete).toMatchObject({ kind: 'vollstaendig', sozialversicherung: 10410 })
+    const complete = wageTaxCertificateStatus(certificateInCents(await lstb.findForUserAndYear('u', YEAR)))
+    expect(complete).toMatchObject({ kind: 'vollstaendig', sozialversicherung: asCents(1041000) })
   })
 
   it('the mask writes the same lines and reads the open Zeile 24', async () => {
     const { lstb, audit } = setup()
     const service = new LstbService(lstb, audit, new FakeMarkingRepository())
-    const stored = await service.setLines('u', YEAR, { rvArbeitnehmer: 6150, kvArbeitnehmer: 3100, pvArbeitnehmer: 640, avArbeitnehmer: 520, solidaritaetszuschlag: 92.31 })
-    expect(stored).toMatchObject({ sozialversicherung: 10410, subsidyOpen: true, solidaritaetszuschlag: 92.31, rvArbeitgeber: null })
-    await service.setSubsidies('u', YEAR, { zuschuesseKvPv: 1500 })
-    expect(await service.getLines('u', YEAR)).toMatchObject({ subsidyOpen: false, zuschuesseKvPv: 1500 })
+    const stored = await service.setLines('u', YEAR, { rvArbeitnehmer: asCents(615000), kvArbeitnehmer: asCents(310000), pvArbeitnehmer: asCents(64000), avArbeitnehmer: asCents(52000), solidaritaetszuschlag: asCents(9231) })
+    expect(stored).toMatchObject({ sozialversicherung: asCents(1041000), subsidyOpen: true, solidaritaetszuschlag: asCents(9231), rvArbeitgeber: null })
+    await service.setSubsidies('u', YEAR, { zuschuesseKvPv: asCents(150000) })
+    expect(await service.getLines('u', YEAR)).toMatchObject({ subsidyOpen: false, zuschuesseKvPv: asCents(150000) })
     // A later save of one line keeps the others.
-    expect(await service.setLines('u', YEAR, { zuschussPv: 300 })).toMatchObject({ kvArbeitnehmer: 3100, zuschussPv: 300, sozialversicherung: 10410 })
-    await expect(service.setLines('u', YEAR, { kvArbeitnehmer: -1 })).rejects.toThrow(/euros and cents/)
+    expect(await service.setLines('u', YEAR, { zuschussPv: asCents(30000) })).toMatchObject({ kvArbeitnehmer: asCents(310000), zuschussPv: asCents(30000), sozialversicherung: asCents(1041000) })
+    await expect(service.setLines('u', YEAR, { kvArbeitnehmer: asCents(-100) })).rejects.toThrow(/euros and cents/)
   })
 })
 

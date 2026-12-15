@@ -15,6 +15,10 @@ function rowOf(root: unknown, path: string, model: string): Record<string, unkno
   return row
 }
 
+// Repositories that consume the encrypted scalar codec directly keep Prisma's
+// String shape at the physical boundary and expose branded integers to services.
+const typedRepositories = new Set(['Lstb'])
+
 /** Outside both encryption schemes so no unit information is ever written in the clear. */
 export function moneyInterceptor() {
   const writeMinor = minorStorageEnabled()
@@ -25,14 +29,14 @@ export function moneyInterceptor() {
     if (writeMinor && (args.data || args.create || args.update)) {
       params.args = cloneArgs(args)
       visitInputTargetFields(params, models, ({ fieldConfig, value, path, model: target, field }) => {
-        if (!fieldConfig.encrypt || path.split('.').some(key => ['where', 'orderBy', 'connect', 'cursor'].includes(key))) return
+        if (!fieldConfig.encrypt || typedRepositories.has(target) || path.split('.').some(key => ['where', 'orderBy', 'connect', 'cursor'].includes(key))) return
         const unit = storageUnit(target, field, rowOf(params.args, path, target))
         if (unit) setAtPath(params.args, path, encodeStored(unit, value))
       })
     }
     const result = await query(params.args)
     visitOutputTargetFields(params, result, models, ({ fieldConfig, value, path, model: target, field }) => {
-      if (!fieldConfig.encrypt) return
+      if (!fieldConfig.encrypt || typedRepositories.has(target)) return
       const unit = storageUnit(target, field, rowOf(result, path, target))
       if (!unit) return
       // Prisma models with the original String contract are retired one model at a time.

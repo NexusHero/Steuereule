@@ -5,7 +5,7 @@ import { BusinessService } from '../business/business.service.js'
 import { UnprocessableError } from '../common/domain-error.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import { answersFrom } from '../interview/answers.js'
-import { lstbLineValuesFrom } from '@steuereule/core'
+import { socialLinesForEstimate } from '@steuereule/core'
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
 import { enteredEmployeeWorkExpenses, TaxEstimateService, type BusinessEstimateSource, type TaxEstimateStatus } from '../tax-estimate/tax-estimate.service.js'
 import { StandInTaxCaseReader, type StandInPart } from './stand-in-tax-case.reader.js'
@@ -88,7 +88,7 @@ export class YearPreviewService {
     const answers = answersFrom(interviewRows)
     // A German wage with every Vorsorge line: only then is it known what is paid into the pension already.
     const germanEmployee = answers.job === 'Angestellt' && answers.ausland !== 'Ja, in die Schweiz'
-    const lines = germanEmployee && wageTaxCertificate !== null ? provisionFromWageTaxCertificate(lstbLineValuesFrom(wageTaxCertificate)) : null
+    const lines = germanEmployee && wageTaxCertificate !== null ? provisionFromWageTaxCertificate(socialLinesForEstimate(wageTaxCertificate)) : null
     const pensionEnteredEur = lines?.kind === 'known' ? Math.round(lines.provision.pensionOwnEur + lines.provision.pensionEmployerEur + selfPaidProvisionFromAnswers(answers).pensionOwnEur) : null
     const { servicesEur, craftsmenEur } = householdAmountsFromAnswers(answers)
     return yearEndLevers({

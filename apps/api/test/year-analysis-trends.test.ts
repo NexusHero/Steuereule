@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the six analyses of a Bescheid year (ADR-0126) over gathered years.
 import { buildYearHistory, incomeTax, splittingTariff, type AssessmentPositionValues, type ConsumerPriceIndex, type CoupleComparison, type CrossBorderGroup, type YearHistoryInput } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
@@ -97,7 +98,7 @@ describe('1.000 € mehr brutto', () => {
 
   it('leaves the part the higher Vorsorgeaufwendungen take off untaxed, from the lines of the wage statement', () => {
     // 60,000 € gross in 2025, below both ceilings: RV 9.3 %, KV 8 %, PV 1.8 %, AV 1.3 %.
-    const lstbA: WageTaxCertificateRecord = { userId: USER, taxYear: 2025, bruttoarbeitslohn: '60000', lohnsteuer: '0', sozialversicherung: '12240', rvArbeitnehmer: '5580', rvArbeitgeber: '5580', kvArbeitnehmer: '4800', pvArbeitnehmer: '1080', avArbeitnehmer: '780' }
+    const lstbA: WageTaxCertificateRecord = { userId: USER, taxYear: 2025, bruttoarbeitslohn: asCents(6000000), lohnsteuer: asCents(0), sozialversicherung: asCents(1224000), rvArbeitnehmer: asCents(558000), rvArbeitgeber: asCents(558000), kvArbeitnehmer: asCents(480000), pvArbeitnehmer: asCents(108000), avArbeitnehmer: asCents(78000) }
     const [a] = analyse([year(2025, { lstbA })])
     const [personA, personB] = a!.extraThousand
     // 93 € pension, 80 € health less the 4 % for the Krankengeld, 18 € care.

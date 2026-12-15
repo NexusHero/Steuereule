@@ -1,3 +1,4 @@
+import { taxWire } from '@steuereule/core'
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus, Logger } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { DomainError, type DomainErrorKind } from './domain-error.js'
@@ -27,6 +28,18 @@ export interface ErrorResponseBody {
   readonly [field: string]: unknown
 }
 
+// Errors bypass response interceptors. Their recoverable amounts use the same contract as a successful read.
+function errorDetails(error: DomainError, request: FastifyRequest) {
+  const { details, code } = error
+  if (!details) return undefined
+  if (code === 'LSTB_PLAUSIBILITY_CONFLICT' || code === 'LSTB_SAME_CERTIFICATE' || code === 'LSTB_EXISTING_VALUES_CONFLICT') {
+    const tagged = request.headers[taxWire.header] === taxWire.version
+    if (details.existing) return { ...details, existing: taxWire.toResponse(request.url, details.existing, tagged) }
+    return taxWire.toResponse(request.url, details, tagged) as Readonly<Record<string, unknown>>
+  }
+  return details
+}
+
 /** Translates every DomainError into one uniform HTTP error body and logs it without request data. */
 @Catch(DomainError)
 export class DomainErrorFilter implements ExceptionFilter<DomainError> {
@@ -43,7 +56,7 @@ export class DomainErrorFilter implements ExceptionFilter<DomainError> {
       error: reason,
       code: error.code,
       message: error.message,
-      ...(error.details !== undefined ? { details: error.details } : {}),
+      ...(error.details !== undefined ? { details: errorDetails(error, request)! } : {}),
       ...(request?.id ? { requestId: request.id } : {}),
     }
 

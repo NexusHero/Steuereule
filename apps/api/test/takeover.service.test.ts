@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): UebernahmeService against the fake repositories. The copy
 // moves ALL of the previous year's facts (LStB, Rente, Kapital, every Vermietungsobjekt) — the
 // stored field strings travel UNVERÄNDERT (open stays open, ADR-032) — and every copied value gets
@@ -57,9 +58,9 @@ describe('UebernahmeService', () => {
     const response = await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
     expect(response).toEqual({ markings: LSTB_FIELDS_2025 })
-    // Die kopierten Feld-Strings sind unverändert (die ehrlichen Zustände reisen mit).
+    // Die Centbeträge bleiben bei der Übernahme unverändert.
     const copy = await lstb.findForUserAndYear(USER_ID, TARGET_YEAR)
-    expect(copy).toMatchObject({ bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: '9000' })
+    expect(copy).toMatchObject({ bruttoarbeitslohn: asCents(5000000), lohnsteuer: asCents(800000), sozialversicherung: asCents(900000) })
   })
 
   it('M2: kopiert ALLE Fakten — LStB + Rente + Kapital + jedes Vermietungsobjekt, je eine Kennzeichnung', async () => {
@@ -156,11 +157,11 @@ describe('UebernahmeService', () => {
 
   it('ADR-0052 §7: ein im Zieljahr schon eingetragener Wert gewinnt — die Kopie wird ein Vorschlag', async () => {
     lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: null })
-    await lstb.setField(USER_ID, TARGET_YEAR, 'bruttoarbeitslohn', '52000')
+    await lstb.setField(USER_ID, TARGET_YEAR, 'bruttoarbeitslohn', asCents(5200000))
 
     const response = await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
-    expect((await lstb.findForUserAndYear(USER_ID, TARGET_YEAR))?.bruttoarbeitslohn).toBe('52000')
+    expect((await lstb.findForUserAndYear(USER_ID, TARGET_YEAR))?.bruttoarbeitslohn).toBe(5200000)
     expect(response.markings).toEqual([{ itemKey: 'lstb.lohnsteuer', lastYear: 2025, confirmed: false }])
     expect(await repository.find(USER_ID, TARGET_YEAR, 'lstb.bruttoarbeitslohn')).toMatchObject({
       provenance: { kind: 'nutzer' },
@@ -171,7 +172,7 @@ describe('UebernahmeService', () => {
 
   it('ein zweiter Kopierversuch bleibt ein 409, auch wenn die Übernahme nur Vorschläge hinterließ', async () => {
     lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: null, sozialversicherung: null })
-    await lstb.setField(USER_ID, TARGET_YEAR, 'bruttoarbeitslohn', '52000')
+    await lstb.setField(USER_ID, TARGET_YEAR, 'bruttoarbeitslohn', asCents(5200000))
     await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
     await expect(service.takeOver(USER_ID, TARGET_YEAR, 2025)).rejects.toThrow('already taken over')

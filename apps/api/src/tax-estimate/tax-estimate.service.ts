@@ -1,3 +1,4 @@
+import { asCents, euroFromCents } from '@steuereule/core'
 import { isShadowId } from '../common/person-ids.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { withSpan } from '../telemetry/tracer.js'
@@ -68,9 +69,8 @@ import type { MasterDataRecord } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord, nGreInputFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { answersFrom } from '../interview/answers.js'
-import { lstbLineValuesFrom, wageTaxCertificateDataFrom } from '@steuereule/core'
+import { socialLinesForEstimate, wageAmountsForEstimate } from '@steuereule/core'
 import { pensionDataFromRecord } from '../pension/pension.service.js'
-import { churchTaxDtoFrom, subsidiesDtoFrom } from '../lstb/lstb.service.js'
 import type { WageTaxCertificateRecord } from '../lstb/lstb.repository.js'
 import { declaresSelfEmployment, interviewOptions, selfEmploymentEnabled } from '../config/self-employment.js'
 import { BusinessService } from '../business/business.service.js'
@@ -215,7 +215,7 @@ export class TaxEstimateService {
         // A Midijob or a job beside the business (ADR-0101 §22): its wage tax certificate is the wage.
         let wage: { gross: number; wageTax: number; soliWithheldEur: SoliWithheld; socialSecurity: number; workExpensesEur: number } | undefined
         if (answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob') {
-          const side = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
+          const side = wageTaxCertificateStatus(wageAmountsForEstimate(lstbRecord))
           if (side.kind === 'unvollstaendig') return { kind: 'offen', missing: [...side.open, ...side.unclear] }
           if (side.kind === 'widerspruch') return { kind: 'offen', missing: side.conflicts.map((w) => w.kind) }
           if (allowance === null) return commuteOpen()
@@ -306,7 +306,7 @@ export class TaxEstimateService {
       return crossBorderEstimate()
     }
 
-    const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
+    const state = wageTaxCertificateStatus(wageAmountsForEstimate(lstbRecord))
     if (state.kind === 'unvollstaendig') return { kind: 'offen', missing: [...state.open, ...state.unclear] }
     if (state.kind === 'widerspruch') return { kind: 'offen', missing: state.conflicts.map((w) => w.kind) }
     if (allowance === null) return commuteOpen()
@@ -544,7 +544,7 @@ export class TaxEstimateService {
         const krankenkasseChf = chRecord.krankenkasseChf === null || chRecord.krankenkasseChf === undefined ? 0 : Number(chRecord.krankenkasseChf)
         // A German certificate that is there but not complete must not silently drop out of a job-change year.
         if (lstbRecord !== null && hasAnyLstbValue(lstbRecord) && completeGermanWage(lstbRecord) === null) {
-          const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
+          const state = wageTaxCertificateStatus(wageAmountsForEstimate(lstbRecord))
           return { kind: 'offen', missing: state.kind === 'unvollstaendig' ? [...state.open, ...state.unclear] : state.kind === 'widerspruch' ? state.conflicts.map((w) => w.kind) : [] }
         }
         const germanWage = completeGermanWage(lstbRecord)
@@ -613,7 +613,7 @@ export class TaxEstimateService {
       }
       return { kind: 'none', laterCount, answers }
     }
-    const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
+    const state = wageTaxCertificateStatus(wageAmountsForEstimate(lstbRecord))
     if (state.kind === 'unvollstaendig') return { kind: 'offen', missing: [...state.open, ...state.unclear] }
     if (state.kind === 'widerspruch') return { kind: 'offen', missing: state.conflicts.map((w) => w.kind) }
     if (allowance === null) return commuteOpen()
@@ -675,7 +675,7 @@ function swissProvisionLines(nGre: NGreAmounts, healthBasicEur: number, suppleme
 
 /** The provision lines of a German certificate (Zeilen 22–27); null until every line the core needs is recorded. */
 function germanProvisionLines(record: WageTaxCertificateRecord | null): PersonProvision | null {
-  const lines = provisionFromWageTaxCertificate(lstbLineValuesFrom(record))
+  const lines = provisionFromWageTaxCertificate(socialLinesForEstimate(record))
   return lines.kind === 'known' ? lines.provision : null
 }
 
@@ -692,7 +692,7 @@ function employeeProvision(record: WageTaxCertificateRecord | null, selfPaidHeal
 /** LStB Zeile 5 as recorded; without it the core is told to derive the Soli from the wage tax. */
 function soliWithheld(record: WageTaxCertificateRecord | null): { soliWithheldEur: SoliWithheld } {
   const value = record?.solidaritaetszuschlag
-  return { soliWithheldEur: value !== null && value !== undefined && /^\d+(\.\d{1,2})?$/.test(value) ? Number(value) : 'derive-from-wage-tax' }
+  return { soliWithheldEur: value == null ? 'derive-from-wage-tax' : euroFromCents(value) }
 }
 
 function hasAnyLstbValue(record: WageTaxCertificateRecord): boolean {
@@ -734,13 +734,13 @@ export function flatRateCapital(
  * The employee's insurance contributions per LStB less the employer's tax-free subsidies to health and
  * care insurance (Zeile 24): § 10 Abs. 2 Satz 1 Nr. 1 EStG deducts only what the employee bore (ADR-0090).
  */
-function deductibleSocialSecurity(sozialversicherung: number, record: { zuschuesseKvPv?: string | null } | null): number {
-  return deductibleSocialSecurityEur(sozialversicherung, subsidiesDtoFrom(record).zuschuesseKvPv)
+function deductibleSocialSecurity(sozialversicherung: number, record: WageTaxCertificateRecord | null): number {
+  return deductibleSocialSecurityEur(sozialversicherung, record?.zuschuesseKvPv == null ? null : euroFromCents(record.zuschuesseKvPv))
 }
 
-function completeGermanWage(record: Parameters<typeof wageTaxCertificateDataFrom>[0] | null) {
+function completeGermanWage(record: Parameters<typeof wageAmountsForEstimate>[0] | null) {
   if (record === null) return null
-  const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(record))
+  const state = wageTaxCertificateStatus(wageAmountsForEstimate(record))
   return state.kind === 'vollstaendig' ? state : null
 }
 
@@ -841,9 +841,9 @@ function churchTaxInput(
   lines: 'own' | 'with-spouse-line',
   children: number,
 ): ChurchTaxInput {
-  const lstb = churchTaxDtoFrom(lstbRecord)
-  const own = lstb.kirchensteuer
-  const withheld = own === null ? null : sumEuroAmounts(own, lines === 'with-spouse-line' ? (lstb.kirchensteuerEhegatte ?? 0) : 0)
+  const own = lstbRecord?.kirchensteuer
+  const spouse = lines === 'with-spouse-line' ? lstbRecord?.kirchensteuerEhegatte ?? 0 : 0
+  const withheld = own == null ? null : euroFromCents(asCents(own + spouse))
   return {
     membership: churchMembership(masterData?.religion, masterData?.kirchensteuerpflichtig),
     state: stateFromPostalCode(masterData?.plz),

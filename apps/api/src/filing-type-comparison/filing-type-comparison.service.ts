@@ -12,7 +12,7 @@ import { TAX_YEAR_REPOSITORY, type TaxYearRepository } from '../tax-year/tax-yea
 import type { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
 import type { FilingTypeComparisonDto, ComparisonSourceDto } from './dto/filing-type-comparison-response.dto.js'
 import { answersFrom } from '../interview/answers.js'
-import { wageTaxCertificateDataFrom } from '@steuereule/core'
+import { wageAmountsForEstimate } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
 
@@ -66,7 +66,7 @@ export class AssessmentComparisonService {
     const { wageTaxCertificate: lstbRecord, interviewRows } = await this.cases.read(userId, taxYear, ['wageTaxCertificate', 'interviewRows'])
 
     await appendReadAudit(this.audit, userId, 'veranlagungsvergleich')
-    const data = wageTaxCertificateDataFrom(lstbRecord)
+    const data = wageAmountsForEstimate(lstbRecord)
     const answers = answersFrom(interviewRows)
 
     if (!married) {

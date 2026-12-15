@@ -1,3 +1,4 @@
+import type { Cents } from '@steuereule/core'
 import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { LstbConflictDto } from './lstb-conflict.dto.js'
@@ -17,11 +18,11 @@ export class LstbStatusDto {
   conflicts?: LstbConflictDto[]
 
   @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Bruttoarbeitslohn, euros with cents (only when kind is vollstaendig).' })
-  bruttoarbeitslohn?: number
+  bruttoarbeitslohn?: Cents
 
   @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Einbehaltene Lohnsteuer, euros with cents (only when kind is vollstaendig).' })
-  lohnsteuer?: number
+  lohnsteuer?: Cents
 
   @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'SV-Arbeitnehmeranteil, euros with cents (only when kind is vollstaendig).' })
-  sozialversicherung?: number
+  sozialversicherung?: Cents
 }

@@ -3,7 +3,7 @@
 // the real repository's return shape (the full record) and upsert semantics; the derived
 // LstbZustand is left to LstbService (as in production, the repository stores facts, never
 // the derived state — ADR-014/048).
-import type { WageTaxCertificateFieldId } from '@steuereule/core'
+import { exactCentsFromText, type Cents, type WageCell, type WageTaxCertificateFieldId } from '@steuereule/core'
 import type { LstbLinePatch, WageTaxCertificateChurchTax, WageTaxCertificateRecord, WageTaxCertificateRepository } from '../../src/lstb/lstb.repository.js'
 
 function key(userId: string, taxYear: number): string {
@@ -17,7 +17,7 @@ export class FakeLstbRepository implements WageTaxCertificateRepository {
     return Promise.resolve(this.store.get(key(userId, taxYear)) ?? null)
   }
 
-  setField(userId: string, taxYear: number, field: WageTaxCertificateFieldId, value: string | null): Promise<WageTaxCertificateRecord> {
+  setField(userId: string, taxYear: number, field: WageTaxCertificateFieldId, value: WageCell): Promise<WageTaxCertificateRecord> {
     const k = key(userId, taxYear)
     const existing = this.store.get(k)
     const record: WageTaxCertificateRecord = existing ?? {
@@ -48,7 +48,7 @@ export class FakeLstbRepository implements WageTaxCertificateRepository {
     return Promise.resolve(updated)
   }
 
-  setSubsidies(userId: string, taxYear: number, zuschuesseKvPv: string | null): Promise<WageTaxCertificateRecord> {
+  setSubsidies(userId: string, taxYear: number, zuschuesseKvPv: Cents | null): Promise<WageTaxCertificateRecord> {
     const k = key(userId, taxYear)
     const record: WageTaxCertificateRecord = this.store.get(k) ?? { userId, taxYear, bruttoarbeitslohn: null, lohnsteuer: null, sozialversicherung: null }
     const updated: WageTaxCertificateRecord = { ...record, zuschuesseKvPv }
@@ -64,8 +64,16 @@ export class FakeLstbRepository implements WageTaxCertificateRepository {
     return Promise.resolve(updated)
   }
 
-  /** Test seam: seed a full record directly, bypassing setFeld's upsert. */
-  seed(record: WageTaxCertificateRecord): void {
-    this.store.set(key(record.userId, record.taxYear), record)
+  /** Existing synthetic certificate fixtures use the same decimal strings as a legacy database. */
+  seed(record: { [K in keyof WageTaxCertificateRecord]: K extends 'taxYear' ? number : K extends 'userId' ? string : string | null }): void {
+    const { userId, taxYear, arbeitgeber, wageColumns, ...fields } = record
+    const read = (v: string | null) => v == null || v === 'unklar' ? v : exactCentsFromText(v)
+    this.store.set(key(userId, taxYear), {
+      userId, taxYear, arbeitgeber: arbeitgeber ?? null, wageColumns: wageColumns ?? null,
+      bruttoarbeitslohn: read(fields.bruttoarbeitslohn),
+      lohnsteuer: read(fields.lohnsteuer),
+      sozialversicherung: read(fields.sozialversicherung),
+      ...Object.fromEntries(Object.entries(fields).map(([field, value]) => [field, read(value)])),
+    })
   }
 }

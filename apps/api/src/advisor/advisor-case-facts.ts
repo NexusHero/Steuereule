@@ -1,3 +1,4 @@
+import { wageText } from '@steuereule/core'
 import {
   PROFESSION_VALUES,
   isDailyBenefitSource,
@@ -92,7 +93,7 @@ export class AdvisorCaseFacts {
       this.pensionRepo.findForUserAndYear(spouseUserId, taxYear),
     ])
     const figures: PersonBFigures = {
-      grossWageEur: parseNum(lstb?.bruttoarbeitslohn),
+      grossWageEur: parseNum(wageText(lstb?.bruttoarbeitslohn)),
       grossWageChf: parseNum(ch?.fields['bruttolohn-total']),
       ...(isDailyBenefitSource(ch?.nGre?.taggeldQuelle) ? { dailyBenefitSource: ch.nGre.taggeldQuelle } : {}),
       commuteKm: commute?.oneWayKm ?? null,
@@ -154,9 +155,9 @@ export class AdvisorCaseFacts {
     const wageFacts = (): Pick<CaseDigest, 'lstbPersonA' | 'crossBorder'> => {
       return {
         lstbPersonA: {
-          grossWageEur: parseNum(lstbRecord?.bruttoarbeitslohn),
-          wageTaxEur: parseNum(lstbRecord?.lohnsteuer),
-          socialSecurityEur: parseNum(lstbRecord?.sozialversicherung),
+          grossWageEur: parseNum(wageText(lstbRecord?.bruttoarbeitslohn)),
+          wageTaxEur: parseNum(wageText(lstbRecord?.lohnsteuer)),
+          socialSecurityEur: parseNum(wageText(lstbRecord?.sozialversicherung)),
         },
         crossBorder: {
           isCrossBorderCh: answerMap['ausland'] === 'Ja, in die Schweiz',

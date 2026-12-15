@@ -50,7 +50,7 @@ describe('StandInTaxCaseReader (ADR-0129)', () => {
     lstb.seed({ userId: 'u', taxYear: PREVIOUS, ...WAGE })
     lstb.seed({ userId: 'u', taxYear: RUNNING, ...WAGE, bruttoarbeitslohn: '52000' })
     const reader = new StandInTaxCaseReader(cases, 'u', RUNNING)
-    expect((await reader.read('u', RUNNING, ['wageTaxCertificate'])).wageTaxCertificate).toMatchObject({ taxYear: RUNNING, bruttoarbeitslohn: '52000' })
+    expect((await reader.read('u', RUNNING, ['wageTaxCertificate'])).wageTaxCertificate).toMatchObject({ taxYear: RUNNING, bruttoarbeitslohn: 5200000 })
     expect(reader.used).toEqual([])
   })
 
@@ -58,7 +58,7 @@ describe('StandInTaxCaseReader (ADR-0129)', () => {
     const { lstb, cases } = setup()
     lstb.seed({ userId: 'u', taxYear: PREVIOUS, ...WAGE })
     const reader = new StandInTaxCaseReader(cases, 'u', RUNNING)
-    expect((await reader.read('u', RUNNING, ['wageTaxCertificate'])).wageTaxCertificate).toMatchObject({ taxYear: PREVIOUS, bruttoarbeitslohn: '48000' })
+    expect((await reader.read('u', RUNNING, ['wageTaxCertificate'])).wageTaxCertificate).toMatchObject({ taxYear: PREVIOUS, bruttoarbeitslohn: 4800000 })
     expect(reader.used).toEqual(['wageTaxCertificate'])
   })
 

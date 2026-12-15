@@ -1,6 +1,7 @@
+import type { Cents } from '@steuereule/core'
 import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsIn, IsNumber, IsOptional, Min } from 'class-validator'
+import { IsIn, IsInt, IsOptional, Min } from 'class-validator'
 
 /** One field's honest capture state. */
 export class LstbFieldDto {
@@ -14,7 +15,7 @@ export class LstbFieldDto {
     description: 'The amount (euros with cents for every line, including gross wage) — present only when kind === "erfasst" (validated in the service via @steuereule/core).',
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  value?: number
+  value?: Cents
 }

@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createHash, randomUUID } from 'node:crypto'
@@ -78,7 +79,7 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
             await runAsDatabaseUser(userId, async () => {
               for (const [questionId, value] of Object.entries(personal)) await app.get(InterviewService).postAnswer(userId, year, { questionId, value })
               if (path === 'interview') {
-                for (const field of Object.keys(wage) as (keyof typeof wage)[]) await app.get(LstbService).setField(userId, year, field, { kind: 'erfasst', value: wage[field] })
+                for (const field of Object.keys(wage) as (keyof typeof wage)[]) await app.get(LstbService).setField(userId, year, field, { kind: 'erfasst', value: asCents(minorAmount(wage[field])) })
               }
             })
           }
@@ -110,7 +111,7 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
           }
           await runAsDatabaseUser(userId, async () => {
             const saved = await app.get(LstbService).getState(userId, year)
-            expect(saved.bruttoarbeitslohn.value, path).toBe(wage.bruttoarbeitslohn)
+            expect(saved.bruttoarbeitslohn.value, path).toBe(minorAmount(wage.bruttoarbeitslohn))
             const estimate = await app.get(TaxEstimateService).getState(userId, year)
             expect(estimate, path).toMatchObject({ breakdown: { persons: [{ grossWageEur: wage.bruttoarbeitslohn }] } })
             const live = await app.get(PrintoutService).liveValues(userId, year)

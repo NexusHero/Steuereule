@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Real-Postgres proof (ADR-0004) that the Jahresübernahme is one unit of work. It wrote every copied field, the
 // copied Vermietungsobjekte and the record of the year one after another, outside a transaction: a failure halfway
 // left markings that made every retry an ALREADY_TAKEN_OVER, and two concurrent requests both passed the check.
@@ -55,8 +56,8 @@ describe('the Jahresübernahme commits as a whole — real Postgres', () => {
     const userId = `takeover-${randomUUID()}`
     userIds.push(userId)
     await runAsDatabaseUser(userId, async () => {
-      await lstb.setField(userId, LAST_YEAR, 'bruttoarbeitslohn', '50000')
-      await lstb.setField(userId, LAST_YEAR, 'lohnsteuer', '8000')
+      await lstb.setField(userId, LAST_YEAR, 'bruttoarbeitslohn', asCents(5000000))
+      await lstb.setField(userId, LAST_YEAR, 'lohnsteuer', asCents(800000))
       const property = await rental.create(userId, LAST_YEAR)
       await rental.setField(userId, LAST_YEAR, property.id, 'mieteinnahmen', '9600')
     })

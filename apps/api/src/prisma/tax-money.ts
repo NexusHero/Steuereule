@@ -7,6 +7,20 @@ export function minorStorageEnabled(): boolean {
   return process.env.TAX_MONEY_STORAGE === 'minor-v1'
 }
 
+/** A repository writes an integer through this adapter even during the legacy storage rollout. */
+export function storeCents(value: Cents | 'unklar' | null): string | null {
+  if (value === 'unklar' || value === null) return value
+  const count = asCents(value)
+  return minorStorageEnabled() ? encodeStored('cent', count) : majorText(count)
+}
+
+export function loadCents(value: string | null | undefined): Cents | null {
+  if (value == null) return null
+  const count = decodeStored('cent', value)
+  if (typeof count !== 'number') throw new RangeError('Expected an amount in cents')
+  return asCents(count)
+}
+
 type StoredUnit = MoneyUnit | 'advisor' | 'repairs' | undefined
 type Column = Exclude<StoredUnit, undefined> | 'questionId' | 'itemKey'
 

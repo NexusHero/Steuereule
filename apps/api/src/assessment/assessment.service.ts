@@ -1,4 +1,4 @@
-import { wageTaxCertificateDataFrom } from '@steuereule/core'
+import { wageAmountsForEstimate } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
@@ -87,7 +87,7 @@ export class AssessmentService {
     } = await this.cases.read(userId, taxYear, ['wageTaxCertificate', 'interviewRows', 'salaryStatement'])
     const answers = answersFrom(interviewRows)
 
-    const employee = employeeFromData(wageTaxCertificateDataFrom(lstbRecord), answers)
+    const employee = employeeFromData(wageAmountsForEstimate(lstbRecord), answers)
 
     const exchangeRate = exchangeRateFromRecord(chRecord)
     const status = crossBorderStatusFromAnswers(answers, taxYear, chRecord)

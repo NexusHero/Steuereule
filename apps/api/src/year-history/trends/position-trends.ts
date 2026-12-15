@@ -17,7 +17,7 @@ import {
   type Range,
   type YearHistoryEntry,
 } from '@steuereule/core'
-import { lstbLineValuesFrom } from '@steuereule/core'
+import { socialLinesForEstimate } from '@steuereule/core'
 import type { GatheredYear } from '../year-history.service.js'
 
 export interface RefundWaitTrend {
@@ -146,7 +146,7 @@ function enteredPension(g: GatheredYear, persons: readonly ('A' | 'B')[]): Enter
   let total = 0
   for (const person of persons) {
     const records = g.persons[person]
-    const lines = records?.lstb == null ? null : provisionFromWageTaxCertificate(lstbLineValuesFrom(records.lstb))
+    const lines = records?.lstb == null ? null : provisionFromWageTaxCertificate(socialLinesForEstimate(records.lstb))
     if (person === 'B' && lines?.kind !== 'known') return { kind: 'unknown', reason: 'partner-unbekannt' }
     if (records === null || records.ch !== null) return records === null ? { kind: 'known', eur: total } : { kind: 'unknown', reason: 'nicht-erfasst' }
     if (lines === null) continue

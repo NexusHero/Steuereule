@@ -15,7 +15,7 @@ import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader
 import { TAX_YEAR_REPOSITORY, type TaxYearRepository } from '../tax-year/tax-year.repository.js'
 import type { CockpitStatusDto, CockpitSummaryDto } from './dto/cockpit-summary.dto.js'
 import { answersFrom } from '../interview/answers.js'
-import { wageTaxCertificateDataFrom } from '@steuereule/core'
+import { wageAmountsForEstimate } from '@steuereule/core'
 import type { CrossBorderSalaryStatementRecord } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { LinkService } from '../link/link.service.js'
@@ -123,7 +123,7 @@ export class CockpitService {
       pension: pensionRecord,
       salaryStatement: chRecord,
     } = await this.cases.read(userId, taxYear, ['wageTaxCertificate', 'pension', 'salaryStatement'])
-    const data = wageTaxCertificateDataFrom(lstbRecord)
+    const data = wageAmountsForEstimate(lstbRecord)
     const baseFacts: IncomeFacts = answers.ausland === CH_FOREIGN ? withGermanJob(crossBorderFacts(chRecord, answers, taxYear), data, answers) : { ...employeeFromData(data, answers), gated: gatedIncomeTypes(answers, interviewOptions()) }
     // A pensioner's income is the pension, not the LStB — without it the hero read "0 €" (UX review K3).
     const pension = answers.job === 'Rente' ? recordedValue(pensionRecord?.jahresbetrag ?? null) : null
@@ -153,7 +153,7 @@ export class CockpitService {
     if (answers.familienstand === 'Verheiratet' && (job === 'Angestellt' || job === 'Rente')) return { userId: partnerId, answers: partnerAnswers(answers, own) }
     const { wageTaxCertificate: lstbRecord, salaryStatement: chRecord } = await this.cases.read(partnerId, taxYear, ['wageTaxCertificate', 'salaryStatement'])
     const swissWage = recordedValue(chRecord?.fields['bruttolohn-total'] ?? null) !== null
-    const germanWage = recordedValue(lstbRecord?.bruttoarbeitslohn ?? null) !== null
+    const germanWage = typeof lstbRecord?.bruttoarbeitslohn === 'number'
     if (!swissWage && !germanWage) return null
     return { userId: partnerId, answers: { ...own, job: 'Angestellt', ausland: swissWage ? CH_FOREIGN : 'Nein' } as Answers }
   }

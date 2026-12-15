@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import type { AdvisorEnginePort } from '@steuereule/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildAdvisorTestKit, type AdvisorTestFacade, type AdvisorTestKit } from './fakes/advisor-test-kit.js'
@@ -49,9 +50,9 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       lastName: 'Brenner',
       geburtsdatum: '2019-05-12',
     })
-    await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '65000')
-    await lstbRepo.setField(USER, YEAR, 'lohnsteuer', '12500')
-    await lstbRepo.setField(USER, YEAR, 'sozialversicherung', '12000')
+    await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(6500000))
+    await lstbRepo.setField(USER, YEAR, 'lohnsteuer', asCents(1250000))
+    await lstbRepo.setField(USER, YEAR, 'sozialversicherung', asCents(1200000))
     await interviewRepo.write({ userId: USER, taxYear: YEAR - 1, questionId: 'spenden-betrag', value: '200', openItems: 0 })
   })
 
@@ -123,13 +124,13 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       await storedDraft('act-loose', 'bruttoarbeitslohn', '70.000 €')
       const applied = await advisorService.applyAction(USER, YEAR, 'act-loose')
       expect(applied.action.status).toBe('applied')
-      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('70000')
+      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(7000000)
     })
 
     it('refuses a stored draft whose value the field cannot hold, and writes nothing', async () => {
       await storedDraft('act-nonsense', 'bruttoarbeitslohn', 'xyz-unsinn')
       await expect(advisorService.applyAction(USER, YEAR, 'act-nonsense')).rejects.toMatchObject({ code: 'FIELD_VALUE_INVALID' })
-      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('65000')
+      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(6500000)
     })
   })
 

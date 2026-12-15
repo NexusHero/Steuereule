@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // ADR-0121 over real HTTP, against the fake source: request, code, retrieval as proposals, the year's reports and
 // ending the retrieval. The fake serves a wage-tax certificate and a health insurance report for every year.
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
@@ -81,15 +82,15 @@ describe('the Belegabruf (ADR-0121)', () => {
     })
 
     it('a code fills empty fields unconfirmed with the origin finanzamt, and offers a report beside a typed value', async () => {
-      await app.get(WAGE_TAX_CERTIFICATE_REPOSITORY).setField(USER, YEAR, 'bruttoarbeitslohn', '47500')
+      await app.get(WAGE_TAX_CERTIFICATE_REPOSITORY).setField(USER, YEAR, 'bruttoarbeitslohn', asCents(4750000))
 
       const response = await app.inject({ method: 'PUT', url: '/v1/belegabruf/code', headers: { cookie }, payload: { code: CODE.toLowerCase() } })
       expect(response.statusCode).toBe(200)
       expect(response.json()).toMatchObject({ zustand: { status: 'aktiv' } })
 
       const lstb = await app.get(WAGE_TAX_CERTIFICATE_REPOSITORY).findForUserAndYear(USER, YEAR)
-      expect(lstb?.bruttoarbeitslohn).toBe('47500')
-      expect(lstb?.lohnsteuer).toBe('6200')
+      expect(lstb?.bruttoarbeitslohn).toBe(4750000)
+      expect(lstb?.lohnsteuer).toBe(620000)
       const markings = app.get(PROVENANCE_REPOSITORY)
       expect(await markings.find(USER, YEAR, 'lstb.lohnsteuer')).toMatchObject({ provenance: { kind: 'finanzamt', reportId: `fake-lstb-${YEAR}` }, confirmed: false })
       expect(await markings.find(USER, YEAR, 'lstb.bruttoarbeitslohn')).toMatchObject({ confirmed: true, proposal: { value: '48000', provenance: { kind: 'finanzamt' } } })
@@ -103,11 +104,11 @@ describe('the Belegabruf (ADR-0121)', () => {
       source.version = 2
       const corrected = await service.retrieve(USER)
       expect(corrected.changedReports).toBeGreaterThan(0)
-      expect((await app.get(WAGE_TAX_CERTIFICATE_REPOSITORY).findForUserAndYear(USER, YEAR))?.lohnsteuer).toBe('6201')
+      expect((await app.get(WAGE_TAX_CERTIFICATE_REPOSITORY).findForUserAndYear(USER, YEAR))?.lohnsteuer).toBe(620100)
     })
 
     it("lists the year's reports with what they fill, and names a confirmed value that differs", async () => {
-      await app.get(WAGE_TAX_CERTIFICATE_REPOSITORY).setField(USER, YEAR, 'bruttoarbeitslohn', '47500')
+      await app.get(WAGE_TAX_CERTIFICATE_REPOSITORY).setField(USER, YEAR, 'bruttoarbeitslohn', asCents(4750000))
       await app.inject({ method: 'PUT', url: '/v1/belegabruf/code', headers: { cookie }, payload: { code: CODE } })
 
       const response = await app.inject({ method: 'GET', url: `/v1/steuerjahre/${YEAR}/belegabruf`, headers: { cookie } })

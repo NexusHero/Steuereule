@@ -29,7 +29,7 @@ import {
   type YearHistoryEntry,
 } from '@steuereule/core'
 import { exchangeRateFromRecord, nGreInputFromRecord } from '../../ch-salary-certificate/salary-certificate-data.js'
-import { lstbLineValuesFrom } from '@steuereule/core'
+import { socialLinesForEstimate } from '@steuereule/core'
 import { churchTaxFactorOf } from '../church-tax.js'
 import type { GatheredFiling, GatheredPerson, GatheredYear } from '../year-history.service.js'
 
@@ -151,7 +151,7 @@ function socialOnExtraOf(year: number, person: Person, net: NetFigures | null, c
  */
 function provisionLinesOf(person: GatheredPerson | null): PersonProvision | null {
   if (person === null) return null
-  const german = person.lstb === null ? null : provisionFromWageTaxCertificate(lstbLineValuesFrom(person.lstb))
+  const german = person.lstb === null ? null : provisionFromWageTaxCertificate(socialLinesForEstimate(person.lstb))
   if (german !== null && german.kind === 'unknown') return null
   const rate = exchangeRateFromRecord(person.ch)
   const assessed = person.ch === null || rate === null ? null : annexNGreAmounts(nGreInputFromRecord(person.ch, rate)).assessed

@@ -1,3 +1,5 @@
+import type { WageCell } from '@steuereule/core'
+
 export interface WageColumn {
   grossCents: number
   wageTaxCents: number
@@ -11,8 +13,9 @@ export interface WageColumns {
   additional: WageColumn
 }
 
-type Certificate = Partial<Record<'bruttoarbeitslohn' | 'lohnsteuer' | 'solidaritaetszuschlag' | 'kirchensteuer' | 'kirchensteuerEhegatte', string | null>>
-const cents = (value: string | null | undefined) => {
+type Certificate = Partial<Record<'bruttoarbeitslohn' | 'lohnsteuer' | 'solidaritaetszuschlag' | 'kirchensteuer' | 'kirchensteuerEhegatte', string | WageCell>>
+const cents = (value: string | WageCell | undefined) => {
+  if (typeof value === 'number') return value
   if (!value || !/^\d{1,9}(?:\.\d{1,2})?$/.test(value)) return null
   const [whole, fraction = ''] = value.split('.')
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))

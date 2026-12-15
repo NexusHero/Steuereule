@@ -1,7 +1,8 @@
+import type { Cents } from '@steuereule/core'
 import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, IsArray, IsBoolean, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator'
 
 const line = (example: number, description: string) => ({ ...moneyUnit('cent'), type: Number, example, description: `${description} Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist.` })
 
@@ -9,76 +10,76 @@ const line = (example: number, description: string) => ({ ...moneyUnit('cent'), 
 export class ConfirmLstbScanLinesDto {
   @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, example: 12.34, description: 'Zeile 5: Solidaritätszuschlag, Euro mit Cent.' })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  solidaritaetszuschlag?: number
+  solidaritaetszuschlag?: Cents
 
   @ApiPropertyOptional(line(576, 'Zeile 6: Kirchensteuer.'))
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  kirchensteuer?: number
+  kirchensteuer?: Cents
 
   @ApiPropertyOptional(line(121, 'Zeile 7: Kirchensteuer des Ehegatten/Lebenspartners.'))
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  kirchensteuerEhegatte?: number
+  kirchensteuerEhegatte?: Cents
 
   @ApiPropertyOptional(line(4474, 'Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung.'))
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  rvArbeitgeber?: number
+  rvArbeitgeber?: Cents
 
   @ApiPropertyOptional(line(4464, 'Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung.'))
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  rvArbeitnehmer?: number
+  rvArbeitnehmer?: Cents
 
   @ApiPropertyOptional(line(2251, 'Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung.'))
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  zuschuesseKvPv?: number
+  zuschuesseKvPv?: Cents
 
   @ApiPropertyOptional(line(451, 'Zeile 24c: Pflegeversicherungs-Teil des Zuschusses.'))
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  zuschussPv?: number
+  zuschussPv?: Cents
 
   @ApiPropertyOptional(line(3651, 'Zeile 25: Krankenversicherung.'))
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  kvArbeitnehmer?: number
+  kvArbeitnehmer?: Cents
 
   @ApiPropertyOptional(line(816, 'Zeile 26: Pflegeversicherung.'))
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  pvArbeitnehmer?: number
+  pvArbeitnehmer?: Cents
 
   @ApiPropertyOptional(line(624, 'Zeile 27: Arbeitslosenversicherung.'))
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  avArbeitnehmer?: number
+  avArbeitnehmer?: Cents
 }
 
 /** Atomic batch confirmation DTO for pre-filled LStB scan values with explicit receipt provenance (#444). */
 export class ConfirmLstbScanDto {
   @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 54320, description: 'Bruttoarbeitslohn (Zeile 3) in EUR with cents.' })
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  bruttoarbeitslohn!: number
+  bruttoarbeitslohn!: Cents
 
   @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 9840, description: 'Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents.' })
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  lohnsteuer!: number
+  lohnsteuer!: Cents
 
   @ApiPropertyOptional({ ...moneyUnit('cent'),
     type: Number,
@@ -88,9 +89,9 @@ export class ConfirmLstbScanDto {
       'SV-Arbeitnehmeranteil (Summe Zeilen 23/23a/23b, 25, 26 und 27) in EUR including cents. Absent or null when unreadable: the field stays open, or on a further certificate the recorded sum stands (ADR-0083).',
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  sozialversicherung?: number | null
+  sozialversicherung?: Cents | null
 
   @ApiPropertyOptional({ type: String, example: 'beleg-123', description: 'Optional receipt id for { kind: "beleg", receiptId } provenance.' })
   @IsOptional()

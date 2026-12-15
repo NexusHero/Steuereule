@@ -48,7 +48,7 @@ function minorUnits(value: number): number {
 }
 
 export const rappenFromChf = (chf: number): Rappen => minorUnits(chf) as Rappen
-export const chfFromRappen = (rappen: Rappen): number => rappen / 100
+export const chfFromRappen = (rappen: Rappen): number => safeInteger(rappen) / 100
 
 /** Add CHF amounts from legacy statement fields in whole rappen. */
 export function sumChfAmounts(...amounts: number[]): number {
@@ -88,7 +88,7 @@ export function sumEuroAmounts(...amounts: number[]): number {
   return euroFromCents(cents as Cents)
 }
 
-export const euroFromCents = (cents: Cents): number => cents / 100
+export const euroFromCents = (cents: Cents): number => safeInteger(cents) / 100
 
 /** Rounding units for `floorToUnit`, `floorShare` and `roundHalfUp`, in cents. */
 export const RAPPEN_PER_CHF = 100

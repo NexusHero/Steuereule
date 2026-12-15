@@ -1,23 +1,21 @@
 import { decodeFilingPositions, encodeFilingPositions } from '../src/assessment/filing-version.repository.prisma.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { moneyInterceptor } from '../src/prisma/tax-money-storage.js'
-import { encodeStored, decodeStored, storageUnit } from '../src/prisma/tax-money.js'
+import { loadCents, storeCents, encodeStored, decodeStored, storageUnit } from '../src/prisma/tax-money.js'
 
 afterEach(() => { vi.unstubAllEnvs() })
 
 it('keeps rollback readers compatible during the first release, even for immutable submissions', async () => {
   vi.stubEnv('TAX_MONEY_STORAGE', undefined)
-  const intercept = moneyInterceptor()
   const args = { data: { lohnsteuer: '1500.01' } }
-  const output = await intercept({ args, model: 'Lstb', operation: 'create', query: async data => {
-    expect(data).toEqual({ data: { lohnsteuer: '1500.01' } })
-    return { lohnsteuer: 'ct1:150001' }
-  } })
-  expect(output).toEqual(args.data)
+  const count = loadCents('ct1:150001')
+  expect(count).toBe(150001)
+  expect(storeCents(count)).toBe(args.data.lohnsteuer)
   const estimate = { from: -50, to: 25 }
   const legacy = encodeFilingPositions({}, estimate)
   expect(JSON.parse(legacy)).toEqual({ positions: {}, estimateAtSubmission: estimate })
   vi.stubEnv('TAX_MONEY_STORAGE', 'minor-v1')
+  expect(storeCents(count)).toBe('ct1:150001')
   const tagged = encodeFilingPositions({}, estimate)
   expect(JSON.parse(tagged)).toMatchObject({ unit: 'cent', estimateAtSubmission: { from: -5000, to: 2500 } })
   vi.stubEnv('TAX_MONEY_STORAGE', undefined)

@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Whose a document is (ADR-0092): the place of the upload decides, „Für wen?“ only in a household of
 // several, a contradicting or unknown name is asked about, a document can be given to someone else with
 // its values, a family statement is taken over per person, and a recorded amount is never added to or
@@ -219,7 +220,7 @@ describe('another person for a document (decision 4)', () => {
     await expect(t.kit.service.applyBatch(USER, YEAR, { drafts })).rejects.toThrow('Prüfe unsichere Belegwerte')
     expect(await t.pending()).toHaveLength(drafts.length)
     await t.applyAll(await t.pending())
-    expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('21000')
+    expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(2100000)
 
     const moved = await t.reassign.reassign(USER, receiptId, { taxYear: YEAR, holder: 'B', rawText: lstbOf('Nora Sommer', '21.000,00'), textSource: 'pdf_text' })
     // The three values and the lines 23a, 25–27 and 24 (empty: 0) each are a draft.
@@ -229,7 +230,7 @@ describe('another person for a document (decision 4)', () => {
     await t.applyAll(await t.pending())
     expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn ?? null).toBeNull()
     const bUser = await t.kit.linkService.dataUser(USER, YEAR, 'B')
-    expect((await t.kit.lstbRepo.findForUserAndYear(bUser, YEAR))?.bruttoarbeitslohn).toBe('21000')
+    expect((await t.kit.lstbRepo.findForUserAndYear(bUser, YEAR))?.bruttoarbeitslohn).toBe(2100000)
     expect((await t.receipts.findByIdForUser(USER, receiptId))?.holders).toEqual(['B'])
   })
 
@@ -237,11 +238,11 @@ describe('another person for a document (decision 4)', () => {
     const t = await setUp({ b: { firstName: 'Nora', lastName: 'Sommer' } })
     const { receiptId } = await t.upload(lstbOf('Nora Sommer', '21.000,00'), { holder: 'A' })
     await t.applyAll(await t.pending())
-    await t.kit.lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '22000')
+    await t.kit.lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(2200000))
     const moved = await t.reassign.reassign(USER, receiptId, { taxYear: YEAR, holder: 'B' })
     expect(moved).toMatchObject({ holders: ['B'], takenBack: 8, parse: null })
     const after = await t.kit.lstbRepo.findForUserAndYear(USER, YEAR)
-    expect(after?.bruttoarbeitslohn).toBe('22000')
+    expect(after?.bruttoarbeitslohn).toBe(2200000)
     expect(after?.lohnsteuer ?? null).toBeNull()
   })
 
@@ -315,13 +316,13 @@ describe('an amount already there (decision 6, N2)', () => {
     expect(gross[0]!.alternativeGroup).toBe(gross[1]!.alternativeGroup)
     expect(gross[0]!.reason).toContain('aus einem anderen Beleg')
     await t.kit.service.applyAction(USER, YEAR, gross[0]!.actionId)
-    expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('57000')
+    expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(5700000)
     expect((await t.drafts()).find((d) => d.actionId === gross[1]!.actionId)?.status).toBe('superseded')
   })
 
   it('says when the value there was typed by hand or told in the chat', async () => {
     const t = await setUp()
-    await t.kit.lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '30000')
+    await t.kit.lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(3000000))
     await t.upload(lstbOf('Elias Sommer', '21.000,00'))
     const add = (await t.pending()).find((d) => d.field === 'bruttoarbeitslohn' && d.combination === 'add')
     expect(add?.reason).toContain('von Hand oder im Chat eingetragen')

@@ -1,3 +1,4 @@
+import { euroFromCents, type Cents } from '@steuereule/core'
 import { holderWithoutPartner } from '../ch-certificate-scan/document-holder.js'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { z } from 'zod'
@@ -114,6 +115,7 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
     // the person, the linked record and the values already entered are those of that year.
     const filingYear = receiptFilingYear(extraction.taxYear, dto.taxYear)
     const holder = await this.resolveHolder(userId, dto, rawText, filingYear ?? dto.taxYear)
+    const euros = (amount: Cents | null) => amount === null ? null : euroFromCents(amount)
     const existingLstbConflict = await this.lstbService.existingValues(holder.targetUserId, filingYear ?? dto.taxYear)
     const employer = bundle.multiple ? NO_SINGLE_EMPLOYER : readEmployer(dto)
     const summary = lstbSummary(extraction, dto.taxYear)
@@ -133,7 +135,14 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
       receiptId: dto.receiptId ?? null,
       taxYearOnDocument: extraction.taxYear,
       yearConflict: yearConflictOf(extraction.taxYear, dto.taxYear),
-      existingLstbConflict,
+      existingLstbConflict: {
+        ...existingLstbConflict,
+        existing: {
+          bruttoarbeitslohn: euros(existingLstbConflict.existing.bruttoarbeitslohn),
+          lohnsteuer: euros(existingLstbConflict.existing.lohnsteuer),
+          sozialversicherung: euros(existingLstbConflict.existing.sozialversicherung),
+        },
+      },
       ...lstbFieldDtos(extraction),
       employer,
       stagedActionIds: staged.stagedActionIds,

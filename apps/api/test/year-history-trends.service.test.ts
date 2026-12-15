@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the insights across the years (ADR-0120) over gathered years, from the core's
 // own Verlauf. The reference tables are small fixtures, not Destatis' figures.
 import { buildYearHistory, incomeTax, splittingTariff, type AssessmentPositionValues, type ConsumerPriceIndex, type GrossWageClassAverages, type YearHistoryInput } from '@steuereule/core'
@@ -43,7 +44,11 @@ function openYear(year: number, gross: number, parts: { fahrtweg: number; homeof
 }
 
 /** An LStB with every Vorsorge line the room under the cap needs: 6.000 € pension (own and employer), the rest of the lines. */
-const KNOWN_LSTB = { rvArbeitnehmer: '3000', rvArbeitgeber: '3000', kvArbeitnehmer: '2000', pvArbeitnehmer: '500', avArbeitnehmer: '400', zuschuesseKvPv: '0' } as never
+const KNOWN_LSTB = {
+  userId: 'partner', taxYear: 2024, bruttoarbeitslohn: null, lohnsteuer: null, sozialversicherung: null,
+  rvArbeitnehmer: asCents(300000), rvArbeitgeber: asCents(300000), kvArbeitnehmer: asCents(200000),
+  pvArbeitnehmer: asCents(50000), avArbeitnehmer: asCents(40000), zuschuesseKvPv: asCents(0),
+}
 
 /** `partner`: whether the partner's LStB is kept (a joint return needs it to know the contributions under the cap). */
 function gathered(input: YearHistoryInput, kind: YearKind, extra: { assessmentDate?: string }, partner: 'known' | 'unknown' = 'known'): GatheredYear {
@@ -98,7 +103,7 @@ describe('the room under the cap', () => {
 
   it('has no room either where the partner’s certificate lacks the lines of the contributions', async () => {
     const base = bescheidYear(2024, 63_000, 52_000, 1_400, 650, '2025-03-01')
-    const year = { ...base, persons: { A: base.persons.A, B: { dataUserId: 'partner', lstb: { rvArbeitnehmer: '3000' } as never, ch: null } } }
+    const year = { ...base, persons: { A: base.persons.A, B: { dataUserId: 'partner', lstb: { ...KNOWN_LSTB, kvArbeitnehmer: null }, ch: null } } }
     expect((await trendsOf(year)).pensionRoomUnavailable).toEqual([{ year: 2024, person: null, reason: 'partner-unbekannt' }])
   })
 

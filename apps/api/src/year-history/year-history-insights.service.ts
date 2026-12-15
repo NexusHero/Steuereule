@@ -1,3 +1,4 @@
+import { asCents, euroFromCents } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   assessmentWait,
@@ -44,7 +45,7 @@ import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.r
 import { exchangeRateFromRecord, nGreInputFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { CHILD_REPOSITORY, type ChildRepository } from '../children/child.repository.js'
 import { COMMUTE_REPOSITORY, type CommuteRepository } from '../commute/commute.repository.js'
-import { wageTaxCertificateDataFrom } from '@steuereule/core'
+import { wageAmountsForEstimate } from '@steuereule/core'
 import { PENSION_REPOSITORY, type PensionRepository } from '../pension/pension.repository.js'
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../receipt/receipt.repository.js'
 import { RENTAL_REPOSITORY, type RentalObjectRecord, type RentalRepository } from '../rental/rental.repository.js'
@@ -108,7 +109,7 @@ const amountOf = (value: string | null | undefined): number | null => (value !==
 
 function germanGross(person: GatheredPerson | null): number {
   if (person?.lstb == null) return 0
-  const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(person.lstb))
+  const state = wageTaxCertificateStatus(wageAmountsForEstimate(person.lstb))
   return state.kind === 'vollstaendig' ? state.bruttoarbeitslohn : 0
 }
 
@@ -216,7 +217,7 @@ export class YearHistoryInsightsService {
       const capitalIncome = deserializeCapitalField(sources.capitals.get(g.year)?.kapitalertraege ?? null)
       const pensionAmount = deserializePensionField(sources.pensions.get(g.year)?.jahresbetrag ?? null)
       const lstb = g.persons.A.lstb
-      const church = (amountOf(lstb?.kirchensteuer) ?? 0) + (amountOf(lstb?.kirchensteuerEhegatte) ?? 0)
+      const church = euroFromCents(asCents((lstb?.kirchensteuer ?? 0) + (lstb?.kirchensteuerEhegatte ?? 0)))
       facts.set(
         g.year,
         recurringFactsOf({
