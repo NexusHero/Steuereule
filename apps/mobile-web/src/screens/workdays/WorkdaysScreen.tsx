@@ -138,7 +138,7 @@ function WorkdaysForm({
             <Chip active={otherWorkplaceAvailable === false} onPress={() => setOtherWorkplaceAvailable(false)} testID="arbeitstage-platz-nein">
               {tr('arbeitstage.arbeitsplatzNein')}
             </Chip>
-            <Text style={styles.honestyNote}>{tr(otherWorkplaceAvailable === null ? 'arbeitstage.arbeitsplatzOffen' : 'arbeitstage.arbeitsplatzTage')}</Text>
+            <Text style={styles.honestyNote}>{tr(otherWorkplaceAvailable === null ? 'arbeitstage.arbeitsplatzOffen' : otherWorkplaceAvailable ? 'arbeitstage.arbeitsplatzTage' : 'arbeitstage.arbeitsplatzFahrten')}</Text>
           </Feld>
         ) : null}
         <Feld label={tr('arbeitstage.feiertage.region')}>

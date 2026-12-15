@@ -19,16 +19,18 @@ const NAMED_FIELDS = new Set([
 ])
 
 /** Year-specific issues which the standard personal details screen cannot resolve. */
-export const PRINT_CORRECTIONS: Readonly<Record<string, 'commute' | 'chLohnausweis'>> = {
-  grenzgaengerPersonB: 'chLohnausweis',
-  taggeldAnspruch: 'chLohnausweis',
-  taggeldAnspruchB: 'chLohnausweis',
-  beitragPruefen: 'chLohnausweis',
-  beitragPruefenB: 'chLohnausweis',
-  homeofficeArbeitsplatz: 'commute',
-  homeofficeArbeitsplatzB: 'commute',
-  arbeitswegUnvollstaendig: 'commute',
-  arbeitswegUnvollstaendigB: 'commute',
+export const PRINT_CORRECTIONS: Readonly<Record<string, { readonly mask: 'commute' | 'chLohnausweis'; readonly person: 'A' | 'B' }>> = {
+  grenzgaengerPersonB: { mask: 'chLohnausweis', person: 'B' },
+  taggeldAnspruch: { mask: 'chLohnausweis', person: 'A' },
+  taggeldAnspruchB: { mask: 'chLohnausweis', person: 'B' },
+  beitragFehlt: { mask: 'chLohnausweis', person: 'A' },
+  beitragFehltB: { mask: 'chLohnausweis', person: 'B' },
+  beitragPruefen: { mask: 'chLohnausweis', person: 'A' },
+  beitragPruefenB: { mask: 'chLohnausweis', person: 'B' },
+  homeofficeArbeitsplatz: { mask: 'commute', person: 'A' },
+  homeofficeArbeitsplatzB: { mask: 'commute', person: 'B' },
+  arbeitswegUnvollstaendig: { mask: 'commute', person: 'A' },
+  arbeitswegUnvollstaendigB: { mask: 'commute', person: 'B' },
 }
 
 interface MissingForPrintoutProps {

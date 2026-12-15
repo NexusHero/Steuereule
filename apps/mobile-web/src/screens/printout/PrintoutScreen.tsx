@@ -185,7 +185,7 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
           {partnerConsentMissing ? <Text style={styles.sectionBody} testID="ausdruck-zustimmung-person-b">{t('ausdruck.fehlendZustimmungPersonB', { jahr: year })}</Text> : null}
           {missing.filter(code => Object.hasOwn(PRINT_CORRECTIONS, code)).map(code => (
             <Button key={code} variant="ghost" testID={`ausdruck-korrektur-${code}`}
-              onPress={() => code.endsWith('B') ? onOpenMask(PRINT_CORRECTIONS[code]!, 'B') : onOpenMask(PRINT_CORRECTIONS[code]!)}>
+              onPress={() => PRINT_CORRECTIONS[code]!.person === 'B' ? onOpenMask(PRINT_CORRECTIONS[code]!.mask, 'B') : onOpenMask(PRINT_CORRECTIONS[code]!.mask)}>
               {t(`ausdruck.anlagen.${code}`)}
             </Button>
           ))}

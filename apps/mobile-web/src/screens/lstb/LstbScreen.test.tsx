@@ -219,8 +219,8 @@ describe('LstbScreen', () => {
     fireEvent.blur(field)
     await waitFor(() => expect(puts).toEqual([{ kind: 'erfasst', value: 8350.37 }]))
     const sum = await screen.findByTestId('lstb-zeilen-summe')
-    expect(sum.textContent).toContain('8.000 €')
-    expect(sum.textContent).toContain('23 · 4.100 € + 25 · 2.500 € + 26 · 800 € + 27 · 600 €')
+    expect(sum.textContent?.replace(/\u00a0/g, ' ')).toContain('8.000 €')
+    expect(sum.textContent?.replace(/\u00a0/g, ' ')).toContain('23 · 4.100 € + 25 · 2.500 € + 26 · 800 € + 27 · 600 €')
   })
 
   it('saves a typed value as soon as the field loses focus — no Enter needed', async () => {

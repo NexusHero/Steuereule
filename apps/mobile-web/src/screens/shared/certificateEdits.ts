@@ -1,6 +1,13 @@
 import { createContext, useContext, useLayoutEffect, useRef } from 'react'
 
 type Commit = () => boolean
+/** Validate every edit, including the fields after the first invalid input. */
+export function commitAll(edits: ReadonlySet<Commit>) {
+  let valid = true
+  for (const commit of edits) if (!commit()) valid = false
+  return valid
+}
+
 export const CertificateEdits = createContext<Set<Commit> | null>(null)
 
 /** A focused input may never blur before the sheet or interview closes. Only user edits are held. */

@@ -1,4 +1,4 @@
-import { swissContributionConflict } from '@steuereule/core'
+import { swissContributionConflict, swissPremiumMissing } from '@steuereule/core'
 import { useState } from 'react'
 import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -55,6 +55,7 @@ export function NGreSection({
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
   const employers = useKnownEmployers()
+  const premiumMissing = swissPremiumMissing(nGre)
   const [employerText, setEmployerText] = useState<{
     readonly arbeitgeberName: string
     readonly arbeitgeberStrasse: string
@@ -164,9 +165,9 @@ export function NGreSection({
         onChange={(v) => onSet({ kvZuschussAnspruch: v })}
         testID="ch-ngre-kv-zuschuss"
       />
-      {swissContributionConflict({ ...nGre, pkArbeitnehmerGesamtChf: wageFieldValue(salaryCertificate, 'berufliche-vorsorge') }) ? (
+      {premiumMissing || swissContributionConflict({ ...nGre, pkArbeitnehmerGesamtChf: wageFieldValue(salaryCertificate, 'berufliche-vorsorge') }) ? (
         <Text style={{ ...styles.help, color: t.color.warn }} accessibilityRole="alert" testID="ch-beitrag-pruefen">
-          {tr('cockpit.erstattung.fehlt.beitrag-pruefen')}
+          {tr(premiumMissing ? 'cockpit.erstattung.fehlt.beitrag-fehlt' : 'cockpit.erstattung.fehlt.beitrag-pruefen')}
         </Text>
       ) : null}
       {PREMIUMS.map(({ prozent: percent, chf }) => (

@@ -66,7 +66,7 @@ async function axe(page, label) {
 async function checkWidths(page, label, problems) {
   for (const width of [320, 375, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: width < 400 ? 700 : 900 })
-    await page.waitForTimeout(100)
+    await page.waitForFunction(expected => document.documentElement.clientWidth === expected, width)
     const clipped = await page.evaluate(() => {
       const result = []
       const viewport = document.documentElement.clientWidth

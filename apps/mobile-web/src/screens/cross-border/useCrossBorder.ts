@@ -18,7 +18,7 @@ import {
   type PutNGreDto,
   type PutProvisionDto,
 } from '@steuereule/api-client'
-import { patchQueue } from '../shared/certificateEdits'
+import { commitAll, patchQueue } from '../shared/certificateEdits'
 import { usePendingMutations } from '../shared/usePendingMutations'
 import { triggerSaveErrorHaptic, watchSaveResult } from '../shared/saveFeedback'
 import { useTrackField } from '../shared/useTrackField'
@@ -55,9 +55,7 @@ export function useCrossBorder(taxYear: number, forPartner: boolean) {
   const { track, flushThen: finish, saveFailed, saveError, clearSaveError } = usePendingMutations({
     requireSuccess: true,
     flushHeld: () => {
-      let valid = true
-      for (const commit of edits) if (!commit()) valid = false
-      if (!valid) return false
+      if (!commitAll(edits)) return false
       retryFailed()
       return true
     },

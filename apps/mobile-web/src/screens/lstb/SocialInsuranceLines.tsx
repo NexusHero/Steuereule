@@ -18,7 +18,7 @@ import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 import { eurosWithCentsOrUnreadable } from '../shared/amountField'
 import { parseGermanAmount } from '../shared/germanNumber'
 import { LineInput, makeStyles } from './ChurchTaxLines'
-import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
+import { formatMoneyIn } from '../../i18n/localeFormat'
 
 type WholeLine = 'rvArbeitgeber' | 'rvArbeitnehmer' | 'kvArbeitnehmer' | 'pvArbeitnehmer' | 'avArbeitnehmer' | 'zuschussPv'
 const WHOLE_LINES: readonly WholeLine[] = ['rvArbeitgeber', 'rvArbeitnehmer', 'kvArbeitnehmer', 'pvArbeitnehmer', 'avArbeitnehmer', 'zuschussPv']
@@ -38,7 +38,8 @@ export interface SocialInsuranceLinesProps {
 
 /** LStB Zeilen 22–27, 24c and 5 (ADR-0093): the single social-security lines; the app sums 23+25+26+27. */
 export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: SocialInsuranceLinesProps) {
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
+  const euro = (amount: number) => formatMoneyIn(i18n.language, amount, 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
   const s = makeStyles(useTheme())
   const queryClient = useQueryClient()
   const query = useLstbControllerGetLines(taxYear, params)
@@ -51,7 +52,7 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
   const lines = [23, 25, 26, 27]
   const terms = LSTB_EMPLOYEE_SOCIAL_LINES.map((line, i) => {
     const value = stored[line]
-    return `${lines[i]} · ${value == null ? '…' : formatNumberIn(GERMAN, value) + ' €'}`
+    return `${lines[i]} · ${value == null ? '…' : euro(value)}`
   })
   // Preserve partial entries and the editable source of an automatically summed amount.
   const showLines = expanded ?? (!hasTotal || WHOLE_LINES.some((line) => stored[line] != null))
@@ -76,7 +77,7 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
         <View accessibilityLiveRegion="polite" testID="lstb-zeilen-summe">
           <Text style={s.heading}>{stored.sozialversicherung == null
             ? tr('lstb.zeilen.summeOffen')
-            : tr('lstb.zeilen.summe', { betrag: formatNumberIn(GERMAN, stored.sozialversicherung) })}</Text>
+            : tr('lstb.zeilen.summe', { betrag: euro(stored.sozialversicherung) })}</Text>
           <Text style={s.help}>{terms.join(' + ')}</Text>
           <Text style={s.help}>{tr('lstb.zeilen.summeHinweis')}</Text>
         </View>

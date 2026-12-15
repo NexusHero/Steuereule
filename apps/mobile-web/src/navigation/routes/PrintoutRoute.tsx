@@ -1,3 +1,4 @@
+import { useLinkControllerGet } from '@steuereule/api-client'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -16,10 +17,11 @@ export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<Cock
   const { t: tr } = useTranslation(APP_NS)
   const year = Number(route.params?.year)
   const gate = usePrintoutGate(year, navigation)
+  const household = useLinkControllerGet(year, { query: { enabled: gate === 'open' && target?.partner === true } })
 
   if (gate === 'loading') return <LoadingState bp={bp} label={tr('abgabe.loading')} />
   if (gate !== 'open') return null
-  if (target !== null) return maskScreenFor(target.mask, year, () => setTarget(null), target.partner ? { partnerName: tr('stammdaten.kopplung.personB') } : {})
+  if (target !== null) return maskScreenFor(target.mask, year, () => setTarget(null), target.partner ? { partnerName: household.data?.data.personB?.firstName?.trim() || tr('stammdaten.kopplung.personB') } : {})
   const payment = paymentReturnOf(route.params)
   return (
     <PrintoutScreen

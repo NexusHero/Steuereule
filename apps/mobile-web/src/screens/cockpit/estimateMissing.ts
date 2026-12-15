@@ -29,6 +29,7 @@ const HOLDER: Readonly<Record<string, { readonly tile: TileId; readonly partner:
   'berufliche-vorsorge': { tile: 'ch', partner: 'schweiz' },
   quellensteuer: { tile: 'ch', partner: 'schweiz' },
   wechselkurs: { tile: 'ch', partner: 'schweiz' },
+  'beitrag-fehlt': { tile: 'ch', partner: 'schweiz' },
   'beitrag-pruefen': { tile: 'ch', partner: 'schweiz' },
   'taggeld-anspruch': { tile: 'ch', partner: 'schweiz' },
   'pk-obligatorium': { tile: 'ch', partner: 'schweiz' },

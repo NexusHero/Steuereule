@@ -9,6 +9,8 @@ import type { OwlSourceId } from './owl-mode'
  * nightly law watch (apps/api/scripts/check-law-changes.ts) notices when one of these norms changes.
  */
 export const LEGAL_SOURCES_CHECKED_ON = '13.11.2026'
+/** Only the N-Gre instructions were checked again at this date. */
+export const N_GRE_SOURCES_CHECKED_ON = '15.12.2026'
 
 export interface AdvisorLegalSource {
   readonly validFrom?: number
@@ -49,7 +51,7 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
     paragraph: '§ 3c Abs. 1 EStG',
     title: 'Ausgaben im Zusammenhang mit steuerfreien Einnahmen',
     summary: 'Soweit Kosten unmittelbar wirtschaftlich mit steuerfreien Einnahmen zusammenhängen, sind sie grundsätzlich nicht abziehbar. Ob die Erstattung steuerfrei war, ist gesondert zu klären.',
-    legalStatusDate: '15.12.2026',
+    legalStatusDate: N_GRE_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__3c.html',
   },
   'estg-9-1-4a': {

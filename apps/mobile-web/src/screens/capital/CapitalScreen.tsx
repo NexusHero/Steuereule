@@ -1,5 +1,5 @@
 import { CapitalEstimateNotice } from '../shared/CapitalEstimateNotice'
-import { CertificateEdits, patchQueue } from '../shared/certificateEdits'
+import { CertificateEdits, commitAll, patchQueue } from '../shared/certificateEdits'
 import { useState } from 'react'
 import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -58,7 +58,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations({
     requireSuccess: true,
     flushHeld: () => {
-      for (const commit of edits) if (!commit()) return false
+      if (!commitAll(edits)) return false
       const retry = queue.retry(write)
       if (retry) trackField('amounts', retry)
       return true

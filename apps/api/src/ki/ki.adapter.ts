@@ -1,3 +1,4 @@
+import { N_GRE_SOURCES_CHECKED_ON, LEGAL_SOURCES_CHECKED_ON } from '@steuereule/core'
 import { Injectable } from '@nestjs/common'
 import { INCOME_TYPES, type IncomeType, type OwlSourceId, type KiPort, type AiProposal } from '@steuereule/core'
 
@@ -55,7 +56,7 @@ export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSource
   'estg-3c-1': {
     id: 'estg-3c-1',
     paragraph: '§ 3c Abs. 1 EStG',
-    legalStatusDate: '15.12.2026',
+    legalStatusDate: N_GRE_SOURCES_CHECKED_ON,
     translation: 'Bei steuerfrei erstatteten Kosten ist der unmittelbar damit zusammenhängende Anteil grundsätzlich nicht abziehbar.',
     url: 'https://www.gesetze-im-internet.de/estg/__3c.html',
   },
@@ -94,7 +95,7 @@ export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSource
   'estg-35a': {
     id: 'estg-35a',
     paragraph: '§ 35a Abs. 3 EStG',
-    legalStatusDate: '13.11.2026',
+    legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     translation:
       'Für Handwerkerleistungen im Haushalt ermäßigt sich die Steuer um 20 % der Arbeitskosten (mit Umsatzsteuer), höchstens 1.200 € im Jahr; Material zählt nicht, gefördertes ist ausgeschlossen.',
     url: 'https://www.gesetze-im-internet.de/estg/__35a.html',
@@ -102,7 +103,7 @@ export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSource
   'estg-10-1-3': {
     id: 'estg-10-1-3',
     paragraph: '§ 10 Abs. 1 Nr. 3 EStG',
-    legalStatusDate: '13.11.2026',
+    legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     translation:
       'Beiträge zur Basis-Krankenversicherung (auch die Schweizer Grundversicherung) sind voll als Sonderausgaben abziehbar; die Prämien eines Kindes zählen bei den Eltern.',
     url: 'https://www.gesetze-im-internet.de/estg/__10.html',
