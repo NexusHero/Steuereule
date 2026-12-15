@@ -1,5 +1,6 @@
 import {
   ASSESSMENT_POSITION_IDS,
+  WHOLE_EURO, euroFromCents, type Cents,
   assessmentExplanations,
   isValidAssessmentPositionAmount,
   type AssessedReturn,
@@ -11,11 +12,10 @@ import { storedPosition, type AssessmentRecord } from './assessment.repository.j
 import type { FilingVersionRecord } from './filing-version.repository.js'
 
 /** A stored position: a whole-euro amount, „unklar“ (unreadable), or null (not read). Anything else is unreadable. */
-export function positionValue(record: AssessmentRecord | null, id: AssessmentPositionId): number | 'unklar' | null {
+export function positionValue(record: AssessmentRecord | null, id: AssessmentPositionId): Cents | 'unklar' | null {
   const stored = storedPosition(record, id)
   if (stored === null) return null
-  const n = Number(stored)
-  return stored !== 'unklar' && /^-?\d+$/.test(stored) && isValidAssessmentPositionAmount(id, n) ? n : 'unklar'
+  return stored !== 'unklar' && stored % WHOLE_EURO === 0 && isValidAssessmentPositionAmount(id, stored) ? stored : 'unklar'
 }
 
 /** The read amounts of the Bescheid; unread and unreadable positions are absent, never 0. */
@@ -23,19 +23,28 @@ export function assessedValuesOf(record: AssessmentRecord | null): AssessmentPos
   const values: Partial<Record<AssessmentPositionId, number>> = {}
   for (const id of ASSESSMENT_POSITION_IDS) {
     const v = positionValue(record, id)
-    if (typeof v === 'number') values[id] = v
+    if (typeof v === 'number') values[id] = euroFromCents(v)
   }
   return values
 }
 
 /** The right side of the Bescheid-Abgleich (ADR-0098 §8). */
-export function assessedReturnOf(record: AssessmentRecord | null): AssessedReturn {
-  const positions: Partial<Record<AssessmentPositionId, number | 'not_read'>> = {}
+export function assessedReturnOf(record: AssessmentRecord | null): AssessedReturn<Cents> {
+  const positions: Partial<Record<AssessmentPositionId, Cents | 'not_read'>> = {}
   for (const id of ASSESSMENT_POSITION_IDS) {
     const v = positionValue(record, id)
     if (v !== null) positions[id] = v === 'unklar' ? 'not_read' : v
   }
   return { positions, explanations: assessmentExplanations(record?.explanations ?? null) }
+}
+
+/** Projection for the legacy year-history response. */
+export function assessedReturnForHistory(record: AssessmentRecord | null): AssessedReturn {
+  const assessed = assessedReturnOf(record)
+  return {
+    ...assessed,
+    positions: Object.fromEntries(Object.entries(assessed.positions).map(([field, amount]) => [field, typeof amount === 'number' ? euroFromCents(amount) : amount])),
+  }
 }
 
 /** The left side: the version frozen at submission. */

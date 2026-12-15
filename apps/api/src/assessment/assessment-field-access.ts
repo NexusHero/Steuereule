@@ -1,5 +1,6 @@
 import {
   ASSESSMENT_FIELD_IDS,
+  wageText, exactCentsFromText, type Cents,
   ASSESSMENT_NEW_POSITION_IDS,
   ISO_DATE_PATTERN,
   isAssessmentPositionId,
@@ -17,7 +18,7 @@ const MAX_EXPLANATIONS_LENGTH = 4_000
 const INTEGER_RE = /^-?\d+$/
 
 /** A figure of the Bescheid as it is stored: whole euros within the field's range. `null` and „unklar“ pass as they are. */
-function storedAmount(field: string, value: string | null): string | null {
+function storedAmount(field: string, value: string | null): Cents | 'unklar' | null {
   if (value === null || value === 'unklar') return value
   const trimmed = value.trim()
   if (!INTEGER_RE.test(trimmed)) {
@@ -29,7 +30,7 @@ function storedAmount(field: string, value: string | null): string | null {
   if (!valid) {
     throw new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" value "${value}" is out of allowed range.`)
   }
-  return String(n)
+  return exactCentsFromText(trimmed)
 }
 
 /** The confirmation path's view of the screen `assessment` (ADR-0066, ADR-0098): the Bescheid of a year. */
@@ -45,12 +46,12 @@ export function assessmentFieldAccess(assessment: AssessmentRepository): ScreenA
     async read(userId, taxYear) {
       const r = await assessment.findForUserAndYear(userId, taxYear)
       return {
-        einnahmen: r?.fields.einnahmen ?? null,
-        vorsorgeaufwand: r?.fields.vorsorgeaufwand ?? null,
-        anrechnung: r?.fields.anrechnung ?? null,
-        festgesetzteSteuer: r?.fields.festgesetzteSteuer ?? null,
-        erstattung: r?.fields.erstattung ?? null,
-        ...Object.fromEntries(ASSESSMENT_NEW_POSITION_IDS.map((id) => [id, r?.positions?.[id] ?? null])),
+        einnahmen: wageText(r?.fields.einnahmen),
+        vorsorgeaufwand: wageText(r?.fields.vorsorgeaufwand),
+        anrechnung: wageText(r?.fields.anrechnung),
+        festgesetzteSteuer: wageText(r?.fields.festgesetzteSteuer),
+        erstattung: wageText(r?.fields.erstattung),
+        ...Object.fromEntries(ASSESSMENT_NEW_POSITION_IDS.map((id) => [id, wageText(r?.positions?.[id])])),
         assessmentDate: r?.assessmentDate ?? null,
         erlaeuterungen: r?.explanations ?? null,
       }
@@ -74,7 +75,7 @@ export function assessmentFieldAccess(assessment: AssessmentRepository): ScreenA
       if ((ASSESSMENT_FIELD_IDS as readonly string[]).includes(field) || isAssessmentPositionId(field)) {
         const stored = storedAmount(field, value)
         await assessment.setField(userId, taxYear, field as AssessmentField, stored)
-        return written(userId, taxYear, stored)
+        return written(userId, taxYear, value)
       }
       return false
     },

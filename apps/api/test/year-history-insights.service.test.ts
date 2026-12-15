@@ -36,7 +36,7 @@ const spouse = (year: number) => `spouse_${USER}_${year}`
 const TODAY = '2026-11-18'
 
 function assessment(userId: string, taxYear: number, values: Record<string, number>, extra: Partial<AssessmentRecord> = {}): AssessmentRecord {
-  const s = (v: number | undefined) => (v === undefined ? null : String(v))
+  const s = (v: number | undefined) => (v === undefined ? null : centsFromEuro(v))
   const { vorsorgeaufwand, anrechnung, festgesetzteSteuer, erstattung, ...positions } = values
   return {
     userId,
@@ -45,7 +45,7 @@ function assessment(userId: string, taxYear: number, values: Record<string, numb
     assessmentDate: null,
     appealReason: null,
     fields: { einnahmen: null, vorsorgeaufwand: s(vorsorgeaufwand), anrechnung: s(anrechnung), festgesetzteSteuer: s(festgesetzteSteuer), erstattung: s(erstattung) },
-    positions: Object.fromEntries(Object.entries(positions).map(([k, v]) => [k, String(v)])),
+    positions: Object.fromEntries(Object.entries(positions).map(([k, v]) => [k, centsFromEuro(v)])),
     explanations: null,
     ...extra,
   }
@@ -323,7 +323,7 @@ describe('YearHistoryService · Unterlagen edge cases', () => {
       assessment(USER, 2024, { festgesetzteSteuer: 5_000, erstattung: 100 }, {
         status: 'einspruch-eingelegt',
         appealReason: 'kein-bekannter-grund',
-        appealOutcomeAmount: 'viel',
+        appealOutcomeAmount: 'viel' as never, // simulate a damaged external record
       }),
     )
     ctx.receipts.seed(receipt({ id: 'later', createdAt: new Date('2026-07-01T08:00:00Z') }))
@@ -339,7 +339,7 @@ describe('YearHistoryService · Unterlagen edge cases', () => {
 
   it('reads a negative appeal outcome as a whole number', async () => {
     const ctx = setup([record(2024, 'bescheid')])
-    ctx.assessments.seed(assessment(USER, 2024, { festgesetzteSteuer: 5_000 }, { appealDate: '2026-02-01', appealReason: 'betrag-falsch', appealOutcome: 'abgelehnt', appealOutcomeAmount: '-50' }))
+    ctx.assessments.seed(assessment(USER, 2024, { festgesetzteSteuer: 5_000 }, { appealDate: '2026-02-01', appealReason: 'betrag-falsch', appealOutcome: 'abgelehnt', appealOutcomeAmount: centsFromEuro(-50) }))
     const { documents } = await ctx.service.get(USER, TODAY)
     expect(documents[0]!.appeals).toEqual([{ person: 'A', date: '2026-02-01', reason: 'betrag-falsch', outcome: 'abgelehnt', amount: -50 }])
   })

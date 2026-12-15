@@ -1,4 +1,4 @@
-import { sumEuroAmounts } from '../common/cents'
+import { asCents, sumEuroAmounts, centsFromEuro, euroFromCents, type Cents } from '../common/cents'
 import { amountFromAnswer, type Answers } from './answers'
 import { gatedIncomeTypes, type IncomeType } from './income-types'
 import { validCertificateAmount, wageTaxCertificateStatus, type WageTaxCertificateData } from './lstb'
@@ -103,26 +103,32 @@ export interface EmployeeFacts {
 
 export function employeeFromData(data: WageTaxCertificateData, answers: Answers): EmployeeFacts {
   const numbers = employeeFromAnswers(answers)
-  const state = wageTaxCertificateStatus(data)
-  const employed = answers.job === 'Angestellt' || answers.job === 'Beides'
-
-  const gross = employed && data.bruttoarbeitslohn.kind === 'erfasst' ? data.bruttoarbeitslohn.value : 0
-  const einnahmen = sumEuroAmounts(gross, numbers.sideJobGross)
-
-  const openLstb =
-    employed && state.kind === 'unvollstaendig' ? state.open.length + state.unclear.length : 0
-  const sideJobOpen =
-    (answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob') && numbers.sideJobGross === 0
-  const openItems = openLstb + (sideJobOpen ? 1 : 0)
-
+  const income = employeeIncome(data, answers, centsFromEuro)
   return {
-    einnahmen,
+    ...income, einnahmen: euroFromCents(income.einnahmen),
     werbungskosten: numbers.relocationCosts + numbers.trainingCosts,
     specialExpenses: numbers.donations + numbers.healthCareContributions + numbers.riester,
-    openItems,
-    conflicts: employed && state.kind === 'widerspruch' ? state.conflicts.length : 0,
-    gated: gatedIncomeTypes(answers),
     // Wage replacement benefits are priced by the estimate (§ 32b EStG, UX review K3), so they are not listed here.
     recordedNotCalculated: numbers.doubleHouseholdRent + numbers.severanceAmount,
+  }
+}
+
+/** @pure-helper The income and completeness used in an assessment, with wages already in cents. */
+export function employeeIncomeCents(data: WageTaxCertificateData<Cents>, answers: Answers) {
+  return employeeIncome(data, answers, asCents)
+}
+
+function employeeIncome<T extends number>(data: WageTaxCertificateData<T>, answers: Answers, cents: (amount: T) => Cents) {
+  const state = wageTaxCertificateStatus(data)
+  const employed = answers.job === 'Angestellt' || answers.job === 'Beides'
+  const gross = employed && data.bruttoarbeitslohn.kind === 'erfasst' ? cents(data.bruttoarbeitslohn.value) : 0
+  const sideJob = answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob'
+  const additional = sideJob ? centsFromEuro(amountFromAnswer(answers['nebenjob-brutto']) ?? 0) : 0
+  const open = employed && state.kind === 'unvollstaendig' ? state.open.length + state.unclear.length : 0
+  return {
+    einnahmen: asCents(gross + additional),
+    openItems: open + (sideJob && additional === 0 ? 1 : 0),
+    conflicts: employed && state.kind === 'widerspruch' ? state.conflicts.length : 0,
+    gated: gatedIncomeTypes(answers),
   }
 }

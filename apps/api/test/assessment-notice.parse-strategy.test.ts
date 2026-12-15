@@ -93,7 +93,7 @@ describe('the Steuerbescheid reader', () => {
     expect(res.assistantMessage?.content).toContain('extern erledigt')
     await kit.service.applyBatch(USER, 2021, { drafts: (res.assistantMessage?.meta?.actions ?? []).map((d) => ({ actionId: d.actionId })) })
     expect(kit.assessmentRepo.externalYears.has(`${USER}::2021`)).toBe(true)
-    expect((await kit.assessmentRepo.findForUserAndYear(USER, 2021))?.fields.erstattung).toBe('280')
+    expect((await kit.assessmentRepo.findForUserAndYear(USER, 2021))?.fields.erstattung).toBe(28000)
   })
 
   it('offers a scanned Bescheid to be checked', async () => {

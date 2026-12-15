@@ -1,8 +1,8 @@
-import { sumEuroAmounts } from '../common/cents'
+import { asCents, centsFromEuro, euroFromCents, floorToUnit, FULL_PERCENT, WHOLE_EURO, sumEuroAmounts, type Cents } from '../common/cents'
 import type { CalculationStatus } from './calculation'
 import type { EmployeeFacts } from './employee'
 import { GERMAN_STATES, publicHolidays, type HolidayRegion } from '../common/public-holidays'
-import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlag, splittingTariff } from '../math/tarif'
+import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 
 export type AssessmentAmountField = 'einnahmen' | 'vorsorgeaufwand' | 'anrechnung'
@@ -48,9 +48,18 @@ export interface AssessmentComparison {
  * the comparable subset of the position diff: the same row rule, over the three buckets `berechne` has.
  */
 export function reconcileAssessment(values: AssessmentValues, status: CalculationStatus): AssessmentComparison {
+  return compareBuckets(values, status, (a, b) => sumEuroAmounts(a, -b))
+}
+
+/** @pure-helper Subtract the recorded amount and the computed amount as integer cents. */
+export function reconcileAssessmentCents(values: Partial<Record<AssessmentField, Cents>>, status: CalculationStatus): AssessmentComparison {
+  return compareBuckets(values, status, subtractCents)
+}
+
+function compareBuckets(values: AssessmentValues, status: CalculationStatus, subtract: (a: number, b: number) => number): AssessmentComparison {
   const calculated: Partial<Record<AssessmentAmountField, number>> = {}
   for (const field of ASSESSMENT_COMPARABLE_FIELDS) calculated[field] = status[field]
-  const deviations = comparePositions(ASSESSMENT_COMPARABLE_FIELDS, calculated, values)
+  const deviations = comparePositions(ASSESSMENT_COMPARABLE_FIELDS, calculated, values, subtract)
     .filter((row) => row.status === 'deviation')
     .map((row) => ({ field: row.position, assessment: row.assessed!, calculated: row.declared!, difference: row.difference! }))
   return { deviations, calculationIncomplete: status.kind === 'offen' }
@@ -70,6 +79,7 @@ function comparePositions<P extends string>(
   positions: readonly P[],
   declared: Partial<Record<P, number>>,
   assessed: Partial<Record<P, number | 'not_read'>>,
+  subtract: (a: number, b: number) => number,
 ): ComparedPosition<P>[] {
   const rows: ComparedPosition<P>[] = []
   for (const position of positions) {
@@ -81,13 +91,13 @@ function comparePositions<P extends string>(
     } else if (d === undefined) {
       rows.push({ position, declared: null, assessed: a, difference: null, status: 'not_declared' })
     } else {
-      rows.push({ position, declared: d, assessed: a, difference: sumEuroAmounts(a, -d), status: a === d ? 'same' : 'deviation' })
+      rows.push({ position, declared: d, assessed: a, difference: subtract(a, d), status: a === d ? 'same' : 'deviation' })
     }
   }
   return rows
 }
 
-export function assessmentCalculationStatus(employee: EmployeeFacts, ch: CalculationStatus | null): CalculationStatus {
+export function assessmentCalculationStatus(employee: Pick<EmployeeFacts, 'einnahmen' | 'openItems' | 'conflicts' | 'gated'>, ch: CalculationStatus | null): CalculationStatus {
   const einnahmen = employee.einnahmen + (ch?.einnahmen ?? 0)
   const vorsorgeaufwand = ch?.vorsorgeaufwand ?? 0
   const anrechnung = ch?.anrechnung ?? 0
@@ -366,15 +376,15 @@ export interface AssessmentExplanation {
 }
 
 /** The left side: the version frozen at submission (ADR-0098 §8), not today's answers. */
-export interface FiledReturn {
+export interface FiledReturn<Amount extends number = number> {
   readonly year: number
   readonly filingType: 'einzel' | 'zusammen'
-  readonly positions: AssessmentPositionValues
+  readonly positions: Partial<Record<AssessmentPositionId, Amount>>
 }
 
 /** The right side: what the Bescheid shows; a position missing or `not_read` was not readable. */
-export interface AssessedReturn {
-  readonly positions: Partial<Record<AssessmentPositionId, number | 'not_read'>>
+export interface AssessedReturn<Amount extends number = number> {
+  readonly positions: Partial<Record<AssessmentPositionId, Amount | 'not_read'>>
   readonly explanations?: readonly AssessmentExplanation[] | undefined
 }
 
@@ -427,6 +437,33 @@ const FOLLOW_ON_ORDER: readonly AssessmentPositionId[] = [
  * position to the Bescheid's value and running the change through the tariff of the core.
  */
 export function diffAssessment(filed: FiledReturn, assessed: AssessedReturn): AssessmentDiff {
+  const base = filingInCents(filed)
+  return compareReturns(filed, assessed, (position, value) => {
+    const effect = singleRefundEffect(base, position, centsFromEuro(value))
+    return effect === null ? null : euroFromCents(effect)
+  }, (a, b) => sumEuroAmounts(a, -b))
+}
+
+/** @pure-helper Adapt an older frozen return at its input boundary. */
+export function filingInCents(filed: FiledReturn): FiledReturn<Cents> {
+  const positions: Partial<Record<AssessmentPositionId, Cents>> = {}
+  for (const id of ASSESSMENT_POSITION_IDS) {
+    const value = filed.positions[id]
+    if (value !== undefined) positions[id] = centsFromEuro(value)
+  }
+  return { ...filed, positions }
+}
+
+/** @pure-helper The same reconciliation for an already scaled filing and assessment. */
+export function diffAssessmentCents(filed: FiledReturn<Cents>, assessed: AssessedReturn<Cents>): AssessmentDiff {
+  return compareReturns(filed, assessed, (id, value) => singleRefundEffect(filed, id, asCents(value)), subtractCents)
+}
+
+function subtractCents(a: number, b: number) {
+  return asCents(a - b)
+}
+
+function compareReturns(filed: FiledReturn, assessed: AssessedReturn, refundEffect: (id: AssessmentPositionId, value: number) => number | null, subtract: (a: number, b: number) => number): AssessmentDiff {
   const explanationOf = new Map<string, string>()
   const general: string[] = []
   for (const e of assessed.explanations ?? []) {
@@ -435,7 +472,7 @@ export function diffAssessment(filed: FiledReturn, assessed: AssessedReturn): As
   }
   const joint = filed.filingType === 'zusammen'
   const positions = ASSESSMENT_POSITION_IDS.filter((id) => joint || assessmentPosition(id).person !== 'B')
-  const rows: AssessmentDiffRow[] = comparePositions(positions, filed.positions, assessed.positions).map((row) => {
+  const rows: AssessmentDiffRow[] = comparePositions(positions, filed.positions, assessed.positions, subtract).map((row) => {
     const def = assessmentPosition(row.position)
     return { ...row, label: def.label, role: def.role, person: def.person, explanation: explanationOf.get(row.position) ?? null }
   })
@@ -445,7 +482,7 @@ export function diffAssessment(filed: FiledReturn, assessed: AssessedReturn): As
   )
   const ownDeviations: AssessmentOwnDeviation[] = rows
     .filter((r) => r.role === 'own' && r.status === 'deviation')
-    .map((r) => ({ ...r, refundEffect: singleRefundEffect(filed, r.position, r.assessed!) }))
+    .map((r) => ({ ...r, refundEffect: refundEffect(r.position, r.assessed!) }))
     .sort((x, y) => Math.abs(y.refundEffect ?? 0) - Math.abs(x.refundEffect ?? 0) || Math.abs(y.difference!) - Math.abs(x.difference!))
   const followOnChain = FOLLOW_ON_ORDER.flatMap((id) => {
     const row = rows.find((r) => r.position === id && r.status === 'deviation')
@@ -504,28 +541,40 @@ function wageIncomeOf(values: AssessmentPositionValues, person: 'A' | 'B', lumpS
  * zvE and tax, so what the positions do not show (child allowances, the progression clause) stays as
  * declared. Church tax moves with the income tax at the rate the declaration implies.
  */
-function singleRefundEffect(filed: FiledReturn, position: AssessmentPositionId, assessedValue: number): number | null {
+function singleRefundEffect(filed: FiledReturn<Cents>, position: AssessmentPositionId, assessedValue: Cents): Cents | null {
   const base = filed.positions
   const zvE = base.zuVersteuerndesEinkommen
   const tax = base.festgesetzteSteuer
   const refund = base.erstattung
-  const lumpSum = employeeLumpSum(filed.year)
+  const lumpSumEur = employeeLumpSum(filed.year)
+  const lumpSum = lumpSumEur === null ? null : centsFromEuro(lumpSumEur)
   if (zvE === undefined || tax === undefined || refund === undefined || lumpSum === null || !isSupportedIncomeTaxYear(filed.year)) return null
   const changed: AssessmentPositionValues = { ...base, [position]: assessedValue }
   const persons: readonly ('A' | 'B')[] = filed.filingType === 'zusammen' ? ['A', 'B'] : ['A']
   const incomeDelta = persons.reduce((sum, p) => sum + wageIncomeOf(changed, p, lumpSum) - wageIncomeOf(base, p, lumpSum), 0)
   const deduction = (v: AssessmentPositionValues) => (v.vorsorgeaufwand ?? 0) + (v.sonderausgaben ?? 0) + (v.aussergewoehnlicheBelastungen ?? 0)
   const newZvE = Math.max(0, zvE + incomeDelta - (deduction(changed) - deduction(base)))
-  const tariff = (value: number) => (filed.filingType === 'zusammen' ? splittingTariff(value, 0, filed.year) : incomeTax(value, filed.year))
+  const wholeEuros = (value: number) => floorToUnit(asCents(value), WHOLE_EURO) / WHOLE_EURO
+  const tariff = (value: number) => {
+    const euros = wholeEuros(value)
+    return centsFromEuro(filed.filingType === 'zusammen' ? splittingTariff(euros, 0, filed.year) : incomeTax(euros, filed.year))
+  }
   const reductionDelta = (changed.steuerermaessigung35a ?? 0) - (base.steuerermaessigung35a ?? 0)
   const taxDelta = tariff(newZvE) - tariff(zvE) - reductionDelta
   const limits = soliExemptionLimits(filed.year)
   const limit = filed.filingType === 'zusammen' ? limits.joint : limits.single
-  const soliDelta = solidaritaetszuschlag(Math.max(0, tax + taxDelta), limit) - solidaritaetszuschlag(tax, limit)
-  const churchRate = tax > 0 && (base.kirchensteuer ?? 0) > 0 ? ((base.kirchensteuer ?? 0) / tax >= 0.085 ? 0.09 : 0.08) : 0
-  const churchDelta = Math.round(taxDelta * churchRate)
+  const soli = (value: number) => solidaritaetszuschlagInCents(wholeEuros(value), limit)
+  const soliDelta = soli(Math.max(0, tax + taxDelta)) - soli(tax)
+  const church = base.kirchensteuer ?? 0
+  // Preserve the comparison's original 8.5% midpoint and round signed ties towards +infinity.
+  const churchPercent = tax > 0 && church > 0 ? (BigInt(church) * 2n * BigInt(FULL_PERCENT) >= 17n * BigInt(tax) ? 9 : 8) : 0
+  const churchDelta = nearestAssessmentEuro(wholeEuros(taxDelta) * churchPercent)
   const creditDelta = (changed.anrechnung ?? 0) - (base.anrechnung ?? 0)
-  return Math.round(sumEuroAmounts(creditDelta, -taxDelta, -soliDelta, -churchDelta))
+  return nearestAssessmentEuro(creditDelta - taxDelta - soliDelta - churchDelta)
+}
+
+function nearestAssessmentEuro(value: number): Cents {
+  return floorToUnit(asCents(value + WHOLE_EURO / 2), WHOLE_EURO)
 }
 
 /** Where a lesson shows again in the next open year (ADR-0098 §8, „Fürs nächste Mal“). */

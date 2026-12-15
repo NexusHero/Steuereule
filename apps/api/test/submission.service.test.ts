@@ -67,7 +67,7 @@ function setup() {
 }
 
 const bescheid = (assessments: FakeAssessmentRepository, values: Record<string, number>) =>
-  Promise.all(Object.entries(values).map(([field, value]) => assessments.setField(USER, YEAR, field as never, String(value))))
+  Promise.all(Object.entries(values).map(([field, value]) => assessments.setField(USER, YEAR, field as never, centsFromEuro(value))))
 
 describe('SubmissionService.submit', () => {
   it('freezes the return as it stands today, in the positions of the Bescheid-Abgleich', async () => {

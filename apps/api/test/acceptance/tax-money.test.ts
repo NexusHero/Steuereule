@@ -1,3 +1,4 @@
+import { PrismaAssessmentRepository } from '../../src/assessment/assessment.repository.prisma.js'
 import { PrismaRentalRepository } from '../../src/rental/rental.repository.prisma.js'
 import { PrismaCapitalRepository } from '../../src/capital/capital.repository.prisma.js'
 import { PrismaPensionRepository } from '../../src/pension/pension.repository.prisma.js'
@@ -25,6 +26,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       BETTER_AUTH_URL: 'http://127.0.0.1:39992',
     },
     cleanup: async () => {
+      await prisma.assessment.deleteMany()
       await prisma.rentalProperty.deleteMany()
       await prisma.prepaymentNotice.deleteMany()
       await prisma.capital.deleteMany()
@@ -66,6 +68,40 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+  })
+
+  it('uses cents for the signed assessment and its reconciliation with the exact wage from a different mask', async () => {
+    const { userId, cookie } = await signUp('minor-assessment@example.com')
+    const year = baseUrl + '/v1/steuerjahre/2025/'
+    const root = year + 'bescheid'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const assessment = new PrismaAssessmentRepository(prisma)
+    const put = (path: string, value: unknown, headers: typeof legacy = tagged) => fetch(year + path, {
+      method: 'PUT', headers, body: JSON.stringify({ kind: 'erfasst', value }),
+    })
+    expect((await fetch(year + 'interview/antworten', {
+      method: 'POST', headers: tagged, body: JSON.stringify({ questionId: 'job', value: 'Angestellt' }),
+    })).status).toBe(200)
+    expect((await put('lstb/bruttoarbeitslohn', { cent: 5000001 })).status).toBe(200)
+    expect((await put('bescheid/feld/erstattung', -1234, legacy)).status).toBe(200)
+    expect(await assessment.findForUserAndYear(userId, 2025)).toMatchObject({ fields: { erstattung: -123400 } })
+    expect((await put('bescheid/feld/einnahmen', { cent: 5000000 })).status).toBe(200)
+    expect((await put('bescheid/feld/sonderausgaben', { cent: 31000 })).status).toBe(200)
+    expect((await put('bescheid/feld/erstattung', { rappen: 100 })).status).toBe(400)
+    expect((await put('bescheid/feld/erstattung', { cent: 1 })).status).toBe(400)
+    expect(await assessment.findForUserAndYear(userId, 2025)).toMatchObject({
+      fields: { einnahmen: 5000000, erstattung: -123400 }, positions: { sonderausgaben: 31000 },
+    })
+    const read = async (headers: typeof legacy) => (await fetch(root, { headers })).json()
+    expect(await read(tagged)).toMatchObject({
+      fields: expect.arrayContaining([{ id: 'erstattung', kind: 'erfasst', value: { cent: -123400 } }]),
+      reconciliation: { deviations: [{ assessment: { cent: 5000000 }, calculated: { cent: 5000001 }, difference: { cent: -1 } }] },
+    })
+    expect(await read(legacy)).toMatchObject({
+      fields: expect.arrayContaining([{ id: 'erstattung', kind: 'erfasst', value: -1234 }]),
+      reconciliation: { deviations: [{ assessment: 50000, calculated: 50000.01, difference: -0.01 }] },
+    })
   })
 
   it('distinguishes rent and repairs from years and shares, including untagged address text', async () => {

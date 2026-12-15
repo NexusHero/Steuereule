@@ -1,31 +1,28 @@
-import { asCents, centsFromEuro, euroFromCents, wageAmountsForEstimate } from '@steuereule/core'
+import { asCents, type Cents, WHOLE_EURO, certificateInCents, filingInCents } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
   ASSESSMENT_FIELDS,
-  employeeFromData,
+  employeeIncomeCents,
   assessmentCalculationStatus,
-  deserializeAssessmentField,
   ASSESSMENT_POSITIONS,
   appealDeadline,
-  diffAssessment,
+  diffAssessmentCents,
   gatedIncomeTypes,
   isValidAssessmentPositionAmount,
   type AssessmentField,
   type AssessmentPositionId,
-  reconcileAssessment,
+  reconcileAssessmentCents,
   crossBorderInRappen,
   isAssessmentTransitionAllowed,
   isAppealOutcome,
   isAppealReason,
   isValidAssessmentAmount,
   nextAssessmentStates,
-  serializeAssessmentField,
   todayIso,
   ISO_DATE_PATTERN,
   type CalculationStatus,
   type AssessmentStatus,
-  type AssessmentValues,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
@@ -47,12 +44,12 @@ import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromR
 import { interviewOptions } from '../config/self-employment.js'
 
 
-function fieldsFromRecord(record: AssessmentRecord | null): { fields: AssessmentFieldDto[]; values: AssessmentValues } {
+function fieldsFromRecord(record: AssessmentRecord | null): { fields: AssessmentFieldDto[]; values: Partial<Record<AssessmentField, Cents>> } {
   const fields: AssessmentFieldDto[] = []
-  const values: AssessmentValues = {}
+  const values: Partial<Record<AssessmentField, Cents>> = {}
   for (const field of ASSESSMENT_FIELDS) {
     const stored = record === null ? null : record.fields[field.id]
-    const value = deserializeAssessmentField(field.id, stored)
+    const value = typeof stored === 'number' && (stored % WHOLE_EURO !== 0 || !isValidAssessmentAmount(field.id, stored)) ? 'unklar' : stored
     if (value === null) {
       fields.push({ id: field.id, kind: 'offen' })
     } else if (value === 'unklar') {
@@ -87,7 +84,7 @@ export class AssessmentService {
     } = await this.cases.read(userId, taxYear, ['wageTaxCertificate', 'interviewRows', 'salaryStatement'])
     const answers = answersFrom(interviewRows)
 
-    const employee = employeeFromData(wageAmountsForEstimate(lstbRecord), answers)
+    const employee = employeeIncomeCents(certificateInCents(lstbRecord), answers)
 
     const exchangeRate = exchangeRateFromRecord(chRecord)
     const status = crossBorderStatusFromAnswers(answers, taxYear, chRecord)
@@ -107,15 +104,7 @@ export class AssessmentService {
       ch = summary
     }
 
-    const totals = assessmentCalculationStatus({ ...employee, einnahmen: centsFromEuro(employee.einnahmen) }, ch)
-    // Legacy assessment fields still expect euros. Convert only after both incomes have been combined.
-    return {
-      ...totals,
-      einnahmen: euroFromCents(asCents(totals.einnahmen)),
-      vorsorgeaufwand: euroFromCents(asCents(totals.vorsorgeaufwand)),
-      anrechnung: euroFromCents(asCents(totals.anrechnung)),
-      ...(totals.kind === 'offen' ? { unconfirmedSum: euroFromCents(asCents(totals.unconfirmedSum)) } : {}),
-    }
+    return assessmentCalculationStatus(employee, ch)
   }
 
   private async toResponse(userId: string, taxYear: number, record: AssessmentRecord | null): Promise<AssessmentResponseDto> {
@@ -125,12 +114,12 @@ export class AssessmentService {
     const appealReason = record?.appealReason ?? null
 
     const foldStatus = await this.calculationStatus(userId, taxYear)
-    const reconciliation = reconcileAssessment(values, foldStatus)
+    const reconciliation = reconcileAssessmentCents(values, foldStatus)
 
     const deadline = assessmentDate === null ? null : appealDeadline(assessmentDate, todayIso())
     const version = this.filingVersions ? await this.filingVersions.findLatest(userId, taxYear) : null
     // The cockpit's Bescheidprüfung shows the very diff the Verlauf shows (ADR-0098 §8).
-    const diff = version !== null && hasAssessedValues(record) ? diffAssessment(filedReturnOf(version), assessedReturnOf(record)) : null
+    const diff = version !== null && hasAssessedValues(record) ? diffAssessmentCents(filingInCents(filedReturnOf(version)), assessedReturnOf(record)) : null
 
     return {
       status,
@@ -138,7 +127,7 @@ export class AssessmentService {
       appealReason,
       appealDate: record?.appealDate ?? null,
       appealOutcome: record?.appealOutcome ?? null,
-      appealOutcomeAmount: record?.appealOutcomeAmount !== null && record?.appealOutcomeAmount !== undefined && /^-?\d+$/.test(record.appealOutcomeAmount) ? Number(record.appealOutcomeAmount) : null,
+      appealOutcomeAmount: record?.appealOutcomeAmount ?? null,
       fields,
       reconciliation: {
         deviations: reconciliation.deviations.map((a): AssessmentDeviationDto => ({ ...a })),
@@ -212,29 +201,29 @@ export class AssessmentService {
       throw new InvalidInputError('EINSPRUCH_ERGEBNIS_UNKNOWN', `unknown Einspruch-Ergebnis "${dto.outcome}"`)
     }
     const amount = dto.amount ?? null
-    if (amount !== null && !Number.isInteger(amount)) {
+    if (amount !== null && (!Number.isSafeInteger(amount) || amount % WHOLE_EURO !== 0)) {
       throw new InvalidInputError('EINSPRUCH_BETRAG_INVALID', 'amount must be whole euros or null.')
     }
     const current = await this.repository.findForUserAndYear(userId, taxYear)
     if (current?.status !== 'einspruch-eingelegt') {
       throw new ConflictError('EINSPRUCH_FEHLT', 'There is no Einspruch for this Bescheid to record an outcome for.')
     }
-    const record = await this.repository.setAppealOutcome(userId, taxYear, dto.outcome, amount === null ? null : String(amount))
+    const record = await this.repository.setAppealOutcome(userId, taxYear, dto.outcome, amount === null ? null : asCents(amount))
     return this.toResponse(userId, taxYear, record)
   }
 }
 
-function valueFromDto(field: AssessmentStoredField, dto: PutAssessmentFieldDto): string | null {
+function valueFromDto(field: AssessmentStoredField, dto: PutAssessmentFieldDto): Cents | 'unklar' | null {
   if (dto.kind === 'offen') return null
   if (dto.kind === 'unklar') return 'unklar'
   const original = ASSESSMENT_FIELDS.some((f) => f.id === field)
   const valid =
-    dto.value !== undefined &&
+    dto.value !== undefined && Number.isSafeInteger(dto.value) && dto.value % WHOLE_EURO === 0 &&
     (original ? isValidAssessmentAmount(field as AssessmentField, dto.value) : isValidAssessmentPositionAmount(field as AssessmentPositionId, dto.value))
   if (!valid) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', `kind "erfasst" requires a valid whole-euro \`wert\` for "${field}".`)
+    throw new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" requires a valid whole-euro amount (multiples of 100 cents).`)
   }
-  return original ? serializeAssessmentField(field as AssessmentField, dto.value!) : String(dto.value)
+  return asCents(dto.value!)
 }
 
 function positionDto(record: AssessmentRecord | null, id: AssessmentPositionId): AssessmentFieldDto {

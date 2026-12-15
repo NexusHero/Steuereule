@@ -1,4 +1,4 @@
-import { moneyUnit } from '../../common/money-unit.js'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 
 const POSITION_DESCRIPTION = 'A position id of the core catalogue `ASSESSMENT_POSITIONS` (e.g. `homeofficeA`, `zuVersteuerndesEinkommen`).'
@@ -17,13 +17,13 @@ export class AssessmentDiffRowDto {
   @ApiProperty({ type: String, enum: ['A', 'B'], nullable: true, description: 'Whose column of a joint Bescheid; null for the household.' })
   person!: 'A' | 'B' | null
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'As declared in the frozen version (euros).' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'As declared in the frozen version (euros).' })
   declared!: number | null
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'As assessed; null when not read.' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'As assessed; null when not read.' })
   assessed!: number | null
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'assessed − declared; null unless both are there.' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'assessed − declared; null unless both are there.' })
   difference!: number | null
 
   @ApiProperty({ enum: ['same', 'deviation', 'not_read', 'not_declared'], description: '`not_read` is never 0 and never a deviation.' })
@@ -42,7 +42,7 @@ export class AssessmentDiffRowDto {
 }
 
 export class AssessmentOwnDeviationDto extends AssessmentDiffRowDto {
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: -56, description: 'Effect on the refund of setting only this position to the Bescheid’s value; null when not computable.' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: -56, description: 'Effect on the refund of setting only this position to the Bescheid’s value; null when not computable.' })
   refundEffect!: number | null
 }
 
@@ -61,7 +61,7 @@ export class AssessmentFollowOnLinkDto {
   @ApiProperty({ type: String, example: 'Zu versteuerndes Einkommen' })
   label!: string
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 300 })
+  @ApiProperty({ ...moneyCount('cent'), example: 300 })
   difference!: number
 }
 
@@ -89,10 +89,10 @@ export class AssessmentDiffDto {
   @ApiProperty({ type: [AssessmentFollowOnLinkDto], description: 'Summe Werbungskosten → zvE → Steuer → Erstattung, only the links that moved.' })
   followOnChain!: AssessmentFollowOnLinkDto[]
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: -92, description: 'Assessed minus declared refund.' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: -92, description: 'Assessed minus declared refund.' })
   totalRefundEffect!: number | null
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: -94 })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: -94 })
   singleEffectsSum!: number | null
 
   @ApiProperty({ type: Boolean, description: 'The single effects do not add up to the total (the tax is not linear): say so.' })
@@ -117,9 +117,9 @@ export class LessonMaskDto {
 }
 
 export class LessonRecognisedDto {
-  @ApiProperty({ ...moneyUnit('cent'), type: Number }) declared!: number
-  @ApiProperty({ ...moneyUnit('cent'), type: Number }) assessed!: number
-  @ApiProperty({ ...moneyUnit('cent'), type: Number }) difference!: number
+  @ApiProperty({ ...moneyCount('cent') }) declared!: number
+  @ApiProperty({ ...moneyCount('cent'), type: Number }) assessed!: number
+  @ApiProperty({ ...moneyCount('cent'), type: Number }) difference!: number
 }
 
 export class LessonNextYearDto {
@@ -129,7 +129,7 @@ export class LessonNextYearDto {
   @ApiProperty({ enum: ['filed', 'answers'], description: '`filed`: the next year’s frozen version; `answers`: today’s answers, not yet filed.' })
   source!: 'filed' | 'answers'
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'What the next year declares for the position; never an amount for its pending Bescheid.' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'What the next year declares for the position; never an amount for its pending Bescheid.' })
   declared!: number | null
 
   @ApiProperty({ type: Boolean, nullable: true, description: 'It again declares more than this Bescheid recognised; null when it declares nothing.' })

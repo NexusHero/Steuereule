@@ -27,7 +27,7 @@ import {
   type YearDeadline,
   type YearHistoryInput,
 } from '@steuereule/core'
-import { assessedValuesOf, filedReturnOf, hasAssessedValues, assessedReturnOf } from '../assessment/assessment-positions.js'
+import { assessedValuesOf, filedReturnOf, hasAssessedValues, assessedReturnForHistory } from '../assessment/assessment-positions.js'
 import { ASSESSMENT_REPOSITORY, type AssessmentRecord, type AssessmentRepository } from '../assessment/assessment.repository.js'
 import { FILING_VERSION_REPOSITORY, type FilingVersionRecord, type FilingVersionRepository } from '../assessment/filing-version.repository.js'
 import { AuditService } from '../audit/audit.service.js'
@@ -306,7 +306,7 @@ export class YearHistoryService {
   private diffsOf(g: GatheredYear, next: GatheredYear | null, today: string): YearDiff[] {
     return g.filings.flatMap((f) => {
       if (f.version === null || !hasAssessedValues(f.assessment)) return []
-      const diff = diffAssessment(filedReturnOf(f.version), assessedReturnOf(f.assessment))
+      const diff = diffAssessment(filedReturnOf(f.version), assessedReturnForHistory(f.assessment))
       // In a single return of B the Bescheid's one column is B's; the next year is read the same way.
       const nextDeclaration = next === null ? null : { ...next.declaration, positions: f.person === 'B' ? asPersonA(next.declaration.positions, 'B') : next.declaration.positions }
       const date = f.assessment?.assessmentDate ?? null

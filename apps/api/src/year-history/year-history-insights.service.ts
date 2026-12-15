@@ -353,7 +353,7 @@ export class YearHistoryInsightsService {
                 date: f.assessment.appealDate ?? null,
                 reason: f.assessment.appealReason !== null && isAppealReason(f.assessment.appealReason) ? f.assessment.appealReason : null,
                 outcome: f.assessment.appealOutcome ?? null,
-                amount: f.assessment.appealOutcomeAmount !== null && f.assessment.appealOutcomeAmount !== undefined && /^-?\d+$/.test(f.assessment.appealOutcomeAmount) ? Number(f.assessment.appealOutcomeAmount) : null,
+                amount: typeof f.assessment.appealOutcomeAmount === 'number' ? euroFromCents(f.assessment.appealOutcomeAmount) : null,
               },
             ],
       )

@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { asCents } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the Verlauf service against fakes. The household is the mock's
 // (docs/mocks/steuer-verlauf.html, ADR-0098): an Eckjahr 2021, the joint 2024 with Person A's
@@ -54,7 +55,7 @@ const filed2024: AssessmentPositionValues = {
 }
 
 function assessment(taxYear: number, values: Record<string, number>, extra: Partial<AssessmentRecord> = {}): AssessmentRecord {
-  const s = (v: number | undefined) => (v === undefined ? null : String(v))
+  const s = (v: number | undefined) => (v === undefined ? null : centsFromEuro(v))
   const { vorsorgeaufwand, anrechnung, festgesetzteSteuer, erstattung, ...positions } = values
   return {
     userId: USER,
@@ -63,7 +64,7 @@ function assessment(taxYear: number, values: Record<string, number>, extra: Part
     assessmentDate: null,
     appealReason: null,
     fields: { einnahmen: null, vorsorgeaufwand: s(vorsorgeaufwand), anrechnung: s(anrechnung), festgesetzteSteuer: s(festgesetzteSteuer), erstattung: s(erstattung) },
-    positions: Object.fromEntries(Object.entries(positions).map(([k, v]) => [k, String(v)])),
+    positions: Object.fromEntries(Object.entries(positions).map(([k, v]) => [k, centsFromEuro(v)])),
     explanations: null,
     ...extra,
   }
@@ -413,7 +414,7 @@ describe('YearHistoryService · ADR-0099', () => {
       const { service, receipts, assessments } = setup()
       receipts.seed({ id: 'b-2024', userId: USER, fileName: 'Bescheid-2024.pdf', kind: 'Steuerbescheid', taxYear: 2024, proposalDismissed: false, createdAt: new Date('2026-11-03T09:00:00Z'), updatedAt: new Date('2026-11-03T09:00:00Z') })
       const current = (await assessments.findForUserAndYear(USER, 2024))!
-      assessments.seed({ ...current, status: 'einspruch-eingelegt', appealReason: 'betrag-falsch', appealDate: '2026-11-10', appealOutcome: 'teilweise', appealOutcomeAmount: '140' })
+      assessments.seed({ ...current, status: 'einspruch-eingelegt', appealReason: 'betrag-falsch', appealDate: '2026-11-10', appealOutcome: 'teilweise', appealOutcomeAmount: centsFromEuro(140) })
       const dto = toYearHistoryDto(await service.get(USER, TODAY))
       const y2024 = dto.documents.find((d) => d.year === 2024)!
       expect(y2024.documents).toEqual([{ receiptId: 'b-2024', fileName: 'Bescheid-2024.pdf', uploadedAt: '2026-11-03T09:00:00.000Z', downloadPath: '/v1/belege/b-2024/datei' }])
