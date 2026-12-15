@@ -272,6 +272,7 @@ export type CreateReceiptDtoKind = typeof CreateReceiptDtoKind[keyof typeof Crea
 
 export const CreateReceiptDtoKind = {
   Lohnausweis: 'Lohnausweis',
+  Lohnsteuerbescheinigung: 'Lohnsteuerbescheinigung',
   Quellensteuer: 'Quellensteuer',
   Pensionskasse: 'Pensionskasse',
   Saeule3a: 'Saeule3a',

@@ -101,6 +101,7 @@ export function useGlassFormPreview(year: number, activeFilter: string) {
           },
         }
 
+  const sources = confirmationQuery.data?.data.annexes.flatMap((annex) => annex.values) ?? []
   const sections: GlassFormSection[] = [
     est1aSection(md, linkData, answers, answersB, ctx),
     anlageNSection({ lstb, lstbB, commute, commuteB, answers }, live, ctx),
@@ -111,7 +112,17 @@ export function useGlassFormPreview(year: number, activeFilter: string) {
     rentalSection(rental, ctx),
     renteSection(pension, pensionB, ctx),
     haushaltSection(answers, ctx),
-  ].filter((section): section is GlassFormSection => section !== null)
+  ].filter((section): section is GlassFormSection => section !== null).map((section) => ({
+    ...section,
+    rows: section.rows.map((row) => {
+      if (!row.field) return row
+      const matches = sources.filter((item) => item.screen === row.screen && item.field === row.field && (item.person ?? 'A') === (row.person === 'B' ? 'B' : 'A'))
+      // A repeated record or an aggregate must never point to a different person's or property's file.
+      const source = matches.length === 1 && matches[0]?.instance == null ? matches[0]?.provenance : undefined
+      if (!source) return row
+      return { ...row, provenanceLabel: formatProvenanceBadge(source, tr), ...(source.receiptId ? { receiptId: source.receiptId } : {}) }
+    }),
+  }))
 
   return {
     loadFailure,

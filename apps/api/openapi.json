@@ -24891,6 +24891,7 @@
             "type": "string",
             "enum": [
               "Lohnausweis",
+              "Lohnsteuerbescheinigung",
               "Quellensteuer",
               "Pensionskasse",
               "Saeule3a",

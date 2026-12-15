@@ -3086,6 +3086,18 @@
     "lesen": "Wird zugeordnet …"
   },
   "belege": {
+    "abgleich": {
+      "titel": "Belegabgleich {{year}} · {{count}} geladene Dateien",
+      "grenze": "Hier siehst du die bisherigen Übernahmen und den aktuellen Stand. Vergleiche Ergänzungen aus dem Gespräch selbst mit den Originalen. Ob du abgeben kannst, zeigt die Abgabeprüfung.",
+      "fehler": "Abgleich unvollständig. Erneut laden",
+      "jahr": "Jahreszuordnung prüfen",
+      "manuell": "Von dir ergänzt oder korrigiert auf {{value}}",
+      "aktuell": "Aktuell {{value}}",
+      "offen": "Aktuellen Wert prüfen",
+      "mehr": "Weitere Dateien laden"
+    },
+    "alleAnzeigen": "Alle Belege anzeigen",
+    "quelleOeffnen": "Quellbeleg öffnen",
     "appbarTitle": "Belege",
     "mehrLaden": {
       "cta": "Mehr laden",
@@ -3162,6 +3174,7 @@
     "art": {
       "generic": "Beleg",
       "lohnausweis": "Lohnausweis",
+      "lstb": "Deutsche Lohnsteuerbescheinigung",
       "quellensteuer": "Quellensteuer",
       "pensionskasse": "Pensionskasse",
       "saeule3a": "Säule 3a",

@@ -295,11 +295,12 @@ function readFactsOf(owned: ReceiptRecord, dto: ParseReceiptDto, response: Parse
 
 /**
  * The Beleg kind that honestly describes a recognised document, or null when none of the stored kinds does:
- * a German Lohnsteuerbescheinigung is no Swiss Lohnausweis, and the employer's premium letter (Krankentaggeld,
- * NBU) is no insurer's statement, so both stay as they are.
+ * an employer's premium letter is not an insurer's statement.
  */
 export function receiptKindOfDocument(detected: DetectedDocumentKind): ReceiptType | null {
   switch (detected) {
+    case 'lstb':
+      return 'Lohnsteuerbescheinigung'
     case 'chLohnausweis':
       return 'Lohnausweis'
     case 'chPensionskasse':

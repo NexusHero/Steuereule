@@ -1,5 +1,6 @@
 export const RECEIPT_TYPES = [
   'Lohnausweis',
+  'Lohnsteuerbescheinigung',
   'Quellensteuer',
   'Pensionskasse',
   'Saeule3a',

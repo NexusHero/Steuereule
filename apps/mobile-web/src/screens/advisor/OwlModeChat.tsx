@@ -1,3 +1,4 @@
+import { DocumentReview } from './DocumentReview'
 import { BusinessLink } from './BusinessLink'
 import { useState } from 'react'
 import { Pressable, Text } from 'react-native'
@@ -142,6 +143,8 @@ export function OwlModeChat({
           <>
             <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} message={lastSaid.content} />
             <BusinessLink year={bridge.taxYear} message={lastSaid.content} />
+            {/abschlussbericht|belegabgleich|(?:belege|dokumente|dateien).*(?:prüf|abgleich|abgeglichen|vollständig|verarbeitet)|(?:prüf|abgleich|vergleich|gleiche|vollständig).*(?:belege|dokumente|dateien)/i.test(lastSaid.content)
+              ? <DocumentReview key={bridge.taxYear} year={bridge.taxYear} /> : null}
           </>
         ) : null}
         {owl.requiresReview.length > 0 && !effectiveSending ? (

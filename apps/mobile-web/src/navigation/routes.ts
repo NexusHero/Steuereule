@@ -83,7 +83,7 @@ export type HistoryStackParamList = {
 export type AppTabParamList = {
   Cockpit: NavigatorScreenParams<CockpitStackParamList> | undefined
   Owl: undefined
-  Receipts: undefined
+  Receipts: { unassigned?: boolean } | undefined
   /** The Verlauf over all years (ADR-0098); it took over the year list. */
   History: NavigatorScreenParams<HistoryStackParamList> | undefined
   Profile: NavigatorScreenParams<ProfileStackParamList> | undefined

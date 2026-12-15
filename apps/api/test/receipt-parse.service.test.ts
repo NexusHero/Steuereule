@@ -901,7 +901,7 @@ describe('ReceiptParseService — the recognised kind goes back to the stored Be
     expect(receiptKindOfDocument('chPensionskasse')).toBe('Pensionskasse')
     expect(receiptKindOfDocument('chKrankenkasse')).toBe('Krankenkasse')
     expect(receiptKindOfDocument('chLohnausweis')).toBe('Lohnausweis')
-    expect(receiptKindOfDocument('lstb')).toBeNull()
+    expect(receiptKindOfDocument('lstb')).toBe('Lohnsteuerbescheinigung')
     expect(receiptKindOfDocument('chPraemien')).toBeNull()
     expect(receiptKindOfDocument('auto')).toBeNull()
   })

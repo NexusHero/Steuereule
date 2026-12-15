@@ -3086,6 +3086,18 @@
     "lesen": "Assigning …"
   },
   "belege": {
+    "abgleich": {
+      "titel": "Document review {{year}} · {{count}} files loaded",
+      "grenze": "See imported and current values. Check additions from the conversation against the originals. The filing check covers submission readiness.",
+      "fehler": "Incomplete review. Retry",
+      "jahr": "Check tax year assignment",
+      "manuell": "You entered or corrected this to {{value}}",
+      "aktuell": "Current value {{value}}",
+      "offen": "Check current value",
+      "mehr": "Load more documents"
+    },
+    "alleAnzeigen": "Show all receipts",
+    "quelleOeffnen": "Open source document",
     "appbarTitle": "Receipts",
     "mehrLaden": {
       "cta": "Load more",
@@ -3162,6 +3174,7 @@
     "art": {
       "generic": "Receipt",
       "lohnausweis": "Salary statement",
+      "lstb": "German wage tax certificate",
       "quellensteuer": "Withholding tax",
       "pensionskasse": "Pension fund",
       "saeule3a": "Pillar 3a",

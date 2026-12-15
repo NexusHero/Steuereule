@@ -1,3 +1,4 @@
+import { useOptionalSwitchToTab } from '../../navigation/ShellState'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme } from '@steuereule/ui'
@@ -18,10 +19,11 @@ export function CockpitInbox({ onOpenReceipts }: CockpitInboxProps) {
   const { t: tr } = useTranslation(APP_NS)
   // Only the count is wanted: the smallest page carries it, over all Belege.
   const query = useReceiptInbox({ limit: 1 })
+  const switchTab = useOptionalSwitchToTab()
   const waiting = query.data?.pages[0]?.counts.unassigned ?? 0
   if (waiting === 0) return null
   return (
-    <Pressable accessibilityRole="button" onPress={onOpenReceipts} style={styles.row} testID="cockpit-belege-eingang">
+    <Pressable accessibilityRole="button" onPress={switchTab ? () => switchTab('Receipts', 'unassigned') : onOpenReceipts} style={styles.row} testID="cockpit-belege-eingang">
       <View style={styles.copy}>
         <Text style={styles.title}>{tr('cockpit.eingang.belege', { count: waiting })}</Text>
         <Text style={styles.hint}>{tr('cockpit.eingang.belegeHinweis')}</Text>

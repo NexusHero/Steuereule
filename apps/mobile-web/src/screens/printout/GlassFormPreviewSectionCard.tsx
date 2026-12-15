@@ -1,7 +1,9 @@
 // One Vordruck of the structured preview: its rows, each with Zeile, person, provenance and value.
+import { Fragment, useState } from 'react'
+import { ReceiptFileModal } from '../shared/ReceiptFileModal'
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Card, useTheme } from '@steuereule/ui'
+import { Button, Card, useTheme } from '@steuereule/ui'
 import type { Screen } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './GlassFormPreviewStyles'
@@ -18,6 +20,7 @@ export function GlassFormPreviewSectionCard({
 }) {
   const t = useTheme()
   const styles = makeStyles(t)
+  const [document, setDocument] = useState<{ id: string; label: string } | null>(null)
   const { t: tr } = useTranslation(APP_NS)
 
   return (
@@ -30,8 +33,8 @@ export function GlassFormPreviewSectionCard({
 
       <View style={styles.rowList}>
         {section.rows.map((row) => (
+          <Fragment key={row.id}>
           <Pressable
-            key={row.id}
             accessibilityRole={onInspectField ? 'button' : 'text'}
             disabled={!onInspectField}
             onPress={
@@ -65,7 +68,14 @@ export function GlassFormPreviewSectionCard({
               <Text style={styles.jumpHint}>{tr('ausdruck.glasErklaerung.zurMaske')}</Text>
             ) : null}
           </Pressable>
+          {row.receiptId ? (
+            <Button variant="ghost" onPress={() => setDocument({ id: row.receiptId!, label: row.label })} testID={`glass-source-${row.id}`}>
+              {tr('belege.quelleOeffnen')}
+            </Button>
+          ) : null}
+          </Fragment>
         ))}
+        {document ? <ReceiptFileModal receiptId={document.id} fileName={document.label} onClose={() => setDocument(null)} /> : null}
       </View>
     </Card>
   )

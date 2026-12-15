@@ -107,6 +107,16 @@ function YearProbe() {
   return <Text testID="shell-year">{String(useShellState().taxYear)}</Text>
 }
 
+it('shows only receipts without a confirmed year from the cockpit counter until the filter is cleared', async () => {
+  mockReceipts([ASSIGNED, UNBOUND, CONFLICT])
+  renderWithQuery(<ReceiptsScreen filterRequest={{ unassigned: true }} />)
+  expect(await screen.findByText(UNBOUND.fileName)).toBeTruthy()
+  expect(screen.getByText(CONFLICT.fileName)).toBeTruthy()
+  expect(screen.queryByText(ASSIGNED.fileName)).toBeNull()
+  fireEvent.click(screen.getByTestId('belege-ohne-jahr'))
+  expect(await screen.findByText(ASSIGNED.fileName)).toBeTruthy()
+})
+
 function renderReceipts(opts: { lng?: 'de' | 'en'; shell?: boolean } = {}) {
   return renderWithQuery(
     opts.shell ? (

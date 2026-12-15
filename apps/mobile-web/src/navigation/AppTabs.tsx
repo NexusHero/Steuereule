@@ -234,6 +234,10 @@ function OwlRoute({ navigation }: BottomTabScreenProps<AppTabParamList, 'Owl'>) 
   )
 }
 
+function ReceiptRoute({ route }: BottomTabScreenProps<AppTabParamList, 'Receipts'>) {
+  return <ReceiptsScreen filterRequest={route.params} />
+}
+
 export function AppTabs() {
   const t = useTheme()
   const insets = useSafeAreaInsets()
@@ -275,7 +279,7 @@ export function AppTabs() {
     >
       <Tab.Screen name="Cockpit" component={CockpitStack} />
       <Tab.Screen name="Owl" component={OwlRoute} />
-      <Tab.Screen name="Receipts" component={ReceiptsScreen} />
+      <Tab.Screen name="Receipts" component={ReceiptRoute} />
       <Tab.Screen name="History" component={HistoryStack} />
       <Tab.Screen name="Profile" component={ProfileStack} />
     </Tab.Navigator>

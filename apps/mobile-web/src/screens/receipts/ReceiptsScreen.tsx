@@ -1,5 +1,5 @@
 import { type Assignment, useReceiptAssignments } from './useReceiptAssignments'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -26,7 +26,7 @@ import { BescheidPicker } from './BescheidPicker'
 import { FOLDER_LABEL_KEYS, type ReceiptFolderCategory } from './receiptFolders'
 export type { ReceiptFolderCategory } from './receiptFolders'
 
-export function ReceiptsScreen() {
+export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { unassigned?: boolean } | undefined } = {}) {
   const bp = useBreakpoint()
   const t = useTheme()
   const styles = makeStyles(t)
@@ -44,10 +44,22 @@ export function ReceiptsScreen() {
   const [deleteErrorId, setDeleteErrorId] = useState<string | null>(null)
   const [deleteResult, setDeleteResult] = useState<string | null>(null)
   const [activeFolder, setActiveFolder] = useState<ReceiptFolderCategory>('alle')
+  const [unassigned, setUnassigned] = useState(filterRequest?.unassigned === true)
+  useEffect(() => {
+    if (filterRequest) {
+      setActiveFolder('alle')
+      setUnassigned(filterRequest.unassigned === true)
+    }
+  }, [filterRequest])
   // The server filters by folder and counts over every Beleg; the screen only shows the pages it loaded.
   const query = useReceiptInbox({ folder: activeFolder === 'alle' ? undefined : activeFolder })
 
-  const receipts = useMemo(() => query.data?.pages.flatMap(page => page.items) ?? [], [query.data])
+  const loaded = useMemo(() => query.data?.pages.flatMap(page => page.items) ?? [], [query.data])
+  const receipts = unassigned ? loaded.filter((receipt) => receipt.assignment.kind !== 'zugeordnet') : loaded
+  const looking = unassigned && !receipts.length && query.hasNextPage && !query.isError && !query.isPlaceholderData
+  useEffect(() => {
+    if (looking && !query.isFetching) void query.fetchNextPage()
+  }, [looking, query.isFetching, query.fetchNextPage, loaded.length])
 
   if (query.isPending) {
     return <LoadingState bp={bp} label={tr('belege.loading')} />
@@ -100,10 +112,13 @@ export function ReceiptsScreen() {
   const header = (
     <>
       <Appbar open={open} />
-      {counts.unassigned > 0 ? (
-        <Text style={styles.deleteResultText} testID="belege-ohne-jahr">
-          {tr('cockpit.eingang.belege', { count: counts.unassigned })}
-        </Text>
+      {counts.unassigned > 0 || unassigned ? (
+        <Button variant="ghost" testID="belege-ohne-jahr" onPress={() => {
+          setActiveFolder('alle')
+          setUnassigned(!unassigned)
+        }}>
+          {unassigned ? tr('belege.alleAnzeigen') : tr('cockpit.eingang.belege', { count: counts.unassigned })}
+        </Button>
       ) : null}
       <UploadCard key={openYear} reader={reader} />
       <AssignmentActions state={assignments} proposals={counts.proposals} refreshing={query.isFetching} placeholder={query.isPlaceholderData} />
@@ -112,20 +127,20 @@ export function ReceiptsScreen() {
           {deleteResult}
         </Text>
       ) : null}
-      <FolderFilter counts={counts} activeFolder={activeFolder} setActiveFolder={setActiveFolder} />
+      {unassigned ? <Text style={styles.deleteResultText}>{tr('cockpit.eingang.belege', { count: counts.unassigned })}</Text> : <FolderFilter counts={counts} activeFolder={activeFolder} setActiveFolder={setActiveFolder} />}
       <ReceiptFileModal
         receiptId={previewReceipt?.id ?? null}
         {...(previewReceipt?.fileName ? { fileName: previewReceipt.fileName } : {})}
         onClose={() => setPreviewReceipt(null)}
       />
-      {query.isPlaceholderData ? (
+      {query.isPlaceholderData || looking ? (
         <Text accessibilityLiveRegion="polite">{tr('belege.loading')}</Text>
       ) : counts.total === 0 ? (
         <Empty />
       ) : receipts.length === 0 ? (
         <View>
           <Text accessibilityLiveRegion="polite">{tr('belege.ordner.empty')}</Text>
-          <Button onPress={() => setActiveFolder('alle')}>{tr('belege.ordner.alle')}</Button>
+          <Button onPress={() => { setUnassigned(false); setActiveFolder('alle') }}>{tr('belege.ordner.alle')}</Button>
         </View>
       ) : null}
     </>

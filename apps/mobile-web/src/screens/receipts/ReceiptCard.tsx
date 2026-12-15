@@ -20,6 +20,7 @@ import { FOLDER_LABEL_KEYS } from './receiptFolders'
 
 const KIND_LABEL_KEYS: Readonly<Record<string, string>> = {
   Lohnausweis: 'belege.art.lohnausweis',
+  Lohnsteuerbescheinigung: 'belege.art.lstb',
   Quellensteuer: 'belege.art.quellensteuer',
   Pensionskasse: 'belege.art.pensionskasse',
   Saeule3a: 'belege.art.saeule3a',
