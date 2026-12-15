@@ -153,6 +153,17 @@ export function nGreRows(copy: LiveFormInstanceDto, ctx: LiveRowContext): GlassF
 
 /** The way(s) to work and the further Werbungskosten printed on one person's Anlage N. */
 export function anlageNWorkRows(copy: LiveFormInstanceDto, ctx: LiveRowContext): GlassFormRow[] {
+  const split = copy.values['anlN.kz111Brutto'] != null
+  const extra = ['kz168', 'kz110', 'kz111Brutto', 'kz140', 'kz141', 'kz151', 'kz143', 'kz145']
+  const columns = split ? extra.flatMap(key => {
+    const id = 'anlN.' + key
+    const value = text(copy, id)
+    if (value === null) return []
+    const label = ctx.tr(`ausdruck.feldNamen.anlN_${key}`)
+    const euros = amount(copy, id)
+    const formatted = key === 'kz168' || euros === null ? value : formatEuroCents(euros)
+    return [row(ctx, 'anlageN-' + key + '-' + suffix(ctx.person), maskOf(id), linePill(copy, [id], 'Anlage N', ctx.tr), label, formatted)]
+  }) : []
   const taxes = [
     ['kz150', ctx.tr('ausdruck.glasErklaerung.vordruck.n.kz150')],
     ['kz142', ctx.tr('ausdruck.glasErklaerung.vordruck.n.kz142')],
@@ -164,7 +175,7 @@ export function anlageNWorkRows(copy: LiveFormInstanceDto, ctx: LiveRowContext):
     if (tax === null) return []
     return [row(ctx, 'anlageN-' + key + '-' + suffix(ctx.person), maskOf(id), linePill(copy, [id], 'Anlage N', ctx.tr), label, formatEuroCents(tax))]
   })
-  return [...taxRows, ...wayRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx), ...workExpenseRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx)]
+  return [...columns, ...taxRows, ...wayRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx), ...workExpenseRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx)]
 }
 
 /** Anlage Vorsorgeaufwand Z. 16–33: Person A's Kennzahlen start with 3, Person B's with 4. */

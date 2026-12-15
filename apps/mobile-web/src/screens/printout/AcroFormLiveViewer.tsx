@@ -584,6 +584,7 @@ function useAcroViewer({
   const selectedFieldMeta = focusedField ? maskTargetForAcroField(focusedField, year, i18n.language) : null
   const focusedSpec = focusedField ? acroEditSpec(focusedField, copyContext) : null
   const canEdit = (fieldId: string): boolean =>
+    !(liveValues['anlN.kz111Brutto'] && /^anlN\.kz(?:110|140)(?:#|$)/.test(fieldId)) &&
     onSaveAcroField !== undefined && liveValues[fieldId] !== true && isEditable(acroEditSpec(fieldId, copyContext))
   const storedText = (fieldId: string): string => {
     const stored = liveValues[fieldId]

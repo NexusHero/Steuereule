@@ -13638,9 +13638,68 @@
           "kirchensteuerEhegatte"
         ]
       },
+      "WageColumnDto": {
+        "type": "object",
+        "properties": {
+          "grossCents": {
+            "type": "number",
+            "description": "LStB Z. 3, Cent"
+          },
+          "wageTaxCents": {
+            "type": "number",
+            "description": "LStB Z. 4, Cent"
+          },
+          "soliCents": {
+            "type": "number",
+            "description": "LStB Z. 5, Cent"
+          },
+          "churchCents": {
+            "type": "number",
+            "description": "LStB Z. 6, Cent"
+          },
+          "spouseChurchCents": {
+            "type": "number",
+            "description": "LStB Z. 7, Cent"
+          }
+        },
+        "required": [
+          "grossCents",
+          "wageTaxCents",
+          "soliCents"
+        ]
+      },
+      "WageColumnsDto": {
+        "type": "object",
+        "properties": {
+          "regularClass": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "regular": {
+            "$ref": "#/components/schemas/WageColumnDto"
+          },
+          "additional": {
+            "$ref": "#/components/schemas/WageColumnDto"
+          }
+        },
+        "required": [
+          "regular",
+          "additional"
+        ]
+      },
       "LstbLinesResponseDto": {
         "type": "object",
         "properties": {
+          "wageColumns": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WageColumnsDto"
+              }
+            ]
+          },
           "rvArbeitnehmer": {
             "type": "number",
             "nullable": true
@@ -13706,6 +13765,15 @@
       "LstbLinesDto": {
         "type": "object",
         "properties": {
+          "wageColumns": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WageColumnsDto"
+              }
+            ]
+          },
           "rvArbeitnehmer": {
             "type": "number",
             "nullable": true,

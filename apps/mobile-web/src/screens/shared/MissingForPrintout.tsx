@@ -22,7 +22,9 @@ const NAMED_FIELDS = new Set([
 ])
 
 /** Year-specific issues which the standard personal details screen cannot resolve. */
-export const PRINT_CORRECTIONS: Readonly<Record<string, { readonly mask: 'commute' | 'chLohnausweis'; readonly person: 'A' | 'B' }>> = {
+export const PRINT_CORRECTIONS: Readonly<Record<string, { readonly mask: 'commute' | 'chLohnausweis' | 'lstb'; readonly person: 'A' | 'B' }>> = {
+  anlageNKlassen: { mask: 'lstb', person: 'A' },
+  anlageNKlassenB: { mask: 'lstb', person: 'B' },
   grenzgaengerPersonB: { mask: 'chLohnausweis', person: 'B' },
   taggeldAnspruch: { mask: 'chLohnausweis', person: 'A' },
   taggeldAnspruchB: { mask: 'chLohnausweis', person: 'B' },

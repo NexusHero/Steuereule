@@ -17,6 +17,12 @@ describe('reviewing the position behind a deviation in the assessment', () => {
     expect(homeOfficeLine(2022, true, false)).toBeNull()
     expect(homeOfficeLine(2026, true, false)).toBeNull()
   })
+  it('only names a verified line for recorded form layouts and localises the wage label', () => {
+    for (const year of [undefined, 2021, 2026]) expect(maskTargetForAcroField('anlN.kz141', year).label).not.toContain('Zeile')
+    expect(maskTargetForAcroField('anlN.kz141', 2025, 'en').label).toBe('Anlage N · Line 6 (Kz 141 Wage tax)')
+    expect(maskTargetForAcroField('anlN.kz111Brutto', 2024).field).toBe('wageColumns')
+    expect(maskTargetForAcroField('anlN.kz111', 2024).field).toBe('oneWayKm')
+  })
   it.each([
     ['anlN.kz110Tage', 2022, 'travelDays', 35],
     ['anlN.kz131', 2022, 'secondOneWayKm', 36],

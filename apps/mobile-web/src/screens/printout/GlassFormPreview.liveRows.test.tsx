@@ -150,6 +150,19 @@ const row = (id: string) => screen.findByTestId(`glass-row-${id}`)
 afterEach(() => server.resetHandlers())
 
 describe('Glas-Erklärung — the Anlage N-Gre as the printout fills it', () => {
+  it('shows both wage columns exactly once and keeps them distinct from travel kilometres', async () => {
+    serveCouple([{ formular: 'anlage-n', instances: [copy('A', {
+      ...ANLAGE_N_A, 'anlN.kz168': '4', 'anlN.kz111Brutto': '1500', 'anlN.kz141': '354,06', 'anlN.kz151': '11,02',
+    })] }])
+    renderPreview()
+    expect((await row('anlageN-kz111Brutto-a')).textContent).toContain('1.500,00')
+    expect((await row('anlageN-kz110-a')).textContent).toContain('30.000,00')
+    expect((await row('anlageN-kz141-a')).textContent).toContain('354,06')
+    expect((await row('anlageN-kz151-a')).textContent).toContain('11,02')
+    expect(screen.queryByTestId('glass-row-anlageN-brutto-a')).toBeNull()
+    expect(screen.queryByTestId('glass-row-anlageN-lst-a')).toBeNull()
+  })
+
   it('matches the printed wage deductions by person, line and cents including explicit zero', async () => {
     serveCouple(FULL)
     renderPreview()

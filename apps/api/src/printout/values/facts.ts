@@ -10,6 +10,7 @@ export interface PersonBFacts {
   geburtsdatum: string | null
   religion?: string | null
   beruf?: string | null
+  wageColumns?: string | null
   lohnsteuer?: string | null
   solidaritaetszuschlag?: string | null
   kirchensteuer?: string | null
@@ -192,6 +193,7 @@ export interface PrintoutFacts {
     finanzamt: string | null
     telefon: string | null
   } | null
+  wageColumns?: string | null
   lohnsteuer?: string | null
   solidaritaetszuschlag?: string | null
   kirchensteuer?: string | null

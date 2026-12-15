@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { LSTB_EMPLOYEE_SOCIAL_LINES } from '@steuereule/core'
@@ -19,6 +19,8 @@ import { eurosWithCentsOrUnreadable } from '../shared/amountField'
 import { parseGermanAmount } from '../shared/germanNumber'
 import { LineInput, makeStyles } from './ChurchTaxLines'
 import { formatMoneyIn } from '../../i18n/localeFormat'
+
+const WageColumnEditor = lazy(async () => ({ default: (await import('./WageColumnEditor')).WageColumnEditor }))
 
 type WholeLine = 'rvArbeitgeber' | 'rvArbeitnehmer' | 'kvArbeitnehmer' | 'pvArbeitnehmer' | 'avArbeitnehmer' | 'zuschussPv'
 const WHOLE_LINES: readonly WholeLine[] = ['rvArbeitgeber', 'rvArbeitnehmer', 'kvArbeitnehmer', 'pvArbeitnehmer', 'avArbeitnehmer', 'zuschussPv']
@@ -44,6 +46,7 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
   const queryClient = useQueryClient()
   const query = useLstbControllerGetLines(taxYear, params)
   const save = useLstbControllerSetLines()
+  const [split, setSplit] = useState(false)
   const [expanded, setExpanded] = useState<boolean | null>(null)
 
   if (query.isPending) return <Text style={s.help}>{tr('lstb.zeilen.loading')}</Text>
@@ -102,7 +105,12 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
         onCommit={(v) => commit('solidaritaetszuschlag', v)}
         testID="lstb-zeilen-solidaritaetszuschlag"
       />
-
+      {split ? (
+        <Suspense fallback={<Text style={s.help}>{tr('lstb.zeilen.loading')}</Text>}>
+          <WageColumnEditor key={taxYear + (params?.person ?? 'A')} taxYear={taxYear} params={params} track={track}
+            stored={stored.wageColumns ?? null} close={() => setSplit(false)} />
+        </Suspense>
+      ) : <Button variant="ghost" onPress={() => setSplit(true)}>{tr(stored.wageColumns ? 'lstb.columns.edit' : 'lstb.columns.start')}</Button>}
     </View>
   )
 }

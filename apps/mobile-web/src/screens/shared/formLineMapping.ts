@@ -84,7 +84,7 @@ export function maskTargetForAcroField(acroFieldId: string, year?: number, langu
       return mainFormTarget(key)
 
     case 'anlN':
-      return employmentTarget(key, year)
+      return employmentTarget(key, year, language)
 
     case 'anlNGre':
       return swissWageTarget(key)
@@ -305,21 +305,21 @@ function commuteTarget(prefix: 'anlN' | 'anlNGre', key: string, year: number | u
   return { screen: 'commute', field: fields[offset], label: `${form} · ${year && year >= 2022 && year <= 2025 ? labelFor('commuteForm.line') + ' ' + line + ' · ' : ''}${label} (Kz ${key.slice(2, 5)})` }
 }
 
-function employmentTarget(key: string, year?: number): AcroFieldJumpTarget {
-  if (key === 'kz110') {
-    return { screen: 'lstb', field: 'bruttoarbeitslohn', label: `Anlage N · Zeile ${year && year >= 2023 ? 5 : 6} (Kz 110 Bruttoarbeitslohn)` }
-  }
-  if (key === 'kz140') {
-    return { screen: 'lstb', field: 'lohnsteuer', label: `Anlage N · Zeile ${year && year >= 2023 ? 6 : 7} (Kz 140 Lohnsteuer)` }
-  }
-  if (key === 'kz150') {
-    return { screen: 'lstb', field: 'solidaritaetszuschlag', label: `Anlage N · Zeile ${year && year >= 2023 ? 7 : 8} (Kz 150 Solidaritätszuschlag)` }
-  }
-  if (key === 'kz142' || key === 'kz143') {
-    return { screen: 'lstb', field: 'kirchensteuer', label: `Anlage N · Zeile ${year && year >= 2023 ? 8 : 9} (Kirchensteuer)` }
-  }
-  if (key === 'kz144' || key === 'kz145') {
-    return { screen: 'lstb', field: 'kirchensteuerEhegatte', label: `Anlage N · Zeile ${year && year >= 2023 ? 9 : 10} (Kirchensteuer des Ehegatten)` }
+type WageTitle = keyof typeof appResources.de[typeof APP_NS]['wageForm']
+const WAGE_TARGETS: Record<string, readonly [string, number, `wageForm.${WageTitle}`]> = {
+  kz168: ['wageColumns', 4, 'wageForm.class'], kz110: ['bruttoarbeitslohn', 5, 'wageForm.gross'], kz111Brutto: ['wageColumns', 5, 'wageForm.gross'],
+  kz140: ['lohnsteuer', 6, 'wageForm.tax'], kz141: ['wageColumns', 6, 'wageForm.tax'], kz150: ['solidaritaetszuschlag', 7, 'wageForm.soli'],
+  kz151: ['wageColumns', 7, 'wageForm.soli'], kz142: ['kirchensteuer', 8, 'wageForm.church'], kz143: ['kirchensteuer', 8, 'wageForm.church'],
+  kz144: ['kirchensteuerEhegatte', 9, 'wageForm.spouse'], kz145: ['kirchensteuerEhegatte', 9, 'wageForm.spouse'],
+}
+
+function employmentTarget(key: string, year: number | undefined, language: string): AcroFieldJumpTarget {
+  const wage = Object.hasOwn(WAGE_TARGETS, key) ? WAGE_TARGETS[key] : undefined
+  if (wage) {
+    const [field, base, title] = wage
+    const copy = appResources[language.startsWith('en') ? 'en' : 'de'][APP_NS]
+    const line = year && year >= 2022 && year <= 2025 ? ' · ' + copy.commuteForm.line + ' ' + (year === 2022 ? base + 1 : base) : ''
+    return { screen: 'lstb', field, label: `Anlage N${line} (Kz ${key.slice(2, 5)} ${copy.wageForm[title.slice('wageForm.'.length) as WageTitle]})` }
   }
   if (key === 'kz335' || key.toLowerCase().includes('homeoffice')) {
     return { screen: 'commute', field: 'homeOfficeDays', label: 'Anlage N · Zeile 45 (Kz 335 Homeoffice-Tage)' }

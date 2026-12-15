@@ -1,4 +1,12 @@
 {
+  "wageForm": {
+    "class": "Tax class",
+    "gross": "Gross pay",
+    "tax": "Wage tax",
+    "soli": "Solidarity surcharge",
+    "church": "Church tax",
+    "spouse": "Church tax for spouse"
+  },
   "commuteForm": {
     "line": "Line",
     "home": "Days working from home",
@@ -1005,7 +1013,7 @@
       "anlKind_vornameEltern": "First name (Annex Kind)",
       "anlKind_z67Bis": "Line 67, until (Annex Kind)",
       "anlKind_z67Von": "Line 67, from (Annex Kind)",
-      "anlN_kz110": "Code 110 (Annex N)",
+      "anlN_kz110": "Gross pay (Annex N, code 110)",
       "anlN_kz110Tage": "Travel days (Annex N, code 110)",
       "anlN_kz111": "One-way distance in km (Annex N, code 111)",
       "anlN_kz112": "Of which by car in km (Annex N, code 112)",
@@ -1016,6 +1024,12 @@
       "anlN_kz150": "Solidarity surcharge withheld (Annex N, code 150)",
       "anlN_kz142": "Employee church tax (Annex N, code 142)",
       "anlN_kz144": "Church tax withheld for spouse or civil partner (Annex N, code 144)",
+      "anlN_kz141": "Wage tax · VI (Annex N, code 141)",
+      "anlN_kz143": "Church tax · VI (Annex N, code 143)",
+      "anlN_kz145": "Church tax for partner · VI (Annex N, code 145)",
+      "anlN_kz151": "Solidarity surcharge · VI (Annex N, code 151)",
+      "anlN_kz168": "Tax class (Annex N, code 168)",
+      "anlN_kz111Brutto": "Gross pay · VI (Annex N, code 111)",
       "anlN_kz310": "Code 310 (Annex N)",
       "anlN_kz320": "Code 320 (Annex N)",
       "anlN_kz330": "Code 330 (Annex N)",
@@ -1272,6 +1286,8 @@
       "homeofficeArbeitsplatz": "A · Check whether another workplace was available",
       "homeofficeArbeitsplatzB": "B · Check whether another workplace was available",
       "anlageVAfaNeu": "depreciation of a building bought or changed in the year (Anlage V, line 33)",
+      "anlageNKlassen": "A · Check the two wage columns against your annual totals",
+      "anlageNKlassenB": "B · Check the two wage columns against your annual totals",
       "anlageNEntschaedigung": "severance pay (Anlage N, lines 17/18 – depending on how your employer taxed it)",
       "anlageNDhf": "second household (Anlage N-Doppelte Haushaltsführung)",
       "anlageKapKrypto": "crypto assets (private sales, Anlage SO)"
@@ -1972,6 +1988,23 @@
       "offen": "Line 25 or 26 entered. Line 24 is missing. Enter 0 if no subsidy.",
       "loading": "Loading subsidies …",
       "loadError": "The subsidies couldn't be loaded."
+    },
+    "columns": {
+      "start": "Separate class VI or holiday fund wages",
+      "edit": "Review saved wage columns",
+      "help": "Enter annual totals for all certificates above first. Then split the amounts by column, including cents. For lines 4 and 5, use zero if no tax was withheld. Both columns must add up to the annual totals.",
+      "gross": "3 · Gross pay (€)",
+      "tax": "4 · Wage tax (€)",
+      "soli": "5 · Solidarity surcharge (€)",
+      "church": "6 · Church tax (€), if reported",
+      "spouseChurch": "7 · Church tax for partner (€), if reported",
+      "taxClass": "Tax class 1–5, if applicable",
+      "regular": "Tax class I–V",
+      "additional": "Tax class VI or holiday fund",
+      "error": "Split not saved. Check lines 3 to 5 in each column, the tax class and the annual totals.",
+      "save": "Save split",
+      "remove": "Remove split and keep annual totals",
+      "cancel": "Discard edits"
     },
     "zeilen": {
       "heading": "Social security by line (22–27)",
@@ -2769,7 +2802,8 @@
     "hero": {
       "label": "Recorded income",
       "capital": "Recorded investment income",
-      "rent": "Rent before expenses · Property {{number}}",
+      "property": "Property {{number}}",
+      "rent": "Rent before expenses · {{label}}",
       "openItems_one": "{{count}} question still open",
       "openItems_other": "{{count}} questions still open",
       "nochOffen": "Still open",

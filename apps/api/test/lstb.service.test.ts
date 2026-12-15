@@ -32,6 +32,23 @@ describe('LstbService', () => {
       expect(await service.getChurchTax(USER_ID, 2025)).toEqual({ kirchensteuer: null, kirchensteuerEhegatte: null })
     })
 
+    it('validates a per-column split against the year and user and preserves it when other lines change', async () => {
+      const wageColumns = {
+        regularClass: 4, regular: { grossCents: 4800062, wageTaxCents: 615001, soliCents: 3259 },
+        additional: { grossCents: 150055, wageTaxCents: 35406, soliCents: 1102 },
+      }
+      const record = { userId: USER_ID, taxYear: TAX_YEAR, bruttoarbeitslohn: '49501', lohnsteuer: '6504.07', solidaritaetszuschlag: '43.61', sozialversicherung: null }
+      repository.seed(record)
+      await expect(service.setLines('user-2', TAX_YEAR, { wageColumns })).rejects.toBeInstanceOf(InvalidInputError)
+      await expect(service.setLines(USER_ID, TAX_YEAR, { wageColumns: { ...wageColumns, regularClass: 6 } })).rejects.toBeInstanceOf(InvalidInputError)
+      await expect(service.setLines(USER_ID, TAX_YEAR, { wageColumns, solidaritaetszuschlag: 12 })).rejects.toBeInstanceOf(InvalidInputError)
+      await service.setLines(USER_ID, TAX_YEAR, { wageColumns })
+      await service.setLines(USER_ID, TAX_YEAR, { rvArbeitnehmer: 1500 })
+      expect((await service.getLines(USER_ID, TAX_YEAR)).wageColumns).toEqual(wageColumns)
+      await service.setLines(USER_ID, TAX_YEAR, { wageColumns: null })
+      expect((await service.getLines(USER_ID, TAX_YEAR)).wageColumns).toBeUndefined()
+    })
+
     it('stores whole euros next to the three required fields, without touching them', async () => {
       await service.setField(USER_ID, 2025, 'lohnsteuer', { kind: 'erfasst', value: 6100 })
       expect(await service.setChurchTax(USER_ID, 2025, { kirchensteuer: 540, kirchensteuerEhegatte: null })).toEqual({ kirchensteuer: 540, kirchensteuerEhegatte: null })

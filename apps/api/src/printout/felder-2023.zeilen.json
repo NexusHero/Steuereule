@@ -335,6 +335,17 @@
       "spalte": null
     },
     {
+      "id": "anlN.kz168",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "4",
+      "kennzahlen": [
+        "168"
+      ],
+      "label": "Steuerklasse",
+      "spalte": null
+    },
+    {
       "id": "anlN.kz110",
       "formular": "anlage-n",
       "seite": 1,
@@ -343,7 +354,18 @@
         "110"
       ],
       "label": "Bruttoarbeitslohn",
-      "spalte": null
+      "spalte": "EUR"
+    },
+    {
+      "id": "anlN.kz111Brutto",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "5",
+      "kennzahlen": [
+        "111"
+      ],
+      "label": "Bruttoarbeitslohn",
+      "spalte": "EUR"
     },
     {
       "id": "anlN.kz140",
@@ -352,6 +374,17 @@
       "zeile": "6",
       "kennzahlen": [
         "140"
+      ],
+      "label": "Lohnsteuer",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz141",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "6",
+      "kennzahlen": [
+        "141"
       ],
       "label": "Lohnsteuer",
       "spalte": null
@@ -368,6 +401,17 @@
       "spalte": null
     },
     {
+      "id": "anlN.kz151",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "7",
+      "kennzahlen": [
+        "151"
+      ],
+      "label": "Solidaritätszuschlag",
+      "spalte": null
+    },
+    {
       "id": "anlN.kz142",
       "formular": "anlage-n",
       "seite": 1,
@@ -379,12 +423,34 @@
       "spalte": null
     },
     {
+      "id": "anlN.kz143",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "8",
+      "kennzahlen": [
+        "143"
+      ],
+      "label": "Kirchensteuer des Arbeitnehmers",
+      "spalte": null
+    },
+    {
       "id": "anlN.kz144",
       "formular": "anlage-n",
       "seite": 1,
       "zeile": "9",
       "kennzahlen": [
         "144"
+      ],
+      "label": "Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / Lebenspartner",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz145",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "9",
+      "kennzahlen": [
+        "145"
       ],
       "label": "Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / Lebenspartner",
       "spalte": null

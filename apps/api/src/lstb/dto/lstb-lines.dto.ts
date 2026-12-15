@@ -1,10 +1,76 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator'
+import { Type } from 'class-transformer'
+import { IsDefined, IsObject, ValidateNested, IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator'
+
+export class WageColumnDto {
+  @ApiProperty({ type: Number, description: 'LStB Z. 3, Cent' })
+  @IsInt()
+  @Min(0)
+  @Max(99_999_999_900)
+  grossCents!: number
+
+  @ApiProperty({ type: Number, description: 'LStB Z. 4, Cent' })
+  @IsInt()
+  @Min(0)
+  @Max(99_999_999_900)
+  wageTaxCents!: number
+
+  @ApiProperty({ type: Number, description: 'LStB Z. 5, Cent' })
+  @IsInt()
+  @Min(0)
+  @Max(99_999_999_900)
+  soliCents!: number
+
+  @ApiPropertyOptional({ type: Number, description: 'LStB Z. 6, Cent' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(99_999_999_900)
+  churchCents?: number
+
+  @ApiPropertyOptional({ type: Number, description: 'LStB Z. 7, Cent' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(99_999_999_900)
+  spouseChurchCents?: number
+}
+
+/** Certificate amounts are entered per printed column and must reconcile to the recorded annual totals. */
+export class WageColumnsDto {
+  @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 5 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  regularClass?: number
+
+  @ApiProperty({ type: WageColumnDto })
+  @IsDefined()
+  @IsObject()
+  @Type(() => WageColumnDto)
+  @ValidateNested()
+  regular!: WageColumnDto
+
+  @ApiProperty({ type: WageColumnDto })
+  @IsDefined()
+  @IsObject()
+  @Type(() => WageColumnDto)
+  @ValidateNested()
+  additional!: WageColumnDto
+}
 
 const line = (example: number, description: string) => ({ type: Number, nullable: true, example, description: `${description} Ganze Euro; weggelassen = unverändert, null = leeren.` })
 
 /** LStB Zeilen 22–27, 24c und 5 (ADR-0093): one field per printed line, the app adds them. */
 export class LstbLinesDto {
+  @ApiPropertyOptional({ type: WageColumnsDto, nullable: true })
+  @IsOptional()
+  @IsObject()
+  @Type(() => WageColumnsDto)
+  @ValidateNested()
+  wageColumns?: WageColumnsDto | null
+
   @ApiPropertyOptional(line(6150, 'Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung.'))
   @IsOptional()
   @IsInt()
@@ -57,6 +123,8 @@ export class LstbLinesDto {
 
 /** The stored lines, the sum the app keeps, and whether Zeile 24 still has to be answered. */
 export class LstbLinesResponseDto {
+  @ApiPropertyOptional({ type: WageColumnsDto, nullable: true })
+  wageColumns?: WageColumnsDto | null
   @ApiProperty({ type: Number, nullable: true }) rvArbeitnehmer!: number | null
   @ApiProperty({ type: Number, nullable: true }) rvArbeitgeber!: number | null
   @ApiProperty({ type: Number, nullable: true }) kvArbeitnehmer!: number | null

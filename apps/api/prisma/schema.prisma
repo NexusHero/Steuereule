@@ -617,6 +617,7 @@ model Lstb {
   solidaritaetszuschlag String? /// @encrypted?mode=strict
   /// The employer named on the certificate (ADR-0099 §8), for „neuer Arbeitgeber“ in the Verlauf.
   arbeitgeber           String? /// @encrypted?mode=strict
+  wageColumns           String? /// @encrypted?mode=strict
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 

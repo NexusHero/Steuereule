@@ -134,7 +134,32 @@ export interface LstbChurchTaxDto {
   kirchensteuerEhegatte: number | null;
 }
 
+export interface WageColumnDto {
+  /** LStB Z. 3, Cent */
+  grossCents: number;
+  /** LStB Z. 4, Cent */
+  wageTaxCents: number;
+  /** LStB Z. 5, Cent */
+  soliCents: number;
+  /** LStB Z. 6, Cent */
+  churchCents?: number;
+  /** LStB Z. 7, Cent */
+  spouseChurchCents?: number;
+}
+
+export interface WageColumnsDto {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  regularClass?: number;
+  regular: WageColumnDto;
+  additional: WageColumnDto;
+}
+
 export interface LstbLinesResponseDto {
+  /** @nullable */
+  wageColumns?: WageColumnsDto | null;
   /** @nullable */
   rvArbeitnehmer: number | null;
   /** @nullable */
@@ -169,6 +194,8 @@ export interface LstbLinesResponseDto {
 }
 
 export interface LstbLinesDto {
+  /** @nullable */
+  wageColumns?: WageColumnsDto | null;
   /**
      * Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren.
      * @nullable

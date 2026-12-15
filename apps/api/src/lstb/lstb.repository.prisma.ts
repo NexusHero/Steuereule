@@ -20,6 +20,7 @@ function toRecord(row: {
   zuschussPv?: string | null
   solidaritaetszuschlag?: string | null
   arbeitgeber?: string | null
+  wageColumns?: string | null
 }): WageTaxCertificateRecord {
   return {
     userId: row.userId,
@@ -38,6 +39,7 @@ function toRecord(row: {
     zuschussPv: row.zuschussPv ?? null,
     solidaritaetszuschlag: row.solidaritaetszuschlag ?? null,
     arbeitgeber: row.arbeitgeber ?? null,
+    wageColumns: row.wageColumns ?? null,
   }
 }
 

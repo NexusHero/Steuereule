@@ -462,6 +462,18 @@
       }
     },
     {
+      "id": "anlN.kz168",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "text",
+      "kasten": {
+        "x": 233.9,
+        "y": 602.9,
+        "breite": 12.1,
+        "hoehe": 15.8
+      }
+    },
+    {
       "id": "anlN.kz110",
       "formular": "anlage-n",
       "seite": 1,
@@ -470,6 +482,18 @@
         "x": 233.9,
         "y": 575.2,
         "breite": 116.5,
+        "hoehe": 15.8
+      }
+    },
+    {
+      "id": "anlN.kz111Brutto",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euro",
+      "kasten": {
+        "x": 410.7,
+        "y": 575.2,
+        "breite": 116.6,
         "hoehe": 15.8
       }
     },
@@ -486,12 +510,36 @@
       }
     },
     {
+      "id": "anlN.kz141",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 410.7,
+        "y": 554.9,
+        "breite": 144.8,
+        "hoehe": 15.8
+      }
+    },
+    {
       "id": "anlN.kz150",
       "formular": "anlage-n",
       "seite": 1,
       "art": "euroCent",
       "kasten": {
         "x": 233.9,
+        "y": 534.6,
+        "breite": 144.8,
+        "hoehe": 15.9
+      }
+    },
+    {
+      "id": "anlN.kz151",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 410.7,
         "y": 534.6,
         "breite": 144.8,
         "hoehe": 15.9
@@ -510,12 +558,36 @@
       }
     },
     {
+      "id": "anlN.kz143",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 410.7,
+        "y": 514.5,
+        "breite": 144.8,
+        "hoehe": 15.8
+      }
+    },
+    {
       "id": "anlN.kz144",
       "formular": "anlage-n",
       "seite": 1,
       "art": "euroCent",
       "kasten": {
         "x": 233.9,
+        "y": 480.7,
+        "breite": 144.8,
+        "hoehe": 15.9
+      }
+    },
+    {
+      "id": "anlN.kz145",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 410.7,
         "y": 480.7,
         "breite": 144.8,
         "hoehe": 15.9

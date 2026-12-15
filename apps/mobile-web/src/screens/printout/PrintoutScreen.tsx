@@ -367,7 +367,7 @@ function printoutGaps(missing: readonly string[]) {
   const rental = missing.includes('vermietung')
   const capital = missing.includes('kapital')
   const crossBorder = missing.includes('grenzgaenger')
-  const annexes = missing.filter((key) => key.startsWith('anlage'))
+  const annexes = missing.filter((key) => key.startsWith('anlage') && !Object.hasOwn(PRINT_CORRECTIONS, key))
   const unconfirmed = missing.filter((key) => key.startsWith('unbestaetigt.') && key !== 'unbestaetigt.personB').map((key) => key.slice('unbestaetigt.'.length))
   const personBUnconfirmed = missing.includes('unbestaetigt.personB')
   // Values too long for their box at the 10 pt the forms require (ADR-0085): named, to be shortened.

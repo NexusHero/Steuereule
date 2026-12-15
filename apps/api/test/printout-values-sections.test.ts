@@ -88,6 +88,22 @@ describe('commute and work expenses', () => {
 })
 
 describe('employmentSection (Anlage N)', () => {
+  it('keeps the second wage separate from distance Kz 111 and blocks a stale allocation after editing the annual total', () => {
+    const wageColumns = JSON.stringify({
+      regularClass: 4, regular: { grossCents: 4800062, wageTaxCents: 615001, soliCents: 3259, churchCents: 0 },
+      additional: { grossCents: 150055, wageTaxCents: 35406, soliCents: 1102, churchCents: 0 },
+    })
+    const facts = { ...SINGLE, wageColumns, bruttoarbeitslohn: '49501', lohnsteuer: '6504.07', solidaritaetszuschlag: '43.61', kirchensteuer: '0' }
+    expect(employmentSection(facts).values).toMatchObject({
+      'anlN.kz168': '4', 'anlN.kz110': '48000', 'anlN.kz111Brutto': '1500', 'anlN.kz140': '6150,01',
+      'anlN.kz141': '354,06', 'anlN.kz150': '32,59', 'anlN.kz151': '11,02', 'anlN.kz143': '0,00',
+    })
+    const stale = employmentSection({ ...facts, lohnsteuer: '6504.08' })
+    expect(employmentSection({ ...facts, bruttoarbeitslohn: null }).missing).toEqual(['anlageNKlassen'])
+    expect(stale.missing).toEqual(['anlageNKlassen'])
+    expect(stale.values?.['anlN.kz141']).toBeUndefined()
+  })
+
   it('prints all recorded deductions with cents and omits absent or malformed values', () => {
     const { values } = employmentSection({ ...SINGLE, solidaritaetszuschlag: '83.07', kirchensteuer: '0', kirchensteuerEhegatte: '34.5' })
     expect(values).toMatchObject({ 'anlN.kz150': '83,07', 'anlN.kz142': '0,00', 'anlN.kz144': '34,50' })

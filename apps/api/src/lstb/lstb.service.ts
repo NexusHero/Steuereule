@@ -1,3 +1,4 @@
+import { wageColumnsMatch } from '../common/wage-columns.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
@@ -200,7 +201,16 @@ export class LstbService {
     const soli = dto.solidaritaetszuschlag
     if (soli !== undefined) {
       if (soli !== null && (!Number.isFinite(soli) || soli < 0)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"solidaritaetszuschlag" requires a non-negative amount or null.')
-      patch.solidaritaetszuschlag = soli === null ? null : String(Math.round(soli * 100) / 100)
+      patch.solidaritaetszuschlag = soli === null ? null : String(roundToCents(soli))
+    }
+    if (dto.wageColumns !== undefined) {
+      if (dto.wageColumns !== null) {
+        const annual = await this.repository.findForUserAndYear(userId, taxYear)
+        if (!annual || !wageColumnsMatch(dto.wageColumns, { ...annual, ...patch })) {
+          throw new InvalidInputError('FIELD_VALUE_INVALID', 'The two wage columns must agree with the recorded totals.')
+        }
+      }
+      patch.wageColumns = dto.wageColumns == null ? null : JSON.stringify(dto.wageColumns)
     }
     return linesDtoFrom(await storeLstbLines(this.repository, userId, taxYear, patch, 'mask'))
   }
@@ -397,6 +407,7 @@ export function linesDtoFrom(record: WageTaxCertificateRecord | null): LstbLines
   const lines = lstbLineValuesFrom(record)
   const soli = record?.solidaritaetszuschlag
   return {
+    ...(record?.wageColumns ? { wageColumns: JSON.parse(record.wageColumns) } : {}),
     rvArbeitnehmer: lines.rvArbeitnehmer ?? null,
     rvArbeitgeber: lines.rvArbeitgeber ?? null,
     kvArbeitnehmer: lines.kvArbeitnehmer ?? null,

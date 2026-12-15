@@ -36,11 +36,17 @@ anlN.vorname                   S1 Z2    ↑ Vorname                      ←
 anlN.steuernummer              S1 Z3    ↑                              ← Steuernummer
 anlN.personA                   S1 Z3    ↑ Ehegatte                     ← Anlage N Steuernummer
 anlN.personB                   S1 Z4    ↑                              ← 202200303201 Sofern keine IdNr. vorhanden: eTIN lt. Lohnsteuerbescheinigung(en) eTIN lt. …
+anlN.kz168                     S1 Z5    ↑                              ← Steuerklasse 168
 anlN.kz110                     S1 Z6    ↑ EUR                          ← Bruttoarbeitslohn 110
+anlN.kz111Brutto               S1 Z6    ↑ EUR                          ← EUR Ct , – Bruttoarbeitslohn 110 111
 anlN.kz140                     S1 Z7    ↑ ,                            ← Lohnsteuer 140
+anlN.kz141                     S1 Z7    ↑ ,                            ← Lohnsteuer 140 141
 anlN.kz150                     S1 Z8    ↑ ,                            ← Solidaritätszuschlag 150
+anlN.kz151                     S1 Z8    ↑ ,                            ← Solidaritätszuschlag 150 151
 anlN.kz142                     S1 Z9    ↑                              ← Kirchensteuer des Arbeitnehmers 142 Nur bei Konfessionsverschiedenheit:
+anlN.kz143                     S1 Z9    ↑                              ← Kirchensteuer des Arbeitnehmers 142 143 Nur bei Konfessionsverschiedenheit:
 anlN.kz144                     S1 Z10   ↑                              ← Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / 144 Lebenspartner
+anlN.kz145                     S1 Z10   ↑                              ← Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / 144 145 Lebenspartn…
 anlN.kz335                     S2 Z45   ↑                              ← (Diese wird von Ihrem Finanzamt anhand Ihrer Angaben zur Anzahl der Tage berechnet.) Kale…
 anlN.wegOrt                    S2 Z31   ↑ Erste Tätigkeitsstätte in (… ← 
 anlN.wegTageJeWoche            S2 Z31   ↑ je Woche                     ← 

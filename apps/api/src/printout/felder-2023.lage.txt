@@ -37,11 +37,17 @@ anlN.vorname                   S1 Z2    ↑ Vorname                      ←
 anlN.steuernummer              S1 Z3    ↑                              ← Steuernummer
 anlN.personA                   S1 Z3    ↑ Arbeit                       ← Steuernummer Daten für die mit gekennzeichneten Zeilen liegen im Regelfall vor und müssen…
 anlN.personB                   S1 Kopf  ↑ Arbeit                       ← 202300303201 Daten für die mit gekennzeichneten Zeilen liegen im Regelfall vor und müssen…
+anlN.kz168                     S1 Z4    ↑                              ← 168 Steuerklasse
 anlN.kz110                     S1 Z5    ↑ EUR                          ← 110 Bruttoarbeitslohn
+anlN.kz111Brutto               S1 Z5    ↑ EUR                          ← EUR Ct ,– 110 111 Bruttoarbeitslohn
 anlN.kz140                     S1 Z6    ↑ ,–                           ← Bruttoarbeitslohn 140 Lohnsteuer
+anlN.kz141                     S1 Z6    ↑ ,–                           ← ,– Bruttoarbeitslohn 140 141 Lohnsteuer
 anlN.kz150                     S1 Z7    ↑ ,–                           ← Lohnsteuer 150 Solidaritätszuschlag
+anlN.kz151                     S1 Z7    ↑ ,–                           ← Lohnsteuer 150 151 Solidaritätszuschlag
 anlN.kz142                     S1 Z8    ↑                              ← Solidaritätszuschlag 142 Kirchensteuer des Arbeitnehmers
+anlN.kz143                     S1 Z8    ↑                              ← Solidaritätszuschlag 142 143 Kirchensteuer des Arbeitnehmers
 anlN.kz144                     S1 Z9    ↑                              ← Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / Le- 144 benspartner
+anlN.kz145                     S1 Z9    ↑                              ← Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / Le- 144 145 benspar…
 anlN.kz335                     S3 Z61   ↑                              ← Anzahl der Kalendertage, an denen die berufliche Tätigkeit ganz oder überwiegend in der h…
 anlN.kz336                     S3 Z62   ↑                              ← Anzahl der Kalendertage, an denen die berufliche Tätigkeit (auch) in der häuslichen Wohnu…
 anlN.wegArt                    S2 Z30   ↑ (1.                          ← 

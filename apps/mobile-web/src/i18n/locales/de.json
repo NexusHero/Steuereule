@@ -1,4 +1,12 @@
 {
+  "wageForm": {
+    "class": "Steuerklasse",
+    "gross": "Bruttoarbeitslohn",
+    "tax": "Lohnsteuer",
+    "soli": "Solidaritätszuschlag",
+    "church": "Kirchensteuer",
+    "spouse": "Kirchensteuer des Ehegatten"
+  },
   "commuteForm": {
     "line": "Zeile",
     "home": "Homeoffice-Tage",
@@ -1008,7 +1016,7 @@
       "anlKind_vornameEltern": "Vorname (Anlage Kind)",
       "anlKind_z67Bis": "Zeile 67, bis (Anlage Kind)",
       "anlKind_z67Von": "Zeile 67, von (Anlage Kind)",
-      "anlN_kz110": "Kennzahl 110 (Anlage N)",
+      "anlN_kz110": "Bruttoarbeitslohn (Anlage N, Kennzahl 110)",
       "anlN_kz110Tage": "Fahrtage (Anlage N, Kennzahl 110)",
       "anlN_kz111": "Einfache Entfernung in km (Anlage N, Kennzahl 111)",
       "anlN_kz112": "Davon mit Pkw in km (Anlage N, Kennzahl 112)",
@@ -1019,6 +1027,12 @@
       "anlN_kz150": "Einbehaltener Solidaritätszuschlag (Anlage N, Kennzahl 150)",
       "anlN_kz142": "Kirchensteuer des Arbeitnehmers (Anlage N, Kennzahl 142)",
       "anlN_kz144": "Kirchensteuer für den Ehegatten oder Lebenspartner (Anlage N, Kennzahl 144)",
+      "anlN_kz141": "Lohnsteuer · VI (Anlage N, Kennzahl 141)",
+      "anlN_kz143": "Kirchensteuer · VI (Anlage N, Kennzahl 143)",
+      "anlN_kz145": "Kirchensteuer für Partner · VI (Anlage N, Kennzahl 145)",
+      "anlN_kz151": "Solidaritätszuschlag · VI (Anlage N, Kennzahl 151)",
+      "anlN_kz168": "Steuerklasse (Anlage N, Kennzahl 168)",
+      "anlN_kz111Brutto": "Bruttoarbeitslohn · VI (Anlage N, Kennzahl 111)",
       "anlN_kz310": "Kennzahl 310 (Anlage N)",
       "anlN_kz320": "Kennzahl 320 (Anlage N)",
       "anlN_kz330": "Kennzahl 330 (Anlage N)",
@@ -1272,6 +1286,8 @@
       "homeofficeArbeitsplatz": "A · Anderen Arbeitsplatz für Homeoffice klären",
       "homeofficeArbeitsplatzB": "B · Anderen Arbeitsplatz für Homeoffice klären",
       "anlageVAfaNeu": "Abschreibung eines im Jahr gekauften oder geänderten Gebäudes (Anlage V, Zeile 33)",
+      "anlageNKlassen": "A · Aufteilung der Lohnsteuerklassen und Jahressummen prüfen",
+      "anlageNKlassenB": "B · Aufteilung der Lohnsteuerklassen und Jahressummen prüfen",
       "anlageNEntschaedigung": "Abfindung (Anlage N, Zeilen 17/18 – je nachdem, wie dein Arbeitgeber sie besteuert hat)",
       "anlageNDhf": "doppelte Haushaltsführung (Anlage N-Doppelte Haushaltsführung)",
       "anlageKapKrypto": "Kryptowerte (private Veräußerungsgeschäfte, Anlage SO)"
@@ -1972,6 +1988,23 @@
       "offen": "Zeile 25 oder 26 erfasst. Zeile 24 fehlt. Ohne Zuschuss 0 eintragen.",
       "loading": "Zuschüsse werden geladen …",
       "loadError": "Die Zuschüsse konnten nicht geladen werden."
+    },
+    "columns": {
+      "start": "Steuerklasse VI oder Urlaubskasse aufteilen",
+      "edit": "Gespeicherte Lohnspalten prüfen",
+      "help": "Trage oben zuerst die Jahressummen aller Bescheinigungen ein. Teile hier die Werte mit Cent nach Spalte auf. Für leere Steuerbeträge in Zeile 4 und 5 trage 0 ein, wenn kein Abzug anfiel. Beide Spalten müssen zu den Jahreswerten passen.",
+      "gross": "3 · Bruttoarbeitslohn (€)",
+      "tax": "4 · Lohnsteuer (€)",
+      "soli": "5 · Solidaritätszuschlag (€)",
+      "church": "6 · Kirchensteuer (€), falls ausgewiesen",
+      "spouseChurch": "7 · Kirchensteuer für Partner (€), falls ausgewiesen",
+      "taxClass": "Steuerklasse 1–5, falls vorhanden",
+      "regular": "Steuerklasse I–V",
+      "additional": "Steuerklasse VI oder Urlaubskasse",
+      "error": "Aufteilung nicht gespeichert. Prüfe je Spalte die Zeilen 3 bis 5, die Steuerklasse und den Abgleich mit den Jahressummen.",
+      "save": "Aufteilung speichern",
+      "remove": "Aufteilung entfernen und Jahressummen behalten",
+      "cancel": "Änderungen verwerfen"
     },
     "zeilen": {
       "heading": "Sozialversicherung nach Zeilen (22–27)",
@@ -2769,7 +2802,8 @@
     "hero": {
       "label": "Erfasstes Einkommen",
       "capital": "Erfasste Kapitalerträge",
-      "rent": "Kaltmiete vor Kosten · Objekt {{number}}",
+      "property": "Objekt {{number}}",
+      "rent": "Kaltmiete vor Kosten · {{label}}",
       "openItems_one": "{{count}} Frage offen",
       "openItems_other": "{{count}} Fragen offen",
       "nochOffen": "Noch offen",

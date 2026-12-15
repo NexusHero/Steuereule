@@ -3,7 +3,7 @@ import type { LstbSocialLine, WageTaxCertificateFieldId } from '@steuereule/core
 /** The LStB lines stored next to the three required fields (ADR-0093): Zeilen 22–27, 24c and 5. */
 export type LstbLine = LstbSocialLine | 'solidaritaetszuschlag'
 /** A partial update of the lines; `sozialversicherung` and Zeile 24 (`zuschuesseKvPv`) ride along when the app derives them. */
-export type LstbLinePatch = Partial<Record<LstbLine | 'sozialversicherung' | 'zuschuesseKvPv', string | null>>
+export type LstbLinePatch = Partial<Record<LstbLine | 'wageColumns' | 'sozialversicherung' | 'zuschuesseKvPv', string | null>>
 
 export interface WageTaxCertificateRecord {
   userId: string
@@ -28,6 +28,7 @@ export interface WageTaxCertificateRecord {
   solidaritaetszuschlag?: string | null
   /** The employer named on the certificate (ADR-0099 §8). */
   arbeitgeber?: string | null
+  wageColumns?: string | null
 }
 
 export interface WageTaxCertificateChurchTax {

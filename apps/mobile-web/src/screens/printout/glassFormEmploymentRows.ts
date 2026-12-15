@@ -28,8 +28,9 @@ export function anlageNSection(
   const persons: readonly ('A' | 'B')[] = isJoint ? ['A', 'B'] : ['A']
   const anlageNRows: GlassFormRow[] = []
 
+  const hasSplit = (person: 'A' | 'B') => live.hasLive && copyOf(live.forms, 'anlage-n', person)?.values['anlN.kz111Brutto'] != null
   const addWageCertificates = () => {
-    if (lstb?.bruttoarbeitslohn.kind === 'erfasst' && lstb.bruttoarbeitslohn.value !== undefined) {
+    if (!hasSplit('A') && lstb?.bruttoarbeitslohn.kind === 'erfasst' && lstb.bruttoarbeitslohn.value !== undefined) {
       anlageNRows.push({
         id: 'anlageN-brutto-a',
         line: `Zeile ${ctx.year === 2022 ? 6 : 5} (Kz 110)`,
@@ -41,7 +42,7 @@ export function anlageNSection(
         field: 'bruttoarbeitslohn',
       })
     }
-    if (lstb?.lohnsteuer.kind === 'erfasst' && lstb.lohnsteuer.value !== undefined) {
+    if (!hasSplit('A') && lstb?.lohnsteuer.kind === 'erfasst' && lstb.lohnsteuer.value !== undefined) {
       anlageNRows.push({
         id: 'anlageN-lst-a',
         line: `Zeile ${ctx.year === 2022 ? 7 : 6} (Kz 140)`,
@@ -53,7 +54,7 @@ export function anlageNSection(
         field: 'lohnsteuer',
       })
     }
-    if (isJoint && lstbB?.bruttoarbeitslohn.kind === 'erfasst' && lstbB.bruttoarbeitslohn.value !== undefined) {
+    if (isJoint && !hasSplit('B') && lstbB?.bruttoarbeitslohn.kind === 'erfasst' && lstbB.bruttoarbeitslohn.value !== undefined) {
       anlageNRows.push({
         id: 'anlageN-brutto-b',
         line: `Zeile ${ctx.year === 2022 ? 6 : 5} (Kz 110, Person B)`,
@@ -65,7 +66,7 @@ export function anlageNSection(
         field: 'bruttoarbeitslohn',
       })
     }
-    if (isJoint && lstbB?.lohnsteuer.kind === 'erfasst' && lstbB.lohnsteuer.value !== undefined) {
+    if (isJoint && !hasSplit('B') && lstbB?.lohnsteuer.kind === 'erfasst' && lstbB.lohnsteuer.value !== undefined) {
       anlageNRows.push({
         id: 'anlageN-lst-b',
         line: `Zeile ${ctx.year === 2022 ? 7 : 6} (Kz 140, Person B)`,
