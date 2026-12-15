@@ -88,7 +88,7 @@ export type RentalSurplus =
  * less than 12. § 7 Abs. 4 Satz 1 EStG deviates from Absatz 1 only in the rate of a building, so the
  * twelfths apply to it. Null when the month is needed and not known.
  */
-function depreciationMonths(taxYear: number, completionYear: number, acquisitionDate: string | null): number | null {
+export function depreciationMonths(taxYear: number, completionYear: number, acquisitionDate: string | null): number | null {
   if (acquisitionDate === null) return completionYear < taxYear ? 12 : null
   if (!isValidDate(acquisitionDate)) return null
   const [year, month] = acquisitionDate.split('-').map(Number) as [number, number]
@@ -124,6 +124,8 @@ export type RentalFieldState =
 
 /** One object's guided-mask data. */
 export interface RentalObjectData {
+  readonly taxYear?: number
+  readonly acquisitionDate?: string | null
   readonly id: string
   readonly mieteinnahmen: RentalFieldState
   readonly anschaffungskosten: RentalFieldState
@@ -208,7 +210,8 @@ export function rentalPropertyFacts(property: RentalObjectData): RentalObjectFac
   let depreciation: RentalObjectFacts['depreciation'] = null
   if (property.anschaffungskosten.kind === 'erfasst' && property.baujahr.kind === 'erfasst') {
     const percent = depreciationRatePercent(property.baujahr.value)
-    const amount = buildingDepreciationEur(property.anschaffungskosten.value, property.baujahr.value)
+    const months = property.taxYear === undefined ? MONTHS_PER_YEAR : depreciationMonths(property.taxYear, property.baujahr.value, property.acquisitionDate ?? null)
+    const amount = months === null ? null : buildingDepreciationEur(property.anschaffungskosten.value, property.baujahr.value, months)
     if (percent !== null && amount !== null) depreciation = { amount, provenance: depreciationSource(property.baujahr.value, percent) }
   }
   if (depreciation === null) openItems += 1

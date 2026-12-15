@@ -198,7 +198,12 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
               {t(`ausdruck.anlagen.${code}`)}
             </Button>
           ))}
-          {annexes.map((annex) => (
+          {annexes.map((annex) => annex === 'anlageVAfaNeu' ? (
+            <View key={annex}>
+              <Text style={styles.sectionBody}>{t('vermietung.afaOffen')}</Text>
+              <Button variant="ghost" onPress={() => onOpenMask('vermietung')}>{t('ausdruck.anlagen.anlageVAfaNeu')}</Button>
+            </View>
+          ) : (
             <Text key={annex} style={styles.sectionBody}>
               {t('ausdruck.anlageNochNicht', { anlage: t(`ausdruck.anlagen.${annex}`) })}
             </Text>

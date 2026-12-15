@@ -17,6 +17,7 @@ function toRecord(row: {
   city?: string | null
   livingArea?: string | null
   depreciationAsLastYear?: boolean | null
+  depreciationStatement?: string | null
   umlagen?: string | null
   schuldzinsen?: string | null
   einheiten?: string | null
@@ -38,6 +39,7 @@ function toRecord(row: {
     plz: row.plz ?? null,
     city: row.city ?? null,
     livingArea: row.livingArea ?? null,
+    depreciationStatement: row.depreciationStatement ?? null,
     depreciationAsLastYear: row.depreciationAsLastYear ?? null,
     umlagen: row.umlagen ?? null,
     schuldzinsen: row.schuldzinsen ?? null,
@@ -56,6 +58,7 @@ const ATTRIBUTE_KEYS = [
   'city',
   'livingArea',
   'depreciationAsLastYear',
+  'depreciationStatement',
   'umlagen',
   'schuldzinsen',
   'einheiten',
@@ -121,7 +124,10 @@ export class PrismaRentalRepository implements RentalRepository {
     if (existing === null) return null
 
     const [row] = await this.prisma.$transaction([
-      this.prisma.rentalProperty.update({ where: { id: propertyId }, data: fieldData(field, value) }),
+      this.prisma.rentalProperty.update({ where: { id: propertyId }, data: {
+        ...fieldData(field, value),
+        ...((field === 'anschaffungskosten' || field === 'baujahr') && existing[field] !== value ? { depreciationStatement: null } : {}),
+      } }),
       this.prisma.taxDataAccessLog.create({
         data: { userId, action: 'WRITE', resource: 'vermietung' },
       }),
@@ -147,6 +153,10 @@ export class PrismaRentalRepository implements RentalRepository {
 
     // Only the keys the request carries are written; an absent key keeps what is stored.
     const updateData: RentalAttributes = {}
+    if ((attributes.anschaffungsdatum !== undefined && attributes.anschaffungsdatum !== existing.anschaffungsdatum) ||
+        (attributes.depreciationAsLastYear !== undefined && attributes.depreciationAsLastYear !== existing.depreciationAsLastYear)) {
+      updateData.depreciationStatement = null
+    }
     for (const key of ATTRIBUTE_KEYS) {
       if (attributes[key] !== undefined) Object.assign(updateData, { [key]: attributes[key] })
     }

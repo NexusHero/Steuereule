@@ -14,6 +14,7 @@ export interface RentalObjectRecord {
   city?: string | null
   livingArea?: string | null
   depreciationAsLastYear?: boolean | null
+  depreciationStatement?: string | null
   /** Anlage V Z. 20: laufende Umlagen / Nebenkosten received (whole euros). */
   umlagen?: string | null
   /** Anlage V Z. 46/48: Schuldzinsen (whole euros). */
@@ -44,6 +45,7 @@ export interface RentalAttributes {
   city?: string | null
   livingArea?: string | null
   depreciationAsLastYear?: boolean | null
+  depreciationStatement?: string | null
   umlagen?: string | null
   schuldzinsen?: string | null
   einheiten?: string | null

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { RentalFieldDto } from './rental-field.dto.js'
 
 /** One stored repair of the year (ADR-0099 §8). */
@@ -81,6 +81,9 @@ export class RentalPropertyDto {
 
   @ApiProperty({ type: Boolean, nullable: true })
   depreciationAsLastYear?: boolean | null
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  depreciationStatement?: string | null
 
   @ApiProperty({ type: String, nullable: true })
   umlagen?: string | null

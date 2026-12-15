@@ -1147,7 +1147,22 @@ describe('ausdruckWerte', () => {
       expect(res.instances!['anlage-v']![0]!['anlV.werbungskostenSumme']).toBe('1200')
     })
 
-    it('missing or unreadable facts block as "vermietung"; a changed AfA is named as not printable yet', () => {
+    it('matches the statement to the purchase month before emitting line 33 code 2 and the same amount in Kz 30', () => {
+      const changed = { depreciationAsLastYear: false, acquisitionDate: '2025-04-15', depreciationStatement: '2250' }
+      const result = v(changed)
+      expect(result.missing).toEqual([])
+      expect(result.instances!['anlage-v']![0]).toMatchObject({
+        'anlV.z33Linear': '1', 'anlV.z33Satz': '2', 'anlV.z33WieVorjahr': '2',
+        'anlV.z33Afa': '2250', 'anlV.kz30': '2250', 'anlV.ueberschuss': '6150',
+      })
+      for (const invalid of [{ depreciationStatement: '3000' }, { acquisitionDate: null }, { acquisitionDate: '2026-01-01' }, { depreciationAsLastYear: true }]) {
+        const rejected = v({ ...changed, ...invalid })
+        expect(rejected.missing).toContain('anlageVAfaNeu')
+        expect(rejected.instances!['anlage-v']![0]).not.toHaveProperty(['anlV.z33WieVorjahr'])
+      }
+    })
+
+    it('requires complete rental facts and separate evidence when depreciation changed', () => {
       expect(v({ mieteinnahmen: null as never }).missing).toEqual(['vermietung'])
       expect(v({ werbungskosten: null as never }).missing).toEqual(['vermietung'])
       expect(v({ baujahr: 'unklar' }).missing).toEqual(['vermietung'])

@@ -71,6 +71,8 @@ export interface RentalFacts {
   baujahr: string | null
   werbungskosten: string | null
   depreciationAsLastYear: boolean | null
+  depreciationStatement?: string | null
+  acquisitionDate?: string | null
   umlagen?: string | null
   schuldzinsen?: string | null
   einheiten?: string | null

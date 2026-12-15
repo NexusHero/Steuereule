@@ -374,6 +374,8 @@ export class PrintoutService {
       anschaffungskosten: obj.anschaffungskosten,
       baujahr: obj.baujahr,
       werbungskosten: obj.werbungskosten,
+      acquisitionDate: obj.anschaffungsdatum ?? null,
+      depreciationStatement: obj.depreciationStatement ?? null,
       depreciationAsLastYear: obj.depreciationAsLastYear ?? null,
       umlagen: obj.umlagen ?? null,
       schuldzinsen: obj.schuldzinsen ?? null,

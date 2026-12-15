@@ -51,6 +51,12 @@ export class PutRentalAddressDto {
   @IsBoolean()
   depreciationAsLastYear?: boolean
 
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Annual linear building depreciation per separate statement, whole euros.' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[1-9]\d{0,8}$/)
+  depreciationStatement?: string | null
+
   @ApiPropertyOptional({ type: String, example: '2400', description: 'Anlage V Zeile 20: laufende Umlagen / Nebenkosten received, whole euros.' })
   @IsOptional()
   @Matches(/^\d{1,7}$/)

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { CertificateEdits, useCertificateEdit } from '../shared/certificateEdits'
+import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 import { useTranslation } from 'react-i18next'
@@ -58,9 +59,16 @@ export function RentalScreen({ onDone = () => {}, onBack, taxYear = runningTaxYe
   const queryClient = useQueryClient()
   const query = useRentalControllerGet(taxYear)
   const createProperty = useRentalControllerCreate()
-  const setField = useRentalControllerSetField()
-  const setAddress = useRentalControllerSetAddress()
-  const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations()
+  const scope = { id: `rental-${taxYear}` }
+  const setField = useRentalControllerSetField({ mutation: { scope } })
+  const setAddress = useRentalControllerSetAddress({ mutation: { scope } })
+  const [edits] = useState(() => new Set<() => boolean>())
+  const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations({
+    flushHeld: () => {
+      for (const commit of edits) if (!commit()) return false
+      return true
+    },
+  })
   const trackField = useTrackField(track, clearSaveError)
 
   // The depot / the kind of letting is a catalogue answer; the mask can ask it right here.
@@ -118,17 +126,19 @@ export function RentalScreen({ onDone = () => {}, onBack, taxYear = runningTaxYe
         </Button>
       ) : null}
 
-      {response.properties.map((property, index) => (
-        <PropertyCard
-          key={property.id}
-          property={property}
-          index={index}
-          onSend={(field, data) => send(property.id, field, data)}
-          onSendAddress={(data) => sendAddress(property.id, data)}
-          paar={paar}
-          taxYear={taxYear}
-        />
-      ))}
+      <CertificateEdits.Provider value={edits}>
+        {response.properties.map((property, index) => (
+          <PropertyCard
+            key={property.id}
+            property={property}
+            index={index}
+            onSend={(field, data) => send(property.id, field, data)}
+            onSendAddress={(data) => sendAddress(property.id, data)}
+            paar={paar}
+            taxYear={taxYear}
+          />
+        ))}
+      </CertificateEdits.Provider>
       {link.isError && response.properties.length > 0 ? (
         // NM-15: without the link the share question would vanish silently and the property count as A's alone.
         <InlineLoadFailure what={tr('vermietung.anteilLadefehler')} error={link.error} onRetry={() => void link.refetch()} testID="vermietung-anteil-ladefehler" />
@@ -323,10 +333,26 @@ function PropertyCard({
             </Chip>
           </View>
         </Feld>
-        {property.depreciationAsLastYear === false ? (
-          <Text style={styles.notice} accessibilityRole="alert" testID={`vermietung-${index}-afa-offen`}>{tr('vermietung.afaOffen')}</Text>
-        ) : null}
         <AcquisitionDate property={property} index={index} taxYear={taxYear} onSend={(anschaffungsdatum) => onSendAddress?.({ anschaffungsdatum })} />
+        {property.depreciationAsLastYear === false ? (
+          <View style={{ gap: t.space.s2 }}>
+            {taxYear >= 2023 ? (
+              <WholeNumberAttribute
+                label={tr('vermietung.afaBeleg')}
+                stored={property.depreciationStatement ?? ''}
+                example="2250"
+                amount
+                testID={`vermietung-${index}-afa-beleg`}
+                onCommit={value => onSendAddress?.({ depreciationStatement: value })}
+              />
+            ) : null}
+            <Text style={styles.notice} accessibilityRole="alert" testID={`vermietung-${index}-afa-offen`}>
+              {tr(taxYear >= 2023 && property.anschaffungsdatum && property.facts.depreciation &&
+                property.facts.depreciation.amount > 0 && String(property.facts.depreciation.amount) === property.depreciationStatement
+                ? 'vermietung.afaAnlage' : 'vermietung.afaOffen')}
+            </Text>
+          </View>
+        ) : null}
         <RepairsList property={property} index={index} taxYear={taxYear} onSend={(erhaltungsaufwand) => onSendAddress?.({ erhaltungsaufwand })} />
       </View>
 
@@ -405,7 +431,7 @@ function DraftInput({
   ...input
 }: {
   readonly stored: string
-  readonly onCommit: (text: string) => void
+  readonly onCommit: (text: string) => void | boolean
   readonly placeholder: string
   readonly accessibilityLabel: string
   readonly testID: string
@@ -413,22 +439,16 @@ function DraftInput({
   readonly autoComplete?: 'street-address' | 'postal-code' | 'address-level2'
 }) {
   const [text, setText] = useState(stored)
-  const editing = useRef(false)
-  // A new stored value (the answer to a save, a refetch) replaces the text unless the user is typing; a
-  // failed save leaves the typed text where it is.
+  const { dirty, markEdited, commit } = useCertificateEdit(() => text.trim() === stored.trim() || onCommit(text.trim()) !== false)
   useEffect(() => {
-    if (!editing.current) setText(stored)
-  }, [stored])
-  const commit = () => {
-    editing.current = false
-    if (text.trim() !== stored.trim()) onCommit(text.trim())
-  }
+    if (!dirty.current) setText(stored)
+  }, [stored, dirty])
   return (
     <Input
       {...input}
       value={text}
       onChange={(next) => {
-        editing.current = true
+        markEdited()
         setText(next)
       }}
       onBlur={commit}
@@ -471,12 +491,12 @@ function WholeNumberAttribute({
           if (text === '') {
             // The API keeps these fields once set; an empty field would silently show the old value again.
             setProblem(stored === '' ? null : 'leer')
-            return
+            return stored === ''
           }
           const value = amount ? wholeEurosFrom(text) : integerFrom(text)
           if (value === null) {
             setProblem('unlesbar')
-            return
+            return false
           }
           setProblem(null)
           if (String(value) !== stored) onCommit(String(value))

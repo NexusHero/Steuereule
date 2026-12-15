@@ -1,27 +1,38 @@
-// Anlage V: one form per rented property, with the AfA when it is the same as last year.
-import { depreciationRatePercent } from '@steuereule/core'
+// Anlage V: one form per rented property, directly attributable linear depreciation, line 33.
+import { buildingDepreciationEur, depreciationMonths, depreciationRatePercent } from '@steuereule/core'
 import type { PrintoutFacts, RentalFacts } from './facts.js'
 import { formHeader, integer, isJoint, type Fields, type Section } from './section.js'
 
-export function rentalGap(obj: RentalFacts): string | null {
+export function rentalGap(obj: RentalFacts, year?: number): string | null {
   const unclear = [obj.mieteinnahmen, obj.werbungskosten, obj.anschaffungskosten, obj.baujahr].includes('unklar')
   if (unclear || integer(obj.mieteinnahmen) === null || integer(obj.werbungskosten) === null) return 'vermietung'
   if (!obj.strasse || !obj.plz || !obj.city) return 'vermietung'
-  if (rentalDepreciation(obj) === null) return null
-  if (obj.depreciationAsLastYear === null) return 'vermietung'
-  return obj.depreciationAsLastYear ? null : 'anlageVAfaNeu'
+  if (obj.anschaffungskosten === null && obj.baujahr === null && obj.depreciationAsLastYear !== false) return null
+  if (obj.depreciationAsLastYear == null) return 'vermietung'
+  return rentalDepreciation(obj, year) ? null : 'anlageVAfaNeu'
 }
 
-function rentalDepreciation(obj: RentalFacts): { rate: number; amount: number } | null {
+function rentalDepreciation(obj: RentalFacts, year: number | undefined): { rate: number; amount: number } | null {
   const costs = integer(obj.anschaffungskosten)
-  const baujahr = integer(obj.baujahr)
-  if (costs === null || baujahr === null) return null
-  const rate = depreciationRatePercent(baujahr)
-  return rate === null ? null : { rate, amount: Math.round((costs * rate) / 100) }
+  const built = integer(obj.baujahr)
+  if (costs === null || built === null || built < 1000 || (year !== undefined && built > year)) return null
+  const rate = depreciationRatePercent(built)
+  const months = year === undefined ? 12 : depreciationMonths(year, built, obj.acquisitionDate ?? null)
+  if (rate === null || !months) return null
+  const amount = buildingDepreciationEur(costs, built, months)
+  if (amount === null) return null
+  const acquired = obj.acquisitionDate ? Number(obj.acquisitionDate.slice(0, 4)) : null
+  if (obj.depreciationAsLastYear === true) {
+    return acquired === year || built === year ? null : { rate, amount }
+  }
+  // 2022 uses separate checkboxes, not the combined 1/2 code introduced on the 2023 form.
+  if (obj.depreciationAsLastYear !== false || !year || year < 2023 || !acquired || acquired < built) return null
+  if (amount <= 0 || integer(obj.depreciationStatement ?? null) !== amount) return null
+  return { rate, amount }
 }
 
 /** Zeilen 13–86: rent, Umlagen, interest, AfA and ongoing costs, the surplus and its split (Z. 86). */
-function rentalAmounts(obj: RentalFacts, joint: boolean): Fields {
+function rentalAmounts(obj: RentalFacts, joint: boolean, year?: number): Fields {
   const rent = integer(obj.mieteinnahmen)
   const ongoing = integer(obj.werbungskosten)
   if (rent === null || ongoing === null) return {}
@@ -35,11 +46,11 @@ function rentalAmounts(obj: RentalFacts, joint: boolean): Fields {
     vValues['anlV.z46Betrag'] = String(schuldzinsen)
     vValues['anlV.kz33'] = String(schuldzinsen)
   }
-  const depreciation = obj.depreciationAsLastYear ? rentalDepreciation(obj) : null
+  const depreciation = rentalDepreciation(obj, year)
   if (depreciation) {
     vValues['anlV.z33Linear'] = '1'
     vValues['anlV.z33Satz'] = String(depreciation.rate).replace('.', ',')
-    vValues['anlV.z33WieVorjahr'] = '1'
+    vValues['anlV.z33WieVorjahr'] = obj.depreciationAsLastYear ? '1' : '2'
     vValues['anlV.z33Afa'] = String(depreciation.amount)
     vValues['anlV.kz30'] = String(depreciation.amount)
   }
@@ -66,7 +77,7 @@ function rentalAmounts(obj: RentalFacts, joint: boolean): Fields {
 }
 
 /** One Anlage V: the head, the property and — once rent and costs are known — the amounts. */
-export function anlageVValues(obj: RentalFacts, index: number, profile: PrintoutFacts['profile'], joint: boolean): Fields {
+export function anlageVValues(obj: RentalFacts, index: number, profile: PrintoutFacts['profile'], joint: boolean, year?: number): Fields {
   const vValues: Fields = { ...formHeader('anlV', profile, profile.steuernummer), 'anlV.lfdNr': obj.sequenceNumber ?? String(index + 1) }
   if (obj.strasse) vValues['anlV.strasse'] = obj.strasse
   if (obj.plz) vValues['anlV.plz'] = obj.plz
@@ -78,15 +89,15 @@ export function anlageVValues(obj: RentalFacts, index: number, profile: Printout
   // Several flats of one building go into Z. 13 together, named as such.
   const units = integer(obj.einheiten ?? null)
   if (units !== null && units > 1) vValues['anlV.z13Bezeichnung'] = `${units} Wohneinheiten`
-  return Object.assign(vValues, rentalAmounts(obj, joint))
+  return Object.assign(vValues, rentalAmounts(obj, joint, year))
 }
 
 export function rentalSection(facts: PrintoutFacts): Section {
   if (!facts.rental || facts.rental.length === 0) return {}
   const missing: string[] = []
   for (const obj of facts.rental) {
-    const gap = rentalGap(obj)
+    const gap = rentalGap(obj, facts.taxYear)
     if (gap && !missing.includes(gap)) missing.push(gap)
   }
-  return { instances: { 'anlage-v': facts.rental.map((obj, i) => anlageVValues(obj, i, facts.profile, isJoint(facts))) }, missing }
+  return { instances: { 'anlage-v': facts.rental.map((obj, i) => anlageVValues(obj, i, facts.profile, isJoint(facts), facts.taxYear)) }, missing }
 }

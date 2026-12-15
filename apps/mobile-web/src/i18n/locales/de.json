@@ -2202,7 +2202,9 @@
     "addObjekt": "Weiteres Objekt hinzufügen",
     "erstesObjekt": "Objekt hinzufügen",
     "objektOffen": "Die Angaben zur Vermietung sind noch offen. Füge dein erstes Mietobjekt hinzu.",
-    "afaOffen": "Bei neuer oder geänderter Abschreibung ist der Ausdruck noch gesperrt. Prüfe für Anlage V, Zeile 33, den Gebäudewert, den Beginn und die AfA-Berechnung.",
+    "afaOffen": "Prüfe den Gebäudeanteil ohne Grund und Boden, das Baujahr und das Kaufdatum. Ab 2023 muss die lineare AfA für die vermieteten Monate mit deiner gesonderten Berechnung übereinstimmen. Andere Fälle bleiben für den Ausdruck gesperrt.",
+    "afaBeleg": "Jahresbetrag laut gesonderter AfA-Berechnung in Euro",
+    "afaAnlage": "Der Betrag stimmt mit der linearen AfA überein. Lege deine gesonderte Berechnung zur Anlage V, Zeile 33, bei.",
     "fakten": {
       "leer": "Noch keine Angaben.",
       "miete": "Mieteinnahmen: {{betrag}}",

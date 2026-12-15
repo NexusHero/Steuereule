@@ -2202,7 +2202,9 @@
     "addObjekt": "Add another object",
     "erstesObjekt": "Add property",
     "objektOffen": "Rental details are still open. Add your first property.",
-    "afaOffen": "Printing is blocked for new or changed depreciation. Check the building value, start date and depreciation calculation for Anlage V, line 33.",
+    "afaOffen": "Check the building cost excluding land, year of completion and purchase date. From 2023 the straight-line amount must match your separate calculation. Other cases remain blocked for printing.",
+    "afaBeleg": "Annual amount on your separate depreciation statement in euros",
+    "afaAnlage": "The amount matches straight-line depreciation. Attach your calculation for Anlage V, line 33.",
     "fakten": {
       "leer": "No entries yet.",
       "miete": "Rental income: {{betrag}}",

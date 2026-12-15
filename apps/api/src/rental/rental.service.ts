@@ -38,6 +38,8 @@ import { interviewOptions } from '../config/self-employment.js'
 function dataFromRecord(record: RentalObjectRecord) {
   return {
     id: record.id,
+    taxYear: record.taxYear,
+    acquisitionDate: record.anschaffungsdatum ?? null,
     mieteinnahmen: deserializeRentalField(record.mieteinnahmen),
     anschaffungskosten: deserializeRentalField(record.anschaffungskosten),
     baujahr: deserializeRentalField(record.baujahr),
@@ -91,6 +93,7 @@ function propertyToDto(record: RentalObjectRecord): RentalPropertyDto {
     plz: record.plz ?? null,
     city: record.city ?? null,
     livingArea: record.livingArea ?? null,
+    depreciationStatement: record.depreciationStatement ?? null,
     depreciationAsLastYear: record.depreciationAsLastYear ?? null,
     umlagen: record.umlagen ?? null,
     schuldzinsen: record.schuldzinsen ?? null,
