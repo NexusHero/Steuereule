@@ -242,7 +242,7 @@ export class AdvisorCaseDigest {
       this.logger.warn(`printout plan failed: ${error instanceof Error ? error.name : 'error'}`)
       return undefined
     })
-    const blockers = printoutPlan?.unplanned.filter(code => code === 'anlageVAfa2022' || code === 'anlageVAfaAbweichung') ?? []
+    const blockers = printoutPlan?.unplanned.filter(code => code === 'anlageVAfa2022' || code === 'anlageVAfaAbweichung' || code === 'anlageVAfaVorjahr') ?? []
     const gaps = [...missing.filter(code => code !== 'anlageVAfaNeu' || !blockers.includes('anlageVAfa2022')), ...blockers]
     return { ...digest, furtherFacts: { ...digest.furtherFacts, printoutGaps: gaps.map(describePrintoutGap), ...(printoutPlan ? { printoutPlan } : {}) } }
   }

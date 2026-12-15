@@ -3,6 +3,7 @@
 // concrete fields of a person, a child or a rental object that would close it, reads which of them
 // are still empty, and says for each whether the owl may prepare it or where the user enters it.
 // Deterministic: the model gets it as a checklist, and the app asks it itself when the model does not.
+import { FIRST_COMBINED_RENTAL_AFA_YEAR } from '../math/tax-parameters'
 import { mandatoryCapitalFields, classifyCapitalDepot } from '../domains/capital'
 import { buildingDepreciationEur, depreciationMonths } from '../domains/rental'
 import { lstbSubsidyQuestionOpen } from '../domains/lstb'
@@ -515,7 +516,7 @@ function differsFromStatement(read: RentalRead, year: number | undefined): boole
   const cost = read('anschaffungskosten')
   const date = read('anschaffungsdatum')
   const statement = read('depreciationStatement')
-  if (!year || year < 2023 || !date || !isInteger(built) || !isInteger(cost) || !isInteger(statement)) return false
+  if (!year || year < FIRST_COMBINED_RENTAL_AFA_YEAR || !date || !isInteger(built) || !isInteger(cost) || !isInteger(statement)) return false
   const months = depreciationMonths(year, Number(built), date)
   if (!months || Number(date.slice(0, 4)) < Number(built)) return false
   const amount = buildingDepreciationEur(Number(cost), Number(built), months)
@@ -527,7 +528,7 @@ function rentalGaps(read: RentalRead, year: number | undefined): string[] {
   for (const field of ['mieteinnahmen', 'werbungskosten'] as const) if (!isInteger(read(field))) out.push(field)
   for (const field of ['anschaffungskosten', 'baujahr'] as const) if (read(field) === 'unklar') out.push(field)
   for (const field of ['strasse', 'hausnummer', 'plz', 'city'] as const) if (empty(read(field))) out.push(field)
-  if (read('depreciationAsLastYear') === 'false' && (year === undefined || year >= 2023)) {
+  if (read('depreciationAsLastYear') === 'false' && (year === undefined || year >= FIRST_COMBINED_RENTAL_AFA_YEAR)) {
     for (const field of ['anschaffungskosten', 'baujahr', 'anschaffungsdatum', 'depreciationStatement']) if (empty(read(field))) out.push(field)
   }
   if (isInteger(read('anschaffungskosten')) && isInteger(read('baujahr')) && empty(read('depreciationAsLastYear'))) out.push('depreciationAsLastYear')
@@ -580,9 +581,11 @@ export function planPrintoutGaps(missing: readonly string[], ctx: PrintoutGapCon
     for (const record of ctx.rentals) {
       const read: RentalRead = name => valueOf('A', 'vermietung', name, record)
       if (read('depreciationAsLastYear') === 'false') {
-        const blocker = ctx.taxYear !== undefined && ctx.taxYear < 2023 ? 'anlageVAfa2022'
+        const blocker = ctx.taxYear !== undefined && ctx.taxYear < FIRST_COMBINED_RENTAL_AFA_YEAR ? 'anlageVAfa2022'
           : differsFromStatement(read, ctx.taxYear) ? 'anlageVAfaAbweichung' : null
         if (blocker && !unplanned.includes(blocker)) unplanned.push(blocker)
+      } else if (read('depreciationAsLastYear') === 'true' && ctx.taxYear && (Number(read('baujahr')) === ctx.taxYear || Number(read('anschaffungsdatum')?.slice(0, 4)) === ctx.taxYear)) {
+        if (!unplanned.includes('anlageVAfaVorjahr')) unplanned.push('anlageVAfaVorjahr')
       }
       for (const field of rentalGaps(read, ctx.taxYear)) ask({ code, person: 'A', screen: 'vermietung', field, record })
     }

@@ -1,5 +1,5 @@
 // Anlage V: one form per rented property, directly attributable linear depreciation, line 33.
-import { buildingDepreciationEur, depreciationMonths, depreciationRatePercent } from '@steuereule/core'
+import { FIRST_COMBINED_RENTAL_AFA_YEAR, buildingDepreciationEur, depreciationMonths, depreciationRatePercent } from '@steuereule/core'
 import type { PrintoutFacts, RentalFacts } from './facts.js'
 import { formHeader, integer, isJoint, type Fields, type Section } from './section.js'
 
@@ -26,7 +26,7 @@ function rentalDepreciation(obj: RentalFacts, year: number | undefined): { rate:
     return acquired === year || built === year ? null : { rate, amount }
   }
   // 2022 uses separate checkboxes, not the combined 1/2 code introduced on the 2023 form.
-  if (obj.depreciationAsLastYear !== false || !year || year < 2023 || !acquired || acquired < built) return null
+  if (obj.depreciationAsLastYear !== false || !year || year < FIRST_COMBINED_RENTAL_AFA_YEAR || !acquired || acquired < built) return null
   if (amount <= 0 || integer(obj.depreciationStatement ?? null) !== amount) return null
   return { rate, amount }
 }

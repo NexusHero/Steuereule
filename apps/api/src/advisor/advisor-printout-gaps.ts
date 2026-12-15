@@ -26,6 +26,7 @@ const GAPS: Readonly<Record<string, string>> = {
   anlageKapKrypto: 'Krypto: die Anlage dafür druckt die App noch nicht.',
   vermietung: 'Vermietung: Adresse des Objekts, Mieteinnahmen, Werbungskosten und ob die Abschreibung wie im Vorjahr läuft (Adresse und Abschreibung trägt der Nutzer in der Maske ein).',
   anlageVAfaNeu: 'Vermietung: Für eine neue AfA ab 2023 prüfe Baujahr, Anschaffungskosten, Datum und den Betrag laut gesonderter Aufstellung.',
+  anlageVAfaVorjahr: 'Bei Anschaffung oder Fertigstellung im Steuerjahr passt die Angabe „wie im Vorjahr“ nicht. Prüfe das Datum und die AfA-Methode für das betroffene Mietobjekt.',
   anlageVAfa2022: 'Die neue Gebäude-AfA wird im Vordruck für 2022 noch nicht unterstützt. Zusätzliche Beträge oder Daten schließen diese Lücke nicht.',
   anlageVAfaAbweichung: 'Der Betrag der Gebäude-AfA laut Aufstellung weicht von der Berechnung ab. Prüfe Kosten, Baujahr und Anschaffungsdatum am Beleg. Ändere den belegten Betrag nicht automatisch.',
   kinder: 'Kind: Steuer-ID, Familienkasse, Wohnsitz und beim anderen Elternteil Name, Geburtsdatum und Adresse (trägt der Nutzer in der Maske „Kinder“ ein).',

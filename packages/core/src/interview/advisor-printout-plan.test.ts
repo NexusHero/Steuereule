@@ -228,6 +228,9 @@ describe('planPrintoutGaps — the questions that close each gap', () => {
     expect(plan(2025, '2800').unplanned).toEqual(['anlageVAfaAbweichung'])
     expect(plan(2025, '3000').unplanned).toEqual([])
     expect(plan(2024, '2500').unplanned).toEqual([])
+    expect(planPrintoutGaps(['anlageVAfaNeu'], { ...single, taxYear: 2025, rentals: ['V'] }, {
+      'A|vermietung:V.depreciationAsLastYear': 'true', 'A|vermietung:V.anschaffungsdatum': '2025-03-01',
+    }).unplanned).toEqual(['anlageVAfaVorjahr'])
   })
 
   it('names the master data of A by the code, and rental gaps by the object', () => {

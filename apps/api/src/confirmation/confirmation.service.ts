@@ -258,6 +258,7 @@ export class ConfirmationService {
     const dependent = previousValue !== valueToStore ? this.rentalStatement(a) : null
     const clearedStatement = dependent ? await this.statementBeforeReset(userId, dependent) : undefined
     await this.writeValue(userId, a, valueToStore)
+    const basis = dependent ? await this.statementBasis(userId, dependent) : undefined
     if (dependent) await this.repository.remove(userId, a.taxYear, [dependent.key])
     await this.repository.save(userId, a.taxYear, {
       key,
@@ -269,7 +270,7 @@ export class ConfirmationService {
       key,
       previousValue,
       appliedValue: valueToStore,
-      ...(clearedStatement ? { clearedStatement } : {}),
+      ...(clearedStatement && basis ? { clearedStatement: { ...clearedStatement, basis } } : {}),
       previousMarking:
         existing === null ? null : { provenance: existing.provenance, confirmed: existing.confirmed, proposal: existing.proposal },
     }
@@ -278,6 +279,12 @@ export class ConfirmationService {
   private rentalStatement(a: Address): Address | null {
     if (a.screen !== 'vermietung' || !DEPRECIATION_BASIS_FIELDS.some(field => field === a.field)) return null
     return this.address('vermietung:' + a.instance + '.depreciationStatement', a.taxYear)
+  }
+
+  private async statementBasis(userId: string, a: Address) {
+    const values = await a.access.read(userId, a.taxYear, a.instance)
+    if (!values) throw new NotFoundError('FIELD_NOT_FOUND', 'Das Mietobjekt existiert nicht mehr.')
+    return DEPRECIATION_BASIS_FIELDS.map(field => values[field] ?? null)
   }
 
   private async statementBeforeReset(userId: string, a: Address) {
@@ -298,6 +305,10 @@ export class ConfirmationService {
     if (currentValue !== entry.appliedValue) throw staleValueConflict(entry.key, currentValue)
     const dependent = entry.clearedStatement && this.rentalStatement(a)
     if (dependent) {
+      const basis = await this.statementBasis(userId, dependent)
+      if (basis.some((value, i) => value !== entry.clearedStatement?.basis?.[i])) {
+        throw new ConflictError('ADVISOR_ACTION_STALE_CONFLICT', 'Die AfA-Grundlagen haben sich geändert. Nimm zuerst die spätere Änderung am selben Mietobjekt zurück.')
+      }
       const current = await this.currentValue(userId, dependent)
       if (current !== null || await this.repository.find(userId, a.taxYear, dependent.key)) throw staleValueConflict(dependent.key, current)
     }

@@ -82,7 +82,7 @@ export default defineConfig({
     // genuinely stuck query still fails fast (at its 5s budget) and with the better message;
     // only the contended-but-progressing case gets the extra room it needs.
     testTimeout: 15_000,
-    include: ['src/**/*.test.tsx', 'test/**/*.test.tsx', '*.test.tsx'],
+    include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}', '*.test.{ts,tsx}'],
     server: {
       deps: {
         // Scoped by package directory, nothing else — see the file-level comment above. These
@@ -108,7 +108,7 @@ export default defineConfig({
       // Test-only modules (setup, MSW server, fixtures, stubs) live in `test/`, outside `src/`, so the
       // coverage `include` above never sees them; only the tests inside `src/` and the generated i18n
       // resources are left out of the measure.
-      exclude: ['src/**/*.test.tsx', 'src/i18n/**'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/i18n/**'],
       thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
     },
   },

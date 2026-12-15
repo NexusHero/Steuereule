@@ -369,6 +369,35 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     expect(await read('depreciationStatement')).toBe('2800')
   })
 
+  it('cannot revive a statement for another basis when reversing two changes out of order', async () => {
+    const { id } = await kit.rentalRepo.create(USER, YEAR)
+    const key = (field: string) => 'vermietung:' + id + '.' + field
+    const put = (field: string, value: string) => confirmationService.writeConfirmedByAdvisor(USER, YEAR, key(field), value)
+    const read = (field: string) => confirmationService.readRawValue(USER, YEAR, key(field))
+    await put('anschaffungskosten', '140000')
+    await put('baujahr', '1995')
+    await put('depreciationStatement', '2800')
+    const base = {
+      status: 'pending', screen: 'vermietung', instance: id, label: 'Gebäude', beforeRefundEur: 0,
+      afterRefundEur: 0, deltaEur: 0, reason: 'Grundlage', sourceId: 'estg-9-1',
+    } as const
+    const actions = [
+      { ...base, field: 'anschaffungskosten', actionId: 'cost', expectedPreviousValue: '140000', previousValue: '140000', newValue: '150000' },
+      { ...base, field: 'baujahr', actionId: 'year', expectedPreviousValue: '1995', previousValue: '1995', newValue: '1996' },
+    ]
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'AfA', meta: { actions } })
+    await advisorService.applyBatch(USER, YEAR, { drafts: actions.map(({ actionId }) => ({ actionId })) })
+    await expect(advisorService.undoAction(USER, YEAR, 'cost')).rejects.toMatchObject({ code: 'ADVISOR_ACTION_STALE_CONFLICT' })
+    expect(await read('anschaffungskosten')).toBe('150000')
+    expect(await read('depreciationStatement')).toBeNull()
+    await advisorService.undoAction(USER, YEAR, 'year')
+    expect(await read('depreciationStatement')).toBeNull()
+    await advisorService.undoAction(USER, YEAR, 'cost')
+    expect(await read('anschaffungskosten')).toBe('140000')
+    expect(await read('baujahr')).toBe('1995')
+    expect(await read('depreciationStatement')).toBe('2800')
+  })
+
   it('limits journal edits to a single booking of the right year, preserving the original reference', async ({ onTestFinished }) => {
     vi.stubEnv('SELBSTSTAENDIGE_ENABLED', 'true')
     onTestFinished(() => { vi.unstubAllEnvs() })

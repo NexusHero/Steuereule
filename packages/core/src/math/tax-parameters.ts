@@ -416,6 +416,9 @@ export function valueForYear<T>(steps: YearSteps<T>, year: number): T {
 }
 
 /** The first year in which each new rule applies. */
+/** Anlage V, line 33 uses a combined 1/2 code from this form year onwards. */
+export const FIRST_COMBINED_RENTAL_AFA_YEAR = 2023
+
 export const RULE_CHANGE_YEARS = {
   /** JStG 2022: the Arbeitszimmer as a 1.260 € Jahrespauschale; outside the centre of work only the Tagespauschale (§ 4 Abs. 5 Satz 1 Nr. 6b EStG). */
   homeOfficeReform: 2023,
