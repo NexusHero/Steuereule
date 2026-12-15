@@ -3760,7 +3760,7 @@
     },
     "workspace": {
       "previewBatch": "Preview combined effect",
-      "inSelection": "✓ Selected",
+      "inSelection": "Selected",
       "notSelected": "Not selected",
       "applySelected": "Apply selection ({{count}})",
       "previewResult": "Change in the {{year}} refund if these drafts are applied together: {{amount}}. Nothing saved.",
