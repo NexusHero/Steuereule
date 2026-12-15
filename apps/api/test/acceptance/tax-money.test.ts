@@ -76,6 +76,40 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     }
   })
 
+  it('applies and undoes a card without confusing the label with the raw prior amount', async () => {
+    const { userId, cookie } = await signUp('minor-apply@example.com')
+    const year = baseUrl + '/v1/steuerjahre/2025/'
+    const tagged = { cookie, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    const previous = { cent: 30033 }
+    const response = await fetch(year + 'kapital/kapitalertragsteuer', {
+      method: 'PUT', headers: tagged, body: JSON.stringify({ kind: 'erfasst', value: previous }),
+    })
+    expect(response.status).toBe(200)
+    const repo = new PrismaAdvisorRepository(prisma)
+    const conversation = await repo.defaultConversation(userId, 2025)
+    const action = {
+      actionId: 'act-capital', screen: 'kapital', field: 'kapitalertragsteuer', instance: null, status: 'pending',
+      label: 'Steuer', reason: 'Vergleich', sourceId: 'estg-9-1', beforeRefundEur: 1, afterRefundEur: 1, deltaEur: 0,
+      previousValue: '300,33 €', expectedPreviousValue: '300.33', newValue: '308.64',
+    }
+    const { id } = await prisma.advisorChatMessage.create({ data: {
+      userId, conversationId: conversation.id, taxYear: 2025, role: 'assistant', content: 'Test', metaJson: JSON.stringify({ action }),
+    } })
+    const mutate = (verb: string) => fetch(year + 'advisor/actions/act-capital/' + verb, { method: 'POST', headers: tagged, body: '{}' })
+    const applied = await mutate('apply')
+    expect(applied.status).toBe(200)
+    expect(await applied.json()).toMatchObject({ action: { previousValue: previous, expectedPreviousValue: previous, newValue: { cent: 30864 } } })
+    const data = await prisma.advisorChatMessage.findUniqueOrThrow({ where: { id } })
+    expect(data.metaJson).toMatch(/^ad1:/)
+    expect(JSON.parse(data.metaJson!.slice(4))).toMatchObject({ action: { previousValue: previous, undoSnapshot: [{ previousValue: previous }] } })
+    for (const [headers, expected] of [[tagged, previous], [{ cookie }, '300.33']] as const) {
+      const session = await fetch(year + 'advisor/session', { headers })
+      expect(await session.json()).toMatchObject({ messages: [{ meta: { action: { previousValue: expected, expectedPreviousValue: expected } } }] })
+    }
+    expect((await mutate('undo')).status).toBe(200)
+    expect(await (await fetch(year + 'kapital', { headers: tagged })).json()).toMatchObject({ kapitalertragsteuer: { value: previous } })
+  })
+
   it('keeps chat drafts, companions and undo values in their own minor units', async () => {
     const { userId, cookie } = await signUp('minor-chat@example.com')
     const repo = new PrismaAdvisorRepository(prisma)
@@ -88,7 +122,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       { ...draft, actionId: 'de', screen: 'lstb', field: 'lohnsteuer', newValue: '1234.01', expectedPreviousValue: '0',
         companionFields: { bruttoarbeitslohn: '50000.99' }, companionExpectedValues: { bruttoarbeitslohn: null },
         undoSnapshot: [{ key: 'lstb.lohnsteuer', previousValue: '1.23', appliedValue: '1234.01', previousMarking: null }] },
-      { ...draft, actionId: 'ch', screen: 'chLohnausweis', field: 'krankenkasseChf', newValue: '1234.01' },
+      { ...draft, actionId: 'ch', screen: 'chLohnausweis', field: 'krankenkasseChf', previousValue: '4000', newValue: '1234.01' },
       { ...draft, actionId: 'days', screen: 'interview', field: 'ch-nichtrueckkehrtage', newValue: '12' },
     ] }
     const { id } = await prisma.advisorChatMessage.create({ data: {
@@ -99,14 +133,14 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       { newValue: 123401, beforeRefundEur: 101, afterRefundEur: 100, deltaEur: -1, expectedPreviousValue: 0,
         companionFields: { bruttoarbeitslohn: 5000099 }, companionExpectedValues: { bruttoarbeitslohn: null },
         undoSnapshot: [{ previousValue: 123, appliedValue: 123401 }] },
-      { newValue: 123401 }, { newValue: '12' },
+      { newValue: 123401, previousValue: 400000 }, { newValue: '12' },
     ])
     await repo.updateMessageMeta(id, userId, record!.meta!)
     const saved = await prisma.advisorChatMessage.findUniqueOrThrow({ where: { id } })
     expect(saved.metaJson).toMatch(/^ad1:/)
     expect(JSON.parse(saved.metaJson!.slice(4)).actions).toMatchObject([
       { newValue: { cent: 123401 }, undoSnapshot: [{ previousValue: { cent: 123 }, appliedValue: { cent: 123401 } }] },
-      { newValue: { rappen: 123401 } }, { newValue: '12' },
+      { newValue: { rappen: 123401 }, previousValue: { rappen: 400000 } }, { newValue: '12' },
     ])
     expect((await repo.findMessage(id, userId))?.meta).toEqual(record!.meta)
     const root = baseUrl + '/v1/steuerjahre/2025/advisor/session'
@@ -116,7 +150,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       const session = await result.json() as { messages: unknown[] }
       expect(session.messages).toMatchObject([{ content: '1234.01 CHF', meta: { actions: [
         { newValue: tagged ? { cent: 123401 } : '1234.01', previousValue: '0 €', deltaEur: tagged ? { cent: -1 } : -0.01 },
-        { newValue: tagged ? { rappen: 123401 } : '1234.01' }, { newValue: '12' },
+        { newValue: tagged ? { rappen: 123401 } : '1234.01', previousValue: tagged ? { rappen: 400000 } : '4000' }, { newValue: '12' },
       ] } }])
       expect(JSON.stringify(session)).not.toContain('undoSnapshot')
     }

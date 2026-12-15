@@ -49,14 +49,14 @@ function filedPositions(input: FiledPositionsInput) {
 }
 
 it('retains individual cents from both columns and rounds signed midpoints only once', () => {
-  const person = { wage: null, declaredWorkExpenses: null }
+  const emptyPerson = { wage: null, declaredWorkExpenses: null }
   const estimate = submissionEstimateInCents(ESTIMATE)
   const persons = [
     { grossWageEur: asCents(4820001), workExpensesEur: asCents(123000), wageTaxEur: asCents(745701) },
     { grossWageEur: asCents(3900099), workExpensesEur: asCents(140001), wageTaxEur: asCents(449099) },
   ]
   const frozen = (to: number) => freeze({
-    filingType: 'zusammen', people: { A: person, B: person },
+    filingType: 'zusammen', people: { A: emptyPerson, B: emptyPerson },
     estimate: { ...estimate, result: { from: asCents(-40100), to: asCents(to) }, breakdown: { persons } },
   })
   expect(frozen(-40000)).toMatchObject({ bruttoarbeitslohnA: 4820001, bruttoarbeitslohnB: 3900099, anrechnung: 1194800, werbungskostenB: 140001, erstattung: -40000 })

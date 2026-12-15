@@ -115,10 +115,17 @@ const handlers = new Map<string, MarkerHandler>([
   ['euroOrText', (value, mode) => typeof value === 'string' ? value : convert(value, 'cent', false, mode)],
   ['minor', value => value],
   ['percent', value => value],
-  // Card labels are prose. Older tagged snapshots remain readable.
+  // A pending card can have a formatted label. An applied card has the raw value
+  // from its undo entry, even in older ad1 rows where this field was still text.
   ['display', (value, mode, target) => {
     const unit = fieldUnit(target.screen, target.field)
-    return (mode === 'unwrap' || mode === 'fromTagged') && unit && typeof value === 'object' ? convert(value, unit, true, 'unwrap') : value
+    if (!unit || value == null) return value
+    if (typeof value === 'string') {
+      if (!/^-?\d+(?:\.\d{1,2})?$/.test(value)) return value
+      if (mode === 'unwrap') return value
+      if (mode === 'fromTagged') return convert(value, unit, true, 'fromLegacy')
+    }
+    return convert(value, unit, true, mode)
   }],
 ])
 

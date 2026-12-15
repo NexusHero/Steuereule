@@ -69,7 +69,7 @@ export interface DeclaredFromEstimate<Amount extends number = number> {
   readonly householdReductionEur?: Amount
 }
 
-/** The legacy estimate still supplies major units. Normalize its inputs before any sums or midpoint calculations. */
+/** @pure-helper The legacy estimate still supplies major units. Normalize its inputs before any sums or midpoint calculations. */
 export function submissionEstimateInCents(estimate: SubmissionEstimate): SubmissionEstimate<Cents> {
   const range = ({ from, to }: Range): Range<Cents> => ({ from: centsFromEuro(from), to: centsFromEuro(to) })
   const { churchTax, breakdown } = estimate

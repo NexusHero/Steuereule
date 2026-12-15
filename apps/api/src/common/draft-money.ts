@@ -15,7 +15,9 @@ export type StoredUndo = Omit<AdvisorUndoEntry, 'previousValue' | 'appliedValue'
 }
 
 export type StoredDraft = Omit<AdvisorActionProposal, 'companionFields' | 'companionExpectedValues' | 'undoSnapshot' |
-  'expectedPreviousValue' | 'newValue' | 'beforeRefundEur' | 'afterRefundEur' | 'deltaEur' | 'calculation'> & {
+  'previousValue' | 'expectedPreviousValue' | 'newValue' | 'beforeRefundEur' | 'afterRefundEur' | 'deltaEur' | 'calculation'> & {
+  /** Formatted card labels are text. A raw monetary baseline is always a count. */
+  readonly previousValue: MarkedValue
   readonly newValue: Value
   readonly expectedPreviousValue?: MarkedValue | undefined
   readonly companionFields?: Readonly<Record<string, Value>> | undefined

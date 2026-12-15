@@ -66,6 +66,24 @@ it('distinguishes figures from history sections and preserves percentage ranges 
   expect(taxWire.decode('/v1/verlauf', wire)).toEqual(values)
 })
 
+it.each([
+  ['kapital', 'kapitalertragsteuer', '300.33', { cent: 30033 }],
+  ['chLohnausweis', 'krankenkasseChf', '4000', { rappen: 400000 }],
+] as const)('keeps the previous amount of an applied %s draft in the same unit as its baseline', (screen, field, previousValue, expected) => {
+  const action = { screen, field, previousValue, status: 'applied' }
+  const tagged = { ...action, previousValue: expected }
+  const stored = { action: { ...action, previousValue: Object.values(expected)[0] } }
+  expect(taxWire.readAdvisorMeta({ action }, false)).toEqual(stored)
+  // Older encrypted ad1 rows still contain raw field text here.
+  expect(taxWire.readAdvisorMeta({ action }, true)).toEqual(stored)
+  expect(taxWire.readAdvisorMeta({ action: tagged }, true)).toEqual(stored)
+  expect(taxWire.writeAdvisorMeta(stored, true)).toEqual({ action: tagged })
+  expect(taxWire.writeAdvisorMeta(stored, false)).toEqual({ action })
+  expect(taxWire.advisorMeta(action, true)).toEqual(tagged)
+  expect(taxWire.advisorMeta(tagged, false)).toEqual(action)
+  expect(() => taxWire.readAdvisorMeta({ action: { ...action, previousValue: 'cent' in expected ? { rappen: 1 } : { cent: 1 } } }, true)).toThrow()
+})
+
 it('ignores the display text of cards and tags each raw baseline and undo entry', () => {
   const card = { screen: 'interview', field: 'spenden-betrag', previousValue: 'ancien montant CHF 250', expectedPreviousValue: '250.01', newValue: '100',
     undoSnapshot: [

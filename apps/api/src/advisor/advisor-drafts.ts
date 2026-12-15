@@ -523,7 +523,7 @@ export class AdvisorDrafts {
         writtenRecords.add(record)
       }
       for (const [index, { draft, fresh }] of plans.entries()) {
-        const undoSnapshot = snapshots[index]!
+        const undoSnapshot = storedUndo(snapshots[index]!)
         const { undoneAt: _previousUndo, ...reapplicable } = draft.action
         appliedActions.push({
           ...reapplicable,
@@ -531,7 +531,7 @@ export class AdvisorDrafts {
           status: 'applied',
           appliedAt,
           previousValue: undoSnapshot.find(entry => entry.key === draft.key)!.previousValue,
-          undoSnapshot: storedUndo(undoSnapshot),
+          undoSnapshot,
         })
       }
 
@@ -698,7 +698,7 @@ export class AdvisorDrafts {
       // Drafts applied before snapshots existed only remember the main field's previous value.
       const form = displayDraft(draft.action)
       const snapshot: readonly AdvisorUndoEntry[] = form.undoSnapshot ?? [
-        { key: draft.key, previousValue: draft.action.previousValue, appliedValue: form.newValue, previousMarking: null },
+        { key: draft.key, previousValue: form.previousValue, appliedValue: form.newValue, previousMarking: null },
       ]
       // A row the draft created goes with it (ADR-0091); a rental object stays, emptied, as the mask keeps it.
       const removable = draft.action.createdRecord === true && draft.action.screen === 'kind' && draft.action.instance !== null
