@@ -10,6 +10,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       BETTER_AUTH_URL: 'http://127.0.0.1:39992',
     },
     cleanup: async () => {
+      await prisma.commute.deleteMany()
       await prisma.lstb.deleteMany()
       await prisma.chSalaryCertificate.deleteMany()
       await prisma.taxYear.deleteMany()
@@ -39,6 +40,14 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       lohnsteuer: { value: { cent: 150001 } }, bruttoarbeitslohn: { value: { cent: 5000000 } },
     })
     expect(await (await fetch(root + 'lstb', { headers: { cookie } })).json()).toMatchObject({ lohnsteuer: { value: 1500.01 } })
+    const tools = await send('arbeitsweg', {
+      workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0,
+      oneWayKm: null, transport: null, workplace: null, workEquipmentEur: { cent: 123456 },
+    })
+    expect(tools.status).toBe(200)
+    expect(await (await fetch(root + 'arbeitsweg', { headers })).json()).toMatchObject({
+      inputs: { workEquipmentEur: { cent: 123456 } },
+    })
     const premium = await send('ch-lohnausweis/vorsorge', { krankenkasseChf: { rappen: 123456 } })
     expect(premium.status).toBe(200)
     const history = await fetch(baseUrl + '/v1/verlauf', { headers })

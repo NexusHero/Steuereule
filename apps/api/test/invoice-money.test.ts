@@ -11,6 +11,7 @@ describe('explicit receipt units', () => {
     ['Total CHF 0.01', { rappen: 1 }],
     ['Rechnung EUR 0,01', { cent: 1 }],
     ['Monitor 480 EUR am 10.05.2025', { cent: 48000 }],
+    ['Brot Milch 7,40 EUR 12.06.2025', { cent: 740 }],
     ['Total 0 CHF', { rappen: 0 }],
     ['Total 0,10 €', { cent: 10 }],
     ['Total EUR 1.00', { cent: 100 }],

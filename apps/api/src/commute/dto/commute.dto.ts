@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { GERMAN_DATE_PATTERN } from '@steuereule/core'
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
 import { MEANS_OF_TRANSPORT, type MeansOfTransport } from '../commute.repository.js'
 
 export class CommuteInputsDto {
@@ -93,9 +93,9 @@ export class CommuteInputsDto {
   @MaxLength(8)
   publicHolidayRegion?: string | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 310: professional bodies, e.g. a trade union. Whole euros; omitted keeps what is stored.' })
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 310: professional bodies, e.g. a trade union. Exact to cents. Omitted keeps what is stored.' })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(1_000_000)
   professionalBodiesEur?: number | null
@@ -106,9 +106,9 @@ export class CommuteInputsDto {
   @MaxLength(100)
   professionalBodiesNote?: string | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 320: work tools and typical work clothing. Whole euros; omitted keeps what is stored.' })
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 320: work tools and typical work clothing. Exact to cents. Omitted keeps what is stored.' })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(1_000_000)
   workEquipmentEur?: number | null
@@ -119,16 +119,16 @@ export class CommuteInputsDto {
   @MaxLength(100)
   workEquipmentNote?: string | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 380: account fees (16 € a year are accepted without proof). Whole euros; omitted keeps what is stored.' })
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 380: account fees (16 € a year are accepted without proof). Exact to cents. Omitted keeps what is stored.' })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(1_000_000)
   accountFeesEur?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 380: other expenses, e.g. applications. Whole euros; omitted keeps what is stored.' })
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 380: other expenses, e.g. applications. Exact to cents. Omitted keeps what is stored.' })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(1_000_000)
   otherWorkExpensesEur?: number | null

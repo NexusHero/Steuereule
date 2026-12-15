@@ -50,7 +50,8 @@ export function invoiceMoney(text: string): InvoiceMoney {
       const start = mark.index
       const left = adjacent(line.slice(Math.max(0, start - 34), start), true)
       const right = adjacent(line.slice(start + mark[0].length, start + mark[0].length + 34), false)
-      if (left && right) return REVIEW
+      // A receipt date after the currency does not constitute a second amount.
+      if (left && right && !/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(right)) return REVIEW
       const raw = left ?? right
       if (!raw) continue
       const value = amountOf(raw, unit)

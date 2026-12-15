@@ -67,7 +67,7 @@ export interface CommuteInputsDto {
      */
   publicHolidayRegion?: string | null;
   /**
-     * Werbungskosten Kz 310: professional bodies, e.g. a trade union. Whole euros; omitted keeps what is stored.
+     * Werbungskosten Kz 310: professional bodies, e.g. a trade union. Exact to cents. Omitted keeps what is stored.
      * @nullable
      */
   professionalBodiesEur?: number | null;
@@ -77,7 +77,7 @@ export interface CommuteInputsDto {
      */
   professionalBodiesNote?: string | null;
   /**
-     * Werbungskosten Kz 320: work tools and typical work clothing. Whole euros; omitted keeps what is stored.
+     * Werbungskosten Kz 320: work tools and typical work clothing. Exact to cents. Omitted keeps what is stored.
      * @nullable
      */
   workEquipmentEur?: number | null;
@@ -87,12 +87,12 @@ export interface CommuteInputsDto {
      */
   workEquipmentNote?: string | null;
   /**
-     * Werbungskosten Kz 380: account fees (16 € a year are accepted without proof). Whole euros; omitted keeps what is stored.
+     * Werbungskosten Kz 380: account fees (16 € a year are accepted without proof). Exact to cents. Omitted keeps what is stored.
      * @nullable
      */
   accountFeesEur?: number | null;
   /**
-     * Werbungskosten Kz 380: other expenses, e.g. applications. Whole euros; omitted keeps what is stored.
+     * Werbungskosten Kz 380: other expenses, e.g. applications. Exact to cents. Omitted keeps what is stored.
      * @nullable
      */
   otherWorkExpensesEur?: number | null;

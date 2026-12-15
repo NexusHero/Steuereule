@@ -39,7 +39,7 @@ interface CommuteRow {
   secondShortestRouteConfirmed?: boolean | null
 }
 
-const wholeEuros = (raw: string | null | undefined): number | null => (raw !== null && raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : null)
+const workAmount = (raw: string | null | undefined): number | null => (raw !== null && raw !== undefined && /^\d+(?:\.\d{1,2})?$/.test(raw) ? Number(raw) : null)
 
 function inputsFrom(row: CommuteRow): CommuteInputs {
   return {
@@ -58,7 +58,7 @@ function inputsFrom(row: CommuteRow): CommuteInputs {
     workplace: row.workplace,
     publicHolidays: row.publicHolidays ?? null,
     publicHolidayRegion: row.publicHolidayRegion ?? null,
-    ...Object.fromEntries(WORK_EXPENSE_AMOUNT_FIELDS.map((f) => [f, wholeEuros(row[f])])),
+    ...Object.fromEntries(WORK_EXPENSE_AMOUNT_FIELDS.map((f) => [f, workAmount(row[f])])),
     ...Object.fromEntries(WORK_EXPENSE_NOTE_FIELDS.map((f) => [f, row[f] ?? null])),
     periodFrom: row.periodFrom ?? null,
     periodTo: row.periodTo ?? null,

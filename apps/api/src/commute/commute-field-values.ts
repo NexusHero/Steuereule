@@ -20,6 +20,15 @@ function parseBoundedInt(raw: string | null, min: number, max: number, label: st
   return n
 }
 
+const workExpense: FieldParser = (value, field) => {
+  if (value === null) return null
+  const raw = value.trim()
+  if (!/^\d+(?:\.\d{1,2})?$/.test(raw) || Number(raw) > 1_000_000) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', field + ' expects a non-negative amount with at most two decimal places.')
+  }
+  return Number(raw)
+}
+
 const integerBetween = (min: number, max: number): FieldParser => (value, field) => parseBoundedInt(value, min, max, field)
 
 /** Days of the year that count as none when taken back. */
@@ -98,7 +107,7 @@ const FIELD_PARSERS: ReadonlyMap<string, FieldParser> = new Map<string, FieldPar
   ...each(['shortestRouteConfirmed', 'secondShortestRouteConfirmed'], parseBoolean),
   ...each(['workplace', 'secondWorkplace'], parseWorkplace),
   ...each(['periodFrom', 'periodTo', 'secondFrom', 'secondTo'], parseGermanDate),
-  ...each(WORK_EXPENSE_AMOUNT_FIELDS, integerBetween(0, 1_000_000)),
+  ...each(WORK_EXPENSE_AMOUNT_FIELDS, workExpense),
   ...each(WORK_EXPENSE_NOTE_FIELDS, textUpTo(MAX_NOTE_LENGTH)),
 ])
 

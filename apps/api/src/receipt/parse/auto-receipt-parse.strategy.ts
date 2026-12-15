@@ -87,15 +87,18 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     reading = this.applyCraftsmanRule(dto, reading)
     reading = await this.applyDonationRule(userId, dto, reading)
     reading = await this.applyMedicalRule(userId, dto, reading)
+    const childcare = await this.readChildcareNotice(userId, dto, reading)
+    const hasChildcare = !!childcare.draft || childcare.reading !== reading
+    reading = childcare.reading
     if (!reading.securityBlocked) {
-      const checked = checkedInvoice(reading.parsed, dto.rawText ?? '', !!reading.invoice || !!reading.countedItems || !!reading.noValuesReason)
+      // The selected child's section may have its own annual total. Still reject foreign currencies.
+      const checked = checkedInvoice(reading.parsed, dto.rawText ?? '', !!reading.invoice || !!reading.countedItems || !!reading.noValuesReason || hasChildcare)
       reading = { ...reading, parsed: checked.parsed }
       if (checked.review) return this.stageProposal(userId, dto, { ...reading, noValuesReason: 'betrag_pruefen' })
     }
-    const childcare = await this.readChildcareNotice(userId, dto, reading)
-    if (childcare.draft) return this.stageChildcare(userId, dto, childcare.reading, childcare.draft)
-    await this.passFirewall(userId, childcare.reading.parsed)
-    return this.stageProposal(userId, dto, childcare.reading)
+    if (childcare.draft) return this.stageChildcare(userId, dto, reading, childcare.draft)
+    await this.passFirewall(userId, reading.parsed)
+    return this.stageProposal(userId, dto, reading)
   }
 
   /** The deterministic read, replaced by the model's when a model is configured and answers in the schema. */

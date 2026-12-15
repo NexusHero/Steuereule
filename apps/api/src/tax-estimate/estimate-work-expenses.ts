@@ -1,4 +1,4 @@
-import { type Answers, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, employeeFromAnswers, furtherWorkExpensesEur, homeOfficeAllowance } from '@steuereule/core'
+import { type Answers, workExpenseLine, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, employeeFromAnswers, furtherWorkExpensesEur, homeOfficeAllowance } from '@steuereule/core'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { allowanceOverWays } from '../commute/ways-to-work.js'
 
@@ -13,7 +13,7 @@ export function workExpenseParts(
   answers: Answers,
 ): { fahrtweg: number; homeoffice: number; arbeitsmittel: number; sonstiges: number } | null {
   const numbers = employeeFromAnswers(answers)
-  const arbeitsmittel = path?.workEquipmentEur ?? 0
+  const arbeitsmittel = workExpenseLine(path?.workEquipmentEur)
   const fahrtweg = commuterAllowanceFrom(year, path)
   if (fahrtweg === null) return null
   return {

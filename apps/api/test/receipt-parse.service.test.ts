@@ -264,7 +264,7 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
     const h = buildTestHarness([JSON.stringify({ vendorCategory: 'arbeitsmittel', amountEur: 123456, suggestedScreen: 'commute', suggestedField: 'workEquipmentEur', suggestedValue: '123456' })])
     const response = await h.parseService.parseReceipt('user-money', { taxYear: 2025, fileName: 'monitor.pdf', rawText: 'Monitor 1.234,56 EUR' })
     expect(response.parsed.originalAmount).toEqual({ cent: 123456 })
-    expect(response.stagedAction?.newValue).toBe('1235')
+    expect(response.stagedAction?.newValue).toBe('1234.56')
   })
 
   it('supports deterministic offline parsing when vision_ocr kill-switch is active and blocks workplace tampering', async () => {

@@ -71,7 +71,8 @@ function unitFor(key: string, context: Context): MoneyUnit | undefined {
 }
 
 function convert(value: unknown, unit: MoneyUnit, text: boolean, encode: boolean) {
-  if (value == null || value === 'spaeter' || value === 'unklar') return value
+  // An unreadable certificate line carries an empty draft until the user supplies a value.
+  if (value == null || (text && value === '') || value === 'spaeter' || value === 'unklar') return value
   if (encode) {
     if (typeof value !== 'number' && typeof value !== 'string') throw new RangeError('Expected a monetary scalar')
     return toWireAmount(unit, value)

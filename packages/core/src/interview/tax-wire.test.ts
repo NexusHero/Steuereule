@@ -24,6 +24,7 @@ describe('tax HTTP format', () => {
     ['bescheid/feld/erstattung', { value: -1 }, { value: { cent: -100 } }],
     ['steuerschaetzung', { result: { from: -0.01, to: 0.09 }, laterAmounts: 3 }, { result: { from: { cent: -1 }, to: { cent: 9 } }, laterAmounts: 3 }],
     ['bestaetigung', { screen: 'lstb', field: 'lohnsteuer', value: '11.21', proposal: { value: '20' } }, { screen: 'lstb', field: 'lohnsteuer', value: { cent: 1121 }, proposal: { value: { cent: 2000 } } }],
+    ['advisor/session', { screen: 'lstb', field: 'sozialversicherung', newValue: '' }, { screen: 'lstb', field: 'sozialversicherung', newValue: '' }],
     ['advisor/session', { screen: 'chLohnausweis', field: 'krankenkasseChf', newValue: '50.01' }, { screen: 'chLohnausweis', field: 'krankenkasseChf', newValue: { rappen: 5001 } }],
   ] as const
 

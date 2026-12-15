@@ -51,6 +51,6 @@ describe('Arbeitstage fails closed (WEB-3)', () => {
     fireEvent.change(tools, { target: { value: '1.234,50' } })
     fireEvent.click(screen.getByTestId('arbeitstage-weiter'))
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
-    expect(puts.at(-1)).toMatchObject({ workEquipmentEur: 1235 })
+    expect(puts.at(-1)).toMatchObject({ workEquipmentEur: 1234.5 })
   })
 })

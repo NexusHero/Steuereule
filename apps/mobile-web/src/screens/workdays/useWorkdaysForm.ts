@@ -25,7 +25,7 @@ import { integerFrom } from '../shared/integer'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { usePendingMutations } from '../shared/usePendingMutations'
 import { useTrackField } from '../shared/useTrackField'
-import { wholeEurosFrom } from '../shared/wholeEuros'
+import { parseGermanAmount } from '../shared/germanNumber'
 
 export type Transport = 'pkw' | 'oepnv' | 'andere'
 export const TRANSPORT: readonly Transport[] = ['pkw', 'oepnv', 'andere']
@@ -201,12 +201,12 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     workplace: workplace.trim() === '' ? null : workplace.trim(),
     publicHolidays: holidayCount.trim() === '' ? null : int(holidayCount),
     publicHolidayRegion: region,
-    professionalBodiesEur: wholeEurosFrom(bodies),
+    professionalBodiesEur: parseGermanAmount(bodies),
     professionalBodiesNote: note(bodiesNote),
-    workEquipmentEur: wholeEurosFrom(tools),
+    workEquipmentEur: parseGermanAmount(tools),
     workEquipmentNote: note(toolsNote),
-    accountFeesEur: wholeEurosFrom(accountFees),
-    otherWorkExpensesEur: wholeEurosFrom(other),
+    accountFeesEur: parseGermanAmount(accountFees),
+    otherWorkExpensesEur: parseGermanAmount(other),
     otherWorkExpensesNote: note(otherNote),
     periodTo: changed ? dateOrNull(firstUntil) : singleEnd,
     ...(saved?.secondTo && !changed ? { secondTo: null } : {}),
@@ -331,7 +331,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
 }
 
 function textFrom(value: number | null | undefined): string {
-  return value === null || value === undefined || value === 0 ? '' : String(value)
+  return value === null || value === undefined || value === 0 ? '' : String(value).replace('.', ',')
 }
 
 function daysText(value: number | null | undefined): string {
@@ -363,7 +363,7 @@ function dateOrNull(s: string): string | null {
 
 /** Whole euros typed the German way (WEB-46): empty is readable, anything else must parse. */
 function amountReadable(s: string): boolean {
-  return s.trim() === '' || wholeEurosFrom(s) !== null
+  return s.trim() === '' || parseGermanAmount(s) !== null
 }
 
 function wholeDaysReadable(s: string): boolean {

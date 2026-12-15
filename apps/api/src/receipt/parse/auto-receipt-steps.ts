@@ -2,7 +2,7 @@ import { invoiceMoney, hasNonEuroCurrency } from './invoice-money.js'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
 import {
-  formatEur, formatChf, majorText, fieldUnit, minorAmount,
+  formatEur, formatChf, majorText, fieldUnit, fieldSpec, minorAmount,
   ISO_DATE_PATTERN,
   toGermanDate,
   scrubUserMessagePii,
@@ -125,7 +125,7 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
     if (cents !== null && cents > 0) {
       suggestedScreen = 'commute'
       suggestedField = 'workEquipmentEur'
-      suggestedValue = wholeEuroDraft(cents)
+      suggestedValue = majorText(cents)
     }
   } else if (/fortbildung|kurs|seminar|zertifikat|weiterbildung|konferenz/.test(combined)) {
     vendorCategory = 'fortbildung'
@@ -408,7 +408,8 @@ export function checkedInvoice(parsed: ParsedReceiptDataDto, rawText: string, sp
       ...parsed,
       originalAmount: original,
       amountEur,
-      ...(unit ? { suggestedValue: wholeEuroDraft(original.cent) } : {}),
+      ...(unit ? { suggestedValue: fieldSpec(parsed.suggestedScreen!, parsed.suggestedField!)?.value.kind === 'decimal'
+        ? majorText(original.cent) : wholeEuroDraft(original.cent) } : {}),
       summary: describeReceipt(parsed.vendorCategory, amountEur, parsed.receiptDate),
     },
   }

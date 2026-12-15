@@ -1,3 +1,4 @@
+import { workExpenseLine } from '@steuereule/core'
 // The commute (Entfernungspauschale) and the further Werbungskosten, shared by Anlage N and Anlage N-Gre.
 import type { ChSalaryCertificateFacts, CommuteFacts, WaysInForm, WorkExpenseFacts } from './facts.js'
 import type { Fields } from './section.js'
@@ -9,8 +10,13 @@ const WORK_EXPENSE_LINES = {
 } as const
 
 /** Kz 310 (professional bodies), 320 (work tools) and 380 (account fees and other) with their lines. */
-function workExpenseValues(x: WorkExpenseFacts | null | undefined, prefix: 'anlN' | 'anlNGre'): Record<string, string> {
-  if (!x) return {}
+function workExpenseValues(raw: WorkExpenseFacts | null | undefined, prefix: 'anlN' | 'anlNGre'): Record<string, string> {
+  if (!raw) return {}
+  const x = {
+    ...raw,
+    workEquipmentEur: workExpenseLine(raw.workEquipmentEur), professionalBodiesEur: workExpenseLine(raw.professionalBodiesEur),
+    accountFeesEur: workExpenseLine(raw.accountFeesEur), otherWorkExpensesEur: workExpenseLine(raw.otherWorkExpensesEur),
+  }
   const lines = WORK_EXPENSE_LINES[prefix]
   const values: Record<string, string> = {}
   if (x.professionalBodiesEur) {

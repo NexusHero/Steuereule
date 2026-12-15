@@ -15051,7 +15051,7 @@
             "type": "number",
             "nullable": true,
             "example": 110,
-            "description": "Werbungskosten Kz 310: professional bodies, e.g. a trade union. Whole euros; omitted keeps what is stored."
+            "description": "Werbungskosten Kz 310: professional bodies, e.g. a trade union. Exact to cents. Omitted keeps what is stored."
           },
           "professionalBodiesNote": {
             "type": "string",
@@ -15063,7 +15063,7 @@
             "type": "number",
             "nullable": true,
             "example": 110,
-            "description": "Werbungskosten Kz 320: work tools and typical work clothing. Whole euros; omitted keeps what is stored."
+            "description": "Werbungskosten Kz 320: work tools and typical work clothing. Exact to cents. Omitted keeps what is stored."
           },
           "workEquipmentNote": {
             "type": "string",
@@ -15075,13 +15075,13 @@
             "type": "number",
             "nullable": true,
             "example": 110,
-            "description": "Werbungskosten Kz 380: account fees (16 € a year are accepted without proof). Whole euros; omitted keeps what is stored."
+            "description": "Werbungskosten Kz 380: account fees (16 € a year are accepted without proof). Exact to cents. Omitted keeps what is stored."
           },
           "otherWorkExpensesEur": {
             "type": "number",
             "nullable": true,
             "example": 110,
-            "description": "Werbungskosten Kz 380: other expenses, e.g. applications. Whole euros; omitted keeps what is stored."
+            "description": "Werbungskosten Kz 380: other expenses, e.g. applications. Exact to cents. Omitted keeps what is stored."
           },
           "otherWorkExpensesNote": {
             "type": "string",
