@@ -52,6 +52,13 @@ export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSource
       'Kosten einer Erstausbildung oder eines Erststudiums sind nur Werbungskosten, wenn sie im Rahmen eines Dienstverhältnisses stattfinden; eine Zweitausbildung ist voll als Werbungskosten abziehbar.',
     url: 'https://www.gesetze-im-internet.de/estg/__9.html',
   },
+  'estg-3c-1': {
+    id: 'estg-3c-1',
+    paragraph: '§ 3c Abs. 1 EStG',
+    legalStatusDate: '15.12.2026',
+    translation: 'Bei steuerfrei erstatteten Kosten ist der unmittelbar damit zusammenhängende Anteil grundsätzlich nicht abziehbar.',
+    url: 'https://www.gesetze-im-internet.de/estg/__3c.html',
+  },
   'estg-9-1-4a': {
     id: 'estg-9-1-4a',
     paragraph: '§ 9 Abs. 1 Satz 3 Nr. 4a EStG',

@@ -128,7 +128,7 @@ function reviewStatusLines(digest: CaseDigest): string[] {
 const reviewTurn: TopicHandler = ({ lower, digest }) => {
   if (!includesAny(lower, REVIEW_KEYWORDS)) return null
   return {
-    replyText: `Ich habe deine gesamte Steuerakte ${digest.taxYear} für die Prüfung vor Abgabe durchgesehen:\n\n${reviewStatusLines(digest).join('\n')}\n\nNach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.`,
+    replyText: `Das ist der gespeicherte Stand für ${digest.taxYear}. Originale und Abgabebereitschaft musst du noch prüfen.\n\n${reviewStatusLines(digest).join('\n')}\n\nNach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.`,
     meta: {
       sources: ['estg-9-1', 'estg-10b'],
       choices:
@@ -309,14 +309,36 @@ const TRAINING_DETAIL_KEYWORDS = ['8 std', 'übernachtung', 'online-kurs']
  * was a training, and promises no effect it cannot calculate (#476).
  */
 function trainingDraft({ message, digest, makeActionId }: RoutedMessage): AdvisorFallbackTurn {
-  const statedCosts = extractFirstEuroAmount(message)
+  const reimbursement = /erstatt|zuschuss|übernommen|ersetzt|arbeitgeber.*(?:zahlt|bezahlt|trägt)/i.test(message) && !/\bkeine? (?:erstattung|zuschuss)\b/i.test(message)
+  const amounts = [...message.matchAll(/(?<![\d.,])(\d+(?:\.\d{3})*)\s*(?:€|eur(?:o)?\b)/gi)]
+  const fee = extractAmountNear(message, /kurs|fortbildung/i)
+  const refunded = extractAmountNear(message, /erstatt|zuschuss|übernommen|ersetzt|arbeitgeber/i)
+  let statedCosts = extractFirstEuroAmount(message)
+  let detail = ''
+  if (reimbursement) {
+    if (!/\bsteuerfrei\b/i.test(message) || /nicht steuerfrei|steuerpflichtig|\?|unklar|falls|vielleicht/i.test(message) ||
+      amounts.length !== 2 || fee === null || refunded === null || refunded > fee ||
+      amounts.map((amount) => Number(amount[1]!.replaceAll('.', ''))).sort((a, b) => a - b).join('/') !== [refunded, fee].join('/')) {
+      return {
+        replyText: 'Wie hoch waren die Kursgebühr und der Zuschuss jeweils? War der Zuschuss steuerfrei oder wurde er als Arbeitslohn versteuert? Davon hängt der abziehbare Eigenanteil ab [estg-3c-1].',
+        meta: { sources: ['estg-3c-1'] },
+      }
+    }
+    statedCosts = fee - refunded
+    detail = `Von ${fee} € Kursgebühr bleiben nach ${refunded} € steuerfreier Erstattung ${statedCosts} € Eigenanteil [estg-3c-1]. `
+    if (statedCosts === 0) return { replyText: detail + 'Für die Kursgebühr bleibt kein eigener Aufwand.', meta: { sources: ['estg-3c-1'] } }
+  } else if (amounts.length > 1 || /\d,\d{1,2}\s*(?:€|eur)|\bCHF\b/i.test(message)) {
+    return { replyText: 'Wie hoch war dein eigener Anteil an der beruflichen Kursgebühr in Euro?', meta: { sources: ['estg-9-1'] } }
+  }
   const trainingField = statedCosts !== null ? 'fortbildung-kosten' : 'fortbildung'
   const trainingValue = statedCosts !== null ? String(statedCosts) : 'Ja'
   const sim = simulateAdvisorFieldDelta(digest, 'interview', trainingField, trainingValue)
   return {
-    replyText: `Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:`,
+    replyText: detail + (statedCosts !== null
+      ? 'Den selbst getragenen Betrag für die berufliche Fortbildung habe ich als Werbungskosten vorbereitet [estg-9-1]. Die Ausgaben und die Änderung der Steuer sind zwei unterschiedliche Beträge.'
+      : 'Ich habe die Fortbildung vorgemerkt. Welche Kosten hast du selbst getragen? Fahrten [estg-9-1-4a] und Verpflegung bei einer Auswärtstätigkeit [estg-9-4a] prüfen wir getrennt.'),
     meta: {
-      sources: ['estg-9-1-4a', 'estg-9-4a'],
+      sources: statedCosts === null ? ['estg-9-1-4a', 'estg-9-4a'] : reimbursement ? ['estg-9-1', 'estg-3c-1'] : ['estg-9-1'],
       action: pendingDraft(makeActionId, {
         screen: 'interview',
         field: trainingField,
@@ -326,8 +348,8 @@ function trainingDraft({ message, digest, makeActionId }: RoutedMessage): Adviso
         expectedPreviousValue: sim.previousValue,
         newValue: trainingValue,
         ...simulatedDraftEffect(sim),
-        reason: 'Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).',
-        sourceId: 'estg-9-1-4a',
+        reason: detail + 'Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.',
+        sourceId: 'estg-9-1',
       }),
     },
   }
@@ -335,7 +357,7 @@ function trainingDraft({ message, digest, makeActionId }: RoutedMessage): Adviso
 
 function trainingQuestion(): AdvisorFallbackTurn {
   return {
-    replyText: `Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?`,
+    replyText: 'Was hast du für die berufliche Fortbildung selbst gezahlt? Gab es eine Erstattung? Bei einer Auswärtstätigkeit prüfen wir Fahrtkosten [estg-9-1-4a] und Verpflegungspauschalen [estg-9-4a] getrennt.',
     meta: {
       sources: ['estg-9-1-4a', 'estg-9-4a'],
       choices: ['Mehr als 8 Std. unterwegs (ohne Übernachtung)', 'Mit Übernachtung, selbst bezahlt', 'Online-Kurs von zu Hause (350 €)'],

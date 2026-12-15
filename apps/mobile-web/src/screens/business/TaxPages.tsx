@@ -11,6 +11,7 @@ import {
   useBusinessControllerVat,
   type LossFactsDto,
 } from '@steuereule/api-client'
+import { SmallBusinessForecast } from './SmallBusinessForecast'
 import { Choice } from './Choice'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Figure, Note, ProblemNote, Section } from './BusinessFrame'
@@ -66,7 +67,10 @@ export function VatPage({ taxYear, person, business = 1, onBack }: BusinessPageP
   return (
     <BusinessFrame title={tr('business.seite.umsatzsteuer')} onBack={onBack} testID="umsatzsteuer-seite">
       {small ? <Note testID="ust-klein">{tr('business.ust.klein')}</Note> : null}
-      {!vat.smallBusiness.matchesProfile ? (
+      {small && taxYear <= 2024 ? (
+        <SmallBusinessForecast key={taxYear + '-' + person + '-' + business} year={taxYear} start={profile.data.data.startDate} check={vat.smallBusiness} />
+      ) : null}
+      {!vat.smallBusiness.matchesProfile && (taxYear >= 2025 || vat.smallBusiness.crossed === 'prior_year') ? (
         <Note tone="error" testID="ust-klein-grenze">
           {tr(vat.smallBusiness.foundingYear ? 'business.ust.kleinGrenzeGruendung' : vat.smallBusiness.crossed === 'prior_year' ? 'business.ust.kleinGrenzeVorjahr' : 'business.ust.kleinGrenzeJahr', {
             umsatz: plainEuro(vat.smallBusiness.turnoverEur),

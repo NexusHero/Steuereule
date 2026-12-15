@@ -214,7 +214,7 @@ export function proposalDetailsFor(parsed: ParsedReceiptDataDto, donationUndated
     }
   }
   if (parsed.suggestedScreen === 'interview' && parsed.suggestedField === 'fortbildung') {
-    const sourceId: OwlSourceId = parsed.vendorCategory === 'arbeitsmittel' ? 'estg-9-1-6' : 'estg-9-1-4a'
+    const sourceId: OwlSourceId = parsed.vendorCategory === 'arbeitsmittel' ? 'estg-9-1-6' : 'estg-9-1'
     return {
       label:
         parsed.vendorCategory === 'arbeitsmittel'
@@ -223,7 +223,7 @@ export function proposalDetailsFor(parsed: ParsedReceiptDataDto, donationUndated
       reason:
         parsed.vendorCategory === 'arbeitsmittel'
           ? 'Sofortabzug beruflicher Arbeitsmittel nach § 9 Abs. 1 Nr. 6 EStG aus geprüftem Beleg.'
-          : 'Werbungskostenabzug für berufliche Fortbildung nach § 9 Abs. 1 Nr. 4a EStG.',
+          : 'Prüfe für die berufliche Fortbildung nach § 9 Abs. 1 EStG den selbst getragenen Betrag und mögliche Erstattungen.',
       sourceId,
       summaryText: `${summary} Nach [${sourceId}] habe ich den Werbungskosten-Entwurf für deine Akte vorbereitet:`,
     }

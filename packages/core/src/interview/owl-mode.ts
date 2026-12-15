@@ -9,6 +9,7 @@ export type OwlCardCategory = 'cockpit_proaktiv' | 'abruf_frage' | 'archiv_einsp
 export type OwlSourceId =
   | 'estg-4-5-6c'
   | 'estg-9-1'
+  | 'estg-3c-1'
   | 'estg-9-1-4a'
   | 'estg-9-1-6'
   | 'estg-9-4a'

@@ -435,6 +435,7 @@ export type AdvisorActionProposalDtoSourceId = typeof AdvisorActionProposalDtoSo
 export const AdvisorActionProposalDtoSourceId = {
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',
@@ -626,6 +627,7 @@ export type AdvisorMaxPathProposalDtoSourceId = typeof AdvisorMaxPathProposalDto
 export const AdvisorMaxPathProposalDtoSourceId = {
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',
@@ -723,6 +725,7 @@ export type AdvisorTwoPathsProposalDtoSourceId = typeof AdvisorTwoPathsProposalD
 export const AdvisorTwoPathsProposalDtoSourceId = {
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',
@@ -751,6 +754,7 @@ export type AdvisorMessageMetaDtoSourcesItem = typeof AdvisorMessageMetaDtoSourc
 export const AdvisorMessageMetaDtoSourcesItem = {
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',
@@ -859,6 +863,7 @@ export type AdvisorLegalSourceDtoSourceId = typeof AdvisorLegalSourceDtoSourceId
 export const AdvisorLegalSourceDtoSourceId = {
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',

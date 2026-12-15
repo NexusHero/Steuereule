@@ -920,7 +920,7 @@ exports[`the fallback dialogue router (characterization) > review: Swiss wage 1`
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Schweizer Lohnausweis: Bruttolohn (98.000 CHF) ist erfasst.
 • Pflichtfelder für den Ausdruck: Alle formalen Pflichtangaben sind vollständig.
@@ -941,7 +941,7 @@ exports[`the fallback dialogue router (characterization) > review: endpruefung s
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -964,7 +964,7 @@ exports[`the fallback dialogue router (characterization) > review: nothing enter
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Einkommen: Lohnsteuerbescheinigung bzw. Lohnausweis ist noch nicht vollständig eingetragen.
 • Pflichtfelder für den Ausdruck: Alle formalen Pflichtangaben sind vollständig.
@@ -985,7 +985,7 @@ exports[`the fallback dialogue router (characterization) > review: ready for the
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -1006,7 +1006,7 @@ exports[`the fallback dialogue router (characterization) > review: wage, missing
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -1027,7 +1027,7 @@ exports[`the fallback dialogue router (characterization) > review: wins over don
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -1173,19 +1173,18 @@ exports[`the fallback dialogue router (characterization) > stored: training cost
       "instance": null,
       "label": "Fortbildungskosten",
       "newValue": "600",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "400",
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1-4a",
-      "estg-9-4a",
+      "estg-9-1",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Den selbst getragenen Betrag für die berufliche Fortbildung habe ich als Werbungskosten vorbereitet [estg-9-1]. Die Ausgaben und die Änderung der Steuer sind zwei unterschiedliche Beträge.",
 }
 `;
 
@@ -1202,11 +1201,11 @@ exports[`the fallback dialogue router (characterization) > stored: training with
       "instance": null,
       "label": "Berufliche Fortbildung vermerken",
       "newValue": "Ja",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "Ja",
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
@@ -1214,7 +1213,7 @@ exports[`the fallback dialogue router (characterization) > stored: training with
       "estg-9-4a",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Ich habe die Fortbildung vorgemerkt. Welche Kosten hast du selbst getragen? Fahrten [estg-9-1-4a] und Verpflegung bei einer Auswärtstätigkeit [estg-9-4a] prüfen wir getrennt.",
 }
 `;
 
@@ -1392,7 +1391,7 @@ exports[`the fallback dialogue router (characterization) > training: asks for th
       "estg-9-4a",
     ],
   },
-  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+  "replyText": "Was hast du für die berufliche Fortbildung selbst gezahlt? Gab es eine Erstattung? Bei einer Auswärtstätigkeit prüfen wir Fahrtkosten [estg-9-1-4a] und Verpflegungspauschalen [estg-9-4a] getrennt.",
 }
 `;
 
@@ -1409,7 +1408,7 @@ exports[`the fallback dialogue router (characterization) > training: business tr
       "estg-9-4a",
     ],
   },
-  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+  "replyText": "Was hast du für die berufliche Fortbildung selbst gezahlt? Gab es eine Erstattung? Bei einer Auswärtstätigkeit prüfen wir Fahrtkosten [estg-9-1-4a] und Verpflegungspauschalen [estg-9-4a] getrennt.",
 }
 `;
 
@@ -1426,11 +1425,11 @@ exports[`the fallback dialogue router (characterization) > training: more than 8
       "instance": null,
       "label": "Berufliche Fortbildung vermerken",
       "newValue": "Ja",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "Nein",
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
@@ -1438,7 +1437,7 @@ exports[`the fallback dialogue router (characterization) > training: more than 8
       "estg-9-4a",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Ich habe die Fortbildung vorgemerkt. Welche Kosten hast du selbst getragen? Fahrten [estg-9-1-4a] und Verpflegung bei einer Auswärtstätigkeit [estg-9-4a] prüfen wir getrennt.",
 }
 `;
 
@@ -1458,19 +1457,18 @@ exports[`the fallback dialogue router (characterization) > training: online cour
       "instance": null,
       "label": "Fortbildungskosten",
       "newValue": "350",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": null,
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1-4a",
-      "estg-9-4a",
+      "estg-9-1",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Den selbst getragenen Betrag für die berufliche Fortbildung habe ich als Werbungskosten vorbereitet [estg-9-1]. Die Ausgaben und die Änderung der Steuer sind zwei unterschiedliche Beträge.",
 }
 `;
 
@@ -1487,11 +1485,11 @@ exports[`the fallback dialogue router (characterization) > training: overnight s
       "instance": null,
       "label": "Berufliche Fortbildung vermerken",
       "newValue": "Ja",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "Nein",
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
@@ -1499,7 +1497,7 @@ exports[`the fallback dialogue router (characterization) > training: overnight s
       "estg-9-4a",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Ich habe die Fortbildung vorgemerkt. Welche Kosten hast du selbst getragen? Fahrten [estg-9-1-4a] und Verpflegung bei einer Auswärtstätigkeit [estg-9-4a] prüfen wir getrennt.",
 }
 `;
 
@@ -1519,19 +1517,18 @@ exports[`the fallback dialogue router (characterization) > training: stated cost
       "instance": null,
       "label": "Fortbildungskosten",
       "newValue": "1250",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": null,
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1-4a",
-      "estg-9-4a",
+      "estg-9-1",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Den selbst getragenen Betrag für die berufliche Fortbildung habe ich als Werbungskosten vorbereitet [estg-9-1]. Die Ausgaben und die Änderung der Steuer sind zwei unterschiedliche Beträge.",
 }
 `;
 
@@ -1548,7 +1545,7 @@ exports[`the fallback dialogue router (characterization) > training: travel cost
       "estg-9-4a",
     ],
   },
-  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+  "replyText": "Was hast du für die berufliche Fortbildung selbst gezahlt? Gab es eine Erstattung? Bei einer Auswärtstätigkeit prüfen wir Fahrtkosten [estg-9-1-4a] und Verpflegungspauschalen [estg-9-4a] getrennt.",
 }
 `;
 
@@ -1565,7 +1562,7 @@ exports[`the fallback dialogue router (characterization) > training: wins over w
       "estg-9-4a",
     ],
   },
-  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+  "replyText": "Was hast du für die berufliche Fortbildung selbst gezahlt? Gab es eine Erstattung? Bei einer Auswärtstätigkeit prüfen wir Fahrtkosten [estg-9-1-4a] und Verpflegungspauschalen [estg-9-4a] getrennt.",
 }
 `;
 

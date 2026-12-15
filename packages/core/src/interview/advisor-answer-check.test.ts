@@ -24,6 +24,13 @@ describe('checkAdvisorAnswer', () => {
       expect(check({ replyText: 'Bei 1.000 € Spende sinkt deine Steuerlast, die Ersparnis hängt vom Steuersatz ab; 1.000 € sind voll abziehbar.', userMessage: 'Ich habe 1.000 € gespendet' })).toEqual([])
     })
 
+    it('separates the user expense and reimbursement from the simulated change', () => {
+      expect(check({ replyText: '600 € Kosten abzüglich 400 € Arbeitgebererstattung ergeben 200 € Eigenanteil und 61 € mehr Erstattung.', computedFigures: [61] })).toEqual([])
+      expect(check({ replyText: '900 € zusätzliche Ausgaben, die Steuerersparnis ist noch offen.' })).toEqual([])
+      const notices = checkAdvisorAnswer({ replyText: '900 € zusätzliche Ausgaben bringen 222 € Steuerersparnis.', userMessage: '', drafts: [], notStagedCount: 0, computedFigures: [] })
+      expect(notices[0]?.amounts).toEqual([222])
+    })
+
     it('leaves limits and flat rates alone', () => {
       expect(check({ replyText: 'Der Arbeitnehmer-Pauschbetrag beträgt 1.230 €. Pro Homeoffice-Tag gibt es 6 €, höchstens 1.260 € im Jahr.' })).toEqual([])
     })

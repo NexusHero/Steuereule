@@ -5363,7 +5363,12 @@
       "uebertragenButton": "In {{year}} übernehmen"
     },
     "ust": {
-      "klein": "Kleinunternehmer: keine Umsatzsteuer.",
+      "klein": "Im Profil hast du die Kleinunternehmerregelung ausgewählt. Prüfe die Voraussetzungen und einen möglichen Verzicht.",
+      "prognose": "Damals erwarteter Umsatz in Euro",
+      "prognoseHinweis": "Im Buch stehen {{actual}} Umsatz. Für {{year}} zählt die damalige Prognose zu Jahresbeginn oder bei Gründung. Bei Gründung rechnen wir auf zwölf Monate hoch. Dieser Vergleich ändert dein Profil nicht.",
+      "prognoseOffen": "Vergleich offen. Prüfe die damalige Prognose und gegebenenfalls den Gründungsmonat.",
+      "unter": "Die damalige Prognose von {{forecast}} liegt im Jahresvergleich innerhalb der Grenze von {{limit}}. Die übrigen Voraussetzungen sind gesondert zu prüfen.",
+      "ueber": "Die damalige Prognose von {{forecast}} überschreitet im Jahresvergleich die Grenze von {{limit}}. Prüfe deine Auswahl.",
       "umsatzsteuer": "Umsatzsteuer 19 %",
       "umsatzsteuerErmaessigt": "Umsatzsteuer 7 %",
       "vorsteuer": "Abziehbare Vorsteuer",

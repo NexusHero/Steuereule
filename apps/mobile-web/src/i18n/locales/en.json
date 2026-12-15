@@ -5363,7 +5363,12 @@
       "uebertragenButton": "Carry into {{year}}"
     },
     "ust": {
-      "klein": "Small business: no VAT.",
+      "klein": "You selected the small business scheme. Check the conditions and any waiver.",
+      "prognose": "Original turnover forecast in euros",
+      "prognoseHinweis": "The book shows {{actual}} turnover. For {{year}}, use the original forecast from the start of the year or business. Turnover is annualised for a new business. This comparison does not change your profile.",
+      "prognoseOffen": "Comparison pending. Check the original forecast and the month you started.",
+      "unter": "On an annual basis the forecast of {{forecast}} falls within {{limit}}. Check the other requirements separately.",
+      "ueber": "On an annual basis the forecast of {{forecast}} exceeds {{limit}}. Review your selection.",
       "umsatzsteuer": "VAT 19 %",
       "umsatzsteuerErmaessigt": "VAT 7 %",
       "vorsteuer": "Deductible input VAT",

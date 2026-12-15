@@ -44,6 +44,14 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__9.html',
   },
+  'estg-3c-1': {
+    sourceId: 'estg-3c-1',
+    paragraph: '§ 3c Abs. 1 EStG',
+    title: 'Ausgaben im Zusammenhang mit steuerfreien Einnahmen',
+    summary: 'Soweit Kosten unmittelbar wirtschaftlich mit steuerfreien Einnahmen zusammenhängen, sind sie grundsätzlich nicht abziehbar. Ob die Erstattung steuerfrei war, ist gesondert zu klären.',
+    legalStatusDate: '15.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__3c.html',
+  },
   'estg-9-1-4a': {
     sourceId: 'estg-9-1-4a',
     paragraph: '§ 9 Abs. 1 Nr. 4a EStG',

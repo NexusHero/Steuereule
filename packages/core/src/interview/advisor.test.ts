@@ -85,6 +85,14 @@ describe('Advisor Engine ("Deine Eule")', () => {
     expect(sim.deltaEur).toBeGreaterThan(50)
   })
 
+  it('uses the self-paid course fee only when a tax-free reimbursement is explicit', () => {
+    const turn = (message: string) => evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn('Kurs 600 €, Arbeitgeber erstattet 400 €').meta.action).toBeUndefined()
+    expect(turn('Kurs 600 €, Arbeitgeber erstattet 400 € steuerfrei').meta.action).toMatchObject({ field: 'fortbildung-kosten', newValue: '200', sourceId: 'estg-9-1' })
+    expect(turn('Kurs 600 €, Arbeitgeber erstattet 600 € steuerfrei').meta.action).toBeUndefined()
+    expect(turn('Kurs 600 €, Arbeitgeber erstattet 400 €, steuerfrei?').meta.action).toBeUndefined()
+  })
+
   it('asks Anamnese follow-up choices when user mentions Fortbildung without travel/duration details', () => {
     const turn = evaluateAdvisorTurn({
       message: 'Ich hatte dieses Jahr eine Fortbildung.',

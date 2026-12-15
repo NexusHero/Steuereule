@@ -45,6 +45,7 @@ import {
 export const OWL_SOURCE_IDS: readonly OwlSourceId[] = [
   'estg-4-5-6c',
   'estg-9-1',
+  'estg-3c-1',
   'estg-9-1-4a',
   'estg-9-1-6',
   'estg-9-4a',
