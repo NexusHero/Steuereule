@@ -42,13 +42,13 @@ describe('Steuerbescheinigung der Bank (§ 45a Abs. 2 EStG)', () => {
     expect(looksLikeCapitalCertificate(CAPITAL)).toBe(true)
     expect(parseCapitalCertificate(CAPITAL)).toEqual({
       taxYear: 2025,
-      fields: { kapitalertraege: 3_413, sparerPauschbetrag: 1_000, kapitalertragsteuer: 603, solidaritaetszuschlag: 33, kirchensteuer: 48 },
+      fields: { kapitalertraege: 341_300, sparerPauschbetrag: 100_000, kapitalertragsteuer: 60_314, solidaritaetszuschlag: 3_317, kirchensteuer: 4_825 },
     })
   })
 
   it('leaves a row it does not find absent, never 0', () => {
     const read = parseCapitalCertificate('Jahressteuerbescheinigung 2025\nHöhe der Kapitalerträge 250,00 EUR\nKapitalertragsteuer 0,00 EUR')
-    expect(read.fields).toEqual({ kapitalertraege: 250, kapitalertragsteuer: 0 })
+    expect(read.fields).toEqual({ kapitalertraege: 25_000, kapitalertragsteuer: 0 })
   })
 })
 

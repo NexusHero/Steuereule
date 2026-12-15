@@ -7,6 +7,7 @@ import {
   churchMembership,
   churchTaxRate,
   formatEuro,
+  formatEuroCents,
   germanStateOfPostalCode,
   type CapitalFieldId,
   type ChurchMembership,
@@ -79,14 +80,14 @@ export function WithholdingSuggestions({
       ) : null}
       {soli !== null ? (
         <Button variant="leise" onPress={() => record('solidaritaetszuschlag', soli)} testID="kapital-soli-berechnet">
-          {tr('kapital.vorschlag.soli', { betrag: formatEuro(soli) })}
+          {tr('kapital.vorschlag.soli', { betrag: formatEuroCents(soli) })}
         </Button>
       ) : null}
       {churchTax !== null ? (
         <Button variant="leise" onPress={() => record('kirchensteuer', churchTax)} testID="kapital-kirchensteuer-berechnet">
           {church.membership.kind === 'none'
             ? tr('kapital.vorschlag.keineKirchensteuer')
-            : tr('kapital.vorschlag.kirchensteuer', { betrag: formatEuro(churchTax), satz: String(Math.round((church.rate?.from ?? 0) * 100)) })}
+            : tr('kapital.vorschlag.kirchensteuer', { betrag: formatEuroCents(churchTax), satz: String(Math.round((church.rate?.from ?? 0) * 100)) })}
         </Button>
       ) : null}
     </View>

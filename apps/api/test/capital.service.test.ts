@@ -133,8 +133,8 @@ describe('KapitalService', () => {
     })
 
     it('rejects an erfasst without a valid amount (400)', async () => {
-      await expect(service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst' })).rejects.toThrow('requires a non-negative integer')
-      await expect(service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst', value: centsFromEuro(-1) })).rejects.toThrow('requires a non-negative integer')
+      await expect(service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst' })).rejects.toThrow('must be non-negative')
+      await expect(service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst', value: centsFromEuro(-1) })).rejects.toThrow('must be non-negative')
     })
 
     it('a Krypto-Anleger reads offen with the gate named (ADR-032)', async () => {

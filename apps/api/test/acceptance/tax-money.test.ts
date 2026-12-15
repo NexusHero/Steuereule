@@ -126,12 +126,18 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect(await capital.findForUserAndYear(userId, 2025)).toMatchObject({ kapitalertraege: 2000000 })
     expect((await put('kapital/kapitalertragsteuer', { cent: 475000 })).status).toBe(200)
     expect((await put('kapital/solidaritaetszuschlag', { rappen: 26100 })).status).toBe(400)
-    expect((await put('kapital/kirchensteuer', { cent: 1 })).status).toBe(400)
+    expect((await put('kapital/kapitalertraege', { cent: 1 })).status).toBe(400)
+    expect((await put('kapital/kirchensteuer', { cent: 1 })).status).toBe(200)
+    expect((await put('kapital/kapitalertragsteuer', 308.64, legacy)).status).toBe(200)
+    expect((await put('kapital/solidaritaetszuschlag', { cent: 1697 })).status).toBe(200)
+    expect(await capital.findForUserAndYear(userId, 2025)).toMatchObject({
+      kapitalertragsteuer: 30864, solidaritaetszuschlag: 1697, kirchensteuer: 1,
+    })
     expect((await fetch(root + '/inhaber', { method: 'PUT', headers: tagged, body: JSON.stringify({ inhaber: 'A' }) })).status).toBe(200)
     expect(await (await fetch(root, { headers: tagged })).json()).toMatchObject({
-      inhaber: 'A', kapitalertraege: { value: { cent: 2000000 } }, status: { einnahmen: { cent: 2000000 } },
+      inhaber: 'A', kapitalertraege: { value: { cent: 2000000 } }, kapitalertragsteuer: { value: { cent: 30864 } }, status: { einnahmen: { cent: 2000000 } },
     })
-    expect(await (await fetch(root, { headers: legacy })).json()).toMatchObject({ kapitalertragsteuer: { value: 4750 } })
+    expect(await (await fetch(root, { headers: legacy })).json()).toMatchObject({ kapitalertragsteuer: { value: 308.64 }, solidaritaetszuschlag: { value: 16.97 }, kirchensteuer: { value: 0.01 } })
     for (const [questionId, value] of Object.entries({
       job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', dhf: 'Nein', umzug: 'Nein', abfindung: 'Nein',
       lohnersatz: 'Nein', einkuenfte: 'Kapitalerträge', 'kap-depot': 'Deutscher Broker',

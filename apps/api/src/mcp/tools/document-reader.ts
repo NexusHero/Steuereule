@@ -12,8 +12,8 @@ type Values = Record<string, string | number | undefined | null>
  * No document retrieval, model call, household inference or implicit write. */
 export function readDocument(rawText: string, taxYear: number) {
   const art = classifyDocumentKind(rawText)
-  function result(screen: Screen | null, year: number | null, values: Values) {
-    const felder = Object.entries(values).flatMap(([feld, value]) => value == null ? [] : [{ feld, wert: outputValue(screen, feld, value) }])
+  function result(screen: Screen | null, year: number | null, values: Values, unit?: 'cent') {
+    const felder = Object.entries(values).flatMap(([feld, value]) => value == null ? [] : [{ feld, wert: unit === 'cent' && typeof value === 'number' ? { cent: value } : outputValue(screen, feld, value) }])
     const jahreskonflikt = year !== null && year !== taxYear
     const message = jahreskonflikt
       ? 'Das Belegjahr weicht ab. Kläre vor dem Eintragen das Steuerjahr.'
@@ -34,7 +34,7 @@ export function readDocument(rawText: string, taxYear: number) {
     }
     case 'kapitalbescheinigung': {
       const read = parseCapitalCertificate(rawText)
-      return result('kapital', read.taxYear, read.fields)
+      return result('kapital', read.taxYear, read.fields, 'cent')
     }
     case 'rentenbezug': {
       const read = parsePensionNotice(rawText)

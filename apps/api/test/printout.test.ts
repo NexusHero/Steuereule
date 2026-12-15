@@ -292,6 +292,29 @@ describe('ausdruckWerte', () => {
     }
     const kap = (capital: Record<string, string | null>) => printoutValues({ ...FACTS, capital: capital as never })
 
+    it('prints all withheld cents in the actual KAP fields for both years and conserves each odd cent when split', async () => {
+      const capital = { ...GERMAN, kapitalertragsteuer: '308.64', solidaritaetszuschlag: '16.97', kirchensteuer: '27.77' }
+      const printed = kap(capital)
+      expect(printed.missing).toEqual([])
+      for (const year of [2024, 2025] as const) {
+        const templatesDirectory = new URL(`../assets/vordrucke/${year}/`, import.meta.url)
+        const pdf = await renderForms(FIELD_SETS[year]!, forYear(year, printed.values), { templatesDirectory, editable: true })
+        const form = (await PDFDocument.load(pdf)).getForm()
+        expect(form.getTextField('anlKap.kz280').getText()).toBe('308,64')
+        expect(form.getTextField('anlKap.kz281').getText()).toBe('16,97')
+        expect(form.getTextField('anlKap.kz282').getText()).toBe('27,77')
+      }
+      const joint = printoutValues({
+        ...FACTS, link: MARRIED_COUPLE,
+        capital: { ...capital, depot: 'deutscher-broker', kapitalertragsteuer: '308.65', inhaber: 'gemeinsam' },
+      })
+      expect(joint.missing).toEqual([])
+      expect(joint.instances?.['anlage-kap']).toMatchObject([
+        { 'anlKap.kz280': '154,33', 'anlKap.kz281': '8,49', 'anlKap.kz282': '13,89' },
+        { 'anlKap.kz280': '154,32', 'anlKap.kz281': '8,48', 'anlKap.kz282': '13,88' },
+      ])
+    })
+
     it('a German broker: Zeile 7, the used allowance and the withheld taxes to be credited (Zeilen 37–39)', () => {
       const { values, missing } = kap(GERMAN)
       expect(missing).toEqual([])

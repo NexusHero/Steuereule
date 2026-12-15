@@ -187,7 +187,7 @@ describe('Glas-Erklärung — a full joint return', () => {
     renderPreview()
     expect((await row('kap-ertraege')).textContent).toMatch(/900\s*€/)
     expect((await row('kap-pauschbetrag')).textContent).toMatch(/1\.000\s*€/)
-    expect((await row('kap-kest')).textContent).toMatch(/200\s*€/)
+    expect((await row('kap-kest')).textContent).toMatch(/200,00\s*€/)
     expect((await row('v-o1-miete')).textContent).toContain('Hauptstraße 12 Köln')
     expect((await row('v-o1-wk')).textContent).toMatch(/1\.500\s*€/)
     expect((await row('v-o1-anteil')).textContent).toContain('60 % / 40 %')

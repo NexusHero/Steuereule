@@ -5,7 +5,7 @@ import {
   asCents, type Cents, centsFromEuro, WHOLE_EURO,
   gatedIncomeTypes,
   capitalCheckInCents,
-  isValidCapitalAmount,
+  isWithheldCapitalTax,
   capitalAsCoreLineItem,
   capitalStatus,
   classifyCapitalDepot,
@@ -51,11 +51,14 @@ function dataFromRecord(record: CapitalRecord | null): CapitalData<Cents> {
   }
 }
 
-function stateFromDto(dto: PutCapitalFieldDto): CapitalFieldState<Cents> {
+function stateFromDto(field: CapitalFieldId, dto: PutCapitalFieldDto): CapitalFieldState<Cents> {
   if (dto.kind === 'offen') return { kind: 'offen' }
   if (dto.kind === 'unklar') return { kind: 'unklar' }
-  if (dto.value === undefined || !isValidCapitalAmount(dto.value) || !Number.isSafeInteger(dto.value) || dto.value % WHOLE_EURO !== 0) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', 'kind "erfasst" requires a non-negative integer `wert`.')
+  if (dto.value === undefined || !Number.isSafeInteger(dto.value) || dto.value < 0) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', 'The recorded amount must be non-negative with at most two decimal places.')
+  }
+  if (!isWithheldCapitalTax(field) && dto.value % WHOLE_EURO !== 0) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', 'Capital gains and the saver allowance require whole euros (multiples of 100 cents).')
   }
   return { kind: 'erfasst', value: dto.value }
 }
@@ -189,7 +192,7 @@ export class CapitalService {
   }
 
   async setField(userId: string, taxYear: number, field: CapitalFieldId, dto: PutCapitalFieldDto): Promise<CapitalResponseDto> {
-    const state = stateFromDto(dto)
+    const state = stateFromDto(field, dto)
     const amount = state.kind === 'erfasst' ? state.value : state.kind === 'unklar' ? 'unklar' : null
     const next = await this.repository.setField(userId, taxYear, field, amount)
     return this.toResponse(userId, taxYear, next)

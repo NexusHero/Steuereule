@@ -66,15 +66,15 @@ describe('the bank’s Steuerbescheinigung (§ 45a EStG)', () => {
     expect(drafts.map((d) => [d.screen, d.field, d.newValue])).toEqual([
       ['kapital', 'kapitalertraege', '3413'],
       ['kapital', 'sparerPauschbetrag', '1000'],
-      ['kapital', 'kapitalertragsteuer', '603'],
-      ['kapital', 'solidaritaetszuschlag', '33'],
+      ['kapital', 'kapitalertragsteuer', '603.14'],
+      ['kapital', 'solidaritaetszuschlag', '33.17'],
     ])
     expect(res.taxDocument?.notRead).toEqual(['kirchensteuer'])
     expect(res.draftsTaxYear).toBe(YEAR)
     // Zero-Write: the mask holds nothing until the drafts are taken.
     expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toBeNull()
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
-    expect((await kit.capitalRepo.findForUserAndYear(USER, YEAR))?.kapitalertraege).toBe(341300)
+    expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toMatchObject({ kapitalertraege: 341300, kapitalertragsteuer: 60314, solidaritaetszuschlag: 3317 })
   })
 
   it('offers a scanned one to be checked, and stages nothing for a text it cannot read', async () => {

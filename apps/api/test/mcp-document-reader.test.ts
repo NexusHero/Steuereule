@@ -10,6 +10,8 @@ import { connectMcpTools } from './support/mcp-client.js'
 // Short excerpts of the synthetic document layouts in packages/core/src/domains.
 describe('beleg_auslesen', () => {
   it.each([
+    ['kapitalbescheinigung', 'kapital', 'kapitalertragsteuer', { cent: 60314 },
+      'Steuerbescheinigung für Privatkunden\nfür 2025\nHöhe der Kapitalerträge 3.412,57 EUR\nKapitalertragsteuer 603,14 EUR'],
     ['kapitalbescheinigung', 'kapital', 'kapitalertraege', { cent: 341300 },
       'Steuerbescheinigung für Privatkunden\nfür 2025\nKapitalerträge nach § 20 EStG\nHöhe der Kapitalerträge 3.412,57 EUR\nKapitalertragsteuer 603,14 EUR'],
     ['rentenbezug', 'rente', 'jahresbetrag', { cent: 1823500 },

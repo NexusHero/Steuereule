@@ -19,7 +19,7 @@ import {
   type KapitalResponseDto,
   type GuenstigerpruefungDto,
 } from '@steuereule/api-client'
-import { formatEuro, type CapitalFieldId } from '@steuereule/core'
+import { formatEuro, isWithheldCapitalTax, type CapitalFieldId } from '@steuereule/core'
 import { TaxDocumentUpload } from '../shared/TaxDocumentUpload'
 import { WithholdingSuggestions } from './WithholdingSuggestions'
 import { APP_NS } from '../../i18n/resources'
@@ -144,6 +144,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       {response.requiredFields.map((field) => (
         <UnclearableNumberField
           key={field}
+          cents={isWithheldCapitalTax(field)}
           label={field === 'kapitalertraege' ? tr('kapital.feld.label') : tr(`kapital.felder.${field}`)}
           state={response[field]}
           placeholder={tr('kapital.feld.placeholder')}

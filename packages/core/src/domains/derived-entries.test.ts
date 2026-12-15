@@ -6,14 +6,15 @@ import { riesterIncomeFromCertificate } from './riester-income'
 describe('capitalWithholdingSuggestion', () => {
   const base = { year: 2025, incomeEur: 1500, withheldTaxEur: 125, membership: { kind: 'none' } as const, churchRate: null, jointAssessment: false }
 
-  it('takes 5,5 % of the Kapitalertragsteuer as Soli, rounded half up (§ 4 SolZG)', () => {
-    expect(capitalWithholdingSuggestion(base).solidaritySurchargeEur).toBe(7) // 6,875
-    expect(capitalWithholdingSuggestion({ ...base, withheldTaxEur: 100 }).solidaritySurchargeEur).toBe(6) // 5,50
+  it('takes 5,5 % of the Kapitalertragsteuer as Soli, dropping sub-cent fractions (§ 4 SolZG)', () => {
+    expect(capitalWithholdingSuggestion({ ...base, withheldTaxEur: 308.64 }).solidaritySurchargeEur).toBe(16.97)
+    expect(capitalWithholdingSuggestion(base).solidaritySurchargeEur).toBe(6.87) // 6,875
+    expect(capitalWithholdingSuggestion({ ...base, withheldTaxEur: 100 }).solidaritySurchargeEur).toBe(5.5) // 5,50
   })
 
   it('church tax is the church rate of the Kapitalertragsteuer, 0 without a church, open while the rate is', () => {
     const member = { kind: 'member', church: 'EV' } as const
-    expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.09, to: 0.09 } }).churchTaxEur).toBe(11) // 11,25
+    expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.09, to: 0.09 } }).churchTaxEur).toBe(11.25) // 11,25
     expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.08, to: 0.08 } }).churchTaxEur).toBe(10)
     expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.08, to: 0.09 } }).churchTaxEur).toBeNull()
     expect(capitalWithholdingSuggestion({ ...base, membership: { kind: 'unknown' } }).churchTaxEur).toBeNull()

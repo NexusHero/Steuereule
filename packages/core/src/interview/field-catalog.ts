@@ -4,7 +4,7 @@ import type { MoneyUnit } from '../common/cents'
 // property), and whether the owl may propose it. Everything that needs to know a field reads this
 // list: the value check on the owl's write path, the check when a draft is made, and the field
 // list in the model's prompt. A field without a line here cannot be proposed.
-import { CAPITAL_FIELDS } from '../domains/capital'
+import { CAPITAL_FIELDS, CAPITAL_TAX_FIELDS } from '../domains/capital'
 import { checkTaxId } from '../common/steuer-id'
 import { toIsoDate } from '../common/dates'
 import { MARITAL_STATUSES, RELIGION_KEYS, isValidIban, normalizeIban } from '../common/master-data'
@@ -282,7 +282,7 @@ const DECLARED: Readonly<Record<Screen, { readonly routes?: readonly string[]; r
   kapital: {
     routes: ['kapital'],
     perInstance: false,
-    fields: { ...fromList(CAPITAL_FIELDS, amount), inhaber: oneOf(['A', 'B', 'gemeinsam']) },
+    fields: { ...fromList(CAPITAL_FIELDS, amount), ...fromList(CAPITAL_TAX_FIELDS, certificateAmount), inhaber: oneOf(['A', 'B', 'gemeinsam']) },
   },
   vermietung: {
     routes: ['vermietung'],

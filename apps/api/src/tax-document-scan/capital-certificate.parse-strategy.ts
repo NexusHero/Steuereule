@@ -1,5 +1,5 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
-import { CAPITAL_FIELDS, parseCapitalCertificate } from '@steuereule/core'
+import { CAPITAL_FIELDS, majorText, parseCapitalCertificate } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/dto/parse-receipt.dto.js'
@@ -32,7 +32,7 @@ export class CapitalCertificateParseStrategy implements DocumentParseStrategy, O
       this.staging,
       userId,
       dto,
-      { kind: this.kind, taxYear: read.taxYear, fields: CAPITAL_FIELDS.map((field) => ({ field, value: read.fields[field] })) },
+      { kind: this.kind, taxYear: read.taxYear, fields: CAPITAL_FIELDS.map((field) => ({ field, value: read.fields[field] === undefined ? undefined : majorText(read.fields[field]) })) },
       { screen: 'kapital', sourceId: 'estg-45a', title: 'die Steuerbescheinigung der Bank', person: 'A', dataUser: userId },
     )
   }

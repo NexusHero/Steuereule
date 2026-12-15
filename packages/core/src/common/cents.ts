@@ -72,6 +72,13 @@ export function percentOfCents(amount: Cents, percent: number, unitCents: number
   return asCents(divideHalfUp(BigInt(amount) * n * BigInt(parts), d * 100n * BigInt(unitCents) * BigInt(total)) * unitCents)
 }
 
+/** Discard fractional cents on a non-negative charge without a floating-point product. */
+export function floorRateCents(amount: Cents, rate: number): Cents {
+  if (amount < 0 || rate < 0) throw new RangeError('Expected a non-negative amount and rate')
+  const [n, d] = ratio(rate)
+  return asCents(Number(BigInt(amount) * n / d))
+}
+
 export const FULL_PERCENT = 100
 
 /** Apply the exact decimal quote once, before rounding to cents or whole EUR. */

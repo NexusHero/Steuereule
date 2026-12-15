@@ -1,5 +1,6 @@
-import type { CapitalFieldId } from './capital'
-import { documentLines, documentYear, printedAmountsCents, wholeEurosOfCents } from './document-amounts'
+import { asCents, roundHalfUp, WHOLE_EURO, type Cents } from '../common/cents'
+import { isWithheldCapitalTax, type CapitalFieldId } from './capital'
+import { documentLines, documentYear, printedAmountsCents } from './document-amounts'
 
 /**
  * The bank's Steuerbescheinigung for private customers (Jahressteuerbescheinigung, BMF-Schreiben vom
@@ -17,8 +18,8 @@ export function looksLikeCapitalCertificate(text: string): boolean {
 
 export interface CapitalCertificateRead {
   readonly taxYear: number | null
-  /** Whole euros per field of the capital mask; absent = not read. */
-  readonly fields: Partial<Record<CapitalFieldId, number>>
+  /** Cents, retaining both fractional digits for taxes withheld; absent = not read. */
+  readonly fields: Partial<Record<CapitalFieldId, Cents>>
 }
 
 /** A row that splits the total above it: it starts with „davon“. */
@@ -37,14 +38,17 @@ const RULES: readonly { readonly field: CapitalFieldId; readonly match: RegExp }
 
 /** § 45a Abs. 2 EStG: the Steuerbescheinigung's figures for the Anlage KAP. */
 export function parseCapitalCertificate(text: string): CapitalCertificateRead {
-  const fields: Partial<Record<CapitalFieldId, number>> = {}
+  const fields: Partial<Record<CapitalFieldId, Cents>> = {}
   for (const line of documentLines(text)) {
     // „davon …“ splits a total (Aktienveräußerungen, Termingeschäfte); „anrechenbar“ is foreign tax.
     if (SPLIT_ROW.test(line) || NOT_DOMESTIC_ROW.test(line)) continue
     const rule = RULES.find((r) => r.match.test(line))
     if (rule === undefined || fields[rule.field] !== undefined) continue
     const amounts = printedAmountsCents(line).filter((a) => a >= 0)
-    if (amounts.length > 0) fields[rule.field] = wholeEurosOfCents(amounts[amounts.length - 1]!)
+    const last = amounts.at(-1)
+    if (last === undefined) continue
+    const amount = asCents(last)
+    fields[rule.field] = isWithheldCapitalTax(rule.field) ? amount : roundHalfUp(amount, WHOLE_EURO)
   }
   return { taxYear: documentYear(text), fields }
 }

@@ -41,6 +41,11 @@ export const CAPITAL_FIELDS: readonly CapitalFieldId[] = [
   'kirchensteuer',
 ]
 
+/** Anlage KAP, Kz 280, 281 and 282 each have a separate cent box. */
+export const CAPITAL_TAX_FIELDS = ['kapitalertragsteuer', 'solidaritaetszuschlag', 'kirchensteuer'] as const satisfies readonly CapitalFieldId[]
+/** @pure-helper Select the three Anlage KAP fields which accept cents. */
+export const isWithheldCapitalTax = (field: CapitalFieldId) => CAPITAL_TAX_FIELDS.some(tax => tax === field)
+
 /** @pure-helper — the fields the capital mask asks for per kind of depot; no tax rule. */
 export function mandatoryCapitalFields(depot: CapitalDepotClassification['kind']): readonly CapitalFieldId[] {
   if (depot === 'deutscher-broker') return CAPITAL_FIELDS
