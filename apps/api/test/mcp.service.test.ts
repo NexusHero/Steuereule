@@ -1,3 +1,4 @@
+import { emptyMasterData } from '../src/master-data/household.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { McpRateLimiter } from '../src/mcp/mcp-rate-limit.js'
 import type { AssistantSessionInfo, McpDeps } from '../src/mcp/mcp-session.js'
@@ -684,6 +685,21 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     expect(getText(res)).toContain('USE_BOOKING_TOOL')
   })
 
+  it('does not propose a joint return to a single user or repeat a completed choice', async () => {
+    await masterDataRepo.save(USER, { ...emptyMasterData(), familienstand: 'ledig' })
+    const single = await connectClient()
+    const args = { name: 'haushalt_ueberblick', arguments: { taxYear: YEAR } }
+    const overview = JSON.parse(getText(await single.callTool(args)))
+    expect(overview).toMatchObject({ veranlagung: 'einzel', veranlagungFestgelegt: true })
+    expect(overview).not.toHaveProperty('naechsterSchritt')
+    await masterDataRepo.save(USER, { ...emptyMasterData(), familienstand: 'verheiratet' })
+    const link = { spouseForAdvisor: async () => ({ spouseUserId: 'spouse', recordable: false, firstName: null, lastName: null }) }
+    const joint = await connectWith({ link: link as never })
+    const pair = JSON.parse(getText(await joint.callTool(args)))
+    expect(pair).toMatchObject({ veranlagung: 'zusammen', veranlagungFestgelegt: true })
+    expect(pair).not.toHaveProperty('naechsterSchritt')
+  })
+
   it('haushalt_ueberblick shows the household derived, without any name, id, address or birth date', async () => {
     await profileRepo.upsert(USER, {
       firstName: 'Markus',
@@ -714,9 +730,10 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const parsed = JSON.parse(text)
 
     // Derived, never the detail (ADR-0052 amendment 3).
-    expect(parsed).toMatchObject({ veranlagungFestgelegt: false, naechsterSchritt: {
-      werkzeug: 'maske_eintragen', taxYear: YEAR, screen: 'kopplung', field: 'filingType', value: 'zusammen',
+    expect(parsed).toMatchObject({ veranlagung: null, veranlagungFestgelegt: false, naechsterSchritt: {
+      werkzeug: 'maske_eintragen', taxYear: YEAR, screen: 'kopplung', field: 'filingType', optionen: ['einzel', 'zusammen'],
     } })
+    expect(parsed.naechsterSchritt).not.toHaveProperty('value')
     expect(parsed.personen[0]).toMatchObject({ person: 'A', alterJahre: YEAR - 1985, familienstand: 'verheiratet', kirchensteuerpflichtig: null })
     for (const secret of ['Markus', 'Brenner', '12345678901', '0812345678', 'Grenzacherstrasse', 'DE89370400440532013000', '07621', '4058', 'Basel', 'Entwickler', '1985-05-15']) {
       expect(text, secret).not.toContain(secret)

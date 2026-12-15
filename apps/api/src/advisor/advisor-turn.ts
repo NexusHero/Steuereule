@@ -1,3 +1,4 @@
+import { safeModelFailure } from '../common/error-report.js'
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
@@ -214,7 +215,8 @@ export class AdvisorTurn {
       if (rec.finished) throw error
       // The client only hears "broke off"; operations need the reason, without any message content.
       if (!signal?.aborted) {
-        this.logger.error(`advisor turn ${turn.runId} failed (${error instanceof DomainError ? error.code : 'ADVISOR_TURN_FAILED'})`)
+        const failure = safeModelFailure(error)
+        this.logger.error(`advisor turn ${turn.runId} failed (${error instanceof DomainError ? error.code : 'ADVISOR_TURN_FAILED'}, ${failure.name})`, failure.stack)
       }
       await rec.finish(signal?.aborted ? 'aborted' : 'failed', rec.text, {})
       yield {

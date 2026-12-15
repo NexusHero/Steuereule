@@ -27,6 +27,7 @@ export const PERSON_B_INTERVIEW_FIELDS: ReadonlySet<string> = new Set(['ch-wohns
 
 /** The spouse's figures already entered, so the owl does not ask for them again. Figures only. */
 export interface PersonBFigures {
+  readonly dailyBenefitSource?: string | null
   readonly grossWageEur: number | null
   readonly grossWageChf: number | null
   readonly commuteKm: number | null
@@ -35,6 +36,7 @@ export interface PersonBFigures {
 
 /** What the owl knows about the household: whether there is a Person B and whether it may draft for them. */
 export interface AdvisorHousehold {
+  readonly married?: boolean
   readonly personB: {
     readonly handle: string
     /** True while the user is Person A and B has no own account: A records B's figures. */
@@ -87,8 +89,11 @@ export function checkDraftPerson(
 ): DraftPersonCheck {
   // A partner named on an individual card must never fall back to A, even without a link.
   if (label && isPersonTarget(screen, field)) {
-    const forPartner = /\b(?:person\s+b|ehefrau|ehemann|meine? partner(?:in)?)\b/i.test(label)
-      || (household?.personB != null && namesPersonB(label, household.personB))
+    // A reference to a travel companion or the deceased does not identify the holder.
+    const holder = label.replace(/\b(?:mit|nach|von\s+meinem\s+verstorbenen)\s+(?:(?:meine[mr]?|de[mr]|verstorbene[nmr]?)\s+){0,3}(?:ehefrau|ehemann|partner(?:in)?)\b/gi, '')
+    const forPartner = /\bperson\s+b\b/i.test(label)
+      || (!!(household?.personB || household?.married) && /\b(?:ehefrau|ehemann|meine? partner(?:in)?)\b/i.test(holder))
+      || (household?.personB != null && namesPersonB(holder, household.personB))
     if ((person !== 'B' && forPartner) || (person === 'B' && /\bperson\s+a\b/i.test(label))) {
       return { ok: false, code: 'PERSON_MISMATCH', reason: 'Titel und Zielperson widersprechen sich. Bitte zuerst die Zuordnung für dieses Steuerjahr klären.' }
     }

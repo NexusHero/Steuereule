@@ -1,3 +1,4 @@
+import { safeModelFailure } from '../../common/error-report.js'
 import { Inject, Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common'
 import { ConflictError, NotFoundError } from '../../common/domain-error.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor.repository.js'
@@ -54,8 +55,9 @@ export class AdvisorRunService implements OnApplicationShutdown {
       for await (const event of this.turn.executeTurn(userId, taxYear, turn, signal)) {
         await this.log.append(turn.runId, event)
       }
-    } catch {
-      this.logger.error(`Run ${turn.runId} failed (ADVISOR_TURN_FAILED)`)
+    } catch (error) {
+      const failure = safeModelFailure(error)
+      this.logger.error(`Run ${turn.runId} failed (ADVISOR_TURN_FAILED, ${failure.name})`, failure.stack)
       await this.log
         .append(turn.runId, {
           event: 'error',

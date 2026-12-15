@@ -12,6 +12,7 @@ import {
   ahvContributionFit,
   ahvContributionFitHint,
   dailyBenefitAmountField,
+  sicknessClaimOpen,
   isDailyBenefitSource,
   recommendedDailyBenefitSource,
   type AhvContributionFit,
@@ -28,6 +29,7 @@ export interface DraftRuleInput {
   /** The main field and the companion fields of the draft. */
   readonly values: DraftValues
   /** `two-paths`: the draft is one of the two alternatives the user chooses between. */
+  readonly storedDailyBenefitSource?: string | null | undefined
   readonly tool: 'stage' | 'two-paths'
   /** The other drafts of the same answer. */
   readonly others: readonly { readonly screen: Screen; readonly values: DraftValues }[]
@@ -178,7 +180,8 @@ function draftedSource(input: DraftRuleInput): DailyBenefitSource | null {
   const own = input.values.taggeldQuelle
   if (isDailyBenefitSource(own)) return own
   const other = input.others.find((draft) => draft.screen === 'chLohnausweis' && isDailyBenefitSource(draft.values.taggeldQuelle))
-  return other ? (other.values.taggeldQuelle as DailyBenefitSource) : null
+  if (other) return other.values.taggeldQuelle as DailyBenefitSource
+  return isDailyBenefitSource(input.storedDailyBenefitSource) ? input.storedDailyBenefitSource : null
 }
 
 /** An amount that does not fit the answer: continued pay is wage, an accident benefit has its own field. */
@@ -228,7 +231,7 @@ export function checkDraftRules(input: DraftRuleInput): DraftRuleCheck {
     if (input.tool === 'stage' && positive(values.steuerfreiesKrankentaggeldChf)) {
       return { ok: false, code: 'TWO_PATHS_REQUIRED', reason: SICK_PAY_NEEDS_TWO_PATHS }
     }
-    if (positive(values.steuerfreiesKrankentaggeldChf) && source !== 'eigenerAnspruch' && source !== 'eigenerAnteil') {
+    if (positive(values.steuerfreiesKrankentaggeldChf) && sicknessClaimOpen(source, values.steuerfreiesKrankentaggeldChf)) {
       return { ok: false, code: 'CONFIRMATION_REQUIRED', reason: SICK_PAY_QUESTION }
     }
     if (input.tool === 'stage' && positive(values.steuerfreiesUnfalltaggeldChf)) {

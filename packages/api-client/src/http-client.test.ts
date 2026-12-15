@@ -1,3 +1,11 @@
+import { getMasterDataControllerReadUrl } from './generated/stammdaten'
+import { getCapabilitiesControllerGetCapabilitiesUrl } from './generated/capabilities'
+import { getLinkControllerGetUrl } from './generated/kopplung'
+import { getTaxEstimateControllerGetUrl } from './generated/steuerschaetzung'
+import { getLstbControllerGetLstbUrl } from './generated/lstb'
+import { getInterviewControllerGetInterviewUrl } from './generated/interview'
+import { getUnlockControllerStatusUrl } from './generated/freischaltung'
+import { getPrintoutControllerCheckUrl } from './generated/ausdruck'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
@@ -25,13 +33,21 @@ describe('httpClient', () => {
     vi.unstubAllGlobals()
   })
 
-  it('ends a stalled printout check with a retryable network error and allows a new read', async () => {
+  it.each([
+    getMasterDataControllerReadUrl(),
+    getCapabilitiesControllerGetCapabilitiesUrl(),
+    getLinkControllerGetUrl(2023),
+    getTaxEstimateControllerGetUrl(2023),
+    getLstbControllerGetLstbUrl(2023, { person: 'B' }),
+    getInterviewControllerGetInterviewUrl(2023),
+    getUnlockControllerStatusUrl(2023),
+    getPrintoutControllerCheckUrl(2023),
+  ])('ends the stalled check for %s with a retryable network error and allows a new read', async url => {
     vi.useFakeTimers()
     try {
       vi.stubGlobal('fetch', vi.fn((_url, init: RequestInit) => new Promise((_resolve, reject) => {
         init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
       })))
-      const url = '/v1/steuerjahre/2023/ausdruck/pruefung'
       const outcome = httpClient(url).catch(isNetworkError)
       await vi.advanceTimersByTimeAsync(20_000)
       expect(await outcome).toBe(true)

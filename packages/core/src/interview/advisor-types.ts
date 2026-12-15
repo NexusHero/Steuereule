@@ -299,6 +299,7 @@ export interface CaseDigest {
     readonly withholdingTaxChf: number | null
     readonly pillar3aChf: number | null
     readonly healthInsuranceChf: number | null
+    readonly dailyBenefitSource?: string | null
     readonly dailySicknessBenefitChf: number | null
     readonly nonReturnDays: number | null
   }

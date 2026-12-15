@@ -2928,7 +2928,7 @@
         "berufliche-vorsorge": "Occupational pension (item 10)",
         "quellensteuer": "Withholding tax (item 12)",
         "wechselkurs": "Exchange rate",
-        "taggeld-anspruch": "Check entitlement and amount of sickness benefit included in gross wages",
+        "taggeld-anspruch": "Check sickness benefits. We omit any previous deduction until entitlement and the amount in gross wages are clear.",
         "beitrag-pruefen": "Check pension fund totals and employer shares. A 100% employer share requires an amount in CHF.",
         "pk-obligatorium": "Pension fund: employee contribution",
         "rente": "Pension amount",
@@ -3385,7 +3385,7 @@
       "taggeld": {
         "frage": "Where did the daily benefit in the gross wage (Ziffer 8) come from?",
         "hilfe": "Who is entitled to payment from the insurer under the contract? Check the policy or insurer confirmation. An offset on the wage statement or AHV contributions cannot establish entitlement. Include only amounts already in gross wages.",
-        "offen": "Entitlement or amount is still open. Check both before the calculation.",
+        "offen": "Check entitlement and the amount included in gross wages. Earlier entries naming only the insurer are insufficient. Until clarified, the estimate excludes this deduction.",
         "quelle": {
           "eigenerAnspruch": "Personal claim against the insurer",
           "eigenerAnteil": "Personal claim and employer top-up",

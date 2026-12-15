@@ -1,5 +1,6 @@
 import {
   PROFESSION_VALUES,
+  isDailyBenefitSource,
   amountFromAnswer,
   childcareDeductionEur,
   homeOfficeDaysFromInterview,
@@ -91,6 +92,7 @@ export class AdvisorCaseFacts {
     const figures: PersonBFigures = {
       grossWageEur: parseNum(lstb?.bruttoarbeitslohn),
       grossWageChf: parseNum(ch?.fields['bruttolohn-total']),
+      ...(isDailyBenefitSource(ch?.nGre?.taggeldQuelle) ? { dailyBenefitSource: ch.nGre.taggeldQuelle } : {}),
       commuteKm: commute?.oneWayKm ?? null,
       pensionAnnualEur: parseNum(pension?.jahresbetrag),
     }
@@ -158,6 +160,7 @@ export class AdvisorCaseFacts {
           withholdingTaxChf: parseNum(chRecord?.fields['quellensteuer']),
           pillar3aChf: parseNum(chRecord?.saeule3aChf),
           healthInsuranceChf: parseNum(chRecord?.krankenkasseChf),
+          ...(isDailyBenefitSource(chRecord?.nGre?.taggeldQuelle) ? { dailyBenefitSource: chRecord.nGre.taggeldQuelle } : {}),
           dailySicknessBenefitChf: parseNum(chRecord?.nGre?.krankentaggeldChf),
           nonReturnDays: parseNum(answerMap['ch-nichtrueckkehrtage']),
         },

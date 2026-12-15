@@ -2,7 +2,7 @@ import { ADVISOR_LEGAL_SOURCES, simulateAdvisorFieldDelta, simulatedDraftEffect,
 import { checkStageValue, normalizeSourceId, validateStageTarget } from '../advisor-safety.js'
 import { checkPiiFree } from '../ki.adapter.js'
 import { TOOL_ARG_SCHEMAS } from '../advisor-tools.js'
-import { draftValuesOf, toolHandler } from './tool-call-context.js'
+import { draftContextFor, toolHandler } from './tool-call-context.js'
 
 export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_call, ctx) => {
   const { request, consent, turn, answer, rejectTarget } = ctx
@@ -47,10 +47,9 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
     answer({ ok: false, error: 'PERSON_MISMATCH: Beide Alternativen müssen dieselbe Person betreffen.' })
     return
   }
-  const others = turn.pendingActions.filter(action => action.screen !== 'chLohnausweis' || (action.person === 'B') === safeForB).map(draftValuesOf)
   const pathRule = [
-    checkDraftRules({ screen: safeCheck.screen, values: { [safeField]: safeNewValue }, tool: 'two-paths', others }),
-    checkDraftRules({ screen: maxCheck.screen, values: { [maxField]: maxNewValue }, tool: 'two-paths', others }),
+    checkDraftRules({ screen: safeCheck.screen, values: { [safeField]: safeNewValue }, tool: 'two-paths', ...draftContextFor(turn, request, safeCheck.screen, safeForB) }),
+    checkDraftRules({ screen: maxCheck.screen, values: { [maxField]: maxNewValue }, tool: 'two-paths', ...draftContextFor(turn, request, maxCheck.screen, maxForB) }),
   ].find((check) => !check.ok)
   if (pathRule && !pathRule.ok) {
     answer({ ok: false, error: `${pathRule.code}: ${pathRule.reason}` })

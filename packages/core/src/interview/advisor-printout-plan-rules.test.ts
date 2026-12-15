@@ -103,6 +103,11 @@ describe('checklist of the fixed rules (ADR-0093)', () => {
     expect(asked(SINGLE, withSource('krankentaggeldversicherung'))).toEqual([key('A', 'chLohnausweis', 'taggeldQuelle')])
     expect(asked(SINGLE, withSource('eigenerAnspruch'))).toEqual([key('A', 'chLohnausweis', 'steuerfreiesKrankentaggeldChf')])
     expect(asked(SINGLE, withSource('unfallversicherung'))).toEqual([key('A', 'chLohnausweis', 'steuerfreiesUnfalltaggeldChf')])
+    const paid = key('A', 'chLohnausweis', 'steuerfreiesKrankentaggeldChf')
+    for (const source of ['eigenerAnspruch', 'eigenerAnteil', 'mutterschaftIv']) {
+      expect(asked(SINGLE, { ...withSource(source), [paid]: '0' })).toEqual([paid])
+      expect(asked(SINGLE, { ...withSource(source), [paid]: '123' })).toEqual([])
+    }
     const both = planPrintoutGaps(ENTRY_RULE_CODES, SINGLE, withSource('eigenerAnteil')).questions[0]!
     expect(both.key).toBe(key('A', 'chLohnausweis', 'steuerfreiesKrankentaggeldChf'))
     expect(both.question).toContain('nur den Teil der Versicherung')

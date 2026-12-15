@@ -123,3 +123,11 @@ describe('whose value a draft is, in a joint return (no silent default to the us
     expect(describeHouseholdForPrompt(named)).toMatch(/`person: "A"`/)
   })
 })
+
+it('distinguishes the holder from a deceased spouse or fellow passenger', () => {
+  for (const household of [undefined, { personB: null }, recordable]) {
+    expect(checkDraftPerson(household, 'A', 'rente', undefined, 'Hinterbliebenenrente nach Ehemann')).toEqual({ ok: true })
+    expect(checkDraftPerson(household, 'A', 'commute', undefined, 'Fahrgemeinschaft mit meiner Ehefrau')).toEqual({ ok: true })
+  }
+  expect(checkDraftPerson({ personB: null, married: true }, 'A', 'lstb', undefined, 'Lohnsteuerbescheinigung Ehefrau')).toMatchObject({ code: 'PERSON_MISMATCH' })
+})

@@ -163,3 +163,15 @@ export function createToolCallContext(input: {
 export function draftValuesOf(action: AdvisorActionProposal): { screen: Screen; values: Record<string, string> } {
   return { screen: action.screen, values: { [action.field]: action.newValue, ...action.companionFields } }
 }
+
+/** A joint child draft can conflict with either spouse's wage. Only the matching
+ * salary statement can supply a prior benefit source for this individual. */
+export function draftContextFor(turn: ToolRoundTurn, request: AdvisorTurnRequest, screen: Screen, forB: boolean) {
+  const others = turn.pendingActions
+    .filter(action => screen !== 'chLohnausweis' || action.screen !== 'chLohnausweis' || (action.person === 'B') === forB)
+    .map(draftValuesOf)
+  const storedDailyBenefitSource = forB
+    ? request.household?.personB?.figures?.dailyBenefitSource
+    : request.digest.crossBorder.dailyBenefitSource
+  return { others, storedDailyBenefitSource }
+}

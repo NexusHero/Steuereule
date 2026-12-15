@@ -37,10 +37,15 @@ export function isDailyBenefitSource(value: string | null | undefined): value is
   return (DAILY_BENEFIT_SOURCES as readonly string[]).includes(value ?? '')
 }
 
+/** Legacy answers omit entitlement required by § 3 Nr. 1 Buchst. a EStG, Anlage N-Gre line 9. */
+export function needsClaimClarification(source?: string | null): boolean {
+  return source === 'ungeklaert' || source === 'krankentaggeldversicherung' || source === 'beides'
+}
+
 /** A legacy source named the payer but did not ask about the personal right to payment (§ 3 Nr. 1 Buchst. a EStG, Anleitung Anlage N-Gre). */
 export function sicknessClaimOpen(source?: string | null, amount?: number | string | null): boolean {
-  if (source === 'ungeklaert' || source === 'krankentaggeldversicherung' || source === 'beides') return true
-  if (source === 'eigenerAnspruch' || source === 'eigenerAnteil') return !(Number(amount) > 0)
+  if (needsClaimClarification(source)) return true
+  if (isDailyBenefitSource(source) && dailyBenefitAmountField(source) === 'steuerfreiesKrankentaggeldChf') return !(Number(amount) > 0)
   return !source && Number(amount) > 0
 }
 

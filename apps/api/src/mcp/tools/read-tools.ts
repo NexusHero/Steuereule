@@ -1,3 +1,4 @@
+import { interviewMaritalStatus } from '../../master-data/household.js'
 import { z } from 'zod'
 import { decomposeProvenanceKey, fieldsOfScreen, PERSON_B_INTERVIEW_FIELDS, PERSON_B_SCREENS, provenanceKey, type FieldSpec, type Provenance, type Screen } from '@steuereule/core'
 import { OWN_TOOL_SCREENS } from '../../ki/advisor-safety.js'
@@ -92,23 +93,26 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
           lohnAus: [...(v['lstb.bruttoarbeitslohn'] ? ['Deutschland'] : []), ...(v['chLohnausweis.bruttolohn-total'] ? ['Schweiz'] : [])],
         }
       }
-      const [summary, spouse, filing, kinder] = await Promise.all([
+      const [summary, spouse, filing, kinder, marks] = await Promise.all([
         deps.cockpit.getSummary(userId, taxYear),
         deps.link?.spouseForAdvisor(userId, taxYear),
-        deps.confirmation.readRawValues(userId, taxYear, ['kopplung.filingType']),
+        deps.confirmation.readRawValues(userId, taxYear, ['kopplung.filingType', 'interview.familienstand']),
         deps.children?.list(userId, taxYear),
+        deps.confirmation.list(userId, taxYear),
       ])
-      const own = await person(userId, 'A')
-      const undecided = filing['kopplung.filingType'] == null && !spouse
+      const data = await person(userId, 'A')
+      const confirmed = marks.some(mark => mark.key === 'interview.familienstand' && mark.confirmed)
+      const own = { ...data, familienstand: data.familienstand ?? (confirmed ? interviewMaritalStatus(filing['interview.familienstand'] ?? undefined) : null) ?? null }
+      const undecided = own.familienstand === 'verheiratet' && filing['kopplung.filingType'] == null && !spouse
       return json({
         taxYear,
         status: summary?.status ?? null,
-        veranlagung: filing['kopplung.filingType'] ?? (spouse ? 'zusammen' : 'einzel'),
+        veranlagung: undecided ? null : filing['kopplung.filingType'] ?? (spouse ? 'zusammen' : 'einzel'),
         ...(undecided ? {
           veranlagungFestgelegt: false,
           naechsterSchritt: {
-            hinweis: 'Für eine gemeinsame Erklärung zuerst die Wahl für dieses Steuerjahr bestätigen lassen. Danach den Haushalt erneut lesen.',
-            werkzeug: 'maske_eintragen', taxYear, screen: 'kopplung', field: 'filingType', value: 'zusammen',
+            hinweis: 'Zuerst fragen, ob für dieses Steuerjahr Einzel- oder Zusammenveranlagung gewünscht ist. Nur die bestätigte Wahl eintragen. Danach den Haushalt erneut lesen.',
+            werkzeug: 'maske_eintragen', taxYear, screen: 'kopplung', field: 'filingType', optionen: ['einzel', 'zusammen'],
           },
         } : { veranlagungFestgelegt: true }),
         personen: [

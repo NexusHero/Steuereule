@@ -66,6 +66,14 @@ describe('fixed rules in the tool round (ADR-0093)', () => {
     expect(both.update.pendingTwoPaths).toMatchObject({ safePath: { newValue: '0' }, maxPath: { newValue: '2900' } })
   })
 
+  it.each(['mutterschaftIv', 'eigenerAnspruch', 'eigenerAnteil'])('uses a stored %s only for the person who supplied it', async dailyBenefitSource => {
+    const offer = { name: 'propose_two_paths', args: { title: 'Taggeld', sourceId: 'estg-9-1', safePath: path('steuerfreiesKrankentaggeldChf', '0'), maxPath: path('steuerfreiesKrankentaggeldChf', '2900') } }
+    const stored = { ...digest, crossBorder: { ...digest.crossBorder, dailyBenefitSource } }
+    expect((await round([offer], { digest: stored })).update.pendingTwoPaths).toBeTruthy()
+    const newer = draft({ screen: 'chLohnausweis', field: 'taggeldQuelle', newValue: 'arbeitgeberAnspruch' })
+    expect((await round([newer, offer], { digest: stored })).update.pendingTwoPaths).toBeFalsy()
+  })
+
   it('does not borrow a claim from the other spouse or compare alternatives for different people', async () => {
     const household = { personB: { handle: 'Person B', recordable: true, figures: null } }
     const claim = draft({ screen: 'chLohnausweis', field: 'taggeldQuelle', newValue: 'eigenerAnspruch', person: 'A' })

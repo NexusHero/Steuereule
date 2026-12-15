@@ -5,7 +5,7 @@
 // Deterministic: the model gets it as a checklist, and the app asks it itself when the model does not.
 import { mandatoryCapitalFields, classifyCapitalDepot } from '../domains/capital'
 import { lstbSubsidyQuestionOpen } from '../domains/lstb'
-import { dailyBenefitAmountField, isDailyBenefitSource } from '../domains/daily-benefit'
+import { dailyBenefitAmountField, isDailyBenefitSource, needsClaimClarification, sicknessClaimOpen } from '../domains/daily-benefit'
 import { DAILY_BENEFIT_GAP_QUESTION, dailyBenefitHint } from './entry-rules'
 import { AMOUNT_LATER } from '../domains/answers'
 import { PERSON_B_HANDLE, PERSON_B_SCREENS, PERSON_B_INTERVIEW_FIELDS, type AdvisorPerson } from './advisor-household'
@@ -390,13 +390,16 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
     const gross = amount('chLohnausweis', 'bruttolohn-total')
     if ((gross ?? 0) <= 0) return
     const source = read('chLohnausweis', 'taggeldQuelle')
-    if (source === 'krankentaggeldversicherung' || source === 'beides' || source === 'ungeklaert') {
+    if (needsClaimClarification(source)) {
       out.push(['chLohnausweis', 'taggeldQuelle'])
       return
     }
     if (isDailyBenefitSource(source)) {
       const field = dailyBenefitAmountField(source)
-      if (field !== null && amount('chLohnausweis', field) === null) out.push(['chLohnausweis', field])
+      if (field !== null) {
+        const value = amount('chLohnausweis', field)
+        if (value === null || sicknessClaimOpen(source, value)) out.push(['chLohnausweis', field])
+      }
       return
     }
     // Recorded before the question existed: 0 deducts nothing, an accident benefit names its source. A sickness

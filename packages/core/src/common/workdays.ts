@@ -3,7 +3,7 @@ export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7
 export const ISO_WEEKDAYS: readonly IsoWeekday[] = [1, 2, 3, 4, 5, 6, 7]
 
 import { isSupportedIncomeTaxYear } from '../math/tarif'
-import { getTaxYearParameters } from '../math/tax-parameters'
+import { appliesFrom, getTaxYearParameters } from '../math/tax-parameters'
 
 export interface WorkdaysInput extends CommutePeriods {
   readonly year: number
@@ -249,7 +249,15 @@ export function validCommutePeriod(year: number, from?: string | null, to?: stri
 
 /** § 4 Abs. 5 Satz 1 Nr. 6c Satz 2 EStG: home work can coincide with a journey if no other workplace is permanently available. */
 function daysAtHomeOnly(year: number, input: CommutePeriods & { readonly homeOfficeDays: number }): number {
-  return year >= 2023 && input.otherWorkplaceAvailable === false ? 0 : input.homeOfficeDays
+  return appliesFrom('homeOfficeReform', year) && input.otherWorkplaceAvailable === false ? 0 : input.homeOfficeDays
+}
+
+export function missingHomeOfficeWorkplace(year: number, inputs: {
+  readonly homeOfficeDays?: number | null | undefined
+  readonly otherWorkplaceAvailable?: boolean | null | undefined
+  readonly claimHomeOffice?: boolean | null | undefined
+} | null): boolean {
+  return appliesFrom('homeOfficeReform', year) && !!inputs?.homeOfficeDays && inputs.claimHomeOffice !== false && inputs.otherWorkplaceAvailable == null
 }
 
 interface CommutePeriods {

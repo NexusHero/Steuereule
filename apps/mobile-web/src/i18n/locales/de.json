@@ -2928,7 +2928,7 @@
         "berufliche-vorsorge": "Berufliche Vorsorge (Ziffer 10)",
         "quellensteuer": "Quellensteuer (Ziffer 12)",
         "wechselkurs": "Wechselkurs",
-        "taggeld-anspruch": "Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
+        "taggeld-anspruch": "Krankentaggeld prüfen. Bis Anspruch und Betrag im Bruttolohn geklärt sind, entfällt ein bisheriger Abzug.",
         "beitrag-pruefen": "Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Bei 100 % fehlt möglicherweise der CHF-Betrag.",
         "pk-obligatorium": "Pensionskasse: Arbeitnehmerbeitrag",
         "rente": "Rentenbetrag",
@@ -3385,7 +3385,7 @@
       "taggeld": {
         "frage": "Woher kam das Taggeld im Bruttolohn (Ziffer 8)?",
         "hilfe": "Wer hat laut Vertrag einen eigenen Anspruch gegen die Versicherung? Prüfe die Police oder eine Bestätigung des Versicherers. Ein Vermerk zur Verrechnung und die AHV-Beiträge reichen dafür nicht. Berücksichtige nur den im Bruttolohn enthaltenen Betrag.",
-        "offen": "Anspruch oder Betrag noch offen. Kläre beides vor der Berechnung.",
+        "offen": "Kläre Anspruch und Betrag im Bruttolohn. Bei früheren Angaben reicht die Versicherung als Zahler allein nicht aus. Bis zur Klärung rechnen wir ohne Abzug.",
         "quelle": {
           "eigenerAnspruch": "Eigener Anspruch gegen die Versicherung",
           "eigenerAnteil": "Eigener Anspruch und Aufstockung des Arbeitgebers",

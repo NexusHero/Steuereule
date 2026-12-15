@@ -192,9 +192,10 @@ export function deserializeWageTaxCertificateField(value: string | null, field: 
 
 type StoredSocialLines = Partial<Record<keyof LstbLineValues, string | null | undefined>>
 
+/** @pure-helper Parse an optional whole-euro certificate cell, including church tax. */
 export const wholeWageEuros = (value: string | null | undefined): number | null => (value !== null && value !== undefined && /^\d+$/.test(value) ? Number(value) : null)
 
-/** Zeilen 22–27, 24c and 24 as numbers; anything unreadable counts as not entered. */
+/** @pure-helper Decode stored Zeilen 22–27, 24c and 24 as numbers; anything unreadable counts as not entered. */
 export function lstbLineValuesFrom(record: StoredSocialLines | null): LstbLineValues {
   return {
     ...Object.fromEntries(LSTB_SOCIAL_LINES.map((line) => [line, wholeWageEuros(record?.[line])])),
@@ -202,6 +203,7 @@ export function lstbLineValuesFrom(record: StoredSocialLines | null): LstbLineVa
   }
 }
 
+/** @pure-helper Restore the three certificate fields using their individual codecs. */
 export function wageTaxCertificateDataFrom(record: StoredSocialLines & Record<WageTaxCertificateFieldId, string | null> | null): WageTaxCertificateData {
   if (record === null) return EMPTY_WAGE_TAX_CERTIFICATE
   return {

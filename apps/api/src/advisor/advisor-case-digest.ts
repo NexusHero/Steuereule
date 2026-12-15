@@ -148,7 +148,11 @@ export class AdvisorCaseDigest {
    */
   async advisorHousehold(userId: string, taxYear: number): Promise<AdvisorHousehold> {
     const spouse = await this.link.spouseForAdvisor(userId, taxYear)
-    if (!spouse) return { personB: null }
+    if (!spouse) {
+      const status = await this.confirmationService.readRawValues(userId, taxYear, ['stammdaten.familienstand', 'interview.familienstand'])
+      const married = (status['stammdaten.familienstand'] ?? status['interview.familienstand'])?.toLowerCase() === 'verheiratet'
+      return married ? { personB: null, married } : { personB: null }
+    }
     return {
       personB: {
         handle: PERSON_B_HANDLE,

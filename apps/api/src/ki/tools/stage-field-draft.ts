@@ -15,7 +15,7 @@ import {
 import { checkStageValue, normalizeSourceId, validateStageTarget, type StageTargetCheck } from '../advisor-safety.js'
 import { checkPiiFree } from '../ki.adapter.js'
 import { MAX_COMPANION_FIELDS, TOOL_ARG_SCHEMAS, MAX_DRAFTS_PER_TURN, draftKey } from '../advisor-tools.js'
-import { draftValuesOf, toolHandler } from './tool-call-context.js'
+import { draftContextFor, draftValuesOf, toolHandler } from './tool-call-context.js'
 
 export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_call, ctx) => {
   const { request, consent, turn, answer, refuseDraft, rejectTarget } = ctx
@@ -94,7 +94,7 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   const companionFields = companionEntries.length > 0 ? Object.fromEntries(companionEntries) : undefined
   const draftValues = Object.fromEntries([[cleanFieldName, newValue], ...companionEntries])
   // The user's words of this turn and the model's reason: what a rule about an ambiguous statement reads.
-  const rule = checkDraftRules({ screen: target.screen, values: draftValues, tool: 'stage', others: turn.pendingActions.filter(action => action.screen !== 'chLohnausweis' || target.screen !== 'chLohnausweis' || (action.person ?? 'A') === (person ?? 'A')).map(draftValuesOf), said: `${request.message}\n${reason}`, userWords: [...(request.history ?? []).filter((entry) => entry.role === 'user').map((entry) => entry.content), request.message].join('\n') })
+  const rule = checkDraftRules({ screen: target.screen, values: draftValues, tool: 'stage', ...draftContextFor(turn, request, target.screen, person === 'B'), said: `${request.message}\n${reason}`, userWords: [...(request.history ?? []).filter((entry) => entry.role === 'user').map((entry) => entry.content), request.message].join('\n') })
   if (!rule.ok) {
     // A question for the user, not a failed draft: the model asks and stages again.
     answer({ ok: false, error: `${rule.code}: ${rule.reason}` })
