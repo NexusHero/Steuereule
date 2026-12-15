@@ -34,7 +34,7 @@ function setup() {
   return { lstb, interview, ch, masterData, link, service }
 }
 
-type Benefit = { steuerfreiesKrankentaggeldChf?: string; steuerfreiesUnfalltaggeldChf?: string }
+type Benefit = { taggeldQuelle?: DailyBenefitSource; steuerfreiesKrankentaggeldChf?: string; steuerfreiesUnfalltaggeldChf?: string }
 
 /** 90.000 CHF gross at 1,07 with the usual deductions; the benefit is what the cases differ in. */
 const certificate = (userId: string, benefit: Benefit): CrossBorderSalaryStatementRecord => ({
@@ -48,7 +48,7 @@ const certificate = (userId: string, benefit: Benefit): CrossBorderSalaryStateme
   exchangeRateValue: 1.07,
   exchangeRateMode: 'amtlich',
   exchangeRateReceiptId: null,
-  nGre: { familienzulagenChf: '0', krankentaggeldChf: '0', pkArbeitnehmerChf: '4500', pkArbeitgeberChf: '4500', ...benefit } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+  nGre: { familienzulagenChf: '0', krankentaggeldChf: '0', pkArbeitnehmerChf: '4500', pkArbeitgeberChf: '4500', ...(benefit.steuerfreiesKrankentaggeldChf ? { taggeldQuelle: 'eigenerAnspruch' } : {}), ...benefit } as unknown as CrossBorderSalaryStatementRecord['nGre'],
 })
 
 const CROSS_BORDER = { 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' }
@@ -105,7 +105,7 @@ describe('the source of a daily benefit in the estimate', () => {
     const entry = dailyBenefitEntry(source, amountChf)
     const text = (value: number | null) => (value === null ? undefined : String(value))
     return Object.fromEntries(
-      Object.entries({ steuerfreiesKrankentaggeldChf: text(entry.steuerfreiesKrankentaggeldChf), steuerfreiesUnfalltaggeldChf: text(entry.steuerfreiesUnfalltaggeldChf) }).filter(([, value]) => value !== undefined),
+      Object.entries({ taggeldQuelle: source, steuerfreiesKrankentaggeldChf: text(entry.steuerfreiesKrankentaggeldChf), steuerfreiesUnfalltaggeldChf: text(entry.steuerfreiesUnfalltaggeldChf) }).filter(([, value]) => value !== undefined),
     ) as Benefit
   }
   const single = async (benefit: Benefit) => {
@@ -114,6 +114,13 @@ describe('the source of a daily benefit in the estimate', () => {
     env.ch.seed(certificate('u', benefit))
     return range(await env.service.getState('u', 2025))
   }
+
+  it('keeps an unresolved contractual entitlement open', async () => {
+    const env = setup()
+    env.interview.seed('u', 2025, { job: 'Angestellt', kinder: 'Nein', ausland: 'Ja, in die Schweiz', ...CROSS_BORDER })
+    env.ch.seed(certificate('u', { taggeldQuelle: 'ungeklaert', steuerfreiesKrankentaggeldChf: BENEFIT_CHF }))
+    expect(await env.service.getState('u', 2025)).toMatchObject({ kind: 'offen', missing: expect.arrayContaining(['taggeld-anspruch']) })
+  })
 
   it('deducts nothing for the employer’s continued pay, even with an amount typed', async () => {
     const without = await single({})
@@ -124,22 +131,22 @@ describe('the source of a daily benefit in the estimate', () => {
   })
 
   it('deducts an insurance benefit without the progression clause', async () => {
-    const insurance = await single(answered('krankentaggeldversicherung', 6000))
+    const insurance = await single(answered('eigenerAnspruch', 6000))
     expect(insurance).toEqual(await single({ steuerfreiesKrankentaggeldChf: BENEFIT_CHF }))
     expect(insurance.breakdown?.progressionIncomeEur).toBeUndefined()
     expect(insurance.taxableIncome.to).toBeLessThan((await single({})).taxableIncome.to)
   })
 
   it('deducts only the insurer’s part for „beides“: the top-up stays wage', async () => {
-    const insurerPart = await single(answered('beides', 4800))
-    const whole = await single(answered('krankentaggeldversicherung', 6000))
+    const insurerPart = await single(answered('eigenerAnteil', 4800))
+    const whole = await single(answered('eigenerAnspruch', 6000))
     expect(insurerPart.taxableIncome.to).toBeGreaterThan(whole.taxableIncome.to)
     expect(insurerPart.taxableIncome.to).toBeLessThan((await single({})).taxableIncome.to)
   })
 
   it('deducts an accident benefit with the progression clause', async () => {
     const accident = await single(answered('unfallversicherung', 6000))
-    const insurance = await single(answered('krankentaggeldversicherung', 6000))
+    const insurance = await single(answered('eigenerAnspruch', 6000))
     expect(accident.taxableIncome).toEqual(insurance.taxableIncome)
     // 6.000 CHF at 1,07.
     expect(accident.breakdown?.progressionIncomeEur).toBe(6420)

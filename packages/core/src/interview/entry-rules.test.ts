@@ -39,10 +39,10 @@ describe('fixed rules for drafts (ADR-0093)', () => {
     expect(stage('chLohnausweis', { steuerfreiesUnfalltaggeldChf: '0' }).ok).toBe(true)
   })
 
-  it('asks where the daily benefit came from, with the six answers, before any amount', () => {
+  it('asks where the daily benefit came from, with the entitlement choices, before any amount', () => {
     const asks = draftFollowUps('chLohnausweis', { 'bruttolohn-total': '98000' }).join(' ')
-    expect(asks).toContain('woher das Taggeld')
-    for (const answer of ['Krankentaggeldversicherung (mit dem Lohn verrechnet)', 'Lohnfortzahlung des Arbeitgebers ohne Versicherung', 'beides (Versicherung zahlt einen Teil, der Arbeitgeber stockt auf)', 'Unfallversicherung (UVG/SUVA)', 'Mutterschaft / IV', 'kein Taggeld']) {
+    expect(asks).toContain('Vertragsanspruch')
+    for (const answer of ['eigener Anspruch gegen die Versicherung', 'Lohnfortzahlung des Arbeitgebers ohne Versicherung', 'eigener Anspruch mit Aufstockung des Arbeitgebers', 'Unfallversicherung (UVG/SUVA)', 'Mutterschaft / IV', 'kein Taggeld']) {
       expect(asks).toContain(answer)
     }
     expect(asks).toContain('chLohnausweis.taggeldQuelle')
@@ -247,17 +247,18 @@ describe('the source of a daily benefit decides its field (ADR-0072, Punkt 5)', 
     expect(plain).toContain('kein Taggeld')
     const remark = { kind: 'sickness' as const, amountChf: 6000 }
     const withHint = sickPayQuestionForUser(remark, { taxYear: 2025, grossWageChf: 90000, ahvContributionsChf: 5380 })
-    expect(withHint).toContain('beide Wege')
+    expect(withHint).toContain('eigen')
     expect(withHint).toContain('Hinweis zur Plausibilität (keine Entscheidung)')
     expect(withHint).toContain('ohne das Taggeld')
     expect(sickPayQuestionForUser(remark)).not.toContain('Plausibilität')
   })
 
-  it('recommends the insurance in the question when the remark and Ziffer 9 agree, and warns against keeping it as wage', () => {
+  it('requires proof of a personal claim even if the offset and AHV amounts agree', () => {
     const question = sickPayQuestionForUser({ kind: 'sickness', amountChf: 20843 }, { taxYear: 2024, grossWageChf: 102736, ahvContributionsChf: 5205 })
-    expect(question).toContain('Empfehlung: abziehen (Krankentaggeldversicherung)')
+    expect(question).not.toContain('Empfehlung: abziehen')
+    expect(question).toContain('Anspruch')
     expect(question).toContain('Bemerkung')
-    expect(question).toContain('Taggeld-Abrechnung')
+    expect(question).toContain('Police')
     expect(sickPayQuestionForUser({ kind: 'sickness', amountChf: 3853 }, { taxYear: 2025, grossWageChf: 115603, ahvContributionsChf: 7257 })).not.toContain('Empfehlung')
   })
 })

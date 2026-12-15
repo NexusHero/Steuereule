@@ -210,7 +210,7 @@ const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly built
   { pattern: 'stammdaten.ibanPruefung.*', builtIn: 'screens/master-data/MasterDataScreen.tsx' },
   { pattern: 'stammdaten.pauseLabel.*', builtIn: 'screens/master-data/MasterDataScreen.tsx' },
   { pattern: 'stammdaten.compareLabel.*', builtIn: 'screens/master-data/MasterDataScreen.tsx' },
-  { pattern: 'stammdaten.religionen.*', builtIn: 'screens/master-data/ReligionPicker.tsx' },
+  { pattern: 'stammdaten.religionen.*', builtIn: 'screens/shared/ReligionPicker.tsx' },
   { pattern: 'stepUp.withProvider.*', builtIn: 'auth/StepUpOptions.tsx' },
   { pattern: 'steuerklassenRechner.kombination.*', builtIn: 'screens/tax-class-comparison/TaxClassComparisonScreen.tsx' },
   { pattern: 'strom.art.*', builtIn: 'screens/strom/StromPages.tsx' },

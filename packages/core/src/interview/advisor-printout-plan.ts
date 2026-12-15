@@ -390,6 +390,10 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
     const gross = amount('chLohnausweis', 'bruttolohn-total')
     if ((gross ?? 0) <= 0) return
     const source = read('chLohnausweis', 'taggeldQuelle')
+    if (source === 'krankentaggeldversicherung' || source === 'beides' || source === 'ungeklaert') {
+      out.push(['chLohnausweis', 'taggeldQuelle'])
+      return
+    }
     if (isDailyBenefitSource(source)) {
       const field = dailyBenefitAmountField(source)
       if (field !== null && amount('chLohnausweis', field) === null) out.push(['chLohnausweis', field])

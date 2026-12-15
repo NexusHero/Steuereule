@@ -69,12 +69,12 @@ describe('a Swiss wage statement read from a document', () => {
       fields: [{ field: 'bruttolohn-total', label: 'Bruttolohn (Ziffer 8)', value: 98000, status: 'ok', reason: null }],
     })
 
-  it('asks where a daily benefit in the gross wage came from, with the six answers', async () => {
+  it('asks where a daily benefit in the gross wage came from, with a question about entitlement', async () => {
     const kit = buildAdvisorTestKit()
     const { assistantMessage } = await wage(kit)
     expect(assistantMessage.content).toContain('Lohnausweis gelesen.')
     expect(assistantMessage.content).toContain('Woher kam das Taggeld im Bruttolohn (Ziffer 8)')
-    expect(assistantMessage.content).toContain('Krankentaggeldversicherung (mit dem Lohn verrechnet)')
+    expect(assistantMessage.content).toContain('eigener Anspruch gegen die Versicherung')
     expect(assistantMessage.content).toContain('Lohnfortzahlung des Arbeitgebers ohne Versicherung')
   })
 
@@ -95,12 +95,9 @@ describe('a Swiss wage statement read from a document', () => {
       ],
       dailyBenefit: { kind: 'sickness', amountChf: 6000 },
     })
-    // The owl proposes, the user picks (ADR-0093): taking the deduction records the answer „Versicherung“ too.
-    expect(assistantMessage.meta?.twoPaths).toMatchObject({
-      safePath: { field: 'steuerfreiesKrankentaggeldChf', newValue: '0' },
-      maxPath: { field: 'steuerfreiesKrankentaggeldChf', newValue: '6000', companionFields: { taggeldQuelle: 'krankentaggeldversicherung' } },
-    })
-    expect(assistantMessage.meta?.twoPaths?.safePath.companionFields).toBeUndefined()
+    expect(assistantMessage.meta?.twoPaths).toBeUndefined()
+    expect(assistantMessage.content).toContain('Anspruch')
+    expect(assistantMessage.content).not.toContain('Empfehlung: abziehen')
     expect(assistantMessage.content).toContain('Woher kam das Taggeld')
     expect(assistantMessage.content).toContain('Hinweis zur Plausibilität (keine Entscheidung)')
     expect(assistantMessage.content).toContain('ohne das Taggeld')

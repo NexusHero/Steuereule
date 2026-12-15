@@ -1,6 +1,6 @@
 // The child form's state: the list as shown, the fields being typed, and save and delete.
 import { useEffect, useRef, useState } from 'react'
-import { isoToGerman } from '../master-data/masterDataMapping'
+import { isoToGerman } from '../shared/masterDataMapping'
 import { calculateChildrenStatus, type ChildRelationship, type GermanState, type OtherParentStatus } from '@steuereule/core'
 import { type ChildInput, type ChildItem } from './childrenModel'
 import { childStatusInputs, hasFurtherDetails, officeSuggestionsFor, typedOfficeOf } from './childrenDerive'

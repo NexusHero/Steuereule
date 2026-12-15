@@ -32,7 +32,7 @@ export function dailyBenefitContext(taxYear: number, input: DocumentDraftsInput)
  */
 export function dailyBenefitPaths(kind: ChDailyBenefitRemark['kind'], amountChf: number, input: DocumentDraftsInput, recommended = false): NonNullable<AdvisorMessageMeta['twoPaths']> {
   const paths = plainDailyBenefitPaths(kind, amountChf, input)
-  if (!recommended) return paths
+  if (!recommended || kind === 'sickness') return paths
   return {
     ...paths,
     safePath: { ...paths.safePath, reason: `${paths.safePath.reason} ${DAILY_BENEFIT_CONTRADICTION}` },
@@ -45,7 +45,7 @@ function plainDailyBenefitPaths(kind: ChDailyBenefitRemark['kind'], amountChf: n
   const group = newActionId()
   // Taking the deduction answers where the money came from too (ADR-0072, Punkt 5). Not deducting leaves the
   // source open (continued pay, or a benefit outside Ziffer 8): the 0 answers the question either way.
-  const deducted: DailyBenefitSource = accident ? 'unfallversicherung' : 'krankentaggeldversicherung'
+  const deducted: DailyBenefitSource = accident ? 'unfallversicherung' : 'eigenerAnspruch'
   const path = (suffix: 'safe' | 'max', value: number, label: string, reason: string): AdvisorActionProposal => ({
     actionId: `${group}-${suffix}`,
     alternativeGroup: group,
@@ -86,11 +86,11 @@ function plainDailyBenefitPaths(kind: ChDailyBenefitRemark['kind'], amountChf: n
     }
   }
   return {
-    title: 'Ausgezahltes Krankentaggeld: im Bruttolohn (Ziffer 8) enthalten?',
+    title: 'Ist der eigene Anspruch belegt und das Krankentaggeld im Bruttolohn (Ziffer 8) enthalten?',
     sourceId: input.sourceId,
     safePath: path('safe', 0, 'Krankentaggeld nicht abziehen', 'Lohnfortzahlung des Arbeitgebers ohne Versicherung, oder das Taggeld ist nicht im Bruttolohn Ziffer 8 enthalten (oder du bist nicht sicher): Der Lohn bleibt, wie er auf dem Ausweis steht.'),
     maxPath: {
-      ...path('max', amountChf, `Krankentaggeld ${formatChf(amountChf)} abziehen`, 'Das Taggeld kam von der Krankentaggeldversicherung und ist im Bruttolohn Ziffer 8 enthalten: Es ist steuerfrei und wird vom Lohn abgezogen (Anlage N-Gre Zeile 9). Stockt der Arbeitgeber auf, wird nur der Teil der Versicherung abgezogen.'),
+      ...path('max', amountChf, `Eigener Anspruch belegt · ${formatChf(amountChf)} abziehen`, 'Nur bei belegtem eigenem Anspruch gegen den Versicherer und vollständiger Einbeziehung dieses Betrags in Ziffer 8. Bei einem Teilbetrag bitte zuerst den Betrag korrigieren.'),
       evidenceHint: 'Bitte die Taggeld-Abrechnung des Versicherers aufbewahren.',
     },
   }

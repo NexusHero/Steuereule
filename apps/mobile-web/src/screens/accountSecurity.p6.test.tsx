@@ -16,7 +16,7 @@ import { LoginScreen } from './LoginScreen'
 import { SignOutSection } from './profile/SignOutSection'
 import { ChangePasswordSection } from './security/ChangePasswordSection'
 import { StepUpChoices } from '../auth/StepUpOptions'
-import { PartnerYearConsent } from './master-data/PartnerYearConsent'
+import { PartnerYearConsent } from './shared/PartnerYearConsent'
 import { clearPendingVerification, readPendingVerification, rememberPendingVerification } from '../auth/pendingVerification'
 import { renderWithQuery } from '../../test/test-render'
 

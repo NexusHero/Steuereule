@@ -1,8 +1,8 @@
 // A daily benefit in the Swiss gross wage (Lohnausweis Ziffer 8) of a cross-border commuter is treated by
 // where the money came from (ADR-0072, Punkt 5):
-// - the employer's collective sickness daily-benefit insurance, received by the employer and offset in the
-//   wage („KK-Taggeld Verrechnung“): tax-free, no progression clause (FG Baden-Württemberg 08.05.2019,
-//   14 K 1955/18 and 14 K 2647/18), deducted in the sickness field;
+// - a sickness benefit included in gross wages requires the employee's own claim against the insurer.
+//   An offset on the wage statement or a plausible AHV amount cannot establish that right.
+//   https://www.elster.de/eportal/helpGlobal?themaGlobal=help_est_ufa_10_2025 (Anlage N-Gre, line 9)
 // - the employer's own continued pay without an insurance (Lohnfortzahlung, Art. 324a OR): wage, nothing
 //   to deduct;
 // - both: only the insurer's part is deducted, the employer's top-up stays wage;
@@ -16,12 +16,16 @@ import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 
 /** The answers of the one question „Woher kam das Taggeld im Bruttolohn?“, stored as `taggeldQuelle`. */
-export const DAILY_BENEFIT_SOURCES = ['krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'] as const
+export const DAILY_BENEFIT_SOURCES = ['eigenerAnspruch', 'eigenerAnteil', 'arbeitgeberAnspruch', 'ungeklaert', 'krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'] as const
 export type DailyBenefitSource = (typeof DAILY_BENEFIT_SOURCES)[number]
 
 /** The answers as the owl, the MCP assistant and the mask name them. */
 export const DAILY_BENEFIT_SOURCE_LABELS: Readonly<Record<DailyBenefitSource, string>> = {
-  krankentaggeldversicherung: 'Krankentaggeldversicherung (mit dem Lohn verrechnet)',
+  eigenerAnspruch: 'eigener Anspruch gegen die Versicherung, im Bruttolohn enthalten',
+  eigenerAnteil: 'eigener Anspruch mit Aufstockung des Arbeitgebers, nur den enthaltenen Versicherungsteil',
+  arbeitgeberAnspruch: 'alleiniger Anspruch des Arbeitgebers gegen die Versicherung',
+  ungeklaert: 'Anspruch oder Einbeziehung in den Bruttolohn ungeklärt',
+  krankentaggeldversicherung: 'Versicherung bekannt, Anspruch noch ungeklärt',
   lohnfortzahlung: 'Lohnfortzahlung des Arbeitgebers ohne Versicherung',
   beides: 'beides (Versicherung zahlt einen Teil, der Arbeitgeber stockt auf)',
   unfallversicherung: 'Unfallversicherung (UVG/SUVA)',
@@ -33,17 +37,28 @@ export function isDailyBenefitSource(value: string | null | undefined): value is
   return (DAILY_BENEFIT_SOURCES as readonly string[]).includes(value ?? '')
 }
 
+/** A legacy source named the payer but did not ask about the personal right to payment (§ 3 Nr. 1 Buchst. a EStG, Anleitung Anlage N-Gre). */
+export function sicknessClaimOpen(source?: string | null, amount?: number | string | null): boolean {
+  if (source === 'ungeklaert' || source === 'krankentaggeldversicherung' || source === 'beides') return true
+  if (source === 'eigenerAnspruch' || source === 'eigenerAnteil') return !(Number(amount) > 0)
+  return !source && Number(amount) > 0
+}
+
 export type DailyBenefitAmountField = 'steuerfreiesKrankentaggeldChf' | 'steuerfreiesUnfalltaggeldChf'
 
 /** The field the deducted amount goes to; null when nothing is deducted (the money is wage, or there is none). */
 export function dailyBenefitAmountField(source: DailyBenefitSource): DailyBenefitAmountField | null {
   switch (source) {
+    case 'eigenerAnspruch':
+    case 'eigenerAnteil':
     case 'krankentaggeldversicherung':
     case 'beides':
     case 'mutterschaftIv':
       return 'steuerfreiesKrankentaggeldChf'
     case 'unfallversicherung':
       return 'steuerfreiesUnfalltaggeldChf'
+    case 'arbeitgeberAnspruch':
+    case 'ungeklaert':
     case 'lohnfortzahlung':
     case 'kein':
       return null
@@ -63,6 +78,7 @@ export interface DailyBenefitEntry {
  * not fit the answer is cleared, so a changed answer leaves no amount behind that would still be deducted.
  */
 export function dailyBenefitEntry(source: DailyBenefitSource, amountChf: number | null): DailyBenefitEntry {
+  if (source === 'ungeklaert') return { taggeldQuelle: source, steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null }
   const field = dailyBenefitAmountField(source)
   if (field === null) return { taggeldQuelle: source, steuerfreiesKrankentaggeldChf: 0, steuerfreiesUnfalltaggeldChf: null }
   return {
@@ -160,7 +176,7 @@ export function ahvContributionFitHint(fit: AhvContributionFit): string {
  */
 export function recommendedDailyBenefitSource(remarkKind: 'sickness' | 'accident' | null | undefined, fit: AhvContributionFit | null): DailyBenefitSource | null {
   if (!remarkKind || fit === null || fit.verdict !== 'without') return null
-  return remarkKind === 'accident' ? 'unfallversicherung' : 'krankentaggeldversicherung'
+  return remarkKind === 'accident' ? 'unfallversicherung' : null
 }
 
 /** An answer that keeps the benefit as wage although both signs point to an insurance. */

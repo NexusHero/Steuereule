@@ -508,7 +508,7 @@ function chSalaryCertificateFacts(ch: CrossBorderSalaryStatementRecord | null, a
     arbeitgeberName: ch.nGre.arbeitgeberName,
     arbeitgeberStrasse: ch.nGre.arbeitgeberStrasse,
     arbeitgeberPlzOrt: ch.nGre.arbeitgeberPlzOrt,
-    familienzulagenChf: ch.nGre.familienzulagenChf,
+    familienzulagenChf: ch.nGre.familienzulagenImBruttolohn === false ? '0' : ch.nGre.familienzulagenChf,
     krankentaggeldChf: ch.nGre.krankentaggeldChf,
     pkArbeitnehmerChf: ch.nGre.pkArbeitnehmerChf,
     pkArbeitgeberChf: ch.nGre.pkArbeitgeberChf,

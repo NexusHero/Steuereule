@@ -1,4 +1,4 @@
-import { zuPutDto, type MasterDataDraft } from './masterDataMapping'
+import { zuPutDto, type MasterDataDraft } from '../shared/masterDataMapping'
 
 // Consent belongs to a specific religion. Likewise never combine a bank account,
 // street number or marital status with the other editor's related fields.

@@ -66,6 +66,7 @@ export const CH_SALARY: ChSalaryCertificateFacts = {
   pkArbeitgeberChf: '6000',
   pkArbeitnehmerGesamtChf: '5600',
   pkArbeitgeberGesamtChf: '7000',
+  taggeldQuelle: 'eigenerAnspruch',
   steuerfreiesKrankentaggeldChf: '800',
   steuerfreiesUnfalltaggeldChf: '1200',
   krankentaggeldArbeitgeberProzent: '50',

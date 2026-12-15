@@ -7,15 +7,15 @@ import { APP_NS } from '../../i18n/resources'
 import { makePrivacyStyles } from '../privacy/styles'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
 import { fieldsOf } from './mergeDraft'
-import { type MasterDataDraft } from './masterDataMapping'
+import { type MasterDataDraft } from '../shared/masterDataMapping'
 import { PostalCodeHint } from '../shared/PostalCodeHint'
 import { useMasterDataEditor } from './useMasterDataEditor'
 import { AddressSearch } from '../shared/AddressSearch'
 import { todayIso } from '../shared/today'
 import { useKnownEmployers } from './employersStore'
 import { BackButton } from '../shared/BackButton'
-import { ReligionPicker } from './ReligionPicker'
-import { TaxYearLinkSection, type PartnerArea } from './TaxYearLinkSection'
+import { ReligionPicker } from '../shared/ReligionPicker'
+import { TaxYearLinkSection, type PartnerArea } from '../shared/TaxYearLinkSection'
 
 export interface MasterDataScreenProps {
   readonly onBack: () => void

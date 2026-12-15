@@ -14,6 +14,8 @@ import { PrepaymentScreen } from '../../screens/prepayment/PrepaymentScreen'
 import type { Mask } from '../masks'
 
 export interface MaskScreenOptions {
+  /** Capital and rental continue to the next interview step after an explicit save. */
+  readonly onDone?: () => void
   /** For `interview`: the question whose page opens; without it the interview starts at its minimal gate (#488). */
   readonly field?: string | undefined
   /** For `lstb`: the route follows a year switched inside the LStB. Without it the LStB offers no switch. */
@@ -45,9 +47,9 @@ export function maskScreenFor(mask: Mask, year: number, back: () => void, option
     case 'rente':
       return <PensionerScreen taxYear={year} onDone={back} onBack={back} />
     case 'kapital':
-      return <CapitalScreen taxYear={year} onDone={back} onBack={back} />
+      return <CapitalScreen taxYear={year} onDone={options.onDone ?? back} onBack={back} />
     case 'vermietung':
-      return <RentalScreen taxYear={year} onDone={back} onBack={back} />
+      return <RentalScreen taxYear={year} onDone={options.onDone ?? back} onBack={back} />
     case 'vorauszahlung':
       return <PrepaymentScreen taxYear={year} onBack={back} />
     case 'sonderausgaben':

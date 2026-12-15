@@ -196,7 +196,7 @@ export function bothSpousesEarnWages(answers: Answers): boolean {
   return answers.familienstand === 'Verheiratet' && (answers.job === 'Angestellt' || answers.job === 'Beides') && answers['partner-job'] === 'Angestellt'
 }
 
-/** A pair with exclusively Swiss employers has no German class combination to enter. */
+/** A pair with exclusively Swiss employers has no German class combination to enter (§ 46 Abs. 2 Nr. 3a EStG). */
 export function asksForGermanTaxClasses(answers: Answers): boolean {
   const onlySwiss = answers.ausland === 'Ja, in die Schweiz' && answers['de-job'] === GERMAN_JOB_VALUES[0]
   const partnerOnlySwiss = answers['partner-ausland'] === 'Ja, in die Schweiz' && answers['partner-de-job'] === GERMAN_JOB_VALUES[0]

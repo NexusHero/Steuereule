@@ -9,7 +9,7 @@ import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { prefillCity } from '../shared/postalCodePrefill'
 import { useConflictResolution } from './useConflictResolution'
 import { compareDraft, decide, type Comparison } from './mergeDraft'
-import { toDraft, zuPutDto, type MasterDataDraft } from './masterDataMapping'
+import { toDraft, zuPutDto, type MasterDataDraft } from '../shared/masterDataMapping'
 
 function autosaveIssue(draft: MasterDataDraft) {
   const iban = checkIban(draft.iban)

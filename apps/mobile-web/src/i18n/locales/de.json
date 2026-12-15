@@ -1232,6 +1232,10 @@
     "anlagen": {
       "anlageV": "Vermietung (Anlage V)",
       "anlageKap": "Kapitalerträge (Anlage KAP)",
+      "taggeldAnspruch": "Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
+      "taggeldAnspruchB": "B · Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
+      "beitragPruefen": "Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Bei 100 % fehlt möglicherweise der CHF-Betrag.",
+      "beitragPruefenB": "B · Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Bei 100 % fehlt möglicherweise der CHF-Betrag.",
       "anlageNGreSonderfall": "Sonderfälle beim Schweizer Arbeitslohn (Anlage N-Gre, Zeilen 7–17 und 20–22)",
       "personADruckt": "Ihr gebt eine gemeinsame Erklärung ab – ausdrucken kann sie die Person, die zur Zusammenveranlagung eingeladen hat",
       "anlageNGreKeinGrenzgaenger": "Arbeit in der Schweiz ohne Grenzgänger-Status (zu viele Nichtrückkehrtage oder Wohnsitz in der Schweiz)",
@@ -2897,6 +2901,8 @@
         "berufliche-vorsorge": "Berufliche Vorsorge (Ziffer 10)",
         "quellensteuer": "Quellensteuer (Ziffer 12)",
         "wechselkurs": "Wechselkurs",
+        "taggeld-anspruch": "Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
+        "beitrag-pruefen": "Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Bei 100 % fehlt möglicherweise der CHF-Betrag.",
         "pk-obligatorium": "Pensionskasse: Arbeitnehmerbeitrag",
         "rente": "Rentenbetrag",
         "lohnersatz-betrag": "Betrag der Lohnersatzleistungen",
@@ -3335,8 +3341,13 @@
       },
       "taggeld": {
         "frage": "Woher kam das Taggeld im Bruttolohn (Ziffer 8)?",
-        "hilfe": "Nur das Taggeld einer Versicherung ist steuerfrei und wird vom Bruttolohn abgezogen. Ein Hinweis auf die Versicherung ist eine Bemerkung wie „KK-Taggeld Verrechnung“ auf dem Lohnausweis. Zahlt eine private Versicherung dir direkt, steht es nicht im Lohnausweis: dann „kein Taggeld“.",
+        "hilfe": "Wer hat laut Vertrag einen eigenen Anspruch gegen die Versicherung? Prüfe die Police oder eine Bestätigung des Versicherers. Ein Vermerk zur Verrechnung und die AHV-Beiträge reichen dafür nicht. Berücksichtige nur den im Bruttolohn enthaltenen Betrag.",
+        "offen": "Anspruch oder Betrag noch offen. Kläre beides vor der Berechnung.",
         "quelle": {
+          "eigenerAnspruch": "Eigener Anspruch gegen die Versicherung",
+          "eigenerAnteil": "Eigener Anspruch und Aufstockung des Arbeitgebers",
+          "arbeitgeberAnspruch": "Nur der Arbeitgeber hat den Anspruch",
+          "ungeklaert": "Anspruch noch ungeklärt",
           "krankentaggeldversicherung": "Krankentaggeldversicherung (mit dem Lohn verrechnet)",
           "lohnfortzahlung": "Lohnfortzahlung des Arbeitgebers ohne Versicherung",
           "beides": "beides (Versicherung zahlt einen Teil, der Arbeitgeber stockt auf)",
@@ -3357,8 +3368,6 @@
           "mutterschaftIv": "Steuerfrei. Die eigene Zeile der Anlage N-Gre für Mutterschafts- und IV-Taggelder füllt die App noch nicht: Der Betrag wird vorerst wie Krankentaggeld abgezogen, ohne Progressionsvorbehalt."
         },
         "lohnfortzahlung": "Die Lohnfortzahlung des Arbeitgebers ist Lohn: Es wird nichts abgezogen.",
-        "empfehlung": "Empfehlung: Krankentaggeldversicherung, also abziehen. Die AHV-Beiträge in Ziffer 9 passen zum Lohn ohne das Taggeld; das spricht für eine Versicherungsleistung, die steuerfrei ist. Entscheiden tust du.",
-        "widerspruch": "Das widerspricht dem Lohnausweis: Die AHV-Beiträge in Ziffer 9 passen zum Lohn ohne das Taggeld von {{betrag}}, das spricht für eine Versicherungsleistung. Wähle Lohnfortzahlung nur, wenn die Taggeld-Abrechnung oder die Monatslohnabrechnungen das zeigen (AHV-pflichtiger Lohn des Arbeitgebers); sonst wird steuerfreies Geld versteuert.",
         "ahv": {
           "fits_without": "Hinweis zur Plausibilität (keine Entscheidung): Die Beiträge in Ziffer 9 ({{ziffer9}}) passen besser zum Bruttolohn ohne das Taggeld (AHV/IV/EO und ALV etwa {{ohne}}) als mit dem Taggeld (etwa {{mit}}), um {{abstand}}. Das spricht für eine Versicherungsleistung, denn sie ist kein AHV-pflichtiger Lohn. Ziffer 9 kann auch die NBU-Prämie enthalten; entscheidend ist die Taggeld-Abrechnung.",
           "fits_with": "Hinweis zur Plausibilität (keine Entscheidung): Die Beiträge in Ziffer 9 ({{ziffer9}}) passen besser zum Bruttolohn mit dem Taggeld (AHV/IV/EO und ALV etwa {{mit}}) als ohne das Taggeld (etwa {{ohne}}), um {{abstand}}. Das spricht dafür, dass das Geld als Lohn gezahlt wurde, also als Lohnfortzahlung des Arbeitgebers. Ziffer 9 kann auch die NBU-Prämie enthalten; entscheidend ist die Taggeld-Abrechnung.",
@@ -4505,6 +4514,8 @@
       "veranlagungsart": "die Veranlagungsart",
       "wechselkurs": "der Wechselkurs",
       "bruttolohn-total": "der Bruttolohn aus dem Lohnausweis",
+      "taggeld-anspruch": "Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
+      "beitrag-pruefen": "Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Bei 100 % fehlt möglicherweise der CHF-Betrag.",
       "pk-obligatorium": "die Pensionskassenbeiträge",
       "lohnersatz-betrag": "der Betrag der Lohnersatzleistungen",
       "jahr-ohne-tarif": "der Steuertarif des Jahres (für dieses Jahr rechnet die Eule nicht)",

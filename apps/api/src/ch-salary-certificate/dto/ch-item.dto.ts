@@ -140,7 +140,7 @@ export class PutNGreDto {
     enum: DAILY_BENEFIT_SOURCES,
     nullable: true,
     description:
-      'Where a daily benefit in Ziffer 8 came from: the collective sickness insurance (deducted in steuerfreiesKrankentaggeldChf), the employer’s continued pay (wage, nothing deducted), both (only the insurer’s part deducted), the accident insurance (steuerfreiesUnfalltaggeldChf), maternity / IV, or none.',
+      'Source and contractual entitlement to a payment included in gross wages. A remark alone cannot confirm entitlement.',
   })
   @IsOptional()
   @IsIn(DAILY_BENEFIT_SOURCES)

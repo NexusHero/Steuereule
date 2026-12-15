@@ -1,3 +1,4 @@
+import { swissContributionConflict } from '@steuereule/core'
 import { useState } from 'react'
 import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -163,19 +164,25 @@ export function NGreSection({
         onChange={(v) => onSet({ kvZuschussAnspruch: v })}
         testID="ch-ngre-kv-zuschuss"
       />
+      {swissContributionConflict({ ...nGre, pkArbeitnehmerGesamtChf: wageFieldValue(salaryCertificate, 'berufliche-vorsorge') }) ? (
+        <Text style={{ ...styles.help, color: t.color.warn }} accessibilityRole="alert" testID="ch-beitrag-pruefen">
+          {tr('cockpit.erstattung.fehlt.beitrag-pruefen')}
+        </Text>
+      ) : null}
       {PREMIUMS.map(({ prozent: percent, chf }) => (
         <View key={percent}>
           <NGreInput
             label={tr(`grenzgaenger.nGre.felder.${percent}`)}
             initial={nGre[percent] === null ? '' : String(nGre[percent])}
             numeric
+            percentage
             testID={`ch-ngre-${percent}`}
             onCommit={(text) => {
               if (text === '') onSet({ [percent]: null })
               else if (/^(0|[1-9]\d?|100)$/.test(text)) onSet({ [percent]: Number(text) })
             }}
           />
-          {nGre[percent] === null || nGre[percent] === 100 ? (
+          {nGre[percent] === null || nGre[percent] === 100 || nGre[chf] != null ? (
             <NGreInput
               label={tr(`grenzgaenger.nGre.felder.${chf}`)}
               initial={nGre[chf] === null ? '' : String(nGre[chf])}

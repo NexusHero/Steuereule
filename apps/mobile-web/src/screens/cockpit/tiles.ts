@@ -1,6 +1,8 @@
 import {
   ENTRIES,
   GERMAN_JOB_TOO,
+  sicknessClaimOpen,
+  swissContributionConflict,
   entryForStep,
   laterAmountSteps,
   nextStepFor,
@@ -181,7 +183,7 @@ export const TILES: readonly TileDefinition[] = [
     route: { screen: 'CrossBorder' },
     personas: ['grenzgaenger'],
     isVisible: () => true,
-    status: (f) => (f.ch?.foldStatus?.kind === 'bestimmt' && f.ch.exchangeRate !== null ? 'erledigt' : 'offen'),
+    status: (f) => (f.ch?.foldStatus?.kind === 'bestimmt' && f.ch.exchangeRate !== null && !sicknessClaimOpen(f.ch.nGre?.taggeldQuelle, f.ch.nGre?.steuerfreiesKrankentaggeldChf) && !swissContributionConflict(f.ch.nGre ?? {}) ? 'erledigt' : 'offen'),
   },
   {
     id: 'rente',

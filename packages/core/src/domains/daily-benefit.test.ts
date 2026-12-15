@@ -24,7 +24,7 @@ describe('the Swiss social security rates of the year', () => {
 
 describe('where the daily benefit in the gross wage came from: the field it goes to', () => {
   it('offers the six answers of the question', () => {
-    expect(DAILY_BENEFIT_SOURCES).toEqual(['krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'])
+    expect(DAILY_BENEFIT_SOURCES).toEqual(['eigenerAnspruch', 'eigenerAnteil', 'arbeitgeberAnspruch', 'ungeklaert', 'krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'])
   })
 
   it('takes a benefit of the collective sickness insurance out of the wage (sickness field)', () => {
@@ -122,9 +122,9 @@ describe('the source the app recommends when the remark and Ziffer 9 agree', () 
   // A real certificate, amounts only: a collective sickness benefit offset in the wage.
   const offset = ahvContributionFit({ taxYear: 2024, grossWageChf: 102736, ahvContributionsChf: 5205, candidateChf: 20843 })
 
-  it('recommends the insurance for „KK-Taggeld Verrechnung“ when Ziffer 9 fits the wage without the benefit', () => {
+  it('withholds a recommendation for „KK-Taggeld Verrechnung“ when Ziffer 9 fits the wage without the benefit', () => {
     expect(offset).toMatchObject({ verdict: 'without' })
-    expect(recommendedDailyBenefitSource('sickness', offset)).toBe('krankentaggeldversicherung')
+    expect(recommendedDailyBenefitSource('sickness', offset)).toBeNull()
   })
 
   it('recommends the accident insurance for an accident benefit that is not AHV wage', () => {

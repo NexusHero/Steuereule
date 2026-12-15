@@ -1,4 +1,4 @@
-import { dailyBenefitAmountField, type DailyBenefitSource } from './daily-benefit'
+import { dailyBenefitAmountField, sicknessClaimOpen, type DailyBenefitSource } from './daily-benefit'
 
 /** The employee's AHV and IV contributions as a share of the wage; they have no ceiling and count as basic pension. */
 export const AHV_IV_EMPLOYEE_RATE = 0.0505
@@ -6,6 +6,7 @@ const AHV_IV = AHV_IV_EMPLOYEE_RATE
 const EO = 0.0025
 const ALV = 0.011
 const ALV_MAX_AMOUNT_CHF = 148200
+const FULL_SHARE_PERCENT = 100
 const WITHHOLDING_TAX_MAX_RATE = 0.045
 
 /** The CHF facts from the Lohnausweis and the Vorsorgeausweis, plus the EUR-per-CHF Kurs. */
@@ -100,21 +101,21 @@ function pensionSplit(mandatoryChf: number, totalChf: number | undefined): Pensi
  */
 function split(employeeChf: number, percent: number | undefined, employerChfGiven: number | undefined): PremiumSplit {
   // Only the employer's amount is known (its premium letter) and the employee pays nothing: that is 100 %.
-  const derived = percent === undefined && employerChfGiven !== undefined && employerChfGiven > 0 && employeeChf === 0 ? 100 : percent
-  const employerPercent = Math.min(100, Math.max(0, derived ?? 0))
+  const derived = percent === undefined && employerChfGiven !== undefined && employerChfGiven > 0 && employeeChf === 0 ? FULL_SHARE_PERCENT : percent
+  const employerPercent = Math.min(FULL_SHARE_PERCENT, Math.max(0, derived ?? 0))
   const employerChf =
     employerChfGiven !== undefined
       ? employerChfGiven
-      : employerPercent === 0 || employerPercent === 100
+      : employerPercent === 0 || employerPercent === FULL_SHARE_PERCENT
         ? 0
-        : Math.round((employeeChf * employerPercent) / (100 - employerPercent))
-  return { employerPercent, employeePercent: 100 - employerPercent, employerChf, employeeChf: employerPercent === 100 ? 0 : employeeChf }
+        : Math.round((employeeChf * employerPercent) / (FULL_SHARE_PERCENT - employerPercent))
+  return { employerPercent, employeePercent: FULL_SHARE_PERCENT - employerPercent, employerChf, employeeChf: employerPercent === FULL_SHARE_PERCENT ? 0 : employeeChf }
 }
 
 export function annexNGreAmounts(e: NGreInput): NGreAmounts {
   // The one place the deduction is decided, so no reader can deduct what the answer says is wage.
   const deducts = !e.taggeldQuelle || dailyBenefitAmountField(e.taggeldQuelle) !== null
-  const sickPay = deducts ? (e.steuerfreiesKrankentaggeldChf ?? 0) : 0
+  const sickPay = deducts && !sicknessClaimOpen(e.taggeldQuelle, e.steuerfreiesKrankentaggeldChf) ? (e.steuerfreiesKrankentaggeldChf ?? 0) : 0
   const accidentPay = deducts ? (e.steuerfreiesUnfalltaggeldChf ?? 0) : 0
   const basis = e.grossWageChf - e.familienzulagenChf - sickPay - accidentPay
   const ahv = Math.round(basis * AHV_IV)
@@ -177,4 +178,37 @@ export function annexNGreAmounts(e: NGreInput): NGreAmounts {
     split: { dailySicknessAllowance, nbuv },
     pension: { employee: employeePension, employer: employerPension },
   }
+}
+
+type Contribution = string | number | null | undefined
+
+/** @pure-helper Compares user-entered figures for internal consistency before pricing or printing. Do not silently hide a previously entered CHF amount
+ * when the employer share changes. NBUV employee premiums cannot be read directly from box 9. */
+export function swissContributionConflict(input: {
+  readonly pkArbeitgeberGesamtChf?: Contribution
+  readonly pkArbeitgeberChf?: Contribution
+  readonly pkArbeitnehmerGesamtChf?: Contribution
+  readonly pkArbeitnehmerChf?: Contribution
+  readonly krankentaggeldChf?: Contribution
+  readonly krankentaggeldArbeitgeberProzent?: Contribution
+  readonly krankentaggeldArbeitgeberChf?: Contribution
+  readonly nbuvArbeitgeberProzent?: Contribution
+  readonly nbuvArbeitgeberChf?: Contribution
+}): boolean {
+  const belowMandatory = (total: Contribution, mandatory: Contribution) =>
+    total != null && mandatory != null && Number(total) < Number(mandatory)
+  if (belowMandatory(input.pkArbeitgeberGesamtChf, input.pkArbeitgeberChf) ||
+      belowMandatory(input.pkArbeitnehmerGesamtChf, input.pkArbeitnehmerChf)) return true
+  const inconsistent = (share: Contribution, employer: Contribution, employee?: Contribution) => {
+    if (share == null) return false
+    const pct = Number(share)
+    if (pct === 0) return Number(employer) > 0
+    if (pct === FULL_SHARE_PERCENT) return Number(employee) > 0 || !(Number(employer) > 0)
+    if (employee == null || employer == null) return false
+    // Each CHF amount and the percentage may have been rounded to whole units.
+    const total = Number(employee) + Number(employer)
+    return Math.abs(Number(employer) - total * pct / FULL_SHARE_PERCENT) > 1 + total * 0.005
+  }
+  return inconsistent(input.krankentaggeldArbeitgeberProzent, input.krankentaggeldArbeitgeberChf, input.krankentaggeldChf) ||
+    inconsistent(input.nbuvArbeitgeberProzent, input.nbuvArbeitgeberChf)
 }

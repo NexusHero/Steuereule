@@ -3,6 +3,8 @@ import { Inject, Injectable, Optional } from '@nestjs/common'
 import { withSpan } from '../telemetry/tracer.js'
 import {
   annexNGreAmounts,
+  sicknessClaimOpen,
+  swissContributionConflict,
   pensionAsCoreLineItem,
   employeeFromAnswers,
   countsInterviewHealthInsurance,
@@ -261,11 +263,14 @@ export class TaxEstimateService {
         const missing = [
           ...(status === null ? ['grenzgaenger-status'] : openSalaryCertificateFields(values, status)),
           ...(exchangeRate === null ? ['wechselkurs'] : []),
+          ...(sicknessClaimOpen(nGre?.taggeldQuelle, nGre?.steuerfreiesKrankentaggeldChf) ? ['taggeld-anspruch'] : []),
           ...(nGre?.pkArbeitnehmerChf === null || nGre?.pkArbeitnehmerChf === undefined ? ['pk-obligatorium'] : []),
         ]
         if (missing.length > 0 || exchangeRate === null || !chRecord) return { kind: 'offen', missing }
         if (allowance === null) return commuteOpen()
-        const nGreAmounts = annexNGreAmounts(nGreInputFromRecord(chRecord, exchangeRate))
+        const nGreInput = nGreInputFromRecord(chRecord, exchangeRate)
+        if (swissContributionConflict(nGreInput)) return { kind: 'offen', missing: ['beitrag-pruefen'] }
+        const nGreAmounts = annexNGreAmounts(nGreInput)
         const rows = nGreAmounts.eur
         const krankenkasseChf = chRecord?.krankenkasseChf === null || chRecord?.krankenkasseChf === undefined ? 0 : Number(chRecord.krankenkasseChf)
         // A change of job during the year: the German employer's certificate counts as well (ADR-0079).
@@ -523,11 +528,13 @@ export class TaxEstimateService {
         const values = salaryCertificateValuesFromRecord(chRecord)
         const exchangeRate = exchangeRateFromRecord(chRecord)
         const nGre = chRecord.nGre
-        const missing = [...(exchangeRate === null ? ['wechselkurs'] : []), ...(nGre.pkArbeitnehmerChf === null ? ['pk-obligatorium'] : [])]
+        const missing = [...(sicknessClaimOpen(nGre.taggeldQuelle, nGre.steuerfreiesKrankentaggeldChf) ? ['taggeld-anspruch'] : []), ...(exchangeRate === null ? ['wechselkurs'] : []), ...(nGre.pkArbeitnehmerChf === null ? ['pk-obligatorium'] : [])]
         if (values['bruttolohn-total'] === undefined) missing.unshift('bruttolohn-total')
         if (missing.length > 0 || exchangeRate === null) return { kind: 'offen', missing }
         if (allowance === null) return commuteOpen()
-        const nGreAmounts = annexNGreAmounts(nGreInputFromRecord(chRecord, exchangeRate))
+        const nGreInput = nGreInputFromRecord(chRecord, exchangeRate)
+        if (swissContributionConflict(nGreInput)) return { kind: 'offen', missing: ['beitrag-pruefen'] }
+        const nGreAmounts = annexNGreAmounts(nGreInput)
         const rows = nGreAmounts.eur
         const krankenkasseChf = chRecord.krankenkasseChf === null || chRecord.krankenkasseChf === undefined ? 0 : Number(chRecord.krankenkasseChf)
         // A German certificate that is there but not complete must not silently drop out of a job-change year.

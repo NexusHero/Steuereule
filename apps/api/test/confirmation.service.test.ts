@@ -353,7 +353,9 @@ describe('BestaetigungService', () => {
     const resKm = await service.writeConfirmedByAdvisor(USER, YEAR, 'commute.oneWayKm', '32')
     expect(resKm.previousValue).toBeNull()
     const resHo = await service.writeConfirmedByAdvisor(USER, YEAR, 'commute.homeOfficeDays', '120')
-    expect(resHo.previousValue).toBe('0')
+    expect(resHo.previousValue).toBeNull()
+    await service.writeConfirmedByAdvisor(USER, YEAR, 'commute.sickDays', '0')
+    expect(await service.readRawValue(USER, YEAR, 'commute.sickDays')).toBe('0')
 
     const savedCommute = await commute.findForUserAndYear(USER, YEAR)
     expect(savedCommute?.oneWayKm).toBe(32)

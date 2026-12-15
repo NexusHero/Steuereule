@@ -173,10 +173,10 @@ describe('the daily accident benefit (UVG/SUVA) in the catalogue', () => {
 })
 
 describe('where the daily benefit came from (taggeldQuelle)', () => {
-  it('is one of the six answers, which the owl may write, with a hint naming the field of each', () => {
+  it('is one of the current or legacy answers, which the owl may write, with a hint naming the field of each', () => {
     const spec = fieldSpec('chLohnausweis', 'taggeldQuelle')
     expect(spec?.aiWritable).toBe(true)
-    expect(spec?.value).toEqual({ kind: 'enum', values: ['krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'] })
+    expect(spec?.value).toEqual({ kind: 'enum', values: ['eigenerAnspruch', 'eigenerAnteil', 'arbeitgeberAnspruch', 'ungeklaert', 'krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'] })
     expect(validateFieldValue('chLohnausweis', 'taggeldQuelle', 'beides')).toEqual(ok('beides'))
     expect(validateFieldValue('chLohnausweis', 'taggeldQuelle', 'Arbeitgeber').ok).toBe(false)
     const hint = describeFieldForPrompt(spec!)

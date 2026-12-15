@@ -208,7 +208,7 @@ describe('two drafts of one answer on the commute (C3)', () => {
     await collect(kit.service.streamMessage(USER, YEAR, { message: '25 km, 3 Tage krank' }))
     await kit.service.applyAction(USER, YEAR, 'c-1')
     const stored = (await kit.commuteRepo.findForUserAndYear(USER, YEAR))!
-    await kit.commuteRepo.save(USER, YEAR, { ...stored, sickDays: 7 })
+    await kit.commuteRepo.save(USER, YEAR, { ...stored, sickDays: 7, sickDaysKnown: true })
     await expect(kit.service.applyAction(USER, YEAR, 'c-2')).rejects.toThrow(/manuell geändert/)
   })
 })

@@ -21,6 +21,7 @@ const API_BASE_URL = 'http://localhost:3000'
 // Splash. Every test in this file gets a clean `/` to start from, exactly like `Stage`'s old
 // `useState('splash')` default did.
 beforeEach(() => {
+  server.use(http.post(`${API_BASE_URL}/v1/auth/guest-entry`, () => new HttpResponse(null, { status: 204 })))
   window.history.pushState({}, '', '/')
 })
 

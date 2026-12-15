@@ -140,7 +140,7 @@ export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {
 
 /** A craftsman's invoice: labour stated, or a labour position with an amount and an invoice total. */
 export function looksLikeCraftsmanInvoice(text: string): boolean {
-  if (!text) return false
+  if (!text || !/\d/.test(text)) return false
   const read = parseCraftsmanInvoice(text)
   return read.labourEur !== null && read.invoiceTotalEur !== null
 }

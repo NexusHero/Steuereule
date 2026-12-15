@@ -1232,6 +1232,10 @@
     "anlagen": {
       "anlageV": "rental income (Anlage V)",
       "anlageKap": "capital income (Anlage KAP)",
+      "taggeldAnspruch": "Check entitlement and amount of sickness benefit included in gross wages",
+      "taggeldAnspruchB": "B · Check entitlement and amount of sickness benefit included in gross wages",
+      "beitragPruefen": "Check pension fund totals and employer shares. A 100% employer share requires an amount in CHF.",
+      "beitragPruefenB": "B · Check pension fund totals and employer shares. A 100% employer share requires an amount in CHF.",
       "anlageNGreSonderfall": "special cases in the Swiss wage (Anlage N-Gre, lines 7–17 and 20–22)",
       "personADruckt": "You file one joint return – it is printed by the partner who sent the invitation",
       "anlageNGreKeinGrenzgaenger": "work in Switzerland without cross-border status (too many non-return days or residence in Switzerland)",
@@ -2897,6 +2901,8 @@
         "berufliche-vorsorge": "Occupational pension (item 10)",
         "quellensteuer": "Withholding tax (item 12)",
         "wechselkurs": "Exchange rate",
+        "taggeld-anspruch": "Check entitlement and amount of sickness benefit included in gross wages",
+        "beitrag-pruefen": "Check pension fund totals and employer shares. A 100% employer share requires an amount in CHF.",
         "pk-obligatorium": "Pension fund: employee contribution",
         "rente": "Pension amount",
         "lohnersatz-betrag": "Amount of wage replacement benefits",
@@ -3335,8 +3341,13 @@
       },
       "taggeld": {
         "frage": "Where did the daily benefit in the gross wage (Ziffer 8) come from?",
-        "hilfe": "Only the daily benefit of an insurance is tax-free and deducted from the gross wage. A remark such as “KK-Taggeld Verrechnung” on the Lohnausweis points to the insurance. If a private insurance pays you directly, it is not in the Lohnausweis: then “no daily benefit”.",
+        "hilfe": "Who is entitled to payment from the insurer under the contract? Check the policy or insurer confirmation. An offset on the wage statement or AHV contributions cannot establish entitlement. Include only amounts already in gross wages.",
+        "offen": "Entitlement or amount is still open. Check both before the calculation.",
         "quelle": {
+          "eigenerAnspruch": "Personal claim against the insurer",
+          "eigenerAnteil": "Personal claim and employer top-up",
+          "arbeitgeberAnspruch": "Only the employer has a claim",
+          "ungeklaert": "Entitlement still unclear",
           "krankentaggeldversicherung": "Daily sickness benefit insurance (offset with the wage)",
           "lohnfortzahlung": "Continued pay by the employer without an insurance",
           "beides": "Both (the insurance pays part, the employer tops up)",
@@ -3357,8 +3368,6 @@
           "mutterschaftIv": "Tax-free. The app does not fill the Anlage N-Gre’s own line for maternity and disability benefits yet: the amount is deducted like a daily sickness benefit for now, without the progression clause."
         },
         "lohnfortzahlung": "Continued pay by the employer is wage: nothing is deducted.",
-        "empfehlung": "Recommended: daily sickness insurance, so deduct it. The AHV contributions in box 9 fit the wage without the benefit, which points to an insurance benefit, and that is tax-free. The choice is yours.",
-        "widerspruch": "This contradicts the wage statement: the AHV contributions in box 9 fit the wage without the benefit of {{betrag}}, which points to an insurance benefit. Choose continued pay only if the benefit statement or the monthly payslips show it (AHV-subject wage of the employer); otherwise tax-free money is taxed.",
         "ahv": {
           "fits_without": "Plausibility hint (not a decision): the contributions in Ziffer 9 ({{ziffer9}}) fit the gross wage without the daily benefit (AHV/IV/EO and ALV about {{ohne}}) better than with it (about {{mit}}), by {{abstand}}. That points to an insurance benefit, which is no AHV wage. Ziffer 9 can also hold the NBU premium; the benefit statement decides.",
           "fits_with": "Plausibility hint (not a decision): the contributions in Ziffer 9 ({{ziffer9}}) fit the gross wage with the daily benefit (AHV/IV/EO and ALV about {{mit}}) better than without it (about {{ohne}}), by {{abstand}}. That points to the money being paid as wage, i.e. continued pay by the employer. Ziffer 9 can also hold the NBU premium; the benefit statement decides.",
@@ -4505,6 +4514,8 @@
       "veranlagungsart": "the filing type",
       "wechselkurs": "the exchange rate",
       "bruttolohn-total": "the gross pay from the Swiss salary certificate",
+      "taggeld-anspruch": "Check entitlement and amount of sickness benefit included in gross wages",
+      "beitrag-pruefen": "Check pension fund totals and employer shares. A 100% employer share requires an amount in CHF.",
       "pk-obligatorium": "the pension fund contributions",
       "lohnersatz-betrag": "the amount of wage replacement benefits",
       "jahr-ohne-tarif": "the year's tax tariff (the owl does not compute this year)",

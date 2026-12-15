@@ -230,7 +230,7 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
     )
     renderScreen()
     expect(await screen.findByText('Pensionskasse – alle Beiträge des Arbeitgebers, obligatorisch und überobligatorisch (CHF)')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-krankentaggeldversicherung'))
+    fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-eigenerAnspruch'))
     for (const [id, value] of [
       ['ch-ngre-pkArbeitgeberGesamtChf', '7186'],
       ['ch-ngre-pkArbeitgeberChf', '2892'],
@@ -242,7 +242,7 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
     }
     await waitFor(() =>
       expect(bodies).toEqual([
-        { taggeldQuelle: 'krankentaggeldversicherung', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null },
+        { taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null },
         { pkArbeitgeberGesamtChf: 7186 },
         { pkArbeitgeberChf: 2892 },
         { steuerfreiesKrankentaggeldChf: 3853 },
@@ -270,9 +270,9 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
       renderScreen()
       expect(await screen.findByText('Woher kam das Taggeld im Bruttolohn (Ziffer 8)?')).toBeTruthy()
       for (const label of [
-        'Krankentaggeldversicherung (mit dem Lohn verrechnet)',
+        'Eigener Anspruch gegen die Versicherung',
         'Lohnfortzahlung des Arbeitgebers ohne Versicherung',
-        'beides (Versicherung zahlt einen Teil, der Arbeitgeber stockt auf)',
+        'Eigener Anspruch und Aufstockung des Arbeitgebers',
         'Unfallversicherung (UVG/SUVA)',
         'Mutterschaft / IV',
         'kein Taggeld',
@@ -307,13 +307,13 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
     it('asks only for the insurer’s part for „beides“ and says the top-up stays wage', async () => {
       const bodies = recordNGre()
       renderScreen()
-      fireEvent.click(await screen.findByTestId('ch-ngre-taggeldQuelle-beides'))
+      fireEvent.click(await screen.findByTestId('ch-ngre-taggeldQuelle-eigenerAnteil'))
       const part = await screen.findByTestId('ch-ngre-steuerfreiesKrankentaggeldChf')
       expect(screen.getByText('Davon von der Versicherung gezahlt (CHF)')).toBeTruthy()
       expect(screen.getByText('Nur den Teil der Versicherung laut Taggeld-Abrechnung. Die Aufstockung des Arbeitgebers bleibt Lohn und wird nicht abgezogen.')).toBeTruthy()
       fireEvent.change(part, { target: { value: '3360' } })
       fireEvent.keyDown(part, { key: 'Enter' })
-      await waitFor(() => expect(bodies).toEqual([{ taggeldQuelle: 'beides', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null }, { steuerfreiesKrankentaggeldChf: 3360 }]))
+      await waitFor(() => expect(bodies).toEqual([{ taggeldQuelle: 'eigenerAnteil', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null }, { steuerfreiesKrankentaggeldChf: 3360 }]))
     })
 
     it('stores 0 for the employer’s continued pay and shows no amount to deduct', async () => {
@@ -346,7 +346,7 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
       expect(screen.queryByTestId('ch-ngre-steuerfreiesUnfalltaggeldChf')).toBeNull()
     })
 
-    it('recommends the insurance when Ziffer 9 fits the wage without the amount, and names the contradiction on continued pay', async () => {
+    it('asks for evidence even if Ziffer 9 fits the wage without the amount', async () => {
       // 90.000 − 6.000 = 84.000 AHV wage → 5.376 CHF: the benefit is not AHV wage.
       const figures: Record<string, number> = { 'bruttolohn-total': 90000, 'ahv-beitraege': 5380 }
       recordNGre({
@@ -358,14 +358,10 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
         nGre: { ...EMPTY_CH.nGre, steuerfreiesKrankentaggeldChf: 6000 },
       })
       renderScreen()
-      expect((await screen.findByTestId('ch-ngre-taggeld-empfehlung')).textContent).toContain('Empfehlung: Krankentaggeldversicherung')
-      expect(screen.queryByTestId('ch-ngre-taggeld-widerspruch')).toBeNull()
-      fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-lohnfortzahlung'))
-      const warning = await screen.findByTestId('ch-ngre-taggeld-widerspruch')
-      expect(warning.textContent).toContain('widerspricht dem Lohnausweis')
-      expect(warning.textContent).toContain('Taggeld-Abrechnung')
+      expect((await screen.findByTestId('ch-ngre-taggeld-offen')).textContent).toContain('Anspruch')
       expect(screen.queryByTestId('ch-ngre-taggeld-empfehlung')).toBeNull()
-      fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-krankentaggeldversicherung'))
+      fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-arbeitgeberAnspruch'))
+      expect(screen.queryByTestId('ch-ngre-taggeld-offen')).toBeNull()
       await waitFor(() => expect(screen.queryByTestId('ch-ngre-taggeld-widerspruch')).toBeNull())
     })
 

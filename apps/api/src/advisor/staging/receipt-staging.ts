@@ -198,10 +198,8 @@ export class ReceiptDraftStaging {
       rawActions.push(...combinationDrafts(draft, item.label, existing!, incoming, item.countedItems))
     }
     const question = await this.sickPayQuestion(taxYear, input)
-    // A daily benefit with a printed amount is proposed the only way the rules allow it (ADR-0093): as
-    // two paths the user chooses between, never as a value that is simply taken over. A sickness benefit
-    // and an accident benefit (UVG/SUVA) each go to their own field.
-    const benefit = question !== null && input.dailyBenefit && input.dailyBenefit.amountChf !== null ? { kind: input.dailyBenefit.kind, amountChf: input.dailyBenefit.amountChf } : null
+    // A remark alone cannot establish the contractual claim. Ask first and offer no sickness deduction.
+    const benefit = question !== null && input.dailyBenefit?.kind === 'accident' && input.dailyBenefit.amountChf !== null ? { kind: input.dailyBenefit.kind, amountChf: input.dailyBenefit.amountChf } : null
     const initialMeta: AdvisorMessageMeta = {
       sources: [input.sourceId],
       actions: rawActions,

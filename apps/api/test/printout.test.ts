@@ -499,7 +499,7 @@ describe('ausdruckWerte', () => {
       expect(ngre({ krankentaggeldArbeitgeberProzent: null }).missing).toEqual(['grenzgaenger'])
       expect(ngre({ nbuvArbeitgeberProzent: null }).missing).toEqual(['grenzgaenger'])
       expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: null }).missing).toEqual([])
-      expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100' }).missing).toEqual(['grenzgaenger'])
+      expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100' }).missing).toEqual(['beitragPruefen'])
       expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100', krankentaggeldArbeitgeberChf: '1200' }).missing).toEqual([])
     })
 
@@ -535,7 +535,7 @@ describe('ausdruckWerte', () => {
         pkArbeitnehmerChf: '2892',
         pkArbeitgeberGesamtChf: '7186',
         pkArbeitgeberChf: '2892',
-        steuerfreiesKrankentaggeldChf: '3853',
+        taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '3853',
         nbuvArbeitgeberProzent: '100',
         nbuvArbeitgeberChf: '540',
       })
@@ -591,7 +591,8 @@ describe('ausdruckWerte', () => {
       expect(values['est1a.kz136']).toBe('2130')
       expect(values['est1a.kz137']).toBeUndefined()
       // A sickness benefit of a collective insurance is not under the progression clause: nothing there.
-      expect(ngre({ steuerfreiesKrankentaggeldChf: '2000' }).values['est1a.kz136']).toBeUndefined()
+      expect(ngre({ taggeldQuelle: 'ungeklaert', steuerfreiesKrankentaggeldChf: '2000' }).missing).toContain('taggeldAnspruch')
+      expect(ngre({ taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '2000' }).values['est1a.kz136']).toBeUndefined()
       // Domestic benefits stay on their own line.
       const life = { trainingEur: null, relocationEur: null, wageReplacementEur: 3000, severance: false, secondHousehold: false }
       const both = printoutValues({ ...FACTS, chSalaryCertificate: { ...CH, steuerfreiesUnfalltaggeldChf: '2000' }, lifeSituations: life }).values
@@ -599,7 +600,7 @@ describe('ausdruckWerte', () => {
     })
 
     it('prints both daily benefits side by side', () => {
-      const { values } = ngre({ steuerfreiesKrankentaggeldChf: '1000', steuerfreiesUnfalltaggeldChf: '2000' })
+      const { values } = ngre({ taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '1000', steuerfreiesUnfalltaggeldChf: '2000' })
       expect(values).toMatchObject({ 'anlNGre.z9Chf': '1000', 'anlNGre.z10Chf': '2000', 'anlNGre.z15Chf': '94600', 'anlNGre.z76Chf': '5400' })
     })
 
@@ -1270,7 +1271,7 @@ describe('rendereVordrucke (real templates)', () => {
       status: 'echter-grenzgaenger', rate: 1.065, grossWageChf: '50000', ahvContributionsChf: '3300', withholdingTaxChf: '2250',
       arbeitgeberName: 'Muster AG', arbeitgeberStrasse: 'Bahnhofstrasse 1', arbeitgeberPlzOrt: '4051 Basel',
       familienzulagenChf: '0', krankentaggeldChf: '150', pkArbeitnehmerChf: '2500', pkArbeitgeberChf: '3000', specialCases: false,
-      pkArbeitnehmerGesamtChf: null, pkArbeitgeberGesamtChf: null, steuerfreiesKrankentaggeldChf: '600', steuerfreiesUnfalltaggeldChf: '900',
+      pkArbeitnehmerGesamtChf: null, pkArbeitgeberGesamtChf: null, taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '600', steuerfreiesUnfalltaggeldChf: '900',
       krankentaggeldArbeitgeberProzent: '0', krankentaggeldArbeitgeberChf: null, nbuvArbeitgeberProzent: '0', nbuvArbeitgeberChf: null,
     },
     specialExpenses: { donations: '200' },

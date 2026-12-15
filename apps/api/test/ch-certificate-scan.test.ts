@@ -186,39 +186,35 @@ describe('looksLikeChSalaryCertificate', () => {
 describe('a paid-out daily benefit named in the remarks (ADR-0093, real-data run)', () => {
   const withRemark = (remark: string) => `${certificate('Muster Kemal')}\n    ${remark}`
 
-  it('carries a sickness benefit with its amount and proposes it as two paths, never as a plain draft', async () => {
+  it('asks for evidence of individual entitlement without proposing an unconfirmed deduction', async () => {
     const { kit, strategy } = await setUp()
     const res = await parse(strategy, withRemark("KK-Taggeld Verrechnung: 12'345 CHF"))
     expect(res.chLohnausweis?.dailyBenefit).toEqual({ kind: 'sickness', amountChf: 12345 })
     const meta = res.assistantMessage?.meta
-    expect(meta?.twoPaths).toMatchObject({
-      safePath: { screen: 'chLohnausweis', field: 'steuerfreiesKrankentaggeldChf', newValue: '0', status: 'pending' },
-      maxPath: { screen: 'chLohnausweis', field: 'steuerfreiesKrankentaggeldChf', newValue: '12345', status: 'pending' },
-    })
-    expect(meta!.twoPaths!.safePath.alternativeGroup).toBe(meta!.twoPaths!.maxPath.alternativeGroup)
+    expect(meta?.twoPaths).toBeUndefined()
+    expect(res.assistantMessage?.content).toContain('Anspruch')
     expect((meta?.actions ?? []).some((d) => d.field === 'steuerfreiesKrankentaggeldChf')).toBe(false)
     expect(res.assistantMessage?.content).toMatch(/12\.345(?:,00)?\sCHF/)
     expect(res.assistantMessage?.content).toContain('Ziffer 8')
-    // Nothing is written until the user picks a path.
+    // Nothing is written from a remark alone.
     expect(await kit.chRepo.findForUserAndYear(USER, YEAR)).toBeNull()
   })
 
-  it('recommends the deduction when Ziffer 9 fits the wage without the benefit, and warns on the other path', async () => {
+  it('requests proof even when Ziffer 9 fits the wage without the benefit', async () => {
     const { strategy } = await setUp()
     // 100.000 − 20.000 benefit = 80.000 AHV wage → 5.120 CHF (5,3 % + 1,1 %): the benefit is not AHV wage.
     const text = withRemark("KK-Taggeld Verrechnung: 20'000 CHF").replace(/6\.900$/m, '5.120')
     const res = await parse(strategy, text)
     const paths = res.assistantMessage?.meta?.twoPaths
-    expect(paths?.maxPath.label).toContain('(empfohlen)')
-    expect(paths?.maxPath.reason).toContain('Ziffer 9')
-    expect(paths?.safePath.reason).toContain('widerspricht dem Lohnausweis')
-    expect(res.assistantMessage?.content).toContain('Empfehlung: abziehen (Krankentaggeldversicherung)')
+    expect(paths).toBeUndefined()
+    expect(res.assistantMessage?.content).not.toContain('Empfehlung')
+    expect(res.assistantMessage?.content).toContain('Anspruch')
   })
 
   it('recommends nothing when Ziffer 9 cannot tell the source apart', async () => {
     const { strategy } = await setUp()
     const res = await parse(strategy, withRemark("KK-Taggeld Verrechnung: 12'345 CHF"))
-    expect(res.assistantMessage?.meta?.twoPaths?.maxPath.label).not.toContain('empfohlen')
+    expect(res.assistantMessage?.meta?.twoPaths).toBeUndefined()
     expect(res.assistantMessage?.content).not.toContain('Empfehlung')
   })
 
@@ -260,10 +256,12 @@ describe('a paid-out daily benefit named in the remarks (ADR-0093, real-data run
     expect(res.assistantMessage?.content).toContain('Betrag')
   })
 
-  it('proposes it for Person B on B’s certificate', async () => {
+  it('also asks on B’s certificate without suggesting the deduction', async () => {
     const { strategy } = await setUp({ spouse: true })
     const res = await parse(strategy, `${certificate('Muster Jürgen')}\n    Taggeld Krankheit 3'100`)
-    expect(res.assistantMessage?.meta?.twoPaths).toMatchObject({ safePath: { person: 'B' }, maxPath: { person: 'B', newValue: '3100' } })
+    expect(res.assistantMessage?.meta?.twoPaths).toBeUndefined()
+    expect(res.assistantMessage?.content).toContain('Anspruch')
+    expect(res.chLohnausweis?.dailyBenefit).toEqual({ kind: 'sickness', amountChf: 3100 })
   })
 
   it('carries nothing for a certificate without such a remark', async () => {

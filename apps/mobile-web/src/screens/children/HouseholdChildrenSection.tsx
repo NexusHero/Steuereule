@@ -15,7 +15,7 @@ import {
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
-import { isoToGerman } from '../master-data/masterDataMapping'
+import { isoToGerman } from '../shared/masterDataMapping'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 

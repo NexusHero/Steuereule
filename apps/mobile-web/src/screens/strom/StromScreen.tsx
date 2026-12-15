@@ -23,8 +23,7 @@ import { pathFromAnswers, type GuestTopic, type FunnelPath } from '../funnel/Kon
 import { LstbScreen } from '../lstb/LstbScreen'
 import { WorkdaysScreen } from '../workdays/WorkdaysScreen'
 import { ChildrenScreen } from '../children/ChildrenScreen'
-import { CapitalScreen } from '../capital/CapitalScreen'
-import { RentalScreen } from '../rental/RentalScreen'
+import { maskScreenFor } from '../../navigation/routes/maskScreen'
 import { PensionerScreen } from '../pension/PensionerScreen'
 import { CrossBorderScreen } from '../cross-border/CrossBorderScreen'
 import { AuswahlPage, BasisPage, TopicPage } from './StromPages'
@@ -273,9 +272,8 @@ function MaskStep({
   const partner = partnerName === undefined ? {} : { partnerName }
   switch (id) {
     case 'kapital':
-      return <CapitalScreen taxYear={taxYear} onDone={onDone} onBack={onBack} />
     case 'vermietung':
-      return <RentalScreen taxYear={taxYear} onDone={onDone} onBack={onBack} />
+      return maskScreenFor(id, taxYear, onBack, { onDone })
     case 'lstb':
       return <LstbScreen taxYear={taxYear} {...partner} onDone={onDone} onBack={onBack} />
     case 'arbeitsweg':

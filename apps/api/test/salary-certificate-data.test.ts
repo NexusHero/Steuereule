@@ -30,6 +30,7 @@ const RECORD: CrossBorderSalaryStatementRecord = {
     pkArbeitgeberChf: '2892',
     pkArbeitgeberGesamtChf: '7186',
     steuerfreiesKrankentaggeldChf: '3853',
+    taggeldQuelle: 'eigenerAnspruch',
     nbuvArbeitgeberProzent: '100',
     nbuvArbeitgeberChf: '540',
   },
@@ -66,7 +67,7 @@ describe('daily benefit source → the deduction', () => {
     expect(chf).toMatchObject({ z9: 0, z23: 98581 + 3853 })
   })
 
-  it('still deducts the insurer benefit', () => {
-    expect(annexNGreAmounts(nGreInputFromRecord(withSource('krankentaggeldversicherung'), rate)).chf.z9).toBe(3853)
+  it('does not infer an individual entitlement from the name of the payer', () => {
+    expect(annexNGreAmounts(nGreInputFromRecord(withSource('krankentaggeldversicherung'), rate)).chf.z9).toBe(0)
   })
 })

@@ -100,12 +100,13 @@ describe('checklist of the fixed rules (ADR-0093)', () => {
   it('asks for the amount that fits the answer once the source is known', () => {
     const values = { ...ANSWERED, [key('A', 'chLohnausweis', 'bruttolohn-total')]: '98000' }
     const withSource = (source: string) => ({ ...values, [key('A', 'chLohnausweis', 'taggeldQuelle')]: source })
-    expect(asked(SINGLE, withSource('krankentaggeldversicherung'))).toEqual([key('A', 'chLohnausweis', 'steuerfreiesKrankentaggeldChf')])
+    expect(asked(SINGLE, withSource('krankentaggeldversicherung'))).toEqual([key('A', 'chLohnausweis', 'taggeldQuelle')])
+    expect(asked(SINGLE, withSource('eigenerAnspruch'))).toEqual([key('A', 'chLohnausweis', 'steuerfreiesKrankentaggeldChf')])
     expect(asked(SINGLE, withSource('unfallversicherung'))).toEqual([key('A', 'chLohnausweis', 'steuerfreiesUnfalltaggeldChf')])
-    const both = planPrintoutGaps(ENTRY_RULE_CODES, SINGLE, withSource('beides')).questions[0]!
+    const both = planPrintoutGaps(ENTRY_RULE_CODES, SINGLE, withSource('eigenerAnteil')).questions[0]!
     expect(both.key).toBe(key('A', 'chLohnausweis', 'steuerfreiesKrankentaggeldChf'))
     expect(both.question).toContain('nur den Teil der Versicherung')
-    expect(asked(SINGLE, { ...withSource('beides'), [key('A', 'chLohnausweis', 'steuerfreiesKrankentaggeldChf')]: '3360' })).toEqual([])
+    expect(asked(SINGLE, { ...withSource('eigenerAnteil'), [key('A', 'chLohnausweis', 'steuerfreiesKrankentaggeldChf')]: '3360' })).toEqual([])
     expect(asked(SINGLE, withSource('lohnfortzahlung'))).toEqual([])
   })
 

@@ -12,6 +12,7 @@ export function NGreInput({
   controlledValue,
   onControlledChange,
   numeric = false,
+  percentage = false,
   testID,
   onCommit,
 }: {
@@ -20,6 +21,7 @@ export function NGreInput({
   readonly controlledValue?: string
   readonly onControlledChange?: (text: string) => void
   readonly numeric?: boolean
+  readonly percentage?: boolean
   readonly testID: string
   readonly onCommit: (text: string) => void
 }) {
@@ -39,7 +41,7 @@ export function NGreInput({
       return true
     }
     // An amount typed as printed („948,60“) is rounded to the whole amount the form takes, and shown as stored.
-    const amount = wholeEurosFrom(trimmed)
+    const amount = percentage && !/^(?:0|[1-9]\d?|100)$/.test(trimmed) ? null : wholeEurosFrom(trimmed)
     setUnreadable(amount === null)
     if (amount === null) return false
     const stored = String(amount)
