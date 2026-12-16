@@ -39,12 +39,19 @@ export function mutateRanges(diff) {
 // diffs run on independent checkouts, with the largest files assigned first. The number of
 // changed lines is a scheduling hint only. No ranges or static mutants are dropped.
 export function mutationMatrix(ranges) {
+  if (ranges.length === 0) return { include: [] }
   const files = new Map()
   let total = 0
   for (const range of ranges) {
-    const [, name, start, end] = /^(.+):(\d+)-(\d+)$/.exec(range)
+    const match = /^(.+):(\d+)-(\d+)$/.exec(range)
+    const start = Number(match?.[2])
+    const end = Number(match?.[3])
+    if (!match || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start) {
+      throw new RangeError('Invalid mutation range: ' + range)
+    }
+    const name = match[1]
     const file = files.get(name) ?? { lines: 0, ranges: [] }
-    const lines = Number(end) - Number(start) + 1
+    const lines = end - start + 1
     file.lines += lines
     file.ranges.push(range)
     files.set(name, file)
@@ -54,7 +61,7 @@ export function mutationMatrix(ranges) {
   if (count === 1) return { include: [{ suffix: '', ranges: ranges.join(',') }] }
   const groups = Array.from({ length: count }, () => ({ lines: 0, ranges: [] }))
   for (const file of [...files.values()].sort((a, b) => b.lines - a.lines)) {
-    const next = groups.reduce((a, b) => a.lines <= b.lines ? a : b)
+    const next = groups.reduce((a, b) => a.lines <= b.lines ? a : b, groups[0])
     next.lines += file.lines
     next.ranges.push(...file.ranges)
   }

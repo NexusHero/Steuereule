@@ -44,6 +44,13 @@ test('the mutation matrix stays small for ordinary pull requests and reports an 
   assert.deepEqual(mutationMatrix(ranges), { include: [{ suffix: '', ranges: ranges.join(',') }] })
 })
 
+test('malformed mutation ranges are rejected before scheduling, even alongside valid hunks', () => {
+  for (const invalid of ['src/a.ts:5-4', 'src/a.ts:0-2', 'src/a.ts:5', 'src/a.ts:1-9007199254740992']) {
+    assert.throws(() => mutationMatrix([invalid]), /Invalid mutation range/)
+    assert.throws(() => mutationMatrix(['src/b.ts:1-10', invalid]), /Invalid mutation range/)
+  }
+})
+
 test('shards keep every original hunk exactly once and never divide a file between runners', () => {
   const ranges = Array.from({ length: 60 }, (_, i) => [`src/f${i}.ts:10-89`, `src/f${i}.ts:99-118`]).flat()
   const { include } = mutationMatrix(ranges)
