@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { invoiceMoney } from '@steuereule/core'
+import { invoiceMoney } from '@steuereule/core/invoices'
 
 describe('explicit receipt units', () => {
   it.each([

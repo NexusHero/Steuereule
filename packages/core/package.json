@@ -10,6 +10,7 @@
     "./math": "./src/math/index.ts",
     "./engine": "./src/engine/index.ts",
     "./domains": "./src/domains/index.ts",
+    "./invoices": "./src/interview/invoices.ts",
     "./interview": "./src/interview/index.ts",
     "./common": "./src/common/index.ts"
   },

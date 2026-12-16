@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { OWN_FIRST_BUSINESS } from './business.repository.js'
-import { euroFromCents, formatEur, bookingDraftFromReceipt, checkBookingDraft, looksLikeEInvoice, readBusinessReceipt, readEInvoice, serializeBookingDraft } from '@steuereule/core'
+import { euroFromCents, formatEur, checkBookingDraft, serializeBookingDraft } from '@steuereule/core'
+import { bookingDraftFromReceipt, looksLikeEInvoice, readBusinessReceipt, readEInvoice } from '@steuereule/core/invoices'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { AuditService } from '../audit/audit.service.js'
 import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/dto/parse-receipt.dto.js'

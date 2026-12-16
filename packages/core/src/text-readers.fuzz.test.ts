@@ -9,6 +9,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import * as core from './index'
+import { looksLikeEInvoice, readEInvoice } from './interview/invoices'
 
 const SETTINGS = { seed: 20261201, numRuns: 400 } as const
 
@@ -65,7 +66,7 @@ const TEXT_READERS: Record<string, (text: string) => unknown> = {
   looksLikeChildcareNotice: core.looksLikeChildcareNotice,
   childcarePeriod: (text) => core.childcarePeriod(text, 2025),
   childcarePaidInYear: (text) => core.childcarePaidInYear(text, 2025),
-  looksLikeEInvoice: core.looksLikeEInvoice,
+  looksLikeEInvoice,
 }
 
 describe('text readers — random and document-like input', () => {
@@ -114,7 +115,7 @@ describe('E-Rechnung reader', () => {
   it('readEInvoice never throws; it answers ok:false with a reason or ok:true with finite amounts', () => {
     fc.assert(
       fc.property(anyXml, (xml) => {
-        const result = core.readEInvoice(xml)
+        const result = readEInvoice(xml)
         if (result.ok) expect(notFinite(result)).toEqual([])
         else expect(typeof result.reason).toBe('string')
       }),
