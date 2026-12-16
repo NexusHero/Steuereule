@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
-  asCents, centsFromEuro, type Cents,
+  asCents, type Cents,
   appealDeadline,
   returnFilingState,
   assessmentLessons,
@@ -418,13 +418,12 @@ export class YearHistoryService {
     try {
       const state = await this.estimates.getState(userId, year)
       if (state.kind === 'spanne') {
-        const range = ({ from, to }: { from: number; to: number }) => ({ from: centsFromEuro(from), to: centsFromEuro(to) })
         return {
-          result: range(state.result),
-          incomeTax: range(state.incomeTax),
-          taxableIncome: range(state.taxableIncome),
-          specialExpensesEur: centsFromEuro(state.specialExpenses),
-          ...(state.breakdown === undefined ? {} : { extraordinaryBurdensEur: centsFromEuro(state.breakdown.extraordinaryBurdenEur) }),
+          result: state.result,
+          incomeTax: state.incomeTax,
+          taxableIncome: state.taxableIncome,
+          specialExpensesEur: state.specialExpenses,
+          ...(state.breakdown === undefined ? {} : { extraordinaryBurdensEur: state.breakdown.extraordinaryBurdenEur }),
         }
       }
       return { missing: state.kind === 'offen' ? state.missing : [state.reason] }

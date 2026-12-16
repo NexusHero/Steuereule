@@ -114,7 +114,7 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
             const saved = await app.get(LstbService).getState(userId, year)
             expect(saved.bruttoarbeitslohn.value, path).toBe(minorAmount(wage.bruttoarbeitslohn))
             const estimate = await app.get(TaxEstimateService).getState(userId, year)
-            expect(estimate, path).toMatchObject({ breakdown: { persons: [{ grossWageEur: wage.bruttoarbeitslohn }] } })
+            expect(estimate, path).toMatchObject({ breakdown: { persons: [{ grossWageEur: minorAmount(wage.bruttoarbeitslohn) }] } })
             const live = await app.get(PrintoutService).liveValues(userId, year)
             const employment = live.forms.find(form => form.formular === 'anlage-n')?.instances[0]
             expect(employment, path).toBeDefined()

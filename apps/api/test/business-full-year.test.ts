@@ -1,12 +1,11 @@
 import { centsFromEuro } from '@steuereule/core'
-import { businessForEstimate } from '../src/tax-estimate/tax-estimate.service.js'
 // A full business year with volume through the real BusinessService (ADR-0101), in memory: 480 invoices
 // to 120 customers in four VAT treatments, a bank statement of 797 lines imported and booked line by
 // line, five fixed assets with their depreciation. The totals the ledger derives (revenue, VAT per month
 // and for the year, profit, Bilanz, Gewerbesteuer) are checked against the figures worked out on paper in
 // `business-full-year.case.ts`; then the year is closed and its profit enters the estimate of the
 // household it belongs to.
-import { estimateMarriedCouple, type PersonProvision } from '@steuereule/core'
+import { estimateMarriedCoupleCents, type Cents, type PersonProvision } from '@steuereule/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
 import { composeBusinessService } from '../src/business/business.composition.js'
@@ -237,36 +236,36 @@ describe('a full business year with volume', () => {
 
     // The household of `packages/core/src/engine/self-employed-household.test.ts` (2025), where every figure
     // below is derived by hand; here the trade of Person A comes from the book instead of a literal.
-    const provisionA: PersonProvision = { pensionOwnEur: 12_000, pensionEmployerEur: 0, healthBasicEur: 9_840, healthWithSickPayEur: 0, careEur: 2_160, employerSubsidyEur: 0, otherEur: 600, reducedOtherCap: false }
-    const provisionB: PersonProvision = { pensionOwnEur: 1_674, pensionEmployerEur: 1_674, healthBasicEur: 1_539, healthWithSickPayEur: 1_539, careEur: 324, employerSubsidyEur: 0, otherEur: 234, reducedOtherCap: true }
-    const estimate = estimateMarriedCouple({
+    const provisionA: PersonProvision<Cents> = { pensionOwnEur: cents(12_000), pensionEmployerEur: cents(0), healthBasicEur: cents(9_840), healthWithSickPayEur: cents(0), careEur: cents(2_160), employerSubsidyEur: cents(0), otherEur: cents(600), reducedOtherCap: false }
+    const provisionB: PersonProvision<Cents> = { pensionOwnEur: cents(1_674), pensionEmployerEur: cents(1_674), healthBasicEur: cents(1_539), healthWithSickPayEur: cents(1_539), careEur: cents(324), employerSubsidyEur: cents(0), otherEur: cents(234), reducedOtherCap: true }
+    const estimate = estimateMarriedCoupleCents({
       year: YEAR,
       a: { kind: 'selfEmployed', provision: provisionA },
-      b: { kind: 'employee', grossWage: 18_000, wageTax: 1_104, soliWithheldEur: 0, socialSecurity: 3_771, commuteAllowance: 1_512, selfPaidHealthCare: 0, provision: provisionB },
-      business: { a: businessForEstimate(fromBook!).business, b: { selfEmployedEur: 58_400 } },
-      losses: businessForEstimate(fromBook!).losses,
+      b: { kind: 'employee', grossWage: cents(18_000), wageTax: cents(1_104), soliWithheldEur: cents(0), socialSecurity: cents(3_771), commuteAllowance: cents(1_512), selfPaidHealthCare: cents(0), provision: provisionB },
+      business: { a: fromBook!.business, b: { selfEmployedEur: cents(58_400) } },
+      losses: fromBook!.losses,
       children: 3,
-      childAllowanceEur: 25_600,
-      childBenefit: 8_160,
-      childAllowances: [{ allowanceEur: 9_600, childBenefitEur: 3_060 }, { allowanceEur: 9_600, childBenefitEur: 3_060 }, { allowanceEur: 6_400, childBenefitEur: 2_040 }],
-      childrenProvision: { healthBasicEur: 1_440, careEur: 180, otherEur: 0 },
-      rentalSurplus: -4_300,
-      donations: 1_200,
-      capitalIncomeEur: 7_600,
-      capitalIncomeOfBEur: 7_600,
-      capitalTaxWithheldEur: 0,
+      childAllowanceEur: cents(25_600),
+      childBenefit: cents(8_160),
+      childAllowances: [{ allowanceEur: cents(9_600), childBenefitEur: cents(3_060) }, { allowanceEur: cents(9_600), childBenefitEur: cents(3_060) }, { allowanceEur: cents(6_400), childBenefitEur: cents(2_040) }],
+      childrenProvision: { healthBasicEur: cents(1_440), careEur: cents(180), otherEur: cents(0) },
+      rentalSurplus: cents(-4_300),
+      donations: cents(1_200),
+      capitalIncomeEur: cents(7_600),
+      capitalIncomeOfBEur: cents(7_600),
+      capitalTaxWithheldEur: cents(0),
       churchTax: { state: 'BY', postalCode: '93047', a: { membership: { kind: 'member', church: 'RK' }, withheld: null }, b: { membership: { kind: 'none' }, withheld: null } },
-      prepayments: { incomeTaxEur: 40_000, soliEur: 1_200 },
+      prepayments: { incomeTaxEur: cents(40_000), soliEur: cents(1_200) },
     })
     if (estimate.kind !== 'spanne') throw new Error('expected an estimate')
-    expect(estimate.taxableIncome.to).toBeCloseTo(166_841.11, 2)
+    expect(estimate.taxableIncome.to).toBe(16_684_111)
     expect(estimate).toMatchObject({
       childAllowanceUsed: true,
-      business: { tradeEur: EXPECTED.taxProfitEur, tradeTaxCredit: { from: 17_864, to: 17_864 } },
-      incomeTax: { from: 40_444, to: 40_444 },
-      solidaritaetszuschlag: { from: 104.5, to: 104.5 },
-      churchTax: { kind: 'spanne', due: { from: 2_754, to: 2_754 } },
-      result: { from: -998.5, to: -998.5 },
+      business: { tradeEur: cents(EXPECTED.taxProfitEur), tradeTaxCredit: { from: cents(17_864), to: cents(17_864) } },
+      incomeTax: { from: cents(40_444), to: cents(40_444) },
+      solidaritaetszuschlag: { from: cents(104.5), to: cents(104.5) },
+      churchTax: { kind: 'spanne', due: { from: cents(2_754), to: cents(2_754) } },
+      result: { from: cents(-998.5), to: cents(-998.5) },
     })
   })
 

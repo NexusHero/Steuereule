@@ -1,5 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
-import { asCents, pensionOnCertificateCents, submissionEstimateInCents, type Cents, yearEndLevers, type Range, type YearEndLever } from '@steuereule/core'
+import { asCents, pensionOnCertificateCents, type Cents, yearEndLevers, type Range, type YearEndLever } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { BusinessService } from '../business/business.service.js'
 import { UnprocessableError } from '../common/domain-error.js'
@@ -71,8 +71,7 @@ export class YearPreviewService {
     const status = await new TaxEstimateService(reader, this.business).getState(userId, year)
     const info = { taxYear: year, asOf: today, deadline: `${year}-12-31`, basedOnYear: year - 1 }
     if (status.kind !== 'spanne') return { ...info, standIns: reader.used, estimate: status, levers: [] }
-    const { breakdown: _breakdown, ...summary } = status
-    const { result, incomeTax, taxableIncome, specialExpenses } = submissionEstimateInCents(summary)
+    const { result, incomeTax, taxableIncome, specialExpenses } = status
     const estimate = { kind: 'spanne' as const, result, incomeTax, taxableIncome, jointAssessment: status.jointAssessment === true }
     const levers = await this.levers(reader, userId, year, estimate, specialExpenses)
     return { ...info, standIns: reader.used, estimate, levers }

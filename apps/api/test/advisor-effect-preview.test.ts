@@ -1,10 +1,10 @@
-import { taxWire } from '@steuereule/core'
+import { centsFromEuro, taxWire } from '@steuereule/core'
 // ADR-0066: what the draft card says about the refund, from the two estimates of a preview.
 import { describe, expect, it } from 'vitest'
 import { effectFromEstimates, effectRangeFromEstimates } from '../src/advisor/advisor-effect-previewer.js'
 import type { TaxEstimateStatus } from '../src/tax-estimate/tax-estimate.service.js'
 
-const range = (from: number, to: number): TaxEstimateStatus => ({ kind: 'spanne', result: { from, to } }) as unknown as TaxEstimateStatus
+const range = (from: number, to: number): TaxEstimateStatus => ({ kind: 'spanne', result: { from: centsFromEuro(from), to: centsFromEuro(to) } }) as unknown as TaxEstimateStatus
 const open: TaxEstimateStatus = { kind: 'offen', missing: ['bruttolohn'] }
 const impossible: TaxEstimateStatus = { kind: 'nicht-moeglich', reason: 'besondere-lebenslage' }
 

@@ -15,7 +15,7 @@ import {
 } from '../math/tarif'
 import type { Range } from '../common/range'
 import { getTaxYearParameters } from '../math/tax-parameters'
-import { taxAfterTradeTaxCredit, type TradeTaxCreditBasis } from './business/trade-tax'
+import { taxAfterTradeTaxCreditCents, type TradeTaxCreditBasis } from './business/trade-tax'
 import {
   progressionClauseLimit,
   type ProgressionClauseInput,
@@ -184,7 +184,8 @@ export interface EstimateCapitalCheckInput {
  * the estimate is a range, the figures are those of its upper end and the spread is the margin. With a trade
  * the § 35 credit comes off both tariff taxes, its ceiling widened by the capital income on the one side.
  */
-export function capitalCheckInCents(input: Omit<EstimateCapitalCheckInput, 'kapitalertraege' | 'taxableIncome' | 'progressionIncomeEur'> & {
+export function capitalCheckInCents(input: Omit<EstimateCapitalCheckInput, 'kapitalertraege' | 'taxableIncome' | 'progressionIncomeEur' | 'tradeTaxCredit'> & {
+  tradeTaxCredit?: TradeTaxCreditBasis<Cents> | undefined
   kapitalertraege: Cents
   taxableIncome: { from: Cents; to: Cents }
   progressionIncomeEur: Cents
@@ -216,9 +217,9 @@ export function capitalCheckInCents(input: Omit<EstimateCapitalCheckInput, 'kapi
     // § 35: the capital income joins the positive income of the ceiling; the Soli follows the tax after the credit
     // (§ 3 Abs. 2 SolZG), the church tax the tax before it (§ 51a Abs. 2 Satz 3 EStG).
     const credit = input.tradeTaxCredit
-    const withCapital = credit ? taxAfterTradeTaxCredit(credit, tariffWithCapital, base) : tariffWithCapital
-    const without = credit ? taxAfterTradeTaxCredit(credit, tariffWithout) : tariffWithout
-    return asCents(centsFromEuro(withCapital) - centsFromEuro(without) + soliInCents(withCapital) - soliInCents(without) +
+    const withCapital = credit ? taxAfterTradeTaxCreditCents(credit, centsFromEuro(tariffWithCapital), centsFromEuro(base)) : centsFromEuro(tariffWithCapital)
+    const without = credit ? taxAfterTradeTaxCreditCents(credit, centsFromEuro(tariffWithout)) : centsFromEuro(tariffWithout)
+    return asCents(withCapital - without + soliInCents(tariffAmount(withCapital)) - soliInCents(tariffAmount(without)) +
       centsFromEuro(kirchensteuer(tariffWithCapital - tariffWithout, factor)))
   }
   const personal = personalAt(taxableIncome.to)
@@ -241,8 +242,11 @@ export function capitalCheckInCents(input: Omit<EstimateCapitalCheckInput, 'kapi
 
 /** @pure-helper Project a legacy estimate to cents and render the result for euro consumers. */
 export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput): MostFavourableCheck {
+  const credit = input.tradeTaxCredit
   const result = capitalCheckInCents({
-    ...input, kapitalertraege: centsFromEuro(input.kapitalertraege), progressionIncomeEur: centsFromEuro(input.progressionIncomeEur),
+    ...input,
+    tradeTaxCredit: credit && { tradeIncomeEur: centsFromEuro(credit.tradeIncomeEur), totalIncomeEur: centsFromEuro(credit.totalIncomeEur), volumeEur: centsFromEuro(credit.volumeEur) },
+    kapitalertraege: centsFromEuro(input.kapitalertraege), progressionIncomeEur: centsFromEuro(input.progressionIncomeEur),
     taxableIncome: { from: centsFromEuro(input.taxableIncome.from), to: centsFromEuro(input.taxableIncome.to) },
   })
   const { provenance: source, uncertainty } = result

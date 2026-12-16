@@ -65,6 +65,8 @@ export function provisionFromWageTaxCertificate(lines: LstbLineValues): Certific
  * The provision of two employments of one person in the same year (a German and a Swiss employer,
  * ADR-0079): every line adds up; the lower cap of § 10 Abs. 4 Satz 2 EStG applies when either has it.
  */
+export function sumProvision(a: PersonProvision<Cents>, b: PersonProvision<Cents>): PersonProvision<Cents>
+export function sumProvision(a: PersonProvision, b: PersonProvision): PersonProvision
 export function sumProvision(a: PersonProvision, b: PersonProvision): PersonProvision {
   return {
     pensionOwnEur: a.pensionOwnEur + b.pensionOwnEur,

@@ -69,7 +69,7 @@ describe('#450 5J — gate combinations up to the estimate', () => {
     if (expected.kind === 'spanne') {
       const baseline = span(await estimate(BASE))
       const got = span(status)
-      expect(baseline.taxableIncome.from - got.taxableIncome.from).toBe(expected.taxableDeltaVsLedig)
+      expect(baseline.taxableIncome.from - got.taxableIncome.from).toBe(expected.taxableDeltaVsLedig * 100)
       expect(got.result.from).toBeLessThanOrEqual(got.result.to)
       // Relief only ever helps: the refund never gets smaller than the plain single's.
       expect(got.result.from).toBeGreaterThanOrEqual(baseline.result.from)

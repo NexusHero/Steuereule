@@ -1,4 +1,4 @@
-import { asCents, centsFromEuro, type Cents, type WorkExpenseParts, euroFromCents, workExpenseCents, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, furtherWorkExpenseCents, homeOfficeAllowance } from '@steuereule/core'
+import { asCents, centsFromEuro, type Cents, type WorkExpenseParts, workExpenseCents, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, furtherWorkExpenseCents, homeOfficeAllowance } from '@steuereule/core'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { recordedCents } from '../interview/answers.js'
 import type { InterviewValue } from '../interview/interview-answer.repository.js'
@@ -37,9 +37,9 @@ export function enteredEmployeeWorkExpenses(year: number, path: CommuteInputs | 
   return parts && asCents(parts.fahrtweg + parts.homeoffice + parts.arbeitsmittel + parts.sonstiges)
 }
 
-export function workExpensesAllowance(year: number, path: CommuteInputs | null): number | null {
+export function workExpensesAllowance(year: number, path: CommuteInputs | null): Cents | null {
   const commute = commuterAllowanceFrom(year, path)
-  return commute === null ? null : commute + homeOfficeAllowanceFrom(year, path) + euroFromCents(furtherWorkExpenseCents(path))
+  return commute === null ? null : asCents(centsFromEuro(commute + homeOfficeAllowanceFrom(year, path)) + furtherWorkExpenseCents(path))
 }
 
 /**

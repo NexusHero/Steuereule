@@ -1,6 +1,7 @@
+import { estimateInterview, deferredRange, householdCredits } from './estimate-interview.js'
 import { publicEstimate } from './public-estimate.js'
 import type { CapitalCell, CapitalRecord } from '../capital/capital.repository.js'
-import { asCents, ceilToUnit, centsFromEuro, convertRappen, euroFromCents, type Cents, type Rappen, WHOLE_EURO } from '@steuereule/core'
+import { asCents, ceilToUnit, centsFromEuro, convertRappen, type EstimateCounts, scaleCents, type Cents, type Rappen, WHOLE_EURO } from '@steuereule/core'
 import { isShadowId } from '../common/person-ids.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { withSpan } from '../telemetry/tracer.js'
@@ -10,7 +11,6 @@ import {
   swissContributionConflict,
   swissPremiumMissing,
   pensionInCents,
-  employeeFromAnswers,
   countsInterviewHealthInsurance,
   childcareDeductionCents,
   asRappen,
@@ -18,18 +18,17 @@ import {
   isUnpricedCircumstance,
   wageTaxCertificateStatus,
   openSalaryCertificateFields,
-  sumEuroAmounts,
-  taxEstimateEmployee,
-  taxEstimatePensioner,
+  sumCents,
+  taxEstimateEmployeeCents,
+  taxEstimatePensionerCents,
   churchMembership,
   germanStateOfPostalCode,
   type ChurchTaxInput,
   type EstimateChurchTax,
   type GermanState,
-  taxEstimateCrossBorder,
-  taxEstimateSelfEmployed,
+  taxEstimateCrossBorderCents,
+  taxEstimateSelfEmployedCents,
   type BusinessIncome,
-  selfPaidProvisionFromAnswers,
   type LossCarry,
   rentalSurplusCents,
   provisionFromWageTaxCertificate,
@@ -42,15 +41,11 @@ import {
   type IncomeTaxYear,
   type RentalSurplus,
   claimMonths,
-  estimateMarriedCouple,
+  estimateMarriedCoupleCents,
   childBenefitForComparison,
   laterAmountSteps,
-  widenForLaterAmounts,
-  householdServicesFromAnswers,
-  jointHouseholdServicesFromAnswers,
   netHealthExpensesCent,
   burdenChildrenBracket,
-  amountFromAnswer,
   type Answers,
   type SpouseIncome,
   type SoliWithheld,
@@ -68,25 +63,23 @@ import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import type { MasterDataRecord } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
-import { answersFrom, incomeAnswers } from '../interview/answers.js'
-import { socialLinesForEstimate, wageAmountsForEstimate } from '@steuereule/core'
+import { certificateInCents } from '@steuereule/core'
 import { pensionDataFromRecord } from '../pension/pension.service.js'
 import type { WageTaxCertificateRecord } from '../lstb/lstb.repository.js'
 import { declaresSelfEmployment, interviewOptions, selfEmploymentEnabled } from '../config/self-employment.js'
 import { BusinessService } from '../business/business.service.js'
 import { workExpensesAllowance } from './estimate-work-expenses.js'
 export { commuterAllowanceFrom, enteredEmployeeWorkExpenses, workExpensePartsCents } from './estimate-work-expenses.js'
-import { storedWholeEuros } from './stored-amounts.js'
 
 export type TaxEstimateStatus =
-  | (Omit<Extract<TaxEstimate, { kind: 'spanne' }>, 'churchTax'> & {
+  | (Omit<Extract<EstimateCounts<TaxEstimate>, { kind: 'spanne' }>, 'churchTax'> & {
       /** True when church tax applies but is not part of the result (kept for the cockpit hint). */
       readonly churchTaxOpen: boolean
-      readonly churchTax?: EstimateChurchTax
+      readonly churchTax?: EstimateChurchTax<Cents>
       readonly jointAssessment?: boolean
       readonly laterAmounts?: number
       /** Income tax prepayments of the year (§ 37 EStG), already part of the result (ADR-0081). */
-      readonly prepayments?: number
+      readonly prepayments?: Cents
     })
   | { readonly kind: 'offen'; readonly missing: readonly string[] }
   | { readonly kind: 'nicht-moeglich'; readonly reason: string }
@@ -129,11 +122,9 @@ export class TaxEstimateService {
    * Gewinneinkünfte, § 10d and § 35 of one person (ADR-0101), only with the switch on and a business
    * declared; null keeps every estimate exactly as before.
    */
-  private async businessOf(userId: string, year: number, person: 'A' | 'B' = 'A'): Promise<{ business: BusinessIncome; losses: LossCarry } | null> {
+  private async businessOf(userId: string, year: number, person: 'A' | 'B' = 'A'): Promise<{ business: BusinessIncome<Cents>; losses: LossCarry<Cents> } | null> {
     if (!this.business || !selfEmploymentEnabled()) return null
-    const source = await this.business.estimateInput(userId, year, person)
-    if (source === null) return null
-    return businessForEstimate(source)
+    return this.business.estimateInput(userId, year, person)
   }
 
   async getState(userId: string, year: number): Promise<TaxEstimateStatus> {
@@ -146,14 +137,8 @@ export class TaxEstimateService {
 
   private async estimate(userId: string, year: number, inputs: EstimateInputs): Promise<TaxEstimateStatus> {
     const status = await this.calculate(userId, year, inputs)
-    if (status.kind !== 'spanne') return status
-    // The business path passed the prepayments into the core already (ADR-0101): never twice.
-    if (status.prepayments !== undefined) return status
-    // Prepayments the tax office set for the year count against the tax like withheld wage tax (§ 36
-    // Abs. 2 Nr. 1 EStG); in a joint return there is one assessment, so they are asked once, of Person A.
-    const prepayments = amountAnswer(answersFrom(inputs.interviewRows), 'vorauszahlungen')
-    if (prepayments === 0) return status
-    return { ...status, prepayments, result: { from: sumEuroAmounts(status.result.from, prepayments), to: sumEuroAmounts(status.result.to, prepayments) } }
+    if (status.kind !== 'spanne' || status.jointAssessment) return status
+    return creditPrepayments(status, estimateInterview(inputs.interviewRows, year).prepayments)
   }
 
   private async calculate(userId: string, year: number, inputs: EstimateInputs): Promise<TaxEstimateStatus> {
@@ -165,7 +150,8 @@ export class TaxEstimateService {
         masterData,
         commute: path,
       } = inputs
-    const answers = answersFrom(interviewRows)
+    const interview = estimateInterview(interviewRows, year)
+    const { answers } = interview
 
     // Employees and pensioners get an estimate; the self-employed only with the switch on (ADR-0101, REQ-015).
     const selfEmployed = selfEmploymentEnabled() && declaresSelfEmployment(answers)
@@ -177,7 +163,7 @@ export class TaxEstimateService {
       return { kind: 'nicht-moeglich', reason: 'besondere-lebenslage' }
     }
     // § 32b EStG: the benefits are counted, not a reason to give up (UX review K3); the amount is needed though.
-    const wageReplacement = wageReplacementFrom(answers)
+    const wageReplacement = interview.wageReplacement
     if (wageReplacement === null) return { kind: 'offen', missing: ['lohnersatz-betrag'] }
     // Rental surplus and capital income count for every single estimate below, whatever the main income is.
     const other = await this.otherIncome(userId, year)
@@ -185,15 +171,13 @@ export class TaxEstimateService {
     const otherIncome = other.income
     const ownBusiness = selfEmployed ? await this.businessOf(userId, year) : null
     if (selfEmployed && ownBusiness === null) return { kind: 'offen', missing: ['selbststaendig'] }
-    const healthExpensesCent = netHealthExpensesCent(incomeAnswers(interviewRows).values)
-    if (answers.job === 'Rente') return this.pensioner(userId, year, answers, healthExpensesCent, masterData, ownBusiness, otherIncome)
+    const healthExpensesCent = netHealthExpensesCent(interview.values)
+    if (answers.job === 'Rente') return this.pensioner(userId, year, interview, healthExpensesCent, masterData, ownBusiness, otherIncome)
     // § 37 EStG prepayments go into the core with the business (credited like wage tax, Soli exact).
-    const prepaymentsEur = amountAnswer(answers, 'vorauszahlungen')
+    const prepaymentsEur = interview.prepayments
     const businessInputs = ownBusiness === null ? {} : { business: ownBusiness.business, losses: ownBusiness.losses, ...(prepaymentsEur > 0 ? { prepayments: { incomeTaxEur: prepaymentsEur } } : {}) }
-    const withPrepayments = (status: TaxEstimateStatus): TaxEstimateStatus =>
-      ownBusiness !== null && status.kind === 'spanne' ? { ...status, prepayments: prepaymentsEur } : status
 
-    const numbers = employeeFromAnswers(answers)
+    const numbers = interview.numbers
     const allowance = workExpensesAllowance(year, path)
     // Kinderbetreuung is a Sonderausgabe like the donations (§ 10 Abs. 1 Nr. 5 EStG, ADR-0076).
     const { children } = await this.cases.read(userId, year, ['children'])
@@ -206,18 +190,17 @@ export class TaxEstimateService {
     const singleParentChildren = singleParent ? eligibleChildren : 0
     const childrenBracket = burdenChildrenBracket(answers.kinder, recordedChildren)
     // § 35a has caps only for the years of the tax parameters; for another year there is no estimate.
-    const household = householdServicesFromAnswers(answers, year)
-    if (household.kind === 'unsupported-year') return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
-    const householdReductionEur = household.totalReductionEur
+    if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
+    const householdReductionEur = householdCredits(year, interview.values)
     const churchTax = churchTaxInput(masterData, lstbRecord, 'own', eligibleChildren)
 
     // Self-employed without a job (ADR-0101): the profit is the income, the provision paid outside a wage.
     if (ownBusiness !== null && answers.job === 'Selbstständig') {
       const selfEmployedEstimate = (): TaxEstimateStatus => {
         // A Midijob or a job beside the business (ADR-0101 §22): its wage tax certificate is the wage.
-        let wage: { gross: number; wageTax: number; soliWithheldEur: SoliWithheld; socialSecurity: number; workExpensesEur: number } | undefined
+        let wage: { gross: Cents; wageTax: Cents; soliWithheldEur: EstimateCounts<SoliWithheld>; socialSecurity: Cents; workExpensesEur: Cents } | undefined
         if (answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob') {
-          const side = wageTaxCertificateStatus(wageAmountsForEstimate(lstbRecord))
+          const side = wageTaxCertificateStatus(certificateInCents(lstbRecord))
           if (side.kind === 'unvollstaendig') return { kind: 'offen', missing: [...side.open, ...side.unclear] }
           if (side.kind === 'widerspruch') return { kind: 'offen', missing: side.conflicts.map((w) => w.kind) }
           if (allowance === null) return commuteOpen()
@@ -226,29 +209,27 @@ export class TaxEstimateService {
             wageTax: side.lohnsteuer,
             ...soliWithheld(lstbRecord),
             socialSecurity: deductibleSocialSecurity(side.sozialversicherung, lstbRecord),
-            workExpensesEur: allowance + numbers.relocationCosts + numbers.trainingCosts,
+            workExpensesEur: sumCents(allowance, numbers.relocationCosts, numbers.trainingCosts),
           }
         }
-        return withPrepayments(
-          withEstimateExtras(
-            taxEstimateSelfEmployed({
-              year,
-              ...businessInputs,
-              ...otherIncome,
-              business: ownBusiness.business,
-              ...(wage ? { wage } : {}),
-              // The lines as entered: deductibleProvision cuts the 4 % for Krankengeld once, on the KV only (ADR-0101 §22).
-              provision: selfPaidProvisionFromAnswers(answers),
-              donations: numbers.donations, childcareDeductionEur: childcare,
-              householdReductionEur,
-              healthExpensesCent,
-              singleParent,
-              singleParentChildren,
-              childrenBracket,
-              churchTax,
-            }),
-            laterCount,
-          ),
+        return withEstimateExtras(
+          taxEstimateSelfEmployedCents({
+            year,
+            ...businessInputs,
+            ...otherIncome,
+            business: ownBusiness.business,
+            ...(wage ? { wage } : {}),
+            // The lines as entered: deductibleProvision cuts the 4 % for Krankengeld once, on the KV only (ADR-0101 §22).
+            provision: interview.provision,
+            donations: numbers.donations, childcareDeductionEur: childcare,
+            householdReductionEur,
+            healthExpensesCent,
+            singleParent,
+            singleParentChildren,
+            childrenBracket,
+            churchTax,
+          }),
+          laterCount,
         )
       }
       return selfEmployedEstimate()
@@ -279,19 +260,19 @@ export class TaxEstimateService {
         const premium = chRecord?.krankenkasseChf ?? asRappen(0)
         // A change of job during the year: the German employer's certificate counts as well (ADR-0079).
         const germanWage = completeGermanWage(lstbRecord)
-        return withPrepayments(withEstimateExtras(
-          taxEstimateCrossBorder({
+        return withEstimateExtras(
+          taxEstimateCrossBorderCents({
             year,
             ...businessInputs,
             ...otherIncome,
             ...(germanWage ? { germanWage: { gross: germanWage.bruttoarbeitslohn, wageTax: germanWage.lohnsteuer, ...soliWithheld(lstbRecord), socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord) } } : {}),
-            wageEur: euroFromCents(assessed.wageEur),
-            withholdingTaxEur: euroFromCents(assessed.withholdingTaxEur),
-            retirementProvisionEur: euroFromCents(assessed.pensionEmployeeEur),
-            otherProvisionEur: euroFromCents(assessed.otherProvisionEur),
-            healthInsuranceEur: euroFromCents(swissHealthLine(premium, exchangeRate.rate, answers, numbers.healthCareContributions)),
+            wageEur: assessed.wageEur,
+            withholdingTaxEur: assessed.withholdingTaxEur,
+            retirementProvisionEur: assessed.pensionEmployeeEur,
+            otherProvisionEur: assessed.otherProvisionEur,
+            healthInsuranceEur: swissHealthLine(premium, exchangeRate.rate, answers, numbers.healthCareContributions),
             // Training, relocation and half the NBUV (ADR-0090) are Werbungskosten for a cross-border commuter.
-            commuterAllowance: sumEuroAmounts(allowance, numbers.relocationCosts, numbers.trainingCosts, euroFromCents(nGreAmounts.nbuvWorkExpenses.eur)),
+            commuterAllowance: sumCents(allowance, numbers.relocationCosts, numbers.trainingCosts, nGreAmounts.nbuvWorkExpenses.eur),
             donations: numbers.donations, childcareDeductionEur: childcare,
             householdReductionEur,
             healthExpensesCent,
@@ -300,20 +281,20 @@ export class TaxEstimateService {
             childrenBracket,
             churchTax,
             // The daily benefit of the accident insurance (UVG/SUVA) left the wage (Zeile 10) and raises the tax rate (§ 32b EStG).
-            wageReplacementEur: sumEuroAmounts(wageReplacement, euroFromCents(nGreAmounts.eur.z10)),
+            wageReplacementEur: sumCents(wageReplacement, nGreAmounts.eur.z10),
           }),
           laterCount,
-        ))
+        )
       }
       return crossBorderEstimate()
     }
 
-    const state = wageTaxCertificateStatus(wageAmountsForEstimate(lstbRecord))
+    const state = wageTaxCertificateStatus(certificateInCents(lstbRecord))
     if (state.kind === 'unvollstaendig') return { kind: 'offen', missing: [...state.open, ...state.unclear] }
     if (state.kind === 'widerspruch') return { kind: 'offen', missing: state.conflicts.map((w) => w.kind) }
     if (allowance === null) return commuteOpen()
-      return withPrepayments(withEstimateExtras(
-        taxEstimateEmployee({
+      return withEstimateExtras(
+        taxEstimateEmployeeCents({
           year,
           ...businessInputs,
           ...otherIncome,
@@ -322,7 +303,7 @@ export class TaxEstimateService {
           ...soliWithheld(lstbRecord),
           sozialversicherung: deductibleSocialSecurity(state.sozialversicherung, lstbRecord),
           commuterAllowance: allowance,
-          otherIncomeRelatedExpenses: numbers.relocationCosts + numbers.trainingCosts,
+          otherIncomeRelatedExpenses: sumCents(numbers.relocationCosts, numbers.trainingCosts),
           donations: numbers.donations, childcareDeductionEur: childcare,
           selfPaidKvPv: numbers.healthCareContributions,
           householdReductionEur,
@@ -334,7 +315,7 @@ export class TaxEstimateService {
           wageReplacementEur: wageReplacement,
         }),
         laterCount,
-      ))
+      )
     }, { 'tax.year': year })
   }
 
@@ -344,7 +325,7 @@ export class TaxEstimateService {
    * whose AfA cannot be computed leaves the estimate open, as in the couple's estimate: no figure rather than
    * one that leaves the income out or guesses the AfA.
    */
-  private async otherIncome(userId: string, year: number): Promise<{ kind: 'ok'; income: OtherIncomeInput } | { kind: 'offen'; missing: string[] }> {
+  private async otherIncome(userId: string, year: number): Promise<{ kind: 'ok'; income: EstimateCounts<OtherIncomeInput> } | { kind: 'offen'; missing: string[] }> {
     // The Sparer-Pauschbetrag exists only for the years of the tax parameters; the core gives no estimate for the others.
     if (!isSupportedIncomeTaxYear(year)) return { kind: 'ok', income: {} }
     const { rentals, capital } = await this.cases.read(userId, year, ['rentals', 'capital'])
@@ -354,7 +335,7 @@ export class TaxEstimateService {
     return {
       kind: 'ok',
       income: {
-        rentalSurplusEur: euroFromCents(asCents(surpluses.reduce((sum, s) => s.kind === 'known' ? sum + s.surplusEur : sum, 0))),
+        rentalSurplusEur: asCents(surpluses.reduce((sum, s) => s.kind === 'known' ? sum + s.surplusEur : sum, 0)),
         ...(capital === null ? {} : { capital: singleCapital(capital, year) }),
       },
     }
@@ -367,35 +348,35 @@ export class TaxEstimateService {
   private async pensioner(
     userId: string,
     year: number,
-    answers: Answers,
+    interview: ReturnType<typeof estimateInterview>,
     healthExpensesCent: Cents,
     masterData: MasterDataRecord | null,
-    ownBusiness: { business: BusinessIncome; losses: LossCarry } | null = null,
-    otherIncome: OtherIncomeInput = {},
+    ownBusiness: { business: BusinessIncome<Cents>; losses: LossCarry<Cents> } | null = null,
+    otherIncome: EstimateCounts<OtherIncomeInput> = {},
   ): Promise<TaxEstimateStatus> {
+    const { answers } = interview
     const { pension: record } = await this.cases.read(userId, year, ['pension'])
     const data = record ? pensionDataFromRecord(record) : null
     const item = data ? pensionInCents(data, year) : null
     if (data === null || item === null || data.jahresbetrag.kind !== 'erfasst') return { kind: 'offen', missing: ['rente'] }
-    const numbers = employeeFromAnswers(answers)
+    const numbers = interview.numbers
     const { children } = await this.cases.read(userId, year, ['children'])
     const childcare = childcareDeduction(children, year)
     const recordedChildren = children.length
     const eligibleChildren = childrenForRelief(answers, recordedChildren)
     const church = churchTaxInput(masterData, null, 'own', eligibleChildren)
-    const household = householdServicesFromAnswers(answers, year)
-    if (household.kind === 'unsupported-year') return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
+    if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     return withEstimateExtras(
-      taxEstimatePensioner({
+      taxEstimatePensionerCents({
         year,
         ...otherIncome,
-        grossPensionEur: euroFromCents(data.jahresbetrag.value),
-        taxablePensionEur: euroFromCents(item.amount),
+        grossPensionEur: data.jahresbetrag.value,
+        taxablePensionEur: item.amount,
         donations: numbers.donations, childcareDeductionEur: childcare,
         selfPaidKvPv: numbers.healthCareContributions,
         privatelyInsured: answers['kv-pv'] === 'Ja' && answers['kv-pv-art'] === 'Privat',
-        ...(ownBusiness === null ? {} : pensionerBusinessInputs(ownBusiness, answers)),
-        householdReductionEur: household.totalReductionEur,
+        ...(ownBusiness === null ? {} : pensionerBusinessInputs(ownBusiness, interview)),
+        householdReductionEur: householdCredits(year, interview.values),
         healthExpensesCent,
         childrenBracket: burdenChildrenBracket(answers.kinder, recordedChildren),
         churchTax: { membership: church.membership, state: church.state, postalCode: church.postalCode, children: church.children },
@@ -418,19 +399,18 @@ export class TaxEstimateService {
       second && link.personBUserId ? this.income(link.personBUserId, year, second, () => this.businessOfPersonB(link, year)) : null,
     ])
     if (a.kind === 'exempt' || b?.kind === 'exempt') return { kind: 'nicht-moeglich', reason: 'kein-grenzgaenger' }
-    const missing = [...(a?.kind === 'offen' ? a.missing : []), ...(b?.kind === 'offen' ? b.missing.map((f) => `personB.${f}`) : [])]
-    if (a.kind === 'none') missing.unshift('einkommen')
-    if (a.kind === 'ok' && wageReplacementFrom(a.answers) === null) missing.push('lohnersatz-betrag')
+    const factsA = estimateInterview(first.interviewRows, year)
+    const factsB = estimateInterview(second?.interviewRows ?? [], year)
+    const missing = jointMissing(a, b, factsA, factsB)
     if (missing.length > 0 || a.kind !== 'ok') return { kind: 'offen', missing }
     const { children: kinder, rentals: properties } = await this.cases.read(link.personAUserId, year, ['children', 'rentals'])
     // § 35a, the child allowances and the capital rules exist only for the years of the tax parameters; the
     // core gives no estimate for the others either.
     if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
-    const bAnswers = b?.kind === 'ok' || b?.kind === 'none' ? b.answers : {}
-    const householdReductionEur = jointHouseholdReduction(a.answers, bAnswers, year)
+    const householdReductionEur = householdCredits(year, factsA.values, factsB.values)
     const healthExpensesCent = asCents(
-      netHealthExpensesCent(incomeAnswers(first.interviewRows).values) +
-      (second ? netHealthExpensesCent(incomeAnswers(second.interviewRows).values) : 0),
+      netHealthExpensesCent(factsA.values) +
+      (second ? netHealthExpensesCent(factsB.values) : 0),
     )
     // ADR-0101: each spouse's business; Person B recorded in A's account keeps B's book in A's account.
     const [businessA, businessB] = await Promise.all([
@@ -442,9 +422,10 @@ export class TaxEstimateService {
         businessA === null && businessB === null
           ? {}
           : {
+              ...(factsA.prepayments > 0 ? { prepayments: { incomeTaxEur: factsA.prepayments } } : {}),
               business: { a: businessA?.business, b: businessB?.business },
               // One Feststellung for the couple's joint assessment: what both bring forward.
-              losses: { carriedForwardEur: (businessA?.losses.carriedForwardEur ?? 0) + (businessB?.losses.carriedForwardEur ?? 0) },
+              losses: { carriedForwardEur: sumCents(businessA?.losses.carriedForwardEur ?? 0, businessB?.losses.carriedForwardEur ?? 0) },
             }
       )
     }
@@ -458,15 +439,15 @@ export class TaxEstimateService {
     const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).year)
     const rankedChildren = [...kinder].sort((x, y) => x.geburtsdatum.localeCompare(y.geburtsdatum))
     const jointEstimate = () => {
-      return estimateMarriedCouple({
+      return estimateMarriedCoupleCents({
         year,
         ...businessInputs,
         // § 32 Abs. 6 Satz 5 EStG: a twelfth of the allowances for every month the child counts.
-        childAllowanceEur: kinder.reduce((sum, k) => sum + Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), 0),
+        childAllowanceEur: asCents(kinder.reduce((sum, k) => sum + scaleCents(centsFromEuro(childTaxAllowance(year)), claimMonths(k.geburtsdatum, year), 12, WHOLE_EURO), 0)),
         // § 31 Satz 4 EStG: allowance against Kindergeld for each child on its own, the oldest first.
-        childAllowances: rankedChildren.map((k, index) => ({ allowanceEur: Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), childBenefitEur: childBenefitForComparison(k.geburtsdatum, year, index + 1) })),
+        childAllowances: rankedChildren.map((k, index) => ({ allowanceEur: scaleCents(centsFromEuro(childTaxAllowance(year)), claimMonths(k.geburtsdatum, year), 12, WHOLE_EURO), childBenefitEur: centsFromEuro(childBenefitForComparison(k.geburtsdatum, year, index + 1)) })),
         // Anlage Kind Zeilen 27–29: what the parents pay for the children's basic insurance.
-        childrenProvision: { healthBasicEur: euroFromCents(asCents(kinder.reduce((sum, k) => sum + (k.healthBasicEur ?? 0), 0))), careEur: euroFromCents(asCents(kinder.reduce((sum, k) => sum + (k.careEur ?? 0), 0))), otherEur: 0 },
+        childrenProvision: { healthBasicEur: asCents(kinder.reduce((sum, k) => sum + (k.healthBasicEur ?? 0), 0)), careEur: asCents(kinder.reduce((sum, k) => sum + (k.careEur ?? 0), 0)), otherEur: asCents(0) },
         capitalIncomeEur: capital.incomeEur,
         capitalTaxWithheldEur: capital.withheldEur,
         capitalIncomeOfBEur: capital.incomeOfBEur,
@@ -474,18 +455,18 @@ export class TaxEstimateService {
         a: a.spouse,
         b: b?.kind === 'ok' ? b.spouse : null,
         children: kinder.length,
-        childBenefit: rankedChildren.reduce((sum, k, index) => sum + childBenefitForComparison(k.geburtsdatum, year, index + 1), 0),
-        rentalSurplus: euroFromCents(asCents(surpluses.reduce((sum, s) => s.kind === 'known' ? sum + s.surplusEur : sum, 0))),
+        childBenefit: centsFromEuro(rankedChildren.reduce((sum, k, index) => sum + childBenefitForComparison(k.geburtsdatum, year, index + 1), 0)),
+        rentalSurplus: asCents(surpluses.reduce((sum, s) => s.kind === 'known' ? sum + s.surplusEur : sum, 0)),
         // Childcare is the household's, recorded with the children of the user (A).
-        donations: sumEuroAmounts(a.donations, b?.kind === 'ok' ? b.donations : 0),
+        donations: sumCents(a.donations, b?.kind === 'ok' ? b.donations : 0),
         childcareDeductionEur: childcareDeduction(kinder, year),
         churchTax: jointChurchTax(first, second),
         householdReductionEur,
         healthExpensesCent,
-        childrenBracket: burdenChildrenBracket(a.answers.kinder ?? bAnswers.kinder, kinder.length),
+        childrenBracket: burdenChildrenBracket(a.answers.kinder ?? factsB.answers.kinder, kinder.length),
         // Each spouse's benefits, and what a Swiss accident insurance paid with the wage (N-Gre Zeile 10).
-        wageReplacementEur: sumEuroAmounts(
-          wageReplacementFrom(a.answers) ?? 0, wageReplacementFrom(bAnswers) ?? 0,
+        wageReplacementEur: sumCents(
+          factsA.wageReplacement ?? 0, factsB.wageReplacement ?? 0,
           a.accidentBenefitEur ?? 0, b?.kind === 'ok' ? (b.accidentBenefitEur ?? 0) : 0,
         ),
       })
@@ -494,14 +475,14 @@ export class TaxEstimateService {
     if (estimate.kind !== 'spanne') return { kind: 'nicht-moeglich', reason: estimate.reason }
     const { childAllowanceUsed: _k, churchTax, ...range } = estimate
     const laterCount = a.laterCount + (b && b.kind !== 'offen' ? b.laterCount : 0)
-    return {
+    return creditPrepayments({
       ...range,
-      result: widenForLaterAmounts(range.result, laterCount),
+      result: deferredRange(range.result, laterCount),
       churchTaxOpen: churchTax.kind === 'offen',
       churchTax,
       jointAssessment: true,
       ...(laterCount > 0 ? { laterAmounts: laterCount } : {}),
-    }
+    }, factsA.prepayments)
   }
 
   /**
@@ -525,9 +506,10 @@ export class TaxEstimateService {
       salaryStatement: chRecord,
       commute: path,
     } = inputs
-    const answers = answersFrom(interviewRows)
+    const interview = estimateInterview(interviewRows, year)
+    const { answers } = interview
     const laterCount = countLaterAmounts(answers)
-    const numbers = employeeFromAnswers(answers)
+    const numbers = interview.numbers
     const allowance = workExpensesAllowance(year, path)
     // Person B recorded by the user answers only the Grenzgänger questions, never the minimal gate.
     const answersCrossBorder = answers.ausland === CH_FOREIGN || answers['ch-wohnsitz'] !== undefined
@@ -550,7 +532,7 @@ export class TaxEstimateService {
         const premium = chRecord?.krankenkasseChf ?? asRappen(0)
         // A German certificate that is there but not complete must not silently drop out of a job-change year.
         if (lstbRecord !== null && hasAnyLstbValue(lstbRecord) && completeGermanWage(lstbRecord) === null) {
-          const state = wageTaxCertificateStatus(wageAmountsForEstimate(lstbRecord))
+          const state = wageTaxCertificateStatus(certificateInCents(lstbRecord))
           return { kind: 'offen', missing: state.kind === 'unvollstaendig' ? [...state.open, ...state.unclear] : state.kind === 'widerspruch' ? state.conflicts.map((w) => w.kind) : [] }
         }
         const germanWage = completeGermanWage(lstbRecord)
@@ -560,12 +542,12 @@ export class TaxEstimateService {
         const germanProvision = germanWage ? germanProvisionLines(lstbRecord) : null
         const crossBorder = {
           // As the tax office converts: the CHF total at the rate, the wage rounded down, the credit up (ADR-0094).
-          wageEur: euroFromCents(assessed.wageEur),
-          swissWithholdingEur: euroFromCents(assessed.withholdingTaxEur),
-          pensionContributionsEur: euroFromCents(assessed.pensionEmployeeEur),
-          otherProvisionEur: euroFromCents(assessed.otherProvisionEur),
-          commuteAllowance: sumEuroAmounts(allowance, numbers.relocationCosts, numbers.trainingCosts, euroFromCents(nGreAmounts.nbuvWorkExpenses.eur)),
-          selfPaidHealthCare: euroFromCents(swissHealth),
+          wageEur: assessed.wageEur,
+          swissWithholdingEur: assessed.withholdingTaxEur,
+          pensionContributionsEur: assessed.pensionEmployeeEur,
+          otherProvisionEur: assessed.otherProvisionEur,
+          commuteAllowance: sumCents(allowance, numbers.relocationCosts, numbers.trainingCosts, nGreAmounts.nbuvWorkExpenses.eur),
+          selfPaidHealthCare: swissHealth,
         }
         if (germanWage) {
           // A change of job during the year: both employers' wages and both credits (ADR-0079).
@@ -574,7 +556,7 @@ export class TaxEstimateService {
             donations: numbers.donations,
             laterCount,
             answers,
-            accidentBenefitEur: euroFromCents(nGreAmounts.eur.z10),
+            accidentBenefitEur: nGreAmounts.eur.z10,
             spouse: {
               kind: 'mixed',
               grossWage: germanWage.bruttoarbeitslohn,
@@ -592,7 +574,7 @@ export class TaxEstimateService {
           donations: numbers.donations,
           laterCount,
           answers,
-          accidentBenefitEur: euroFromCents(nGreAmounts.eur.z10),
+          accidentBenefitEur: nGreAmounts.eur.z10,
           // The same figures as a change-of-job year, so both get the NBUV half and count the Swiss KV once (ADR-0090).
           spouse: { kind: 'crossBorder', ...crossBorder, provision: swissProvision },
         }
@@ -605,7 +587,7 @@ export class TaxEstimateService {
       if (pensionRecord?.rentenart) {
         const item = pensionInCents(pensionDataFromRecord(pensionRecord), year)
         if (item === null) return { kind: 'offen', missing: ['rente'] }
-        return { kind: 'ok', donations: numbers.donations, laterCount, answers, spouse: { kind: 'pension', taxablePensionEur: euroFromCents(item.amount) } }
+        return { kind: 'ok', donations: numbers.donations, laterCount, answers, spouse: { kind: 'pension', taxablePensionEur: item.amount } }
       }
       // A spouse who lives on the business (ADR-0101): the provision paid outside a wage.
       if ((await ownBusiness()) !== null) {
@@ -614,12 +596,12 @@ export class TaxEstimateService {
           donations: numbers.donations,
           laterCount,
           answers,
-          spouse: { kind: 'selfEmployed', provision: selfPaidProvisionFromAnswers(answers) },
+          spouse: { kind: 'selfEmployed', provision: interview.provision },
         }
       }
       return { kind: 'none', laterCount, answers }
     }
-    const state = wageTaxCertificateStatus(wageAmountsForEstimate(lstbRecord))
+    const state = wageTaxCertificateStatus(certificateInCents(lstbRecord))
     if (state.kind === 'unvollstaendig') return { kind: 'offen', missing: [...state.open, ...state.unclear] }
     if (state.kind === 'widerspruch') return { kind: 'offen', missing: state.conflicts.map((w) => w.kind) }
     if (allowance === null) return commuteOpen()
@@ -633,7 +615,7 @@ export class TaxEstimateService {
         grossWage: state.bruttoarbeitslohn,
         wageTax: state.lohnsteuer,
         socialSecurity: deductibleSocialSecurity(state.sozialversicherung, lstbRecord),
-        commuteAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts,
+        commuteAllowance: sumCents(allowance, numbers.relocationCosts, numbers.trainingCosts),
         selfPaidHealthCare: numbers.healthCareContributions,
         ...soliWithheld(lstbRecord),
         ...employeeProvision(lstbRecord, numbers.healthCareContributions),
@@ -642,10 +624,25 @@ export class TaxEstimateService {
   }
 }
 
+/** § 37: income tax prepayments are shared. The core already credited them on the business path. */
+function creditPrepayments(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>, prepayments: Cents): TaxEstimateStatus {
+  if (prepayments === 0) return status
+  if (status.business) return { ...status, prepayments }
+  return { ...status, prepayments, result: { from: sumCents(status.result.from, prepayments), to: sumCents(status.result.to, prepayments) } }
+}
+
+function jointMissing(a: IndividualIncome, b: IndividualIncome | null, first: ReturnType<typeof estimateInterview>, second: ReturnType<typeof estimateInterview>) {
+  const missing = [...(a.kind === 'offen' ? a.missing : []), ...(b?.kind === 'offen' ? b.missing.map(f => `personB.${f}`) : [])]
+  if (a.kind === 'none') missing.unshift('einkommen')
+  if (second.wageReplacement === null) missing.push('personB.lohnersatz-betrag')
+  if (a.kind === 'ok' && first.wageReplacement === null) missing.push('lohnersatz-betrag')
+  return missing
+}
+
 /** A pensioner's business (ADR-0101 §22): profit, losses, prepayments and the provision he pays himself. */
-function pensionerBusinessInputs(own: { business: BusinessIncome; losses: LossCarry }, answers: Answers) {
-  const provision = selfPaidProvisionFromAnswers(answers)
-  const prepaymentsEur = amountAnswer(answers, 'vorauszahlungen')
+function pensionerBusinessInputs(own: { business: BusinessIncome<Cents>; losses: LossCarry<Cents> }, interview: ReturnType<typeof estimateInterview>) {
+  const provision = interview.provision
+  const prepaymentsEur = interview.prepayments
   return {
     business: own.business,
     losses: own.losses,
@@ -654,57 +651,57 @@ function pensionerBusinessInputs(own: { business: BusinessIncome; losses: LossCa
   }
 }
 
-const NO_PROVISION: PersonProvision = {
-  pensionOwnEur: 0,
-  pensionEmployerEur: 0,
-  healthBasicEur: 0,
-  healthWithSickPayEur: 0,
-  careEur: 0,
-  employerSubsidyEur: 0,
-  otherEur: 0,
+const NO_PROVISION: PersonProvision<Cents> = {
+  pensionOwnEur: asCents(0),
+  pensionEmployerEur: asCents(0),
+  healthBasicEur: asCents(0),
+  healthWithSickPayEur: asCents(0),
+  careEur: asCents(0),
+  employerSubsidyEur: asCents(0),
+  otherEur: asCents(0),
   reducedOtherCap: false,
 }
 
 /** The provision lines of a Swiss employment (Anlage N-Gre Zeilen 82, 85, 88 and the Krankenkasse). */
 /** Kz 333 and 433 are separate whole-euro boxes even in a joint return. */
-function swissHealthLine(premium: Rappen, rate: number, answers: Answers, interviewContribution: number): Cents {
+function swissHealthLine(premium: Rappen, rate: number, answers: Answers, interviewContribution: Cents): Cents {
   const insurance = ceilToUnit(convertRappen(premium, rate), WHOLE_EURO)
-  return countsInterviewHealthInsurance(answers, premium > 0) ? asCents(insurance + centsFromEuro(interviewContribution)) : insurance
+  return countsInterviewHealthInsurance(answers, premium > 0) ? asCents(insurance + interviewContribution) : insurance
 }
 
-function swissProvisionLines(nGre: NGreAmounts<Rappen, Cents>, healthBasic: Cents, supplementary: Cents, subsidised: boolean): PersonProvision {
+function swissProvisionLines(nGre: NGreAmounts<Rappen, Cents>, healthBasic: Cents, supplementary: Cents, subsidised: boolean): PersonProvision<Cents> {
   return {
     ...NO_PROVISION,
-    pensionOwnEur: euroFromCents(nGre.assessed.pensionEmployeeEur),
-    pensionEmployerEur: euroFromCents(nGre.assessed.pensionEmployerEur),
+    pensionOwnEur: nGre.assessed.pensionEmployeeEur,
+    pensionEmployerEur: nGre.assessed.pensionEmployerEur,
     // A Swiss Krankenkasse pays no Krankengeld: nothing is cut (Anlage Vorsorgeaufwand Zeile 29).
-    healthBasicEur: euroFromCents(healthBasic),
-    otherEur: euroFromCents(asCents(nGre.assessed.otherProvisionEur + supplementary)),
+    healthBasicEur: healthBasic,
+    otherEur: asCents(nGre.assessed.otherProvisionEur + supplementary),
     // Anlage Vorsorgeaufwand Zeile 49: without a subsidy to the health insurance the cap is 2.800 €.
     reducedOtherCap: subsidised,
   }
 }
 
 /** The provision lines of a German certificate (Zeilen 22–27); null until every line the core needs is recorded. */
-function germanProvisionLines(record: WageTaxCertificateRecord | null): PersonProvision | null {
-  const lines = provisionFromWageTaxCertificate(socialLinesForEstimate(record))
+function germanProvisionLines(record: WageTaxCertificateRecord | null): PersonProvision<Cents> | null {
+  const lines = provisionFromWageTaxCertificate(record ?? {})
   return lines.kind === 'known' ? lines.provision : null
 }
 
-function addProvision(a: PersonProvision, b: PersonProvision): PersonProvision {
+function addProvision(a: PersonProvision<Cents>, b: PersonProvision<Cents>): PersonProvision<Cents> {
   return sumProvision(a, b)
 }
 
 /** An employee's provision lines plus what they pay themselves (already in its deductible amount). */
-function employeeProvision(record: WageTaxCertificateRecord | null, selfPaidHealthCare: number): { provision?: PersonProvision } {
+function employeeProvision(record: WageTaxCertificateRecord | null, selfPaidHealthCare: number): { provision?: PersonProvision<Cents> } {
   const lines = germanProvisionLines(record)
-  return lines ? { provision: { ...lines, healthBasicEur: lines.healthBasicEur + selfPaidHealthCare } } : {}
+  return lines ? { provision: { ...lines, healthBasicEur: sumCents(lines.healthBasicEur, selfPaidHealthCare) } } : {}
 }
 
 /** LStB Zeile 5 as recorded; without it the core is told to derive the Soli from the wage tax. */
-function soliWithheld(record: WageTaxCertificateRecord | null): { soliWithheldEur: SoliWithheld } {
+function soliWithheld(record: WageTaxCertificateRecord | null): { soliWithheldEur: EstimateCounts<SoliWithheld> } {
   const value = record?.solidaritaetszuschlag
-  return { soliWithheldEur: value == null ? 'derive-from-wage-tax' : euroFromCents(value) }
+  return { soliWithheldEur: value == null ? 'derive-from-wage-tax' : value }
 }
 
 function hasAnyLstbValue(record: WageTaxCertificateRecord): boolean {
@@ -724,34 +721,33 @@ function capitalForEstimate(record: CapitalAmounts | null, year: IncomeTaxYear, 
   }, joint)
 }
 
-export function singleCapital(record: CapitalAmounts, year: IncomeTaxYear): SingleCapital {
+export function singleCapital(record: CapitalAmounts, year: IncomeTaxYear): SingleCapital<Cents> {
   const result = capitalForEstimate(record, year, false)
   return {
-    incomeEur: euroFromCents(result.incomeEur), withheldEur: euroFromCents(result.withheldEur),
-    churchTaxWithheldEur: euroFromCents(result.churchTaxWithheldEur),
+    incomeEur: result.incomeEur, withheldEur: result.withheldEur,
+    churchTaxWithheldEur: result.churchTaxWithheldEur,
   }
 }
 
-export function flatRateCapital(record: CapitalAmounts | null, year: IncomeTaxYear): CoupleCapital {
+export function flatRateCapital(record: CapitalAmounts | null, year: IncomeTaxYear): CoupleCapital<Cents> {
   const result = capitalForEstimate(record, year, true)
   return {
-    incomeEur: euroFromCents(result.incomeEur), withheldEur: euroFromCents(result.withheldEur),
-    incomeOfBEur: euroFromCents(result.incomeOfBEur), churchTaxWithheldEur: euroFromCents(result.churchTaxWithheldEur),
+    incomeEur: result.incomeEur, withheldEur: result.withheldEur,
+    incomeOfBEur: result.incomeOfBEur, churchTaxWithheldEur: result.churchTaxWithheldEur,
   }
 }
 
-/** The German certificate of the year when it is complete and consistent; otherwise it stays out. */
 /**
  * The employee's insurance contributions per LStB less the employer's tax-free subsidies to health and
  * care insurance (Zeile 24): § 10 Abs. 2 Satz 1 Nr. 1 EStG deducts only what the employee bore (ADR-0090).
  */
-function deductibleSocialSecurity(sozialversicherung: number, record: WageTaxCertificateRecord | null): number {
-  return deductibleSocialSecurityEur(sozialversicherung, record?.zuschuesseKvPv == null ? null : euroFromCents(record.zuschuesseKvPv))
+function deductibleSocialSecurity(sozialversicherung: number, record: WageTaxCertificateRecord | null): Cents {
+  return asCents(deductibleSocialSecurityEur(sozialversicherung, record?.zuschuesseKvPv == null ? null : record.zuschuesseKvPv))
 }
 
-function completeGermanWage(record: Parameters<typeof wageAmountsForEstimate>[0] | null) {
+function completeGermanWage(record: Parameters<typeof certificateInCents>[0] | null) {
   if (record === null) return null
-  const state = wageTaxCertificateStatus(wageAmountsForEstimate(record))
+  const state = wageTaxCertificateStatus(certificateInCents(record))
   return state.kind === 'vollstaendig' ? state : null
 }
 
@@ -769,10 +765,6 @@ function jointChurchTax(first: EstimateInputs, second: EstimateInputs | null) {
     // Person B's confession is their own; without master data for B it is unknown, never "none".
     b: { membership: second?.masterData ? churchB.membership : { kind: 'unknown' as const }, withheld: churchB.withheld },
   }
-}
-
-function jointHouseholdReduction(a: Answers, b: Answers, year: IncomeTaxYear): number {
-  return jointHouseholdServicesFromAnswers(a, b, year).totalReductionEur
 }
 
 /** The Anlage V mask of one object as the core's rental surplus takes it (§ 21 EStG with § 7 Abs. 4 EStG). */
@@ -802,7 +794,6 @@ function rentalSurplus(o: TaxCaseRecords['rentals'][number], taxYear: number): R
   })
 }
 
-/** Life situations the estimate cannot price yet; wage replacement benefits are priced (§ 32b, UX review K3). */
 /**
  * Cases the estimate does not cover. A Midijob or side job beside an employment means two wage tax
  * certificates; beside a business without other employment it is the only one, which the
@@ -812,22 +803,16 @@ function specialCircumstance(answers: Answers, sideJobIsOnlyWage = false): boole
   return isUnpricedCircumstance(answers, sideJobIsOnlyWage)
 }
 
-/** Wage replacement benefits of the year: 0 without, the amount with, null when „Ja“ is answered but the amount is missing. */
-function wageReplacementFrom(answers: Answers): number | null {
-  if (answers.lohnersatz !== 'Ja') return 0
-  return amountFromAnswer(answers['lohnersatz-betrag'])
-}
-
 /** What the estimate reports when the stored commute cannot be priced: the user fixes it on the commute screen. */
 function commuteOpen(): { kind: 'offen'; missing: string[] } {
   return { kind: 'offen', missing: ['entfernungspauschale'] }
 }
 
-function withEstimateExtras(estimate: TaxEstimate, laterCount: number): TaxEstimateStatus {
+function withEstimateExtras(estimate: EstimateCounts<TaxEstimate>, laterCount: number): TaxEstimateStatus {
   if (estimate.kind !== 'spanne') return { kind: 'nicht-moeglich', reason: estimate.reason }
   return {
     ...estimate,
-    result: widenForLaterAmounts(estimate.result, laterCount),
+    result: deferredRange(estimate.result, laterCount),
     churchTaxOpen: estimate.churchTax?.kind === 'offen',
     ...(laterCount > 0 ? { laterAmounts: laterCount } : {}),
   }
@@ -847,10 +832,10 @@ function churchTaxInput(
   lstbRecord: WageTaxCertificateRecord | null,
   lines: 'own' | 'with-spouse-line',
   children: number,
-): ChurchTaxInput {
+): EstimateCounts<ChurchTaxInput> {
   const own = lstbRecord?.kirchensteuer
   const spouse = lines === 'with-spouse-line' ? lstbRecord?.kirchensteuerEhegatte ?? 0 : 0
-  const withheld = own == null ? null : euroFromCents(asCents(own + spouse))
+  const withheld = own == null ? null : asCents(own + spouse)
   return {
     membership: churchMembership(masterData?.religion, masterData?.kirchensteuerpflichtig),
     state: stateFromPostalCode(masterData?.plz),
@@ -860,15 +845,9 @@ function churchTaxInput(
   }
 }
 
-/** A whole-euro amount behind a „Ja“ gate; „später“, „Nein“ or nothing count as 0. */
-function amountAnswer(answers: Answers, gate: 'vorauszahlungen'): number {
-  if (answers[`${gate}-gate`] !== 'Ja') return 0
-  return storedWholeEuros(answers[`${gate}-betrag`], `${gate}-betrag`)
-}
-
 /** Use the same records for childcare, relief and the church tax estimate. */
-function childcareDeduction(children: TaxCaseRecords['children'], year: number): number {
-  return euroFromCents(asCents(children.reduce((sum, child) => sum + childcareDeductionCents(year, child.childcareEur, child.geburtsdatum), 0)))
+function childcareDeduction(children: TaxCaseRecords['children'], year: number): Cents {
+  return asCents(children.reduce((sum, child) => sum + childcareDeductionCents(year, child.childcareEur, child.geburtsdatum), 0))
 }
 
 function childrenForRelief(answers: Answers, recorded: number): number {
@@ -891,40 +870,13 @@ function isSingleParent(answers: Answers): boolean {
 type IndividualIncome =
     | {
         kind: 'ok'
-        spouse: SpouseIncome
+        spouse: EstimateCounts<SpouseIncome>
         donations: number
         laterCount: number
         answers: Answers
         /** Daily benefit of the Swiss accident insurance taken out of the wage: under the progression clause (§ 32b EStG). */
-        accidentBenefitEur?: number
+        accidentBenefitEur?: Cents
       }
     | { kind: 'offen'; missing: string[] }
     | { kind: 'none'; laterCount: number; answers: Answers }
     | { kind: 'exempt' }
-
-/** Decimal engine boundary for existing estimate callers. */
-export function businessForEstimate(source: NonNullable<Awaited<ReturnType<BusinessEstimateSource['estimateInput']>>>): { business: BusinessIncome; losses: LossCarry } {
-  const { business, losses } = source
-  const { extraordinary, retained } = business.special ?? {}
-  return {
-    business: {
-      selfEmployedEur: euroFromCents(business.selfEmployedEur ?? asCents(0)),
-      tradeEur: euroFromCents(business.tradeEur ?? asCents(0)),
-      tradeWithoutTradeTaxEur: business.tradeWithoutTradeTaxEur === undefined ? undefined : euroFromCents(business.tradeWithoutTradeTaxEur),
-      tradeTax: business.tradeTax?.map(t => ({ baseAmountEur: euroFromCents(t.baseAmountEur), tradeTaxEur: euroFromCents(t.tradeTaxEur) })),
-      special: business.special && {
-        extraordinary: extraordinary && {
-          method: extraordinary.method, gainEur: euroFromCents(extraordinary.gainEur),
-          fifthGainEur: extraordinary.fifthGainEur === undefined ? undefined : euroFromCents(extraordinary.fifthGainEur),
-        },
-        retained: retained && {
-          favouredEur: euroFromCents(retained.favouredEur), taxEur: euroFromCents(retained.taxEur), recaptureEur: euroFromCents(retained.recaptureEur),
-        },
-      },
-    },
-    losses: {
-      carriedForwardEur: euroFromCents(losses.carriedForwardEur),
-      carriedBackEur: losses.carriedBackEur === undefined ? undefined : euroFromCents(losses.carriedBackEur),
-    },
-  }
-}

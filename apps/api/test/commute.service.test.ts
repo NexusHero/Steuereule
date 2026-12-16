@@ -110,8 +110,8 @@ describe('calendar facts and the requested allowance', () => {
   it('allows the commute but no remote allowance for 140 out of 200 workdays', async () => {
     const result = await new CommuteService(fakeRepository()).save('a', 2025, attendance)
     expect(result.workdays).toMatchObject({ commuteDays: 140, workdays: 200 })
-    expect(workExpensesAllowance(2025, attendance)).toBe(result.commuterAllowance! / 100)
-    expect(workExpensesAllowance(2025, { ...attendance, claimHomeOffice: true })).toBeGreaterThan(result.commuterAllowance! / 100)
+    expect(workExpensesAllowance(2025, attendance)).toBe(result.commuterAllowance!)
+    expect(workExpensesAllowance(2025, { ...attendance, claimHomeOffice: true })).toBeGreaterThan(result.commuterAllowance!)
   })
 
   it('keeps an unknown count open until the user expressly states zero journeys', async () => {

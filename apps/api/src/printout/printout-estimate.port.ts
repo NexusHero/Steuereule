@@ -1,4 +1,4 @@
-import type { BusinessEstimate, EstimateBreakdown, EstimateChurchTax } from '@steuereule/core'
+import type { Cents, EstimateCounts, BusinessEstimate, EstimateBreakdown, EstimateChurchTax } from '@steuereule/core'
 
 /**
  * The Cockpit estimate. PrintoutModule owns this port; the estimate's side binds it
@@ -7,8 +7,8 @@ import type { BusinessEstimate, EstimateBreakdown, EstimateChurchTax } from '@st
 export const PRINTOUT_ESTIMATE = Symbol('PRINTOUT_ESTIMATE')
 
 interface Range {
-  readonly from: number
-  readonly to: number
+  readonly from: Cents
+  readonly to: Cents
 }
 
 /**
@@ -20,19 +20,19 @@ export interface PrintoutEstimateState {
   readonly kind: string
   /** Positive = Erstattung, negative = Nachzahlung. */
   readonly result?: Range
-  readonly werbungskosten?: number
+  readonly werbungskosten?: Cents
   readonly provision?: Range
-  readonly specialExpenses?: number
+  readonly specialExpenses?: Cents
   readonly taxableIncome?: Range
   readonly incomeTax?: Range
   readonly solidaritaetszuschlag?: Range
-  readonly anrechnung?: number
-  readonly churchTax?: EstimateChurchTax
+  readonly anrechnung?: Cents
+  readonly churchTax?: EstimateChurchTax<Cents>
   readonly churchTaxOpen?: boolean
-  readonly business?: BusinessEstimate
-  readonly breakdown?: EstimateBreakdown
+  readonly business?: EstimateCounts<BusinessEstimate>
+  readonly breakdown?: EstimateCounts<EstimateBreakdown>
   readonly laterAmounts?: number
-  readonly prepayments?: number
+  readonly prepayments?: Cents
   readonly jointAssessment?: boolean
 }
 

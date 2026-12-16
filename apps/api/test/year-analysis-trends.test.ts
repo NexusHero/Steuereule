@@ -229,7 +229,7 @@ describe('the trends service', () => {
     const activeTime = new FakeActiveTimeRepository()
     await activeTime.add(USER, 2024, 60, new Date('2026-12-01T10:00:00Z'))
     const estimates = {
-      getState: async () => ({ kind: 'spanne', provision: { from: 0, to: 0 }, specialExpenses: 0, breakdown: { childAllowance: { allowanceEur: 9_600, childBenefitEur: 500, used: true }, extraordinaryBurdenEur: 0, householdReductionEur: 0 } }),
+      getState: async () => ({ kind: 'spanne', provision: { from: 0, to: 0 }, specialExpenses: 0, breakdown: { childAllowance: { allowanceEur: eur(9_600), childBenefitEur: eur(500), used: true }, extraordinaryBurdenEur: 0, householdReductionEur: 0 } }),
     } as unknown as TaxEstimateService
     const years = [year(2024, { assessment: ASSESSED(2024, 500) })]
     const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), activeTime, estimates, NO_DATA).build(USER, { years, entries: buildYearHistory(years.map((g) => g.input)), couples: [] })

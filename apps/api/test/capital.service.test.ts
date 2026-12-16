@@ -180,16 +180,16 @@ describe('KapitalService', () => {
       // The other income is the estimate's, and so is the tariff on it.
       expect(result?.provenance).toEqual({
         kapitalertraege: centsFromEuro(20000),
-        remainingZvE: centsFromEuro(estimate.taxableIncome.to),
-        remainingZvEFrom: centsFromEuro(estimate.taxableIncome.from),
+        remainingZvE: estimate.taxableIncome.to,
+        remainingZvEFrom: estimate.taxableIncome.from,
         saversAllowance: centsFromEuro(1000),
         assessmentType: 'einzel',
         components: ['einkommensteuer', 'solidaritaetszuschlag'],
       })
-      expect(incomeTax(estimate.taxableIncome.to, YEAR)).toBe(estimate.breakdown?.tariffTax.to)
-      const withCapital = incomeTax(estimate.taxableIncome.to + 19000, YEAR)
+      expect(incomeTax(estimate.taxableIncome.to / 100, YEAR) * 100).toBe(estimate.breakdown?.tariffTax.to)
+      const withCapital = incomeTax(estimate.taxableIncome.to / 100 + 19000, YEAR)
       const limit = soliExemptionLimits(YEAR).single
-      expect(result?.personal).toBe(centsFromEuro(withCapital - estimate.breakdown!.tariffTax.to + solidaritaetszuschlag(withCapital, limit) - solidaritaetszuschlag(estimate.breakdown!.tariffTax.to, limit)))
+      expect(result?.personal).toBe(centsFromEuro(withCapital - estimate.breakdown!.tariffTax.to / 100 + solidaritaetszuschlag(withCapital, limit) - solidaritaetszuschlag(estimate.breakdown!.tariffTax.to / 100, limit)))
       expect(result?.delta).toBe(result!.personal! - 501125)
       // The withheld flat tax is final; the single estimate does not carry the capital income.
       expect(result?.estimateTreatment).toBe('quelle')
@@ -210,14 +210,14 @@ describe('KapitalService', () => {
       const estimate = await estimateOf('a')
 
       expect(estimate.jointAssessment).toBe(true)
-      expect(result?.provenance).toMatchObject({ assessmentType: 'zusammen', saversAllowance: centsFromEuro(2000), remainingZvE: centsFromEuro(estimate.taxableIncome.to), remainingZvEFrom: centsFromEuro(estimate.taxableIncome.from) })
-      expect(splittingTariff(estimate.taxableIncome.to, 0, YEAR)).toBe(estimate.breakdown?.tariffTax.to)
+      expect(result?.provenance).toMatchObject({ assessmentType: 'zusammen', saversAllowance: centsFromEuro(2000), remainingZvE: estimate.taxableIncome.to, remainingZvEFrom: estimate.taxableIncome.from })
+      expect(splittingTariff(estimate.taxableIncome.to / 100, 0, YEAR) * 100).toBe(estimate.breakdown?.tariffTax.to)
       // The flat tax is the one the estimate charges: 7.000 € × 25 % = 1.750 € plus 96,25 € Soli.
-      expect(estimate.breakdown?.capitalFlatTaxEur).toBe(1750)
+      expect(estimate.breakdown?.capitalFlatTaxEur).toBe(175_000)
       expect(result?.flatRateTax).toBe(centsFromEuro(1846.25))
-      const withCapital = splittingTariff(estimate.taxableIncome.to + 7000, 0, YEAR)
+      const withCapital = splittingTariff(estimate.taxableIncome.to / 100 + 7000, 0, YEAR)
       const limit = soliExemptionLimits(YEAR).joint
-      const without = estimate.breakdown!.tariffTax.to
+      const without = estimate.breakdown!.tariffTax.to / 100
       expect(result?.personal).toBe(centsFromEuro(withCapital - without + (solidaritaetszuschlagInCents(withCapital, limit) - solidaritaetszuschlagInCents(without, limit)) / 100))
       expect(result?.estimateTreatment).toBe('abgeltung')
     })
@@ -231,9 +231,9 @@ describe('KapitalService', () => {
       const result = await service.getMostFavourableCheck(USER_ID, YEAR, 0)
       const estimate = await estimateOf()
 
-      expect(result?.provenance).toMatchObject({ assessmentType: 'einzel', saversAllowance: centsFromEuro(1000), remainingZvE: centsFromEuro(estimate.taxableIncome.to) })
+      expect(result?.provenance).toMatchObject({ assessmentType: 'einzel', saversAllowance: centsFromEuro(1000), remainingZvE: estimate.taxableIncome.to })
       expect(estimate.taxableIncome.to).toBeGreaterThan(0)
-      expect(incomeTax(estimate.taxableIncome.to, YEAR)).toBe(estimate.breakdown?.tariffTax.to)
+      expect(incomeTax(estimate.taxableIncome.to / 100, YEAR) * 100).toBe(estimate.breakdown?.tariffTax.to)
       expect(result?.flatRateTax).toBe(centsFromEuro(1055))
       expect(result?.kind).toBe('eindeutig')
       if (result?.kind === 'eindeutig') expect(result.recommendation).toBe('persoenlich')

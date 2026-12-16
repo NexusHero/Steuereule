@@ -80,7 +80,7 @@ describe('SubmissionService.submit', () => {
     expect(version).toMatchObject({ userId: USER, taxYear: YEAR, number: 1, filingType: 'einzel', submittedOn: '2026-03-14' })
     const estimate = await estimates.getState(USER, YEAR)
     if (estimate.kind !== 'spanne') throw new Error('the fixture must be estimable')
-    const mid = (r: { from: number; to: number }) => centsFromEuro(Math.round((r.from + r.to) / 2))
+    const mid = (r: { from: number; to: number }) => centsFromEuro(Math.round((r.from + r.to) / 200))
     expect(version.positions).toMatchObject({
       bruttoarbeitslohnA: centsFromEuro(48_200),
       arbeitsmittelA: centsFromEuro(1_400),
@@ -91,7 +91,7 @@ describe('SubmissionService.submit', () => {
       erstattung: mid(estimate.result),
     })
     expect(version.positions.bruttoarbeitslohnB).toBeUndefined()
-    expect(version.estimateAtSubmission).toEqual({ from: centsFromEuro(estimate.result.from), to: centsFromEuro(estimate.result.to) })
+    expect(version.estimateAtSubmission).toEqual(estimate.result)
     expect(audit.all()).toContainEqual(expect.objectContaining({ userId: USER, action: 'WRITE', resource: 'abgabe' }))
   })
 
@@ -122,13 +122,13 @@ describe('SubmissionService.submit', () => {
     const person = estimate.breakdown!.persons![0]!
     const positions = (await versions.findLatest(USER, YEAR))!.positions
     // The German certificate says 48.200 €, the Swiss one 60.000 CHF at the rate 1: both are declared.
-    expect(person.grossWageEur).toBe(108_200)
-    expect(positions.bruttoarbeitslohnA).toBe(centsFromEuro(person.grossWageEur!))
-    expect(positions.werbungskostenA).toBe(centsFromEuro(person.workExpensesEur!))
+    expect(person.grossWageEur).toBe(10_820_000)
+    expect(positions.bruttoarbeitslohnA).toBe(person.grossWageEur!)
+    expect(positions.werbungskostenA).toBe(person.workExpensesEur!)
     // Wage tax and Swiss withholding tax, not the 9.000 € prepaid.
-    expect(positions.anrechnung).toBe(centsFromEuro(person.wageTaxEur!))
-    expect(positions.anrechnung).toBeLessThan(centsFromEuro(9_000 + (person.wageTaxEur ?? 0)))
-    expect(estimate.prepayments).toBe(9_000)
+    expect(positions.anrechnung).toBe(person.wageTaxEur!)
+    expect(positions.anrechnung).toBeLessThan(900_000 + (person.wageTaxEur ?? 0))
+    expect(estimate.prepayments).toBe(900_000)
   })
 
   it('a second submission replaces the version (a corrected return) and says so', async () => {

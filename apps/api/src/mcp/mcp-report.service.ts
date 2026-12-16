@@ -1,7 +1,7 @@
 import { recordedProgressionClause } from '../interview/answers.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { reportAmounts } from './money.js'
-import { asCents, type Cents, submissionEstimateInCents, centsFromEuro, roundHalfUp, scaleCents, WHOLE_EURO, sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
+import { asCents, type Cents, roundHalfUp, scaleCents, WHOLE_EURO, estimateMidpointCents, euroFromCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
 import { estimateReadingFrom } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
@@ -71,7 +71,6 @@ const isFilled = (value: string | null | undefined): boolean => value !== null &
 /** The figures of the breakdown compared year to year, when both years have them. */
 const COMPARED_FIGURES = ['summeDerEinkuenfteCent', 'vorsorgeAbzugCent', 'sonderausgabenCent', 'zuVersteuerndesEinkommenCent', 'einkommensteuerCent', 'angerechnetCent', 'ergebnisCent'] as const
 
-const midpoint = (range: { readonly fromEur: number; readonly toEur: number }): number => Math.round((range.fromEur + range.toEur) / 2)
 
 /**
  * What the user's assistant needs to tell its user how the return stands (ADR-0052 amendment 2):
@@ -156,8 +155,7 @@ export class McpReportService {
     if (status.kind === 'offen') return { ok: false, grund: 'offen', fehlt: [...status.missing] }
     if (status.kind !== 'spanne') return { ok: false, grund: status.reason }
     // A range collapses to its figure where both ends agree, which is the rule once every line is known.
-    const { breakdown: steps, ...summary } = status
-    const amounts = submissionEstimateInCents(summary)
+    const { breakdown: steps, ...amounts } = status
     const { churchTax } = amounts
     const bounds = (range: { from: Cents; to: Cents }) => ({ vonCent: range.from, bisCent: range.to })
     const figure = (range: { from: Cents; to: Cents }) => range.from === range.to ? range.from : bounds(range)
@@ -166,18 +164,18 @@ export class McpReportService {
       ok: true,
       taxYear,
       zusammenveranlagung: status.jointAssessment === true,
-      ...(steps?.persons ? { personen: steps.persons.map((p, i) => ({ person: i === 0 ? 'A' : 'B', einkuenfteCent: centsFromEuro(p.incomeEur), werbungskostenCent: centsFromEuro(p.workExpensesEur), angerechneteSteuerCent: centsFromEuro(p.creditedTaxEur) })) } : {}),
-      ...(steps?.rentalSurplusEur !== undefined ? { vermietungCent: centsFromEuro(steps.rentalSurplusEur) } : {}),
-      ...(steps ? { summeDerEinkuenfteCent: centsFromEuro(steps.totalIncomeEur) } : {}),
+      ...(steps?.persons ? { personen: steps.persons.map((p, i) => ({ person: i === 0 ? 'A' : 'B', einkuenfteCent: p.incomeEur, werbungskostenCent: p.workExpensesEur, angerechneteSteuerCent: p.creditedTaxEur })) } : {}),
+      ...(steps?.rentalSurplusEur !== undefined ? { vermietungCent: steps.rentalSurplusEur } : {}),
+      ...(steps ? { summeDerEinkuenfteCent: steps.totalIncomeEur } : {}),
       vorsorgeAbzugCent: figure(amounts.provision),
       ...(steps?.provision ? { vorsorgeZeilen: reportAmounts(steps.provision) } : {}),
       sonderausgabenCent: amounts.specialExpenses,
-      ...(steps ? { aussergewoehnlicheBelastungenCent: centsFromEuro(steps.extraordinaryBurdenEur) } : {}),
-      ...(child ? { kinder: { freibetragCent: centsFromEuro(child.allowanceEur), kindergeldCent: centsFromEuro(child.childBenefitEur), freibetragAngesetzt: child.used } } : {}),
+      ...(steps ? { aussergewoehnlicheBelastungenCent: steps.extraordinaryBurdenEur } : {}),
+      ...(child ? { kinder: { freibetragCent: child.allowanceEur, kindergeldCent: child.childBenefitEur, freibetragAngesetzt: child.used } } : {}),
       zuVersteuerndesEinkommenCent: figure(amounts.taxableIncome),
-      ...(steps ? { tariflicheEinkommensteuerCent: figure({ from: centsFromEuro(steps.tariffTax.from), to: centsFromEuro(steps.tariffTax.to) }), steuerermaessigung35aCent: centsFromEuro(steps.householdReductionEur) } : {}),
-      ...(child?.used ? { hinzugerechnetesKindergeldCent: centsFromEuro(child.childBenefitEur) } : {}),
-      ...(steps?.capitalFlatTaxEur !== undefined ? { abgeltungsteuerCent: centsFromEuro(steps.capitalFlatTaxEur) } : {}),
+      ...(steps ? { tariflicheEinkommensteuerCent: figure(steps.tariffTax), steuerermaessigung35aCent: steps.householdReductionEur } : {}),
+      ...(child?.used ? { hinzugerechnetesKindergeldCent: child.childBenefitEur } : {}),
+      ...(steps?.capitalFlatTaxEur !== undefined ? { abgeltungsteuerCent: steps.capitalFlatTaxEur } : {}),
       einkommensteuerCent: figure(amounts.incomeTax),
       solidaritaetszuschlagCent: figure(amounts.solidaritaetszuschlag),
       kirchensteuer: status.churchTaxOpen ? 'offen: Kirchensteuerpflicht oder Konfession fehlt' : churchTax?.kind === 'spanne'
@@ -202,9 +200,9 @@ export class McpReportService {
     const persons = status.breakdown?.persons ?? []
     if (persons.length !== 2) return { ok: false, grund: 'Es gibt keine Person B mit erfassten Angaben: Ein Vergleich der Veranlagungsarten setzt Ehe oder Lebenspartnerschaft und die Zahlen beider voraus.' }
     const [a, b] = persons as [(typeof persons)[number], (typeof persons)[number]]
-    const zve = roundHalfUp(centsFromEuro(Math.max(0, status.taxableIncome.to)), WHOLE_EURO)
-    const incomeA = centsFromEuro(Math.max(0, a.incomeEur))
-    const incomeB = centsFromEuro(Math.max(0, b.incomeEur))
+    const zve = roundHalfUp(asCents(Math.max(0, status.taxableIncome.to)), WHOLE_EURO)
+    const incomeA = asCents(Math.max(0, a.incomeEur))
+    const incomeB = asCents(Math.max(0, b.incomeEur))
     const total = asCents(incomeA + incomeB)
     const zveA = total === 0 ? scaleCents(zve, 1, 2, WHOLE_EURO) : scaleCents(zve, incomeA, total, WHOLE_EURO)
     const zveB = asCents(zve - zveA)
@@ -363,17 +361,17 @@ export class McpReportService {
     let result: SimulationResult = { ok: false, reason: NOT_COMPUTABLE }
     try {
       await transactions.run(async () => {
-        const before = estimateReadingFrom(await this.estimate.getState(userId, taxYear))
+        const before = await this.estimate.getState(userId, taxYear)
         for (const entry of entries) {
           // Whose field is written on trial: Person B's for a value of hers; the estimate is the couple's, read for the user.
           await this.confirmation.writeConfirmedByAdvisor(entry.dataUserId ?? userId, taxYear, provenanceKey(entry.screen, entry.field, entry.instance), entry.value, undefined, undefined, { personalDataConsent: true })
         }
-        const after = estimateReadingFrom(await this.estimate.getState(userId, taxYear))
-        if (before.kind === 'computed' && after.kind === 'computed') {
-          const beforeRefundEur = midpoint(before.result)
-          const afterRefundEur = midpoint(after.result)
-          result = { ok: true, beforeRefundEur, afterRefundEur, deltaEur: sumEuroAmounts(afterRefundEur, -beforeRefundEur), ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
-        } else if (after.kind === 'computed') {
+        const after = await this.estimate.getState(userId, taxYear)
+        if (before.kind === 'spanne' && after.kind === 'spanne') {
+          const beforeRefundEur = euroFromCents(estimateMidpointCents(before.result))
+          const afterRefundEur = euroFromCents(estimateMidpointCents(after.result))
+          result = { ok: true, beforeRefundEur, afterRefundEur, deltaEur: afterRefundEur - beforeRefundEur, ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
+        } else if (after.kind === 'spanne') {
           result = { ok: false, reason: 'Mit dieser Angabe wird die Schätzung erstmals möglich; einen Unterschied zu vorher gibt es noch nicht.' }
         } else {
           result = { ok: false, reason: 'Die Wirkung ist erst berechenbar, wenn die Angaben für die Schätzung vollständig sind (z. B. die Lohnsteuerbescheinigung).' }

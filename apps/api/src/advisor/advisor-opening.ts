@@ -1,5 +1,6 @@
 import {
   advisorOpeningStage,
+  euroFromCents,
   caseFingerprint,
   openingFigures,
   openingGaps,
@@ -79,7 +80,7 @@ export class AdvisorOpening {
     let estimate: OpeningEstimate | null = null
     const status = await this.taxEstimate.getState(userId, taxYear).catch(() => null)
     if (status?.kind === 'spanne') {
-      estimate = { resultFromEur: status.result.from, resultToEur: status.result.to, incomeRelatedExpensesEur: status.werbungskosten }
+      estimate = { resultFromEur: euroFromCents(status.result.from), resultToEur: euroFromCents(status.result.to), incomeRelatedExpensesEur: euroFromCents(status.werbungskosten) }
     }
     return { stage, gaps: openingGaps(context.digest), figures: openingFigures(context.digest, estimate) }
   }

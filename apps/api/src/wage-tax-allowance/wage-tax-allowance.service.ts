@@ -10,6 +10,7 @@ import {
   wageTaxAllowanceEffect,
   type ChurchTaxFactor,
   type IncomeTaxYear,
+  type Cents,
   type Range,
   type WageTaxAllowanceInput,
   type WageTaxAllowancePerson,
@@ -36,17 +37,17 @@ import {
 export type PriorYearFigures =
   | {
       readonly kind: 'spanne'
-      readonly taxableIncome: Range
+      readonly taxableIncome: Range<Cents>
       /** The Sonderausgaben of the estimate: donations and church tax paid, at least the Pauschbetrag. */
-      readonly specialExpenses: number
+      readonly specialExpenses: Cents
       readonly churchTax?: { readonly kind: string } | undefined
       readonly jointAssessment?: boolean | undefined
       readonly breakdown?:
         | {
-            readonly persons?: readonly { readonly workExpensesEur: number; readonly grossWageEur?: number | undefined }[] | undefined
-            readonly rentalSurplusEur?: number | undefined
-            readonly totalIncomeEur: number
-            readonly householdReductionEur: number
+            readonly persons?: readonly { readonly workExpensesEur: Cents; readonly grossWageEur?: Cents | undefined }[] | undefined
+            readonly rentalSurplusEur?: Cents | undefined
+            readonly totalIncomeEur: Cents
+            readonly householdReductionEur: Cents
           }
         | undefined
     }
@@ -135,7 +136,7 @@ export class WageTaxAllowanceService {
       year: target,
       allowanceCent: result.annualCent,
       months: result.months,
-      taxableIncome: { from: centsFromEuro(figures.taxableIncome.from), to: centsFromEuro(figures.taxableIncome.to) },
+      taxableIncome: figures.taxableIncome,
       filing: joint ? 'joint' : 'single',
       churchTaxRates: churchTaxRates(figures.churchTax),
     })
@@ -178,31 +179,31 @@ export class WageTaxAllowanceService {
     target: IncomeTaxYear,
     basisYear: number,
     figures: Extract<PriorYearFigures, { kind: 'spanne' }>,
-    breakdownPersons: readonly { readonly workExpensesEur: number; readonly grossWageEur?: number | undefined }[],
+    breakdownPersons: readonly { readonly workExpensesEur: Cents; readonly grossWageEur?: Cents | undefined }[],
     today: string,
   ): Promise<WageTaxAllowanceInput> {
     const joint = figures.jointAssessment === true && breakdownPersons.length === 2
     const used = joint ? breakdownPersons.slice(0, 2) : breakdownPersons.slice(0, 1)
-    const persons = used.map((person): WageTaxAllowancePerson => ({ workExpensesCent: centsFromEuro(person.workExpensesEur) }))
+    const persons = used.map((person): WageTaxAllowancePerson => ({ workExpensesCent: person.workExpensesEur }))
     const { answers, values } = incomeAnswers((await this.cases.read(userId, basisYear, ['interviewRows'])).interviewRows)
     const healthCosts = netHealthExpensesCent(values)
     const lumpSums = getTaxYearParameters(target).lumpSums
     // The estimate puts the Pauschbetrag where nothing higher is proven: that is no expense to count.
     const specialLumpSum = centsFromEuro(joint ? lumpSums.specialExpensesJoint : lumpSums.specialExpensesSingle)
-    const specialExpenses = centsFromEuro(figures.specialExpenses)
+    const specialExpenses = figures.specialExpenses
     const wages = used.map((person) => person.grossWageEur)
     const breakdown = figures.breakdown
     return {
       year: target,
       persons: (joint ? [persons[0]!, persons[1]!] : [persons[0]!]) as WageTaxAllowanceInput['persons'],
       specialExpensesCent: specialExpenses <= specialLumpSum ? asCents(0) : specialExpenses,
-      extraordinaryBurdens: healthCosts > 0 && breakdown ? { expensesCent: healthCosts, gdeCent: asCents(Math.max(0, centsFromEuro(breakdown.totalIncomeEur))), childrenBracket: burdenChildrenBracket(answers.kinder) } : null,
+      extraordinaryBurdens: healthCosts > 0 && breakdown ? { expensesCent: healthCosts, gdeCent: asCents(Math.max(0, breakdown.totalIncomeEur)), childrenBracket: burdenChildrenBracket(answers.kinder) } : null,
       // The rented objects of the year before existed then: their loss counts from the new year on (§ 37 Abs. 3 Satz 8 EStG).
-      rentalObjects: breakdown?.rentalSurplusEur === undefined ? [] : [{ resultCent: centsFromEuro(breakdown.rentalSurplusEur), acquiredOrCompletedYear: basisYear }],
-      householdServicesReductionCent: centsFromEuro(breakdown?.householdReductionEur ?? 0),
+      rentalObjects: breakdown?.rentalSurplusEur === undefined ? [] : [{ resultCent: breakdown.rentalSurplusEur, acquiredOrCompletedYear: basisYear }],
+      householdServicesReductionCent: breakdown?.householdReductionEur ?? asCents(0),
       childrenWithoutChildBenefit: 0,
       applicationDate: today,
-      wageCent: wages.every(wage => wage !== undefined) ? asCents(wages.reduce<number>((sum, wage) => sum + centsFromEuro(wage ?? 0), 0)) : null,
+      wageCent: wages.every(wage => wage !== undefined) ? asCents(wages.reduce<number>((sum, wage) => sum + (wage ?? 0), 0)) : null,
       basis: 'vorjahr',
     }
   }

@@ -1,7 +1,7 @@
 // ADR-0129: the preview of the running tax year. The previous year stands in where the running year is empty,
 // nothing is written, and the levers come from the same case the estimate read.
 import { describe, expect, it } from 'vitest'
-import { centsFromEuro, getTaxYearParameters, taxWire } from '@steuereule/core'
+import { getTaxYearParameters, taxWire } from '@steuereule/core'
 import type { CommuteRepository } from '../src/commute/commute.repository.js'
 import { taxCaseReaderOver } from '../src/tax-case/repository-tax-case.reader.js'
 import type { TaxCasePart, TaxCaseReader } from '../src/tax-case/tax-case.reader.js'
@@ -133,8 +133,8 @@ describe('YearPreviewService (ADR-0129)', () => {
     twinInterview.seed('u', RUNNING, EMPLOYED)
     const expected = await new TaxEstimateService(taxCaseReaderOver({ wageTaxCertificate: twin, interview: twinInterview })).getState('u', RUNNING)
     if (expected.kind !== 'spanne' || preview.estimate.kind !== 'spanne') throw new Error('expected ranges')
-    expect(preview.estimate.result).toEqual({ from: centsFromEuro(expected.result.from), to: centsFromEuro(expected.result.to) })
-    expect(preview.estimate.taxableIncome).toEqual({ from: centsFromEuro(expected.taxableIncome.from), to: centsFromEuro(expected.taxableIncome.to) })
+    expect(preview.estimate.result).toEqual(expected.result)
+    expect(preview.estimate.taxableIncome).toEqual(expected.taxableIncome)
     // Nothing was written into the running year.
     expect(await stored.read('u', RUNNING, ['wageTaxCertificate', 'interviewRows'])).toEqual({ wageTaxCertificate: null, interviewRows: [] })
   })

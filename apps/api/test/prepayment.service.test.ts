@@ -17,17 +17,17 @@ const NOTICE = { noticeDate: '2025-11-14', amountsEur: [centsFromEuro(2500), cen
 
 /** An estimate whose result (positive = refund) is the given range; the rest is filler the service does not read. */
 function estimate(result: { from: number; to: number }, extra: Partial<Extract<TaxEstimateStatus, { kind: 'spanne' }>> = {}): TaxEstimateStatus {
-  const range = { from: 0, to: 0 }
+  const range = { from: centsFromEuro(0), to: centsFromEuro(0) }
   return {
     kind: 'spanne',
-    werbungskosten: 0,
+    werbungskosten: centsFromEuro(0),
     provision: range,
-    specialExpenses: 0,
+    specialExpenses: centsFromEuro(0),
     taxableIncome: range,
     incomeTax: range,
     solidaritaetszuschlag: range,
-    anrechnung: 0,
-    result,
+    anrechnung: centsFromEuro(0),
+    result: { from: centsFromEuro(result.from), to: centsFromEuro(result.to) },
     churchTaxOpen: false,
     ...extra,
   }
@@ -65,7 +65,7 @@ describe('PrepaymentService', () => {
   })
 
   it('a halved profit: proposes the reduction with the amount for each open date, and the letter', async () => {
-    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 21000, tradeEur: 0 } as never })
+    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: centsFromEuro(21000), tradeEur: centsFromEuro(0) } as never })
     const state = await service.save(USER, YEAR, NOTICE)
     expect(state.notice).toEqual({ noticeDate: '2025-11-14', amountsEur: [centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2500)] })
     expect(state.proposal).toMatchObject({ kind: 'reduce', fixedEur: centsFromEuro(10000), targetEur: centsFromEuro(5100) })
@@ -76,7 +76,7 @@ describe('PrepaymentService', () => {
   })
 
   it('takes the prepayments already credited in the estimate out again before it compares', async () => {
-    estimates.status = estimate({ from: 4900, to: 5800 }, { prepayments: 10000 })
+    estimates.status = estimate({ from: 4900, to: 5800 }, { prepayments: centsFromEuro(10000) })
     const state = await service.save(USER, YEAR, NOTICE)
     expect(state.proposal).toMatchObject({ kind: 'reduce', expectedTax: { from: centsFromEuro(4200), to: centsFromEuro(5100) } })
   })
@@ -92,7 +92,7 @@ describe('PrepaymentService', () => {
     await service.save(USER, YEAR, NOTICE)
     expect(estimates.calls.at(-1)).toEqual({ completedMonths: 3 })
     today = '2026-01-20'
-    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 1000, tradeEur: 0 } as never })
+    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: centsFromEuro(1000), tradeEur: centsFromEuro(0) } as never })
     expect((await service.read(USER, YEAR)).proposal).toEqual({ kind: 'open', reason: 'year-just-started' })
   })
 
@@ -124,7 +124,7 @@ describe('PrepaymentService', () => {
 
   it('hands the owl the proposal of the running year, and nothing without one', async () => {
     expect(await service.runningYearProposal(USER)).toBeNull()
-    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 21000, tradeEur: 0 } as never })
+    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: centsFromEuro(21000), tradeEur: centsFromEuro(0) } as never })
     await service.save(USER, YEAR, NOTICE)
     expect(await service.runningYearProposal(USER)).toEqual({ year: 2026, kind: 'reduce', fixedEur: 10000, targetEur: 5100, nextDueDate: '2026-06-10', projected: true })
   })

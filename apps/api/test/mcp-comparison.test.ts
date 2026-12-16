@@ -8,26 +8,26 @@ import { McpReportService } from '../src/mcp/mcp-report.service.js'
 import { registerComparisonTools } from '../src/mcp/tools/comparison-tools.js'
 import { connectMcpTools } from './support/mcp-client.js'
 
-const range = (n: number) => ({ from: n, to: n })
+const range = (n: number) => ({ from: centsFromEuro(n), to: centsFromEuro(n) })
 
 const estimateFor = (over: Record<string, unknown> = {}) => ({
   kind: 'spanne' as const,
   result: range(1200),
-  werbungskosten: 0,
+  werbungskosten: centsFromEuro(0),
   provision: range(9000),
-  specialExpenses: 36,
+  specialExpenses: centsFromEuro(36),
   taxableIncome: range(120000),
   incomeTax: range(30000),
   solidaritaetszuschlag: range(0),
-  anrechnung: 31000,
+  anrechnung: centsFromEuro(31000),
   churchTaxOpen: false,
   jointAssessment: true,
   breakdown: {
-    persons: [{ incomeEur: 90000, workExpensesEur: 1230, creditedTaxEur: 20000 }, { incomeEur: 30000, workExpensesEur: 1230, creditedTaxEur: 11000 }],
-    totalIncomeEur: 120000,
-    extraordinaryBurdenEur: 0,
+    persons: [{ incomeEur: centsFromEuro(90000), workExpensesEur: centsFromEuro(1230), creditedTaxEur: centsFromEuro(20000) }, { incomeEur: centsFromEuro(30000), workExpensesEur: centsFromEuro(1230), creditedTaxEur: centsFromEuro(11000) }],
+    totalIncomeEur: centsFromEuro(120000),
+    extraordinaryBurdenEur: centsFromEuro(0),
     tariffTax: range(30000),
-    householdReductionEur: 0,
+    householdReductionEur: centsFromEuro(0),
   },
   ...over,
 })

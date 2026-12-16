@@ -82,10 +82,10 @@ describe('daily accident benefit (UVG/SUVA) in the estimate of a single cross-bo
     // Sickness: 0,42 × 79.260 − 10.911,92 = 22.377 €. Accident: the rate of 79.260 + 6.420 = 85.680 €
     // (25.073 € ≙ 29,26 %) on 79.260 € = 23.194 €, 817 € more. As wage it would be 24.937 €.
     // The converted pension and other provision totals keep cents until the tariff takes full euros.
-    expect(accident.taxableIncome).toEqual({ from: 77359.74, to: 79260.06 })
-    expect(sickness.incomeTax).toEqual({ from: 21578, to: 22377 })
-    expect(accident.incomeTax).toEqual({ from: 22414, to: 23194 })
-    expect(without.incomeTax).toEqual({ from: 24189, to: 24937 })
+    expect(accident.taxableIncome).toEqual({ from: 7_735_974, to: 7_926_006 })
+    expect(sickness.incomeTax).toEqual({ from: 2_157_800, to: 2_237_700 })
+    expect(accident.incomeTax).toEqual({ from: 2_241_400, to: 2_319_400 })
+    expect(without.incomeTax).toEqual({ from: 2_418_900, to: 2_493_700 })
   })
 
   it('changes nothing with 0 or without the field', async () => {
@@ -151,7 +151,7 @@ describe('the source of a daily benefit in the estimate', () => {
     const insurance = await single(answered('eigenerAnspruch', 6000))
     expect(accident.taxableIncome).toEqual(insurance.taxableIncome)
     // 6.000 CHF at 1,07.
-    expect(accident.breakdown?.progressionIncomeEur).toBe(6420)
+    expect(accident.breakdown?.progressionIncomeEur).toBe(642_000)
     expect(accident.incomeTax.to).toBeGreaterThan(insurance.incomeTax.to)
   })
 })

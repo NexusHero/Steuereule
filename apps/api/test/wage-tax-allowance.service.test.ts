@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // #650 — the Freibetrag of § 39a EStG suggested from the year before, against fakes (no HTTP, no DB).
 // Contract: under the Antragsgrenze the app offers no application; whoever has a Freibetrag is obliged to
 // file, and the app says it (§ 46 Abs. 2 Nr. 4 EStG).
@@ -13,13 +14,13 @@ const USER = 'user-a'
 function commuter(workExpensesEur = 8000, overrides: Partial<Extract<PriorYearFigures, { kind: 'spanne' }>> = {}): PriorYearFigures {
   return {
     kind: 'spanne',
-    taxableIncome: { from: 30000, to: 31000 },
-    specialExpenses: 36,
+    taxableIncome: { from: centsFromEuro(30000), to: centsFromEuro(31000) },
+    specialExpenses: centsFromEuro(36),
     churchTax: { kind: 'none' },
     breakdown: {
-      persons: [{ workExpensesEur, grossWageEur: 45000 }],
-      totalIncomeEur: 45000 - workExpensesEur,
-      householdReductionEur: 0,
+      persons: [{ workExpensesEur: centsFromEuro(workExpensesEur), grossWageEur: centsFromEuro(45000) }],
+      totalIncomeEur: centsFromEuro(45000 - workExpensesEur),
+      householdReductionEur: centsFromEuro(0),
     },
     ...overrides,
   }
@@ -126,13 +127,13 @@ describe('WageTaxAllowanceService', () => {
       jointAssessment: true,
       breakdown: {
         persons: [
-          { workExpensesEur: 8000, grossWageEur: 45000 },
-          { workExpensesEur: 1230, grossWageEur: 30000 },
+          { workExpensesEur: centsFromEuro(8000), grossWageEur: centsFromEuro(45000) },
+          { workExpensesEur: centsFromEuro(1230), grossWageEur: centsFromEuro(30000) },
         ],
-        totalIncomeEur: 65770,
-        householdReductionEur: 0,
+        totalIncomeEur: centsFromEuro(65770),
+        householdReductionEur: centsFromEuro(0),
       },
-      specialExpenses: 72,
+      specialExpenses: centsFromEuro(72),
     }))
     const dto = await service().get(USER, 2026)
     expect(dto.perPerson?.map((p) => p.annualEur)).toEqual([677000, 0])
@@ -140,7 +141,7 @@ describe('WageTaxAllowanceService', () => {
   })
 
   it('takes a rental loss of the year before as a loss that counts in the new year (§ 37 Abs. 3 Satz 8 EStG)', async () => {
-    figures.set(2025, commuter(1230, { breakdown: { persons: [{ workExpensesEur: 1230, grossWageEur: 45000 }], rentalSurplusEur: -3000, totalIncomeEur: 40770, householdReductionEur: 0 } }))
+    figures.set(2025, commuter(1230, { breakdown: { persons: [{ workExpensesEur: centsFromEuro(1230), grossWageEur: centsFromEuro(45000) }], rentalSurplusEur: centsFromEuro(-3000), totalIncomeEur: centsFromEuro(40770), householdReductionEur: centsFromEuro(0) } }))
     expect(await service().get(USER, 2026)).toMatchObject({ state: 'vorschlag', annualEur: 300000, parts: { negativeIncomeEur: 300000 } })
   })
 })

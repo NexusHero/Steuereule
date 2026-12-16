@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { AMOUNT_LATER } from '@steuereule/core'
+import { AMOUNT_LATER, type Cents, centsFromEuro } from '@steuereule/core'
 import { PDFDocument } from 'pdf-lib'
 import { AuditService } from '../src/audit/audit.service.js'
 import { PrintoutService } from '../src/printout/printout.service.js'
@@ -65,7 +65,7 @@ describe('PrintoutService with AMOUNT_LATER', () => {
 })
 
 describe('PrintoutService: the summary leads the paid printout', () => {
-  async function paidService(estimate: { getState: () => Promise<{ kind: string; result?: { from: number; to: number } }> } | undefined, paid = true) {
+  async function paidService(estimate: { getState: () => Promise<{ kind: string; result?: { from: Cents; to: Cents } }> } | undefined, paid = true) {
     const profileRepo = new FakeProfileRepository()
     const masterDataRepo = new FakeMasterDataRepository()
     const lstbRepo = new FakeLstbRepository()
@@ -92,7 +92,7 @@ describe('PrintoutService: the summary leads the paid printout', () => {
   const pagesOf = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).getPageCount()
 
   it('puts its pages in front of the Vordrucke', async () => {
-    const service = await paidService({ getState: async () => ({ kind: 'spanne', result: { from: 880, to: 950 } }) })
+    const service = await paidService({ getState: async () => ({ kind: 'spanne', result: { from: centsFromEuro(880), to: centsFromEuro(950) } }) })
     const pdf = await PDFDocument.load(await service.create('u9', 2025))
     expect(isSummaryPage(pdf, 0)).toBe(true)
     expect(isSummaryPage(pdf, pdf.getPageCount() - 1)).toBe(false)
@@ -102,7 +102,7 @@ describe('PrintoutService: the summary leads the paid printout', () => {
   })
 
   it('comes on its own too: the same pages as in front of the printout, and no Vordruck', async () => {
-    const service = await paidService({ getState: async () => ({ kind: 'spanne', result: { from: 880, to: 950 } }) })
+    const service = await paidService({ getState: async () => ({ kind: 'spanne', result: { from: centsFromEuro(880), to: centsFromEuro(950) } }) })
     const alone = await PDFDocument.load(await service.summary('u9', 2025))
     const printout = await PDFDocument.load(await service.create('u9', 2025))
     expect(alone.getPageCount()).toBeGreaterThan(0)
@@ -205,7 +205,7 @@ describe('PrintoutService check: the IBAN is only needed for a refund', () => {
     const commuteRepo: CommuteRepository = { findForUserAndYear: async () => null, save: async (_u, _y, e) => e }
     const unlockRepo: UnlockRepository = fixedUnlockRepository(unlocked)
     const paymentProvider: PaymentProvider = stubPaymentProvider('cs_3')
-    const estimate = { getState: async () => (result === null ? { kind: 'offen' as const } : { kind: 'spanne' as const, result }) }
+    const estimate = { getState: async () => (result === null ? { kind: 'offen' as const } : { kind: 'spanne' as const, result: { from: centsFromEuro(result.from), to: centsFromEuro(result.to) } }) }
     return new PrintoutService(taxCaseReaderOver({ profile: profileRepo, masterData: masterDataRepo, wageTaxCertificate: lstbRepo, pension: new FakePensionRepository(), capital: new FakeCapitalRepository(), rental: new FakeRentalRepository(), salaryStatement: new FakeChSalaryCertificateRepository(), children: new FakeChildRepository(), coupling: new FakeLinkRepository(), interview: new FakeInterviewAnswerRepository(), commute: commuteRepo }), new FakeMarkingRepository(), new UnlockService(unlockRepo, paymentProvider, 'http://localhost:8081'), new AuditService(new FakeAuditRepository()), TEMPLATES_BASE, undefined, estimate as never)
   }
 

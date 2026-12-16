@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { describe, expect, it, vi } from 'vitest'
 import { ADMITTED_ENTRY_IDS } from '../src/interview/interview.service.js'
 import { reportAmounts } from '../src/mcp/money.js'
@@ -7,7 +8,7 @@ import { PrismaTransactionRunner } from '../src/prisma/transaction.js'
 
 const computed = (from: number, to: number) => ({
   kind: 'spanne' as const,
-  result: { from, to },
+  result: { from: centsFromEuro(from), to: centsFromEuro(to) },
   werbungskosten: 0,
   provision: { from: 0, to: 0 },
   specialExpenses: 0,
@@ -167,27 +168,27 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
   describe('breakdown (#545)', () => {
     const withBreakdown = {
       ...computed(-3677.49, -3677.49),
-      werbungskosten: 3371,
-      provision: { from: 27029, to: 27029 },
-      specialExpenses: 3909,
-      taxableIncome: { from: 173018, to: 173018 },
-      incomeTax: { from: 53364, to: 53364 },
-      solidaritaetszuschlag: { from: 1667.49, to: 1667.49 },
-      anrechnung: 24603,
-      prepayments: 26751,
+      werbungskosten: centsFromEuro(3371),
+      provision: { from: centsFromEuro(27029), to: centsFromEuro(27029) },
+      specialExpenses: centsFromEuro(3909),
+      taxableIncome: { from: centsFromEuro(173018), to: centsFromEuro(173018) },
+      incomeTax: { from: centsFromEuro(53364), to: centsFromEuro(53364) },
+      solidaritaetszuschlag: { from: centsFromEuro(1667.49), to: centsFromEuro(1667.49) },
+      anrechnung: centsFromEuro(24603),
+      prepayments: centsFromEuro(26751),
       breakdown: {
-        persons: [{ incomeEur: 90000, workExpensesEur: 1230, creditedTaxEur: 19770 }, { incomeEur: 105000, workExpensesEur: 2141, creditedTaxEur: 4833 }],
-        totalIncomeEur: 195000,
-        extraordinaryBurdenEur: 0,
-        childAllowance: { allowanceEur: 9540, childBenefitEur: 3000, used: true },
-        tariffTax: { from: 51394, to: 51394 },
-        householdReductionEur: 1200,
-        capitalFlatTaxEur: 170,
+        persons: [{ incomeEur: centsFromEuro(90000), workExpensesEur: centsFromEuro(1230), creditedTaxEur: centsFromEuro(19770) }, { incomeEur: centsFromEuro(105000), workExpensesEur: centsFromEuro(2141), creditedTaxEur: centsFromEuro(4833) }],
+        totalIncomeEur: centsFromEuro(195000),
+        extraordinaryBurdenEur: centsFromEuro(0),
+        childAllowance: { allowanceEur: centsFromEuro(9540), childBenefitEur: centsFromEuro(3000), used: true },
+        tariffTax: { from: centsFromEuro(51394), to: centsFromEuro(51394) },
+        householdReductionEur: centsFromEuro(1200),
+        capitalFlatTaxEur: centsFromEuro(170),
       },
     }
 
     it('labels both church tax bounds and the withheld amount in cents on the MCP wire', async () => {
-      const churchTax = { kind: 'spanne', due: { from: 2754, to: 2754.1 }, withheld: 123.01, capOnApplication: false }
+      const churchTax = { kind: 'spanne', due: { from: centsFromEuro(2754), to: centsFromEuro(2754.1) }, withheld: centsFromEuro(123.01), capOnApplication: false }
       const estimate = { getState: vi.fn().mockResolvedValue({ ...withBreakdown, churchTax }) }
       const result = await service({ estimate }).breakdown('u', 2024)
       expect(reportAmounts(result)).toMatchObject({ solidaritaetszuschlagCent: 166749, ergebnisCent: -367749 })

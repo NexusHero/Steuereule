@@ -1,7 +1,7 @@
 import { orderAdvisorWrites } from './advisor-write-order.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { Logger } from '@nestjs/common'
-import { asCents, centsFromEuro, type Cents, provenanceKey, type AdvisorPreviewEffect, type AdvisorPreviewTarget } from '@steuereule/core'
+import { asCents, estimateMidpointCents, euroFromCents, type Cents, provenanceKey, type AdvisorPreviewEffect, type AdvisorPreviewTarget } from '@steuereule/core'
 import type { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { passThroughTransactionRunner, type TransactionRunner } from '../common/transaction-runner.js'
 import type { LinkService } from '../link/link.service.js'
@@ -14,16 +14,14 @@ class PreviewRollback extends Error {}
 type PreviewStates = { readonly before: TaxEstimateStatus; readonly after: TaxEstimateStatus } | null
   | Extract<AdvisorPreviewEffect, { kind: 'conflict' }>
 
-const midpoint = (state: Extract<TaxEstimateStatus, { kind: 'spanne' }>): number => Math.round((state.result.from + state.result.to) / 2)
-
 /** Turns the two estimates of a preview into what the draft card says; honest when there is no figure. */
 export function effectFromEstimates(states: PreviewStates): AdvisorPreviewEffect {
   if (states === null) return { kind: 'not-computable', hint: 'Die Wirkung lässt sich gerade nicht berechnen.' }
   if ('kind' in states) return states
   const { before, after } = states
   if (before.kind === 'spanne' && after.kind === 'spanne') {
-    const beforeRefundEur = midpoint(before)
-    const afterRefundEur = midpoint(after)
+    const beforeRefundEur = euroFromCents(estimateMidpointCents(before.result))
+    const afterRefundEur = euroFromCents(estimateMidpointCents(after.result))
     return { kind: 'computed', beforeRefundEur, afterRefundEur, deltaEur: afterRefundEur - beforeRefundEur }
   }
   if (after.kind === 'spanne') {
@@ -48,8 +46,8 @@ export type AdvisorEffectRange = { readonly kind: 'computed'; readonly from: Cen
  */
 export function effectRangeFromEstimates(states: PreviewStates): AdvisorEffectRange {
   if (states !== null && 'before' in states && states.before.kind === 'spanne' && states.after.kind === 'spanne') {
-    const atLower = centsFromEuro(states.after.result.from) - centsFromEuro(states.before.result.from)
-    const atUpper = centsFromEuro(states.after.result.to) - centsFromEuro(states.before.result.to)
+    const atLower = states.after.result.from - states.before.result.from
+    const atUpper = states.after.result.to - states.before.result.to
     return { kind: 'computed', from: asCents(Math.min(atLower, atUpper)), to: asCents(Math.max(atLower, atUpper)) }
   }
   // Where the card has no figure it says why; the range says the same.

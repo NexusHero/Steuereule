@@ -65,17 +65,17 @@ describe('single estimate: rental surplus', () => {
     const withRent = range(await employee((s) => s.rental.seed(FLAT)))
 
     // 14.400 rent − 3.200 costs − 2 % AfA of 280.000 (5.600) = 5.600 € more income.
-    expect(withRent.taxableIncome.to).toBe(plain.taxableIncome.to + 5_600)
-    expect(withRent.incomeTax.to).toBe(incomeTax(plain.taxableIncome.to + 5_600, 2025))
+    expect(withRent.taxableIncome.to).toBe(plain.taxableIncome.to + 560_000)
+    expect(withRent.incomeTax.to).toBe(incomeTax(plain.taxableIncome.to / 100 + 5_600, 2025) * 100)
     expect(plain.result.to - withRent.result.to).toBe(withRent.incomeTax.from - plain.incomeTax.from)
-    expect(plain.result.to - withRent.result.to).toBeGreaterThan(1_500)
-    expect(withRent.breakdown?.rentalSurplusEur).toBe(5_600)
+    expect(plain.result.to - withRent.result.to).toBeGreaterThan(150_000)
+    expect(withRent.breakdown?.rentalSurplusEur).toBe(560_000)
   })
 
   it('deducts the repair invoices of the year beside the ongoing costs, so nobody adds them in by hand', async () => {
     const repaired = range(await employee((s) => s.rental.seed({ ...FLAT, erhaltungsaufwand: [{ betrag: asCents(180000), datum: '2025-05-02' }] })))
 
-    expect(repaired.breakdown?.rentalSurplusEur).toBe(5_600 - 1_800)
+    expect(repaired.breakdown?.rentalSurplusEur).toBe(560_000 - 180_000)
   })
 
   it('leaves the repairs to the AfA once they cross 15 % of the building within three years of the purchase', async () => {
@@ -102,14 +102,14 @@ describe('single estimate: rental surplus', () => {
       return range(await s.service.getState('u', 2025))
     }
 
-    expect((await pensioner(true)).taxableIncome.to).toBe((await pensioner(false)).taxableIncome.to + 5_600)
+    expect((await pensioner(true)).taxableIncome.to).toBe((await pensioner(false)).taxableIncome.to + 560_000)
   })
 })
 
 describe('single estimate: capital record', () => {
   it('reads the record with the Sparer-Pauschbetrag of one person', () => {
     const record = { kapitalertraege: centsFromEuro(5000), kapitalertragsteuer: centsFromEuro(1000), solidaritaetszuschlag: centsFromEuro(55), kirchensteuer: null }
-    expect(singleCapital(record, 2025)).toEqual({ incomeEur: 4_000, withheldEur: 1_055, churchTaxWithheldEur: 0 })
+    expect(singleCapital(record, 2025)).toEqual({ incomeEur: 400_000, withheldEur: 105_500, churchTaxWithheldEur: 0 })
   })
 
   it('charges the flat tax on income no bank taxed', async () => {
@@ -117,8 +117,8 @@ describe('single estimate: capital record', () => {
     const foreign = range(await employee((s) => s.capital.setField('u', 2025, 'kapitalertraege', centsFromEuro(5000)).then(() => {})))
 
     // 5.000 − 1.000 Sparer-Pauschbetrag = 4.000 € at 25 % plus 5,5 % Soli.
-    expect(foreign.incomeTax.to).toBe(plain.incomeTax.to + 1_000)
-    expect(foreign.result).toEqual({ from: plain.result.from - 1_055, to: plain.result.to - 1_055 })
+    expect(foreign.incomeTax.to).toBe(plain.incomeTax.to + 100_000)
+    expect(foreign.result).toEqual({ from: plain.result.from - 105_500, to: plain.result.to - 105_500 })
   })
 
   it('refunds what a bank withheld inside the Sparer-Pauschbetrag', async () => {
@@ -132,6 +132,6 @@ describe('single estimate: capital record', () => {
     )
 
     expect(refunded.incomeTax).toEqual(plain.incomeTax)
-    expect(refunded.result).toEqual({ from: plain.result.from + 211, to: plain.result.to + 211 })
+    expect(refunded.result).toEqual({ from: plain.result.from + 21_100, to: plain.result.to + 21_100 })
   })
 })

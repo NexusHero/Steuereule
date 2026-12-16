@@ -1,4 +1,3 @@
-import { centsFromEuro } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { coupleAdvantageSeries, taxBalance, type CoupleAdvantageSeries, type CoupleComparison, type CrossBorderGroup, type TaxBalance, type YearHistoryEntry } from '@steuereule/core'
 import { ACTIVE_TIME_REPOSITORY, type ActiveTimeRepository } from '../active-time/active-time.repository.js'
@@ -100,11 +99,11 @@ export class YearHistoryTrendsService {
           const child = breakdown?.childAllowance
           out.set(year, {
             // The lower end of the range: the step claims no more than the estimate is sure of.
-            provisionEur: centsFromEuro(state.provision.from),
-            specialExpensesEur: centsFromEuro(state.specialExpenses),
-            extraordinaryEur: breakdown?.extraordinaryBurdenEur === undefined ? null : centsFromEuro(breakdown.extraordinaryBurdenEur),
-            childAllowance: child?.used === true ? { allowanceEur: centsFromEuro(child.allowanceEur), childBenefitEur: centsFromEuro(child.childBenefitEur) } : null,
-            householdReductionEur: breakdown?.householdReductionEur === undefined ? null : centsFromEuro(breakdown.householdReductionEur),
+            provisionEur: state.provision.from,
+            specialExpensesEur: state.specialExpenses,
+            extraordinaryEur: breakdown?.extraordinaryBurdenEur === undefined ? null : breakdown.extraordinaryBurdenEur,
+            childAllowance: child?.used === true ? { allowanceEur: child.allowanceEur, childBenefitEur: child.childBenefitEur } : null,
+            householdReductionEur: breakdown?.householdReductionEur === undefined ? null : breakdown.householdReductionEur,
           })
         } catch {
           // A year without a tariff has no estimate; its waterfall takes what the Bescheid has.

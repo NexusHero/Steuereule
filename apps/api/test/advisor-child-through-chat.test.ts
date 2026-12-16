@@ -110,11 +110,11 @@ describe('a child through the chat (ADR-0091, real-data run finding 4)', () => {
 
     const after = computed(await kit.taxEstimate.getState(USER, YEAR))
     // Childcare: 80 % of 6.000 € = 4.800 € Sonderausgaben (§ 10 Abs. 1 Nr. 5 EStG) instead of the 72 € lump sum.
-    expect(before.specialExpenses).toBe(72)
-    expect(after.specialExpenses).toBe(4800)
+    expect(before.specialExpenses).toBe(7_200)
+    expect(after.specialExpenses).toBe(480_000)
     // At this income the Kinderfreibetrag beats the Kindergeld (§ 31 EStG): the taxable income falls
     // by the allowance (9.600 €) on top of the childcare, and the claim to Kindergeld is added back.
-    expect(before.taxableIncome.from - after.taxableIncome.from).toBe(4800 - 72 + 9600)
+    expect(before.taxableIncome.from - after.taxableIncome.from).toBe(480_000 - 7_200 + 960_000)
     expect(after.result.from).toBeGreaterThan(before.result.from)
   })
 
@@ -162,6 +162,6 @@ describe('a child through the chat (ADR-0091, real-data run finding 4)', () => {
     const estimate = computed(await kit.taxEstimate.getState(USER, YEAR))
     const step = meta.thoughtSteps?.find((entry) => entry.kind === 'tool' && entry.tool === 'read_current_estimate')
     expect(step).toBeDefined()
-    expect(JSON.stringify(step)).toContain(new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(Math.abs(Math.round(estimate.result.from))))
+    expect(JSON.stringify(step)).toContain(new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(Math.abs(Math.round(estimate.result.from / 100))))
   })
 })

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { InvalidInputError } from '../common/domain-error.js'
 import {
   EMPTY_CAPITAL,
-  asCents, type Cents, centsFromEuro, WHOLE_EURO,
+  asCents, type Cents, WHOLE_EURO,
   gatedIncomeTypes,
   capitalCheckInCents,
   isWithheldCapitalTax,
@@ -245,8 +245,8 @@ export class CapitalService {
       kapitalertraege: data.kapitalertraege.value,
       year: taxYear,
       assessmentType: joint ? 'zusammen' : 'einzel',
-      taxableIncome: { from: centsFromEuro(estimate.taxableIncome.from), to: centsFromEuro(estimate.taxableIncome.to) },
-      progressionIncomeEur: centsFromEuro(estimate.breakdown?.progressionIncomeEur ?? 0),
+      taxableIncome: estimate.taxableIncome,
+      progressionIncomeEur: estimate.breakdown?.progressionIncomeEur ?? asCents(0),
       churchTaxFactor,
       // § 35 EStG: with a trade the credit comes off the tariff tax on both sides of the comparison.
       tradeTaxCredit: estimate.business?.tradeTaxCreditBasis,

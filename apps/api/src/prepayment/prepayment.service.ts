@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
-  asCents, centsFromEuro, euroFromCents, roundHalfUp, WHOLE_EURO, type Cents,
+  asCents, euroFromCents, roundHalfUp, WHOLE_EURO, type Cents,
   completedMonthsOf,
   nextPrepaymentDueDate,
   prepaymentAdjustment,
@@ -86,11 +86,11 @@ function reasonsOf(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>, year:
   const add = (label: string, amount: Cents) => {
     if (amount !== 0) reasons.push({ label, amountEur: roundHalfUp(amount, WHOLE_EURO) })
   }
-  add(`Gewinn aus selbständiger Arbeit ${year}, ${source}`, centsFromEuro(status.business?.selfEmployedEur ?? 0))
-  add(`Gewinn aus Gewerbebetrieb ${year}, ${source}`, centsFromEuro(status.business?.tradeEur ?? 0))
-  add(`Arbeitslohn ${year}`, asCents(status.breakdown?.persons?.reduce((sum, person) => sum + centsFromEuro(person.grossWageEur ?? 0), 0) ?? 0))
-  add(`Einkünfte aus Vermietung und Verpachtung ${year}`, centsFromEuro(status.breakdown?.rentalSurplusEur ?? 0))
-  add(`Summe der Einkünfte ${year}`, centsFromEuro(status.breakdown?.totalIncomeEur ?? 0))
+  add(`Gewinn aus selbständiger Arbeit ${year}, ${source}`, status.business?.selfEmployedEur ?? asCents(0))
+  add(`Gewinn aus Gewerbebetrieb ${year}, ${source}`, status.business?.tradeEur ?? asCents(0))
+  add(`Arbeitslohn ${year}`, asCents(status.breakdown?.persons?.reduce((sum, person) => sum + (person.grossWageEur ?? 0), 0) ?? 0))
+  add(`Einkünfte aus Vermietung und Verpachtung ${year}`, status.breakdown?.rentalSurplusEur ?? asCents(0))
+  add(`Summe der Einkünfte ${year}`, status.breakdown?.totalIncomeEur ?? asCents(0))
   return reasons
 }
 
@@ -175,8 +175,8 @@ export class PrepaymentService {
     const projectedFromMonths = book && projection !== null ? projection.completedMonths : null
 
     // The estimate credits the prepayments already (ADR-0081); the tax they should cover is the result without them.
-    const credited = centsFromEuro(status.prepayments ?? 0)
-    const expectedTax = { from: asCents(credited - centsFromEuro(status.result.to)), to: asCents(credited - centsFromEuro(status.result.from)) }
+    const credited = status.prepayments ?? 0
+    const expectedTax = { from: asCents(credited - status.result.to), to: asCents(credited - status.result.from) }
     const fullNotice = { year, noticeDate: notice.noticeDate, amountsEur: [march, june, september, december] as const }
     const proposal = prepaymentAdjustment({ notice: fullNotice, expectedTax, today })
     const reasons = reasonsOf(status, year, projectedFromMonths)

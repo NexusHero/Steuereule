@@ -1,7 +1,7 @@
 import { asCents, centsFromEuro, decimalRatio, euroFromCents, floorToUnit, scaleCents, WHOLE_EURO, type Cents } from '../common/cents'
 
-// Only the old, public core functions use this adapter. The calculation and the API call
-// the typed cents functions directly. Years, child counts and existing counts keep their unit.
+// Compatibility for callers of the exported euro functions. TaxEstimateService calls the
+// cents entry points directly. Years, child counts and existing counts keep their unit.
 const dimensions = ['year', 'children', 'singleParentChildren', 'healthExpensesCent'] as const
 const unchanged = new Set<string>(dimensions)
 export type EstimateCounts<T> = T extends number ? Cents : T extends object

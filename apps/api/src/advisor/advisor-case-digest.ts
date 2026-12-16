@@ -1,4 +1,4 @@
-import { euroFromCents, maritalStatusFor } from '@steuereule/core'
+import { asCents, type Cents, euroFromCents, maritalStatusFor } from '@steuereule/core'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { OWN_FIRST_BUSINESS } from '../business/business.repository.js'
 import {
@@ -39,18 +39,18 @@ export interface PrintoutGaps {
 export function estimateReadingFrom(status: TaxEstimateStatus): AdvisorEstimateReading {
   if (status.kind === 'offen') return { kind: 'open', missing: status.missing }
   if (status.kind === 'nicht-moeglich') return { kind: 'not-possible', reason: status.reason }
-  const range = (value: { readonly from: number; readonly to: number }) => ({ fromEur: value.from, toEur: value.to })
+  const range = (value: { readonly from: Cents; readonly to: Cents }) => ({ fromEur: euroFromCents(value.from), toEur: euroFromCents(value.to) })
   return {
     kind: 'computed',
     result: range(status.result),
-    workExpensesEur: status.werbungskosten,
+    workExpensesEur: euroFromCents(status.werbungskosten),
     provision: range(status.provision),
-    specialExpensesEur: status.specialExpenses,
+    specialExpensesEur: euroFromCents(status.specialExpenses),
     taxableIncome: range(status.taxableIncome),
     incomeTax: range(status.incomeTax),
     solidaritySurcharge: range(status.solidaritaetszuschlag),
-    creditedTaxEur: status.anrechnung,
-    prepaymentsEur: status.prepayments ?? 0,
+    creditedTaxEur: euroFromCents(status.anrechnung),
+    prepaymentsEur: status.prepayments === undefined ? 0 : euroFromCents(status.prepayments),
     churchTaxOpen: status.churchTaxOpen,
     jointAssessment: status.jointAssessment === true,
     breakdown: estimateLines(status),
@@ -66,7 +66,7 @@ function rangeCausesOf(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): 
   const causes: string[] = []
   if (status.provision.from !== status.provision.to) {
     causes.push(
-      `Die abziehbaren Vorsorgeaufwendungen sind eine Spanne von ${EUR.format(status.provision.from)} bis ${EUR.format(status.provision.to)} €: Die App kennt den genauen abziehbaren Anteil der Beiträge noch nicht (z. B. Zusatzbeitrag, Kinderlosenzuschlag oder Höchstbetrag der sonstigen Vorsorge).`,
+      `Die abziehbaren Vorsorgeaufwendungen sind eine Spanne von ${EUR.format(euroFromCents(status.provision.from))} bis ${EUR.format(euroFromCents(status.provision.to))} €: Die App kennt den genauen abziehbaren Anteil der Beiträge noch nicht (z. B. Zusatzbeitrag, Kinderlosenzuschlag oder Höchstbetrag der sonstigen Vorsorge).`,
     )
   }
   if (status.laterAmounts) causes.push(`${status.laterAmounts} ${status.laterAmounts === 1 ? 'Betrag ist' : 'Beträge sind'} mit „Später eintragen“ markiert und noch nicht gerechnet.`)
@@ -82,8 +82,8 @@ function rangeCausesOf(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): 
  * a step the estimate does not name is left out.
  */
 function estimateLines(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): AdvisorEstimateLine[] {
-  const line = (label: string, value: number | { readonly from: number; readonly to: number }): AdvisorEstimateLine =>
-    typeof value === 'number' ? { label, amountEur: value } : value.from === value.to ? { label, amountEur: value.from } : { label, fromEur: value.from, toEur: value.to }
+  const line = (label: string, value: Cents | { readonly from: Cents; readonly to: Cents }): AdvisorEstimateLine =>
+    typeof value === 'number' ? { label, amountEur: euroFromCents(value) } : value.from === value.to ? { label, amountEur: euroFromCents(value.from) } : { label, fromEur: euroFromCents(value.from), toEur: euroFromCents(value.to) }
   const steps = status.breakdown
   const child = steps?.childAllowance
   const persons = steps?.persons ?? []
@@ -97,13 +97,13 @@ function estimateLines(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): 
     ...(steps && steps.extraordinaryBurdenEur > 0 ? [line('Außergewöhnliche Belastungen (abziehbar)', steps.extraordinaryBurdenEur)] : []),
     ...(child?.used ? [line('Kinderfreibeträge (angesetzt)', child.allowanceEur)] : []),
     line('Zu versteuerndes Einkommen', status.taxableIncome),
-    ...(steps ? [line('Tarifliche Einkommensteuer', steps.tariffTax), line('Steuerermäßigung § 35a EStG (schon abgezogen)', -steps.householdReductionEur)] : []),
+    ...(steps ? [line('Tarifliche Einkommensteuer', steps.tariffTax), line('Steuerermäßigung § 35a EStG (schon abgezogen)', asCents(-steps.householdReductionEur))] : []),
     ...(child?.used ? [line('Hinzugerechnetes Kindergeld', child.childBenefitEur)] : []),
     ...(steps?.capitalFlatTaxEur !== undefined ? [line('Abgeltungsteuer auf Kapitalerträge', steps.capitalFlatTaxEur)] : []),
     line('Festzusetzende Einkommensteuer', status.incomeTax),
     line('Solidaritätszuschlag', status.solidaritaetszuschlag),
     line('Angerechnete Steuer (Lohnsteuer, Quellensteuer)', status.anrechnung),
-    line('Vorauszahlungen', status.prepayments ?? 0),
+    line('Vorauszahlungen', status.prepayments ?? asCents(0)),
     line('Ergebnis (positiv = Erstattung, negativ = Nachzahlung)', status.result),
   ]
 }

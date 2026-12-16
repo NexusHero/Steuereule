@@ -122,11 +122,11 @@ export function declaredPersonPositions(column: 'A' | 'B', facts: PersonYearFact
 }
 
 /**
- * One whole-euro value for a range. The Bescheid-Abgleich compares single amounts, so the frozen version
+ * @pure-helper Select the same whole-euro midpoint for filing and both preview cards. The Bescheid-Abgleich compares single amounts, so the frozen version
  * needs one; the middle of the range is the honest one. The range itself is frozen beside it
  * (`estimateAtSubmission`) and is what the Verlauf shows as the estimate.
  */
-function pointOf(r: Range<Cents>): Cents {
+export function estimateMidpointCents(r: Range<Cents>): Cents {
   // Midpoint rounded to full euros, including the historic tie towards +infinity for a Nachzahlung.
   const twice = asCents(r.from + r.to + WHOLE_EURO)
   return asCents(floorToUnit(twice, 2 * WHOLE_EURO) / 2)
@@ -152,17 +152,17 @@ export function filedPositions(input: FiledPositionsInput<Cents>): FiledReturn<C
     const credited = e.breakdown?.persons ? persons.reduce((sum, p) => sum + (p.wageTaxEur ?? 0), 0) : e.anrechnung
     const reduction35a = e.breakdown?.householdReductionEur ?? 0
     Object.assign(out, {
-      vorsorgeaufwand: pointOf(e.provision),
+      vorsorgeaufwand: estimateMidpointCents(e.provision),
       sonderausgaben: e.specialExpenses,
-      zuVersteuerndesEinkommen: pointOf(e.taxableIncome),
-      festgesetzteSteuer: pointOf(e.incomeTax),
-      solidaritaetszuschlag: pointOf(e.solidaritaetszuschlag),
+      zuVersteuerndesEinkommen: estimateMidpointCents(e.taxableIncome),
+      festgesetzteSteuer: estimateMidpointCents(e.incomeTax),
+      solidaritaetszuschlag: estimateMidpointCents(e.solidaritaetszuschlag),
       anrechnung: credited,
-      erstattung: pointOf(e.result),
+      erstattung: estimateMidpointCents(e.result),
     })
     if (reduction35a > 0) out.steuerermaessigung35a = reduction35a
     // Church tax is frozen only once the estimate knows it; an open church tax is not declared as 0.
-    if (e.churchTax?.kind === 'spanne') out.kirchensteuer = pointOf(e.churchTax.due)
+    if (e.churchTax?.kind === 'spanne') out.kirchensteuer = estimateMidpointCents(e.churchTax.due)
     else if (e.churchTax?.kind === 'none') out.kirchensteuer = 0
   }
   return Object.fromEntries(Object.entries(out).map(([field, amount]) => [field, asCents(amount)]))

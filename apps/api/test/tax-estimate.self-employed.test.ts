@@ -72,9 +72,9 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     interview.seed('u', 2025, { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '3000' })
     const prepaid = await service.getState('u', 2025)
     if (prepaid.kind !== 'spanne') throw new Error('expected a range')
-    expect(prepaid.prepayments).toBe(3000)
-    expect(prepaid.result.to - high.result.to).toBeGreaterThanOrEqual(3000)
-    expect(prepaid.result.to - high.result.to).toBeLessThan(3000 * 1.1)
+    expect(prepaid.prepayments).toBe(300_000)
+    expect(prepaid.result.to - high.result.to).toBeGreaterThanOrEqual(300_000)
+    expect(prepaid.result.to - high.result.to).toBeLessThan(330_000)
   })
 
   it('deducts the provision the self-employed pay themselves: pension and KV/PV, the Krankengeld cut once (ADR-0101 §22)', async () => {
@@ -88,8 +88,8 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     const withPension = await service.getState('u', 2025)
     if (healthOnly.kind !== 'spanne' || withPension.kind !== 'spanne') throw new Error('expected ranges')
     // 6.000 € KV less 4 % (240 €) plus 1.200 € PV — not 4 % off the care insurance, not twice.
-    expect(healthOnly.provision).toEqual({ from: 6960, to: 6960 })
-    expect(withPension.provision).toEqual({ from: 16_960, to: 16_960 })
+    expect(healthOnly.provision).toEqual({ from: 696_000, to: 696_000 })
+    expect(withPension.provision).toEqual({ from: 1_696_000, to: 1_696_000 })
     expect(withPension.result.to).toBeGreaterThan(healthOnly.result.to)
   })
 
@@ -120,7 +120,7 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '18000', lohnsteuer: '900', sozialversicherung: '3600' })
     const both = await service.getState('u', 2025)
     if (both.kind !== 'spanne') throw new Error(`expected a range, got ${both.kind}`)
-    expect(both.anrechnung).toBe(900)
-    expect(both.werbungskosten).toBe(1230)
+    expect(both.anrechnung).toBe(90_000)
+    expect(both.werbungskosten).toBe(123_000)
   })
 })

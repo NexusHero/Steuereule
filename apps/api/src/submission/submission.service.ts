@@ -5,7 +5,6 @@ import {
   filedPositions,
   submissionDateProblem,
   todayIso,
-  submissionEstimateInCents,
   type Cents,
   type PersonYearFacts,
   type SubmissionEstimate,
@@ -126,7 +125,7 @@ export class SubmissionService {
   private async estimate(userId: string, taxYear: number): Promise<SubmissionEstimate<Cents> | null> {
     try {
       const state = await this.estimates.getState(userId, taxYear)
-      return state.kind === 'spanne' ? submissionEstimateInCents(state) : null
+      return state.kind === 'spanne' ? state : null
     } catch {
       return null
     }

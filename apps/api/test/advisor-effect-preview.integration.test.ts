@@ -106,7 +106,7 @@ describe('effect preview through the real estimate', () => {
     const applied = await estimate.getState(employee, YEAR)
     expect(applied.kind).toBe('spanne')
     if (effect.kind !== 'computed' || applied.kind !== 'spanne') return
-    expect(Math.round((applied.result.from + applied.result.to) / 2)).toBe(effect.afterRefundEur)
+    expect(Math.round((applied.result.from + applied.result.to) / 200)).toBe(effect.afterRefundEur)
   }))
 
   it('separates invalid travel totals from unavailable estimates without changing the saved route', () => runAsDatabaseUser(blank, async () => {
