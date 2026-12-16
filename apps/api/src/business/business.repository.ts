@@ -175,7 +175,7 @@ export interface BusinessRepository {
     frame: { readonly chart: ChartOfAccounts; readonly mode: BookkeepingMode },
     transactions: readonly { readonly fingerprint: string; readonly amount: number; readonly details: string }[],
   ): Promise<number>
-  setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null): Promise<void>
+  setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null, details?: string): Promise<void>
 
   listPayrollRuns(userId: string, taxYear: number, ref: BusinessRef): Promise<PayrollRunRecord[]>
   addPayrollRun(userId: string, run: Omit<PayrollRunRecord, 'id'>): Promise<PayrollRunRecord>

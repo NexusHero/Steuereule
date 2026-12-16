@@ -5,6 +5,7 @@ import {
   parseBankCsv,
   parseCamt053,
   suggestBooking,
+  euroBookingAmount,
   withFingerprints,
   type BankCsvPreset,
   type BankTransaction,
@@ -51,6 +52,7 @@ export class BankImportService {
       if (error instanceof InvalidInputError) throw error
       throw new InvalidInputError('BANK_FILE_UNREADABLE', error instanceof Error ? error.message : 'Die Datei ließ sich nicht lesen.')
     }
+    if (parsed.some(row => row.amount === 0)) throw new InvalidInputError('BANK_FILE_UNREADABLE', 'Die Datei enthält eine Buchung ohne Betrag.')
     const all = withFingerprints(parsed)
     const inYear = all.filter((tx) => Number(tx.bookingDate.slice(0, 4)) === year)
     const added = await this.repository.addBankTransactions(
@@ -81,7 +83,7 @@ export class BankImportService {
     year: number,
     ref: BusinessRef,
     id: string,
-    input: { account?: string | undefined; taxKey?: BookingTaxKey | undefined; text?: string | undefined; documentNumber?: string | undefined; remember?: boolean | undefined },
+    input: { eurPerChf?: string | undefined; account?: string | undefined; taxKey?: BookingTaxKey | undefined; text?: string | undefined; documentNumber?: string | undefined; remember?: boolean | undefined },
   ): Promise<JournalEntry> {
     await this.context.assertOpen(userId, year)
     // Only this line and the rules: a statement of a year has hundreds of lines, and each is taken on its own.
@@ -90,14 +92,17 @@ export class BankImportService {
     if (!record) throw new NotFoundError('BANK_TRANSACTION_NOT_FOUND', 'Diesen Kontoumsatz gibt es nicht.')
     const item = bankItem(record, rules)
     if (item.status !== 'offen') throw new ConflictError('BANK_TRANSACTION_DONE', 'Dieser Kontoumsatz ist schon erledigt.')
+    const cents = euroBookingAmount(item.transaction.currency, item.transaction.amount, input.eurPerChf)
+    if (cents === null) throw new InvalidInputError('BANK_EXCHANGE_RATE_INVALID', 'Prüfe Währung und Betrag. Für CHF gib den Kurs in Euro je Franken ein.')
     const account = input.account ?? item.suggestion?.account
     if (account === undefined) throw new InvalidInputError('BANK_ACCOUNT_MISSING', 'Für diesen Umsatz gibt es keinen Vorschlag; bitte ein Konto wählen.')
     const taxKey = input.taxKey ?? item.suggestion?.taxKey ?? 'none'
     const text = input.text ?? item.suggestion?.text ?? (item.transaction.counterpartyName ?? item.transaction.reference)
     const { chart } = await this.context.frame(userId, year, ref)
-    const draft = draftFromTransaction(item.transaction, bankAccountOf(chart), { ruleId: item.suggestion?.ruleId ?? 'manuell', account, taxKey, text }, input.documentNumber ?? `Bank-${item.transaction.bookingDate}-${id.slice(0, 6)}`)
+    const draft = draftFromTransaction({ ...item.transaction, currency: 'EUR', amount: cents }, bankAccountOf(chart), { ruleId: item.suggestion?.ruleId ?? 'manuell', account, taxKey, text }, input.documentNumber ?? `Bank-${item.transaction.bookingDate}-${id.slice(0, 6)}`)
     const entry = await this.ledger.post(userId, year, ref, draft, `bank:${id}`)
-    await this.repository.setBankTransactionStatus(userId, id, 'gebucht', entry.number)
+    const details = input.eurPerChf === undefined ? undefined : JSON.stringify({ ...JSON.parse(record.details), eurPerChf: input.eurPerChf })
+    await this.repository.setBankTransactionStatus(userId, id, 'gebucht', entry.number, details)
     if (input.remember === true && (item.transaction.counterpartyIban || item.transaction.counterpartyName)) {
       const criteria = item.transaction.counterpartyIban ? { counterpartyIban: item.transaction.counterpartyIban } : { counterpartyNameContains: item.transaction.counterpartyName! }
       await this.repository.createRule(userId, { person: ref.person, criteria: JSON.stringify({ ...criteria, direction: item.transaction.amount > 0 ? 'in' : 'out' }), account, taxKey, text })

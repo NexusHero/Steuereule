@@ -11,6 +11,7 @@ import {
   type BankImportResultDto,
   type BankTransactionDto,
 } from '@steuereule/api-client'
+import { euroBookingAmount, majorText } from '@steuereule/core'
 import { Choice } from './Choice'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
@@ -74,7 +75,7 @@ export function BankPage({ taxYear, person, business = 1, onBack }: BusinessPage
     } else setProblem(outcome.problem)
   }
 
-  async function take(row: BankTransactionDto, data: { account?: string; taxKey?: string; remember?: boolean }) {
+  async function take(row: BankTransactionDto, data: { account?: string; taxKey?: string; remember?: boolean; eurPerChf?: string }) {
     setProblem(null)
     const outcome = await attempt(() => accept.mutateAsync({ jahr: taxYear, umsatzId: row.id, data, ...(params ? { params } : {}) }))
     if (outcome.ok) refresh()
@@ -142,21 +143,34 @@ export function BankPage({ taxYear, person, business = 1, onBack }: BusinessPage
   )
 }
 
-function BankRow({ row, busy, onTake, onSkip }: { readonly row: BankTransactionDto; readonly busy: boolean; readonly onTake: (data: { account?: string; taxKey?: string; remember?: boolean }) => void; readonly onSkip: () => void }) {
+function BankRow({ row, busy, onTake, onSkip }: { readonly row: BankTransactionDto; readonly busy: boolean; readonly onTake: (data: { account?: string; taxKey?: string; remember?: boolean; eurPerChf?: string }) => void; readonly onSkip: () => void }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const [account, setAccount] = useState('')
   const [remember, setRemember] = useState(false)
-  const amount = row.transaction.amount
+  const [quote, setQuote] = useState('')
+  const { amount, currency } = row.transaction
+  const eurPerChf = currency === 'CHF' ? quote.trim().replace(',', '.') : undefined
+  const euro = euroBookingAmount(currency, amount, eurPerChf)
+  const [whole, fraction = ''] = majorText(Math.abs(amount)).split('.')
+  const original = currency === 'EUR' ? signedCents(amount) : `${amount < 0 ? '−' : '+'}${whole},${fraction.padEnd(2, '0')} ${currency}`
   const who = row.transaction.counterpartyName ?? row.transaction.reference
   const suggestion = row.suggestion
   return (
     <View style={{ paddingVertical: t.space.s2, borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }} testID={`bank-zeile-${row.id}`}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.s3 }}>
         <Text style={{ ...t.type.bodyStrong, color: t.color.tinte, flexShrink: 1 }}>{who}</Text>
-        <Text style={{ ...t.type.figure, color: amount < 0 ? t.color.tinte : t.color.ok, fontVariant: ['tabular-nums'] }}>{signedCents(amount)}</Text>
+        <Text style={{ ...t.type.figure, color: amount < 0 ? t.color.tinte : t.color.ok, fontVariant: ['tabular-nums'] }}>{original}</Text>
       </View>
       <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{germanDay(row.transaction.bookingDate)}</Text>
+      {currency === 'CHF' ? (
+        <Feld label={tr('business.bank.kurs')}>
+          <Input type="numeric" mono value={quote} onChange={setQuote} accessibilityLabel={tr('business.bank.kurs')} testID={`bank-kurs-${row.id}`} />
+          <Text style={{ ...t.type.small, color: t.color.tinte2 }}>
+            {euro === null ? tr('business.bank.kursHinweis') : tr('business.bank.gegenwert', { betrag: signedCents(euro) })}
+          </Text>
+        </Feld>
+      ) : euro === null ? <Text style={{ ...t.type.small, color: t.color.tinte }}>{tr('business.bank.waehrungFehlt')}</Text> : null}
       {suggestion !== null ? (
         <Text style={{ ...t.type.small, color: t.color.tinte }} testID={`bank-vorschlag-${row.id}`}>
           {tr('business.bank.vorschlag', { konto: suggestion.account, text: suggestion.text })}
@@ -171,7 +185,7 @@ function BankRow({ row, busy, onTake, onSkip }: { readonly row: BankTransactionD
       </Choice>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2, marginTop: t.space.s2 }}>
         <View style={{ flex: 1 }}>
-          <Button disabled={busy || (suggestion === null && account.trim() === '')} onPress={() => onTake({ ...(suggestion === null ? { account: account.trim() } : {}), remember })} testID={`bank-buchen-${row.id}`}>
+          <Button disabled={busy || euro === null || (suggestion === null && account.trim() === '')} onPress={() => onTake({ ...(eurPerChf ? { eurPerChf } : {}), ...(suggestion === null ? { account: account.trim() } : {}), remember })} testID={`bank-buchen-${row.id}`}>
             {tr('business.bank.buchen')}
           </Button>
         </View>

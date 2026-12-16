@@ -172,11 +172,11 @@ export class FakeBusinessRepository implements BusinessRepository {
     return added
   }
 
-  async setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null) {
+  async setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null, details?: string) {
     for (const [k, book] of this.books) {
       if (!k.startsWith(`${userId}|`)) continue
       const tx = book.bank.find((b) => b.id === id)
-      if (tx) Object.assign(tx, { status, entryNumber })
+      if (tx) Object.assign(tx, { status, entryNumber, ...(details !== undefined && { details }) })
     }
   }
 

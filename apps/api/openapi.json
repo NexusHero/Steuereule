@@ -19211,7 +19211,7 @@
           "amount": {
             "type": "number",
             "x-money-unit": "minor",
-            "description": "Signed integer cents: positive is money in, negative money out."
+            "description": "Signed minor units in currency (EUR cents or CHF rappen). Positive for money in."
           },
           "currency": {
             "type": "string"
@@ -19314,6 +19314,10 @@
       "AcceptBankTransactionDto": {
         "type": "object",
         "properties": {
+          "eurPerChf": {
+            "type": "string",
+            "description": "EUR per CHF, required on CHF transactions only. Decimal point and up to eight places."
+          },
           "account": {
             "type": "string",
             "description": "Account; defaults to the suggestion."

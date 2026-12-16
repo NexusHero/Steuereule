@@ -2,7 +2,7 @@
 // Text enums cannot carry an amount. For new string fields, explicitly review the named DTO.
 // Never regenerate this list from a changed schema during a contract check.
 export const nonMonetaryText: Record<string, string> = {
-  AcceptBankTransactionDto: 'account documentNumber taxKey text',
+  AcceptBankTransactionDto: 'account documentNumber eurPerChf taxKey text',
   AccountVerificationDto: 'deletionNotBefore',
   AcquisitionRelatedDto: 'windowEnd',
   AddressHitDto: 'city postalCode state street',

@@ -2,7 +2,7 @@ import { readPayroll, storePayroll } from '../prisma/payroll-money.js'
 import { minorStorageEnabled } from '../prisma/tax-money.js'
 import { createHash } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import { canonicalJson, type BookingTaxKey, type ChartOfAccounts, type BookkeepingMode, type JournalEntry, type JournalLine, type LogRecord } from '@steuereule/core'
+import { asCents, canonicalJson, type BookingTaxKey, type ChartOfAccounts, type BookkeepingMode, type JournalEntry, type JournalLine, type LogRecord } from '@steuereule/core'
 import { ConflictError } from '../common/domain-error.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type {
@@ -125,7 +125,7 @@ function toAsset(row: {
     label: row.label,
     account: row.account,
     acquisitionDate: row.acquisitionDate,
-    acquisitionCost: Number(row.acquisitionCost),
+    acquisitionCost: asCents(Number(row.acquisitionCost)),
     method: row.method,
     category: row.category,
     usefulLifeYears: row.usefulLifeYears,
@@ -158,7 +158,7 @@ function toEntry(row: {
       (l): JournalLine => ({
         account: l.account,
         side: l.side === 'credit' ? 'credit' : 'debit',
-        amount: Number(l.amount),
+        amount: asCents(Number(l.amount)),
         taxKey: l.taxKey as BookingTaxKey,
         taxPart: l.taxPart === 'base' || l.taxPart === 'tax' ? l.taxPart : null,
       }),
@@ -276,7 +276,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
           position: position + 1,
           account: line.account,
           side: line.side,
-          amount: String(line.amount),
+          amount: String(asCents(line.amount)),
           taxKey: line.taxKey,
           taxPart: line.taxPart,
         })),
@@ -298,7 +298,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
       })
     }
     if (append.assets?.length) {
-      await tx.fixedAsset.createMany({ data: append.assets.map((asset) => ({ userId, ...asset, acquisitionCost: String(asset.acquisitionCost) })) })
+      await tx.fixedAsset.createMany({ data: append.assets.map((asset) => ({ userId, ...asset, acquisitionCost: String(asCents(asset.acquisitionCost)) })) })
     }
     if (append.lockedThrough !== undefined) {
       await tx.ledger.update({ where: { id: ledgerId }, data: { lockedThrough: append.lockedThrough } })
@@ -311,7 +311,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   async createAsset(userId: string, asset: NewFixedAsset): Promise<FixedAssetRecord> {
-    const row = await this.prisma.fixedAsset.create({ data: { userId, ...asset, acquisitionCost: String(asset.acquisitionCost) } })
+    const row = await this.prisma.fixedAsset.create({ data: { userId, ...asset, acquisitionCost: String(asCents(asset.acquisitionCost)) } })
     return toAsset(row)
   }
 
@@ -370,14 +370,14 @@ export class PrismaBusinessRepository implements BusinessRepository {
       throw new ConflictError('BANK_TRANSACTIONS_LIMIT', 'In diesem Buch sind schon sehr viele Kontoumsätze. Weitere kann die SteuerEule nicht aufnehmen.')
     }
     const { count } = await this.prisma.bankTransaction.createMany({
-      data: fresh.map((tx) => ({ ledgerId: book.id, userId, taxYear, fingerprint: tx.fingerprint, amount: String(tx.amount), details: tx.details })),
+      data: fresh.map((tx) => ({ ledgerId: book.id, userId, taxYear, fingerprint: tx.fingerprint, amount: String(bankUnits(tx.amount)), details: tx.details })),
       skipDuplicates: true,
     })
     return count
   }
 
-  async setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null): Promise<void> {
-    await this.prisma.bankTransaction.updateMany({ where: { id, userId }, data: { status, entryNumber } })
+  async setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null, details?: string): Promise<void> {
+    await this.prisma.bankTransaction.updateMany({ where: { id, userId }, data: { status, entryNumber, ...(details !== undefined && { details }) } })
   }
 
   async listPayrollRuns(userId: string, taxYear: number, ref: BusinessRef): Promise<PayrollRunRecord[]> {
@@ -400,11 +400,17 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 }
 
+function bankUnits(value: string | bigint | number): number {
+  const count = Number(value)
+  if (!Number.isSafeInteger(count) || count === 0) throw new RangeError('Expected nonzero whole bank units')
+  return count
+}
+
 function toBankTransaction(r: { id: string; fingerprint: string; amount: string | bigint | number; details: string; status: string; entryNumber: number | null }): BankTransactionRecord {
   return {
     id: r.id,
     fingerprint: r.fingerprint,
-    amount: Number(r.amount),
+    amount: bankUnits(r.amount),
     details: r.details,
     status: r.status === 'gebucht' || r.status === 'ignoriert' ? r.status : 'offen',
     entryNumber: r.entryNumber,

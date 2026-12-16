@@ -54,7 +54,7 @@ describe('the overview', () => {
 
   it('points to the open work and opens its page: the kind, the missing bookings, the bank rows', async () => {
     useBusinessDefaults(BASE_PROFILE)
-    server.use(http.get(`${BASE_URL}/bank`, () => HttpResponse.json([{ id: 'u1', status: 'offen', entryNumber: null, transaction: { bookingDate: '2025-04-02', amount: -4200, counterpartyName: null, reference: 'RE 5' }, suggestion: null }, { id: 'u2', status: 'gebucht', entryNumber: 1, transaction: { bookingDate: '2025-04-02', amount: -4200, counterpartyName: null, reference: 'RE 6' }, suggestion: null }])))
+    server.use(http.get(`${BASE_URL}/bank`, () => HttpResponse.json([{ id: 'u1', status: 'offen', entryNumber: null, transaction: { currency: 'EUR', bookingDate: '2025-04-02', amount: -4200, counterpartyName: null, reference: 'RE 5' }, suggestion: null }, { id: 'u2', status: 'gebucht', entryNumber: 1, transaction: { currency: 'EUR', bookingDate: '2025-04-02', amount: -4200, counterpartyName: null, reference: 'RE 6' }, suggestion: null }])))
     const onOpenPage = vi.fn()
     renderBusiness(undefined, { onOpenPage })
     fireEvent.click(await screen.findByTestId('business-offen-art'))
@@ -264,7 +264,7 @@ describe('the book', () => {
 })
 
 describe('the bank', () => {
-  const ROW = (id: string, over: object = {}) => ({ id, status: 'offen', entryNumber: null, transaction: { bookingDate: '2025-04-02', amount: -4200, counterpartyName: 'Büro GmbH', reference: 'RE 5' }, suggestion: null, ...over })
+  const ROW = (id: string, over: object = {}) => ({ id, status: 'offen', entryNumber: null, transaction: { currency: 'EUR', bookingDate: '2025-04-02', amount: -4200, counterpartyName: 'Büro GmbH', reference: 'RE 5' }, suggestion: null, ...over })
   const pick = (content: string) => fireEvent.change(screen.getByTestId('bank-datei-input'), { target: { files: [{ text: async () => content }] } })
 
   it('retries a failed first read', async () => {
@@ -313,8 +313,25 @@ describe('the bank', () => {
     expect(screen.queryByTestId('bank-ergebnis')).toBeNull()
   })
 
+  it('shows the signed CHF original and requires a rate before sending the booking', async () => {
+    const tx = { currency: 'CHF', bookingDate: '2025-04-02', amount: -10001, counterpartyName: 'Firma', reference: 'R' }
+    let body: unknown = null
+    server.use(http.get(`${BASE_URL}/bank`, () => HttpResponse.json([ROW('ch', { transaction: tx })])))
+    server.use(http.post(`${BASE_URL}/bank/ch/buchen`, async ({ request }) => { body = await request.json(); return HttpResponse.json(ENTRY, { status: 201 }) }))
+    renderBusiness('bank')
+    const row = await screen.findByTestId('bank-zeile-ch')
+    expect(within(row).getByText(/−100,01\sCHF/)).toBeTruthy()
+    fireEvent.change(screen.getByTestId('bank-konto-ch'), { target: { value: '4900' } })
+    const button = screen.getByTestId('bank-buchen-ch')
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.change(screen.getByTestId('bank-kurs-ch'), { target: { value: '1,065' } })
+    expect(within(row).getByText(/−106,51\s€/)).toBeTruthy()
+    fireEvent.click(button)
+    await waitFor(() => expect(body).toEqual({ account: '4900', remember: false, eurPerChf: '1.065' }))
+  })
+
   it('books a row without suggestion with the account typed, and shows a credit in the reference name', async () => {
-    server.use(http.get(`${BASE_URL}/bank`, () => HttpResponse.json([ROW('u1', { transaction: { bookingDate: '2025-04-02', amount: 5000, counterpartyName: null, reference: 'Rechnung 9' } })])))
+    server.use(http.get(`${BASE_URL}/bank`, () => HttpResponse.json([ROW('u1', { transaction: { currency: 'EUR', bookingDate: '2025-04-02', amount: 5000, counterpartyName: null, reference: 'Rechnung 9' } })])))
     let body: unknown = null
     server.use(http.post(`${BASE_URL}/bank/u1/buchen`, async ({ request }) => { body = await request.json(); return HttpResponse.json(ENTRY, { status: 201 }) }))
     renderBusiness('bank')

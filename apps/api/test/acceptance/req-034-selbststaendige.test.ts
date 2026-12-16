@@ -269,6 +269,31 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(await legacy.json()).toMatchObject({ runs: [{ grossEur: 1234.01, wageTaxEur: 190.01, month: 2 }] })
   })
 
+  it('preserves CHF rappen and only books the converted cents once with an explicit rate', async () => {
+    const { cookie } = await selfEmployed('req034-currency@example.com')
+    const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig`
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    const post = (path: string, data: unknown) => fetch(url + path, { method: 'POST', headers, body: JSON.stringify(data) })
+    const content = '<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="CHF">100.01</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2025-03-03</Dt></BookgDt></Ntry></Stmt></BkToCstmrStmt></Document>'
+    expect((await post('/bank/import', { format: 'camt053', content })).ok).toBe(true)
+    const list = async () => (await (await fetch(url + '/bank', { headers })).json()) as { id: string }[]
+    const rows = await list()
+    expect(rows).toMatchObject([{ transaction: { currency: 'CHF', amount: 10001 } }])
+    const path = `/bank/${rows[0]!.id}/buchen`
+    const data = { account: '8400', text: 'Verkauf' }
+    expect((await call(cookie, 'POST', path, data)).status).toBe(400)
+    expect((await post(path, data)).status).toBe(400)
+    expect((await post('/buchungen', { ...sale, lines: sale.lines.map(line => ({ ...line, amount: 11.5 })) })).status).toBe(400)
+    const posted = await post(path, { ...data, eurPerChf: '1.065' })
+    expect(posted.ok).toBe(true)
+    const expected = { lines: [{ amount: 10651 }, { amount: 10651 }] }
+    expect(await posted.json()).toMatchObject(expected)
+    expect((await post(path, { ...data, eurPerChf: '1.065' })).status).toBe(409)
+    expect(await (await call(cookie, 'GET', '/buch')).json()).toMatchObject({ entries: [expected] })
+    expect(await (await fetch(url + '/buch', { headers })).json()).toMatchObject({ entries: [expected] })
+    expect(await list()).toMatchObject([{ status: 'gebucht', transaction: { currency: 'CHF', amount: 10001 } }])
+  })
+
   it('posts an entry with its VAT line, stores amounts and texts as ciphertext, and keeps the chain intact', async () => {
     const { cookie, userId } = await selfEmployed('req029-book@example.com')
     expect((await call(cookie, 'POST', '/buchungen', sale)).status).toBe(201)

@@ -5373,6 +5373,11 @@
       "vorschlag": "Konto {{konto}} · {{text}}",
       "konto": "Konto",
       "regelMerken": "Als Regel merken",
+      "kurs": "Euro je Schweizer Franken",
+      "kursHinweis": "Gib den Kurs dieser Buchung ein, zum Beispiel 1,065.",
+      "gegenwert": "Gebucht werden {{betrag}}",
+      "waehrungFehlt": "Prüfe Betrag und Währung in der Bankdatei. Unterstützt werden EUR und CHF.",
+      "dateiwaehrung": "Währung der Beträge in der Datei",
       "buchen": "Buchen",
       "ignorieren": "Ignorieren",
       "mapping": {

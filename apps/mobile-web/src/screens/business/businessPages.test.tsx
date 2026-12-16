@@ -247,7 +247,7 @@ describe('the bank', () => {
     id,
     status: 'offen',
     entryNumber: null,
-    transaction: { bookingDate: '2025-04-02', amount: -4200, counterpartyName: 'Büro GmbH', reference: 'RE 5' },
+    transaction: { currency: 'EUR', bookingDate: '2025-04-02', amount: -4200, counterpartyName: 'Büro GmbH', reference: 'RE 5' },
     suggestion: withSuggestion ? { ruleId: 'r1', account: '4930', taxKey: 'vst19', text: 'Bürobedarf' } : null,
   })
 

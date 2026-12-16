@@ -221,3 +221,19 @@ export function readWireMinor(unit: MoneyUnit, amount: unknown): Cents | Rappen 
 export function readWireAmount(unit: MoneyUnit, amount: unknown): string {
   return majorText(readWireMinor(unit, amount))
 }
+
+/** An existing bank line has a signed minor count and its original currency.
+ * Require an explicit EUR per CHF quote. Reject unexpected quotes on euro lines. */
+export function euroBookingAmount(currency: string, units: number, eurPerChf?: string): Cents | null {
+  if (!Number.isSafeInteger(units) || units === 0) return null
+  if (currency === 'EUR') return eurPerChf === undefined ? asCents(units) : null
+  if (currency !== 'CHF' || typeof eurPerChf !== 'string' || !/^(?:0|[1-9]\d?)(?:\.\d{1,8})?$/.test(eurPerChf)) return null
+  const rate = Number(eurPerChf)
+  if (rate <= 0) return null
+  try {
+    const cents = convertRappen(asRappen(units), rate)
+    return cents === 0 ? null : cents
+  } catch {
+    return null
+  }
+}

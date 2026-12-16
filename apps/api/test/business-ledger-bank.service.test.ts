@@ -161,6 +161,23 @@ describe('LedgerService and BankImportService (ADR-0101 §11, §14)', () => {
       expect(await service.listBank('u', YEAR, A1)).toEqual([])
     })
 
+    it('books rappen only at an explicit rate and retains the original statement', async () => {
+      const { service, repository } = setup()
+      const content = '<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="CHF">100.01</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2025-03-03</Dt></BookgDt></Ntry></Stmt></BkToCstmrStmt></Document>'
+      await service.importBank('u', 2025, A1, { format: 'camt053', content })
+      const [row] = await service.listBank('u', 2025, A1)
+      expect(row!.transaction).toMatchObject({ amount: 10001, currency: 'CHF' })
+      const book = (eurPerChf?: string) => service.acceptBank('u', 2025, A1, row!.id, { account: '8400', text: 'Beispiel', eurPerChf })
+      for (const rate of [undefined, '0', 'NaN', '-1', '1,2.3', '1e2']) {
+        await expect(book(rate)).rejects.toMatchObject({ code: 'BANK_EXCHANGE_RATE_INVALID' })
+      }
+      const entry = await book('1.065')
+      expect(entry.lines.map(l => l.amount)).toEqual([10651, 10651])
+      const saved = await repository.findBankTransaction('u', 2025, A1, row!.id)
+      expect(saved?.amount).toBe(10001)
+      expect(JSON.parse(saved!.details)).toMatchObject({ currency: 'CHF', eurPerChf: '1.065' })
+    })
+
     it('imports camt.053; the same file again adds nothing', async () => {
       const { service } = setup()
       const first = await service.importBank('u', 2025, A1, { format: 'camt053', content: CAMT })

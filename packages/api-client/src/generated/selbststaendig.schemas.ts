@@ -876,7 +876,7 @@ export interface BankTransactionDataDto {
   bookingDate: string;
   /** @nullable */
   valueDate: string | null;
-  /** Signed integer cents: positive is money in, negative money out. */
+  /** Signed minor units in currency (EUR cents or CHF rappen). Positive for money in. */
   amount: number;
   currency: string;
   /** @nullable */
@@ -908,6 +908,8 @@ export interface BankTransactionDto {
 }
 
 export interface AcceptBankTransactionDto {
+  /** EUR per CHF, required on CHF transactions only. Decimal point and up to eight places. */
+  eurPerChf?: string;
   /** Account; defaults to the suggestion. */
   account?: string;
   taxKey?: string;

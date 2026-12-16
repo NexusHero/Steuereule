@@ -5373,6 +5373,11 @@
       "vorschlag": "Account {{konto}} · {{text}}",
       "konto": "Account",
       "regelMerken": "Remember as a rule",
+      "kurs": "Euros per Swiss franc",
+      "kursHinweis": "Enter the exchange rate for this transaction, for example 1.065.",
+      "gegenwert": "Amount to post {{betrag}}",
+      "waehrungFehlt": "Check the amount and currency in the bank file. EUR and CHF are supported.",
+      "dateiwaehrung": "Currency of the amounts in the file",
       "buchen": "Book",
       "ignorieren": "Ignore",
       "mapping": {

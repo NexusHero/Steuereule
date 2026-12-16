@@ -59,7 +59,7 @@ export function round2(value: number): number {
 }
 
 export function emptyTransaction(): Omit<BankTransaction, 'amount'> {
-  return { accountIban: null, bookingDate: '1970-01-01', valueDate: null, currency: 'EUR', counterpartyName: null, counterpartyIban: null, reference: '', endToEndId: null, bankReference: null }
+  return { accountIban: null, bookingDate: '1970-01-01', valueDate: null, currency: '', counterpartyName: null, counterpartyIban: null, reference: '', endToEndId: null, bankReference: null }
 }
 
 /** The core's own errors carry German messages for the user: they become a 400 with that message. */

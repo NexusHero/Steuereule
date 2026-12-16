@@ -1,3 +1,4 @@
+import { asCents, asRappen, type Cents, type Rappen } from '../../common/cents'
 import { createHash } from 'node:crypto'
 import type { BookingTaxKey } from './accounts'
 import type { EntryDraft, IsoDate } from './journal'
@@ -13,7 +14,7 @@ export interface BankTransaction {
   readonly accountIban: string | null
   readonly bookingDate: IsoDate
   readonly valueDate: IsoDate | null
-  /** Signed cents: positive is money in. */
+  /** Signed minor units of currency (EUR cents or CHF rappen). Positive is money in. */
   readonly amount: number
   readonly currency: string
   readonly counterpartyName: string | null
@@ -39,18 +40,28 @@ export class BankImportError extends Error {
 // Amounts and dates
 
 /** Parses a decimal string to cents without floating point, so 0.1 + 0.2 never matters. */
-export function parseAmountToCents(raw: string, decimal: ',' | '.'): number {
-  let s = raw.replaceAll(/[\s €]|EUR/g, '')
-  let negative = false
-  if (s.startsWith('-')) { negative = true; s = s.slice(1) } else if (s.endsWith('-')) { negative = true; s = s.slice(0, -1) } else if (s.startsWith('+')) s = s.slice(1)
-  const thousands = decimal === ',' ? '.' : ','
-  s = s.replaceAll(thousands, '')
+export function parseAmountToCents(raw: string, decimal: ',' | '.'): Cents {
+  return asCents(parseBankAmount(raw, decimal, 'EUR'))
+}
+
+function parseBankAmount(raw: string, decimal: ',' | '.', currency: string): Cents | Rappen {
+  if (currency !== 'EUR' && currency !== 'CHF') throw new BankImportError('Bitte EUR oder CHF als Währung angeben.')
+  const label = currency === 'CHF' ? /^CHF\s*|\s*CHF$/i : /^(?:EUR|€)\s*|\s*(?:EUR|€)$/i
+  let s = raw.trim().replace(label, '').trim()
+  const negative = s.startsWith('-') || s.endsWith('-')
+  if (/^[+-]/.test(s)) s = s.slice(1).trim()
+  else if (negative) s = s.slice(0, -1).trim()
   const [whole = '', fraction = '', ...rest] = s.split(decimal)
-  if (rest.length > 0 || !/^\d+$/.test(whole) || !/^\d{0,2}$/.test(fraction)) throw new BankImportError(`Betrag nicht lesbar: ${raw}`)
-  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
-  // Beyond 2^53 a double rounds: a damaged or forged file must not turn into a different amount.
-  if (!Number.isSafeInteger(cents)) throw new BankImportError(`Betrag zu groß: ${raw}`)
-  return negative ? -cents : cents
+  const thousands = decimal === ',' ? '.' : ','
+  const normalized = whole.replaceAll(/[  ]/g, ' ').replaceAll('’', "'")
+  const groups = normalized.split(/[., ']/)
+  const separators = new Set(normalized.replaceAll(/\d/g, ''))
+  const validGroups = groups.length === 1 || (separators.size === 1 && [thousands, ' ', "'"].some(c => separators.has(c)) &&
+    /^\d{1,3}$/.test(groups[0]!) && groups.slice(1).every(g => /^\d{3}$/.test(g)))
+  if (!validGroups || rest.length || !/^\d+$/.test(groups.join('')) || !/^\d{0,2}$/.test(fraction)) throw new BankImportError('Betrag nicht lesbar. Bitte Dezimaltrennzeichen und Währung prüfen.')
+  const units = Number(groups.join('') + fraction.padEnd(2, '0'))
+  if (!Number.isSafeInteger(units)) throw new BankImportError('Betrag zu groß.')
+  return currency === 'CHF' ? asRappen(negative ? -units : units) : asCents(negative ? -units : units)
 }
 
 export type CsvDateFormat = 'DD.MM.YYYY' | 'DD.MM.YY' | 'YYYY-MM-DD'
@@ -103,21 +114,21 @@ export function parseCamt053(xml: string): readonly BankTransaction[] {
     for (const ntry of childrenNamed(stmt, 'Ntry')) {
       const status = textAt(ntry, 'Sts/Cd') ?? textAt(ntry, 'Sts')
       if (status !== null && status !== 'BOOK') continue
-      const credit = textAt(ntry, 'CdtDbtInd') === 'CRDT'
-      const sign = credit ? 1 : -1
       const bookingDate = camtDate(at(ntry, 'BookgDt'))
       if (bookingDate === null) throw new BankImportError('Buchungsdatum fehlt in einem Umsatz')
-      const entryAmount = parseAmountToCents(textAt(ntry, 'Amt') ?? '', '.')
-      const currency = at(ntry, 'Amt')?.attrs.Ccy ?? 'EUR'
+      const direction = textAt(ntry, 'CdtDbtInd')
+      if (direction !== 'CRDT' && direction !== 'DBIT') throw new BankImportError('Soll oder Haben fehlt in einem Umsatz.')
+      const credit = direction === 'CRDT'
+      const sign = credit ? 1 : -1
+      const currency = (at(ntry, 'Amt')?.attrs.Ccy ?? textAt(stmt, 'Acct/Ccy') ?? '').trim().toUpperCase()
+      const entryAmount = parseBankAmount(textAt(ntry, 'Amt') ?? '', '.', currency)
+      if (entryAmount < 0) throw new BankImportError('Negativer CAMT-Betrag mit eigener Buchungsrichtung.')
       const details = childrenNamed(at(ntry, 'NtryDtls') ?? ntry, 'TxDtls')
-      const detailAmounts = details.map((d) => textAt(d, 'Amt') ?? textAt(d, 'AmtDtls/TxAmt/Amt'))
-      // A batch entry is split into its transactions only when they carry amounts that add up.
-      const split = details.length > 1 && detailAmounts.every((a) => a !== null) &&
-        detailAmounts.reduce((acc, a) => acc + parseAmountToCents(a!, '.'), 0) === entryAmount
-      const parts = details.length === 0 ? [null] : split ? details : [details[0]!]
+      const amounts = batchAmounts(details, currency, entryAmount)
+      const parts = details.length === 0 ? [null] : amounts ? details : [details[0]!]
       for (const [i, tx] of parts.entries()) {
         const counterparty = credit ? 'Dbtr' : 'Cdtr'
-        const amount = split ? parseAmountToCents(detailAmounts[i]!, '.') : entryAmount
+        const amount = amounts?.[i] ?? entryAmount
         result.push({
           accountIban,
           bookingDate,
@@ -137,6 +148,20 @@ export function parseCamt053(xml: string): readonly BankTransaction[] {
 }
 
 // ---------------------------------------------------------------------------------------------------
+// Split only when each detail has an amount in the booking currency and the batch reconciles.
+function batchAmounts(details: readonly XmlElement[], currency: string, total: number): number[] | null {
+  if (details.length < 2) return null
+  const amounts: number[] = []
+  for (const detail of details) {
+    const element = at(detail, 'Amt') ?? at(detail, 'AmtDtls/TxAmt/Amt')
+    if (!element || (element.attrs.Ccy ?? currency) !== currency) return null
+    const amount = parseBankAmount(element.text, '.', currency)
+    if (amount <= 0) return null
+    amounts.push(amount)
+  }
+  return amounts.reduce((sum, amount) => sum + amount, 0) === total ? amounts : null
+}
+
 // CSV
 
 /** A column by header name; `nth` picks a repeated header (ING has „Währung“ twice). */
@@ -256,12 +281,16 @@ export function parseBankCsv(text: string, mapping: CsvMapping): readonly BankTr
   for (const row of rows.slice(headerAt + 1)) {
     const booking = cell(row, cols.bookingDate)
     if (booking === null) continue
+    const currency = (cell(row, cols.currency) ?? mapping.defaultCurrency ?? (mapping.currency ? '' : 'EUR')).trim().toUpperCase()
     let amount: number
-    if ('signed' in amountCols) amount = parseAmountToCents(cell(row, amountCols.signed) ?? '', mapping.decimal)
+    if ('signed' in amountCols) amount = parseBankAmount(cell(row, amountCols.signed) ?? '', mapping.decimal, currency)
     else {
       const debit = cell(row, amountCols.debit)
       const credit = cell(row, amountCols.credit)
-      amount = credit === null ? -Math.abs(parseAmountToCents(debit ?? '', mapping.decimal)) : Math.abs(parseAmountToCents(credit, mapping.decimal))
+      const debitUnits = debit === null ? 0 : parseBankAmount(debit, mapping.decimal, currency)
+      const creditUnits = credit === null ? 0 : parseBankAmount(credit, mapping.decimal, currency)
+      if (debitUnits && creditUnits) throw new BankImportError('Ein Umsatz enthält Beträge in Soll und Haben.')
+      amount = Math.abs(creditUnits) - Math.abs(debitUnits)
     }
     const name = nameCols === null ? null : 'both' in nameCols ? cell(row, nameCols.both) : cell(row, amount >= 0 ? nameCols.incoming : nameCols.outgoing)
     const valueDate = cell(row, cols.valueDate)
@@ -270,7 +299,7 @@ export function parseBankCsv(text: string, mapping: CsvMapping): readonly BankTr
       bookingDate: parseBankDate(booking, mapping.dateFormat),
       valueDate: valueDate === null ? null : parseBankDate(valueDate, mapping.dateFormat),
       amount,
-      currency: cell(row, cols.currency) ?? mapping.defaultCurrency ?? 'EUR',
+      currency,
       counterpartyName: name,
       counterpartyIban: cell(row, cols.iban)?.replaceAll(' ', '') ?? null,
       reference: refCols.map((i) => cell(row, i)).filter((v) => v !== null).join(' '),
@@ -368,6 +397,7 @@ export function suggestBooking(tx: BankTransaction, rules: readonly BookingRule[
 
 /** The draft a suggestion becomes when the user takes it: bank against the suggested account. */
 export function draftFromTransaction(tx: BankTransaction, bankAccount: string, suggestion: BookingSuggestion, documentNumber: string, receiptRef: string | null = null): EntryDraft {
+  if (tx.currency !== 'EUR') throw new BankImportError('Für dieses Konto ist ein Eurobetrag erforderlich.')
   const amount = Math.abs(tx.amount)
   const incoming = tx.amount > 0
   return {
@@ -410,6 +440,7 @@ const compact = (s: string | null | undefined): string => normalize(s ?? null).r
  * before the invoice and not later than `windowDays` after its due date. Best match first.
  */
 export function matchOpenItems(tx: BankTransaction, items: readonly OpenItem[], windowDays = 30): readonly OpenItemMatch[] {
+  if (tx.currency !== 'EUR') return []
   const paid = dayNumber(tx.bookingDate)
   const matches: OpenItemMatch[] = []
   for (const item of items) {

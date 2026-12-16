@@ -111,6 +111,16 @@ describe('parseBankCsv presets', () => {
     expect(txs.map((t) => [t.amount, t.reference, t.currency])).toEqual([[-1_250, 'Order 7', 'EUR'], [100_000, 'Inv 8', 'EUR']])
   })
 
+  it('keeps the original units and rejects ambiguous split columns and conflicting labels', () => {
+    const read = (line: string) => parseBankCsv('Tag;Soll;Haben;Text\n2025-01-03;' + line + ';Beleg', {
+      delimiter: ';', decimal: '.', dateFormat: 'YYYY-MM-DD', bookingDate: 'Tag', defaultCurrency: 'CHF',
+      amount: { debit: 'Soll', credit: 'Haben' }, reference: 'Text',
+    })
+    expect(read("CHF 1’234.01;0.00")).toMatchObject([{ currency: 'CHF', amount: -123401 }])
+    expect(() => read('12.00;11.00')).toThrow(BankImportError)
+    expect(() => read('EUR 1.00;')).toThrow(BankImportError)
+  })
+
   it('names what is missing', () => {
     expect(() => parseBankCsv('a;b\n1;2', BANK_CSV_PRESETS.ing)).toThrow(/Kopfzeile/)
     expect(() => parseBankCsv('Buchung;Valuta\n01.01.2025;01.01.2025', BANK_CSV_PRESETS.ing)).toThrow(/Spalte „Betrag“/)
@@ -126,6 +136,10 @@ describe('parsing primitives', () => {
     expect(parseAmountToCents('595 €', ',')).toBe(59_500)
     expect(() => parseAmountToCents('1,234', ',')).toThrow(BankImportError)
     expect(() => parseAmountToCents('abc', ',')).toThrow(BankImportError)
+    for (const ambiguous of ['12.34', '12.3,45', '1.23.456', '1 2,34', '1EUR2,34']) {
+      expect(() => parseAmountToCents(ambiguous, ',')).toThrow(BankImportError)
+    }
+    expect(parseAmountToCents('1 234,56 €', ',')).toBe(123456)
   })
 
   // Found by text-readers.fuzz.test.ts: more digits than a double holds exactly were rounded, not refused
@@ -200,6 +214,7 @@ describe('booking suggestions', () => {
 
   it('becomes a balanced draft only when taken over', () => {
     const suggestion = suggestBooking(base, rules)!
+    expect(() => draftFromTransaction({ ...base, currency: 'CHF' }, '1200', suggestion, 'BK-1')).toThrow(BankImportError)
     const draft = draftFromTransaction(base, '1200', suggestion, 'BK-1')
     const { entry } = postEntry(createLedger('SKR03', 'euer'), draft)
     expect(entry.lines.map((l) => [l.account, l.side, l.amount])).toEqual([['4925', 'debit', 5_000], ['1576', 'debit', 950], ['1200', 'credit', 5_950]])
@@ -216,6 +231,7 @@ describe('matchOpenItems', () => {
   }
 
   it('needs the exact amount within the date window and prefers the quoted invoice', () => {
+    expect(matchOpenItems({ ...tx, currency: 'CHF' }, [{ id: 'a', amount: 59_500, date: '2025-03-01' }])).toEqual([])
     const matches = matchOpenItems(tx, [
       { id: 'a', amount: 59_500, date: '2025-03-01', dueDate: '2025-03-15' },
       { id: 'b', amount: 59_500, date: '2025-03-05', reference: 'RE-2025-019', counterpartyName: 'Beispiel Kunde' },
