@@ -1,5 +1,7 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
+  depreciationReset,
   depreciationRatePercent,
   isValidRentalAmount,
   isRentalCalculable,
@@ -190,4 +192,19 @@ describe('istGueltigerVermietungBetrag — the one amount guard', () => {
     expect(isValidRentalAmount(1.5)).toBe(false)
     expect(isValidRentalAmount(Number.NaN)).toBe(false)
   })
+})
+
+it('invalidates an old depreciation statement only when its basis changes without a new statement', () => {
+  const property = {
+    anschaffungskosten: asCents(12340001), anschaffungsdatum: '2024-07-01',
+    baujahr: '1980', depreciationAsLastYear: false, depreciationStatement: asCents(123400),
+  }
+  for (const change of [{ anschaffungskosten: asCents(12340002) }, { anschaffungsdatum: null }, { baujahr: '1981' }, { depreciationAsLastYear: true }]) {
+    expect(depreciationReset(property, change)).toEqual({ depreciationStatement: null })
+    expect(depreciationReset(property, { ...change, depreciationStatement: asCents(123401) })).toEqual({})
+    expect(depreciationReset(property, { ...change, depreciationStatement: null })).toEqual({})
+  }
+  expect(depreciationReset(property, {})).toEqual({})
+  expect(depreciationReset(property, { anschaffungskosten: asCents(12340001), depreciationAsLastYear: false })).toEqual({})
+  expect(depreciationReset({}, { baujahr: null })).toEqual({})
 })

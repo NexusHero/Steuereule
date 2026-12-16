@@ -1,5 +1,8 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
+  capitalInCents,
+  isWithheldCapitalTax,
   mandatoryCapitalFields,
   EMPTY_CAPITAL,
   deserializeCapitalField,
@@ -131,5 +134,33 @@ describe('istGueltigerKapitalBetrag — the one amount guard', () => {
       'kirchensteuer',
     ])
     expect(mandatoryCapitalFields('auslaendischer-broker')).toEqual(['kapitalertraege', 'sparerPauschbetrag'])
+  })
+})
+
+describe('the KAP calculation in cents', () => {
+  const deposit = {
+    incomeEur: asCents(250100), capitalGainsTaxWithheldEur: asCents(30864),
+    soliWithheldEur: asCents(1697), churchTaxWithheldEur: asCents(1),
+  }
+  it.each([['A', 0], ['B', 50100], ['gemeinsam', 25050], [null, 0]] as const)(
+    'deducts the joint allowance once and assigns the remainder to %s', (owner, shareB) => {
+      expect(capitalInCents(2025, { ...deposit, owner }, true)).toEqual({
+        incomeEur: 50100, withheldEur: 32561, churchTaxWithheldEur: 1, incomeOfBEur: shareB,
+      })
+    },
+  )
+  it('uses the single allowance for one filer and never reduces the credit below the allowance', () => {
+    expect(capitalInCents(2025, { ...deposit, owner: 'B' }, false)).toEqual({
+      incomeEur: 150100, withheldEur: 32561, churchTaxWithheldEur: 1, incomeOfBEur: 0,
+    })
+    expect(capitalInCents(2025, { ...deposit, owner: 'gemeinsam', incomeEur: asCents(199900) }, true)).toEqual({
+      incomeEur: 0, withheldEur: 32561, churchTaxWithheldEur: 1, incomeOfBEur: 0,
+    })
+    expect(capitalInCents(2025, null, false)).toEqual({ incomeEur: 0, withheldEur: 0, churchTaxWithheldEur: 0, incomeOfBEur: 0 })
+  })
+  it('restricts cent boxes to the three withheld taxes', () => {
+    expect(mandatoryCapitalFields('deutscher-broker').filter(isWithheldCapitalTax)).toEqual(['kapitalertragsteuer', 'solidaritaetszuschlag', 'kirchensteuer'])
+    expect(mandatoryCapitalFields('auslaendischer-broker')).toEqual(['kapitalertraege', 'sparerPauschbetrag'])
+    expect(mandatoryCapitalFields('krypto')).toEqual(['kapitalertraege'])
   })
 })
