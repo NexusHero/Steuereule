@@ -100,6 +100,21 @@ describe('ArbeitstageScreen', () => {
     await waitFor(() => expect(bodies.at(-1)).toMatchObject({ homeOfficeDays: 60, homeOfficeDaysKnown: true, claimHomeOffice: false }))
   })
 
+  it('asks just for the missing fields after a chat distance, distinguishing blank days from zero', async () => {
+    renderWorkdays(() => {}, 2025)
+    fireEvent.change(await screen.findByLabelText('Einfache Entfernung in km'), { target: { value: '24' } })
+    const hint = () => screen.getByTestId('arbeitstage-offen').textContent
+    expect(hint()).not.toContain('Entfernung')
+    expect(hint()).toContain('Verkehrsmittel')
+    expect(hint()).toContain('Fahrtage')
+    expect(screen.getByTestId('arbeitstage-urlaub').getAttribute('placeholder')).not.toBe('0')
+    fireEvent.change(screen.getByTestId('arbeitstage-fahrtage'), { target: { value: '100' } })
+    expect(hint()).not.toContain('Fahrtage')
+    expect(hint()).toContain('Verkehrsmittel')
+    fireEvent.click(screen.getByText('Eigenes Auto'))
+    expect(screen.queryByTestId('arbeitstage-offen')).toBeNull()
+  })
+
   it('only previews derived travel days once absences are known', async () => {
     renderWorkdays(() => {}, 2025)
 

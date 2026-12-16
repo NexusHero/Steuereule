@@ -106,7 +106,17 @@ function WorkdaysForm({
     region, regionFromAddress, publicHolidays, setPublicHolidays,
   } = form.fields
   const travel = useTravelLabels(vacation, sick, homeOffice)
-  const { open, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
+  const { open, oneWayKm, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
+
+  function routeHint() {
+    if (changed) return tr('arbeitstage.fahrtenOffen')
+    const needsDays = firstTravel === null && [vacation, sick, homeOffice].some(v => !v.trim())
+    return [
+      oneWayKm === null && tr('arbeitstage.entfernungOffen'),
+      transport === null && tr('arbeitstage.transportOffen'),
+      needsDays && tr('arbeitstage.tageOffen'),
+    ].filter(Boolean).join(' ')
+  }
 
   const renderPreviousYear = () => {
     return (
@@ -177,7 +187,7 @@ function WorkdaysForm({
         </Feld>
 
         {result !== null ? <Result result={result} showCommute={!open && firstTravel === null && !changed && [vacation, sick, homeOffice].every(v => v.trim() !== '')} /> : null}
-        {open ? <Text style={styles.honestyNote} testID="arbeitstage-offen">{tr('arbeitstage.fahrtenOffen')}</Text> : null}
+        {open ? <Text style={styles.honestyNote} testID="arbeitstage-offen">{routeHint()}</Text> : null}
       </>
     )
   }

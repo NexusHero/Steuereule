@@ -317,7 +317,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
       claimHomeOffice, setClaimHomeOffice, otherWorkplaceAvailable, setOtherWorkplaceAvailable, secondRegion,
       selectSecondRegion: (value: HolidayRegion) => { setManualHolidays(false); setSecondRegion(value) },
     },
-    derived: { calendar, open, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance },
+    derived: { calendar, open, oneWayKm, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance },
     takenOver,
     moving,
     saveError,

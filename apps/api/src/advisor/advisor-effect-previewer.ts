@@ -32,6 +32,9 @@ export function effectFromEstimates(states: PreviewStates): AdvisorPreviewEffect
   if (after.kind === 'offen') {
     return { kind: 'not-computable', hint: 'Wirkung erst berechenbar, wenn die Angaben für die Schätzung vollständig sind (z. B. die Lohnsteuerbescheinigung).' }
   }
+  if (after.reason === 'nur-angestellte') {
+    return { kind: 'not-computable', hint: 'Prüfe im Interview zuerst die Angaben zu deiner Tätigkeit. Mit den bisherigen Angaben kann ich die Wirkung noch nicht schätzen.' }
+  }
   return { kind: 'not-computable', hint: 'Für deine Lebenslage gibt es noch keine automatische Schätzung; die Wirkung kann ich deshalb nicht beziffern.' }
 }
 

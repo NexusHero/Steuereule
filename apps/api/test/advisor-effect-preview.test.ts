@@ -33,6 +33,12 @@ describe('effectFromEstimates', () => {
     expect(effect.kind === 'not-computable' && effect.hint).toContain('erstmals möglich')
   })
 
+  it('asks for the activity when a new user has not yet started the interview', () => {
+    const fresh = { kind: 'nicht-moeglich', reason: 'nur-angestellte' } as const
+    const effect = effectFromEstimates({ before: fresh, after: fresh })
+    expect(effect.kind === 'not-computable' && effect.hint).toContain('im Interview zuerst die Angaben zu deiner Tätigkeit')
+  })
+
   it('says so when this kind of return has no estimate at all', () => {
     const effect = effectFromEstimates({ before: impossible, after: impossible })
     expect(effect.kind === 'not-computable' && effect.hint).toContain('keine automatische Schätzung')

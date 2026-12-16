@@ -587,6 +587,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   if (!share.includes('25 %')) fail(`[09b] 5.000 of 20.000 km should be a private share of 25 %, the page says "${share}"`)
   // A new calculation must keep the last cent, and a later edit must invalidate that preview.
   await byId('kfz-privateKm').fill('10000')
+  if (await byId('kfz-privatePercent').getAttribute('placeholder') !== '50') fail('[09b] derived 50% should agree with the percentage field')
   await byId('kfz-depreciationEur').fill('0')
   await byId('kfz-leasingEur').fill('0')
   await byId('kfz-berechnen').click()

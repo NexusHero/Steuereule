@@ -149,10 +149,11 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
   )
   // The logbook's private share from its km, unless a share was typed (ADR-0101 §22).
   const shownShare = (values.privatePercent ?? '').trim() === '' ? logbookPrivateShare(whole(values.privateKm) ?? undefined, whole(values.totalKm) ?? undefined) : null
+  const shareText = shownShare === null ? '' : formatNumberIn(i18n.language, shownShare * 100, { maximumFractionDigits: 1 })
   const derivedShareNote =
     shownShare === null ? null : (
       <Note key="privatanteil-berechnet" testID="kfz-privatanteil-berechnet">
-        {tr('business.kfz.privatanteilBerechnet', { prozent: formatNumberIn(i18n.language, shownShare * 100, { maximumFractionDigits: 1 }) })}
+        {tr('business.kfz.privatanteilBerechnet', { prozent: shareText })}
       </Note>
     )
   // § 6 Abs. 1 Nr. 4 Satz 2 Nr. 1 EStG: the battery deduction is only for cars bought before 2023.
@@ -195,7 +196,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
           </Choice>
         </View>
         {field('totalCostsEur')}
-        {method === 'fahrtenbuch' ? [field('depreciationEur'), field('leasingEur'), field('totalKm'), field('privateKm'), derivedShareNote, field('privatePercent'), field('costsWithInputVatEur')] : drive !== 'verbrenner' ? field('depreciationEur') : null}
+        {method === 'fahrtenbuch' ? [field('depreciationEur'), field('leasingEur'), field('totalKm'), field('privateKm'), derivedShareNote, field('privatePercent', { placeholder: shareText }), field('costsWithInputVatEur')] : drive !== 'verbrenner' ? field('depreciationEur') : null}
       </Section>
       <Section title={tr('business.kfz.wege')}>
         {field('distanceKm')}
