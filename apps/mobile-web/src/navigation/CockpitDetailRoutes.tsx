@@ -216,7 +216,7 @@ function openMaskFor(navigation: FormNavigation, screen: Screen, person: 'A' | '
     case 'kopplung':
       return navigation.navigate('CockpitMasterData', { year })
     case 'interview':
-      if (person === 'A' && field === 'fortbildung-kosten') return navigation.navigate('Strom', { year, step: 'fortbildung' })
+      if (person === 'A' && field === 'fortbildung-kosten') return navigation.navigate('Strom', { year, step: 'fortbildung', from: 'formular' })
       return navigation.navigate('Interview', { year })
     case 'assessment':
       return navigation.navigate('Assessment', { year })

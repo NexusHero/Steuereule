@@ -62,6 +62,19 @@ describe('StammdatenScreen (ADR-0050)', () => {
     await waitFor(() => expect(back).toHaveBeenCalledTimes(1))
   })
 
+  it.each([
+    [['finanzamt', 'iban'], 'iban'],
+    [['iban'], 'iban'],
+    [['religion', 'familienstand', 'iban'], 'familienstand-ledig'],
+    [['religion', 'iban'], 'religion-VD'],
+    [['finanzamt'], 'finanzamt'],
+  ] as const)('uses the visual order for missing fields %j', async (missing, field) => {
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, missing })))
+    renderWithQuery(<MasterDataScreen taxYear={2025} onBack={vi.fn()} fromCheck />)
+    const target = await screen.findByTestId('stammdaten-' + field)
+    await waitFor(() => expect(document.activeElement === target).toBe(true))
+  })
+
   it('names how many details the printout still needs', async () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
     renderScreen()

@@ -24,8 +24,8 @@ vi.mock('./GlassFormPreview', async () => {
     ['kapital', undefined],
     ['vermietung', undefined],
     ['kind', undefined],
-    ['interview', 'riester.beitrag'],
-    ['interview', 'other'],
+    ['interview', 'riester-betrag'],
+    ['interview', 'fortbildung-kosten'],
     ['lstb', undefined],
     ['commute', undefined],
     ['rente', undefined],
@@ -277,6 +277,8 @@ describe('AusdruckScreen — where "inspect" leads', () => {
       h.onOpenMask.mockClear()
       fireEvent.click(screen.getByTestId(`inspect-${i}`))
       expect(h.onOpenMask).toHaveBeenCalledOnce()
+      if (i === 7) expect(h.onOpenMask).toHaveBeenCalledWith('interview', undefined, 'riester-betrag')
+      if (i === 8) expect(h.onOpenMask).toHaveBeenCalledWith('interview', undefined, 'fortbildung-kosten')
       return h.onOpenMask.mock.calls[0]![0] as string
     })
     expect(opened).toEqual([
@@ -287,9 +289,8 @@ describe('AusdruckScreen — where "inspect" leads', () => {
       'kapital',
       'vermietung',
       'kind',
-      // Every interview value is among the Sonderausgaben questions, whatever the field.
-      'sonderausgaben',
-      'sonderausgaben',
+      'interview',
+      'interview',
       'lstb',
       'commute',
       'rente',

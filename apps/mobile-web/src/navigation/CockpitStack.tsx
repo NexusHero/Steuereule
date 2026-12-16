@@ -128,8 +128,8 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
   const { setFunnelPath, setPendingPath, guestTopics, setGuestTopics } = useShellState()
   const { state: sessionState } = useAccountSession()
   if (year === null || sessionState.status === 'loading') return null
-  const previous = navigation.getState().routes.at(-2)?.name
-  const correctingForm = route.params?.step === 'fortbildung' && (previous === 'OfficialForm' || previous === 'Printout')
+  const correctingForm = route.params?.from === 'formular' && route.params.step === 'fortbildung' && navigation.canGoBack() &&
+    ['OfficialForm', 'Printout'].includes(navigation.getState().routes.at(-2)?.name ?? '')
   const screen = (
     <StromScreen
       key={year}

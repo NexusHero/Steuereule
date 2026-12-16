@@ -38,7 +38,7 @@ export type CockpitStackParamList = {
   OfficialForm: { year: number; form?: string; page?: number; scale?: number }
   Partner: { year: number; area: PartnerAreaParam }
   /** The Strom (ADR-0089): one address segment per step, e.g. `spenden` or `auswahl`. */
-  Strom: { year: number; step: string }
+  Strom: { year: number; step: string; from?: 'formular' }
   /** The self-employed area (ADR-0101): `page` is one address segment (`buch`, `bank`, `elster` ...), none is the overview. */
   /** Reached by the Stripe return trip of the self-employment tier: carries the shared return parameter (WEB-1). */
   Business: { year: number; page?: string; person?: 'A' | 'B'; betrieb?: string } & PaymentReturnParams

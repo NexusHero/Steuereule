@@ -35,7 +35,7 @@ export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<Cock
       onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('CockpitHome'))}
       onOpenMask={(mask, person, field) => {
         if (mask === 'interview' && !person && field === 'fortbildung-kosten') {
-          navigation.navigate('Strom', { year, step: 'fortbildung' })
+          navigation.navigate('Strom', { year, step: 'fortbildung', from: 'formular' })
           return
         }
         setTarget({ mask, partner: person === 'B', field })

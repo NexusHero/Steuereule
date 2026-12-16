@@ -401,7 +401,7 @@ describe('the full-screen routes', () => {
     it('returns to the selected official form after correcting training costs', async () => {
       await open('/app/steuerjahr/2025/formular/anlage-n')
       press('form', 'onInspectField', 'interview', 'fortbildung-kosten', 'A')
-      await at('Strom', { step: 'fortbildung' })
+      await at('Strom', { step: 'fortbildung', from: 'formular' })
       press('strom', 'onGo', { kind: 'fertig' })
       await at('OfficialForm', { form: 'anlage-n', year: YEAR })
     })

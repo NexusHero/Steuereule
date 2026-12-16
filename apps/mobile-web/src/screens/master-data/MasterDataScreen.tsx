@@ -276,7 +276,7 @@ function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: T
   const compact = onlyMissing && status.missing.length > 0
   const show = (field: DetailField) => !compact || status.missing.includes(field)
   const firstMissing = fromCheck
-    ? (['geburtsdatum', 'strasse', 'hausnummer', 'plz', 'wohnort', 'finanzamt'] as const).find(field => status.missing.includes(field))
+    ? (['geburtsdatum', 'strasse', 'hausnummer', 'plz', 'wohnort', 'familienstand', 'religion', 'iban', 'finanzamt'] as const).find(field => status.missing.includes(field))
     : undefined
   const lacks = (field: DetailField) => status.missing.includes(field) && (form[field] ?? '') === ''
   const missingMark = (field: DetailField) => (lacks(field) ? { missing: t('stammdaten.fehlt') } : {})
@@ -331,7 +331,7 @@ function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: T
     </Feld>
   )
 
-  return { compact, show, sectionHeading, missingMark, dateField, textField }
+  return { compact, show, sectionHeading, missingMark, dateField, textField, firstMissing }
 }
 
 type SectionProps = { editor: Editor; fields: ReturnType<typeof formFields> }
@@ -402,8 +402,8 @@ function FamilySection({ editor, fields, navigation }: SectionProps & { navigati
         <>
           <Feld label={t('stammdaten.familienstand')} {...missingMark('familienstand')}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
-              {MARITAL_STATUSES.map((status_) => (
-                <Chip key={status_} active={form.familienstand === status_} onPress={() => set({ familienstand: status_ })} testID={`stammdaten-familienstand-${status_}`}>
+              {MARITAL_STATUSES.map((status_, index) => (
+                <Chip autoFocus={fields.firstMissing === 'familienstand' && index === 0} key={status_} active={form.familienstand === status_} onPress={() => set({ familienstand: status_ })} testID={`stammdaten-familienstand-${status_}`}>
                   {t(`stammdaten.familienstaende.${status_}`)}
                 </Chip>
               ))}
@@ -428,7 +428,7 @@ function FamilySection({ editor, fields, navigation }: SectionProps & { navigati
         <>
           <Feld label={t('stammdaten.religion')} {...missingMark('religion')}>
             <Text style={styles.hint}>{t('stammdaten.religionHinweis')}</Text>
-            <ReligionPicker value={form.religion} onPick={(key) => set({ religion: key })} testIDPrefix="stammdaten" />
+            <ReligionPicker focusFirst={fields.firstMissing === 'religion'} value={form.religion} onPick={(key) => set({ religion: key })} testIDPrefix="stammdaten" />
           </Feld>
           {form.religion !== null ? (
             <Option
@@ -463,6 +463,7 @@ function PaymentSection({ editor, fields }: SectionProps) {
             <Input
               mono
               autoCapitalize="characters"
+              autoFocus={fields.firstMissing === 'iban'}
               value={form.iban}
               onChange={(value) => set({ iban: formatIban(value) })}
               placeholder={IBAN_PLACEHOLDER}
