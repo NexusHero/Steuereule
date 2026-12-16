@@ -23,7 +23,49 @@ import { resolveFieldEncryptionKey } from '../../src/prisma/field-encryption-key
 import { prismaRotationStore, rotationKeys } from '../../src/prisma/field-key-rotation.js'
 import { backfillTaxMoney } from '../../src/prisma/tax-money-backfill.js'
 import { describe, expect, it, vi } from 'vitest'
-import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
+import { app, baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
+
+const yearUrl = () => baseUrl + '/v1/steuerjahre/2025/'
+
+/** Fill only the surrounding income needed by the estimate. The amount under test comes from the mask. */
+async function incomeForEstimate(cookie: string, type: 'de' | 'ch' | 'rente' = 'de') {
+  const headers = { cookie, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+  for (const [questionId, value] of Object.entries({
+    job: type === 'rente' ? 'Rente' : 'Angestellt', ausland: type === 'ch' ? 'Ja, in die Schweiz' : 'Nein',
+  })) {
+    const response = await fetch(yearUrl() + 'interview/antworten', { method: 'POST', headers, body: JSON.stringify({ questionId, value }) })
+    expect(response.status, questionId).toBe(200)
+  }
+  if (type !== 'de') return
+  for (const [field, cent] of Object.entries({ bruttoarbeitslohn: 5000001, lohnsteuer: 850001, sozialversicherung: 1000000 })) {
+    const response = await fetch(yearUrl() + 'lstb/' + field, { method: 'PUT', headers, body: JSON.stringify({ kind: 'erfasst', value: { cent } }) })
+    expect(response.status, field).toBe(200)
+  }
+}
+
+async function savedEstimate(userId: string) {
+  const { runAsDatabaseUser } = await import('../../src/common/database-identity.js')
+  const { TaxEstimateService } = await import('../../src/tax-estimate/tax-estimate.service.js')
+  const status = await runAsDatabaseUser(userId, () => app.get(TaxEstimateService).getState(userId, 2025))
+  if (status.kind !== 'spanne') throw new Error(JSON.stringify(status))
+  return status
+}
+
+/** Render the actual, saved form instance and reopen the interactive PDF instead of inspecting the input map. */
+async function checkPdf(userId: string, formName: string, fields: Record<string, string>) {
+  const { PDFDocument } = await import('pdf-lib')
+  const { runAsDatabaseUser } = await import('../../src/common/database-identity.js')
+  const { PrintoutService } = await import('../../src/printout/printout.service.js')
+  const { renderForms, FIELD_SETS } = await import('../../src/printout/form-renderer.js')
+  const { forms } = await runAsDatabaseUser(userId, () => app.get(PrintoutService).liveValues(userId, 2025))
+  const instance = forms.find(form => form.formular === formName)?.instances[0]
+  expect(instance, formName).toBeDefined()
+  const bytes = await renderForms(FIELD_SETS[2025]!, instance!.values, {
+    templatesDirectory: new URL('../../assets/vordrucke/2025/', import.meta.url), editable: true,
+  })
+  const pdf = (await PDFDocument.load(bytes)).getForm()
+  for (const [key, value] of Object.entries(fields)) expect(pdf.getTextField(key).getText(), key).toBe(value)
+}
 
 /** Read the same account over Streamable HTTP, with no direct calls to the assistant service. */
 async function checkMcp(userId: string, screen: string, expected: Record<string, { cent: number } | { rappen: number }>, instance?: string) {
@@ -285,12 +327,20 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     const answers = new PrismaInterviewAnswerRepository(prisma)
     try {
       vi.stubEnv('TAX_MONEY_STORAGE', mode)
+      await incomeForEstimate(cookie)
+      const before = await savedEstimate(userId)
       for (const [headers, quarter, total] of [[legacy, 2500, 1000000], [tagged, { cent: 250100 }, 1000400]] as const) {
         const response = await fetch(year + 'vorauszahlungen', {
           method: 'PUT', headers, body: JSON.stringify({ amountsEur: Array(4).fill(quarter), noticeDate: '2024-11-14' }),
         })
         expect(response.status).toBe(200)
         expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'vorauszahlungen-betrag', value: total })
+        expect(await savedEstimate(userId)).toMatchObject({
+          prepayments: total, result: { from: before.result.from + total, to: before.result.to + total },
+        })
+        await checkMcp(userId, 'vorauszahlung', { amount1: { cent: total / 4 } })
+        // A prepayment changes the balance but is not employer withholding.
+        await checkPdf(userId, 'anlage-n', { 'anlN.kz140': '8500,01' })
         for (const [readHeaders, expected] of [[legacy, String(total / 100)], [tagged, { cent: total }]] as const) {
           expect(await (await fetch(year + 'interview', { headers: readHeaders })).json()).toMatchObject({
             answers: { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': expected },
@@ -304,6 +354,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
 
   it('distinguishes monetary interview answers from selections, days and deferred values', async () => {
     const { userId, cookie } = await signUp('minor-interview@example.com')
+    await incomeForEstimate(cookie, 'de')
     const root = baseUrl + '/v1/steuerjahre/2025/interview'
     const legacy = { cookie, 'content-type': 'application/json' }
     const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
@@ -320,6 +371,8 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect(await (await fetch(root, { headers: tagged })).json()).toMatchObject({ answers: { 'spenden-betrag': { cent: 0 } } })
     expect((await post('spenden-betrag', { cent: 32100 })).status).toBe(200)
     await checkMcp(userId, 'interview', { 'spenden-betrag': { cent: 32100 } })
+    expect(await savedEstimate(userId)).toMatchObject({ specialExpenses: 32100 })
+    await checkPdf(userId, 'anlage-sonderausgaben', { 'anlSo.spenden': '321' })
     expect((await post('ch-wohnsitz', 'Deutschland')).status).toBe(200)
     expect((await post('ch-nichtrueckkehrtage', 12)).status).toBe(400)
     expect((await post('ch-nichtrueckkehrtage', '12')).status).toBe(200)
@@ -355,6 +408,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
 
   it('uses cents for the signed assessment and its reconciliation with the exact wage from a different mask', async () => {
     const { userId, cookie } = await signUp('minor-assessment@example.com')
+    await incomeForEstimate(cookie, 'de')
     const year = baseUrl + '/v1/steuerjahre/2025/'
     const root = year + 'bescheid'
     const legacy = { cookie, 'content-type': 'application/json' }
@@ -367,10 +421,15 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       method: 'POST', headers: tagged, body: JSON.stringify({ questionId: 'job', value: 'Angestellt' }),
     })).status).toBe(200)
     expect((await put('lstb/bruttoarbeitslohn', { cent: 5000001 })).status).toBe(200)
+    const before = await savedEstimate(userId)
+    expect(before).toMatchObject({ anrechnung: 850001, breakdown: { persons: [{ grossWageEur: 5000001 }] } })
     expect((await put('bescheid/feld/erstattung', -1234.01, legacy)).status).toBe(200)
     expect(await assessment.findForUserAndYear(userId, 2025)).toMatchObject({ fields: { erstattung: -123401 } })
     expect((await put('bescheid/feld/einnahmen', { cent: 5000000 })).status).toBe(200)
     expect((await put('bescheid/feld/sonderausgaben', { cent: 31000 })).status).toBe(200)
+    // The assessed amount belongs to reconciliation. It cannot change the declared wage or the estimate.
+    expect(await savedEstimate(userId)).toEqual(before)
+    await checkPdf(userId, 'anlage-n', { 'anlN.kz110': '50000', 'anlN.kz140': '8500,01' })
     await checkMcp(userId, 'assessment', { erstattung: { cent: -123401 }, einnahmen: { cent: 5000000 } })
     expect((await put('bescheid/feld/erstattung', { rappen: 100 })).status).toBe(400)
     expect((await put('bescheid/feld/sonderausgaben', { cent: 1 })).status).toBe(400)
@@ -390,6 +449,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
 
   it('distinguishes rent and repairs from years and shares, including untagged address text', async () => {
     const { userId, cookie } = await signUp('minor-rental@example.com')
+    await incomeForEstimate(cookie, 'de')
     const root = baseUrl + '/v1/steuerjahre/2025/vermietung'
     const legacy = { cookie, 'content-type': 'application/json' }
     const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
@@ -417,6 +477,8 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       await owner.$disconnect()
     }
     await checkMcp(userId, 'vermietung', { mieteinnahmen: { cent: 1200100 }, werbungskosten: { cent: 150000 } }, id)
+    expect(await savedEstimate(userId)).toMatchObject({ breakdown: { rentalSurplusEur: 645100 } })
+    await checkPdf(userId, 'anlage-v', { 'anlV.kz01': '12001', 'anlV.kz49': '1500', 'anlV.kz33': '100', 'anlV.kz36': '49' })
     expect((await put('mieteinnahmen', { cent: 1 })).status).toBe(400)
     expect((await put('adresse', { umlagen: { rappen: 1600 } })).status).toBe(400)
     expect(await rental.listForUserAndYear(userId, 2025)).toMatchObject([{
@@ -471,6 +533,11 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     }
     const read = async (headers: typeof legacy) => (await fetch(root + '/guenstigerpruefung', { headers })).json()
     await checkMcp(userId, 'kapital', { kirchensteuer: { cent: 1 }, kapitalertragsteuer: { cent: 30864 } })
+    expect((await put('kapital/sparerPauschbetrag', { cent: 0 })).status).toBe(200)
+    // Payroll + capital withholding + Soli. The separate church credit is printed on Kz 282.
+    // The breakdown has capital income tax alone, the comparison below includes Soli.
+    expect(await savedEstimate(userId)).toMatchObject({ anrechnung: 950000 + 30864 + 1697, breakdown: { capitalFlatTaxEur: 475000 } })
+    await checkPdf(userId, 'anlage-kap', { 'anlKap.kz280': '308,64', 'anlKap.kz281': '16,97', 'anlKap.kz282': '0,01' })
     expect(await read(tagged)).toMatchObject({ flatRateTax: { cent: 501125 }, provenance: { kapitalertraege: { cent: 2000000 } } })
     expect(await read(legacy)).toMatchObject({ flatRateTax: 5011.25, provenance: { kapitalertraege: 20000 } })
   })
@@ -542,6 +609,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
 
   it('distinguishes pension amounts from the pension start year and age in the same field DTO', async () => {
     const { userId, cookie } = await signUp('minor-pension@example.com')
+    await incomeForEstimate(cookie, 'rente')
     const root = baseUrl + '/v1/steuerjahre/2025/rente'
     const legacy = { cookie, 'content-type': 'application/json' }
     const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
@@ -566,12 +634,15 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       jahresbetrag: { value: 20002 }, rentenfreibetrag: { value: 4000 }, rentenbeginnJahr: { value: 2020 }, status: { einnahmen: 16002 },
     })
     await checkMcp(userId, 'rente', { jahresbetrag: { cent: 2000200 }, rentenfreibetrag: { cent: 400000 } })
+    expect(await savedEstimate(userId)).toMatchObject({ breakdown: { totalIncomeEur: 1590000 } })
+    await checkPdf(userId, 'anlage-r', { 'anlR.kz101': '20002' })
     expect((await put('jahresbetrag', { rappen: 123400 })).status).toBe(400)
     expect((await put('jahresbetrag', { cent: 123401 })).status).toBe(400)
   })
 
   it('keeps monetary child fields as cents through legacy create, tagged edit, reads and allowance totals', async () => {
     const { userId, cookie } = await signUp('minor-children@example.com')
+    await incomeForEstimate(cookie, 'de')
     const root = baseUrl + '/v1/steuerjahre/2025/kinder'
     const legacy = { cookie, 'content-type': 'application/json' }
     const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
@@ -596,12 +667,15 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       childBenefitSum: 3060, swissFamilyAllowanceSum: 2000,
     })
     await checkMcp(userId, 'kind', { childcareEur: { cent: 150000 }, childBenefitClaimEur: { cent: 306000 } }, child!.id)
+    expect(await savedEstimate(userId)).toMatchObject({ specialExpenses: 120000 })
+    await checkPdf(userId, 'anlage-kind', { 'anlKind.kz51': '1500' })
     expect((await edit({ careEur: { rappen: 12500 } })).status).toBe(400)
     expect((await edit({ childcareEur: { cent: 150001 } })).status).toBe(400)
   })
 
   it('keeps expense cents at the commute repository boundary in either HTTP version', async () => {
     const { userId, cookie } = await signUp('minor-commute@example.com')
+    await incomeForEstimate(cookie, 'de')
     const root = baseUrl + '/v1/steuerjahre/2025/arbeitsweg'
     const legacy = { cookie, 'content-type': 'application/json' }
     const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
@@ -634,6 +708,8 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       await owner.$disconnect()
     }
     await checkMcp(userId, 'commute', { workEquipmentEur: { cent: 123401 } })
+    expect(await savedEstimate(userId)).toMatchObject({ werbungskosten: 186500 })
+    await checkPdf(userId, 'anlage-n', { 'anlN.kz320': '1235' })
     expect((await put({ rappen: 123401 }, tagged)).status).toBe(400)
     expect((await put({ cent: 100000001 }, tagged)).status).toBe(400)
     expect((await put(0.001, legacy)).status).toBe(400)
@@ -641,6 +717,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
 
   it('keeps individual rappen in the Swiss certificate, N-Gre and encrypted columns across both versions', async () => {
     const { userId, cookie } = await signUp('minor-swiss@example.com')
+    await incomeForEstimate(cookie, 'ch')
     const root = baseUrl + '/v1/steuerjahre/2025/ch-lohnausweis'
     const legacy = { cookie, 'content-type': 'application/json' }
     const headers = { ...legacy, 'x-tax-money': 'minor-v1' }
@@ -656,8 +733,17 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect((await put('wechselkurs', { month: '2025', rate: 1.065, mode: 'jahresdurchschnitt' })).status).toBe(200)
     expect((await put('bruttolohn-total', { kind: 'erfasst', value: 1234.01 }, false)).status).toBe(200)
     expect((await put('andere-leistungen', { kind: 'erfasst', value: { rappen: -1 } })).status).toBe(200)
-    expect((await put('n-gre', { familienzulagenChf: { rappen: 12001 }, agreedDays: 220, nbuvArbeitgeberProzent: 50 })).status).toBe(200)
-    await checkMcp(userId, 'chLohnausweis', { 'bruttolohn-total': { rappen: 123401 }, 'andere-leistungen': { rappen: -1 }, familienzulagenChf: { rappen: 12001 } })
+    for (const [field, rappen] of [['ahv-beitraege', 7130], ['quellensteuer', 3501], ['berufliche-vorsorge', 1000]] as const) {
+      expect((await put(field, { kind: 'erfasst', value: { rappen } })).status, field).toBe(200)
+    }
+    expect((await put('n-gre', {
+      familienzulagenChf: { rappen: 12001 }, agreedDays: 220, nbuvArbeitgeberProzent: 50, specialCases: false,
+      krankentaggeldChf: { rappen: 0 }, pkArbeitnehmerChf: { rappen: 1000 }, pkArbeitgeberChf: { rappen: 1000 }, taggeldQuelle: 'kein',
+    })).status).toBe(200)
+    // ADR-0094: the assessed credit rounds up. The form keeps the actual converted hundredths.
+    expect(await savedEstimate(userId)).toMatchObject({ anrechnung: 3800 })
+    await checkPdf(userId, 'anlage-n-gre', { 'anlNGre.z6Chf': '1234', 'anlNGre.z25Chf': '35,01', 'anlNGre.z25Eur': '37,29' })
+    await checkMcp(userId, 'chLohnausweis', { quellensteuer: { rappen: 3501 }, 'bruttolohn-total': { rappen: 123401 }, 'andere-leistungen': { rappen: -1 }, familienzulagenChf: { rappen: 12001 } })
     for (const value of [{ cent: 123401 }, { rappen: 1234.01 }, 123401, { rappen: -1 }]) {
       expect((await put('bruttolohn-total', { kind: 'erfasst', value })).status).toBe(400)
     }
@@ -730,6 +816,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     })
     expect(await (await fetch(root + 'lstb', { headers: { cookie } })).json()).toMatchObject({ lohnsteuer: { value: 1500.01 } })
     await checkMcp(userId, 'lstb', { lohnsteuer: { cent: 150001 } })
+    await checkPdf(userId, 'anlage-n', { 'anlN.kz110': '50000', 'anlN.kz140': '1500,01' })
     const setGross = (cent: number) => send('lstb/bruttoarbeitslohn', { kind: 'erfasst', value: { cent } })
     expect((await setGross(5200050)).status).toBe(200)
     expect(await (await fetch(root + 'lstb', { headers })).json()).toMatchObject({ bruttoarbeitslohn: { value: { cent: 5200050 } } })
