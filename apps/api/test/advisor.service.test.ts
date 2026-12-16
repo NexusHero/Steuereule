@@ -438,6 +438,32 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     expect(JSON.parse(String(inside.actions[0]!.newValue))).toMatchObject({ regularPayment: recurring.regularPayment, date: '2025-01-10' })
   })
 
+  it.each(['amount', 'correction'])('retires contradictory choices in the response and after reload when choosing %s', async chosen => {
+    const base = {
+      status: 'pending', screen: 'interview', instance: null, label: 'Entwurf', previousValue: null,
+      expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-9-1',
+    } as const
+    const actions = [
+      { ...base, field: 'spenden-betrag', newValue: '250', actionId: 'amount', companionFields: { spenden: 'Ja' }, companionExpectedValues: { spenden: null } },
+      { ...base, field: 'spenden', newValue: 'Nein', actionId: 'correction' },
+      { ...base, field: 'fortbildung-kosten', newValue: '300', actionId: 'training' },
+      { ...base, field: 'homeoffice', newValue: 'Nein', actionId: 'remote' },
+    ]
+    const message = await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Vier Angaben', meta: readMeta({ actions }) })
+    const other = chosen === 'amount' ? 'correction' : 'amount'
+    const result = await advisorService.applyAction(USER, YEAR, chosen)
+    const session = await advisorService.getSession(USER, YEAR)
+    for (const saved of [session.messages.find(m => m.id === message.id), result.message]) {
+      const byId = Object.fromEntries((saved?.meta?.actions ?? []).map(action => [action.actionId, action.status]))
+      expect(byId).toEqual({ [chosen]: 'applied', [other]: 'superseded', training: 'pending', remote: 'pending' })
+    }
+    await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'training' }, { actionId: other }] }))
+      .rejects.toMatchObject({ code: 'ADVISOR_ACTION_SUPERSEDED' })
+    const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
+    expect(rows.find(x => x.questionId === 'fortbildung-kosten')).toBeUndefined()
+    expect(rows.find(x => x.questionId === 'spenden')?.value).toBe(chosen === 'amount' ? 'Ja' : 'Nein')
+  })
+
   it('rejects contradictory companions and retires dependent drafts after a correction', async () => {
     const base = {
       status: 'pending', screen: 'interview', instance: null, label: 'Spende', previousValue: null,

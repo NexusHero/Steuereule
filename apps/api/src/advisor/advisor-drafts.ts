@@ -161,8 +161,10 @@ export class AdvisorDrafts {
     excludeActionIds: Set<string> = new Set(),
     /** Alternative groups of the applied drafts: their other pending alternatives drop out too. */
     alternativeKeys: Set<string> = new Set(),
-  ): Promise<void> {
-    if (targetKeys.size === 0 && alternativeKeys.size === 0) return
+    confirmed: ReadonlyMap<string, StoredDraft['newValue']> = new Map(),
+  ): Promise<AdvisorChatMessageRecord[]> {
+    if (targetKeys.size === 0 && alternativeKeys.size === 0) return []
+    const changedMessages: AdvisorChatMessageRecord[] = []
     const history = await this.advisorRepo.listForUserAndYear(userId, taxYear)
     for (const msg of history) {
       if (!msg.meta) continue
@@ -175,6 +177,7 @@ export class AdvisorDrafts {
           !excludeActionIds.has(proposal.actionId) &&
           (targetKeys.has(this.targetKeyOf(proposal)) ||
             alternativeKeys.has(alternativeKeyOf(proposal)) ||
+            this.contradictsConfirmation(proposal, confirmed) ||
             Object.entries(proposal.companionFields ?? {}).some(([field, value]) => {
               const choices = targetKeys.get(this.targetKeyOf({ ...proposal, field }))
               return choices !== undefined && !choices.has(markedText(value)!)
@@ -211,9 +214,20 @@ export class AdvisorDrafts {
       }
 
       if (changed) {
-        await this.advisorRepo.updateMessageMeta(msg.id, userId, updatedMeta)
+        changedMessages.push(await this.advisorRepo.updateMessageMeta(msg.id, userId, updatedMeta))
       }
     }
+    return changedMessages
+  }
+
+  // A confirmed companion may contradict another draft's main field or its own
+  // companion. Preserve compatible siblings, including those sharing a yes/no gate.
+  private contradictsConfirmation(proposal: StoredDraft, confirmed: ReadonlyMap<string, StoredDraft['newValue']>): boolean {
+    if (!confirmed.size) return false
+    return Object.entries({ ...proposal.companionFields, [proposal.field]: proposal.newValue }).some(([field, value]) => {
+      const key = this.targetKeyOf({ ...proposal, field })
+      return confirmed.has(key) && confirmed.get(key) !== value
+    })
   }
 
   findActionInMeta(
@@ -367,10 +381,6 @@ export class AdvisorDrafts {
     return { message: result.messages[0]!, action: result.actions[0]! }
   }
 
-  /**
-   * Applies several drafts as one unit: one transaction, a compare-and-set per field, and
-   * every stale field reported at once so the client can show the whole conflict.
-   */
   /** Detect conflicting writes even when one target is an implicit companion field. */
   private checkWrites(actions: readonly StoredDraft[]) {
     const seen = new Map<string, StoredDraft['newValue']>()
@@ -386,6 +396,7 @@ export class AdvisorDrafts {
         seen.set(key, value)
       }
     }
+    return seen
   }
 
   private reviewedDraft(draft: ResolvedDraft, entry: string | undefined, year: number, count: number): ResolvedDraft {
@@ -440,6 +451,7 @@ export class AdvisorDrafts {
     })))
   }
 
+  /** Apply as one transaction, checking all stale fields before writing any. */
   async applyBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto): Promise<ApplyBatchActionsResponseDto> {
     const actionIds = dto.drafts.map((d) => d.actionId)
     if (new Set(actionIds).size !== actionIds.length) {
@@ -470,11 +482,13 @@ export class AdvisorDrafts {
         drafts.push(draft)
       }
 
-      this.checkWrites(drafts.map((draft) => draft.action))
+      const proposedValues = this.checkWrites(drafts.map(draft => draft.action))
 
       // Rows the owl prepared as new are created now, once per answer and placeholder (ADR-0091).
       const created = await this.createNewRecords(taxYear, drafts)
       const placed = drafts.map((draft) => this.placeOnCreatedRecord(draft, created))
+      // After creation, pending siblings address the actual row instead of its placeholder.
+      const confirmed = created.size ? this.checkWrites(placed.map(draft => draft.action)) : proposedValues
       const plans = placed.map((draft, i) => ({
         draft,
         actionId: draft.action.actionId,
@@ -544,7 +558,10 @@ export class AdvisorDrafts {
       }
       await this.settleSiblings(userId, taxYear, siblings, created, updatedMessages)
 
-      await this.supersedePendingDraftsForSameTargets(userId, taxYear, targetKeys, new Set(actionIds), alternativeKeys)
+      const retired = await this.supersedePendingDraftsForSameTargets(userId, taxYear, targetKeys, new Set(actionIds), alternativeKeys, confirmed)
+      for (const message of retired) {
+        if (updatedMessages.has(message.id)) updatedMessages.set(message.id, message)
+      }
       await this.auditService.append({
         userId,
         action: 'WRITE',
