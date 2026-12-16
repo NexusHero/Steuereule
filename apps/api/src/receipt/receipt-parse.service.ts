@@ -161,8 +161,7 @@ export class ReceiptParseService implements OnModuleInit {
       throw new InvalidInputError('RECEIPT_KIND_UNSUPPORTED', `Belegart "${kind}" wird nicht unterstützt.`)
     }
 
-    // A business receipt (ADR-0101) is the business's, the account holder's own: it is filed as such and
-    // read into a booking draft, without the household question of a personal document.
+    // Business receipts use the explicitly selected book, including its person (ADR-0101).
     if (kind === 'geschaeftsbeleg') {
       if (owned !== null && (owned.kind === undefined || owned.kind === null || owned.kind === 'Sonstiges')) await this.receiptRepository.setKind(userId, owned.id, 'Geschaeftsbeleg')
       return strategy.parse(userId, { ...dto, direction: dto.direction ?? owned?.direction ?? 'ausgabe' })

@@ -109,10 +109,12 @@ export function BasisPage({ taxYear, stored, onSaved, beforeNext }: { readonly b
   const [missing, setMissing] = useState<ReadonlySet<EntryStepId>>(new Set())
   const [result, setResult] = useState<SaveResult | null>(null)
   const { save, saving } = useStromSave(taxYear)
+  const theme = useTheme()
   const copy = useBasisCopy(taxYear, draft)
   const options = useStromOptions()
   const entry = ENTRIES['minimal-gate']
   const steps = pageSteps(entry, draft, options)
+  const openCount = missing.size ? missingOf(steps, draft).size : 0
 
   async function next() {
     const plan = answersToPost(entry, withoutEmpty(draft), stored, options)
@@ -135,6 +137,7 @@ export function BasisPage({ taxYear, stored, onSaved, beforeNext }: { readonly b
       <SaveNotice result={result} />
       <StromFields steps={steps} draft={draft} onChange={(id, value) => setDraft((d) => ({ ...d, [id]: value }))} copy={copy} idPrefix="interview" missing={missing} />
       {beforeNext}
+      {openCount > 0 ? <Text style={makeStyles(theme).warn}>{tr('strom.fragenOffen', { count: openCount })}</Text> : null}
       <Button onPress={() => void next()} disabled={saving} testID="strom-weiter">
         {tr('strom.weiter')}
       </Button>

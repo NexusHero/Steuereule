@@ -72,7 +72,7 @@ export type TileRoute =
   | { readonly screen: 'Capital' }
   | { readonly screen: 'Rental' }
   | { readonly screen: 'Children' }
-  | { readonly screen: 'Business' }
+  | { readonly screen: 'Business'; readonly person?: 'B' }
 
 /**
  * Person B of a joint return without an account of their own (ADR-0073): who they are and what is
@@ -112,6 +112,7 @@ export interface TileFacts {
   readonly partner?: PartnerFacts | null | undefined
   /** The self-employment path is on (the server's switch) and the interview declares self-employment (ADR-0101). */
   readonly selfEmployment?: boolean | undefined
+  readonly partnerBusiness?: BusinessProfileDto | null
   readonly business?: BusinessProfileDto | null | undefined
 }
 
@@ -159,6 +160,10 @@ function catalogStatus(entry: CatalogEntryParam, answers: Answers): TileStatus {
   const gate = TOPIC_GATE[entry]
   // „Erledigt“ would claim work on a topic the user never entered (Echtdatenlauf 4).
   return gate !== undefined && answers[gate] === 'Nein' ? 'kein-thema' : 'erledigt'
+}
+
+function bookReady(book: BusinessProfileDto | null | undefined): boolean {
+  return book != null && book.confirmedKind !== null && book.bookExists
 }
 
 export const TILES: readonly TileDefinition[] = [
@@ -292,8 +297,8 @@ export const TILES: readonly TileDefinition[] = [
     titleKey: 'cockpit.kachel.selbststaendig.titel',
     route: { screen: 'Business' },
     personas: 'all',
-    isVisible: (f) => f.selfEmployment === true,
-    status: (f) => (f.business != null && f.business.confirmedKind !== null && f.business.bookExists ? 'erledigt' : 'offen'),
+    isVisible: (f) => f.selfEmployment === true || f.partnerBusiness !== undefined,
+    status: (f) => ((!f.selfEmployment || bookReady(f.business)) && (f.partnerBusiness === undefined || bookReady(f.partnerBusiness)) ? 'erledigt' : 'offen'),
   },
 ]
 
@@ -317,7 +322,9 @@ export function partitionTiles(facts: TileFacts): PartitionedTiles {
   for (const tile of TILES) {
     if (!tile.isVisible(facts)) continue
     if (tile.personas === 'all' || tile.personas.some((p) => personas.has(p)) || (tile.id === 'lstb' && crossBorderWithGermanJob(facts))) {
-      main.push(tile)
+      const openPartner = tile.id === 'selbststaendig' && facts.partnerBusiness !== undefined &&
+        (!facts.selfEmployment || (bookReady(facts.business) && !bookReady(facts.partnerBusiness)))
+      main.push(openPartner ? { ...tile, route: { screen: 'Business', person: 'B' } } : tile)
     } else {
       more.push(tile)
     }

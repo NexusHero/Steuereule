@@ -1,3 +1,4 @@
+import { hasWageJob } from '@steuereule/core'
 import { useEffect, useRef } from 'react'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -26,7 +27,7 @@ export interface CockpitPartnerSectionProps {
 }
 
 export function CockpitPartnerSection({ year, partnerName, enabled, crossBorder = false, partnerJob, partnerGermanJob = false, openAreas, onOpenPartner }: CockpitPartnerSectionProps) {
-  const employed = partnerJob === undefined || partnerJob === 'Angestellt'
+  const employed = partnerJob === undefined || hasWageJob(partnerJob)
   const retired = partnerJob === 'Rente'
   const onlySwiss = crossBorder && partnerJob !== undefined
   const bp = useBreakpoint()

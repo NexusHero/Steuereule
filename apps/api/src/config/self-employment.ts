@@ -1,4 +1,4 @@
-import { declaresBusiness, type Answers, type InterviewOptions } from '@steuereule/core'
+import { declaresBusiness, partnerDeclaresBusiness, type Answers, type InterviewOptions } from '@steuereule/core'
 
 /**
  * The server switch of ADR-0101 §20: `SELBSTSTAENDIGE_ENABLED`. On by default since the product owner's
@@ -29,5 +29,5 @@ export function filingPathOf(answers: Answers, env: NodeJS.ProcessEnv = process.
 
 /** The answers that have a business behind them: „Selbstständig“, „Beides“, or a pensioner with one (ADR-0101 §22). */
 export function declaresSelfEmployment(answers: Answers): boolean {
-  return declaresBusiness(answers)
+  return declaresBusiness(answers) || partnerDeclaresBusiness(answers)
 }

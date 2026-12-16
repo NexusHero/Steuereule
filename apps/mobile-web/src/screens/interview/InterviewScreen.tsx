@@ -176,6 +176,7 @@ export function InterviewScreen({ onDone, taxYear = runningTaxYear(), onChangeYe
 
   return (
     <QuestionScreen
+      selfEmployment={capability.enabled}
       questionId={current.id}
       answers={answers}
       canGoBack={history.length > 0}

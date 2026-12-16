@@ -37,7 +37,7 @@ function latestBooking(messages: AdvisorSessionResponseDto['messages'], id: stri
  * (ADR-0097), and what comes out is a booking draft shown as a booking, taken over or not by the user.
  * `onlyForSelfEmployed` hides it where the user has no self-employment (the Belege tab).
  */
-export function BusinessReceiptUpload({ taxYear, business = 1, onlyForSelfEmployed = false }: { readonly taxYear: number; readonly business?: number; readonly onlyForSelfEmployed?: boolean }) {
+export function BusinessReceiptUpload({ taxYear, person = 'A', business = 1, onlyForSelfEmployed = false }: { readonly taxYear: number; readonly person?: 'A' | 'B'; readonly business?: number; readonly onlyForSelfEmployed?: boolean }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
@@ -77,7 +77,7 @@ export function BusinessReceiptUpload({ taxYear, business = 1, onlyForSelfEmploy
     setBusy(true)
     setMessage(null)
     setDraft(null)
-    const result = await captureReceipt(file, { taxYear, kind: 'geschaeftsbeleg', direction, business, deps: { upload: uploadBusinessReceipt(direction) } })
+    const result = await captureReceipt(file, { taxYear, kind: 'geschaeftsbeleg', direction, business, person, deps: { upload: uploadBusinessReceipt(direction) } })
     setBusy(false)
     if (!result.ok) return setMessage(tr('business.beleg.fehler'))
     const staged = result.response.stagedAction

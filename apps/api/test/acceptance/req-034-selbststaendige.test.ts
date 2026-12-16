@@ -312,6 +312,38 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(await list()).toMatchObject([{ status: 'gebucht', transaction: { currency: 'CHF', amount: 10001 } }])
   })
 
+  it('allows the second business when only the spouse declared self-employment', async () => {
+    const { cookie, userId } = await signUp('req034-spouse@example.com')
+    created.push(userId)
+    for (const [questionId, value] of Object.entries({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Verheiratet', 'partner-job': 'Selbstständig' })) {
+      const result = await fetch(`${baseUrl}/v1/steuerjahre/${YEAR}/interview/antworten`, {
+        method: 'POST', headers: { 'content-type': 'application/json', cookie, origin: ALLOWED_ORIGIN },
+        body: JSON.stringify({ questionId, value }),
+      })
+      expect(result.status).toBe(200)
+    }
+    expect((await call(cookie, 'PUT', '?person=B', { confirmedKind: 'gewerbe', multiplierOverride: 400 })).status).toBe(200)
+    expect(await (await call(cookie, 'GET', '?person=B')).json()).toMatchObject({ confirmedKind: 'gewerbe' })
+    expect(await (await call(cookie, 'GET', '')).json()).toMatchObject({ confirmedKind: null })
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'content-type': 'application/json' }
+    const rawText = 'Übersetzung\nRechnung Nr. RE-17\nRechnungsdatum: 02.04.2025\nGesamtbetrag 119,01 EUR\nUSt 19 %'
+    const parsed = await fetch(baseUrl + '/v1/belege/parse', {
+      method: 'POST', headers,
+      body: JSON.stringify({ kind: 'geschaeftsbeleg', fileName: 'beleg.pdf', person: 'B', taxYear: YEAR, rawText }),
+    })
+    expect(parsed.status).toBe(200)
+    const { stagedAction } = await parsed.json() as { stagedAction: { instance: string; actionId: string } }
+    expect(stagedAction?.instance).toMatch(/^betrieb-B1-/)
+    const act = (verb: string) => fetch(`${baseUrl}/v1/steuerjahre/${YEAR}/advisor/actions/${stagedAction.actionId}/${verb}`, { method: 'POST', headers, body: '{}' })
+    const book = async (person: string) => (await (await call(cookie, 'GET', '/buch?person=' + person)).json() as { entries: unknown[] }).entries
+    expect((await act('apply')).status).toBe(200)
+    expect(await book('B')).toHaveLength(1)
+    expect(await book('A')).toHaveLength(0)
+    expect((await act('undo')).status).toBe(200)
+    expect(await book('B')).toHaveLength(2)
+    expect(await book('A')).toHaveLength(0)
+  })
+
   it('round-trips the business profile including loss arrays, partnerships and special tariffs across contracts', async () => {
     const { cookie } = await selfEmployed('req034-profile@example.com')
     const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig`

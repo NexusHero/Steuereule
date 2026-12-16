@@ -61,7 +61,7 @@ export function missingItems(ids: readonly string[]): readonly MissingItem[] {
     const target: MissingTarget | null =
       holder === undefined
         ? null
-        : person === 'A'
+        : person === 'A' || id === 'selbststaendig'
           ? { kind: 'tile', tile: holder.tile }
           : holder.partner === null
             ? null

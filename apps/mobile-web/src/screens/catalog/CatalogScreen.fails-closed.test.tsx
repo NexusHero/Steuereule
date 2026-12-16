@@ -55,7 +55,7 @@ describe('Katalog answers (WEB-41)', () => {
     expect(screen.queryByText(/passte nicht zum gespeicherten Stand/)).toBeNull()
   })
 
-  it('a German amount with thousands is read as such, an unreadable one is named', async () => {
+  it.each([['1.200', '1200'], ['245,39', '246']])('applies the same donation policy as the interview and names an unreadable edit (%s)', async (text, expected) => {
     const posted: unknown[] = []
     server.use(
       http.get(INTERVIEW_URL, () => HttpResponse.json({ answers: { spenden: 'Ja' }, nextStep: { kind: 'question', id: 'spenden-betrag' }, openItems: 1 })),
@@ -70,9 +70,9 @@ describe('Katalog answers (WEB-41)', () => {
     fireEvent.click(screen.getByTestId('katalog-submit-spenden-betrag'))
     expect(await screen.findByTestId('katalog-unlesbar-spenden-betrag')).toBeTruthy()
     expect(posted).toEqual([])
-    fireEvent.change(field, { target: { value: '1.200' } })
+    fireEvent.change(field, { target: { value: text } })
     fireEvent.click(screen.getByTestId('katalog-submit-spenden-betrag'))
-    await waitFor(() => expect(posted).toEqual([{ questionId: 'spenden-betrag', value: '1200' }]))
+    await waitFor(() => expect(posted).toEqual([{ questionId: 'spenden-betrag', value: expected }]))
   })
 })
 

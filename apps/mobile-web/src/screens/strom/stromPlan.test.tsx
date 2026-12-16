@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Answers } from '@steuereule/core'
 import { EMPTY_CH_SALARY_CERTIFICATE_RESPONSE } from '../../../test/test-msw-server'
-import type { TileFacts } from '../cockpit/tiles'
+import { visibleTiles, type TileFacts } from '../cockpit/tiles'
 import { nextOpenStep, slugOf, stepAfter, stepBefore, stepFromSlug, stepPosition, stromProgress, stromSteps, type StromStep } from './stromPlan'
 
 const BASIS: Answers = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' }
@@ -162,6 +162,18 @@ describe('Person B in the Strom (Echtdatentest 18.11.2026)', () => {
     expect(slugs(stromSteps(retiredB, married(retiredB, JOINT))).filter((s) => s.startsWith('partner-'))).toEqual(['partner-rente'])
     const noJob: Answers = { ...MARRIED, 'partner-job': 'Nicht berufstätig' }
     expect(slugs(stromSteps(noJob, married(noJob, JOINT))).filter((s) => s.startsWith('partner-'))).toEqual([])
+  })
+
+  it('opens the business of B, adding wage questions only for a mixed job', () => {
+    const solo: Answers = { ...MARRIED, 'partner-job': 'Selbstständig' }
+    const mixed: Answers = { ...MARRIED, 'partner-job': 'Beides' }
+    const household = married(solo, JOINT, { partnerBusiness: null })
+    expect(slugs(stromSteps(solo, household)).filter((s) => s.startsWith('partner-'))).toEqual([])
+    expect(slugs(stromSteps(mixed, married(mixed, JOINT)))).toContain('partner-schweiz')
+    const tile = visibleTiles(household).find(t => t.id === 'selbststaendig')
+    expect(tile?.route).toEqual({ screen: 'Business', person: 'B' })
+    expect(tile?.status(household)).toBe('offen')
+    expect(visibleTiles(married(solo, null)).some(t => t.id === 'selbststaendig')).toBe(false)
   })
 
   it('leaves Person B out when the couple files separately or B has an account of their own', () => {

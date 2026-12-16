@@ -26,7 +26,7 @@ export class BookingDraftStaging {
       status: 'pending',
       screen: 'buchung',
       field: 'entry',
-      instance: instanceForBusiness(input.business ?? 1, `beleg-${input.receiptId ?? newActionId()}`),
+      instance: instanceForBusiness(input.business ?? 1, `beleg-${input.receiptId ?? newActionId()}`, input.person),
       label: input.label,
       previousValue: null,
       expectedPreviousValue: null,

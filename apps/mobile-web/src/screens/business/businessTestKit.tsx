@@ -63,13 +63,13 @@ export function useElsterForms(forms: ElsterFormEntryDto[] = BUSINESS_ELSTER_FOR
 
 export function renderBusiness(
   page: string | undefined,
-  handlers: { onOpenPage?: (p: string | undefined) => void; onBack?: () => void; onChangePerson?: (p: 'A' | 'B') => void; onChangeBusiness?: (b: number) => void; business?: number; payment?: PaymentReturn } = {},
+  handlers: { person?: 'A' | 'B'; onOpenPage?: (p: string | undefined) => void; onBack?: () => void; onChangePerson?: (p: 'A' | 'B') => void; onChangeBusiness?: (b: number) => void; business?: number; payment?: PaymentReturn } = {},
 ): RenderResult {
   return renderWithQuery(
     <AuthClientProvider client={createAppAuthClient('http://localhost:3000')}>
     <BusinessScreen
       taxYear={YEAR}
-      person="A"
+      person={handlers.person ?? 'A'}
       {...(handlers.business ? { business: handlers.business } : {})}
       page={page}
       payment={handlers.payment}

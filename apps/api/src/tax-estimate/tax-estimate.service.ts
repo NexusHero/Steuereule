@@ -7,6 +7,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common'
 import { withSpan } from '../telemetry/tracer.js'
 import {
   annexNGreMinor,
+  partnerDeclaresBusiness,
   sicknessClaimOpen,
   swissContributionConflict,
   swissPremiumMissing,
@@ -417,6 +418,7 @@ export class TaxEstimateService {
       this.businessOf(link.personAUserId, year),
       this.businessOfPersonB(link, year),
     ])
+    if (partnerDeclaresBusiness(factsA.answers) && businessB === null) return { kind: 'offen', missing: ['personB.selbststaendig'] }
     const jointBusinessInputs = () => {
       return (
         businessA === null && businessB === null

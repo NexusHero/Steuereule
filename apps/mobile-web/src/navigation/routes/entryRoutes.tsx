@@ -8,7 +8,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SplashScreen } from '../../screens/SplashScreen'
 import { ACCOUNT_REMOVED_ERROR, LoginScreen } from '../../screens/LoginScreen'
 import { RegistrationScreen } from '../../screens/RegistrationScreen'
-import { OnboardingScreen } from '../../screens/OnboardingScreen'
 import { deferredScreen } from '../deferredScreen'
 import { operatorFromEnv, LEGAL_PAGES } from '../../screens/legal/texts'
 import { isNativeApp } from '../../lib/native/platform'
@@ -18,6 +17,7 @@ import { clearPendingVerification } from '../../auth/pendingVerification'
 import { resetSessionExpiry } from '../../net/sessionExpiry'
 import type { RootStackParamList } from '../routes'
 
+const OnboardingScreen = deferredScreen('OnboardingScreen', async () => (await import('../../screens/OnboardingScreen')).OnboardingScreen)
 const LegalScreen = deferredScreen('LegalScreen', async () => (await import('../../screens/legal/LegalScreen')).LegalScreen)
 const PasswordResetScreen = deferredScreen('PasswordResetScreen', async () => (await import('../../screens/PasswordResetScreen')).PasswordResetScreen)
 const UnsubscribeScreen = deferredScreen('UnsubscribeScreen', async () => (await import('../../screens/reminders/UnsubscribeScreen')).UnsubscribeScreen)

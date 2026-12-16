@@ -148,7 +148,7 @@ export const MARITAL_STATUS_VALUES = ['Ledig', 'Verheiratet', 'Geschieden oder g
 export const PARTNER_VALUES = ['Ja', 'Nein'] as const
 
 /** What Person B does, asked of a married user so only B's fields that apply appear (ADR-0088). */
-export const PARTNER_JOB_VALUES = ['Angestellt', 'Rente', 'Nicht berufstätig'] as const
+export const PARTNER_JOB_VALUES = ['Angestellt', 'Selbstständig', 'Beides', 'Rente', 'Nicht berufstätig'] as const
 
 /** Whether an employed Person B works in Switzerland (Grenzgänger) too. */
 export const PARTNER_FOREIGN_VALUES = ['Ja, in die Schweiz', 'Nein'] as const
@@ -193,7 +193,7 @@ export type TaxClassAnswer = (typeof TAX_CLASS_VALUES)[number]
  * under which the tax classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG).
  */
 export function bothSpousesEarnWages(answers: Answers): boolean {
-  return answers.familienstand === 'Verheiratet' && (answers.job === 'Angestellt' || answers.job === 'Beides') && answers['partner-job'] === 'Angestellt'
+  return answers.familienstand === 'Verheiratet' && hasWageJob(answers.job) && hasWageJob(answers['partner-job'])
 }
 
 /** A pair with exclusively Swiss employers has no German class combination to enter (§ 46 Abs. 2 Nr. 3a EStG). */
@@ -226,9 +226,24 @@ export interface InterviewOptions {
   readonly selfEmployment?: boolean | undefined
 }
 
+/** @pure-helper Map the interview's single or mixed occupation to its wage branch. */
+export function hasWageJob(job: string | undefined): boolean {
+  return job === 'Angestellt' || job === 'Beides'
+}
+
+/** @pure-helper Map a selected occupation to the business branch of the interview. */
+export function isBusinessJob(job: string | undefined): boolean {
+  return job === 'Selbstständig' || job === 'Beides'
+}
+
+/** @pure-helper Ignore a previous spouse selection after the user edits the household. */
+export function partnerDeclaresBusiness(answers: Answers): boolean {
+  return answers.familienstand === 'Verheiratet' && isBusinessJob(answers['partner-job'])
+}
+
 /** The answers that put a business behind the year (REQ-015, ADR-0101 §22): self-employed, both, or a pensioner with one. */
 export function declaresBusiness(answers: Answers): boolean {
-  return answers.job === 'Selbstständig' || answers.job === 'Beides' || (answers.job === 'Rente' && answers['rente-selbststaendig'] === 'Ja')
+  return isBusinessJob(answers.job) || (answers.job === 'Rente' && answers['rente-selbststaendig'] === 'Ja')
 }
 
 /** A business and no wage: no wage tax certificate carries the pension and the insurance, the person pays them himself. */

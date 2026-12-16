@@ -314,6 +314,13 @@
       "nurAnlagen": "Nur Kapitalerträge oder Mieteinnahmen? Öffne die passende Anlage direkt.",
       "gastGrenze": "Als Gast erhältst du deinen Plan. Für einfache deutsche Löhne ist eine lokale Vorschau möglich. Für weitere Beträge und den Ausdruck brauchst du ein Konto.",
       "schritte": {
+        "partner": "Stammdaten der zweiten Person und gemeinsame Veranlagung prüfen",
+        "partnerDe": "Lohnsteuerbescheinigung der zweiten Person und Arbeitsweg",
+        "partnerCh": "Schweizer Lohnausweis der zweiten Person und Arbeitsweg",
+        "partnerRente": "Rentenbezugsmitteilung der zweiten Person",
+        "partnerBetrieb": "Betrieb der zweiten Person mit eigenen Einnahmen und Ausgaben erfassen",
+        "kind": "Angaben zum Kind und Belege für Betreuungskosten",
+        "kinder": "Angaben zu jedem Kind und Belege für Betreuungskosten",
         "betrieb": "Tätigkeit, Zahlungseingänge und Betriebsausgaben klären",
         "lstb": "Lohnsteuerbescheinigung abtippen oder scannen",
         "lebenslagen": "Umzug, Nebenjob, Abfindung? Kurz abhaken",
@@ -1927,10 +1934,10 @@
       }
     },
     "partnerAusland": {
-      "titleBefore": "Arbeitet dein Partner auch in der ",
+      "titleBefore": "War dein Partner im Steuerjahr in der ",
       "titleMark": "Schweiz",
-      "titleAfter": "?",
-      "help": "Dann kommt ein zweiter Schweizer Lohnausweis dazu.",
+      "titleAfter": " angestellt?",
+      "help": "Dann brauchst du den Schweizer Lohnausweis deines Partners.",
       "options": {
         "schweiz": "Ja, als Grenzgänger",
         "nein": "Nein"
@@ -2477,6 +2484,7 @@
       "IV/IV": "IV/IV",
       "IV/IV mit Faktor": "IV/IV mit Faktor"
     },
+    "rounded": "Für das Formular auf {{amount}} gerundet.",
     "amountEinheit": "Ganzzahlige Euro",
     "riesterAusLstb": "Aus deiner Lohnsteuerbescheinigung {{year}}: {{amount}} übernehmen",
     "riesterAusLstbHinweis": "Aus dem Rentenbeitrag in Zeile 23 berechnet, ohne sozialversicherungsfreien Lohn. Bei Abweichung gilt der Betrag deiner Renteninformation.",
@@ -2495,6 +2503,9 @@
     "nurHandwerker": "Nur Handwerker · keine weiteren Haushaltskosten",
     "alleKosten": "Weitere Haushaltskosten eintragen",
     "fertigMarke": "Interview beendet",
+    "antwortFehlt": "Bitte wähle eine Antwort aus.",
+    "fragenOffen_one": "Noch eine Frage offen",
+    "fragenOffen_other": "Noch {{count}} Fragen offen",
     "fehlt": "Bitte ausfüllen – oder „Später“ tippen.",
     "artFehlt": "Wähl noch aus, was davon zutrifft.",
     "konflikt": "Das passte nicht zum gespeicherten Stand. Wir haben deine Angaben neu geladen.",

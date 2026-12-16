@@ -143,7 +143,7 @@ export class CockpitService {
     }
     const { answers: own, sideGross } = incomeAnswers((await this.cases.read(partnerId, taxYear, ['interviewRows'])).interviewRows)
     const job = answers['partner-job']
-    if (answers.familienstand === 'Verheiratet' && (job === 'Angestellt' || job === 'Rente')) return { userId: partnerId, sideGross, answers: partnerAnswers(answers, own) }
+    if (answers.familienstand === 'Verheiratet' && (job === 'Angestellt' || job === 'Beides' || job === 'Rente')) return { userId: partnerId, sideGross, answers: partnerAnswers(answers, own) }
     const { wageTaxCertificate: lstbRecord, salaryStatement: chRecord } = await this.cases.read(partnerId, taxYear, ['wageTaxCertificate', 'salaryStatement'])
     const swissWage = typeof chRecord?.fields['bruttolohn-total'] === 'number'
     const germanWage = typeof lstbRecord?.bruttoarbeitslohn === 'number'

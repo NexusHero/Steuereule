@@ -25,8 +25,7 @@ import {
   getTaxEstimateControllerGetQueryKey,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { integerFrom } from '../shared/integer'
-import { wholeEurosOrUnreadable } from '../shared/amountField'
+import { interviewNumber, roundedInterviewAmount } from '../shared/interviewNumber'
 import { usePendingMutations } from '../shared/usePendingMutations'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { MaskLessonHint } from '../shared/MaskLessonHint'
@@ -282,7 +281,7 @@ function CatalogFlow({
         <IntegerFollowUp
           key={step}
           step={step}
-          whole={decl.form.max <= 999}
+          whole={!decl.form.money}
           storedValue={storedAmount(storedAnswers[step])}
           onAnswer={(value) => answer(step, value)}
           priorYear={taxYear - 1}
@@ -372,7 +371,9 @@ function IntegerFollowUp({
   const [text, setText] = useState(storedValue)
   const [takenOver, setTakenOver] = useState(false)
   const [unreadable, setUnreadable] = useState(false)
-  const parsed = whole ? (text.trim() === '' ? null : (integerFrom(text) ?? 'unreadable')) : wholeEurosOrUnreadable(text)
+  const parsed = interviewNumber(step, text)
+  const rounded = roundedInterviewAmount(text, parsed)
+  const label = tr(`katalog.questions.${step}`, { defaultValue: step })
   const canEnterLater = LATER_ALLOWED_SET.has(step)
   // Leaving the field saves the amount (#443 AC 7: closing the sheet must not lose it); the button
   // and Enter save the same answer, so it is sent once.
@@ -425,9 +426,12 @@ function IntegerFollowUp({
         placeholder={tr('katalog.amountPlaceholder')}
         onSubmit={submit}
         onBlur={submit}
-        accessibilityLabel={`${tr(`katalog.questions.${step}`, { defaultValue: step })} (${tr('katalog.amountEinheit')})`}
+        accessibilityLabel={whole ? label : `${label} (${tr('katalog.amountEinheit')})`}
         testID={`katalog-input-${step}`}
       />
+      {rounded !== null ? (
+        <Text style={styles.hint} accessibilityLiveRegion="polite">{tr('katalog.rounded', { amount: formatEuro(rounded) })}</Text>
+      ) : null}
       {unreadable ? (
         <Text style={styles.conflict} accessibilityRole="alert" testID={`katalog-unlesbar-${step}`}>
           {tr(whole ? 'arbeitstage.zahlUnlesbar' : 'betrag.unlesbar')}

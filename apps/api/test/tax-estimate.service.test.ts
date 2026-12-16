@@ -256,6 +256,16 @@ describe('SteuerschaetzungService', () => {
     expect(status.incomeTax.from).toBeGreaterThan(withoutRent.incomeTax.from)
   })
 
+  it('keeps a declared second business open even with a complete German wage certificate', async () => {
+    const { lstb, interview, kopplung: link, service } = setup()
+    interview.seed('a', 2025, { ...EMPLOYED, familienstand: 'Verheiratet', 'partner-job': 'Beides' })
+    await link.upsert('a', 2025, { personBUserId: 'spouse_a_2025', filingType: 'zusammen' })
+    for (const userId of ['a', 'spouse_a_2025']) {
+      lstb.seed({ userId, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
+    }
+    expect(await service.getState('a', 2025)).toEqual({ kind: 'offen', missing: ['personB.selbststaendig'] })
+  })
+
   it("names what is missing in Person B's figures", async () => {
     const { lstb, interview, stammdaten: masterData, kopplung: link, service } = setup()
     interview.seed('a', 2025, EMPLOYED)

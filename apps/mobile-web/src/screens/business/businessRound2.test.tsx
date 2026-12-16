@@ -200,6 +200,15 @@ describe('the business receipt', () => {
     expect(capture).toHaveBeenCalledWith(expect.any(File), expect.objectContaining({ kind: 'geschaeftsbeleg', direction: 'einnahme', taxYear: YEAR }))
   })
 
+  it('keeps the business and the owner on a receipt from the second book', async () => {
+    capture.mockResolvedValue({ ok: true, response: { stagedAction: { ...DRAFT, instance: 'betrieb-B2-beleg-inv-2' } } })
+    renderBusiness('buch', { business: 2, person: 'B' })
+    fireEvent.change(await screen.findByTestId('beleg-geschaeft-datei-input'), { target: { files: [new File(['x'], 'r.pdf', { type: 'application/pdf' })] } })
+    expect(await screen.findByTestId('buchung-entwurf-karte')).toBeTruthy()
+    expect(capture).toHaveBeenCalledWith(expect.any(File), expect.objectContaining({ person: 'B', business: 2 }))
+    expect(screen.getByText('Person B · Betrieb 2')).toBeTruthy()
+  })
+
   it('refreshes an already open chat after staging and keeps the previous year untouched', async () => {
     capture.mockResolvedValue({ ok: true, response: { stagedAction: DRAFT } })
     const { client } = renderWithQuery(<BusinessReceiptUpload taxYear={YEAR} />)

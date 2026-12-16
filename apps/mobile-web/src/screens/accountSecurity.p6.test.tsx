@@ -20,6 +20,25 @@ import { PartnerYearConsent } from './shared/PartnerYearConsent'
 import { clearPendingVerification, readPendingVerification, rememberPendingVerification } from '../auth/pendingVerification'
 import { renderWithQuery } from '../../test/test-render'
 
+it('updates the plan when only children or the second occupation changes', () => {
+  const plan = (kinder: string, partnerJob: string) => wrap(
+    <AccountWallScreen path="angestellte" job="Beides"
+      household={{ familienstand: 'Verheiratet', kinder, 'partner-job': partnerJob, 'partner-ausland': 'Ja, in die Schweiz' }}
+      onRegister={() => {}} onLogin={() => {}} onLater={() => {}} />,
+  )
+  const { rerender } = renderWithQuery(plan('1 Kind', 'Beides'))
+  expect(screen.getByText(/Betreuungskosten/)).toBeTruthy()
+  expect(screen.getByText(/Betrieb der zweiten Person/)).toBeTruthy()
+  expect(screen.getByText(/Lohnausweis der zweiten Person/)).toBeTruthy()
+  rerender(plan('Nein', 'Selbstständig'))
+  expect(screen.queryByText(/Betreuungskosten/)).toBeNull()
+  expect(screen.getByText(/Betrieb der zweiten Person/)).toBeTruthy()
+  expect(screen.queryByText(/Lohnausweis der zweiten Person/)).toBeNull()
+  rerender(plan('Nein', 'Rente'))
+  expect(screen.getByText(/Rentenbezugsmitteilung der zweiten Person/)).toBeTruthy()
+  expect(screen.queryByText(/Betrieb der zweiten Person/)).toBeNull()
+})
+
 const BASE_URL = 'http://localhost:3000'
 
 function wrap(children: ReactNode) {

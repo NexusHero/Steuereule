@@ -314,6 +314,13 @@
       "nurAnlagen": "Only investment or rental income? Open the relevant form directly.",
       "gastGrenze": "Guests get a plan and a local preview for simple German wage cases. Other amounts and printing require an account.",
       "schritte": {
+        "partner": "Check your spouse’s details and whether to file jointly",
+        "partnerDe": "Your spouse’s German wage tax certificate and commute",
+        "partnerCh": "Your spouse’s Swiss salary certificate and commute",
+        "partnerRente": "Your spouse’s pension statement",
+        "partnerBetrieb": "Enter your spouse’s business income and expenses separately",
+        "kind": "Your child’s details and receipts for childcare costs",
+        "kinder": "Details for each child and receipts for childcare costs",
         "betrieb": "Review your activity, payments received and business expenses",
         "lstb": "Type in or scan your Lohnsteuerbescheinigung",
         "lebenslagen": "Moved, side job, severance? Tick it off",
@@ -1927,10 +1934,10 @@
       }
     },
     "partnerAusland": {
-      "titleBefore": "Does your partner work in ",
+      "titleBefore": "Was your partner employed in ",
       "titleMark": "Switzerland",
-      "titleAfter": " too?",
-      "help": "Then a second Swiss salary certificate is added.",
+      "titleAfter": " during the tax year?",
+      "help": "You’ll need your partner’s Swiss salary certificate.",
       "options": {
         "schweiz": "Yes, as a cross-border commuter",
         "nein": "No"
@@ -2477,6 +2484,7 @@
       "IV/IV": "IV/IV",
       "IV/IV mit Faktor": "IV/IV with factor"
     },
+    "rounded": "Rounded to {{amount}} for the form.",
     "amountEinheit": "Whole euros",
     "riesterAusLstb": "Take {{amount}} from your wage tax certificate {{year}}",
     "riesterAusLstbHinweis": "Calculated from the pension contribution on line 23, excluding pay exempt from social insurance. If your pension statement differs, use its amount.",
@@ -2495,6 +2503,9 @@
     "nurHandwerker": "Tradespeople only · no other household costs",
     "alleKosten": "Enter other household expenses",
     "fertigMarke": "Interview complete",
+    "antwortFehlt": "Please choose an answer.",
+    "fragenOffen_one": "One question left",
+    "fragenOffen_other": "{{count}} questions left",
     "fehlt": "Please fill this in – or tap “Later”.",
     "artFehlt": "Choose which of these applies.",
     "konflikt": "That did not match what is saved. We reloaded your details.",

@@ -69,7 +69,7 @@ export function navigateToTileRoute(
       navigation.navigate('Children', { year })
       return
     case 'Business':
-      navigation.navigate('Business', { year })
+      navigation.navigate('Business', { year, ...(r.person ? { person: r.person } : {}) })
       return
   }
 }

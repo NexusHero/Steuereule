@@ -170,6 +170,7 @@ function AccountWallRoute({ navigation, route }: Props<'AccountWall'>) {
     <AccountWallScreen
       path={answers?.job ? pathFromAnswers(answers) : direct ? 'angestellte' : funnelPath}
       job={answers?.job}
+      household={answers}
       germanJob={answers?.['de-job']}
       topics={direct ? [direct] : guestTopics}
       onEdit={() => {

@@ -140,7 +140,7 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
     id: 'partner-job',
     kind: 'question',
     form: { kind: 'enum', values: PARTNER_JOB_VALUES },
-    followUps: { Angestellt: ['partner-ausland'] },
+    followUps: { Angestellt: ['partner-ausland'], Beides: ['partner-ausland'] },
   },
   'partner-ausland': {
     id: 'partner-ausland',

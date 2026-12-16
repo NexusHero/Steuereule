@@ -81,6 +81,7 @@ export function BookingDraftCard({
         <Text style={styles.actionLabel}>{action.label}</Text>
       </View>
 
+      <Text style={styles.diffValues}>{tr('bestaetigung.buchung.ziel', { who: tr('bestaetigung.buchung.person', { person: ref.person }), business: ref.business })}</Text>
       {parsed.ok ? (
         <View style={styles.diffBox}>
           <Text style={styles.diffValues} testID={`${testIDPrefix}-kopf`}>

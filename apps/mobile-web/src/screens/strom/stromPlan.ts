@@ -1,3 +1,4 @@
+import { hasWageJob } from '@steuereule/core'
 // The order of the Strom (ADR-0089): basis page, the masks of the user's path (documents first),
 // the selection, one page per chosen topic, Alleinerziehend where it applies, then the summary.
 // Each step has its own address segment (/app/steuerjahr/:year/strom/:step).
@@ -131,7 +132,7 @@ function jointPartner(answers: Answers, facts: TileFacts): PartnerFacts | null {
 function partnerMasks(answers: Answers, partner: PartnerFacts): readonly StromMaskId[] {
   const job = answers['partner-job']
   if (job === 'Rente') return ['rente']
-  if (job !== 'Angestellt') return []
+  if (!hasWageJob(job)) return []
   if (answers['partner-ausland'] !== 'Ja, in die Schweiz') return ['lstb', 'arbeitsweg']
   const german = answers['partner-de-job'] === GERMAN_JOB_TOO || hasGermanJobToo(partner.commute, partner.lstb)
   return german ? ['ch', 'arbeitsweg', 'lstb'] : ['ch', 'arbeitsweg']

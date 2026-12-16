@@ -1,4 +1,4 @@
-import { asCents, ceilToUnit, exactCentsFromText, majorText, floorToUnit, WHOLE_EURO, type Cents, type MoneyUnit } from '../common/cents'
+import { asCents, ceilToUnit, roundHalfUp, euroFromCents, exactCentsFromText, majorText, floorToUnit, WHOLE_EURO, type Cents, type MoneyUnit } from '../common/cents'
 // The field catalogue (ADR-0066): one description per field of the return — which screen it
 // belongs to, what a value has to look like, whether it hangs on a row (a child, a rental
 // property), and whether the owl may propose it. Everything that needs to know a field reads this
@@ -493,6 +493,15 @@ export function documentFieldCents(screen: Screen, field: string, value: Cents):
   const round = proposalRounding(screen, field)
   if (round) return round(cents, WHOLE_EURO)
   throw new RangeError('Missing whole-euro policy for document field ' + screen + '.' + field)
+}
+
+/** Manual entry uses the same field policy as a receipt or a chat proposal.
+ * For other whole-euro interview lines keep the existing nearest-euro rule. */
+export function interviewEurosFromCents(id: EntryStepId, input: Cents): number {
+  const form = QUESTIONS[id].form
+  if (form.kind !== 'integer' || !form.money) throw new RangeError('Expected an interview amount')
+  const round = proposalRounding('interview', id) ?? roundHalfUp
+  return euroFromCents(round(input, WHOLE_EURO))
 }
 
 function proposalRounding(screen: Screen, field: string) {

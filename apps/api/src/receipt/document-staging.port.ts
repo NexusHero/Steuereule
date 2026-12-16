@@ -118,6 +118,7 @@ export interface BookingProposalInput {
   readonly engine: AdvisorEngineInfo
   readonly receiptId?: string | null | undefined
   readonly fromOcr?: boolean | undefined
+  readonly person?: 'A' | 'B' | undefined
   /** The business the draft books into (ADR-0101 §22); the first by default. */
   readonly business?: number | undefined
 }

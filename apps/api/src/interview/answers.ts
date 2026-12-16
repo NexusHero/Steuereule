@@ -1,4 +1,5 @@
-import { acceptsFieldCount, asCents, type Cents, type ProgressionClauseInput, exactCentsFromText, fieldUnit, isValidAnswer, majorText, type Answers, type StepId } from '@steuereule/core'
+import { selfEmploymentEnabled } from '../config/self-employment.js'
+import { acceptsFieldCount, isBusinessJob, asCents, type Cents, type ProgressionClauseInput, exactCentsFromText, fieldUnit, isValidAnswer, majorText, type Answers, type StepId } from '@steuereule/core'
 import type { InterviewAnswerRecord, InterviewValue } from './interview-answer.repository.js'
 
 export const isAmountStep = (questionId: string) => fieldUnit('interview', questionId) === 'cent'
@@ -11,6 +12,7 @@ export function answerFromText(questionId: string, value: string): InterviewValu
 
 export function acceptsAnswer(questionId: string, value: InterviewValue): boolean {
   if (typeof value === 'number') return acceptsFieldCount('interview', questionId, value)
+  if (questionId === 'partner-job' && isBusinessJob(value) && !selfEmploymentEnabled()) return false
   if (isAmountStep(questionId) && value !== 'spaeter') return false
   return isValidAnswer(questionId as StepId, value)
 }

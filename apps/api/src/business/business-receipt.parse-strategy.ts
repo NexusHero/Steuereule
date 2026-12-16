@@ -1,5 +1,5 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
-import { OWN_FIRST_BUSINESS } from './business.repository.js'
+import type { BusinessRef } from './business.repository.js'
 import { euroFromCents, formatEur, checkBookingDraft, serializeBookingDraft } from '@steuereule/core'
 import { bookingDraftFromReceipt, looksLikeEInvoice, readBusinessReceipt, readEInvoice } from '@steuereule/core/invoices'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
@@ -36,7 +36,7 @@ export class BusinessReceiptParseStrategy implements DocumentParseStrategy, OnMo
     await this.audit.append({ userId, action: 'READ', resource: 'beleg_analyse' })
     if (!(await this.business.pathOpen(userId, dto.taxYear))) return notSelfEmployed(read.date)
 
-    const ref = dto.business !== undefined && dto.business > 1 ? { person: 'A' as const, business: dto.business } : OWN_FIRST_BUSINESS
+    const ref: BusinessRef = { person: dto.person ?? 'A', business: dto.business ?? 1 }
     const target = await this.business.bookingTarget(userId, dto.taxYear, ref)
     const proposal = bookingDraftFromReceipt(read, {
       chart: target.chart,
@@ -58,6 +58,7 @@ export class BusinessReceiptParseStrategy implements DocumentParseStrategy, OnMo
       summaryText: ['Ich habe den Geschäftsbeleg als Buchung vorbereitet. Prüf Konto, Steuersatz und Datum, bevor du sie übernimmst.', ...invoiceNotes, ...proposal.notes].join('\n'),
       receiptId: dto.receiptId ?? null,
       fromOcr: dto.textSource === 'ocr',
+      person: ref.person,
       business: ref.business,
       engine: DETERMINISTIC_ENGINE,
     })

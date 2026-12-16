@@ -4,7 +4,7 @@ import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-nat
 import { useTranslation } from 'react-i18next'
 import { Button, Card, hapticSuccess, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import { useQueryClient } from '@tanstack/react-query'
-import { GERMAN_JOB_TOO, type Answers, type Conflict, type Notice } from '@steuereule/core'
+import { GERMAN_JOB_TOO, hasWageJob, partnerDeclaresBusiness, type Answers, type Conflict, type Notice } from '@steuereule/core'
 import {
   useBusinessControllerProfile,
   useCapitalControllerGet,
@@ -51,6 +51,8 @@ export function useCockpitTileFacts(
   // The self-employment tile exists only with the server's switch on and a declared self-employment.
   const capability = useSelfEmploymentCapability()
   const selfEmployment = capability.enabled && declaresSelfEmployment(answers)
+  const partnerBusiness = capability.enabled && partner?.joint === true && partnerDeclaresBusiness(answers)
+  const bookB = useBusinessControllerProfile(year, { person: 'B' }, { query: { enabled: active && partnerBusiness, retry: false } })
   const business = useBusinessControllerProfile(year, undefined, { query: { enabled: active && selfEmployment, retry: false } })
 
   if (!active || path === null) return null
@@ -72,6 +74,7 @@ export function useCockpitTileFacts(
   track('vermietung', true, rental)
   track('kinder', hasChildren, children)
   track('selbststaendig', selfEmployment, business)
+  track('selbststaendig', partnerBusiness, bookB)
 
   return {
     path,
@@ -88,6 +91,7 @@ export function useCockpitTileFacts(
     children: queryValue(children),
     partner,
     ...(selfEmployment ? { selfEmployment: true, business: business.data?.data ?? null } : {}),
+    ...(partnerBusiness ? { partnerBusiness: bookB.data?.data ?? null } : {}),
   }
 }
 
@@ -101,7 +105,7 @@ function usePartnerFacts(year: number, married: boolean, answers: Answers): Part
   const linkData = link.data?.data ?? null
   const joint = linkData !== null && linkData.filingType === 'zusammen' && !linkData.personBHasOwnAccount
   const job = answers['partner-job']
-  const employed = married && joint && job === 'Angestellt'
+  const employed = married && joint && hasWageJob(job)
   const swiss = employed && answers['partner-ausland'] === 'Ja, in die Schweiz'
   const B = { person: 'B' } as const
   const lstb = useLstbControllerGetLstb(year, B, { query: { enabled: employed } })
