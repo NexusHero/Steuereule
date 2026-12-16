@@ -235,6 +235,15 @@ describe('a topic page', () => {
     await waitFor(() => expect(posts).toEqual([{ questionId: 'spenden-betrag', value: '246' }]))
   })
 
+  it('defers a missing course amount and keeps a recorded donation intact', async () => {
+    const posts = recordPosts()
+    const onSaved = vi.fn()
+    wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, fortbildung: 'Ja', spenden: 'Ja', 'spenden-betrag': '180' }} prior={{}} topic="fortbildung" slug="fortbildung" onSaved={onSaved} />)
+    fireEvent.click(screen.getByTestId('strom-spaeter'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(posts).toEqual([{ questionId: 'fortbildung-kosten', value: 'spaeter' }])
+  })
+
   it('"Später" marks the amounts that may wait and moves on', async () => {
     const posts = recordPosts()
     const onSaved = vi.fn()

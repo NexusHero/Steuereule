@@ -24,7 +24,7 @@ export function DisclosureLabel({ open, children, style, closedDirection = 'down
   const closedIcon = closedDirection === 'right' ? 'chevronRight' : 'chevronDown'
   return (
     <View style={row(t.space.s1)} {...(testID ? { testID } : {})}>
-      <Text style={style}>{children}</Text>
+      <Text style={[style, { flexShrink: 1 }]}>{children}</Text>
       <StrokeIcon name={open ? 'chevronUp' : closedIcon} size={16} color={color} />
     </View>
   )
@@ -51,5 +51,5 @@ export function Bullet({ children, style, testID }: BulletProps) {
 }
 
 function row(gap: number): ViewStyle {
-  return { flexDirection: 'row', alignItems: 'center', gap }
+  return { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap }
 }

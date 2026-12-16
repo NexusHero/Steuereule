@@ -12,10 +12,22 @@ import type { StoredContentKey } from '../storage/storage.port.js'
 /** The drafts grouped by the Beleg they came from. */
 export function draftsByReceipt(drafts: readonly ReceiptDraftRecord[]): Map<string, ReceiptDraftRecord[]> {
   const grouped = new Map<string, ReceiptDraftRecord[]>()
+  // Oldest first. A later joint total also names the earlier receipt. Show its current
+  // amount only once while preserving independent proposals, people and instances.
+  const positions = new Map<string, number>()
   for (const draft of drafts) {
-    const group = grouped.get(draft.receiptId)
-    if (group) group.push(draft)
-    else grouped.set(draft.receiptId, [draft])
+    const group = grouped.get(draft.receiptId) ?? []
+    if (draft.status === 'applied') {
+      const key = JSON.stringify([draft.receiptId, draft.taxYear, draft.person, draft.screen, draft.instance, draft.field])
+      const index = positions.get(key)
+      if (index !== undefined) {
+        group[index] = draft
+        continue
+      }
+      positions.set(key, group.length)
+    }
+    group.push(draft)
+    grouped.set(draft.receiptId, group)
   }
   return grouped
 }

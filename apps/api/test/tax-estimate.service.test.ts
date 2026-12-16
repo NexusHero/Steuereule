@@ -376,6 +376,35 @@ describe('SteuerschaetzungService', () => {
     expect(withSwiss.incomeTax.from).toBeGreaterThan(germanOnly.incomeTax.from)
   })
 
+  it('applies a subsequent employer premium once, isolated by spouse and year', async () => {
+    const env = setup()
+    const keys = [['a', 2024], ['b', 2024], ['a', 2025], ['b', 2025]] as const
+    for (const [person, year] of keys) {
+      env.interview.seed(person, year, { ...EMPLOYED, ausland: 'Ja, in die Schweiz', 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })
+      await env.ch.setField(person, year, 'bruttolohn-total', exactRappenFromText(person === 'b' ? '72000' : '90000'))
+      await env.ch.setField(person, year, 'ahv-beitraege', exactRappenFromText('5800'))
+      await env.ch.setField(person, year, 'berufliche-vorsorge', exactRappenFromText('3500'))
+      await env.ch.setField(person, year, 'quellensteuer', exactRappenFromText('2950'))
+      await env.ch.setExchangeRate(person, year, { month: String(year), rate: year === 2025 ? 1.065 : 1.04, mode: 'jahresdurchschnitt' })
+      await env.ch.setNGre(person, year, {
+        familienzulagenChf: exactRappenFromText('2400'), familienzulagenImBruttolohn: true,
+        krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('3000'),
+        pkArbeitgeberChf: exactRappenFromText('3000'), pkArbeitgeberGesamtChf: exactRappenFromText('3500'),
+      })
+    }
+    const read = () => Promise.all(keys.map(async ([p, y]) => range(await env.service.getState(p, y))))
+    const before = await read()
+    const premium = { krankentaggeldArbeitgeberProzent: '100', krankentaggeldArbeitgeberChf: exactRappenFromText('900.05') }
+    await env.ch.setNGre('b', 2025, premium)
+    const after = await read()
+    expect(after.slice(0, 3)).toEqual(before.slice(0, 3))
+    expect(after[3]!.taxableIncome).not.toEqual(before[3]!.taxableIncome)
+    await env.ch.setNGre('b', 2025, premium)
+    expect(await read()).toEqual(after)
+    await env.ch.setNGre('b', 2025, { krankentaggeldArbeitgeberProzent: null, krankentaggeldArbeitgeberChf: null })
+    expect(await read()).toEqual(before)
+  })
+
   it('gives a cross-border spouse without a German LStB the NBUV half as Werbungskosten and counts the Swiss KV once (real case 2025, ADR-0090)', async () => {
     const couple = async (nGre: Record<string, unknown>, bAnswers: Record<string, string> = {}) => {
       const env = setup()

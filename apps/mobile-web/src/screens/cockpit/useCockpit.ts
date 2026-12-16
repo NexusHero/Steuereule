@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TFunction } from 'i18next'
 import { hapticSelection, type Breakpoint } from '@steuereule/ui'
-import type { Answers } from '@steuereule/core'
+import { isDeferredTopic, type Answers } from '@steuereule/core'
 import {
   useCockpitControllerGetCockpitSummary,
   useInterviewControllerGetInterview,
@@ -133,16 +133,14 @@ export function useCockpit(
   const nextTask = (): Next | null => {
     const step = tileFacts !== null ? nextStep(tileFacts) : null
     const stromStep = tileFacts !== null && onOpenStrom !== undefined ? nextOpenStep(answers, tileFacts, selfEmployment.options) : null
-    const stromNext: Next | null =
-      tileFacts === null || onOpenStrom === undefined || stromStep === null
-        ? null
-        : stromStep.kind === 'fertig'
-          ? // The printout stays locked while the master data lacks details: pointing to the Abgabe then is a dead end.
-            masterData !== null && missingDetails > 0
-            ? { label: masterData.label, onPress: masterData.onPress }
-            : { label: tr('cockpit.abgabe.titel'), onPress: () => submissionHandler?.(year) }
-          : { label: stromStepTitle(stromStep, tr, partnerName), onPress: () => onOpenStrom(stromStep) }
-    return ( onOpenStrom !== undefined && tileFacts !== null ? stromNext :
+    if (onOpenStrom && tileFacts) {
+      if (!stromStep) return null
+      const details = masterData && missingDetails > 0 ? { label: masterData.label, onPress: masterData.onPress } : null
+      if (stromStep.kind === 'fertig') return details ?? { label: tr('cockpit.abgabe.titel'), onPress: () => submissionHandler?.(year) }
+      const task = { label: stromStepTitle(stromStep, tr, partnerName), onPress: () => onOpenStrom(stromStep) }
+      return details && stromStep.kind === 'thema' && isDeferredTopic(stromStep.id, answers) ? { ...details, deferred: task } : task
+    }
+    return (
       tileFacts !== null && step !== null
         ? step.kind === 'unknown'
           ? null

@@ -2,6 +2,7 @@ import { invoiceMoney, hasNonEuroCurrency } from '@steuereule/core/invoices'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
 import {
+  childcareLimitText,
   asCents, euroFromCents, chfFromRappen, exactCentsFromText, documentFieldCents, type Cents,
   formatEur, formatChf, majorText, fieldUnit, minorAmount,
   ISO_DATE_PATTERN,
@@ -157,6 +158,18 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
   }
 }
 
+function grossBreakdown(invoice: CraftsmanInvoiceRead): string {
+  const parts = invoice.grossCosts
+  if (!parts) return ''
+  const money = (cents: Cents) => formatEur(euroFromCents(cents))
+  const work = 'Arbeitslohn ' + money(parts.labour) + ' + Anfahrt ' + money(parts.travel)
+  const base = money(asCents(parts.labour + parts.travel))
+  if (parts.material === null) return work + ' = ' + base + '. '
+  const total = parts.labour + parts.travel + parts.material
+  const check = total === invoice.invoiceTotalCents ? '' : 'Bitte prüfe die Differenz zum Rechnungsbetrag. '
+  return work + ' + Material ' + money(parts.material) + ' = ' + money(asCents(total)) + '. ' + check + 'Ohne Material bleiben ' + base + '. '
+}
+
 /**
  * The draft for a craftsman's invoice: the labour share counts, with what it was read from, so the user
  * can check it; the invoice total goes along for Z. 6 of the Anlage Haushaltsnahe Aufwendungen.
@@ -179,7 +192,7 @@ export function craftsmanProposal(invoice: CraftsmanInvoiceRead) {
       ...(invoice.invoiceTotalCents ? { 'haushalt-handwerker-rechnungsbetrag': majorText(documentFieldCents('interview', 'haushalt-handwerker-rechnungsbetrag', invoice.invoiceTotalCents)) } : {}),
     },
     // The invoice says none of the three conditions of § 35a: asked here, by the app (real-data run: never asked).
-    summaryText: `Handwerkerrechnung über ${invoice.invoiceTotalCents ? formatEur(euroFromCents(invoice.invoiceTotalCents)) : '? €'} erkannt, davon Arbeitskosten ${formatEur(euroFromCents(invoice.labourCents ?? asCents(0)))} (${how}). Nach [estg-35a] ermäßigt das die Steuer um 20 % der Arbeitskosten. ${warnings.join(' ')} Drei Fragen dazu, die die Rechnung nicht beantwortet: Habt ihr per Überweisung bezahlt (nicht bar)? War die Arbeit in eurem eigenen Haushalt (selbst bewohnt)? Gab es dafür eine öffentliche Förderung (KfW, BAFA, Zuschuss)? Bitte prüfe auch den Lohnanteil:`,
+    summaryText: `${grossBreakdown(invoice)}Handwerkerrechnung über ${invoice.invoiceTotalCents ? formatEur(euroFromCents(invoice.invoiceTotalCents)) : '? €'} erkannt, davon Arbeitskosten ${formatEur(euroFromCents(invoice.labourCents ?? asCents(0)))} (${how}). Nach [estg-35a] ermäßigt das die Steuer um 20 % der Arbeitskosten. ${warnings.join(' ')} Drei Fragen dazu, die die Rechnung nicht beantwortet: Habt ihr per Überweisung bezahlt (nicht bar)? War die Arbeit in eurem eigenen Haushalt (selbst bewohnt)? Gab es dafür eine öffentliche Förderung (KfW, BAFA, Zuschuss)? Bitte prüfe auch den Lohnanteil:`,
   }
 }
 
@@ -317,7 +330,7 @@ export function hashDonation(item: DonationItem): DonationItem {
  * field the model chose. An order confirmation or a quote gets no draft.
  */
 export function applyCraftsmanInvoice(parsed: ParsedReceiptDataDto, invoice: CraftsmanInvoiceRead): ParsedReceiptDataDto {
-  const labour = invoice.notAnInvoice ? null : invoice.labourCents
+  const labour = invoice.notAnInvoice || invoice.settlement ? null : invoice.labourCents
   return {
     ...parsed,
     vendorCategory: 'handwerker',
@@ -328,7 +341,9 @@ export function applyCraftsmanInvoice(parsed: ParsedReceiptDataDto, invoice: Cra
     taxYear: invoice.taxYear ?? parsed.taxYear,
     summary: invoice.notAnInvoice
       ? 'Auftragsbestätigung oder Angebot eines Handwerkers: Für die Steuerermäßigung zählt erst die Rechnung, bezahlt per Überweisung. Lade bitte die Rechnung hoch.'
-      : parsed.summary,
+      : invoice.settlement
+        ? 'Abschlag und Schlussrechnung bitte gemeinsam prüfen. Welcher bereits bezahlte Lohnanteil ist im Zahlungsjahr noch nicht erfasst?'
+        : parsed.summary,
   }
 }
 
@@ -353,7 +368,7 @@ export function childcareSummary(period: { from: string; to: string }, taxYear: 
   const to = toGermanDate(period.to) ?? period.to
   return paid === null
     ? `Betreuungsbescheid gelesen: Betreuung vom ${from} bis ${to} (Anlage Kind Zeile 67). Den Betrag trag bitte ein, was ihr ${taxYear} tatsächlich gezahlt habt; der Bescheid nennt nur den Monatsbeitrag.`
-    : `Betreuungsbescheinigung gelesen: Betreuung vom ${from} bis ${to}, ${taxYear} gezahlt ${formatEur(paid)} (Anlage Kind Zeile 67). Nach [estg-10-1-5] zählen davon 80 %, höchstens 4.800 € je Kind. Prüf bitte, ob ihr alles unbar gezahlt habt:`
+    : `Betreuungsbescheinigung gelesen: Betreuung vom ${from} bis ${to}, ${taxYear} gezahlt ${formatEur(paid)} (Anlage Kind Zeile 67). Nach [estg-10-1-5] zählen davon ${childcareLimitText(taxYear)}. Prüf bitte, ob ihr alles unbar gezahlt habt:`
 }
 
 function validateSuggestedTarget(raw: z.infer<typeof STAGE1_EXTRACTION_SCHEMA>) {

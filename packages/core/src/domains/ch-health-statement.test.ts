@@ -36,6 +36,19 @@ const FAMILY = [
 ].join('\n')
 
 describe('parseChHealthStatement', () => {
+  it.each(['2001.35', '2’001.35', '2\u202f001.35', '2001,35'])('reads the entire premium in %s without dropping thousands', (amount) => {
+    const read = parseChHealthStatement(PER_PERSON.replaceAll("2'001.00", amount))
+    expect(read.insured[0]?.premiumCents).toBe(200135)
+  })
+
+  it('does not turn a date or a VVG total into a basic premium', () => {
+    const text = PER_PERSON.split('\n').slice(0, 5).concat(
+      '01.01.2025 - 30.06.2025 Prämie Grundversicherung (KVG)',
+      'Total Versicherungsprämien (VVG) 250.00',
+    ).join('\n')
+    expect(parseChHealthStatement(text).insured).toEqual([])
+  })
+
   it('reads one person’s statement with period and own costs', () => {
     expect(looksLikeChHealthStatement(PER_PERSON)).toBe(true)
     expect(parseChHealthStatement(PER_PERSON)).toEqual({

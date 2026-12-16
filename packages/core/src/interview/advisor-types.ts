@@ -153,6 +153,11 @@ export interface AdvisorActionProposal {
 }
 
 export interface AdvisorCountedItem {
+  /** Internal only. Keeps the individual sources of a joint draft linked after it supersedes its predecessor. */
+  readonly receiptId?: string | undefined
+  /** One contribution per uploaded receipt, even when it lists several donations. */
+  readonly contributionCents?: Cents | undefined
+  readonly invoiceCents?: Cents | undefined
   readonly ref: string | null
   readonly amountKey: string
   /** The period the document covers („01.01.2025 - 30.06.2025“), where it names one: a second insurer for another part of the year adds up. */

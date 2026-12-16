@@ -120,9 +120,9 @@ const HERO_LABEL = {
  */
 export function RefundHeadline({ year, estimate }: { readonly year: number; readonly estimate: TaxEstimateDto | null }) {
   const t = useTheme()
-  const styles = makeStyles(t)
-  const { t: tr } = useTranslation(APP_NS)
   const bp = useBreakpoint()
+  const styles = makeStyles(t, bp)
+  const { t: tr } = useTranslation(APP_NS)
   const result = estimate?.kind === 'spanne' ? (estimate.result ?? null) : null
   const midpoint = result === null ? null : Math.round((result.from + result.to) / 2)
   const [effect, setEffect] = useState<Effect | null>(null)

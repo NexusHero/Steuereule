@@ -11,6 +11,7 @@ import {
   getPrintoutControllerLiveValuesQueryKey,
   getRentalControllerGetQueryKey,
   getTaxEstimateControllerGetQueryKey,
+  getConfirmationControllerGetQueryKey,
   getYearHistoryControllerGetQueryKey,
   useCapitalControllerSetField,
   useChSalaryCertificateControllerSetField,
@@ -135,6 +136,7 @@ export function useAcroFieldSaver(context: AcroSaveContext): SaveAcroField {
       queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(year) }),
       queryClient.invalidateQueries({ queryKey: getYearHistoryControllerGetQueryKey() }),
       queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(year) }),
+      queryClient.invalidateQueries({ queryKey: getConfirmationControllerGetQueryKey(year) }),
       queryClient.invalidateQueries({ queryKey: getPrintoutControllerLiveValuesQueryKey(year) }),
     ])
     return { kind: parsed.kind === 'value' ? 'saved' : 'cleared' }

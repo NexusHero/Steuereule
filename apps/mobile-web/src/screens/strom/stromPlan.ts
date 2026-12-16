@@ -8,6 +8,7 @@ import {
   STROM_TOPICS,
   isTopicApplicable,
   isTopicOpen,
+  isDeferredTopic,
   nextStepFor,
   type InterviewOptions,
   topicPageSteps,
@@ -226,7 +227,7 @@ export function nextOpenStep(answers: Answers, facts: TileFacts | null, options:
   for (const step of stromSteps(answers, facts, options)) {
     if (isStepPending(step, facts)) return null
     if (!isStepOpen(step, answers, facts, options)) continue
-    if (step.kind === 'thema' && topicPageSteps(step.id, answers).some((id) => answers[id] === 'spaeter')) {
+    if (step.kind === 'thema' && isDeferredTopic(step.id, answers)) {
       deferred ??= step
       continue
     }

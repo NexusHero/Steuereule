@@ -21,7 +21,7 @@ import { ErrorState, LoadingState } from '../screens/shared/ScreenState'
 import { OwlModeScreen } from '../screens/advisor/OwlModeScreen'
 import { setOwlVisible, useOwlUnread, useOwlVisible } from '../screens/advisor/owlUnread'
 import { useOwlUnreadOnServer } from '../screens/advisor/owlUnreadOnServer'
-import { ReceiptsScreen } from '../screens/receipts/ReceiptsScreen'
+import { deferredScreen } from './deferredScreen'
 import { CockpitStack } from './CockpitStack'
 import { HistoryStack } from './HistoryStack'
 import { ProfileStack } from './ProfileStack'
@@ -46,6 +46,8 @@ const TAB_ID_FOR_ROUTE: Readonly<Record<TabRouteName, TabId>> = {
   History: 'verlauf',
   Profile: 'profil',
 }
+
+const ReceiptsScreen = deferredScreen<{ filterRequest: AppTabParamList['Receipts'] }>('ReceiptsScreen', async () => (await import('../screens/receipts/ReceiptsScreen')).ReceiptsScreen)
 
 const Tab = createBottomTabNavigator<AppTabParamList>()
 

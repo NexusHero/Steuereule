@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { ApiError, type LiveFormDto } from '@steuereule/api-client'
+import { receiptInboxHandler } from '../../../test/test-receipt-inbox'
 import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
 import { AcroFormLiveViewer, type AcroAnnotationBox, type AcroFormPdfLoader } from './AcroFormLiveViewer'
@@ -185,6 +186,16 @@ describe('AcroFormLiveViewer — reading', () => {
 })
 
 describe('AcroFormLiveViewer — clicking a field', () => {
+  it('names the commute fields without internal IDs or repeated numbers', async () => {
+    const loader = loaderOf(2, ['kz110Tage', 'kz111', 'kz112'].map(field => ({ fieldName: 'anlN.' + field, rect: [10, 700, 110, 720] })))
+    renderViewer({ loader })
+    for (const [index, title] of ['Fahrtage', 'Einfache Entfernung in km', 'Davon mit Pkw in km'].entries()) {
+      const label = 'Anlage N · Zeile ' + (29 + index) + ' · ' + title + ' (Kz ' + (110 + index) + ')'
+      fireEvent.click(await screen.findByRole('button', { name: new RegExp(title + '.*Person A') }))
+      expect(await screen.findByText('Feld ' + label)).toBeTruthy()
+    }
+  })
+
   it('jumps to the mask that owns the field', async () => {
     const onInspectField = vi.fn()
     renderViewer({ onInspectField })
@@ -316,11 +327,34 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
+  it.each([1, 2])('compares %i applied receipts after reload and restores only an unambiguous draft', async (count) => {
+    const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
+    const applied = { screen: 'lstb', field: 'bruttoarbeitslohn', person: 'A', instance: null, taxYear: 2025, label: 'Lohn', value: '52000.15', actionId: 'original' } as const
+    server.use(receiptInboxHandler([
+      ...Array.from({ length: count }, (_, i) => ({ id: 'a' + i, fileName: 'Lohn' + i + '.pdf', filledFields: [{ ...applied, actionId: 'a' + i }] })),
+      { id: 'b', fileName: 'Andere.pdf', filledFields: [{ ...applied, person: 'B' }, { ...applied, taxYear: 2024 }] },
+    ]))
+    expert(save)
+    fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
+    fireEvent.click(await screen.findByTestId('acro-sources'))
+    expect(await screen.findByText(/Lohn0.pdf/)).toBeTruthy()
+    expect(screen.queryByText(/Andere.pdf/)).toBeNull()
+    if (count === 2) {
+      expect(screen.queryByTestId('acro-receipt-restore')).toBeNull()
+      return
+    }
+    fireEvent.click(await screen.findByTestId('acro-receipt-restore'))
+    expect(screen.getByLabelText(/^Direkteingabe Anlage N/).getAttribute('value')).toBe('52000,15')
+    expect(save).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Direkt speichern'))
+    await waitFor(() => expect(save).toHaveBeenCalledWith('anlN.kz110', '52000,15', expect.anything()))
+  })
+
   it('edits inside the field on the page and saves when it loses focus', async () => {
     const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'cleared' })
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const inline = await screen.findByLabelText('Formularfeld anlN.kz110 bearbeiten')
+    const inline = await screen.findByLabelText('Formularfeld Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn) bearbeiten')
     fireEvent.change(inline, { target: { value: '' } })
     fireEvent.blur(inline)
     await waitFor(() => expect(save).toHaveBeenCalledWith('anlN.kz110', '', expect.anything()))

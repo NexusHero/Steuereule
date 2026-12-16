@@ -71,6 +71,34 @@ describe('the health insurer’s statement', () => {
     expect(res.assistantMessage?.content).toContain('Grundversicherung')
   })
 
+  it('keeps premiums from two insurers across both family years, including copies and a second holder', async () => {
+    const { kit, strategy } = await setUp()
+    await kit.linkService.set(USER, 2024, { filingType: 'zusammen' })
+    await kit.linkService.updatePersonB(USER, 2024, { firstName: 'Anna', lastName: 'Muster' })
+    await kit.childRepo.create(USER, 2024, { firstName: 'Lea', lastName: 'Muster', geburtsdatum: '2022-01-01' })
+    await kit.chRepo.setExchangeRate(USER, 2024, { month: '2024', rate: 1.05, mode: 'jahresdurchschnitt' })
+    for (const taxYear of [2024, 2025]) {
+      const first = perPerson('Kemal Muster', '2000.15').replaceAll('2025', String(taxYear))
+      const second = family.replaceAll('Prämien Grundversicherung/', '01.07.2025 - 31.12.2025 Prämien Grundversicherung/').replaceAll('2025', String(taxYear))
+      const read = (rawText: string) => strategy.parse(USER, { taxYear, fileName: 'kvg.pdf', rawText, textSource: 'pdf_text' })
+      const pending = async () => (await kit.advisorRepo.listForUserAndYear(USER, taxYear)).flatMap(m => m.meta?.actions ?? []).filter(a => a.status === 'pending')
+      await read(first)
+      await kit.service.applyBatch(USER, taxYear, { drafts: (await pending()).map(({ actionId }) => ({ actionId })) })
+      await read(second)
+      const batch = await pending()
+      expect(batch.filter(a => a.field === 'krankenkasseChf').map(a => [a.person ?? 'A', a.newValue])).toEqual([['A', 340015], ['B', 140000]])
+      expect(batch.find(a => a.field === 'healthBasicEur')?.newValue).toBe(31500)
+      expect(batch.find(a => a.field === 'krankenkasseChf')?.label).toContain('01.07.' + taxYear)
+      await kit.service.applyBatch(USER, taxYear, { drafts: batch.map(({ actionId }) => ({ actionId })) })
+      await read(first)
+      await read(second)
+      expect(await pending()).toEqual([])
+    }
+    for (const year of [2024, 2025]) {
+      expect((await kit.chRepo.findForUserAndYear(USER, year))?.krankenkasseChf).toBe(340015)
+    }
+  })
+
   it('retains the rappen when applying premiums from two documents', async () => {
     const { kit, strategy } = await setUp()
     await parse(strategy, perPerson('Kemal Muster', "2'000.10"))

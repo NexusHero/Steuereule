@@ -238,6 +238,7 @@ function CatalogFlow({
         throw error
       }
       // The latest answer decides whether leaving waits once more: a later success outweighs an earlier failure.
+      setStoredAnswers(saved => ({ ...saved, [stepId]: value }))
       clearSaveError()
       void queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(taxYear) })
       void queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(taxYear) })
@@ -275,7 +276,7 @@ function CatalogFlow({
     return (
       decl.form.kind === 'enum' ? (
         decl.form.values.map((value) => (
-          <Option key={value} onPress={() => answer(step, value)} testID={`katalog-option-${step}-${value}`}>
+          <Option key={value} selected={storedAnswers[step] === value} onPress={() => answer(step, value)} testID={`katalog-option-${step}-${value}`}>
             {tr(`katalog.options.${value}`, { defaultValue: value })}
           </Option>
         ))
@@ -320,6 +321,7 @@ function CatalogFlow({
         </Text>
       ) : null}
       <Text style={styles.heading}>{tr(`katalog.questions.${step}`, { defaultValue: step })}</Text>
+      <SavedAnswer step={step} value={storedAnswers[step]} style={styles.hint} />
       <GlossaryHint stepId={step} />
       {decl.form.kind === 'enum' ? null : <MaskLessonHint taxYear={taxYear} screen="interview" field={step} person={person} />}
       {hint !== '' ? <Text style={styles.hint} testID={`katalog-hinweis-${step}`}>{hint}</Text> : null}
@@ -332,6 +334,19 @@ function CatalogFlow({
       {renderQuestion()}
     </ScrollView>
   )
+}
+
+function SavedAnswer({ step, value, style }: { step: EntryStepId; value: string | undefined; style: TextStyle }) {
+  const { t: tr } = useTranslation(APP_NS)
+  const status = () => {
+    if (value === AMOUNT_LATER) return tr('katalog.vertagt')
+    if (QUESTIONS[step].form.kind !== 'enum') return null
+    if (!value) return tr('katalog.offen')
+    if (value === 'Nein') return tr('katalog.nein')
+    return tr('katalog.antwort', { wert: tr(`katalog.options.${value}`, { defaultValue: value }) })
+  }
+  const label = status()
+  return label && <Text style={style} testID={`katalog-status-${step}`}>{label}</Text>
 }
 
 /** Amounts that rarely change and may be taken over from last year (#452 decision 8). */

@@ -51,7 +51,7 @@ describe('formLineForField', () => {
     ['interview', 'lohnersatz', 'ESt 1 A', 'Zeile 43 (Kz 120)'],
     ['interview', 'lohnersatz-betrag', 'ESt 1 A', 'Zeile 43 (Kz 120)'],
     ['interview', 'haushalt-handwerker', 'Anlage Haushaltsnahe Aufwendungen', 'Zeilen 4–6'],
-    ['interview', 'gesundheit-betrag', 'Anlage Außerg. Belastungen', 'Zeile 13'],
+    ['interview', 'gesundheit-betrag', 'Anlage Außergewöhnliche Belastungen', 'Zeile 13'],
     ['interview', 'ae-weitere-person', 'Anlage Kind', 'Zeilen 44–49'],
     ['interview', 'vorauszahlungen-q1', 'ESt 1 A', 'Anrechnung (§ 36 EStG)'],
     ['interview', 'ch-wohnsitz', 'Anlage N-Gre', 'Zeile 5'],

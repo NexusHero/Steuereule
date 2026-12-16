@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { ApiError, NetworkError, isApiError, isNetworkError, type ApiFieldError } from '@steuereule/api-client'
+import { UnreadableReceiptFile } from '../lib/receipts/uploadFailure'
 import { APP_NS } from '../i18n/resources'
 
 /**
@@ -96,6 +97,7 @@ export function apiFailureMessage(
   overrides: Partial<Record<ApiFailureKind, string>> = {},
 ): string {
   const t = translate as unknown as Translate
+  if (error instanceof UnreadableReceiptFile) return t('belege.upload.unreadableFile')
   const failure = classifyApiFailure(error)
   const override = overrides[failure.kind]
   if (override !== undefined) return override

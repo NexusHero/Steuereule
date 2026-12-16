@@ -365,3 +365,20 @@ describe('corrections from the summary', () => {
     await waitFor(() => expect(screen.queryByTestId('strom-fahrten-' + who)).toBeNull())
   })
 })
+
+describe('download access on the interview summary', () => {
+  it.each([
+    ['offen', { amountCents: 3499, currency: 'eur' }, 'einmalig 34,99 € für 2025'],
+    ['offen', null, 'Preis vor der Zahlung'],
+    ['freigeschaltet', null, '2025 ist schon freigeschaltet'],
+    ['nicht-verfuegbar', null, 'Bezahlung ist gerade nicht möglich'],
+  ] as const)('shows %s access before opening the print review', async (status, price, message) => {
+    serve(PENSIONER)
+    const onOpenSubmission = vi.fn()
+    server.use(http.get(`*/v1/steuerjahre/${YEAR}/freischaltung`, () => HttpResponse.json({ status, price })))
+    renderStrom('fertig', { onOpenSubmission })
+    const hint = await screen.findByTestId('strom-druck-zugang')
+    expect(hint.textContent?.replace(/\u00a0/g, ' ')).toContain(message)
+    expect(onOpenSubmission).not.toHaveBeenCalled()
+  })
+})

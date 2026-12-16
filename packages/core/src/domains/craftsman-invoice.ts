@@ -15,7 +15,17 @@ export interface LabourPosition {
   readonly netCents: Cents
 }
 
+interface GrossCosts {
+  readonly labour: Cents
+  readonly travel: Cents
+  readonly material: Cents | null
+}
+
 export interface CraftsmanInvoiceRead {
+  /** Printed gross amounts only. Never infer materials from an unexplained difference. */
+  readonly grossCosts: GrossCosts | null
+  /** A settlement or advance must be reconciled with previous payments before adding it. */
+  readonly settlement: boolean
   /** Labour share including VAT, cents; null when the invoice shows none. */
   readonly labourCents: Cents | null
   /** The invoice total including VAT, cents. */
@@ -82,14 +92,15 @@ const NET = /netto-?summe|nettosumme|gesamt\s*netto|summe\s*netto|\(netto\)/i
 
 // Only combine two distinct gross lines. An inclusive summary could already include travel.
 // A PDF table may put the amount on the next nonempty line.
-function separateGrossCosts(text: string): Cents | null {
+function separateGrossCosts(text: string): GrossCosts | null {
   if (/rabatt|nachlass|davon\s+(?:anfahrt|fahrtkosten)|lohnanteil/i.test(text)) return null
   const lines = text.split('\n').map((line) => line.trim().replace(/\s+/g, ' ')).filter(Boolean)
   const costs = new Map<string, Cents>()
   for (const [index, line] of lines.entries()) {
-    const label = /^(Arbeitslohn|Anfahrt|Fahrtkosten) inkl\.? MwSt\.?:?(?: |$)/i.exec(line)
+    const label = /^(Arbeitslohn|Anfahrt|Fahrtkosten|Material) (?:inkl\.? MwSt\.?|brutto):?(?: |$)/i.exec(line)
     if (!label) continue
-    const kind = label[1]!.toLowerCase() === 'arbeitslohn' ? 'labour' : 'travel'
+    const type = label[1]!.toLowerCase()
+    const kind = type === 'arbeitslohn' ? 'labour' : type === 'material' ? 'material' : 'travel'
     if (costs.has(kind)) return null
     const value = line.slice(label[0].length) || lines[index + 1] || ''
     const amount = /^(\d{1,9}|\d{1,3}(?:\.\d{3}){1,2}),(\d{2})(?: ?(?:EUR|€))?$/i.exec(value)
@@ -98,12 +109,10 @@ function separateGrossCosts(text: string): Cents | null {
   }
   const labour = costs.get('labour')
   const travel = costs.get('travel')
-  return labour !== undefined && travel !== undefined ? asCents(labour + travel) : null
+  return labour !== undefined && travel !== undefined ? { labour, travel, material: costs.get('material') ?? null } : null
 }
 
 function statedLabour(text: string): Cents | null {
-  const gross = separateGrossCosts(text)
-  if (gross !== null) return gross
   const flat = text.replace(/\s+/g, ' ')
   // OCR may drop the decimal comma („1.234 56 €“).
   const amount = String.raw`(?<![\d.,'’])((?:\d{1,3}(?:\.\d{3}){1,3}|\d{1,12})[,\s]\d{2})(?!\d)`
@@ -120,7 +129,8 @@ export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {
 
   const labourPositions = labourBlocks(lines)
 
-  const stated = statedLabour(text ?? '')
+  const grossCosts = separateGrossCosts(text ?? '')
+  const stated = grossCosts ? asCents(grossCosts.labour + grossCosts.travel) : statedLabour(text ?? '')
   // A discount on the whole invoice („abzgl. 2,00 % Rabatt“) lowers the labour as well.
   const discount = /(\d{1,2}(?:[,.]\d{1,2})?)\s*%\s*(?:rabatt|nachlass)/i.exec(text ?? '')?.[1] ?? /(?:rabatt|nachlass)[^%\n]{0,20}?(\d{1,2}(?:[,.]\d{1,2})?)\s*%/i.exec(text ?? '')?.[1]
   const [whole, fraction = ''] = (discount ?? '0').split(/[.,]/)
@@ -134,6 +144,8 @@ export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {
   const dateYear = /(?:vom|datum)\s*(?::\s*)?\d{1,2}\.\d{1,2}\.(20\d{2})/i.exec(text ?? '')?.[1] ?? /\b\d{2}\.\d{2}\.(20\d{2})\b/.exec(text ?? '')?.[1]
   return {
     labourCents,
+    grossCosts,
+    settlement: /\b(?:abschl(?:ag|äge)|anzahlung|teilzahlung|vorauszahlung|schluss[\s-]?rechnung|endrechnung)/i.test(text),
     invoiceTotalCents: total,
     source: stated !== null ? 'stated' : fromPositions !== null ? 'positions' : null,
     vatRate,

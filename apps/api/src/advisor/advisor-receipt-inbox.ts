@@ -6,6 +6,7 @@ export const RECEIPT_INBOX_CAP = 30
 
 /** A draft of the year as far as it matters here: which Beleg it came from and where it stands. */
 export interface ReceiptDraftState {
+  readonly countedItems?: readonly { readonly receiptId?: string | undefined }[] | undefined
   readonly receiptId?: string | undefined
   readonly status: AdvisorActionStatus
 }
@@ -21,7 +22,7 @@ function itemOf(record: ReceiptRecord, taxYear: number, drafts: readonly Receipt
   const proposalYear = assignment.kind === 'konflikt' ? assignment.proposal.taxYear : null
   // A Beleg belongs to the year it is assigned or suggested for; one without any year may still be for this one.
   if (year !== null && year !== taxYear && proposalYear !== taxYear) return null
-  const own = drafts.filter((draft) => draft.receiptId === record.id)
+  const own = drafts.filter((draft) => draft.receiptId === record.id || draft.countedItems?.some(item => item.receiptId === record.id))
   const holderRef = record.holderTaxYear === taxYear ? record.holders?.[0] : undefined
   return {
     kind: record.kind ?? record.receiptType ?? null,

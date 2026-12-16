@@ -2,8 +2,8 @@ import { StrokeIcon } from '../icons/StrokeIcon'
 import { canEnrolPasskey, PasskeyEnrolment } from '../auth/PasskeyEnrolment'
 import { readPendingVerification } from '../auth/pendingVerification'
 import { SecurityNotices } from './shared/SecurityNotices'
-import { useState } from 'react'
-import { Platform, ScrollView, View, Text, Pressable, ActivityIndicator } from 'react-native'
+import { useRef, useState, type ComponentRef } from 'react'
+import { type TextInput, Platform, ScrollView, View, Text, Pressable, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Feld, Chip, inkOnFunke, useTheme, useBreakpoint } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
@@ -89,6 +89,13 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
   const expanded = !canUsePasskey || more
   const [recovering, setRecovering] = useState(false)
   const [passkeyFailed, setPasskeyFailed] = useState(false)
+  const emailField = useRef<ComponentRef<typeof TextInput>>(null)
+  const passwordField = useRef<ComponentRef<typeof TextInput>>(null)
+  function showPasswordAlternative() {
+    setPasskeyFailed(true)
+    const field = validEmail ? passwordField : emailField
+    field.current?.focus()
+  }
 
   async function loginWithPasskey() {
     setPasskeyFailed(false)
@@ -98,10 +105,10 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
     try {
       const client = authClient as unknown as { signIn: { passkey(): Promise<{ data?: unknown; error: unknown }> } }
       const { data, error } = await client.signIn.passkey()
-      if (error || !data || isTwoFactorChallenge(data)) setPasskeyFailed(true)
+      if (error || !data || isTwoFactorChallenge(data)) showPasswordAlternative()
       else if (!continuesElsewhere(data)) onDone()
     } catch {
-      setPasskeyFailed(true)
+      showPasswordAlternative()
     } finally {
       setStage({ kind: 'form' })
     }
@@ -112,10 +119,12 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
     setError('')
     setFormTransportError(false)
     if (!validEmail) {
+      emailField.current?.focus()
       setEmailError(tr('login.errEmail'))
       return
     }
     if (pass.length < MIN_PASSWORD_LENGTH) {
+      passwordField.current?.focus()
       setError(tr('login.errPass'))
       return
     }
@@ -197,7 +206,6 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
             </Pressable>
           </View>
         ) : null}
-        {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
         {expanded ? (
           <SocialSignInSection
             disabled={stage.kind === 'submitting'}
@@ -235,11 +243,12 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
   const renderPasswordLogin = () => {
     return (
       <>
+        {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
         <Feld label={tr('login.emailLabel')} error={emailError}>
-          <Input type="email" value={mail} onChange={(value) => { setEmailError(''); setMail(value) }} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
+          <Input ref={emailField} testID="login-email" type="email" value={mail} onChange={(value) => { setEmailError(''); setMail(value) }} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
         </Feld>
         <Feld label={tr('login.passwordLabel')} error={passwordError}>
-          <Input type="password" value={pass} onChange={setPass} testID="login-password" autoComplete="current-password" onSubmit={() => void login()} />
+          <Input ref={passwordField} type="password" value={pass} onChange={setPass} testID="login-password" autoComplete="current-password" onSubmit={() => void login()} />
         </Feld>
         <Button {...(canUsePasskey ? { variant: 'ghost' as const } : {})} onPress={() => void login()} disabled={stage.kind === 'submitting'}>
           {stage.kind === 'submitting' ? (

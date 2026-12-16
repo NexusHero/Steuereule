@@ -38,6 +38,7 @@ export const QUESTION_ORDER: readonly MinimalGateQuestionId[] = ['job', 'ausland
 export const GATE_ACKNOWLEDGED = 'weiter'
 
 export const LATER_ALLOWED_STEPS = [
+  'fortbildung-kosten',
   'dhf-miete',
   'umzug-kosten',
   'spenden-betrag',

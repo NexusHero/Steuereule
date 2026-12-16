@@ -14,6 +14,15 @@ function documentFields(screen: DocumentScreen, fields: Values) {
   return Object.fromEntries(Object.entries(fields).map(([field, value]) => [field, value == null ? null : taxDocumentValue(screen, field, value)]))
 }
 
+function labourDetails(invoice: ReturnType<typeof parseCraftsmanInvoice>, summary: string) {
+  if (invoice.notAnInvoice) return { arbeitskosten: null, klaeren: ['Rechnung und Überweisungsbeleg'] }
+  if (invoice.settlement) return { arbeitskosten: null, klaeren: [summary] }
+  return {
+    arbeitskosten: invoice.labourCents == null ? null : { cent: invoice.labourCents },
+    klaeren: ['Eigener Haushalt', 'Zahlung und Zahlungsjahr', 'Förderung', 'Abschläge'],
+  }
+}
+
 /** As in the app, PDF extraction or OCR runs on the client. Only the supplied text is read.
  * No document retrieval, model call, household inference or implicit write. */
 export function readDocument(rawText: string, taxYear: number) {
@@ -114,10 +123,7 @@ export function readDocument(rawText: string, taxYear: number) {
       const suggested = typeof value !== 'number' ? value : unit === 'rappen' ? { rappen: asRappen(value) } : { cent: asCents(value) }
       return {
         ...result(read.suggestedScreen, read.receiptDate ? read.taxYear : null, read.suggestedField ? { [read.suggestedField]: suggested } : {}),
-        ...(invoice ? {
-          arbeitskosten: invoice.notAnInvoice || invoice.labourCents == null ? null : { cent: invoice.labourCents },
-          klaeren: invoice.notAnInvoice ? ['Rechnung und Überweisungsbeleg'] : ['Eigener Haushalt', 'Zahlung und Zahlungsjahr', 'Förderung', 'Abschläge'],
-        } : {}),
+        ...(invoice ? labourDetails(invoice, read.summary) : {}),
         kategorie: read.vendorCategory, originalAmount: read.originalAmount, belegdatum: read.receiptDate,
       }
     }

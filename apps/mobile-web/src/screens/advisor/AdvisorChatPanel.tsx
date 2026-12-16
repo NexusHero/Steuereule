@@ -167,7 +167,7 @@ export function AdvisorChatPanel({
       <AdvisorChatReceiptNotice receipts={receipts} styles={styles} />
 
       {/* Interactive Law Source Popover / Modal */}
-      {selectedSource ? <AdvisorChatLawSource source={selectedSource} onClose={() => setSelectedSource(null)} styles={styles} /> : null}
+      {selectedSource ? <AdvisorChatLawSource source={selectedSource} household={householdContext} onClose={() => setSelectedSource(null)} styles={styles} /> : null}
     </>
   )
 

@@ -7,6 +7,7 @@ import { type ReceiptResponseDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { ReceiptHolderSection } from './ReceiptHolderSection'
 import { DocumentAssignmentCard } from '../shared/DocumentAssignmentCard'
+import { ReceiptFormLinks } from '../shared/ReceiptFormLinks'
 import { ReceiptOutcomeLines } from '../shared/ReceiptOutcomeLines'
 import { useOptionalSetTaxYear, useOptionalShellTaxYear, useOptionalSwitchToTab } from '../../navigation/ShellState'
 import { storedReceiptFile } from '../../lib/receipts/storedReceiptFile'
@@ -171,6 +172,7 @@ export function ReceiptCard({
           {tr('belege.stand.gefuellt', { werte: filled })}
         </Text>
       ) : null}
+      <ReceiptFormLinks fields={receipt.filledFields} />
       {entry?.question != null ? (
         <View testID={`receipt-${receipt.id}-zuordnung`}>
           <DocumentAssignmentCard

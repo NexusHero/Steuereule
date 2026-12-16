@@ -1377,6 +1377,18 @@ describe('LoginScreen — legal footer (ADR-0050, § 5 DDG)', () => {
   })
 })
 
+it.each(['', 'user@example.test'])('a cancelled passkey takes the user to the missing credential (%s)', async (mail) => {
+  vi.stubGlobal('PublicKeyCredential', vi.fn())
+  try {
+    renderLogin({ passkey: vi.fn().mockRejectedValue(new Error('cancelled')) })
+    const email = screen.getByPlaceholderText('du@beispiel.de')
+    fireEvent.change(email, { target: { value: mail } })
+    fireEvent.click(screen.getByText('Mit Passkey anmelden'))
+    await waitFor(() => expect(document.activeElement).toBe(mail ? screen.getByTestId('login-password') : email))
+    expect(email.getAttribute('value')).toBe(mail)
+  } finally { vi.unstubAllGlobals() }
+})
+
 it.each([true, false])('web passkey sign-in finishes only on success (%s)', async (success) => {
   vi.stubGlobal('PublicKeyCredential', vi.fn())
   try {

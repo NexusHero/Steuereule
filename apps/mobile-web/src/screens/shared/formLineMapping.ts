@@ -212,7 +212,7 @@ function interviewLine(f: string): FormLineInfo {
     return { form: 'Anlage Haushaltsnahe Aufwendungen', line: 'Zeilen 4–6', label: 'Anlage Haushaltsnahe Aufwendungen · Zeilen 4–6' }
   }
   if (f.startsWith('gesundheit-')) {
-    return { form: 'Anlage Außerg. Belastungen', line: 'Zeile 13', label: 'Anlage Außerg. Belastungen · Zeile 13' }
+    return { form: 'Anlage Außergewöhnliche Belastungen', line: 'Zeile 13', label: 'Anlage Außerg. Belastungen · Zeile 13' }
   }
   if (f.startsWith('ae-')) {
     return { form: 'Anlage Kind', line: 'Zeilen 44–49', label: 'Anlage Kind · Zeilen 44–49 (Alleinerziehend)' }

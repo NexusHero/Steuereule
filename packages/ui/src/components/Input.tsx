@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentRef, type Ref } from 'react'
 import { Platform, TextInput, type TextInputProps, type TextStyle } from 'react-native'
 import { autoCompleteProps, type InputAutoComplete } from '../lib/autoComplete'
 import { useTheme, controlLine } from '../theme/useTheme'
@@ -7,6 +7,7 @@ import { fieldFill } from '../theme/ThemeProvider'
 export type InputType = 'text' | 'email' | 'password' | 'numeric' | 'decimal'
 
 export interface InputProps {
+  readonly ref?: Ref<ComponentRef<typeof TextInput>>
   readonly type?: InputType
   readonly value: string
   readonly onChange: (value: string) => void
@@ -36,6 +37,7 @@ const KEYBOARD_TYPE: Record<InputType, 'default' | 'email-address' | 'number-pad
 }
 
 export function Input({
+  ref,
   type = 'text',
   value,
   onChange,
@@ -75,6 +77,7 @@ export function Input({
   const autofill = hint === undefined ? {} : (autoCompleteProps(hint, Platform.OS) as Pick<TextInputProps, 'autoComplete' | 'textContentType'>)
   return (
     <TextInput
+      ref={ref}
       testID={testID}
       autoFocus={autoFocus}
       {...autofill}

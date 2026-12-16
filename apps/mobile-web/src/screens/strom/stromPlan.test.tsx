@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Answers } from '@steuereule/core'
+import { selectionChanges, type Answers } from '@steuereule/core'
 import { EMPTY_CH_SALARY_CERTIFICATE_RESPONSE } from '../../../test/test-msw-server'
 import { visibleTiles, type TileFacts } from '../cockpit/tiles'
 import { nextOpenStep, slugOf, stepAfter, stepBefore, stepFromSlug, stepPosition, stromProgress, stromSteps, type StromStep } from './stromPlan'
@@ -188,6 +188,21 @@ describe('Person B in the Strom (Echtdatentest 18.11.2026)', () => {
     const bDone = married(MARRIED, { ...JOINT, ch: { foldStatus: { kind: 'bestimmt' }, exchangeRate: 1 }, commute: COMMUTE_DONE } as never, own)
     expect(nextOpenStep(MARRIED, bDone)).toEqual({ kind: 'auswahl' })
     expect(stromProgress(MARRIED, married(MARRIED, JOINT, own))).toEqual({ done: 5, total: 8 })
+  })
+
+  it('opens only the two missing Swiss rates, then the summary, for a joint return with a child and a donation', () => {
+    const changes = selectionChanges(MARRIED, { spenden: 'Ja' }, MARRIED)
+    const answers: Answers = { ...MARRIED, ...Object.fromEntries(changes.map(item => [item.questionId, item.value])), 'spenden-betrag': '200' }
+    const ch = (exchangeRate: number | null) => ({ foldStatus: { kind: 'bestimmt' }, exchangeRate })
+    const both = (a: number | null, b: number | null) => married(answers,
+      { ...JOINT, ch: ch(b), commute: COMMUTE_DONE } as unknown as Partial<NonNullable<TileFacts['partner']>>,
+      { ch: ch(a), commute: COMMUTE_DONE, children: { kinder: [{}] } } as unknown as Partial<TileFacts>)
+    const first = nextOpenStep(answers, both(null, null))
+    expect(first && slugOf(first)).toBe('schweiz')
+    const second = stepAfter(first!, answers, both(1.07, null))
+    expect(slugOf(second)).toBe('partner-schweiz')
+    expect(stepAfter(second, answers, both(1.07, 1.07))).toEqual({ kind: 'fertig' })
+    expect(nextOpenStep(answers, both(1.07, 1.07))).toEqual({ kind: 'fertig' })
   })
 
   it('suggests nothing while the data of B is still loading', () => {

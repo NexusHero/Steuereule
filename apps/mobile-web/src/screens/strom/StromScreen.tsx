@@ -1,3 +1,6 @@
+import { isNativeApp } from '../../lib/native/platform'
+import { isRunningTaxYear } from '../../config/taxYear'
+import { priceText } from '../shared/usePaymentConfirmation'
 import { MissingForPrintout } from '../shared/MissingForPrintout'
 import { CapitalEstimateForYear } from '../shared/CapitalEstimateNotice'
 import { canPreview } from '../shared/guestPreview'
@@ -12,6 +15,7 @@ import {
   useMasterDataControllerRead,
   useTaxEstimateControllerGet,
   usePrintoutControllerCheck,
+  useUnlockControllerStatus,
   type TaxEstimateDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
@@ -168,7 +172,7 @@ function StromScreenBody({ taxYear, slug, correctingForm = false, isSignedIn, on
       <View style={styles.header}>
         {step.kind === 'fertig' ? <BackButtonSpacer /> : <BackButton accessibilityLabel={tr('strom.zurueck')} onPress={goBack} testID="strom-zurueck" />}
         {correctingForm ? <Text style={styles.rowText}>{tr('strom.korrektur', { year: taxYear })}</Text> : <StepCount step={step} answers={answers} facts={facts} />}
-        {correctingForm ? <BackButtonSpacer /> : <PauseLink onPress={onExit} />}
+        {correctingForm || step.kind === 'fertig' ? <BackButtonSpacer /> : <PauseLink onPress={onExit} />}
       </View>
     )
   }
@@ -479,6 +483,9 @@ function Summary({
           </Button>
         </View>
       ) : null}
+      {missing && !missing.includes('personADruckt') && !isRunningTaxYear(taxYear) ? (
+        <PrintAccess year={taxYear} style={styles.rowText} />
+      ) : null}
       <Button onPress={onOpenSubmission} testID="strom-abgabe">
         {tr(!missing || missing.length || open.length || corrections.length ? 'strom.fertig.druckpruefung' : 'strom.fertig.abgabe')}
       </Button>
@@ -518,4 +525,21 @@ function useStromFacts(taxYear: number, isSignedIn: boolean) {
   const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(answers) : null
   const facts = useCockpitTileFacts(taxYear, isSignedIn, path, answers, masterData)
   return { interviewQuery, capability, options, interview, answers, prior, masterDataQuery, facts }
+}
+
+// Quote the configured price before leaving the interview. The store supplies its own
+// price on native devices. This read-only summary never starts a purchase or recovery.
+function PrintAccess({ year, style }: { year: number; style: TextStyle }) {
+  const { t: tr, i18n } = useTranslation(APP_NS)
+  const status = useUnlockControllerStatus(year, { query: { retry: false } })
+  if (status.isPending) return null
+  const access = status.data?.data
+  function message() {
+    if (status.isError || !access) return tr('strom.fertig.downloadStatus')
+    if (access.status === 'freigeschaltet') return tr('zahlung.schonBezahlt', { year })
+    if (access.status === 'nicht-verfuegbar' && !isNativeApp()) return tr('ausdruck.nichtVerfuegbar')
+    const preis = isNativeApp() ? null : priceText(access.price, i18n.language)
+    return preis ? tr('strom.fertig.downloadKosten', { preis, year }) : tr('strom.fertig.downloadOhnePreis')
+  }
+  return <Text style={style} testID="strom-druck-zugang">{message()}</Text>
 }

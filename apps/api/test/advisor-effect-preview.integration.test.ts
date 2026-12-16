@@ -26,6 +26,9 @@ describe('effect preview through the real estimate', () => {
   const employee = `it-preview-${randomUUID()}`
   const blank = `it-preview-blank-${randomUUID()}`
 
+  const combinations = ['commute', 'home', 'both'].flatMap(mode =>
+    [false, true].map(course => ({ mode, course, id: `it-preview-${randomUUID()}` })))
+
   // Each test runs as the user whose return it works on, as the owl's requests do (P11).
   const write = (userId: string, key: string, value: string) => runAsDatabaseUser(userId, () => confirmation.writeConfirmedByAdvisor(userId, YEAR, key, value))
 
@@ -46,7 +49,7 @@ describe('effect preview through the real estimate', () => {
   }, 60_000)
 
   afterAll(async () => {
-    for (const userId of [employee, blank]) {
+    for (const userId of [employee, blank, ...combinations.map(item => item.id)]) {
       const tables = prisma as unknown as Record<string, { deleteMany(args: unknown): Promise<unknown> } | undefined>
       for (const table of ['marking', 'interviewAnswer', 'taxDataAccessLog', 'commute', 'lstb', 'rentalProperty', 'taxYear']) {
         await tables[table]?.deleteMany({ where: { userId } }).catch(() => {})
@@ -94,6 +97,35 @@ describe('effect preview through the real estimate', () => {
     expect(await confirmation.readRawValue(employee, YEAR, 'interview.spenden')).toBeNull()
     expect(await estimate.getState(employee, YEAR)).toEqual(before)
   }))
+
+  it.each(combinations)('matches a saved return for $mode, course=$course', ({ mode, course, id }) =>
+    runAsDatabaseUser(id, async () => {
+      await write(id, 'interview.job', 'Angestellt')
+      await write(id, 'interview.familienstand', 'Ledig')
+      await write(id, 'lstb.bruttoarbeitslohn', '62000')
+      await write(id, 'lstb.lohnsteuer', '11800')
+      await write(id, 'lstb.sozialversicherung', '11400')
+      await write(id, 'commute.transport', 'pkw')
+      await write(id, 'commute.travelDays', '160')
+      await write(id, 'commute.oneWayKm', '1')
+      const before = await estimate.getState(id, YEAR)
+      const route: [string, string][] = []
+      if (mode !== 'home') route.push(['oneWayKm', '38'])
+      if (mode !== 'commute') route.push(['homeOfficeDays', '50'], ['claimHomeOffice', 'true'], ['otherWorkplaceAvailable', 'true'])
+      const targets: Parameters<AdvisorEffectPreviewer['previewTogether']>[2][number][] = [
+        { screen: 'commute', instance: null, values: route },
+      ]
+      if (course) targets.push({ screen: 'interview', instance: null, values: [['fortbildung', 'Ja'], ['fortbildung-kosten', '595']] })
+      const effect = await app.get(AdvisorEffectPreviewer).previewTogether(id, YEAR, targets)
+      expect(await estimate.getState(id, YEAR)).toEqual(before)
+      for (const { screen, values } of targets) {
+        for (const [field, value] of values) await write(id, screen + '.' + field, String(value))
+      }
+      const after = await estimate.getState(id, YEAR)
+      if (before.kind !== 'spanne' || after.kind !== 'spanne') throw new Error('Expected two estimates')
+      const changes = [after.result.from - before.result.from, after.result.to - before.result.to]
+      expect(effect).toEqual({ kind: 'computed', from: Math.min(...changes), to: Math.max(...changes) })
+    }))
 
   it('agrees with what the estimate says once the draft is really applied', () => runAsDatabaseUser(employee, async () => {
     const preview = advisor.previewEffectFor(employee, YEAR)!

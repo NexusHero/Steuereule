@@ -8,6 +8,7 @@ import { APP_NS } from '../../i18n/resources'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
 import { outcomeOfReceipt } from '../../lib/receipts/receiptOutcome'
 import { useReceiptStatusText } from '../shared/ReceiptOutcomeLines'
+import { ReceiptFormLinks } from '../shared/ReceiptFormLinks'
 import { ReceiptFileModal } from '../shared/ReceiptFileModal'
 
 /** Local comparison. Filenames, originals and linked values are never appended to a conversation. */
@@ -46,6 +47,7 @@ export function DocumentReview({ year }: { readonly year: number }) {
           {current === null ? ' · ' + tr('belege.abgleich.offen') : null}
         </Text>
       })}
+      <ReceiptFormLinks fields={doc.filledFields.filter(field => field.taxYear === year)} />
       {doc.hasFile ? <Button variant="ghost" onPress={() => setFile(doc)}>{tr('belege.quelleOeffnen')}</Button> : null}
     </View>)}
     {inbox.hasNextPage ? <Button variant="ghost" disabled={inbox.isFetching} onPress={() => void inbox.fetchNextPage()}>{tr('belege.abgleich.mehr')}</Button> : null}

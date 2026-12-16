@@ -1,5 +1,7 @@
 import { ApiError, NetworkError, type UploadReceiptFileResult } from '@steuereule/api-client'
 
+export class UnreadableReceiptFile extends Error {}
+
 /**
  * The multipart upload is hand-written (`uploadReceiptFile`) and answers `{ ok, status, data, headers }`
  * instead of rejecting. WEB-10: its failure becomes the same `ApiError` a generated call rejects with, so a

@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import {
   ADVISOR_LEGAL_SOURCES,
   addAmounts,
+  exactCentsFromText,
   amountCombination,
   dailyBenefitRecommendation,
   sameReceiptAgain,
@@ -23,6 +24,8 @@ import { dailyBenefitContext, dailyBenefitPaths } from './daily-benefit-paths.js
 import { ACCUMULATING_KEYS, combinationDrafts, eurText, periodsApart } from './document-amounts.js'
 import { DocumentDraftLookup } from './document-draft-lookup.js'
 import { StagedMessageWriter } from './staged-message-writer.js'
+
+const isReceiptAmount = (value: string) => /^\d+(?:\.\d{1,2})?$/.test(value)
 
 /**
  * Drafts read from a receipt or another uploaded document (not the LStB), each staged as one owl message,
@@ -46,7 +49,11 @@ export class ReceiptDraftStaging {
     const person = input.person ?? 'A'
     const dataUserId = input.digestUserId ?? userId
     const digest = await this.caseDigest.buildCaseDigest(dataUserId, taxYear)
-    const counted = input.countedItems
+    const invoice = input.companionFields?.['haushalt-handwerker-rechnungsbetrag']
+    const counted = input.countedItems?.map((item, index) =>
+      index === 0 && item.receiptId && isReceiptAmount(input.newValue)
+        ? { ...item, contributionCents: exactCentsFromText(input.newValue), ...(invoice ? { invoiceCents: exactCentsFromText(invoice) } : {}) }
+        : item)
     const proposal = (value: string, extra: Partial<AdvisorActionProposal> = {}): AdvisorActionProposal => {
       const sim = simulateAdvisorFieldDelta(digest, input.screen, input.field, value)
       return {
@@ -74,19 +81,19 @@ export class ReceiptDraftStaging {
       }
     }
     const target = { screen: input.screen, field: input.field, person }
-    const existing = /^\d+$/.test(input.newValue) ? await this.lookup.existingAmount(userId, taxYear, dataUserId, target, input.receiptId ?? null) : null
+    const existing = isReceiptAmount(input.newValue) ? await this.lookup.existingAmount(userId, taxYear, dataUserId, target, input.receiptId ?? null) : null
     // A sum's companions (a craftsman's invoice total) add up with it.
     const companionsAdded = async (): Promise<Record<string, string> | undefined> => {
       if (!input.companionFields) return undefined
       const entries: [string, string][] = []
       for (const [field, value] of Object.entries(input.companionFields)) {
         const key = `${input.screen}.${field}`
-        if (!ACCUMULATING_KEYS.has(key) || !/^\d+$/.test(value)) {
+        if (!ACCUMULATING_KEYS.has(key) || !isReceiptAmount(value)) {
           entries.push([field, value])
           continue
         }
         const base = existing?.companions?.[field] ?? (await this.confirmationService.readRawValue(dataUserId, taxYear, key).catch(() => null))
-        entries.push([field, base !== null && base !== undefined && /^\d+$/.test(base) ? addAmounts(base, value) : value])
+        entries.push([field, base !== null && base !== undefined && isReceiptAmount(base) ? addAmounts(base, value) : value])
       }
       return Object.fromEntries(entries)
     }

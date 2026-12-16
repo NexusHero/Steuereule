@@ -12,6 +12,7 @@ import {
   answersToPost,
   deselectedWithAnswers,
   initialSelection,
+  isDeferredTopic,
   pageSteps,
   selectionChanges,
   topicEntry,
@@ -213,11 +214,13 @@ export function AuswahlPage({ taxYear, stored, onSaved }: { readonly taxYear: nu
               const chosen = selection[id] !== undefined
               const field = id === 'spenden' ? 'spenden-betrag' : id === 'fortbildung' ? 'fortbildung-kosten' : null
               const amount = field && stored[field]
+              const deferred = chosen && isDeferredTopic(id, stored)
               return (
                 <View key={id}>
                   <Option selected={chosen} onPress={() => toggle(id)} testID={`strom-thema-${id}`}>
                     {tr(`strom.thema.${id}`)}
                   </Option>
+                  {deferred ? <Text style={styles.kindQuestion} testID={'strom-vertagt-' + id}>{tr('strom.spaeterMarkiert')}</Text> : null}
                   {chosen && field && amount && amount !== 'spaeter' ? (
                     <Text style={styles.kindQuestion} testID={'strom-bisher-' + id}>{tr('strom.bisher', { wert: formatDraftValue('interview', field, amount) })}</Text>
                   ) : null}

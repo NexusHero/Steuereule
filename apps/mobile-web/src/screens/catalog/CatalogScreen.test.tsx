@@ -57,6 +57,7 @@ describe('KatalogScreen', () => {
     renderCatalog('lebenslagen')
 
     expect(await screen.findByText('Hast du eine doppelte Haushaltsführung?')).toBeTruthy()
+    expect(screen.getByTestId('katalog-status-dhf').textContent).toContain('Noch offen')
     expect(screen.getByText('Ja')).toBeTruthy()
     expect(screen.getByText('Nein')).toBeTruthy()
   })
@@ -183,6 +184,7 @@ describe('KatalogScreen', () => {
     renderCatalog('lebenslagen', { onDone, revisit: true })
 
     expect(await screen.findByTestId('katalog-option-nebenjob-Minijob')).toBeTruthy()
+    expect(screen.getByTestId('katalog-status-nebenjob').textContent).toContain('Trifft nicht zu')
     expect(onDone).not.toHaveBeenCalled()
   })
 
@@ -254,6 +256,7 @@ describe('KatalogScreen', () => {
     renderCatalog('lebenslagen', { onDone, revisit: true })
 
     const input = await screen.findByTestId('katalog-input-dhf-miete')
+    expect(screen.getByTestId('katalog-status-dhf-miete').textContent).toContain('Zurückgestellt')
     expect(onDone).not.toHaveBeenCalled()
 
     fireEvent.change(input, { target: { value: '1500' } })

@@ -135,7 +135,8 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
   private applyCraftsmanRule(dto: ParseReceiptDto, reading: ReceiptReading): ReceiptReading {
     const invoice = !reading.securityBlocked && dto.rawText && looksLikeCraftsmanInvoice(dto.rawText) ? parseCraftsmanInvoice(dto.rawText) : null
     if (!invoice) return reading
-    return { ...reading, invoice, parsed: applyCraftsmanInvoice(reading.parsed, invoice), noValuesReason: invoice.notAnInvoice ? 'keine_rechnung' : reading.noValuesReason }
+    const noValuesReason = invoice.notAnInvoice ? 'keine_rechnung' : invoice.settlement ? 'betrag_pruefen' : reading.noValuesReason
+    return { ...reading, invoice, parsed: applyCraftsmanInvoice(reading.parsed, invoice), noValuesReason }
   }
 
   /**
@@ -281,6 +282,20 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
       const noValuesReason = targetTaxYear === null && parsed.suggestedValue !== null ? 'kein_steuerjahr' : reading.noValuesReason
       return { mode, securityBlocked, parsed, stagedAction: null, assistantMessage: null, draftsTaxYear: null, noValuesReason }
     }
+    // A retry of an upload already in a sum must neither add it twice nor replace the whole sum.
+    // Different uploads with the same filename or amount are distinct. File duplicates are checked by content upstream.
+    const target = { screen: parsed.suggestedScreen, field: parsed.suggestedField }
+    const items = reading.countedItems ?? []
+    if (dto.receiptId && (await this.staging.countedReceiptItems(userId, targetTaxYear, target)).some(item => item.receiptId === dto.receiptId)) {
+      return {
+        mode, securityBlocked, parsed: { ...parsed, suggestedValue: null, suggestedScreen: null, suggestedField: null,
+          summary: 'Dieser Beleg ist im Betrag bereits enthalten. Bitte prüfe den vorhandenen Wert.' },
+        stagedAction: null, assistantMessage: null, draftsTaxYear: targetTaxYear, noValuesReason: 'schon_gezaehlt',
+      }
+    }
+    const countedItems = dto.receiptId
+      ? (items.length ? items : [{ ref: null, amountKey: dto.receiptId }]).map(item => ({ ...item, receiptId: dto.receiptId }))
+      : items
     const proposalMeta = invoice?.labourCents ? craftsmanProposal(invoice) : proposalDetailsFor(parsed, reading.donationUndated)
     const staged = await this.staging.stageReceiptProposal(userId, targetTaxYear, {
       screen: parsed.suggestedScreen,
@@ -292,7 +307,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
       sourceId: proposalMeta.sourceId,
       summaryText: proposalMeta.summaryText,
       receiptId: dto.receiptId ?? null,
-      ...(reading.countedItems ? { countedItems: reading.countedItems } : {}),
+      ...(countedItems.length ? { countedItems } : {}),
       fromOcr: dto.textSource !== undefined && dto.textSource !== 'pdf_text',
       engine: stagingEngine(reading.slot),
     })

@@ -113,6 +113,7 @@ it('shows only receipts without a confirmed year from the cockpit counter until 
   expect(await screen.findByText(UNBOUND.fileName)).toBeTruthy()
   expect(screen.getByText(CONFLICT.fileName)).toBeTruthy()
   expect(screen.queryByText(ASSIGNED.fileName)).toBeNull()
+  expect(screen.queryByText(/^\d+ offen$/i)).toBeNull()
   fireEvent.click(screen.getByTestId('belege-ohne-jahr'))
   expect(await screen.findByText(ASSIGNED.fileName)).toBeTruthy()
 })
@@ -299,6 +300,19 @@ describe('BelegeScreen', () => {
     expect(screen.getByTestId(`receipt-eule-${ASSIGNED.id}`).textContent).toBe('Noch mal lesen')
   })
 
+  it('asks for a fresh file if a network share is unavailable and never uploads the broken handle', async () => {
+    mockReceipts([])
+    let uploads = 0
+    server.use(http.post('*/v1/belege/upload', () => { uploads++; return HttpResponse.json({}, { status: 500 }) }))
+    renderReceipts()
+    const file = new File(['%PDF'], 'Bu\u0308ro.pdf', { type: 'application/pdf' })
+    vi.spyOn(file, 'slice').mockReturnValue(Object.assign(new Blob(), { arrayBuffer: async () => { throw new DOMException('unavailable', 'NotReadableError') } }))
+    fireEvent.change(await screen.findByTestId('belege-file-input'), { target: { files: [file] } })
+    expect(await screen.findByText(/Netzlaufwerk/)).toBeTruthy()
+    expect(screen.queryByTestId('belege-upload-retry-1')).toBeNull()
+    expect(uploads).toBe(0)
+  })
+
   it('retries only the failed member of a batch, even with equivalent Unicode filenames', async () => {
     mockReceipts([])
     const fetches = vi.spyOn(globalThis, 'fetch')
@@ -313,6 +327,7 @@ describe('BelegeScreen', () => {
     fireEvent.change(await screen.findByTestId('belege-file-input'), { target: { files } })
     const retry = await screen.findByTestId('belege-upload-retry-2')
     expect(retry.textContent).toContain('Büro.pdf')
+    expect(screen.getByTestId('belege-upload-status').textContent).toContain('2/2 · Büro.pdf')
     fireEvent.click(retry)
     await waitFor(() => expect(uploads).toBe(3))
     const bodies = fetches.mock.calls.filter(([url]) => String(url).endsWith('/v1/belege/upload')).map(([, init]) => init?.body as FormData)

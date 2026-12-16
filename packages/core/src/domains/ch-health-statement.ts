@@ -34,7 +34,8 @@ export function looksLikeChHealthStatement(text: string): boolean {
 }
 
 /** CHF amounts: „1'234.50“, „456.70“, OCR „0:00“. */
-const CHF = /\d{1,3}(?:['’]\d{3})*[.:]\d{2}(?!\d)/g
+// Read the entire column, never a three-digit suffix or part of a printed date.
+const CHF = /(?<![\d.,:'’])(?:\d{1,3}(?:['’\u00a0\u202f ]\d{3}){1,3}|\d{1,12})[.,:]\d{2}(?!\d|[.,:]\d)/g
 
 function centsOf(token: string): number {
   return Number(token.replace(/\D/g, ''))
@@ -102,8 +103,10 @@ function personLine(line: string): { readonly name: string; readonly insuredNo: 
 function readBlock(block: readonly string[], name: string, insuredNo: string | null): InsuredPremium {
   // Only the basic insurance (KVG) counts; supplementary cover (VVG) is another line and stays out.
   const premiumLines = block.filter((l) => PREMIUM.test(l) && BASIC_INSURANCE.test(l) && !/\bVVG\b|zusatzversicherung/i.test(l) && lastAmount(l) !== null)
-  const total = block.find((l) => /(?:total\s+versicherungspr|pr(?:ä|a)mientotal)/i.test(l) && lastAmount(l) !== null)
-  const premiumCents = premiumLines.length > 0 ? premiumLines.reduce((s, l) => s + lastAmount(l)!, 0) : total ? lastAmount(total)! : 0
+  const total = block.find((l) => !/\bVVG\b|zusatzversicherung/i.test(l) && /(?:total\s+versicherungspr|pr(?:ä|a)mientotal)/i.test(l) && lastAmount(l) !== null)
+  const detail = premiumLines.filter((line) => !/total|summe/i.test(line))
+  const rows = detail.length > 0 ? detail : premiumLines
+  const premiumCents = rows.length > 0 ? rows.reduce((s, l) => s + lastAmount(l)!, 0) : total ? lastAmount(total)! : 0
   const selfLine = block.find((l) => /total\s+selbstgetragene|total\s+ihres\s+kostenanteils/i.test(l) && lastAmount(l) !== null)
   const period = premiumLines.map((l) => /\d{2}\.\d{2}\.\d{4}\s*-\s*\d{2}\.\d{2}\.\d{4}/.exec(l)?.[0]).find(Boolean) ?? null
   return { name: name.trim(), insuredNo: insuredNo?.replace(/\s/g, '') || null, premiumCents, selfBorneCents: selfLine ? lastAmount(selfLine)! : 0, period }

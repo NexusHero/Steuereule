@@ -188,7 +188,11 @@ export function answersToPost(entry: CatalogueEntry, draft: Answers, stored: Ans
 export function isTopicOpen(id: StromTopicId, answers: Answers): boolean {
   if (answers[id] === NO) return false
   if (nextStepFor(topicEntry(id), answers).kind !== 'done') return true
-  return topicPageSteps(id, answers).some((step) => answers[step] === AMOUNT_LATER)
+  return isDeferredTopic(id, answers)
+}
+
+export function isDeferredTopic(id: StromTopicId, answers: Answers): boolean {
+  return answers[id] !== NO && topicPageSteps(id, answers).some((step) => answers[step] === AMOUNT_LATER)
 }
 
 /** For callers that only know a question id: is it a Strom topic? */

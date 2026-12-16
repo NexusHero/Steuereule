@@ -14,6 +14,7 @@ import { DEFAULT_ACRO_FORM_LOADER, useAcroFormTemplate, type AcroFormPdfLoader }
 import { usePdfPage } from './usePdfPage'
 import type { GlassFormRow } from './glassFormTypes'
 import { OFFICIAL_VORDRUCKE } from '../shared/officialFormNames'
+import { AcroReceiptComparison } from './AcroReceiptComparison'
 import { NativeFormShare } from './NativeFormShare'
 
 export type PreviewPositions = Map<number, { id: string; page: number; scale: number | null }>
@@ -184,7 +185,7 @@ export function AcroFormLiveViewer(props: AcroFormViewerProps & { readonly loade
         <View style={styles.inspectorBar}>
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240 }}>
             <Text style={styles.inspectorTitle}>
-              {tr('ausdruck.acroViewer.aktivesFeld', { feld: focusedField.replace(/^.*\.kz(\d+)$/i, 'Kz $1'), label: selectedFieldMeta.label })}
+              {tr('ausdruck.acroViewer.aktivesFeld', { label: selectedFieldMeta.label })}
             </Text>
             <Text style={styles.inspectorValue}>
               {savingField === focusedField
@@ -202,6 +203,11 @@ export function AcroFormLiveViewer(props: AcroFormViewerProps & { readonly loade
               <Text style={styles.inspectorValue}>{tr('ausdruck.direkteingabe.nurMaske')}</Text>
             ) : null}
             {renderFeedback(focusedField)}
+            {focusedSpec?.kind === 'direct' && canEdit(focusedField) ? (
+              <AcroReceiptComparison key={[year, focusedField, focusedSpec.person].join(':')}
+                year={year} spec={focusedSpec} saved={storedText(focusedField)} draft={draftValues[focusedField]}
+                onReview={value => setDraftValues(prev => ({ ...prev, [focusedField]: value }))} />
+            ) : null}
           </View>
           {canEdit(focusedField) && isEditable(focusedSpec) ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space.s2 }}>
@@ -743,7 +749,7 @@ function AcroFields({ viewer, actions }: { viewer: ReturnType<typeof useAcroView
           ) : null}
           {isFocused && canEdit(annot.fieldName) ? (
             <TextInput
-              accessibilityLabel={tr('ausdruck.direkteingabe.inlineLabel', { field: annot.fieldName })}
+              accessibilityLabel={tr('ausdruck.direkteingabe.inlineLabel', { field: target.label })}
               value={String(displayVal)}
               inputMode={acroEditSpec(annot.fieldName, copyContext)?.kind === 'direct' ? 'decimal' : 'text'}
               editable={savingField !== annot.fieldName}

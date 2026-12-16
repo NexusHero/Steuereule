@@ -305,6 +305,93 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
     expect(res.stagedAction).toMatchObject({ field: 'workEquipmentEur', previousValue: 11000, newValue: 35000 })
   })
 
+  it('retains both receipts in a pending sum with cents and counts a retry only once', async () => {
+    const h = buildTestHarness([], false)
+    const user = 'user-tools'
+    const inbox = new ReceiptService(h.receiptRepo, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner(), h.staging)
+    const first = await h.receiptRepo.create(user, { fileName: 'Bu\u0308ro.pdf' })
+    const last = await h.receiptRepo.create(user, { fileName: 'Büro.pdf' })
+    const read = (receipt: typeof first, day: number, amount: string) => h.parseService.parseReceipt(user, {
+      taxYear: 2025, receiptId: receipt.id, fileName: receipt.fileName,
+      rawText: `Rechnung vom ${day}.06.2025\nArbeitsmittel Drucker\nGesamtbetrag ${amount} EUR`,
+    })
+    expect((await read(first, 14, '16,99')).stagedAction?.newValue).toBe(1699)
+    const sum = await read(last, 12, '120,01')
+    expect(sum.stagedAction?.newValue).toBe(13700)
+    expect(sum.stagedAction?.reason).toMatch(/16,99.*120,01.*137/)
+    expect((await inbox.list(user)).map(r => r.processing.state)).toEqual(['vorschlaege', 'vorschlaege'])
+    for (const [receipt, day, value] of [[first, 14, '16,99'], [last, 12, '120,01']] as const) {
+      expect((await read(receipt, day, value)).stagedAction).toBeNull()
+    }
+    const third = await h.receiptRepo.create(user, { fileName: 'Büro.pdf' })
+    const next = await read(third, 16, '16,99')
+    expect(next.stagedAction?.newValue).toBe(15399)
+    await h.staging.applyDrafts(user, 2025, [next.stagedAction!.actionId])
+    expect((await inbox.list(user)).map(r => r.processing.state)).toEqual(['uebernommen', 'uebernommen', 'uebernommen'])
+    expect((await read(first, 14, '16,99')).stagedAction).toBeNull()
+    const amount = async () => (await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur
+    expect((await inbox.list(user)).find(r => r.id === first.id)?.filledFields[0]?.label).toMatch(/16,99/)
+    await h.staging.takeBackDocumentValues(user, 2025, first.id)
+    expect(await amount()).toBe(13700)
+    await h.staging.takeBackDocumentValues(user, 2025, third.id)
+    expect(await amount()).toBe(12001)
+    await h.staging.takeBackDocumentValues(user, 2025, last.id)
+    expect(await amount()).toBeNull()
+  })
+
+  it.each(['first', 'last', 'manual'] as const)('keeps one current total for separately applied receipts, removing %s', async mode => {
+    const h = buildTestHarness([], false)
+    const user = 'user-tools'
+    const inbox = new ReceiptService(h.receiptRepo, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner(), h.staging)
+    const add = async (day: number, value: string) => {
+      const row = await h.receiptRepo.create(user, { fileName: 'Monitor-' + day + '.pdf' })
+      const res = await h.parseService.parseReceipt(user, {
+        taxYear: 2025, receiptId: row.id, fileName: row.fileName,
+        rawText: `Rechnung vom ${day}.06.2025\nArbeitsmittel Monitor\nGesamtbetrag ${value} EUR`,
+      })
+      await h.staging.applyDrafts(user, 2025, [res.stagedAction!.actionId])
+      return row.id
+    }
+    const first = await add(12, '16,99')
+    const amount = async () => (await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur
+    if (mode === 'manual') {
+      const commute = await h.commuteRepo.findForUserAndYear(user, 2025)
+      await h.commuteRepo.save(user, 2025, { ...commute!, workEquipmentEur: centsFromEuro(42) })
+    }
+    const last = await add(14, '120,01')
+    expect(await amount()).toBe(mode === 'manual' ? 16201 : 13700)
+    const previous = (await inbox.list(user)).find(row => row.id === first)!.filledFields
+    await h.staging.takeBackDocumentValues(user, 2025, mode === 'last' ? last : first)
+    expect(await amount()).toBe(mode === 'last' ? 1699 : mode === 'manual' ? 16201 : 12001)
+    await h.staging.takeBackDocumentValues(user, 2025, mode === 'last' ? first : last)
+    expect(await amount()).toBe(mode === 'manual' ? 4200 : null)
+    expect(previous).toHaveLength(1)
+    if (mode !== 'manual') expect(previous[0]?.value).toBe('137')
+  })
+
+  it.each(['012', '021', '102', '120', '201', '210'])('restores the original amount after removing three saved bills in order %s', async order => {
+    const h = buildTestHarness([], false)
+    const user = 'user-three'
+    await h.commuteRepo.save(user, 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: centsFromEuro(35) })
+    const ids: string[] = []
+    const amounts = [1699, 12001, 4550]
+    for (const [i, amount] of amounts.entries()) {
+      const row = await h.receiptRepo.create(user, { fileName: 'Monitor-' + i + '.pdf' })
+      const res = await h.parseService.parseReceipt(user, {
+        taxYear: 2025, receiptId: row.id, fileName: row.fileName,
+        rawText: `Rechnung vom ${12 + i}.06.2025\nArbeitsmittel Monitor\nGesamtbetrag ${(amount / 100).toFixed(2).replace('.', ',')} EUR`,
+      })
+      await h.staging.applyDrafts(user, 2025, [res.stagedAction!.actionId])
+      ids.push(row.id)
+    }
+    let expected = 3500 + amounts.reduce((a, b) => a + b, 0)
+    for (const i of [...order].map(Number)) {
+      await h.staging.takeBackDocumentValues(user, 2025, ids[i]!)
+      expected -= amounts[i]!
+      expect((await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur).toBe(expected)
+    }
+  })
+
   it('blocks commute.workplace tampering from Stage 1 and rejects disallowed receipt MIME types', async () => {
     const h = buildTestHarness([
       JSON.stringify({
@@ -725,6 +812,25 @@ describe('craftsmen’s invoices (§ 35a, ADR-0078)', () => {
     'Gesamtbetrag inkl. Steuer EUR 981,75',
   ].join('\n')
 
+  const wallbox = 'Hardware für Wallbox\nArbeitslohn inkl. MwSt. 300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR\nMaterial inkl. MwSt. 250,00 EUR\nEndsumme 600,00 EUR'
+
+  it('shows the gross components and excludes materials from the suggested value', async () => {
+    const h = buildTestHarness([], false)
+    const result = await h.parseService.parseReceipt('user-h4', { taxYear: 2025, fileName: '03.pdf', rawText: 'Rechnung vom 12.06.2025\n' + wallbox })
+    expect(result.stagedAction).toMatchObject({ field: 'haushalt-handwerker-betrag', newValue: 35000 })
+    expect(result.assistantMessage?.content).toMatch(/300.*50.*250.*600/)
+  })
+
+  it('leaves advances and an unreconciled final invoice open instead of stacking their labour shares', async () => {
+    const h = buildTestHarness([], false)
+    for (const kind of ['Abschlagsrechnung', 'Schlussrechnung abzüglich Abschlag', 'Endrechnung mit Anzahlung']) {
+      const result = await h.parseService.parseReceipt('user-h5', { taxYear: 2025, fileName: kind + '.pdf', rawText: kind + ' vom 12.06.2025\n' + wallbox })
+      expect(result.stagedAction).toBeNull()
+      expect(result.parsed).toMatchObject({ vendorCategory: 'handwerker', suggestedValue: null })
+      expect(result.parsed.summary).toMatch(/Abschlag.*\?/)
+    }
+  })
+
   it('drafts the labour share with the invoice total and the gate', async () => {
     const h = buildTestHarness([], false)
     const res = await h.parseService.parseReceipt('user-h1', { taxYear: 2025, fileName: 'zimmerei.pdf', rawText: stated })
@@ -857,6 +963,18 @@ describe('childcare notices (ADR-0086)', () => {
       [tom.id, 'childcareFrom'],
       [tom.id, 'childcareTo'],
     ])
+  })
+
+  it.each([2024, 2025])('names only the applicable limit on the %i childcare card', async (taxYear) => {
+    const h = buildTestHarness([], false)
+    await h.childRepo.create('user-c5', taxYear, { firstName: 'Ida', lastName: 'Muster', geburtsdatum: '2021-08-21' })
+    const rawText = ['Kita Sonnenschein', 'Jahresbescheinigung Elternbeiträge', 'Betreuung für das Kind Ida Muster',
+      'Der Elternbeitrag beträgt ab 01.01.' + taxYear + ' monatlich 300,00 EUR.', 'Gesamt ' + taxYear + ': 3.600,00 EUR'].join('\n')
+    const result = await h.parseService.parseReceipt('user-c5', { taxYear, fileName: 'kita.pdf', rawText })
+    const text = result.assistantMessage?.content.replace(/\s/g, ' ')
+    expect(text).toContain(taxYear === 2024 ? 'zwei Drittel' : '80 %')
+    expect(text).toContain(taxYear === 2024 ? '4.000 €' : '4.800 €')
+    expect(text).not.toContain(taxYear === 2024 ? '4.800 €' : '4.000 €')
   })
 
   it('drafts the paid amount too when a Kita’s annual statement prints it, to be checked (escalation case)', async () => {

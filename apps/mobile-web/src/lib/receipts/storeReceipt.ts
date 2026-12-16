@@ -1,5 +1,5 @@
 import { uploadReceiptFile, type CreateReceiptDtoKind } from '@steuereule/api-client'
-import { thrownUploadError, uploadFailureError } from './uploadFailure'
+import { UnreadableReceiptFile, thrownUploadError, uploadFailureError } from './uploadFailure'
 
 export type StoreReceiptResult = { readonly ok: true; readonly id: string } | { readonly ok: false; readonly error: unknown }
 
@@ -8,6 +8,13 @@ export type StoreReceiptResult = { readonly ok: true; readonly id: string } | { 
  * with `net/apiFailure` (WEB-10: 413, 429 and an account requirement are not "check the connection").
  */
 export async function storeReceipt(file: File, kind: CreateReceiptDtoKind): Promise<StoreReceiptResult> {
+  // A stale network-drive handle fails locally. A failed multipart fetch alone is
+  // indistinguishable from an offline server, so check the selected file first.
+  try {
+    await file.slice(0, 1).arrayBuffer?.()
+  } catch {
+    return { ok: false, error: new UnreadableReceiptFile() }
+  }
   try {
     const result = await uploadReceiptFile({ file, fileName: file.name.normalize('NFC'), kind })
     return result.ok ? { ok: true, id: result.data.id } : { ok: false, error: uploadFailureError(result) }

@@ -50,7 +50,11 @@ export class DocumentDraftLookup {
     if (stored.value === null) return { value: null, source: 'none', fromDocument: false, counted: [], marks }
     const own = receiptId !== null && stored.receiptId === receiptId
     // What the applied draft counted (a statement, its period): a later document is compared with it.
-    const counted = drafts.filter((a) => a.status === 'applied').at(-1)?.countedItems ?? []
+    // A later manual edit can leave an older receipt in the history. Its contribution must
+    // never be subtracted from the edited amount when the old document is taken back.
+    const applied = drafts.filter(a => a.status === 'applied').at(-1)
+    const counted = applied?.newValue === stored.value && (applied.receiptId ?? null) === stored.receiptId
+      ? applied.countedItems ?? [] : []
     return { value: stored.value, source: own ? 'thisDocument' : 'other', fromDocument: stored.receiptId !== null || counted.length > 0, counted, marks }
   }
 

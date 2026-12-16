@@ -15,6 +15,7 @@ import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { ReceiptFileModal } from '../shared/ReceiptFileModal'
 import { useOptionalShellTaxYear } from '../../navigation/ShellState'
+import { UnreadableReceiptFile } from '../../lib/receipts/uploadFailure'
 import { storeReceipt } from '../../lib/receipts/storeReceipt'
 import { filledFieldsByYear } from '../../lib/receipts/receiptOutcome'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
@@ -73,7 +74,7 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
 
   const counts = query.data.pages[0]!.counts
   // „Offen“ is what is not fully processed yet (ADR-0097 §1), no longer what has no year.
-  const open = counts.open
+  const open = !unassigned && activeFolder === 'alle' ? counts.open : 0
 
   const failedIds = new Set(failure?.failed.map(item => item.id))
   async function handleDelete(receipt: ReceiptResponseDto, takeBackValues: boolean) {
@@ -240,7 +241,7 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
         const stored = await storeReceipt(file, CreateReceiptDtoKind.Sonstiges)
         if (!stored.ok) {
           triggerSaveErrorHaptic()
-          update({ retry: file, error: failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }) })
+          update({ ...(stored.error instanceof UnreadableReceiptFile ? {} : { retry: file }), error: failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }) })
           return
         }
         // Once stored, a retry must read the card's original, never upload another copy.
@@ -277,9 +278,9 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
 
       {batch.length > 0 ? (
         <View testID="belege-upload-status" accessibilityLiveRegion="polite">
-          {batch.map(([id, entry]) => (
+          {batch.map(([id, entry], index) => (
             <View key={id} style={{ gap: t.space.s1 }}>
-              {batch.length > 1 || entry.error ? <Text style={s.uploadBody}>{entry.name}</Text> : null}
+              {batch.length > 1 || entry.error ? <Text style={s.uploadBody}>{batch.length > 1 ? `${index + 1}/${batch.length} · ` : ''}{entry.name}</Text> : null}
               {entry.error ? (
                 <Text accessibilityRole="alert" style={s.uploadErrText}>{entry.error}</Text>
               ) : (

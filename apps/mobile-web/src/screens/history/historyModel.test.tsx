@@ -3,6 +3,7 @@
 // the owl's sentence built only from the numbers (§7), and the timeline's one phrase and one amount per
 // year with the single most urgent item (§1, alternative A).
 import { describe, expect, it } from 'vitest'
+import { refundText } from '../cockpit/cockpitFormat'
 import { createAppI18n } from '../../i18n/app-i18n'
 import { HISTORY_GAP_RESPONSE, HISTORY_RESPONSE, HISTORY_YEARS, est, fig, open } from '../../../test/test-history-fixture'
 import { buildChart, niceTicks, sparkPoints } from './historyChartModel'
@@ -142,6 +143,22 @@ describe('historyTimeline', () => {
     const st = yearStatus(item(year), entry(year), tr)
     return { ...st, text: plain(st.text) }
   }
+
+  it('agrees across cockpit, timeline and detail before and after the 2025 filing choice', () => {
+    const row = { ...item(2025), kind: 'offen' as const }
+    const selected = entry(2025)!
+    const pending = { ...selected, missing: ['veranlagungsart'], erstattung: { ...selected.erstattung, amount: open() } }
+    expect(refundText({ kind: 'offen', missing: pending.missing }, tr, 'de')).toContain('einzeln oder gemeinsam')
+    expect(yearStatus(row, pending, tr).text).toContain('Veranlagungsart fehlt')
+    expect(missingDetail(pending.missing, 2025, '2026-11-18', tr)).toEqual(['die Veranlagungsart'])
+    expect(yearAmount(row, pending)).toBe('–')
+    expect(yearFigure(row, pending, false, tr)).toBeNull()
+
+    expect(plain(refundText({ kind: 'spanne', result: { from: 1066, to: 1196 } }, tr, 'de'))).toMatch(/1\.066.*1\.196/)
+    expect(yearStatus(row, selected, tr).text).not.toContain('Veranlagungsart fehlt')
+    expect(plain(yearAmount(row, selected))).toBe('+1.066–1.196 €')
+    expect(plain(yearFigure(row, selected, false, tr)!)).toBe('Schätzung +1.066–1.196 €')
+  })
 
   it('puts the highlighted deadline first, then deadlines, waiting years and open years, newer first', () => {
     expect(urgentFirst(HISTORY_RESPONSE.openItems).map((o) => `${o.kind}-${o.year}`)).toEqual(['einspruchsfrist-2024', 'wartet-auf-bescheid-2025', 'offen-2026'])

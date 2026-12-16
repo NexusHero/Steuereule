@@ -1,10 +1,11 @@
-import { type StoredDraft, type StoredMeta } from '../../common/draft-money.js'
+import { type StoredDraft, type StoredMeta, type StoredUndo } from '../../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { provenanceKey } from '@steuereule/core'
 import { AuditService } from '../../audit/audit.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../../common/transaction-runner.js'
 import { ConfirmationService } from '../../confirmation/confirmation.service.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor.repository.js'
+import { recordReceiptBaseline, remainingReceiptSum } from './receipt-contributions.js'
 import { AdvisorDrafts } from '../advisor-drafts.js'
 
 /** What happens to a document's drafts when it moves to another person: taken back, or taken over at once. */
@@ -32,21 +33,30 @@ export class DocumentDraftDecisions {
   async takeBackDocumentValues(userId: string, taxYear: number, receiptId: string): Promise<number> {
     return this.transactions.run(async () => {
       let takenBack = 0
+      const baselines = { A: new Map<string, StoredUndo>(), B: new Map<string, StoredUndo>() }
       const undoneAt = new Date().toISOString()
       for (const message of await this.advisorRepo.listForUserAndYear(userId, taxYear)) {
         const meta = message.meta
         if (!meta) continue
         let changed = false
         const takeBack = async (action: StoredDraft): Promise<StoredDraft> => {
-          if (action.receiptId !== receiptId) return action
+          if (action.receiptId !== receiptId && !action.countedItems?.some(item => item.receiptId === receiptId)) return action
+          const prior = baselines[action.person ?? 'A']
+          const remaining = remainingReceiptSum(action, receiptId, prior)
           if (action.status === 'pending') {
             changed = true
-            return { ...action, status: 'dismissed' }
+            return remaining ?? { ...action, status: 'dismissed' }
           }
           if (action.status !== 'applied') return action
           const dataUserId = await this.drafts.dataUserFor(userId, taxYear, action)
           const key = provenanceKey(action.screen, action.field, action.instance ?? undefined)
           const snapshot = action.undoSnapshot ?? [{ key, previousValue: null, appliedValue: action.newValue, previousMarking: null }]
+          recordReceiptBaseline(prior, snapshot, remaining)
+          if (remaining?.receiptId) {
+            if (await this.retainOtherReceipts(dataUserId, taxYear, remaining.receiptId, snapshot, remaining.undoSnapshot ?? [])) takenBack++
+            changed = true
+            return remaining
+          }
           // Main field first, companions after — the reverse of the apply order.
           for (let i = snapshot.length - 1; i >= 0; i -= 1) {
             const entry = snapshot[i]!
@@ -71,5 +81,18 @@ export class DocumentDraftDecisions {
       if (takenBack > 0) await this.auditService.append({ userId, action: 'WRITE', resource: 'beleg_zuordnung' })
       return takenBack
     })
+  }
+  /** Keep manual corrections. A still-current joint amount changes by the removed share alone. */
+  private async retainOtherReceipts(userId: string, year: number, remainingId: string, before: readonly StoredUndo[], after: readonly StoredUndo[]): Promise<boolean> {
+    let written = false
+    for (const entry of after) {
+      const expected = before.find(old => old.key === entry.key)?.appliedValue
+      if (expected === undefined) continue
+      const current = await this.confirmationService.readMarkedValue(userId, year, entry.key)
+      if (current !== expected) continue
+      await this.confirmationService.writeConfirmedByAdvisor(userId, year, entry.key, entry.appliedValue, expected, { kind: 'beleg', receiptId: remainingId }, { personalDataConsent: true })
+      written = true
+    }
+    return written
   }
 }

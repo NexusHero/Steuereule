@@ -1,6 +1,7 @@
 // The legal sources the owl cites: one plain-language summary per norm, with its link and the date
 // it was last checked against the wording of the law.
-import { ADVICE_PERIODS } from '../math/tax-parameters'
+import { formatEur } from '../common/format'
+import { ADVICE_PERIODS, CHILDCARE_DEDUCTION_STEPS, RULE_CHANGE_YEARS, valueForYear } from '../math/tax-parameters'
 import { ADVICE_SOURCES } from './advisor-evidence'
 import type { OwlSourceId } from './owl-mode'
 
@@ -180,6 +181,22 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__37.html',
   },
+}
+
+/** Both the draft and the opened citation describe the tax year of the case. */
+export function childcareLimitText(year: number): string {
+  const rule = valueForYear(CHILDCARE_DEDUCTION_STEPS, year)
+  const share = rule.denominator === 3 ? 'zwei Drittel' : (100 * rule.numerator / rule.denominator) + ' %'
+  return share + ', höchstens ' + formatEur(rule.capEur) + ' je Kind'
+}
+
+export function legalSourceForYear(source: AdvisorLegalSource, year: number | undefined): AdvisorLegalSource {
+  if (source.sourceId !== 'estg-10-1-5' || year === undefined) return source
+  return {
+    ...source,
+    summary: 'Für die Betreuung von Kindern unter 14 Jahren sind ' + year + ' ' + childcareLimitText(year) + ' als Sonderausgaben abziehbar. Dafür brauchst du eine Rechnung und einen Nachweis der unbaren Zahlung.',
+    ...(year < RULE_CHANGE_YEARS.childcareEightyPercent ? { url: 'https://amtliche-handbuecher.bundesfinanzministerium.de/esth/2024/A-Einkommensteuergesetz/II-Einkommen-2-24b/5-Sonderausgaben-10-10g/Paragraf-10/inhalt.html' } : {}),
+  }
 }
 
 export function sourceApplies(source: AdvisorLegalSource, year: number): boolean {

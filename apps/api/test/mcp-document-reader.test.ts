@@ -63,6 +63,11 @@ describe('beleg_auslesen', () => {
     expect(reader.readDocument('Auftragsbestätigung\n' + rows, 2025)).toMatchObject({ felder: [], arbeitskosten: null })
   })
 
+  it('does not suggest a second labour amount when the bill settles an advance', () => {
+    const text = 'Schlussrechnung vom 12.06.2025\nArbeitslohn inkl. MwSt. 300,00 EUR\nAbzüglich Abschlag 100,00 EUR\nEndsumme 200,00 EUR'
+    expect(reader.readDocument(text, 2025)).toMatchObject({ felder: [], arbeitskosten: null, klaeren: [expect.stringMatching(/Abschlag/)] })
+  })
+
   it('keeps Swiss premiums separate until the household is matched', () => {
     const text = 'Helsana Versicherungen AG\nAuszug fur die Steuererklarung 2025\nMia Beispiel, 01.02.1990, Versicherten Nr. 100 000 001\nTotal selbstgetragene Krankheits- und Unfallkosten 120.50\n01.01.2025 - 30.06.2025 Pramie Grundversicherung (KVG) 2\'001.00'
     const result = reader.readDocument(text, 2025)

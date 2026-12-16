@@ -40,6 +40,7 @@ export interface CockpitScreenProps {
 }
 
 export interface Next {
+  readonly deferred?: { readonly label: string; readonly onPress: () => void }
   readonly label: string
   readonly onPress: () => void
 }

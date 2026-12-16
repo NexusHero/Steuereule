@@ -1,8 +1,9 @@
+import { NoticeDraftReview } from './NoticeDraftReview'
 import { useState } from 'react'
 import { Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { Button, useTheme, type UiTheme } from '@steuereule/ui'
+import { useTheme, type UiTheme } from '@steuereule/ui'
 import { CreateReceiptDtoKind, getYearHistoryControllerGetQueryKey, type ParsedAssessmentNoticeResponseDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { ReceiptPickerButton } from '../shared/ReceiptPickerButton'
@@ -23,6 +24,7 @@ export interface AssessmentUploadEntryProps {
   readonly title: string
   readonly body: string
   readonly cta: string
+  readonly onReviewed?: ((year: number) => void) | undefined
   readonly onOpenDrafts?: ((year: number) => void) | undefined
   readonly testID: string
 }
@@ -32,7 +34,7 @@ export interface AssessmentUploadEntryProps {
  * pipeline of the Belege tab, with the kind `steuerbescheid` as context. The owl reads the figures as
  * drafts (Zero-Write); taking them over for a year without a declaration creates an Eckjahr.
  */
-export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', title, body, cta, onOpenDrafts, testID }: AssessmentUploadEntryProps) {
+export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', title, body, cta, onOpenDrafts, onReviewed, testID }: AssessmentUploadEntryProps) {
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -41,12 +43,14 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
   const failureMessage = useApiFailureMessage()
   const reader = useReceiptReader({ taxYear: openYear, context: document === 'steuerbescheid' ? { kind: 'steuerbescheid', expectedKind: 'steuerbescheid' } : { kind: 'lstb', expectedKind: 'lstb' } })
   const [key, setKey] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const entry = key === null ? null : (reader.entries[key] ?? null)
   const notice = entry?.response?.assessmentNotice ?? null
 
   async function handleFile(file: File) {
+    if (busy || saving) return
     setError(null)
     if (detectDocumentMimeType(new Uint8Array(0), file.type, file.name) === null) {
       triggerSaveErrorHaptic()
@@ -77,7 +81,7 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
           <Text style={s.title}>{title}</Text>
           <Text style={s.body}>{body}</Text>
         </View>
-        <ReceiptPickerButton onFile={(file) => void handleFile(file)} disabled={busy} testID={`${testID}-cta`} inputTestID={`${testID}-datei`}>
+        <ReceiptPickerButton onFile={(file) => void handleFile(file)} disabled={busy || saving} testID={`${testID}-cta`} inputTestID={`${testID}-datei`}>
           {busy ? tr('belege.upload.uploading') : cta}
         </ReceiptPickerButton>
       </View>
@@ -91,13 +95,11 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
           {tr('verlauf.upload.liest')}
         </Text>
       ) : null}
-      {entry?.outcome && !entry.phase ? (
+      {entry?.outcome && !entry.phase && !busy ? (
         <View style={s.result} accessibilityLiveRegion="polite" testID={`${testID}-ergebnis`}>
           {notice !== null ? <NoticeLines notice={notice} testID={testID} /> : <Text style={s.body}>{statusText(entry.outcome, { withReason: true })}</Text>}
           {entry.outcome.pending > 0 && onOpenDrafts ? (
-            <Button variant="ghost" onPress={() => onOpenDrafts(entry.outcome?.draftsTaxYear ?? openYear)} testID={`${testID}-vorschlaege`}>
-              {tr('verlauf.upload.zurEule')}
-            </Button>
+            <NoticeDraftReview onSaving={setSaving} key={key} receiptId={key} entry={entry} openYear={openYear} onOpenDrafts={onOpenDrafts} onReviewed={onReviewed} testID={testID} />
           ) : null}
         </View>
       ) : null}

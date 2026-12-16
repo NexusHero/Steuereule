@@ -1,4 +1,4 @@
-import { majorText } from '@steuereule/core'
+import { euroFromCents, formatEur, majorText } from '@steuereule/core'
 import type { StoredDraft, StoredMeta } from '../common/draft-money.js'
 import { randomUUID } from 'node:crypto'
 import type { AdvisorDepth, AdvisorMessageFeedback, AdvisorMessageStatus, AdvisorTurnTimings, AdvisorTurnUsage, InterviewProgress } from '@steuereule/core'
@@ -111,28 +111,33 @@ export interface AdvisorSituationRecord {
   readonly updatedAt: Date
 }
 
+function sourceLabel(action: StoredDraft, receiptId: string): string {
+  const part = action.countedItems?.find(item => item.receiptId === receiptId)?.contributionCents
+  return part === undefined || part === action.newValue
+    ? action.label
+    : `Dieser Beleg ${formatEur(euroFromCents(part))} · ${action.label}`
+}
+
 /** The drafts of one message that carry a Beleg id. */
 export function receiptDraftsOf(taxYear: number, meta: StoredMeta | null, messageId: string): ReceiptDraftRecord[] {
   const actions: StoredDraft[] = [...(meta?.action ? [meta.action] : []), ...(meta?.actions ?? [])]
-  return actions.flatMap((action) =>
-    action.receiptId
-      ? [
-          {
-            messageId,
-            receiptId: action.receiptId,
-            taxYear,
-            actionId: action.actionId,
-            status: action.status,
-            screen: action.screen,
-            field: action.field,
-            instance: action.instance ?? null,
-            person: action.person ?? 'A',
-            label: action.label,
-            newValue: typeof action.newValue === 'number' ? majorText(action.newValue) : action.newValue,
-          },
-        ]
-      : [],
-  )
+  return actions.flatMap((action) => {
+    if (!action.receiptId) return []
+    const sources = new Set([action.receiptId, ...(action.countedItems ?? []).flatMap(item => item.receiptId ?? [])])
+    return Array.from(sources, receiptId => ({
+      messageId,
+      receiptId,
+      taxYear,
+      actionId: action.actionId,
+      status: action.status,
+      screen: action.screen,
+      field: action.field,
+      instance: action.instance ?? null,
+      person: action.person ?? 'A' as const,
+      label: sourceLabel(action, receiptId),
+      newValue: typeof action.newValue === 'number' ? majorText(action.newValue) : action.newValue,
+    }))
+  })
 }
 
 export interface AdvisorRepository {

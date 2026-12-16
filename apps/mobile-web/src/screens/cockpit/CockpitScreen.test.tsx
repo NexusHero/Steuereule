@@ -635,11 +635,12 @@ describe('CockpitScreen — ways in', () => {
       expect(onOpenTile).toHaveBeenCalledWith(expect.objectContaining({ id: 'lebenslagen' }), true)
     })
 
-    it('points the next step at the missing master data, not at an Abgabe that would stay locked', async () => {
+    it.each([false, true])('points at missing master data with a separate shortcut for deferred amounts (%s)', async (deferred) => {
       mockCockpit(null)
       mockInterview({
         job: 'Rente', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig', einkuenfte: 'Nein', spenden: 'Nein', 'kv-pv': 'Nein', riester: 'Nein',
         ...Object.fromEntries(STROM_TOPICS.map((topic) => [topic.id, 'Nein'])),
+        ...(deferred ? { spenden: 'Ja', 'spenden-betrag': 'spaeter' } : {}),
       })
       server.use(
         http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: ['strasse', 'iban'], familienstand: 'ledig' })),
@@ -655,10 +656,15 @@ describe('CockpitScreen — ways in', () => {
         ),
       )
       const onOpenMasterData = vi.fn()
-      renderCockpit({ isSignedIn: true, onOpenTile: vi.fn(), onOpenSubmission: vi.fn(), onOpenMasterData, onOpenStrom: vi.fn() })
+      const onOpenStrom = vi.fn()
+      renderCockpit({ isSignedIn: true, onOpenTile: vi.fn(), onOpenSubmission: vi.fn(), onOpenMasterData, onOpenStrom })
 
       await waitFor(() => expect(screen.getByTestId('cockpit-task').textContent).toContain('2 fehlen'))
       expect(screen.getByTestId('cockpit-task').textContent).not.toContain('Abgabe vorbereiten')
+      if (deferred) {
+        fireEvent.click(screen.getByTestId('cockpit-vertagt'))
+        expect(onOpenStrom).toHaveBeenCalledWith({ kind: 'thema', id: 'spenden' })
+      }
       await act(async () => {})
       fireEvent.click(screen.getByTestId('cockpit-weiter'))
       expect(onOpenMasterData).toHaveBeenCalled()
