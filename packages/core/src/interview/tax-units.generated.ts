@@ -107,7 +107,7 @@ export const taxUnits = {
     text_cent: 'depreciationStatement properties.depreciationStatement properties.schuldzinsen properties.umlagen schuldzinsen umlagen',
   },
   'vorauszahlungen': {
-    cent: 'amountsEur dates.fixedEur dates.proposedEur expectedTax.from expectedTax.to notice.amountsEur proposal.differenceEur proposal.fixedEur proposal.targetEur reasons.amountEur',
+    cent: 'amountsEur dates.fixedEur dates.proposedEur expectedTax.from expectedTax.to notice.amountsEur noticeTotalEur paidInInterviewEur proposal.differenceEur proposal.fixedEur proposal.targetEur reasons.amountEur replacePaidEur',
   },
   'vorschau': {
     cent: 'craftsmen.reductionEur craftsmen.roomEur craftsmen.spendForRoomEur incomeTax.from incomeTax.to levers.capEur levers.enteredEur levers.exampleEur levers.expensesEur levers.extraEur levers.gapEur levers.lumpSumEur levers.roomEur result.from result.to saving.from saving.to services.reductionEur services.roomEur services.spendForRoomEur taxableIncome.from taxableIncome.to',

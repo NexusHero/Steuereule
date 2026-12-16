@@ -22544,6 +22544,16 @@
       "PrepaymentStateDto": {
         "type": "object",
         "properties": {
+          "paidInInterviewEur": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Paid amount retained in the interview if it differs from the complete notice. May be zero."
+          },
+          "noticeTotalEur": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Total of the four dates when it differs from the paid interview amount."
+          },
           "year": {
             "type": "number",
             "example": 2026
@@ -22595,6 +22605,11 @@
       "PutPrepaymentNoticeDto": {
         "type": "object",
         "properties": {
+          "replacePaidEur": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Confirm replacing this paid interview amount with the total of this exact saved notice. Omit to keep a manual amount."
+          },
           "noticeDate": {
             "type": "string",
             "nullable": true,

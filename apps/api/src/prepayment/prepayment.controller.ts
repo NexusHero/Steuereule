@@ -36,6 +36,6 @@ export class PrepaymentController {
   @ApiUnauthorizedResponse({ description: 'Guest session — this endpoint requires a signed-in account.' })
   async put(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number, @Body() dto: PutPrepaymentNoticeDto): Promise<PrepaymentStateDto> {
     const [march, june, september, december] = dto.amountsEur
-    return toDto(await this.prepayments.save(userId, year, { noticeDate: dto.noticeDate ?? null, amountsEur: [march ?? null, june ?? null, september ?? null, december ?? null] }))
+    return toDto(await this.prepayments.save(userId, year, { noticeDate: dto.noticeDate ?? null, amountsEur: [march ?? null, june ?? null, september ?? null, december ?? null] }, dto.replacePaidEur ?? undefined))
   }
 }

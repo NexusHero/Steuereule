@@ -6268,6 +6268,8 @@
     "bescheid": {
       "datum": "Datum des Vorauszahlungsbescheids",
       "termin": "Fällig am {{datum}}",
+      "abweichung": "Für die Schätzung zählt weiterhin deine Angabe von {{bezahlt}}. Im Bescheid stehen insgesamt {{summe}}. Übernimm die Summe nur, wenn du sie tatsächlich gezahlt hast und sie im anderen Konto noch nicht erfasst ist.",
+      "uebernehmen": "{{summe}} als gezahlt übernehmen",
       "betragHinweis": "Je Termin der Betrag aus dem Bescheid: Einkommensteuer mit Solidaritätszuschlag und Kirchensteuer, in ganzen Euro.",
       "platzhalter": "Betrag in €",
       "speichern": "Speichern",
@@ -6305,6 +6307,8 @@
       "no-date-left": "Alle Termine des Jahres sind vorbei. Den Rest regelt der Steuerbescheid."
     },
     "hinweis": {
+      "abweichung": "Vorauszahlungen {{jahr}} · Im Interview stehen {{bezahlt}}, im Bescheid {{summe}}. Für die Schätzung zählt das Interview.",
+      "pruefen": "Vorauszahlungen prüfen",
       "reduce": "Vorauszahlungen {{jahr}}: Herabsetzung um {{betrag}} möglich",
       "increase": "Vorauszahlungen {{jahr}}: Erhöhung um {{betrag}} empfohlen",
       "oeffnen": "Vorschlag ansehen",

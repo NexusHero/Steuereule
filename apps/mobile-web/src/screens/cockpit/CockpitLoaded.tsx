@@ -131,6 +131,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         wageTaxAllowance={wageTaxAllowance}
         {...props}
         confirmation={confirmation}
+        checkPaidAmount={!filed && props.answers?.['vorauszahlungen-betrag'] !== undefined}
         invitePrepayments={!filed && (estimate?.prepayments ?? 0) > 0}
       />
       <CockpitWorkArea {...props} alreadyFiled={filed} hasPositiveRefund={estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0} estimateMissing={estimateMissingItems(estimate)} />

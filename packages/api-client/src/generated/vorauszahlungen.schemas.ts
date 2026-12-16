@@ -85,6 +85,10 @@ export interface PrepaymentReasonDto {
 }
 
 export interface PrepaymentStateDto {
+  /** Paid amount retained in the interview if it differs from the complete notice. May be zero. */
+  paidInInterviewEur?: number;
+  /** Total of the four dates when it differs from the paid interview amount. */
+  noticeTotalEur?: number;
   year: number;
   /** @nullable */
   notice: PrepaymentNoticeDto | null;
@@ -105,6 +109,8 @@ export interface PrepaymentStateDto {
 }
 
 export interface PutPrepaymentNoticeDto {
+  /** Confirm replacing this paid interview amount with the total of this exact saved notice. Omit to keep a manual amount. */
+  replacePaidEur?: number;
   /**
      * The date printed on the notice (ISO yyyy-mm-dd), or null.
      * @nullable

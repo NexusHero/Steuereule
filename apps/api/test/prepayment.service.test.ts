@@ -132,6 +132,13 @@ describe('PrepaymentService', () => {
   describe('the paid prepayments of the interview follow the notice', () => {
     const answers = async () => Object.fromEntries((await interview.findAllForUserAndYear(USER, YEAR)).map((row) => [row.questionId, row.value]))
 
+    it('rejects an unrepresentable annual total before storing the notice or touching the interview', async () => {
+      const quarter = centsFromEuro(3_000_000)
+      await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [quarter, quarter, quarter, quarter] })).rejects.toBeInstanceOf(InvalidInputError)
+      expect(await notices.find(USER, YEAR)).toBeNull()
+      expect(interview.writes).toEqual([])
+    })
+
     it('a complete notice answers the question with the sum of its four dates, so nobody adds them up', async () => {
       await service.save(USER, YEAR, { noticeDate: '2025-11-14', amountsEur: [centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2600), centsFromEuro(2400)] })
       expect(await answers()).toEqual({ 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': 1000000 })

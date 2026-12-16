@@ -6268,6 +6268,8 @@
     "bescheid": {
       "datum": "Date of the notice on prepayments",
       "termin": "Due on {{datum}}",
+      "abweichung": "The estimate still uses your entry of {{bezahlt}}. The notice totals {{summe}}. Only use this total if you actually paid it and it has not already been entered in the other account.",
+      "uebernehmen": "Use {{summe}} as the amount paid",
       "betragHinweis": "For each due date the amount from the notice: income tax with solidarity surcharge and church tax, in whole euros.",
       "platzhalter": "Amount in €",
       "speichern": "Save",
@@ -6305,6 +6307,8 @@
       "no-date-left": "All due dates of the year have passed. The tax assessment settles the rest."
     },
     "hinweis": {
+      "abweichung": "Prepayments for {{jahr}} · You entered {{bezahlt}} in the interview. The notice shows {{summe}}. The estimate uses the interview amount.",
+      "pruefen": "Review prepayments",
       "reduce": "Prepayments {{jahr}}: reduction by {{betrag}} possible",
       "increase": "Prepayments {{jahr}}: increase by {{betrag}} recommended",
       "oeffnen": "See the proposal",

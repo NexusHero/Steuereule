@@ -26,19 +26,22 @@ interface CockpitNoticeStackProps
   }
   /** The case has prepayments: offer to enter the notice while there is none. */
   readonly invitePrepayments?: boolean
+  readonly checkPaidAmount?: boolean
 }
 
 /**
  * The notices under the next step: the most important one, the others folded, so that seven of them never
  * stand between the user and the result. The Freibetrag carries a date to apply by, so it is never folded.
  */
-export function CockpitNoticeStack({ year, isSignedIn, wageTaxAllowance, onOpenPrepayments, onOpenYearPreview, confirmation, invitePrepayments = false }: CockpitNoticeStackProps) {
+export function CockpitNoticeStack({ year, isSignedIn, wageTaxAllowance, onOpenPrepayments, onOpenYearPreview, confirmation, invitePrepayments = false, checkPaidAmount = false }: CockpitNoticeStackProps) {
   const styles = makeStyles(useTheme())
   const { t: tr } = useTranslation(APP_NS)
   const [expanded, setExpanded] = useState(false)
   // § 37 Abs. 3 EStG and ADR-0129: both only for the running year, while something can still change.
   const running = isSignedIn && isRunningTaxYear(year)
-  const showPrepayments = usePrepaymentHint(year, invitePrepayments, running && onOpenPrepayments !== undefined) !== null
+  // A mismatch also matters when preparing a previous year's return, even if the user entered 0.
+  const hint = usePrepaymentHint(year, invitePrepayments, isSignedIn && (running || checkPaidAmount) && onOpenPrepayments !== undefined)
+  const showPrepayments = hint !== null && (running || hint.kind === 'mismatch')
   const showPreview = useYearPreviewHint(year, running && onOpenYearPreview !== undefined) !== null
 
   const notices: ReactNode[] = []
