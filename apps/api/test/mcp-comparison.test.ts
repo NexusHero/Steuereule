@@ -75,9 +75,9 @@ describe('vorjahr_vergleichen: this year beside the year before', () => {
       Object.fromEntries(keys.map((key) => [key, year === 2024 && (key === 'lstb.bruttoarbeitslohn' || key === 'commute.oneWayKm' || key === 'kapital.kapitalertraege') ? '123' : year === 2025 && key === 'lstb.bruttoarbeitslohn' ? '456' : null]))
     const result = await service({ estimate: (_u, y) => estimateFor({ result: range(y === 2024 ? 800 : 1200) }), values }).compareYears('u', 2025)
     expect(result).toMatchObject({ ok: true, taxYear: 2025, vorjahr: 2024 })
-    expect((result.diesesJahr as Record<string, unknown>).ergebnisEur).toBe(1200)
-    expect((result.vorjahrZahlen as Record<string, unknown>).ergebnisEur).toBe(800)
-    expect(result.veraenderung).toMatchObject({ ergebnisEur: 400 })
+    expect((result.diesesJahr as Record<string, unknown>).ergebnisCent).toBe(120000)
+    expect((result.vorjahrZahlen as Record<string, unknown>).ergebnisCent).toBe(80000)
+    expect(result.veraenderung).toMatchObject({ ergebnisCent: 40000 })
     expect(result.imVorjahrGefuelltJetztLeer).toEqual([
       { screen: 'commute', felder: ['oneWayKm'] },
       { screen: 'kapital', felder: ['kapitalertraege'] },

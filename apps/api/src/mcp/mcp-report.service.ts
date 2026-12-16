@@ -1,6 +1,7 @@
 import { recordedProgressionClause } from '../interview/answers.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { asCents, centsFromEuro, roundHalfUp, scaleCents, WHOLE_EURO, sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
+import { reportAmounts } from './money.js'
+import { asCents, type Cents, submissionEstimateInCents, centsFromEuro, roundHalfUp, scaleCents, WHOLE_EURO, sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
 import { estimateReadingFrom } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
@@ -68,7 +69,7 @@ const YEARLY_KEYS: readonly { readonly screen: Screen; readonly field: string; r
 const isFilled = (value: string | null | undefined): boolean => value !== null && value !== undefined && value.trim() !== ''
 
 /** The figures of the breakdown compared year to year, when both years have them. */
-const COMPARED_FIGURES = ['summeDerEinkuenfteEur', 'vorsorgeAbzugEur', 'sonderausgabenEur', 'zuVersteuerndesEinkommenEur', 'einkommensteuerEur', 'angerechnetEur', 'ergebnisEur'] as const
+const COMPARED_FIGURES = ['summeDerEinkuenfteCent', 'vorsorgeAbzugCent', 'sonderausgabenCent', 'zuVersteuerndesEinkommenCent', 'einkommensteuerCent', 'angerechnetCent', 'ergebnisCent'] as const
 
 const midpoint = (range: { readonly fromEur: number; readonly toEur: number }): number => Math.round((range.fromEur + range.toEur) / 2)
 
@@ -155,32 +156,37 @@ export class McpReportService {
     if (status.kind === 'offen') return { ok: false, grund: 'offen', fehlt: [...status.missing] }
     if (status.kind !== 'spanne') return { ok: false, grund: status.reason }
     // A range collapses to its figure where both ends agree, which is the rule once every line is known.
-    const figure = (range: { readonly from: number; readonly to: number }) => (range.from === range.to ? range.from : { vonEur: range.from, bisEur: range.to })
-    const steps = status.breakdown
+    const { breakdown: steps, ...summary } = status
+    const amounts = submissionEstimateInCents(summary)
+    const { churchTax } = amounts
+    const bounds = (range: { from: Cents; to: Cents }) => ({ vonCent: range.from, bisCent: range.to })
+    const figure = (range: { from: Cents; to: Cents }) => range.from === range.to ? range.from : bounds(range)
     const child = steps?.childAllowance
     return {
       ok: true,
       taxYear,
       zusammenveranlagung: status.jointAssessment === true,
-      ...(steps?.persons ? { personen: steps.persons.map((p, i) => ({ person: i === 0 ? 'A' : 'B', einkuenfteEur: p.incomeEur, werbungskostenEur: p.workExpensesEur, angerechneteSteuerEur: p.creditedTaxEur })) } : {}),
-      ...(steps?.rentalSurplusEur !== undefined ? { vermietungEur: steps.rentalSurplusEur } : {}),
-      ...(steps ? { summeDerEinkuenfteEur: steps.totalIncomeEur } : {}),
-      vorsorgeAbzugEur: figure(status.provision),
-      ...(steps?.provision ? { vorsorgeZeilen: steps.provision } : {}),
-      sonderausgabenEur: status.specialExpenses,
-      ...(steps ? { aussergewoehnlicheBelastungenEur: steps.extraordinaryBurdenEur } : {}),
-      ...(child ? { kinder: { freibetragEur: child.allowanceEur, kindergeldEur: child.childBenefitEur, freibetragAngesetzt: child.used } } : {}),
-      zuVersteuerndesEinkommenEur: figure(status.taxableIncome),
-      ...(steps ? { tariflicheEinkommensteuerEur: figure(steps.tariffTax), steuerermaessigung35aEur: steps.householdReductionEur } : {}),
-      ...(child?.used ? { hinzugerechnetesKindergeldEur: child.childBenefitEur } : {}),
-      ...(steps?.capitalFlatTaxEur !== undefined ? { abgeltungsteuerEur: steps.capitalFlatTaxEur } : {}),
-      einkommensteuerEur: figure(status.incomeTax),
-      solidaritaetszuschlagEur: figure(status.solidaritaetszuschlag),
-      kirchensteuer: status.churchTaxOpen ? 'offen: Kirchensteuerpflicht oder Konfession fehlt' : (status.churchTax ?? 'keine'),
-      angerechnetEur: status.anrechnung,
-      vorauszahlungenEur: status.prepayments ?? 0,
-      ergebnisEur: figure(status.result),
-      lesehilfe: 'einkommensteuerEur = tarifliche Steuer − § 35a + hinzugerechnetes Kindergeld + Abgeltungsteuer. ergebnisEur: positiv = Erstattung, negativ = Nachzahlung, nach Anrechnung und Vorauszahlungen.',
+      ...(steps?.persons ? { personen: steps.persons.map((p, i) => ({ person: i === 0 ? 'A' : 'B', einkuenfteCent: centsFromEuro(p.incomeEur), werbungskostenCent: centsFromEuro(p.workExpensesEur), angerechneteSteuerCent: centsFromEuro(p.creditedTaxEur) })) } : {}),
+      ...(steps?.rentalSurplusEur !== undefined ? { vermietungCent: centsFromEuro(steps.rentalSurplusEur) } : {}),
+      ...(steps ? { summeDerEinkuenfteCent: centsFromEuro(steps.totalIncomeEur) } : {}),
+      vorsorgeAbzugCent: figure(amounts.provision),
+      ...(steps?.provision ? { vorsorgeZeilen: reportAmounts(steps.provision) } : {}),
+      sonderausgabenCent: amounts.specialExpenses,
+      ...(steps ? { aussergewoehnlicheBelastungenCent: centsFromEuro(steps.extraordinaryBurdenEur) } : {}),
+      ...(child ? { kinder: { freibetragCent: centsFromEuro(child.allowanceEur), kindergeldCent: centsFromEuro(child.childBenefitEur), freibetragAngesetzt: child.used } } : {}),
+      zuVersteuerndesEinkommenCent: figure(amounts.taxableIncome),
+      ...(steps ? { tariflicheEinkommensteuerCent: figure({ from: centsFromEuro(steps.tariffTax.from), to: centsFromEuro(steps.tariffTax.to) }), steuerermaessigung35aCent: centsFromEuro(steps.householdReductionEur) } : {}),
+      ...(child?.used ? { hinzugerechnetesKindergeldCent: centsFromEuro(child.childBenefitEur) } : {}),
+      ...(steps?.capitalFlatTaxEur !== undefined ? { abgeltungsteuerCent: centsFromEuro(steps.capitalFlatTaxEur) } : {}),
+      einkommensteuerCent: figure(amounts.incomeTax),
+      solidaritaetszuschlagCent: figure(amounts.solidaritaetszuschlag),
+      kirchensteuer: status.churchTaxOpen ? 'offen: Kirchensteuerpflicht oder Konfession fehlt' : churchTax?.kind === 'spanne'
+        ? { kind: churchTax.kind, dueCent: bounds(churchTax.due), withheldCent: churchTax.withheld, capOnApplication: churchTax.capOnApplication }
+        : (churchTax ?? 'keine'),
+      angerechnetCent: amounts.anrechnung,
+      vorauszahlungenCent: amounts.prepayments ?? asCents(0),
+      ergebnisCent: figure(amounts.result),
+      lesehilfe: 'einkommensteuerCent = tarifliche Steuer − § 35a + hinzugerechnetes Kindergeld + Abgeltungsteuer. ergebnisCent: positiv = Erstattung, negativ = Nachzahlung, nach Anrechnung und Vorauszahlungen.',
     }
   }
 
@@ -248,7 +254,7 @@ export class McpReportService {
     for (const figure of COMPARED_FIGURES) {
       const a = (now as Record<string, unknown>)[figure]
       const b = (before as Record<string, unknown>)[figure]
-      if (typeof a === 'number' && typeof b === 'number') change[figure] = sumEuroAmounts(a, -b)
+      if (typeof a === 'number' && typeof b === 'number') change[figure] = asCents(a - b)
     }
     return {
       ok: true,

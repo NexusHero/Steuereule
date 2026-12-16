@@ -6,6 +6,8 @@
 import { centsFromEuro, provenanceKey, taxWire } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { app, baseUrl, signUp, useAcceptanceServer } from '../../support/acceptance-server.js'
+import { McpReportService } from '../../../src/mcp/mcp-report.service.js'
+import { reportAmounts } from '../../../src/mcp/money.js'
 import { runAsDatabaseUser } from '../../../src/common/database-identity.js'
 import { SELBSTSTAENDIGER_HAUSHALT as CASE, type Booking, type Person } from './selbststaendiger-haushalt.case.js'
 
@@ -121,5 +123,10 @@ describe('Vollausbau: selbstständiger Haushalt mit Gewerbe, freiem Beruf, Kinde
     })
     expect(result).not.toHaveProperty('breakdown')
     expect(taxWire.decode(path, result)).toEqual(estimate)
+    const detail = await asA(() => app.get(McpReportService).breakdown(userId, y))
+    const due = centsFromEuro(e.churchTaxEur)
+    expect(reportAmounts(detail)).toMatchObject({
+      kirchensteuer: { dueCent: { vonCent: due, bisCent: due }, withheldCent: 0 },
+    })
   }, 120_000)
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ADMITTED_ENTRY_IDS } from '../src/interview/interview.service.js'
+import { reportAmounts } from '../src/mcp/money.js'
 import { McpReportService } from '../src/mcp/mcp-report.service.js'
 import { passThroughTransactionRunner, type TransactionRunner } from '../src/common/transaction-runner.js'
 import { PrismaTransactionRunner } from '../src/prisma/transaction.js'
@@ -185,20 +186,29 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
       },
     }
 
+    it('labels both church tax bounds and the withheld amount in cents on the MCP wire', async () => {
+      const churchTax = { kind: 'spanne', due: { from: 2754, to: 2754.1 }, withheld: 123.01, capOnApplication: false }
+      const estimate = { getState: vi.fn().mockResolvedValue({ ...withBreakdown, churchTax }) }
+      const result = await service({ estimate }).breakdown('u', 2024)
+      expect(reportAmounts(result)).toMatchObject({ solidaritaetszuschlagCent: 166749, ergebnisCent: -367749 })
+      expect(result.kirchensteuer).toEqual({ kind: 'spanne', dueCent: { vonCent: 275400, bisCent: 275410 }, withheldCent: 12301, capOnApplication: false })
+      expect(reportAmounts(result)).toMatchObject({ kirchensteuer: result.kirchensteuer })
+    })
+
     it('lays out the way from the income to the result in the app’s own figures', async () => {
       const result = await service({ estimate: { getState: vi.fn().mockResolvedValue(withBreakdown) } }).breakdown('u', 2024)
       expect(result).toMatchObject({
         ok: true,
-        personen: [{ person: 'A', einkuenfteEur: 90000, werbungskostenEur: 1230 }, { person: 'B', einkuenfteEur: 105000 }],
-        summeDerEinkuenfteEur: 195000,
-        zuVersteuerndesEinkommenEur: 173018,
-        tariflicheEinkommensteuerEur: 51394,
-        steuerermaessigung35aEur: 1200,
-        hinzugerechnetesKindergeldEur: 3000,
-        abgeltungsteuerEur: 170,
-        einkommensteuerEur: 53364,
-        vorauszahlungenEur: 26751,
-        ergebnisEur: -3677.49,
+        personen: [{ person: 'A', einkuenfteCent: 9000000, werbungskostenCent: 123000 }, { person: 'B', einkuenfteCent: 10500000 }],
+        summeDerEinkuenfteCent: 19500000,
+        zuVersteuerndesEinkommenCent: 17301800,
+        tariflicheEinkommensteuerCent: 5139400,
+        steuerermaessigung35aCent: 120000,
+        hinzugerechnetesKindergeldCent: 300000,
+        abgeltungsteuerCent: 17000,
+        einkommensteuerCent: 5336400,
+        vorauszahlungenCent: 2675100,
+        ergebnisCent: -367749,
       })
     })
 
