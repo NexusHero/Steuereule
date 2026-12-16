@@ -1,3 +1,4 @@
+import { paymentFields } from '../common/tax-document-value.js'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { parsePrepaymentNotice } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
@@ -28,12 +29,12 @@ export class PrepaymentNoticeParseStrategy implements DocumentParseStrategy, OnM
   async parse(userId: string, dto: ParseReceiptDto): Promise<ParseReceiptResponseDto> {
     const read = parsePrepaymentNotice(dto.rawText ?? '')
     await this.auditService.append({ userId, action: 'READ', resource: 'beleg_analyse' })
-    const amounts = read.amountsCent.map((value, i) => ({ field: `amount${i + 1}`, value: value ?? undefined }))
+    const { fields, review } = paymentFields(read.amountsCent)
     return stageTaxDocument(
       this.staging,
       userId,
       dto,
-      { kind: this.kind, taxYear: read.taxYear, fields: [{ field: 'noticeDate', value: read.noticeDate ?? undefined }, ...amounts] },
+      { kind: this.kind, taxYear: read.taxYear, fields: [{ field: 'noticeDate', value: read.noticeDate ?? undefined }, ...fields], review },
       { screen: 'vorauszahlung', sourceId: 'estg-37', title: 'den Vorauszahlungsbescheid', person: 'A', dataUser: userId },
     )
   }

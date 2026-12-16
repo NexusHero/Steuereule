@@ -1,9 +1,9 @@
-import { taxDocumentValue } from '../../common/tax-document-value.js'
+import { paymentFields, taxDocumentValue } from '../../common/tax-document-value.js'
 import { outputValue } from '../money.js'
 import {
   minorAmount, looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
   parseChPremiumLetter, parseChSalaryCertificateText, readLstbBundle,
-  parsePensionNotice, parsePrepaymentNotice, type Screen,
+  parsePensionNotice, parsePrepaymentNotice, type Cents, type Screen,
 } from '@steuereule/core'
 import { checkedInvoice, applyCraftsmanInvoice, extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
 
@@ -29,6 +29,13 @@ export function readDocument(rawText: string, taxYear: number) {
     const hinweis = year === null ? `Belegjahr nicht erkannt. Bitte das Jahr am Original prüfen. ${message}` : message
     return { art, screen, belegjahr: year, jahreskonflikt, felder, hinweis }
   }
+  function withReview(notice: ReturnType<typeof result>, review?: readonly { field: string; amount: Cents }[]) {
+    if (!review?.length) return notice
+    const pruefen = review.map(({ field, amount }) => ({
+      feld: field, wert: { cent: amount }, grund: 'Centangabe in einer Zeile für volle Euro. Am Original prüfen.',
+    }))
+    return { ...notice, pruefen, hinweis: notice.hinweis + ' Die Zeilen unter „pruefen“ nicht automatisch übernehmen.' }
+  }
   switch (art) {
     case 'lstb': {
       const { extraction: read, splitRequired } = readLstbBundle(rawText)
@@ -48,19 +55,14 @@ export function readDocument(rawText: string, taxYear: number) {
     }
     case 'vorauszahlungsbescheid': {
       const read = parsePrepaymentNotice(rawText)
-      return result('vorauszahlung', read.taxYear, documentFields('vorauszahlung', {
-        noticeDate: read.noticeDate,
-        ...Object.fromEntries(read.amountsCent.map((value, i) => [`amount${i + 1}`, value])),
-      }))
+      const { fields, review } = paymentFields(read.amountsCent)
+      const values = { noticeDate: read.noticeDate, ...Object.fromEntries(fields.map(({ field, value }) => [field, value])) }
+      return withReview(result('vorauszahlung', read.taxYear, documentFields('vorauszahlung', values)), review)
     }
     case 'steuerbescheid': {
       const read = parseAssessmentNotice(rawText)
-      const notice = result('assessment', read.taxYear, documentFields('assessment', { ...read.positions, assessmentDate: read.assessmentDate }))
-      if (!read.review) return notice
-      const pruefen = read.review.map(({ field, amount }) => ({
-        feld: field, wert: { cent: amount }, grund: 'Centangabe in einer Zeile für volle Euro. Am Original prüfen.',
-      }))
-      return { ...notice, pruefen, hinweis: notice.hinweis + ' Die Zeilen unter „pruefen“ nicht automatisch übernehmen.' }
+      const values = { ...read.positions, assessmentDate: read.assessmentDate }
+      return withReview(result('assessment', read.taxYear, documentFields('assessment', values)), read.review)
     }
     case 'chLohnausweis': {
       const read = parseChSalaryCertificateText(rawText)

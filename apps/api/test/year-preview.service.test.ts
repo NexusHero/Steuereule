@@ -76,7 +76,7 @@ describe('StandInTaxCaseReader (ADR-0129)', () => {
     const reader = new StandInTaxCaseReader(cases, 'u', RUNNING)
     const rows = (await reader.read('u', RUNNING, ['interviewRows'])).interviewRows
     const answers = Object.fromEntries(rows.map((row) => [row.questionId, row.value]))
-    expect(answers).toMatchObject({ job: 'Angestellt', spenden: 'Nein', 'spenden-betrag': '300' })
+    expect(answers).toMatchObject({ job: 'Angestellt', spenden: 'Nein', 'spenden-betrag': 30000 })
     expect(reader.used).toEqual(['interviewRows'])
   })
 

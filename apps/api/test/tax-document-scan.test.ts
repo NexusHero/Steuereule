@@ -1,3 +1,4 @@
+import { taxDocumentValue } from '../src/common/tax-document-value.js'
 // Reading three German tax documents through the one upload pipeline (ADR-0097): the bank's Steuerbescheinigung,
 // the Rentenbezugsmitteilung and the Vorauszahlungsbescheid. Each becomes owl drafts for its mask (Zero-Write).
 import { describe, expect, it } from 'vitest'
@@ -64,7 +65,7 @@ describe('the bank’s Steuerbescheinigung (§ 45a EStG)', () => {
     const { kit, parse } = setUp()
     const { res, drafts } = await parse('capital', CAPITAL)
     expect(drafts.map((d) => [d.screen, d.field, d.newValue])).toEqual([
-      ['kapital', 'kapitalertraege', '3413'],
+      ['kapital', 'kapitalertraege', '3412'],
       ['kapital', 'sparerPauschbetrag', '1000'],
       ['kapital', 'kapitalertragsteuer', '603.14'],
       ['kapital', 'solidaritaetszuschlag', '33.17'],
@@ -74,7 +75,7 @@ describe('the bank’s Steuerbescheinigung (§ 45a EStG)', () => {
     // Zero-Write: the mask holds nothing until the drafts are taken.
     expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toBeNull()
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
-    expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toMatchObject({ kapitalertraege: 341300, kapitalertragsteuer: 60314, solidaritaetszuschlag: 3317 })
+    expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toMatchObject({ kapitalertraege: 341200, kapitalertragsteuer: 60314, solidaritaetszuschlag: 3317 })
   })
 
   it('offers a scanned one to be checked, and stages nothing for a text it cannot read', async () => {
@@ -96,7 +97,7 @@ describe('the Rentenbezugsmitteilung (§ 22a EStG)', () => {
     const { res, drafts } = await parse('pension', pension('Kemal Muster'))
     expect(drafts.map((d) => [d.screen, d.field, d.newValue, d.person ?? 'A'])).toEqual([
       ['rente', 'rentenart', 'GesetzlicheRente', 'A'],
-      ['rente', 'jahresbetrag', '18235', 'A'],
+      ['rente', 'jahresbetrag', '18234', 'A'],
       ['rente', 'rentenbeginnJahr', '2015', 'A'],
     ])
     // The age at the start is not printed: named as not read, never guessed.
@@ -128,4 +129,21 @@ describe('the Vorauszahlungsbescheid (§ 37 EStG)', () => {
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
     expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toEqual({ userId: USER, taxYear: YEAR, noticeDate: '2025-02-14', amountsEur: [125000, 125000, 130000, 130000] })
   })
+})
+
+it('rounds income and used exemptions down, the exempt part of a pension up, and keeps tax cents', () => {
+  expect(taxDocumentValue('rente', 'jahresbetrag', 1234550)).toEqual({ cent: 1234500 })
+  expect(taxDocumentValue('rente', 'rentenfreibetrag', 32101)).toEqual({ cent: 32200 })
+  expect(taxDocumentValue('kapital', 'kapitalertraege', 1234599)).toEqual({ cent: 1234500 })
+  expect(taxDocumentValue('kapital', 'sparerPauschbetrag', 99999)).toEqual({ cent: 99900 })
+  expect(taxDocumentValue('kapital', 'kapitalertragsteuer', 1234599)).toEqual({ cent: 1234599 })
+})
+
+it('keeps fractional notice payments out of whole-euro drafts and identifies the original amount', async () => {
+  const { parse } = setUp()
+  const { drafts, res } = await parse('prepayment', PREPAYMENT.replace('1.250,00', '1.250,01'))
+  expect(drafts.map(draft => draft.field)).toEqual(['noticeDate', 'amount2', 'amount3', 'amount4'])
+  expect(res.taxDocument?.notRead).toEqual(['amount1'])
+  expect(res.parsed.summary).toContain('1.250,01')
+  expect(res.assistantMessage?.content).toContain('1.250,01')
 })

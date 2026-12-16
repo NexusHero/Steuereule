@@ -39,11 +39,11 @@ describe('Cockpit sum with the business profit (ADR-0101)', () => {
     process.env.SELBSTSTAENDIGE_ENABLED = 'true'
     const { service, business } = await setup()
     await business.quickEntry('u', 2025, A1, [
-      { key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 5_000_000 },
+      { key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 5_000_001 },
       { key: 'ausgaben_telekommunikation', amountCents: 200_000 },
     ])
     const summary = await service.getSummary('u', 2025)
-    expect(summary?.status).toMatchObject({ kind: 'bestimmt', value: 48_000 })
+    expect(summary?.status).toMatchObject({ kind: 'bestimmt', value: 4_800_001 })
     expect(summary?.filingPath).toBe('elster-ausfuellhilfe')
   })
 

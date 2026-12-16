@@ -12,9 +12,9 @@ describe('beleg_auslesen', () => {
   it.each([
     ['kapitalbescheinigung', 'kapital', 'kapitalertragsteuer', { cent: 60314 },
       'Steuerbescheinigung für Privatkunden\nfür 2025\nHöhe der Kapitalerträge 3.412,57 EUR\nKapitalertragsteuer 603,14 EUR'],
-    ['kapitalbescheinigung', 'kapital', 'kapitalertraege', { cent: 341300 },
+    ['kapitalbescheinigung', 'kapital', 'kapitalertraege', { cent: 341200 },
       'Steuerbescheinigung für Privatkunden\nfür 2025\nKapitalerträge nach § 20 EStG\nHöhe der Kapitalerträge 3.412,57 EUR\nKapitalertragsteuer 603,14 EUR'],
-    ['rentenbezug', 'rente', 'jahresbetrag', { cent: 1823500 },
+    ['rentenbezug', 'rente', 'jahresbetrag', { cent: 1823400 },
       'Deutsche Rentenversicherung Bund\nMitteilung über die an die Finanzverwaltung gemeldeten Rentenbezüge (§ 22a EStG)\nfür das Jahr 2025\nLeistungsart: Regelaltersrente\nRentenbetrag im Jahr 2025: 18.234,56 EUR'],
     ['vorauszahlungsbescheid', 'vorauszahlung', 'amount1', { cent: 125000 },
       'Bescheid über Vorauszahlungen zur Einkommensteuer für 2025\n10.03.2025 1.250,00 € 0,00 € 100,00 €'],
@@ -100,4 +100,10 @@ it('keeps printed cents in review when a notice line expects whole euros', () =>
     ],
     felder: [{ feld: 'festgesetzteSteuer', wert: { cent: 1000000 } }],
   })
+})
+
+it('preserves fractional instalments for review without inventing a rounded payment', () => {
+  const result = reader.readDocument('Bescheid über Vorauszahlungen zur Einkommensteuer für 2025\n10.03.2025 1.250,01 € 0,00 € 100,00 €', 2025)
+  expect(result).toMatchObject({ pruefen: [{ feld: 'amount1', wert: { cent: 125001 } }] })
+  expect(result.felder.some(item => item.feld === 'amount1')).toBe(false)
 })
