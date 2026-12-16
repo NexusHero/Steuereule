@@ -483,6 +483,31 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     await advisorService.applyAction(USER, YEAR, chosen)
   })
 
+  it.each([
+    ['yes', 'amount'], ['yes', 'yes'], ['amount', 'amount'], ['amount', 'yes'],
+  ])('keeps a shared answer when applying %s first and undoing %s first', async (first, undoFirst) => {
+    const base = {
+      status: 'pending', screen: 'interview', instance: null, field: 'spenden', label: 'Spende', previousValue: null,
+      expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-9-1',
+    } as const
+    const actions = [
+      { ...base, newValue: 'Ja', actionId: 'yes' },
+      { ...base, field: 'spenden-betrag', newValue: '250', actionId: 'amount', companionFields: { spenden: 'Ja' }, companionExpectedValues: { spenden: null } },
+      { ...base, newValue: 'Nein', actionId: 'no' },
+    ]
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Spende', meta: readMeta({ actions }) })
+    const other = (id: string) => id === 'yes' ? 'amount' : 'yes'
+    const read = () => confirmationService.readRawValue(USER, YEAR, 'interview.spenden')
+    await advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: first }, { actionId: other(first) }] })
+    await advisorService.undoAction(USER, YEAR, undoFirst)
+    expect(await read()).toBe('Ja')
+    await expect(advisorService.applyAction(USER, YEAR, 'no')).rejects.toMatchObject({ code: 'ADVISOR_ACTION_SUPERSEDED' })
+    await advisorService.undoAction(USER, YEAR, other(undoFirst))
+    expect(await read()).toBeNull()
+    await advisorService.applyAction(USER, YEAR, 'no')
+    expect(await read()).toBe('Nein')
+  })
+
   it.each(['manual', 'newer'])('keeps the original guards on an excluded choice after a %s change', async change => {
     const base = {
       status: 'pending', screen: 'interview', instance: null, label: 'Spende', previousValue: null,

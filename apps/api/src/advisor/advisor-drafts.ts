@@ -8,7 +8,7 @@ import { LinkService } from '../link/link.service.js'
 import { PersonalDataConsentService } from '../owl-mode/personal-data-consent.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { assertAiWritable } from '../common/ai-write-policy.js'
-import { ConfirmationService } from '../confirmation/confirmation.service.js'
+import { ConfirmationService, staleValueConflict } from '../confirmation/confirmation.service.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import { ADVISOR_REPOSITORY, type AdvisorChatMessageRecord, type AdvisorRepository } from './advisor.repository.js'
 import type { AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor-drafts.dto.js'
@@ -31,6 +31,22 @@ export const DRAFT_RECORDS = Symbol('DRAFT_RECORDS')
 
 /** A field's record: whose data, which mask and which row — the part of the key before the field. */
 const recordOf = (dataUserId: string, key: string): string => `${dataUserId}|${key.slice(0, key.lastIndexOf('.'))}`
+
+/** A batch has one appliedAt. Match a peer only on the same person, exact field and written value. */
+function sharedBatchWrites(action: StoredDraft, history: readonly AdvisorChatMessageRecord[]) {
+  const owners = new Map<string, string>()
+  if (!action.appliedAt || !action.undoSnapshot) return owners
+  for (const { meta } of history) {
+    for (const peer of [meta?.action, ...(meta?.actions ?? []), meta?.twoPaths?.safePath, meta?.twoPaths?.maxPath]) {
+      if (!peer || peer.status !== 'applied' || peer.actionId === action.actionId || peer.appliedAt !== action.appliedAt) continue
+      if ((peer.person ?? 'A') !== (action.person ?? 'A')) continue
+      for (const entry of peer.undoSnapshot ?? []) {
+        if (action.undoSnapshot.some(e => e.key === entry.key && e.appliedValue === entry.appliedValue)) owners.set(entry.key, peer.actionId)
+      }
+    }
+  }
+  return owners
+}
 
 /** The life of a draft after the owl proposed it: baseline, superseding, applying with a compare-and-set, undo and dismissal. */
 @Injectable()
@@ -175,9 +191,10 @@ export class AdvisorDrafts {
 
   private async updateAlternatives(
     userId: string, taxYear: number, change: (proposal: StoredDraft) => StoredDraft,
+    records?: readonly AdvisorChatMessageRecord[],
   ): Promise<AdvisorChatMessageRecord[]> {
     const changedMessages: AdvisorChatMessageRecord[] = []
-    const history = await this.advisorRepo.listForUserAndYear(userId, taxYear)
+    const history = records ?? await this.advisorRepo.listForUserAndYear(userId, taxYear)
     for (const msg of history) {
       if (!msg.meta) continue
       let changed = false
@@ -714,6 +731,10 @@ export class AdvisorDrafts {
       const snapshot: readonly AdvisorUndoEntry[] = form.undoSnapshot ?? [
         { key: draft.key, previousValue: form.previousValue, appliedValue: form.newValue, previousMarking: null },
       ]
+      // The order of confirmations is not an undo stack. A main field and a
+      // companion can share a value, even across messages of the same batch.
+      const history = await this.advisorRepo.listForUserAndYear(userId, taxYear)
+      const shared = sharedBatchWrites(draft.action, history)
       // A row the draft created goes with it (ADR-0091); a rental object stays, emptied, as the mask keeps it.
       const removable = draft.action.createdRecord === true && draft.action.screen === 'kind' && draft.action.instance !== null
       if (removable) {
@@ -721,17 +742,35 @@ export class AdvisorDrafts {
       } else {
         // Reverse the actual write order, including any deferred statement.
         for (let i = snapshot.length - 1; i >= 0; i -= 1) {
-          await this.confirmationService.restoreByAdvisor(draft.dataUserId, taxYear, snapshot[i]!, { personalDataConsent: consent })
+          const entry = snapshot[i]!
+          if (shared.has(entry.key)) {
+            const current = await this.confirmationService.readRawValue(draft.dataUserId, taxYear, entry.key)
+            if (current !== entry.appliedValue) throw staleValueConflict(entry.key, current)
+            continue
+          }
+          await this.confirmationService.restoreByAdvisor(draft.dataUserId, taxYear, entry, { personalDataConsent: consent })
         }
       }
 
       const { undoSnapshot: _consumed, ...rest } = draft.action
       const undone: StoredDraft = { ...rest, status: 'undone', undoneAt: new Date().toISOString() }
-      const updatedMessage = await this.advisorRepo.updateMessageMeta(
-        draft.messageRecord.id,
-        userId,
-        this.replaceActionInMeta(draft.messageRecord.meta!, undone),
-      )
+      const updated = await this.updateAlternatives(userId, taxYear, proposal => {
+        if (proposal.actionId === actionId) return undone
+        if (proposal.status !== 'applied' || !proposal.undoSnapshot || !shared.size) return afterChoiceUndo(proposal, actionId)
+        // Pass the pre-batch value and its provenance to the remaining owner.
+        // On the last undo it will restore exactly what preceded this batch.
+        let changed = false
+        const undoSnapshot = proposal.undoSnapshot.map(entry => {
+          if (shared.get(entry.key) !== proposal.actionId) return entry
+          const original = draft.action.undoSnapshot?.find(e => e.key === entry.key)
+          if (!original || original.previousValue === original.appliedValue) return entry
+          changed = true
+          return original
+        })
+        return changed ? { ...proposal, undoSnapshot } : proposal
+      }, history)
+      const updatedMessage = updated.find(m => m.id === draft.messageRecord.id)
+      if (!updatedMessage) throw new NotFoundError('ADVISOR_ACTION_NOT_FOUND', 'Dieser Vorschlag ist nicht mehr verfügbar.')
       await this.auditService.append({
         userId,
         action: 'WRITE',
@@ -740,8 +779,7 @@ export class AdvisorDrafts {
       })
       // The effect belongs to the confirmation: undone with it, recorded again by a re-apply.
       await this.effects?.forget(userId, actionId)
-      const restored = await this.updateAlternatives(userId, taxYear, proposal => afterChoiceUndo(proposal, actionId))
-      return { message: toMessageDto(restored.find(m => m.id === updatedMessage.id) ?? updatedMessage), action: toPublicAction(undone) }
+      return { message: toMessageDto(updatedMessage), action: toPublicAction(undone) }
     })
   }
 

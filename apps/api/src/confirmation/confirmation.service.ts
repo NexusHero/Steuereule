@@ -303,6 +303,9 @@ export class ConfirmationService {
     const a = this.address(entry.key, taxYear)
     assertAiWritable(a.screen, a.field, entry.key, options.personalDataConsent === true)
     const currentValue = await this.currentValue(userId, a)
+    // Older batches could already have restored a shared field. Do not write
+    // over a later marking or skip the extra consistency checks of a rental.
+    if (!entry.clearedStatement && currentValue === entry.previousValue && currentValue !== entry.appliedValue) return
     if (currentValue !== entry.appliedValue) throw staleValueConflict(entry.key, currentValue)
     const dependent = entry.clearedStatement && this.rentalStatement(a)
     if (dependent) {
