@@ -658,6 +658,7 @@ describe('the owl tab and the tab bar', () => {
   it('hides the bar while a sheet is open, and shows it on the pages', async () => {
     await open('/app/steuerjahr/2025/kapital')
     expect(screen.queryByRole('tab', { name: 'Cockpit' })).toBeNull()
+    await screen.findByTestId('stub-capital')
     press('capital', 'onDone')
     expect(await screen.findByRole('tab', { name: 'Cockpit' })).toBeTruthy()
   })

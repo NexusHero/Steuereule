@@ -37,7 +37,6 @@ checks the exact edges and cycles.
 - advisor/CopilotBridgeProvider → useOptionalCopilotBridge
 - advisor/chat/BookingDraftCard → BookingDraftCard
 - business/BusinessReceiptUpload → BusinessReceiptUpload
-- capital/CapitalScreen → CapitalScreen
 - catalog/CatalogScreen → CatalogScreen, CatalogScreenEntry
 - children/ChildrenScreen → ChildrenScreen
 - cockpit/CockpitScreen.styles → makeStyles

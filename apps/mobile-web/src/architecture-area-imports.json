@@ -5,7 +5,6 @@
   "src/screens/ProfileScreen.tsx -> src/screens/onboarding/profileSaveFailure.ts",
   "src/screens/RegistrationScreen.tsx -> src/screens/legal/LegalLinks.tsx",
   "src/screens/RegistrationScreen.tsx -> src/screens/legal/texts.ts",
-  "src/screens/advisor/OwlInlineMask.tsx -> src/screens/capital/CapitalScreen.tsx",
   "src/screens/advisor/OwlInlineMask.tsx -> src/screens/catalog/CatalogScreen.tsx",
   "src/screens/advisor/OwlInlineMask.tsx -> src/screens/children/ChildrenScreen.tsx",
   "src/screens/advisor/OwlInlineMask.tsx -> src/screens/cross-border/CrossBorderScreen.tsx",
