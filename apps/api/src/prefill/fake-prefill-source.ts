@@ -1,4 +1,4 @@
-import type { TaxOfficeReport } from '@steuereule/core'
+import { asCents, type TaxOfficeReport } from '@steuereule/core'
 import type { PrefillSource, RevocationResult } from './prefill-source.js'
 
 /** The shape the public descriptions give the code (five and five characters); the official one is an open fact. */
@@ -34,9 +34,9 @@ export class FakePrefillSource implements PrefillSource {
           sender: 'Beispiel Arbeitgeber GmbH',
           reportedOn: reportedOn(taxYear),
           version: this.version,
-          amounts: { bruttoarbeitslohn: 48000, lohnsteuer: 6200 + this.version - 1, solidaritaetszuschlag: 0, rvArbeitnehmer: 4464, kvArbeitnehmer: 3912, pvArbeitnehmer: 864, avArbeitnehmer: 624 },
+          amounts: { bruttoarbeitslohn: asCents(4800000), lohnsteuer: asCents(620000 + (this.version - 1) * 100), solidaritaetszuschlag: asCents(0), rvArbeitnehmer: asCents(446400), kvArbeitnehmer: asCents(391200), pvArbeitnehmer: asCents(86400), avArbeitnehmer: asCents(62400) },
         },
-        { id: `fake-kv-${taxYear}`, kind: 'kranken-pflegeversicherung', taxYear, sender: 'Beispiel Krankenkasse', reportedOn: reportedOn(taxYear), version: 1, basicHealth: 5400, care: 1100 },
+        { id: `fake-kv-${taxYear}`, kind: 'kranken-pflegeversicherung', taxYear, sender: 'Beispiel Krankenkasse', reportedOn: reportedOn(taxYear), version: 1, basicHealth: asCents(540000), care: asCents(110000) },
       ]),
     )
   }

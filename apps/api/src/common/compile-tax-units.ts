@@ -91,7 +91,7 @@ export function publishLegacyMoneySchema(document: OpenAPIObject): void {
     if (!dto.properties) continue
     for (const [key, field] of Object.entries(dto.properties)) {
       const unit = field['x-money-unit']
-      if (unit === 'catalog' && field.oneOf) {
+      if ((unit === 'catalog' || unit === 'byKey') && field.oneOf) {
         delete field.oneOf
         dto.properties[key] = { type: 'string', ...field }
       }

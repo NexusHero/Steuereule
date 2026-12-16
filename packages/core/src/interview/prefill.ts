@@ -1,3 +1,5 @@
+import { WHOLE_EURO, type Cents } from '../common/cents'
+import { fieldSpec } from './field-catalog'
 import { LSTB_OPTIONAL_LINES, LSTB_SOCIAL_LINES, LSTB_SOLI_LINE, WAGE_TAX_CERTIFICATE_FIELDS } from '../domains/lstb'
 import type { PensionType } from '../domains/pension'
 import { ISO_DATE_PATTERN } from '../common/dates'
@@ -6,7 +8,7 @@ import { provenanceKey, type Screen } from './marking'
 
 /**
  * The reports third parties send to the tax administration, as the Belegabruf returns them (ADR-0121).
- * The adapter delivers whole euros; how it gets there from the reported format is one of the ADR's open facts.
+ * The adapter supplies cents. Only the storage codec instantiates this type with legacy euro amounts.
  */
 export const TAX_OFFICE_REPORT_KINDS = ['lohnsteuerbescheinigung', 'rentenbezugsmitteilung', 'kranken-pflegeversicherung', 'altersvorsorgevertrag', 'basisrente'] as const
 export type TaxOfficeReportKind = (typeof TAX_OFFICE_REPORT_KINDS)[number]
@@ -24,16 +26,16 @@ interface ReportBase {
   readonly version: number
 }
 
-export type TaxOfficeReport =
-  | (ReportBase & { readonly kind: 'lohnsteuerbescheinigung'; readonly amounts: Readonly<Partial<Record<LstbReportLine, number>>> })
-  | (ReportBase & { readonly kind: 'rentenbezugsmitteilung'; readonly pensionKind: PensionType; readonly annualAmount: number; readonly startYear: number })
-  | (ReportBase & { readonly kind: 'kranken-pflegeversicherung'; readonly basicHealth: number; readonly care: number })
-  | (ReportBase & { readonly kind: 'altersvorsorgevertrag'; readonly contribution: number })
-  | (ReportBase & { readonly kind: 'basisrente'; readonly contribution: number })
+export type TaxOfficeReport<Amount extends number = Cents> =
+  | (ReportBase & { readonly kind: 'lohnsteuerbescheinigung'; readonly amounts: Readonly<Partial<Record<LstbReportLine, Amount>>> })
+  | (ReportBase & { readonly kind: 'rentenbezugsmitteilung'; readonly pensionKind: PensionType; readonly annualAmount: Amount; readonly startYear: number })
+  | (ReportBase & { readonly kind: 'kranken-pflegeversicherung'; readonly basicHealth: Amount; readonly care: Amount })
+  | (ReportBase & { readonly kind: 'altersvorsorgevertrag'; readonly contribution: Amount })
+  | (ReportBase & { readonly kind: 'basisrente'; readonly contribution: Amount })
 
 export interface PrefillValue {
   readonly key: string
-  readonly value: string
+  readonly value: Cents | string
   readonly reportId: string
 }
 
@@ -45,13 +47,17 @@ export interface PrefillPlan {
   readonly notTakenOver: readonly { readonly reportId: string; readonly reason: NotTakenOverReason }[]
 }
 
-const isWholeEuros = (n: number) => Number.isSafeInteger(n) && n >= 0
 
 function valuesOf(report: TaxOfficeReport): readonly PrefillValue[] | null {
-  const of = (entries: readonly (readonly [Screen, string, number | string])[]): PrefillValue[] =>
-    entries.flatMap(([screen, field, value]) =>
-      typeof value === 'number' && !isWholeEuros(value) ? [] : [{ key: provenanceKey(screen, field), value: String(value), reportId: report.id }],
-    )
+  const of = (entries: readonly (readonly [Screen, string, Cents | string])[]): PrefillValue[] =>
+    entries.flatMap(([screen, field, value]) => {
+      if (typeof value === 'number') {
+        if (!Number.isSafeInteger(value) || value < 0) return []
+        // Preserve the reported amount. Never round a report to make it fit a whole-euro field.
+        if (value % WHOLE_EURO !== 0 && fieldSpec(screen, field)?.value.kind !== 'decimal') return []
+      }
+      return [{ key: provenanceKey(screen, field), value, reportId: report.id }]
+    })
   switch (report.kind) {
     case 'lohnsteuerbescheinigung':
       return of(LSTB_REPORT_LINES.flatMap((line) => (report.amounts[line] === undefined ? [] : [['lstb', line, report.amounts[line]] as const])))
@@ -59,7 +65,8 @@ function valuesOf(report: TaxOfficeReport): readonly PrefillValue[] | null {
       return of([
         ['rente', 'rentenart', report.pensionKind],
         ['rente', 'jahresbetrag', report.annualAmount],
-        ['rente', 'rentenbeginnJahr', report.startYear],
+        ...(Number.isSafeInteger(report.startYear) && report.startYear >= 0
+          ? [['rente', 'rentenbeginnJahr', String(report.startYear)] as const] : []),
       ])
     case 'kranken-pflegeversicherung':
       return of([
@@ -102,13 +109,13 @@ export function prefillPlan(reports: readonly TaxOfficeReport[], taxYear: number
 
 export interface ReportDeviation {
   readonly key: string
-  readonly reported: string
-  readonly entered: string
+  readonly reported: Cents | string
+  readonly entered: Cents | string
   readonly reportId: string
 }
 
 /** Confirmed values that differ from what was reported: the tax office compares with its reports. */
-export function reportDeviations(plan: PrefillPlan, current: ReadonlyMap<string, { readonly value: string | null; readonly confirmed: boolean }>): ReportDeviation[] {
+export function reportDeviations(plan: PrefillPlan, current: ReadonlyMap<string, { readonly value: Cents | string | null; readonly confirmed: boolean }>): ReportDeviation[] {
   return plan.values.flatMap((v) => {
     const field = current.get(v.key)
     if (field === undefined || !field.confirmed || field.value === null || field.value === v.value) return []

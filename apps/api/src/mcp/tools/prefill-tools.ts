@@ -1,8 +1,10 @@
-import { decomposeProvenanceKey } from '@steuereule/core'
-import { outputValue } from '../money.js'
+import type { Cents } from '@steuereule/core'
 import type { McpDeps, McpSession } from '../mcp-session.js'
 import { taxYearArg } from '../tool-args.js'
 import { json, refused } from '../tool-results.js'
+
+// Report amounts are already in cents. Years, selections and deferred values stay text.
+const reportedValue = (value: string | Cents) => typeof value === 'number' ? { cent: value } : value
 
 /**
  * The reports retrieved from the tax office (ADR-0121 rule 15): read only. Requesting the authorisation, entering
@@ -28,13 +30,10 @@ export function registerPrefillTools(session: McpSession, deps: McpDeps): void {
           art: report.kind,
           gemeldetAm: report.reportedOn,
           version: report.version,
-          felder: plan.values.filter((v) => v.reportId === report.id).map((v) => {
-            const { screen, field } = decomposeProvenanceKey(v.key)
-            return { key: v.key, wert: outputValue(screen, field, v.value) }
-          }),
+          felder: plan.values.filter((v) => v.reportId === report.id).map(v => ({ key: v.key, wert: reportedValue(v.value) })),
           nichtUebernommen: plan.notTakenOver.find((n) => n.reportId === report.id)?.reason ?? null,
         })),
-        abweichungen: deviations.map((d) => ({ key: d.key, gemeldet: d.reported, eingetragen: d.entered })),
+        abweichungen: deviations.map((d) => ({ key: d.key, gemeldet: reportedValue(d.reported), eingetragen: reportedValue(d.entered) })),
       })
     },
   )

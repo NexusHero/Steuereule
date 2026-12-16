@@ -1428,7 +1428,7 @@ model PrefillReport {
   externalId  String   @map("meldungsId")
   kind        String   @map("art")
   version     Int
-  content     String   @map("inhalt") /// @encrypted?mode=strict
+  content     String   @map("inhalt") /// @encrypted?mode=strict @money=prefill
   retrievedAt DateTime @map("abgerufenAm")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

@@ -1,3 +1,4 @@
+import { knownReport, readReport } from '../src/prisma/prefill-money.js'
 import { asCents } from '@steuereule/core'
 import { decodeFilingPositions } from '../src/common/filing-snapshot.js'
 import { encodeFilingPositions } from '../src/assessment/filing-version.repository.prisma.js'
@@ -122,4 +123,31 @@ it('retains the mixed depreciation basis on undo even for older tagged chat reco
     expect(readMeta(saved, true)).toEqual(meta)
     expect(writeMeta(meta, false)).toEqual({ action })
   }
+})
+
+describe('encrypted tax office reports', () => {
+  it.each([
+    [{ kind: 'lohnsteuerbescheinigung', amounts: { lohnsteuer: 6200.01 } }, { amounts: { lohnsteuer: 620001 } }],
+    [{ kind: 'rentenbezugsmitteilung', annualAmount: 1234.01, startYear: 2019 }, { annualAmount: 123401, startYear: 2019 }],
+    [{ kind: 'kranken-pflegeversicherung', basicHealth: 25.55, care: 0.01 }, { basicHealth: 2555, care: 1 }],
+    [{ kind: 'altersvorsorgevertrag', contribution: 100 }, { contribution: 10000 }],
+    [{ kind: 'basisrente', contribution: 0.01 }, { contribution: 1 }],
+  ])('converts only the monetary fields once (%o)', (fields, cents) => {
+    const raw = JSON.stringify({ ...fields, version: 2, taxYear: 2025 })
+    const tagged = encodeStored('prefill', raw)
+    expect(tagged.startsWith('pf1:')).toBe(true)
+    expect(readReport(tagged)).toMatchObject({ ...cents, taxYear: 2025, version: 2 })
+    expect(readReport(raw)).toEqual(readReport(tagged))
+    expect(decodeStored('prefill', tagged)).toBe(raw)
+    expect(encodeStored('prefill', decodeStored('prefill', tagged))).toBe(tagged)
+  })
+
+  it('ignores future kinds on read and rejects unsafe backfill rather than guessing', () => {
+    const unknown = '{"kind":"future"}'
+    expect(knownReport(unknown)).toBeNull()
+    expect(() => encodeStored('prefill', unknown)).toThrow()
+    expect(() => readReport('pf1:{"kind":"basisrente","contribution":10.2}')).toThrow()
+    expect(() => readReport('{"kind":"basisrente","contribution":1.234}')).toThrow()
+    expect(() => readReport('{"kind":"basisrente","contribution":"100"}')).toThrow()
+  })
 })

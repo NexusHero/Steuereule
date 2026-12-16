@@ -1,3 +1,4 @@
+import { readReport, storeReport } from './prefill-money.js'
 import { type StoredRentalRepair, WHOLE_EURO, isIsoDate, asCents, asRappen, type Cents, type Rappen, decomposeProvenanceKey, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit } from '@steuereule/core'
 
 import { SCHEMA_MODEL } from './schema-model.js'
@@ -38,7 +39,7 @@ export function loadCents(value: string | null | undefined): Cents | null {
   return asCents(count)
 }
 
-type StoredUnit = MoneyUnit | 'advisor' | 'repairs' | undefined
+type StoredUnit = MoneyUnit | 'advisor' | 'repairs' | 'prefill' | undefined
 type Column = Exclude<StoredUnit, undefined> | 'questionId' | 'itemKey'
 
 function storageColumns() {
@@ -49,7 +50,7 @@ function storageColumns() {
       if (!match) continue
       const unit = match[1]
       if (!field.documentation?.includes('@encrypted') ||
-          !(unit === 'cent' || unit === 'rappen' || unit === 'advisor' || unit === 'repairs' || unit === 'questionId' || unit === 'itemKey')) {
+          !(unit === 'cent' || unit === 'rappen' || unit === 'advisor' || unit === 'prefill' || unit === 'repairs' || unit === 'questionId' || unit === 'itemKey')) {
         throw new Error('Invalid encrypted money annotation on ' + model.name + '.' + field.name)
       }
       columns.set(model.name + '.' + field.name, unit)
@@ -83,6 +84,7 @@ export function encodeStored(unit: StoredUnit, value: string | Cents | Rappen): 
     throw new RangeError('Missing monetary unit')
   }
   if (!unit || value === 'unklar' || value === 'spaeter') return value
+  if (unit === 'prefill') return storeReport(readReport(value), true)
   if (unit === 'advisor') {
     const meta: unknown = JSON.parse(value)
     const tagged = JSON.stringify(taxWire.advisorMeta(meta, true))
@@ -102,6 +104,7 @@ export function storedText(unit: StoredUnit, value: string): string {
 /** Decode once on the encrypted storage boundary. Legacy untagged digits always mean major units. */
 export function decodeStored(unit: StoredUnit, value: string): string | Cents | Rappen {
   if (!unit || value === 'unklar' || value === 'spaeter') return value
+  if (unit === 'prefill') return storeReport(readReport(value), false)
   if (unit === 'advisor') return value.startsWith('ad1:') ? JSON.stringify(taxWire.advisorMeta(JSON.parse(value.slice(4)), false)) : value
   if (unit === 'repairs') return convertRepairs(value, false)
   if (!value.includes(':')) {

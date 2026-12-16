@@ -4,8 +4,8 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { PrismaClient } from '@prisma/client'
-import type { TaxOfficeReport } from '@steuereule/core'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { asCents, type TaxOfficeReport } from '@steuereule/core'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from '../src/app.module.js'
 import { PREFILL_REPOSITORY, type PrefillRepository } from '../src/prefill/prefill.repository.js'
 import { PrismaService } from '../src/prisma/prisma.service.js'
@@ -19,7 +19,7 @@ const report = (version: number): TaxOfficeReport => ({
   sender: 'Beispiel GmbH',
   reportedOn: '2026-02-20',
   version,
-  amounts: { bruttoarbeitslohn: 48000, lohnsteuer: 6200 + version },
+  amounts: { bruttoarbeitslohn: asCents(4800001), lohnsteuer: asCents(620000 + version) },
 })
 
 describe('PrismaPrefillRepository, real Postgres', () => {
@@ -35,6 +35,7 @@ describe('PrismaPrefillRepository, real Postgres', () => {
   })
 
   afterEach(async () => {
+    vi.unstubAllEnvs()
     await prisma.prefillReport.deleteMany({ where: { userId: { in: USERS } } })
     await prisma.prefillAuthorization.deleteMany({ where: { userId: { in: USERS } } })
   })
@@ -43,7 +44,8 @@ describe('PrismaPrefillRepository, real Postgres', () => {
     await app.close()
   })
 
-  it('keeps the code and the report encrypted at rest and reads them back', async () => {
+  it.each([undefined, 'minor-v1'])('keeps the report encrypted and reads both formats after a rollout change (%s)', async mode => {
+    vi.stubEnv('TAX_MONEY_STORAGE', mode)
     const own = asDatabaseUser(USERS[0]!, repository)
     await own.saveAuthorization(USERS[0]!, { status: 'aktiv', requestedOn: '2026-12-03', code: 'AB12C-3DE45', activatedAt: new Date(), lastRetrievedAt: null })
     await own.storeReports(USERS[0]!, [report(1)], new Date())
@@ -52,6 +54,7 @@ describe('PrismaPrefillRepository, real Postgres', () => {
     expect(auth!.abrufcode).not.toContain('AB12C')
     expect(stored!.inhalt).not.toContain('Beispiel')
     expect((await own.findAuthorization(USERS[0]!))?.code).toBe('AB12C-3DE45')
+    vi.stubEnv('TAX_MONEY_STORAGE', mode ? undefined : 'minor-v1')
     expect(await own.listReports(USERS[0]!, 2025)).toEqual([report(1)])
   })
 

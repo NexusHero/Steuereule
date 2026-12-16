@@ -1,5 +1,6 @@
+import { markedUnit } from '../marking/marking-value.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { backgroundRetrievalDue, expectedLetterOn, prefillPlan, prefillYears, reportDeviations, todayIso, type PrefillPlan, type ReportDeviation, type TaxOfficeReport } from '@steuereule/core'
+import { exactCentsFromText, majorText, type Cents, backgroundRetrievalDue, expectedLetterOn, prefillPlan, prefillYears, reportDeviations, todayIso, type PrefillPlan, type ReportDeviation, type TaxOfficeReport } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { runAsDatabaseUser, withSystemDatabaseAccess } from '../common/database-identity.js'
 import { ConflictError, InvalidInputError, NotFoundError, UnprocessableError } from '../common/domain-error.js'
@@ -179,7 +180,7 @@ export class PrefillService {
     const values = await this.confirmation.readRawValues(userId, taxYear, plan.values.map((v) => v.key))
     const markings = new Map((await this.confirmation.list(userId, taxYear)).map((m) => [m.key, m]))
     // A value without a marking was typed by the user and counts as theirs, like a confirmed one (ADR-0052 §7).
-    const current = new Map(Object.entries(values).map(([key, value]) => [key, { value, confirmed: markings.get(key)?.confirmed ?? true }]))
+    const current = new Map(Object.entries(values).map(([key, value]) => [key, { value: reportedFieldValue(key, value), confirmed: markings.get(key)?.confirmed ?? true }]))
     await this.audit.append({ userId, action: 'READ', resource: 'belegabruf_meldungen' })
     return { reports, plan, deviations: reportDeviations(plan, current) }
   }
@@ -198,9 +199,9 @@ export class PrefillService {
     return { revocation }
   }
 
-  private async writeIfPossible(userId: string, taxYear: number, key: string, value: string, reportId: string) {
+  private async writeIfPossible(userId: string, taxYear: number, key: string, value: Cents | string, reportId: string) {
     try {
-      return await this.confirmation.write(userId, taxYear, key, value, { kind: 'finanzamt', reportId })
+      return await this.confirmation.write(userId, taxYear, key, typeof value === 'number' ? majorText(value) : value, { kind: 'finanzamt', reportId })
     } catch (error) {
       // A field the mask does not hold in this year (no record to write into) stays with its report.
       if (error instanceof NotFoundError) return 'unveraendert'
@@ -228,4 +229,11 @@ function stateOf(record: PrefillAuthorizationRecord | null): PrefillState {
     letterExpectedOn: record.status === 'beantragt' && record.requestedOn !== null ? expectedLetterOn(record.requestedOn) : null,
     lastRetrievedAt: record.lastRetrievedAt,
   }
+}
+
+function reportedFieldValue(key: string, value: string | null) {
+  if (value === null || value === 'spaeter' || value === 'unklar') return value
+  const unit = markedUnit(key)
+  if (unit === 'rappen') throw new RangeError('Unexpected currency in German tax report')
+  return unit === 'cent' ? exactCentsFromText(value) : value
 }

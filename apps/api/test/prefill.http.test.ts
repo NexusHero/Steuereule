@@ -116,6 +116,13 @@ describe('the Belegabruf (ADR-0121)', () => {
       const body = response.json<{ meldungen: { art: string; felder: unknown[] }[]; abweichungen: unknown[] }>()
       expect(body.meldungen.map((m) => m.art).sort()).toEqual(['kranken-pflegeversicherung', 'lohnsteuerbescheinigung'])
       expect(body.abweichungen).toEqual([{ key: 'lstb.bruttoarbeitslohn', gemeldet: '48000', eingetragen: '47500', meldungId: `fake-lstb-${YEAR}` }])
+      const tagged = await app.inject({ method: 'GET', url: `/v1/steuerjahre/${YEAR}/belegabruf`, headers: { cookie, 'x-tax-money': 'minor-v1' } })
+      expect(tagged.json()).toMatchObject({
+        abweichungen: [{ key: 'lstb.bruttoarbeitslohn', gemeldet: { cent: 4800000 }, eingetragen: { cent: 4750000 } }],
+        meldungen: expect.arrayContaining([expect.objectContaining({ felder: expect.arrayContaining([
+          { key: 'lstb.lohnsteuer', wert: { cent: 620000 } },
+        ]) })]),
+      })
     })
 
     it('ending the retrieval deletes the reports and the code and withdraws the authorisation', async () => {
