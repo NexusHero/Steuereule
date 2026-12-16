@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { AdvisorStreamEvent, AdvisorMessageMeta } from '@steuereule/core'
+import { AIMessageChunk } from '@langchain/core/messages'
+import { LangGraphAdvisorEngine } from '../src/ki/langgraph-advisor.engine.js'
+import { runtime, ScriptedModel } from './fakes/scripted-model.js'
 import { buildAdvisorTestKit, collect } from './fakes/advisor-test-kit.js'
 
 const year = 2025
@@ -63,5 +66,38 @@ describe('the typed chat amount arrives at the repository in its own minor unit'
       const row = (await interviewRepo.findAllForUserAndYear(a, year)).find(r => r.questionId === field)
       expect(row?.value).toBe(units)
     }
+  })
+})
+
+describe('the model context contains no contact digits or fragments', () => {
+  it('keeps the person, currency and smallest units on four wage lines and childcare while removing the identifiers', async () => {
+    const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
+    const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))
+    const identifiers = ['07621 12 34 56', '12 034 567 891', '09/123/45678', 'DE89 3704 0044 0532 0130 00']
+    const lines = [
+      'Person A Bruttoarbeitslohn 52.000,01 EUR, Lohnsteuer 9.810,39 EUR',
+      'Person A Lohnausweis Bruttolohn 85’000.01 CHF, Quellensteuer 3’500.01 CHF',
+      'Person B Lohnsteuerbescheinigung Bruttolohn 35.210,07 EUR, Lohnsteuer 2.101,23 EUR',
+      'Person B Lohnausweis Brutto 104 800.15 CHF, AHV 5 400.84 CHF, Netto 92 000.09 CHF',
+      'Kinderbetreuung 2.337,29 EUR',
+    ]
+    const header = 'Telefon ' + identifiers[0] + ', Steuer-ID ' + identifiers[1] + ', Steuernummer ' + identifiers[2] + ', IBAN ' + identifiers[3] + '.'
+    const message = [header, ...lines].join('\n')
+    await collect(service.streamMessage(a, year, { message }))
+    const context = model.seen.join(' ')
+    expect(context).toContain('Telefon [KONTAKT-GESCHÜTZT], Steuer-ID [STEUER-ID-GESCHÜTZT], Steuernummer [STEUERNR-GESCHÜTZT], IBAN [IBAN-GESCHÜTZT].')
+    for (const identifier of identifiers) expect(context).not.toContain(identifier)
+    for (const line of lines) expect(context).toContain(line)
+  })
+
+  it.each([
+    '+49 170 123 456 78', '+49 (0)7621 123456', '07621 12 34 56', '0 7621 123456', '+43 1 2345678',
+    '0049 7621 123456', '+41 61 123 45 67', '07621 123456', '0151-12345678', '0171/1234567',
+  ])('keeps the expense but removes %s', async phone => {
+    const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
+    const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))
+    const message = 'Mein Kontakt: ' + phone + '. Spende am 1.12.2025 250 €.'
+    await collect(service.streamMessage(a, year, { message }))
+    expect(model.seen.join(' ')).toContain('Mein Kontakt: [KONTAKT-GESCHÜTZT]. Spende am 1.12.2025 250 €.')
   })
 })

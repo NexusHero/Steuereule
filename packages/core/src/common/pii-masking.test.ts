@@ -106,6 +106,25 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
       expect(scrubUserMessagePii('Geboren am ' + payment)).not.toContain(payment.split(' ')[0])
     })
 
+    it.each(['Ab dem 1.3.2025 120 Tage Homeoffice', 'Seit 1.1.2025 120 km zur Arbeit', 'Bestellnummer 2025 250 €'])('does not start a phone match inside the year of %s', input => {
+      expect(scrubUserMessagePii(input)).toBe(input)
+    })
+
+    it.each([
+      '+49 170 123 456 78', '+49 (0)7621 123456', '07621 12 34 56', '0 7621 123456', '+43 1 2345678',
+      '0049 7621 123456', '+41 61 123 45 67', '07621 123456', '0151-12345678', '0171/1234567',
+    ])('masks all groups in %s even without a label', phone => {
+      expect(scrubUserMessagePii(phone + ', Kurs 1.200 €')).toBe('[KONTAKT-GESCHÜTZT], Kurs 1.200 €')
+    })
+
+    it('does not skip an ID followed by an amount', () => {
+      expect(scrubUserMessagePii('Steuer-ID 12 345 678 901 250 €')).toBe('Steuer-ID [STEUER-ID-GESCHÜTZT] 250 €')
+    })
+
+    it.each(['12 034 567 891', '123 045 678 91', '12 345 067 890', '024 762.913 58', '02476291358'])('does not mask only the tail of a grouped tax ID %s', id => {
+      expect(scrubUserMessagePii('Steuer-ID ' + id + ', 250 €')).toBe('Steuer-ID [STEUER-ID-GESCHÜTZT], 250 €')
+    })
+
     it('keeps four labelled German and Swiss wages and care expenses while removing every identifier', () => {
       const withheld = 'Telefon 07621 123456, Steuer-ID 12 345 678 901, Steuernummer 09/123/45678, IBAN DE89 3704 0044 0532 0130 00.'
       const wages = [
