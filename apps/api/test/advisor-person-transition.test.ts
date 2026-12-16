@@ -106,6 +106,14 @@ describe('the typed chat amount arrives at the repository in its own minor unit'
 })
 
 describe('the model context contains no contact digits or fragments', () => {
+  it('retains the payslip month and amount while removing the entire contact and tax number', async () => {
+    const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
+    const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))
+    const message = 'Lohn 09/2025: 4.200 €, Tel 7621 123456, Steuernummer 22/815/0815/4.'
+    await collect(service.streamMessage(a, year, { message }))
+    expect(model.seen.join(' ')).toContain('Lohn 09/2025: 4.200 €, Tel [KONTAKT-GESCHÜTZT], Steuernummer [STEUERNR-GESCHÜTZT].')
+  })
+
   it.each([
     ['Steuernummer', '93815/08152'], ['Steuernummer', '29 815 08158'],
     ['Steuernummer', '2181508150'], ['StNr', '2893081508152'],

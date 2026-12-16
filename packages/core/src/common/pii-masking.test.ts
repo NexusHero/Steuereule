@@ -129,8 +129,20 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
       expect(scrubUserMessagePii(label + ' ' + value + ', Kurs 1.200 €')).toBe(label + ' [STEUERNR-GESCHÜTZT], Kurs 1.200 €')
     })
 
-    it.each(['93815/08152', '29 815 08158', '2893081508152'])('masks the whole unlabelled tax number %s', value => {
+    it.each(['22/815/0815/4', '93815/08152', '29 815 08158', '2893081508152'])('masks the whole unlabelled tax number %s', value => {
       expect(scrubUserMessagePii(value)).toBe('[STEUERNR-GESCHÜTZT]')
+    })
+
+    it.each([
+      'Zeitraum 01/2025 bis 06/2025', 'Grenzgänger von 01/2025 bis 09/2025', 'Ab 03/2025 arbeite ich im Homeoffice',
+      'Lohn 09/2025: 4.200 €', 'Bescheid vom 05/2024', 'Lohnabrechnung 01/2025', 'Zeitraum 01-2025 bis 06-2025',
+      'Rente ab 01 / 2025', 'Zeitraum 01/2025-06/2025',
+    ])('preserves a month/year in %s', message => {
+      expect(scrubUserMessagePii(message)).toBe(message)
+    })
+
+    it.each([['Ruf', '+49 (7621) 123456'], ['Tel', '7621 123456'], ['Tel.', '01/2025123'], ['Fax', '01/2025'], ['Telefon', '01/2025 123']])('protects the full %s number %s', (label, phone) => {
+      expect(scrubUserMessagePii(label + ' ' + phone)).toBe(label + ' [KONTAKT-GESCHÜTZT]')
     })
 
     it.each(['Arbeitszeit 08 - 17 Uhr', 'Kurs 0,50 € pro Seite', 'PLZ 01067', 'Lohnsteuer 06.900 €', 'Betrag 1234567890 EUR'])('keeps ordinary input %s', message => {
