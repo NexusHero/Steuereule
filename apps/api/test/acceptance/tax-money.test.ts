@@ -582,9 +582,14 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       const wrong = await fetch(root + 'veranlagungsartenvergleich?verheiratet=true&' + invalid, { headers: { cookie } })
       expect(wrong.status).toBe(400)
     }
+    expect((await setGross(5000001)).status).toBe(200)
     const cockpit = await fetch(root + 'cockpit', { headers })
     expect(cockpit.status).toBe(200)
-    expect(await cockpit.json()).toMatchObject({ status: { unconfirmedSum: { cent: expect.any(Number) } } })
+    const summary = await cockpit.json()
+    expect(summary).toMatchObject({ status: { from: { cent: 4994001 }, to: { cent: 5006001 }, unconfirmedSum: { cent: 0 } } })
+    const legacySummary = await fetch(root + 'cockpit', { headers: { cookie } })
+    expect(taxWire.decode('/v1/steuerjahre/2025/cockpit', summary)).toEqual(await legacySummary.json())
+    expect((await setGross(5000000)).status).toBe(200)
     const taxClass = (params: string) => fetch(root + 'steuerklassenvergleich?' + params, { headers })
     for (const bad of ['bruttoB=25000', 'bruttoACent=1&bruttoA=1', 'bruttoBCent=12.34', 'bruttoBCent=1&bruttoBCent=1']) {
       expect((await taxClass(bad)).status).toBe(400)

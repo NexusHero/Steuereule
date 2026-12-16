@@ -30,6 +30,7 @@ const integerModels: Readonly<Record<string, readonly string[]>> = {
   InterviewAnswer: ['interview'],
   Assessment: ['bescheid'],
   FilingTypeComparison: ['veranlagungsartenvergleich'],
+  Cockpit: ['cockpit'],
   TaxEstimate: ['steuerschaetzung'],
   TaxClassComparison: ['steuerklassenvergleich'],
 }

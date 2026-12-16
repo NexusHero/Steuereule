@@ -56,7 +56,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary).toEqual({ taxYear: 2026, status: { kind: 'bestimmt', value: 50000 }, openItems: 0, submission: null, capabilities: { selbststaendig: false }, filingPath: 'papier' })
+    expect(summary).toEqual({ taxYear: 2026, status: { kind: 'bestimmt', value: centsFromEuro(50000) }, openItems: 0, submission: null, capabilities: { selbststaendig: false }, filingPath: 'papier' })
   })
 
   it('widens into a spanne when LStB fields are still open, around the settled partial sum', async () => {
@@ -69,7 +69,7 @@ describe('CockpitService', () => {
 
     expect(summary?.status.kind).toBe('spanne')
     // 2 open LStB fields × 60 = 120 uncertainty around the settled 50000.
-    expect(summary?.status).toEqual({ kind: 'spanne', from: 49880, to: 50120, openItems: 2, conflicts: 0, unconfirmedItems: 0, unconfirmedSum: 0 })
+    expect(summary?.status).toEqual({ kind: 'spanne', from: centsFromEuro(49880), to: centsFromEuro(50120), openItems: 2, conflicts: 0, unconfirmedItems: 0, unconfirmedSum: 0 })
   })
 
   it('ADR-021: eine unbestätigte Übernahme zählt in die Spanne — ruhig benannt, kein Konflikt', async () => {
@@ -84,11 +84,11 @@ describe('CockpitService', () => {
     expect(summary?.status).toEqual({
       kind: 'spanne',
       from: 0,
-      to: 100000,
+      to: centsFromEuro(100000),
       openItems: 0,
       conflicts: 0,
       unconfirmedItems: 1,
-      unconfirmedSum: 50000,
+      unconfirmedSum: centsFromEuro(50000),
     })
   })
 
@@ -100,7 +100,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toMatchObject({ kind: 'spanne', unconfirmedItems: 1, unconfirmedSum: 50000 })
+    expect(summary?.status).toMatchObject({ kind: 'spanne', unconfirmedItems: 1, unconfirmedSum: centsFromEuro(50000) })
   })
 
   it('ADR-021: eine BESTÄTIGTE Übernahme ergibt wieder den Punktwert', async () => {
@@ -111,7 +111,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'bestimmt', value: 50000 })
+    expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(50000) })
   })
 
   it('ADR-021 M2: unbestätigte Rente/Kapital/Vermietung zählen MIT — jede erfasste Summe weitet die Spanne', async () => {
@@ -132,11 +132,11 @@ describe('CockpitService', () => {
     expect(summary?.status).toEqual({
       kind: 'spanne',
       from: 0,
-      to: 50000 + 74600,
+      to: centsFromEuro(50000 + 74600),
       openItems: 0,
       conflicts: 0,
       unconfirmedItems: 4,
-      unconfirmedSum: 74600,
+      unconfirmedSum: centsFromEuro(74600),
     })
   })
 
@@ -150,7 +150,7 @@ describe('CockpitService', () => {
     const summary = await service.getSummary('user-a', 2026)
 
     // Der offene kopierte Fakt zählt NICHT in die Spanne — die LStB (nicht übernommen) bleibt bestimmt.
-    expect(summary?.status).toEqual({ kind: 'bestimmt', value: 50000 })
+    expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(50000) })
   })
 
   it('names the LStB widerspruch as a conflict, widening more than an item (ADR-008)', async () => {
@@ -161,7 +161,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'spanne', from: 50000 - 100, to: 50000 + 100, openItems: 0, conflicts: 1, unconfirmedItems: 0, unconfirmedSum: 0 })
+    expect(summary?.status).toEqual({ kind: 'spanne', from: centsFromEuro(50000 - 100), to: centsFromEuro(50000 + 100), openItems: 0, conflicts: 1, unconfirmedItems: 0, unconfirmedSum: 0 })
   })
 
   it('reports a gated Einkunftsart honestly, naming it rather than widening into a fake range (ADR-032)', async () => {
@@ -172,7 +172,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'gated', sum: 50000, gated: ['Gewerbe'] })
+    expect(summary?.status).toEqual({ kind: 'gated', sum: centsFromEuro(50000), gated: ['Gewerbe'] })
   })
 
   it('does not count LStB fields as open for a non-Angestellte person (Rente has no LStB)', async () => {
@@ -192,7 +192,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'bestimmt', value: 18000 })
+    expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(18000) })
   })
 
   it('adds the declared Nebenjob Brutto to the settled income sum', async () => {
@@ -202,7 +202,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'bestimmt', value: 54000 })
+    expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(54000) })
   })
 
   it('REQ-001 strictly scopes per userId: user-b never sees user-a’s tax year', async () => {
@@ -245,7 +245,7 @@ describe('CockpitService', () => {
 
       const summary = await service.getSummary('user-a', 2025)
 
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300) })
     })
 
     it('counts the missing rate and the missing Lohnausweis figures as open, never the LStB', async () => {
@@ -266,7 +266,7 @@ describe('CockpitService', () => {
 
       const summary = await service.getSummary('user-a', 2025)
 
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 + 78565 })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300 + 78565) })
       expect(summary?.byPerson).toBeUndefined()
     })
 
@@ -284,8 +284,8 @@ describe('CockpitService', () => {
 
       const summary = await service.getSummary('user-a', 2025)
 
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 + 107000 })
-      expect(summary?.byPerson).toEqual({ a: 96300, b: 107000 })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300 + 107000) })
+      expect(summary?.byPerson).toEqual({ a: centsFromEuro(96300), b: centsFromEuro(107000) })
     })
 
     it('counts Person B\'s recorded wages when the basis never asked about the partner (figures recorded in the chat)', async () => {
@@ -304,8 +304,8 @@ describe('CockpitService', () => {
 
       const summary = await service.getSummary('user-a', 2025)
 
-      expect(summary?.byPerson).toEqual({ a: 96300, b: 107000 + 12000 })
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 + 107000 + 12000 })
+      expect(summary?.byPerson).toEqual({ a: centsFromEuro(96300), b: centsFromEuro(107000 + 12000) })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300 + 107000 + 12000) })
     })
 
     it('leaves a joint return without any recorded wage of Person B as the user\'s own income', async () => {
@@ -320,7 +320,7 @@ describe('CockpitService', () => {
       const summary = await service.getSummary('user-a', 2025)
 
       expect(summary?.byPerson).toBeUndefined()
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300) })
     })
   })
 })

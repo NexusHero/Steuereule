@@ -223,6 +223,9 @@ export const taxWire = {
   report(route: 'verlauf' | 'vorschau', data: unknown) {
     return transform(data, { route, parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, 'wrap')
   },
+  cockpitStatus(data: unknown) {
+    return transform(data, { route: 'cockpit', parent: 'status', target: { screen: '', field: '', text: false }, depth: 0 }, 'toTagged')
+  },
   readAdvisorMeta(data: unknown, tagged: boolean) {
     return transform(data, { route: 'advisor', parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, tagged ? 'fromTagged' : 'fromLegacy')
   },

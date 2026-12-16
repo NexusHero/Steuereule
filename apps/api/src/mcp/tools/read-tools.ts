@@ -1,6 +1,7 @@
+import { reportAmounts } from '../money.js'
 import { maritalStatusFor } from '../../master-data/household.js'
 import { z } from 'zod'
-import { decomposeProvenanceKey, fieldsOfScreen, PERSON_B_INTERVIEW_FIELDS, PERSON_B_SCREENS, provenanceKey, type FieldSpec, type Provenance, type Screen } from '@steuereule/core'
+import { taxWire, decomposeProvenanceKey, fieldsOfScreen, PERSON_B_INTERVIEW_FIELDS, PERSON_B_SCREENS, provenanceKey, type FieldSpec, type Provenance, type Screen } from '@steuereule/core'
 import { OWN_TOOL_SCREENS } from '../../ki/advisor-safety.js'
 import { isOwnProvenance, type AssistantSessionInfo, type McpDeps, type McpSession } from '../mcp-session.js'
 import { instanceArg, personArg, screenArg, taxYearArg } from '../tool-args.js'
@@ -108,7 +109,7 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
       const undecided = noChoice && own.familienstand === 'verheiratet'
       return json({
         taxYear,
-        status: summary?.status ?? null,
+        status: summary ? reportAmounts(taxWire.cockpitStatus(summary.status)) : null,
         veranlagung: undecided || unknownStatus ? null : filing['kopplung.filingType'] ?? (spouse ? 'zusammen' : 'einzel'),
         ...(unknownStatus ? {
           veranlagungFestgelegt: false,

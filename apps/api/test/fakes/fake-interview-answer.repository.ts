@@ -2,6 +2,7 @@
 // approach so round-trip and cross-user/cross-year isolation are genuinely exercised,
 // not just echoed back (ADR-0004). `write()` mirrors the real repository's contract
 // (idempotent upsert on questionId) without a database.
+import { answerFromText } from '../../src/interview/answers.js'
 import type { InterviewValue, InterviewAnswerRecord, InterviewAnswerRepository, WriteAnswerParams } from '../../src/interview/interview-answer.repository.js'
 
 function key(userId: string, taxYear: number): string {
@@ -35,7 +36,7 @@ export class FakeInterviewAnswerRepository implements InterviewAnswerRepository 
   /** Test seam: seed answers directly, bypassing write()'s admission side-effects. */
   seed(userId: string, taxYear: number, answers: Record<string, string>): void {
     const rows = this.store.get(key(userId, taxYear)) ?? new Map<string, InterviewValue>()
-    for (const [questionId, value] of Object.entries(answers)) rows.set(questionId, value)
+    for (const [questionId, value] of Object.entries(answers)) rows.set(questionId, answerFromText(questionId, value))
     this.store.set(key(userId, taxYear), rows)
   }
 

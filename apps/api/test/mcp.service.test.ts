@@ -758,6 +758,19 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     expect(pair).not.toHaveProperty('naechsterSchritt')
   })
 
+  it('haushalt_ueberblick labels the household point and both ends of a range in cents', async () => {
+    const client = await connectClient()
+    const status = async () => JSON.parse(getText(await client.callTool({ name: 'haushalt_ueberblick', arguments: { taxYear: YEAR } }))).status
+    interviewRepo.seed(USER, YEAR, { job: 'Angestellt' })
+    const salary = { userId: USER, taxYear: YEAR, bruttoarbeitslohn: '50000.01' }
+    lstbRepo.seed({ ...salary, lohnsteuer: null, sozialversicherung: null })
+    expect(await status()).toEqual({
+      kind: 'spanne', fromCent: 4988001, toCent: 5012001, openItems: 2, conflicts: 0, unconfirmedItems: 0, unconfirmedSumCent: 0,
+    })
+    lstbRepo.seed({ ...salary, lohnsteuer: '8100', sozialversicherung: '9500' })
+    expect(await status()).toEqual({ kind: 'bestimmt', valueCent: 5000001 })
+  })
+
   it('haushalt_ueberblick shows the household derived, without any name, id, address or birth date', async () => {
     await profileRepo.upsert(USER, {
       firstName: 'Markus',
