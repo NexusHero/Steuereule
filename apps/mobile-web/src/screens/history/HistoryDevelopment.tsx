@@ -1,5 +1,6 @@
 import { isValidElement, useState, type ReactElement, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { HistoryValues } from './HistoryValues'
+import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Polyline, Svg } from 'react-native-svg'
 import { useTranslation } from 'react-i18next'
 import { useBreakpoint, useTheme, type UiTheme, controlLine } from '@steuereule/ui'
@@ -522,8 +523,6 @@ function YearDetail({
 
 /** The numbers behind the chart, as a table (ADR-0098 Umsetzung 3): every chart has one. */
 function DataTable({ entries, metric, person }: { readonly entries: readonly YearHistoryEntryDto[]; readonly metric: HistoryMetric; readonly person: HistoryPerson }) {
-  const t = useTheme()
-  const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
   const open = tr('verlauf.nochOffenKurz')
   const tier = (f: HistoryFigureDto | null | undefined) => tr(`verlauf.stufe.${f?.tier ?? 'offen'}`)
@@ -554,26 +553,7 @@ function DataTable({ entries, metric, person }: { readonly entries: readonly Yea
       break
   }
   return (
-    <ScrollView horizontal>
-      <View role="table" accessibilityLabel={tr('verlauf.datentabelle.a11y', { titel: tr(`verlauf.kennzahl.${metric}.titel`) })} testID="verlauf-datentabelle">
-        <View role="row" style={s.dataRow}>
-          {heads.map((h) => (
-            <Text key={h} role="columnheader" style={[s.dataCell, s.dataHead]}>
-              {h}
-            </Text>
-          ))}
-        </View>
-        {rows.map((r) => (
-          <View key={r[0]} role="row" style={s.dataRow}>
-            {r.map((c, i) => (
-              <Text key={heads[i]} role={i === 0 ? 'rowheader' : 'cell'} style={s.dataCell}>
-                {c}
-              </Text>
-            ))}
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+    <HistoryValues title={tr(`verlauf.kennzahl.${metric}.titel`)} heads={heads} rows={rows} testID="verlauf-datentabelle" />
   )
 }
 
@@ -604,9 +584,6 @@ function makeStyles(t: UiTheme) {
   const tiers: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space.s2, borderTopWidth: 1, borderTopColor: t.color.linieWeich, paddingTop: t.space.s2 }
   const tableToggle: ViewStyle = { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' }
   const link: TextStyle = { ...t.type.small, color: t.color.kiTinte }
-  const dataRow: ViewStyle = { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }
-  const dataCell: TextStyle = { ...t.type.meta, color: t.color.tinte, width: 112, paddingHorizontal: t.space.s2, paddingVertical: 6, fontVariant: ['tabular-nums'] }
-  const dataHead: TextStyle = { color: t.color.tinte2, fontWeight: t.weight.schwer }
   const openDiff: ViewStyle = { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: t.space.s2, borderWidth: t.space.kontur, borderColor: controlLine(t), backgroundColor: t.color.karte, borderRadius: t.radius.pille, paddingHorizontal: t.space.s3, paddingVertical: 6, minHeight: 36, ...t.shadow.hartS }
   const openDiffLabel: TextStyle = { flexShrink: 1 }
   const counter: TextStyle = { ...t.type.captionStrong, color: t.color.karte, borderRadius: t.radius.pille, paddingHorizontal: 7, overflow: 'hidden', flexShrink: 0 }
@@ -615,6 +592,6 @@ function makeStyles(t: UiTheme) {
   const counterOk: TextStyle = { backgroundColor: t.color.ok }
   return {
     ...base, section, kpis, kpi, kpiActive, kpiValue, raster, rasterMain, rasterSide, legend, legendItem, legendText, swatch,
-    swatchLine, tiers, tableToggle, link, dataRow, dataCell, dataHead, openDiff, openDiffLabel, counter, counterBad, counterOk,
+    swatchLine, tiers, tableToggle, link, openDiff, openDiffLabel, counter, counterBad, counterOk,
   }
 }

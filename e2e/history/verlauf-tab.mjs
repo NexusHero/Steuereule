@@ -514,11 +514,19 @@ async function main() {
     await see('verlauf-detail')
     await see('verlauf-detail-lstb')
     await byId('verlauf-diagramm-jahr-2024').click()
+    if ((await byId('verlauf-diagramm-jahr-2024').getAttribute('aria-pressed')) !== 'true') fail('2024 should be the selected year')
     await see('verlauf-detail-netto')
     await byId('verlauf-kennzahl-erstattung').click()
     await see('verlauf-detail-erstattung')
     await byId('verlauf-datentabelle-umschalten').click()
     await see('verlauf-datentabelle')
+    await page.waitForFunction(() => {
+      const cells = document.querySelectorAll('[data-testid="verlauf-datentabelle"] [role="cell"]')
+      return cells.length > 0 && [...cells].every((cell) => {
+        const { left, right } = cell.getBoundingClientRect()
+        return left >= -1 && right <= window.innerWidth + 1 && cell.scrollWidth <= cell.clientWidth + 1
+      })
+    }, undefined, { timeout: 5000 }).catch(() => fail('All refund table cells must fit on a phone without sideways scrolling'))
     await byId('verlauf-detail-abgleich').click()
     await atPath('/app/verlauf/2024')
     await see('verlauf-abgleich-2024')

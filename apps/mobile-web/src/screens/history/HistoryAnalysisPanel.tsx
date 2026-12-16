@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react'
-import { Pressable, ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { HistoryValues } from './HistoryValues'
+import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import type { ReductionWaterfallDto, YearHistoryEntryDto, YearHistoryResponseDto } from '@steuereule/api-client'
@@ -210,31 +211,10 @@ function WaterfallRow({ label, value, bar, strong = false, step = false, testID 
 
 /** The numbers behind the chart (ADR-0098 Umsetzung 3): every chart has one. */
 function AnalysisTable({ data, analysis, person }: { readonly data: YearHistoryResponseDto; readonly analysis: AnalysisMetric; readonly person: HistoryPerson }) {
-  const t = useTheme()
-  const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
   const { heads, rows } = analysisTable(data, analysis, person, tr)
   return (
-    <ScrollView horizontal>
-      <View role="table" accessibilityLabel={tr('verlauf.datentabelle.a11y', { titel: tr(`verlauf.auswertung.${analysis}.titel`) })} testID="verlauf-datentabelle">
-        <View role="row" style={s.dataRow}>
-          {heads.map((h) => (
-            <Text key={h} role="columnheader" style={[s.dataCell, s.dataHead]}>
-              {h}
-            </Text>
-          ))}
-        </View>
-        {rows.map((r) => (
-          <View key={r[0]} role="row" style={s.dataRow}>
-            {r.map((c, i) => (
-              <Text key={heads[i]} role={i === 0 ? 'rowheader' : 'cell'} style={s.dataCell}>
-                {c}
-              </Text>
-            ))}
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+    <HistoryValues title={tr(`verlauf.auswertung.${analysis}.titel`)} heads={heads} rows={rows} testID="verlauf-datentabelle" />
   )
 }
 
@@ -249,9 +229,6 @@ function makeStyles(t: UiTheme) {
   const legendLine: ViewStyle = { width: 14, height: 0, borderTopWidth: 2, borderTopColor: t.color.tinte }
   const tableToggle: ViewStyle = { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' }
   const link: TextStyle = { ...t.type.small, color: t.color.kiTinte }
-  const dataRow: ViewStyle = { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }
-  const dataCell: TextStyle = { ...t.type.meta, color: t.color.tinte, width: 112, paddingHorizontal: t.space.s2, paddingVertical: 6, fontVariant: ['tabular-nums'] }
-  const dataHead: TextStyle = { color: t.color.tinte2, fontWeight: t.weight.schwer }
   const waterfall: ViewStyle = { gap: t.space.s2 }
   const waterfallRow: ViewStyle = { gap: 4 }
   const track: ViewStyle = { height: 8, borderRadius: 4, backgroundColor: t.color.linieWeich, overflow: 'hidden' }
@@ -259,5 +236,5 @@ function makeStyles(t: UiTheme) {
   // What stays with the household is lime (Graphit); the tax is ink.
   const barStep: ViewStyle = { backgroundColor: t.color.funke, borderWidth: 1, borderColor: t.color.tinte2 }
   const barTotal: ViewStyle = { backgroundColor: t.color.tinte2 }
-  return { ...base, raster, rasterMain, rasterSide, legend, legendItem, legendText, legendLine, tableToggle, link, dataRow, dataCell, dataHead, waterfall, waterfallRow, track, bar, barStep, barTotal }
+  return { ...base, raster, rasterMain, rasterSide, legend, legendItem, legendText, legendLine, tableToggle, link, waterfall, waterfallRow, track, bar, barStep, barTotal }
 }

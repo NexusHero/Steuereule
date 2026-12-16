@@ -337,6 +337,7 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
               key={c.year}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
+              aria-pressed={active}
               accessibilityLabel={tr('verlauf.chart.jahrWaehlen', { jahr: c.year })}
               onPress={() => onSelectYear(c.year)}
               style={s.yearButton}
