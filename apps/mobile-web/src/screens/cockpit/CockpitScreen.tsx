@@ -1,3 +1,4 @@
+import { MaritalConflict } from './MaritalConflict'
 import { canPreview } from '../shared/guestPreview'
 import { RefreshControl, ScrollView } from 'react-native'
 import { GuestEstimate } from './GuestEstimate'
@@ -57,6 +58,9 @@ export function CockpitScreen(props: CockpitScreenProps) {
         testID="screen-container"
       >
         <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
+        {view.shared.maritalConflict && (
+          <MaritalConflict key={year} year={year} canConfirm={view.shared.maritalConflict === 'confirm-married'} onReview={props.onOpenMasterData} />
+        )}
         {view.kind === 'empty' ? (
           <CockpitEmpty {...view.shared} />
         ) : (

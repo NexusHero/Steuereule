@@ -75,7 +75,7 @@ export function useCockpit(
   const [pulling, setPulling] = useState(false)
   const facts = useFilingFacts(year)
   const { interviewQuery, masterDataValue, answers, path } = facts
-  const { isJointMarried, partnerName, tileFacts } = useHouseholdTiles(year, isSignedIn, facts, tr)
+  const { isJointMarried, partnerName, tileFacts, maritalConflict } = useHouseholdTiles(year, isSignedIn, facts, tr)
   const plausibility = usePlausibility(year, { enabled: isSignedIn })
   const findings: PlausibilityFindings =
     plausibility.status === 'ready'
@@ -162,7 +162,7 @@ export function useCockpit(
   }
   const next = nextTask()
 
-  const progress = stromProgress(answers, tileFacts, selfEmployment.options)
+  const progress = maritalConflict ? null : stromProgress(answers, tileFacts, selfEmployment.options)
 
   const sharedCockpitProps = (): CockpitEmptyProps => {
     return {
@@ -177,6 +177,7 @@ export function useCockpit(
       tileFacts,
       isSignedIn,
       isJointMarried,
+      maritalConflict,
       partnerName,
       findings,
       filedViaElster,
@@ -225,5 +226,12 @@ function useHouseholdTiles(year: number, isSignedIn: boolean, facts: ReturnType<
   const isJointMarried = personas.has('verheiratet') && linkData?.filingType === 'zusammen' && !linkData.personBHasOwnAccount
   const partnerName = linkData?.personB?.firstName?.trim() || tr('cockpit.bereich.partnerFallback')
   const tileFacts = useCockpitTileFacts(year, isSignedIn, path, answers, masterDataValue)
-  return { isJointMarried, partnerName, tileFacts }
+  // A joint filing choice belongs to one year. A household date is global and may be later.
+  const singleAndJoint = isSignedIn && answers.familienstand === 'Ledig' && linkData?.filingType === 'zusammen'
+  const marriedByYearEnd = masterDataValue?.familienstand === 'verheiratet' &&
+    (!masterDataValue.familienstandSeit || masterDataValue.familienstandSeit <= `${year}-12-31`)
+  const maritalConflict: CockpitEmptyProps['maritalConflict'] = singleAndJoint
+    ? (marriedByYearEnd ? 'confirm-married' : 'review')
+    : undefined
+  return { isJointMarried, partnerName, tileFacts, maritalConflict }
 }

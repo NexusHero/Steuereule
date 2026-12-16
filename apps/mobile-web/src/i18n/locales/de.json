@@ -2960,6 +2960,10 @@
       "unbekannt": "Angaben"
     },
     "stammdatenAnsehen": "Angaben für die Erklärung & Partner",
+    "familienstandAbweichend": "Im Interview für {{year}} steht „ledig“. Für dieses Jahr habt ihr eine gemeinsame Erklärung gewählt. Welcher Familienstand galt am 31.12.{{year}}?",
+    "familienstandUebernehmen": "Für {{year}} „verheiratet“ eintragen",
+    "familienstandPruefen": "Stammdaten und Veranlagung prüfen",
+    "familienstandFehler": "Änderung nicht gespeichert. Bitte prüfe die Angaben und versuche es erneut.",
     "erstattung": {
       "erstattung": "Voraussichtlich {{von}} – {{bis}} € Erstattung",
       "nachzahlung": "Voraussichtlich {{von}} – {{bis}} € Nachzahlung",

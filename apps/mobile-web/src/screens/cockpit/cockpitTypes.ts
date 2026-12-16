@@ -73,6 +73,7 @@ export interface CockpitEmptyProps {
   readonly next: Next | null
   readonly tileFacts: TileFacts | null
   readonly isSignedIn: boolean
+  readonly maritalConflict?: 'review' | 'confirm-married' | undefined
   readonly isJointMarried: boolean
   readonly partnerName: string
   readonly findings: PlausibilityFindings

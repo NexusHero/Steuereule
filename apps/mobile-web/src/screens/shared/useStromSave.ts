@@ -8,7 +8,7 @@ import {
   getTaxEstimateControllerGetQueryKey,
   getYearHistoryControllerGetQueryKey,
 } from '@steuereule/api-client'
-import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
+import { triggerSaveErrorHaptic } from './saveFeedback'
 import { classifyApiFailure } from '../../net/apiFailure'
 
 /** `failed` carries the error of a 401, 429, 500 … so the page names it (NM-07), not „conflict“. */

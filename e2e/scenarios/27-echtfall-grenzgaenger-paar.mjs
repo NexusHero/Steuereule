@@ -415,12 +415,19 @@ async function runYear(browser, webOrigin, c) {
   const left = book.rest()
   if (left.length > 0) fail(`[${TAG}] ${y}: case fields not entered through a mask: ${left.join(', ')}`)
 
-  // The Strom's summary: its estimate, read from the response the page itself loads.
-  const estimateRes = page.waitForResponse((r) => r.url().includes(`/steuerjahre/${y}/steuerschaetzung`) && r.request().method() === 'GET', { timeout: 30_000 })
-  await page.goto(`${webOrigin}/app/steuerjahr/${y}/strom/fertig`, { waitUntil: 'networkidle' })
-  const response = await estimateRes
-  if (response.headers()['x-tax-money'] !== 'minor-v1') fail('The estimate must identify the monetary units')
-  const estimate = await response.json()
+  // Match a request that starts in the summary, not a late response from the previous
+  // document. Chromium discards the latter's body on navigation.
+  const summaryUrl = `${webOrigin}/app/steuerjahr/${y}/strom/fertig`
+  const [estimate] = await Promise.all([
+    page.waitForRequest(req => req.method() === 'GET' && req.url().includes(`/steuerjahre/${y}/steuerschaetzung`) &&
+      req.frame().url().startsWith(summaryUrl), { timeout: 30_000 }).then(async req => {
+      const response = await req.response()
+      if (!response?.ok()) fail(`[${TAG}] ${y}: estimate request failed (${response?.status() ?? 'cancelled'})`)
+      if (response.headers()['x-tax-money'] !== 'minor-v1') fail('The estimate must identify the monetary units')
+      return response.json()
+    }),
+    page.goto(summaryUrl, { waitUntil: 'networkidle' }),
+  ])
   console.log(`[${TAG}] ${y} estimate: ${JSON.stringify({ kind: estimate.kind, taxableIncome: estimate.taxableIncome, result: estimate.result, anrechnung: estimate.anrechnung })}`)
   const zvE = c.target.taxableIncome + c.appDeviations.reduce((sum, d) => sum + d.taxableIncomeEur, 0)
   const expected = Math.round((c.target.resultAfterPrepayments + c.appDeviations.reduce((sum, d) => sum + d.resultEur, 0)) * 100) / 100

@@ -2960,6 +2960,10 @@
       "unbekannt": "Details"
     },
     "stammdatenAnsehen": "Details for your return & partner",
+    "familienstandAbweichend": "The {{year}} interview says “single”, but you chose to file jointly. What was your marital status on 31 December {{year}}?",
+    "familienstandUebernehmen": "Set {{year}} to “married”",
+    "familienstandPruefen": "Check personal details and filing status",
+    "familienstandFehler": "Change not saved. Check your details and try again.",
     "erstattung": {
       "erstattung": "Expected refund: {{von}} – {{bis}} €",
       "nachzahlung": "Expected back-payment: {{von}} – {{bis}} €",
