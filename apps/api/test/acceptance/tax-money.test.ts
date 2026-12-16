@@ -60,6 +60,10 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     const upload = (headers: typeof legacy, rawText: string, stageDraft: boolean) => fetch(baseUrl + '/v1/belege/parse', {
       method: 'POST', headers, body: JSON.stringify({ taxYear: 2025, fileName: 'monitor.pdf', rawText, stageDraft, textSource: 'pdf_text' }),
     })
+    const moving = await upload(tagged, 'Spedition Umzug 1.250,49 EUR', false)
+    expect(await moving.json()).toMatchObject({ parsed: { amountEur: { cent: 125049 }, originalAmount: { cent: 125049 }, suggestedField: 'umzug-kosten', suggestedValue: { cent: 125100 } } })
+    const donation = await upload(legacy, 'Spende 321,49 EUR', false)
+    expect(await donation.json()).toMatchObject({ parsed: { amountEur: 321.49, originalAmount: { cent: 32149 }, suggestedValue: '322' } })
     const text = 'Monitor 1.234,01 EUR'
     const old = await upload(legacy, text, false)
     expect(old.status).toBe(200)

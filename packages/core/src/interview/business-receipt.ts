@@ -30,6 +30,29 @@ function businessTotal(line: string): boolean {
   return TOTAL_LABELS.test(line) && !/netto|zwischensumme|mwst|ust\b|umsatzsteuer|rabatt/i.test(line)
 }
 
+// A labelled final total takes precedence over intermediate sums. Equally strong totals must agree.
+const FINAL_TOTAL = /^(?:gesamtbetrag|rechnungsbetrag|zu\s+zahlen(?:der\s+betrag)?|endbetrag|summe\s+brutto|bruttobetrag|brutto|gesamt|gesamtsumme|total)\b/i
+// An explicit price column or currency declaration can supply a missing marker.
+// Never pick up the currency from just one item or guess between two numbers.
+const CURRENCY_HEADING = /^(?:alle\s+beträge\s+in|(?:gesamt)?preis(?:\s+in)?|währung(?:\s{0,8}:)?)\s{0,8}(eur(?:o)?|€|chf|sfr\.?|franken|fr\.)$/i
+
+function labelFinalAmount(line: string, marker: string): string {
+  const title = FINAL_TOTAL.exec(line)
+  if (!title) return line
+  const rest = line.slice(title[0].length).trim()
+  return /^:?\s{0,8}\d[\d.,’' \u00a0\u202f]{0,28}$/.test(rest) ? line + ' ' + marker : line
+}
+
+function businessMoney(lines: readonly string[]) {
+  const hasFinal = lines.some(line => businessTotal(line) && FINAL_TOTAL.test(line) && /\d/.test(line))
+  const relevant = (line: string) => businessTotal(line) && (!hasFinal || FINAL_TOTAL.test(line))
+  // Retain every other line so a conflicting currency anywhere else still forces review.
+  const heading = lines.find(line => CURRENCY_HEADING.test(line))
+  const marker = heading && CURRENCY_HEADING.exec(heading)?.[1]
+  const labelled = marker ? lines.map(line => labelFinalAmount(line, marker)) : lines
+  return invoiceMoney(labelled.join('\n'), relevant)
+}
+
 function readRate(text: string): 19 | 7 | 0 | null {
   if (/§\s*19\s*UStG|kleinunternehmer|ohne\s+(?:ausweis\s+der\s+)?umsatzsteuer|umsatzsteuerfrei/i.test(text)) return 0
   if (/\b19(?:,0+)?\s?%/.test(text)) return 19
@@ -65,7 +88,7 @@ export function readBusinessReceipt(text: string): BusinessReceiptRead {
   const candidate = (l: string) => /[a-zäöü]{4,}/i.test(l) && !TOTAL_LABELS.test(l) && !/rechnung|quittung|datum|nr\.|ust-id|steuernummer|iban|bic|straße|str\.|\d{5}\s|gmbh|\bag\b|\bkg\b|e\.\s?k\.|danke|netto|mwst|ust\b/i.test(l)
   // An item that names an asset or a known expense says more than the issuer's line.
   const item = lines.find((l) => candidate(l) && (ASSET_WORDS.some(([re]) => re.test(l)) || KNOWN_EXPENSES.test(l))) ?? lines.find(candidate)
-  const total = invoiceMoney(text, businessTotal)
+  const total = businessMoney(lines)
   const amount = total.kind === 'exact' ? total.amount : null
   return {
     grossCents: amount && 'cent' in amount && amount.cent > 0 ? amount.cent : null,

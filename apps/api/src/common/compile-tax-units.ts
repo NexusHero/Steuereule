@@ -21,18 +21,22 @@ class Fields extends Map<string, string> {
   constructor(readonly requireIntegers = false) { super() }
 }
 
-function register(fields: Fields, key: string, schema: Schema) {
-  const marker = schema['x-money-unit']
-  if (!marker) return
-  if (fields.requireIntegers && marker === 'payrollMap' && schema.additionalProperties?.type !== 'integer') {
+function checkIntegerSchema(key: string, marker: string, schema: Schema) {
+  if (marker === 'payrollMap' && schema.additionalProperties?.type !== 'integer') {
     throw new Error('Expected integer payroll entries at ' + key)
   }
   const type = schema.type === 'array' ? schema.items?.type : schema.type
   // 'minor' also marks an entire object when its nested values already use their own contract.
   const amount = marker === 'cent' || marker === 'rappen' || marker === 'field' || (marker === 'minor' && type !== undefined && type !== 'object')
-  if (fields.requireIntegers && amount && type !== 'integer') {
+  if (amount && type !== 'integer') {
     throw new Error('Expected integer ' + marker + ' in canonical DTO at ' + key)
   }
+}
+
+function register(fields: Fields, key: string, schema: Schema) {
+  const marker = schema['x-money-unit']
+  if (!marker) return
+  if (fields.requireIntegers) checkIntegerSchema(key, marker, schema)
   let unit = marker === 'context' ? 'cent' : marker
   if (schema.type === 'string' && !['byKey', 'catalog', 'display'].includes(marker)) {
     if (unit !== 'cent' && unit !== 'rappen') throw new Error('Missing monetary unit for text ' + key)
@@ -83,6 +87,19 @@ function collect(paths: Record<string, Record<string, Operation>>, definitions: 
   return routes
 }
 
+function projectLegacyAmount(field: Schema, unit: string | undefined) {
+  if (unit === 'payrollMap' && field.additionalProperties?.type === 'integer') {
+    field.additionalProperties = { ...field.additionalProperties, type: 'number' }
+  }
+  if (unit !== 'cent' && unit !== 'rappen' && unit !== 'field' && unit !== 'minor') return
+  const numeric = field.type === 'array' ? field.items : field
+  if (numeric?.type !== 'integer') return
+  // Nest reuses the decorator's items object across app boots. Do not mutate it.
+  if (field.type === 'array') field.items = { ...numeric, type: 'number' }
+  else field.type = field['x-money-legacy-text'] ? 'string' : 'number'
+  delete field['x-money-legacy-text']
+}
+
 /** Validate the actual Nest DTO schemas before publishing the installed v1 contract (ADR-0055). */
 export function publishLegacyMoneySchema(document: OpenAPIObject): void {
   const definitions = document.components?.schemas as Record<string, Schema> | undefined
@@ -110,16 +127,7 @@ export function publishLegacyMoneySchema(document: OpenAPIObject): void {
         dto.properties[key] = { type: 'string', ...field }
       }
       if (field === definitions.InterviewStateDto?.properties?.answers) field.additionalProperties = { type: 'string' }
-      if (unit === 'payrollMap' && field.additionalProperties?.type === 'integer') {
-        field.additionalProperties = { ...field.additionalProperties, type: 'number' }
-      }
-      if (unit !== 'cent' && unit !== 'rappen' && unit !== 'field' && unit !== 'minor') continue
-      const numeric = field.type === 'array' ? field.items : field
-      if (numeric?.type !== 'integer') continue
-      // Nest reuses the decorator's items object across app boots. Do not mutate it.
-      if (field.type === 'array') field.items = { ...numeric, type: 'number' }
-      else field.type = field['x-money-legacy-text'] ? 'string' : 'number'
-      delete field['x-money-legacy-text']
+      projectLegacyAmount(field, unit)
     }
   }
 }

@@ -491,7 +491,11 @@ export function documentFieldCents(screen: Screen, field: string, value: Cents):
   const cents = asCents(value)
   if (fieldSpec(screen, field)?.value.kind === 'decimal' || cents % WHOLE_EURO === 0) return cents
   if ((screen === 'rente' && field === 'rentenfreibetrag') ||
-      (screen === 'interview' && ['kv-pv-betrag', 'pv-betrag', 'riester-betrag'].includes(field))) {
+      (screen === 'interview' && [
+        'kv-pv-betrag', 'pv-betrag', 'riester-betrag', 'spenden-betrag', 'fortbildung-kosten',
+        'umzug-kosten', 'gesundheit-betrag', 'dhf-miete', 'haushalt-dienstleistung-betrag',
+        'haushalt-handwerker-betrag', 'haushalt-handwerker-rechnungsbetrag', 'haushalt-minijob-betrag',
+      ].includes(field))) {
     return ceilToUnit(cents, WHOLE_EURO)
   }
   if ((screen === 'rente' && field === 'jahresbetrag') ||

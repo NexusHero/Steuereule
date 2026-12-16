@@ -2,8 +2,8 @@ import { invoiceMoney, hasNonEuroCurrency } from '@steuereule/core/invoices'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
 import {
-  asCents, euroFromCents, chfFromRappen, exactCentsFromText, roundHalfUp, WHOLE_EURO, type Cents,
-  formatEur, formatChf, majorText, fieldUnit, fieldSpec, minorAmount,
+  asCents, euroFromCents, chfFromRappen, exactCentsFromText, documentFieldCents, type Cents,
+  formatEur, formatChf, majorText, fieldUnit, minorAmount,
   ISO_DATE_PATTERN,
   toGermanDate,
   scrubUserMessagePii,
@@ -72,10 +72,6 @@ export function extractEuroCents(text: string): Cents | null {
   return reading.kind === 'exact' && 'cent' in reading.amount ? reading.amount.cent : null
 }
 
-function wholeEuroDraft(cent: Cents): Cents {
-  return roundHalfUp(cent, WHOLE_EURO)
-}
-
 const CATEGORY_LABELS: Readonly<Record<ReceiptVendorCategory, string>> = {
   arbeitsmittel: 'Arbeitsmittel',
   spende: 'Spende',
@@ -98,8 +94,19 @@ export function describeReceipt(category: ReceiptVendorCategory, amountEur: Cent
   return `Beleg (${CATEGORY_LABELS[category]})${amount}${date} erkannt.`
 }
 
+function receiptHint(text: string) {
+  const lower = text.toLowerCase()
+  if (/spende|drk|caritas|unicef|gemeinnützig|zuwendung/.test(lower)) return 'spende'
+  if (/monitor|laptop|computer|hardware|drucker|schreibtisch|arbeitsmittel|büroausstattung/.test(lower)) return 'arbeitsmittel'
+  if (/fortbildung|kurs|seminar|zertifikat|weiterbildung|konferenz/.test(lower)) return 'fortbildung'
+  if (/umzug|spedition|möbeltransport/.test(lower)) return 'umzug'
+  if (/kita|kinderbetreuung|tagesmutter|hort/.test(lower)) return 'kinderbetreuung'
+  if (/handwerker|schornsteinfeger|wartung/.test(lower)) return 'handwerker'
+  return null
+}
+
 export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDataDto {
-  const combined = `${dto.fileName} ${dto.rawText ?? ''}`.toLowerCase()
+  const hint = receiptHint(dto.rawText ?? '') ?? receiptHint(dto.fileName)
   const receiptDate = parseGermanOrIsoDate(dto.rawText ?? '')
   const source = invoiceMoney(dto.rawText ?? '')
   const originalAmount = source.kind === 'exact' ? source.amount : null
@@ -107,42 +114,34 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
   const amountEur = cents
   const derivedYear = receiptDate ? Number.parseInt(receiptDate.slice(0, 4), 10) : dto.taxYear
 
-  let vendorCategory: ReceiptVendorCategory = 'sonstiges'
+  const vendorCategory: ReceiptVendorCategory = !hint || hint === 'umzug' ? 'sonstiges' : hint
   let suggestedScreen: Screen | null = null
   let suggestedField: string | null = null
   let suggestedValue: ParsedReceiptDataDto['suggestedValue'] = null
 
-  if (/spende|drk|caritas|unicef|gemeinnützig|zuwendung/.test(combined)) {
-    vendorCategory = 'spende'
+  if (hint === 'spende') {
     if (cents !== null && cents > 0) {
       suggestedScreen = 'interview'
       suggestedField = 'spenden-betrag'
-      suggestedValue = wholeEuroDraft(cents)
+      suggestedValue = documentFieldCents(suggestedScreen, suggestedField, cents)
     }
-  } else if (/monitor|laptop|computer|hardware|drucker|schreibtisch|arbeitsmittel|büroausstattung/.test(combined)) {
-    vendorCategory = 'arbeitsmittel'
+  } else if (hint === 'arbeitsmittel') {
     // Work tools are their own Werbungskosten (Kz 320), not training (ADR-0076).
     if (cents !== null && cents > 0) {
       suggestedScreen = 'commute'
       suggestedField = 'workEquipmentEur'
       suggestedValue = cents
     }
-  } else if (/fortbildung|kurs|seminar|zertifikat|weiterbildung|konferenz/.test(combined)) {
-    vendorCategory = 'fortbildung'
+  } else if (hint === 'fortbildung') {
     suggestedScreen = 'interview'
     suggestedField = 'fortbildung'
     suggestedValue = 'Ja'
-  } else if (/umzug|spedition|möbeltransport/.test(combined)) {
-    vendorCategory = 'sonstiges'
+  } else if (hint === 'umzug') {
     if (cents !== null && cents > 0) {
       suggestedScreen = 'interview'
       suggestedField = 'umzug-kosten'
-      suggestedValue = wholeEuroDraft(cents)
+      suggestedValue = documentFieldCents(suggestedScreen, suggestedField, cents)
     }
-  } else if (/kita|kinderbetreuung|tagesmutter|hort/.test(combined)) {
-    vendorCategory = 'kinderbetreuung'
-  } else if (/handwerker|schornsteinfeger|wartung/.test(combined)) {
-    vendorCategory = 'handwerker'
   }
 
   return {
@@ -177,7 +176,7 @@ export function craftsmanProposal(invoice: CraftsmanInvoiceRead) {
     sourceId: 'estg-35a' as OwlSourceId,
     companionFields: {
       'haushalt-gate': 'Ja',
-      ...(invoice.invoiceTotalCents ? { 'haushalt-handwerker-rechnungsbetrag': majorText(wholeEuroDraft(invoice.invoiceTotalCents)) } : {}),
+      ...(invoice.invoiceTotalCents ? { 'haushalt-handwerker-rechnungsbetrag': majorText(documentFieldCents('interview', 'haushalt-handwerker-rechnungsbetrag', invoice.invoiceTotalCents)) } : {}),
     },
     // The invoice says none of the three conditions of § 35a: asked here, by the app (real-data run: never asked).
     summaryText: `Handwerkerrechnung über ${invoice.invoiceTotalCents ? formatEur(euroFromCents(invoice.invoiceTotalCents)) : '? €'} erkannt, davon Arbeitskosten ${formatEur(euroFromCents(invoice.labourCents ?? asCents(0)))} (${how}). Nach [estg-35a] ermäßigt das die Steuer um 20 % der Arbeitskosten. ${warnings.join(' ')} Drei Fragen dazu, die die Rechnung nicht beantwortet: Habt ihr per Überweisung bezahlt (nicht bar)? War die Arbeit in eurem eigenen Haushalt (selbst bewohnt)? Gab es dafür eine öffentliche Förderung (KfW, BAFA, Zuschuss)? Bitte prüfe auch den Lohnanteil:`,
@@ -275,7 +274,7 @@ export function sanitizeExtractedTarget(
   if (!securityBlocked && suggestedScreen === null && raw.vendorCategory === 'spende' && raw.amountEur !== null && raw.amountEur !== undefined && raw.amountEur > 0) {
     suggestedScreen = 'interview'
     suggestedField = 'spenden-betrag'
-    suggestedValue = wholeEuroDraft(asCents(minorAmount(raw.amountEur)))
+    suggestedValue = documentFieldCents(suggestedScreen, suggestedField, asCents(minorAmount(raw.amountEur)))
   }
 
   // A model that files work tools under training gets corrected: they are Kz 320 (ADR-0076).
@@ -325,7 +324,7 @@ export function applyCraftsmanInvoice(parsed: ParsedReceiptDataDto, invoice: Cra
     amountEur: invoice.invoiceTotalCents ?? parsed.amountEur,
     suggestedScreen: labour ? 'interview' : null,
     suggestedField: labour ? 'haushalt-handwerker-betrag' : null,
-    suggestedValue: labour ? wholeEuroDraft(labour) : null,
+    suggestedValue: labour ? documentFieldCents('interview', 'haushalt-handwerker-betrag', labour) : null,
     taxYear: invoice.taxYear ?? parsed.taxYear,
     summary: invoice.notAnInvoice
       ? 'Auftragsbestätigung oder Angebot eines Handwerkers: Für die Steuerermäßigung zählt erst die Rechnung, bezahlt per Überweisung. Lade bitte die Rechnung hoch.'
@@ -381,7 +380,7 @@ function validateSuggestedTarget(raw: z.infer<typeof STAGE1_EXTRACTION_SCHEMA>) 
       suggestedValue = raw.suggestedValue ? raw.suggestedValue.trim().slice(0, 120) : null
       if (suggestedValue !== null && fieldUnit(suggestedScreen, cleanField) === 'cent' && /^\d+(?:[.,]\d{1,2})?$/.test(suggestedValue)) {
         const cents = exactCentsFromText(suggestedValue.replace(',', '.'))
-        suggestedValue = fieldSpec(suggestedScreen, cleanField)?.value.kind === 'decimal' ? cents : wholeEuroDraft(cents)
+        suggestedValue = documentFieldCents(suggestedScreen, cleanField, cents)
       }
     }
   }
@@ -410,8 +409,7 @@ export function checkedInvoice(parsed: ParsedReceiptDataDto, rawText: string, sp
       ...parsed,
       originalAmount: original,
       amountEur,
-      ...(unit ? { suggestedValue: fieldSpec(parsed.suggestedScreen!, parsed.suggestedField!)?.value.kind === 'decimal'
-        ? original.cent : wholeEuroDraft(original.cent) } : {}),
+      ...(unit ? { suggestedValue: documentFieldCents(parsed.suggestedScreen!, parsed.suggestedField!, original.cent) } : {}),
       summary: describeReceipt(parsed.vendorCategory, amountEur, parsed.receiptDate),
     },
   }

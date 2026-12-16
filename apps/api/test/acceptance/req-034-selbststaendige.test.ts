@@ -102,6 +102,9 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(await upload("Rechnung\nGesamt CHF 1'234.01", true)).toMatchObject(chf)
     expect(await upload(xml.replace('currencyID="CHF"', 'currencyID="EUR"'), true)).toMatchObject({ parsed: { amountEur: null }, stagedAction: null })
     const euro = { cent: 123401 }
+    expect(await upload('Alle Beträge in EUR\nSumme 1.000,00\nGesamtbetrag 1.234,01', true, false)).toMatchObject({ parsed: { amountEur: euro, originalAmount: euro } })
+    expect(await upload('Alle Beträge in CHF\nTotal 1’234.01', true)).toMatchObject(chf)
+    expect(await upload('Rechnungsbetrag 1.234,01', true)).toMatchObject({ stagedAction: null, parsed: { amountEur: null } })
     expect(await upload(xml.replaceAll('CHF', 'EUR'), false, false)).toMatchObject({ parsed: { amountEur: 1234.01, originalAmount: euro } })
     expect(await upload('Übersetzung\nGesamt 1.234,01 EUR', true)).toMatchObject({ parsed: { amountEur: euro, originalAmount: euro }, stagedAction: expect.anything() })
   })

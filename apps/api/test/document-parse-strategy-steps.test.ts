@@ -33,6 +33,20 @@ describe('auto receipt: deterministic pre-extraction', () => {
     expect(extractEuroCents('kein Betrag')).toBeNull()
   })
 
+  it.each([
+    ['Spende 321,49 EUR', 32149, 32200],
+    ['Umzug 1.250,49 EUR', 125049, 125100],
+    ['Monitor 321,49 EUR', 32149, 32149],
+  ] as const)('keeps printed cents in %s, rounding only the whole-euro expense proposal', (text, amountEur, suggestedValue) => {
+    expect(extractDeterministically(dto(text))).toMatchObject({ amountEur, suggestedValue })
+  })
+
+  it('takes an explicit classification in the document before falling back to the file name', () => {
+    const fileName = 'monitor.pdf'
+    expect(extractDeterministically(dto('Spedition Umzug 650,40 EUR', { fileName }))).toMatchObject({ suggestedField: 'umzug-kosten', suggestedValue: 65100 })
+    expect(extractDeterministically(dto('650,40 EUR', { fileName }))).toMatchObject({ suggestedField: 'workEquipmentEur', suggestedValue: 65040 })
+  })
+
   it('proposes a donation amount for the Sonderausgaben', () => {
     const parsed = extractDeterministically(dto('Zuwendungsbestätigung DRK 15.05.2025 Betrag 150,00 EUR'))
     expect(parsed).toMatchObject({ vendorCategory: 'spende', suggestedScreen: 'interview', suggestedField: 'spenden-betrag', suggestedValue: 15000, taxYear: 2025 })
@@ -57,7 +71,7 @@ describe('auto receipt: sanitising the model reading', () => {
   it('drops an unknown field but keeps a donation in its place', () => {
     const { parsed, securityBlocked } = sanitizeExtractedTarget(raw({ vendorCategory: 'spende', amountEur: 80.4, suggestedScreen: 'interview', suggestedField: 'spende-x' }), [])
     expect(securityBlocked).toBe(false)
-    expect(parsed).toMatchObject({ suggestedScreen: 'interview', suggestedField: 'spenden-betrag', suggestedValue: 8000, amountEur: 8040 })
+    expect(parsed).toMatchObject({ suggestedScreen: 'interview', suggestedField: 'spenden-betrag', suggestedValue: 8100, amountEur: 8040 })
   })
 
   it('rounds a decimal value to whole euros and scrubs names from the summary', () => {

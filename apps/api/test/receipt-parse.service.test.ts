@@ -246,7 +246,7 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
     const h = buildTestHarness([JSON.stringify({ vendorCategory: 'sonstiges', amountEur: 650.4, suggestedScreen: 'interview', suggestedField: 'umzug-kosten', suggestedValue: '650.40', summary: 'Umzug', taxYear: 2025 })])
     const res = await h.parseService.parseReceipt('user-r7', { taxYear: 2025, fileName: 'umzug.pdf', rawText: 'Spedition Umzug 650,40 EUR' })
     expect(res.parsed.originalAmount).toEqual({ cent: 65040 })
-    expect(res.stagedAction?.newValue).toBe(65000)
+    expect(res.stagedAction?.newValue).toBe(65100)
   })
 
   it.each([
@@ -410,6 +410,13 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
 describe('ReceiptParseService — medical invoices (escalation case, § 33 EStG)', () => {
   const dentist = (no: string, amount: string) =>
     `Zahnarztpraxis Dr. Beispiel\nRechnung Nr. ${no} vom 14.05.2025\nZahnärztliche Behandlung nach GOZ\nRechnungsbetrag: ${amount} EUR`
+
+  it('preserves the original 49 cents separately from the whole-euro medical draft', async () => {
+    const h = buildTestHarness([], false)
+    const result = await h.parseService.parseReceipt('user-med', { taxYear: 2025, fileName: 'dentist.pdf', rawText: dentist('2025-0816', '1.700,49') })
+    expect(result.parsed.amountEur).toBe(170049)
+    expect(result.stagedAction).toMatchObject({ field: 'gesundheit-betrag', newValue: 170100 })
+  })
 
   it('drafts a dentist’s invoice into the Krankheitskosten with the gate, adds a second one, and never counts one twice', async () => {
     const h = buildTestHarness([], false)
@@ -722,7 +729,7 @@ describe('craftsmen’s invoices (§ 35a, ADR-0078)', () => {
     const h = buildTestHarness([], false)
     const res = await h.parseService.parseReceipt('user-h1', { taxYear: 2025, fileName: 'zimmerei.pdf', rawText: stated })
     expect(res.parsed.amountEur).toBe(23086)
-    expect(res.stagedAction).toMatchObject({ screen: 'interview', field: 'haushalt-handwerker-betrag', newValue: 20700, sourceId: 'estg-35a' })
+    expect(res.stagedAction).toMatchObject({ screen: 'interview', field: 'haushalt-handwerker-betrag', newValue: 20800, sourceId: 'estg-35a' })
     expect(res.stagedAction?.companionFields).toEqual({ 'haushalt-gate': 'Ja', 'haushalt-handwerker-rechnungsbetrag': 23100 })
   })
 
@@ -740,7 +747,7 @@ describe('craftsmen’s invoices (§ 35a, ADR-0078)', () => {
     const h = buildTestHarness([], false)
     await h.parseService.parseReceipt('user-h2', { taxYear: 2025, fileName: 'zimmerei.pdf', rawText: stated })
     const second = await h.parseService.parseReceipt('user-h2', { taxYear: 2025, fileName: 'elektro.pdf', rawText: hours })
-    expect(second.stagedAction).toMatchObject({ newValue: 20700 + 87500 })
+    expect(second.stagedAction).toMatchObject({ newValue: 20800 + 87500 })
     expect(second.stagedAction?.companionFields?.['haushalt-handwerker-rechnungsbetrag']).toBe(23100 + 98200)
   })
 

@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   AI_FORBIDDEN_FIELDS,
@@ -6,12 +7,32 @@ import {
   OWL_PERSONAL_DATA_CONSENT_VERSION,
   isAiWritableField,
   describeFieldForPrompt,
+  documentFieldCents,
   fieldSpec,
   fieldsOfScreen,
   validateFieldValue,
 } from './field-catalog'
 import { QUESTIONS } from './interview'
 import { SCREENS } from './marking'
+
+describe('whole-euro document proposals', () => {
+  it.each([
+    'spenden-betrag', 'fortbildung-kosten', 'umzug-kosten', 'gesundheit-betrag',
+    'dhf-miete', 'haushalt-dienstleistung-betrag', 'haushalt-handwerker-betrag',
+    'haushalt-handwerker-rechnungsbetrag', 'haushalt-minijob-betrag',
+  ])('rounds an expense up only for the whole-euro proposal in %s', field => {
+    expect(documentFieldCents('interview', field, asCents(25000))).toBe(25000)
+    expect(documentFieldCents('interview', field, asCents(25001))).toBe(25100)
+    expect(documentFieldCents('interview', field, asCents(25049))).toBe(25100)
+  })
+
+  it('keeps expense cents for work equipment and decimal wage lines', () => {
+    expect(documentFieldCents('commute', 'workEquipmentEur', asCents(25001))).toBe(25001)
+    for (const field of ['bruttoarbeitslohn', 'lohnsteuer', 'sozialversicherung']) {
+      expect(documentFieldCents('lstb', field, asCents(25001))).toBe(25001)
+    }
+  })
+})
 
 const ok = (value: string) => ({ ok: true, value })
 

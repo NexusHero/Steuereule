@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
-  asCents, euroFromCents, majorText, roundHalfUp, WHOLE_EURO,
+  asCents, euroFromCents, majorText, documentFieldCents,
   looksLikeCraftsmanInvoice,
   looksLikeDonationReceipt,
   looksLikeMedicalInvoice,
@@ -152,7 +152,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     const year = donation.taxYear ?? parsed.taxYear ?? dto.taxYear
     const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'spenden-betrag' })
     const { fresh, repeated } = uncountedDonations(donation.items.map(hashDonation), counted)
-    const freshCents = roundHalfUp(asCents(fresh.reduce((sum, item) => sum + item.amountCents, 0)), WHOLE_EURO)
+    const freshCents = documentFieldCents('interview', 'spenden-betrag', asCents(fresh.reduce((sum, item) => sum + item.amountCents, 0)))
     const note = repeatedDonationsNote(fresh.length, repeated.length, donation.isCopy, euroFromCents(freshCents))
     return {
       ...recognised,
@@ -200,7 +200,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
         taxYear: year,
         suggestedScreen: repeated ? null : 'interview',
         suggestedField: repeated ? null : 'gesundheit-betrag',
-        suggestedValue: repeated ? null : roundHalfUp(medical.totalCents, WHOLE_EURO),
+        suggestedValue: repeated ? null : documentFieldCents('interview', 'gesundheit-betrag', medical.totalCents),
         summary: repeated ? 'Diese Rechnung ist schon bei den Krankheitskosten gezählt; sie kommt nicht noch einmal dazu.' : parsed.summary,
       },
       ...(repeated ? { noValuesReason: 'schon_gezaehlt' as const } : { countedItems: [{ ref: hashed, amountKey: hashed }] }),
