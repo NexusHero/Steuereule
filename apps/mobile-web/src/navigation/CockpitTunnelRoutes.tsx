@@ -5,7 +5,6 @@ import { PensionerScreen } from '../screens/pension/PensionerScreen'
 import { CrossBorderScreen } from '../screens/cross-border/CrossBorderScreen'
 import { CatalogScreen } from '../screens/catalog/CatalogScreen'
 import { WorkdaysScreen } from '../screens/workdays/WorkdaysScreen'
-import { PlausibilityScreen } from '../screens/plausibility/PlausibilityScreen'
 import { deferredScreen } from './deferredScreen'
 import { tileById, type TileDefinition } from '../screens/cockpit/tiles'
 import { useShellState } from './ShellState'
@@ -14,6 +13,7 @@ import { CockpitSheet } from './CockpitSheet'
 import { useYearGuard } from './guards'
 import type { CatalogEntryParam, CockpitStackParamList } from './routes'
 
+const PlausibilityScreen = deferredScreen('PlausibilityScreen', async () => (await import('../screens/plausibility/PlausibilityScreen')).PlausibilityScreen)
 const SubmissionScreen = deferredScreen('SubmissionScreen', async () => (await import('../screens/submission/SubmissionScreen')).SubmissionScreen)
 const FilingTypeComparisonScreen = deferredScreen('FilingTypeComparisonScreen', async () => (await import('../screens/filing-type-comparison/FilingTypeComparisonScreen')).FilingTypeComparisonScreen)
 const TaxClassComparisonScreen = deferredScreen('TaxClassComparisonScreen', async () => (await import('../screens/tax-class-comparison/TaxClassComparisonScreen')).TaxClassComparisonScreen)

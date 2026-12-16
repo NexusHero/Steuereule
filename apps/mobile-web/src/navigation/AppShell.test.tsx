@@ -232,10 +232,12 @@ describe('the sheets of the cockpit', () => {
     ['/app/steuerjahr/2025/katalog/lebenslagen', 'catalog'],
   ])('%s hands its screen the year, and both its Done and its Back lead home', async (path, name) => {
     await open(path)
+    await screen.findByTestId(`stub-${name}`)
     expect(propsOf(name)).toMatchObject({ taxYear: YEAR })
     press(name, 'onDone')
     await at('CockpitHome')
     await open(path)
+    await screen.findByTestId(`stub-${name}`)
     press(name, 'onBack')
     await at('CockpitHome')
   })
@@ -267,15 +269,18 @@ describe('the sheets of the cockpit', () => {
 describe('the full-screen routes', () => {
   it('assessment: Done and Back lead home', async () => {
     await open('/app/steuerjahr/2025/bescheid')
+    await screen.findByTestId('stub-assessment')
     press('assessment', 'onDone')
     await at('CockpitHome')
     await open('/app/steuerjahr/2025/bescheid')
+    await screen.findByTestId('stub-assessment')
     press('assessment', 'onBack')
     await at('CockpitHome')
   })
 
   it('walks the pre-filing check: on to the comparison, back to the check, then home', async () => {
     await open('/app/steuerjahr/2025/plausibilitaet')
+    await screen.findByTestId('stub-plausibility')
     press('plausibility', 'onDone')
     await at('FilingTypeComparison', { year: YEAR })
     await screen.findByTestId('stub-comparison')
