@@ -1,5 +1,7 @@
-import { asCents, centsFromEuro, type Cents, type WorkExpenseParts, type Answers, euroFromCents, workExpenseCents, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, employeeFromAnswers, furtherWorkExpenseCents, homeOfficeAllowance } from '@steuereule/core'
+import { asCents, centsFromEuro, type Cents, type WorkExpenseParts, euroFromCents, workExpenseCents, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, furtherWorkExpenseCents, homeOfficeAllowance } from '@steuereule/core'
 import type { CommuteInputs } from '../commute/commute.repository.js'
+import { recordedCents } from '../interview/answers.js'
+import type { InterviewValue } from '../interview/interview-answer.repository.js'
 import { allowanceOverWays } from '../commute/ways-to-work.js'
 
 /**
@@ -10,9 +12,10 @@ import { allowanceOverWays } from '../commute/ways-to-work.js'
 export function workExpensePartsCents(
   year: number,
   path: CommuteInputs | null,
-  answers: Answers,
+  values: Readonly<Record<string, InterviewValue>>,
 ): WorkExpenseParts<Cents> | null {
-  const numbers = employeeFromAnswers(answers)
+  const relocation = values.umzug === 'Ja' ? recordedCents(values['umzug-kosten']) : 0
+  const training = values.fortbildung === 'Ja' ? recordedCents(values['fortbildung-kosten']) : 0
   const arbeitsmittel = workExpenseCents(path?.workEquipmentEur)
   const fahrtweg = commuterAllowanceFrom(year, path)
   if (fahrtweg === null) return null
@@ -20,7 +23,7 @@ export function workExpensePartsCents(
     fahrtweg: centsFromEuro(fahrtweg),
     homeoffice: centsFromEuro(homeOfficeAllowanceFrom(year, path)),
     arbeitsmittel,
-    sonstiges: asCents(furtherWorkExpenseCents(path) - arbeitsmittel + centsFromEuro(numbers.relocationCosts) + centsFromEuro(numbers.trainingCosts)),
+    sonstiges: asCents(furtherWorkExpenseCents(path) - arbeitsmittel + relocation + training),
   }
 }
 
@@ -29,11 +32,9 @@ export function workExpensePartsCents(
  * work, home office, further work expenses, relocation and training. Null when the stored ways to work cannot
  * be priced. The preview of the running year reads it for the hint on the lump sum (ADR-0129).
  */
-export function enteredEmployeeWorkExpenses(year: number, path: CommuteInputs | null, answers: Answers): number | null {
-  const allowance = workExpensesAllowance(year, path)
-  if (allowance === null) return null
-  const numbers = employeeFromAnswers(answers)
-  return allowance + numbers.relocationCosts + numbers.trainingCosts
+export function enteredEmployeeWorkExpenses(year: number, path: CommuteInputs | null, values: Readonly<Record<string, InterviewValue>>): Cents | null {
+  const parts = workExpensePartsCents(year, path, values)
+  return parts && asCents(parts.fahrtweg + parts.homeoffice + parts.arbeitsmittel + parts.sonstiges)
 }
 
 export function workExpensesAllowance(year: number, path: CommuteInputs | null): number | null {

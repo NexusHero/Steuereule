@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0091: what the tool round lets the owl prepare with and without the consent to personal data.
 import { AIMessage, type BaseMessage } from '@langchain/core/messages'
 import { type AdvisorTurnRequest, type CaseDigest } from '@steuereule/core'
@@ -148,8 +149,8 @@ describe('personal data in the tool round (ADR-0091)', () => {
       deadline: '2026-12-31',
       basedOnYear: 2025,
       standIns: ['wageTaxCertificate', 'commute'],
-      estimate: { kind: 'spanne' as const, result: { from: 310, to: 540 }, incomeTax: { from: 9100, to: 9330 }, taxableIncome: { from: 47200, to: 47900 }, jointAssessment: false },
-      levers: [{ id: 'pauschale' as const, lumpSumEur: 1230, expensesEur: 1100, gapEur: 130 }, { id: 'spende' as const, exampleEur: 100, saving: { from: 28, to: 34 } }],
+      estimate: { kind: 'spanne' as const, result: { from: centsFromEuro(310), to: centsFromEuro(540) }, incomeTax: { from: centsFromEuro(9100), to: centsFromEuro(9330) }, taxableIncome: { from: centsFromEuro(47200), to: centsFromEuro(47900) }, jointAssessment: false },
+      levers: [{ id: 'pauschale' as const, lumpSumEur: centsFromEuro(1230), expensesEur: centsFromEuro(1100), gapEur: centsFromEuro(130) }, { id: 'spende' as const, exampleEur: centsFromEuro(100), saving: { from: centsFromEuro(28), to: centsFromEuro(34) } }],
     }
     const read = await round([{ name: 'read_year_preview', args: {} }], { readYearPreview: async () => reading })
     // Every range reaches the owl as fromEur/toEur; nothing else changes.
@@ -157,7 +158,7 @@ describe('personal data in the tool round (ADR-0091)', () => {
       ok: true,
       ...reading,
       estimate: { kind: 'spanne', result: { fromEur: 310, toEur: 540 }, incomeTax: { fromEur: 9100, toEur: 9330 }, taxableIncome: { fromEur: 47200, toEur: 47900 }, jointAssessment: false },
-      levers: [reading.levers[0], { id: 'spende', exampleEur: 100, saving: { fromEur: 28, toEur: 34 } }],
+      levers: [{ id: 'pauschale', lumpSumEur: 1230, expensesEur: 1100, gapEur: 130 }, { id: 'spende', exampleEur: 100, saving: { fromEur: 28, toEur: 34 } }],
     })
     // The answer check accepts the range and the levers as worked out by the app.
     expect(computedFiguresOf(read.messages)).toEqual(expect.arrayContaining([310, 540, 130, 100, 28, 34]))

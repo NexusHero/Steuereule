@@ -9,7 +9,7 @@ import {
 import type { CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import type { CommuteInputs } from '../commute/commute.repository.js'
-import { answersFrom } from '../interview/answers.js'
+import { incomeAnswers } from '../interview/answers.js'
 import type { InterviewAnswerRepository } from '../interview/interview-answer.repository.js'
 import type { WageTaxCertificateRepository } from '../lstb/lstb.repository.js'
 import { workExpensePartsCents } from '../tax-estimate/tax-estimate.service.js'
@@ -91,7 +91,7 @@ export function todaysWorkExpenses(year: number, path: CommuteInputs | null, row
 export function todaysWorkExpensesCents(year: number, path: CommuteInputs | null, rows: InterviewRows): WorkExpenseParts<Cents> | null {
   if (path === null && rows.length === 0) return null
   try {
-    return workExpensePartsCents(year, path, answersFrom(rows))
+    return workExpensePartsCents(year, path, incomeAnswers(rows).values)
   } catch {
     return null
   }

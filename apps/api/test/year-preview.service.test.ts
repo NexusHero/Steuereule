@@ -1,7 +1,7 @@
 // ADR-0129: the preview of the running tax year. The previous year stands in where the running year is empty,
 // nothing is written, and the levers come from the same case the estimate read.
 import { describe, expect, it } from 'vitest'
-import { getTaxYearParameters } from '@steuereule/core'
+import { centsFromEuro, getTaxYearParameters, taxWire } from '@steuereule/core'
 import type { CommuteRepository } from '../src/commute/commute.repository.js'
 import { taxCaseReaderOver } from '../src/tax-case/repository-tax-case.reader.js'
 import type { TaxCasePart, TaxCaseReader } from '../src/tax-case/tax-case.reader.js'
@@ -133,8 +133,8 @@ describe('YearPreviewService (ADR-0129)', () => {
     twinInterview.seed('u', RUNNING, EMPLOYED)
     const expected = await new TaxEstimateService(taxCaseReaderOver({ wageTaxCertificate: twin, interview: twinInterview })).getState('u', RUNNING)
     if (expected.kind !== 'spanne' || preview.estimate.kind !== 'spanne') throw new Error('expected ranges')
-    expect(preview.estimate.result).toEqual(expected.result)
-    expect(preview.estimate.taxableIncome).toEqual(expected.taxableIncome)
+    expect(preview.estimate.result).toEqual({ from: centsFromEuro(expected.result.from), to: centsFromEuro(expected.result.to) })
+    expect(preview.estimate.taxableIncome).toEqual({ from: centsFromEuro(expected.taxableIncome.from), to: centsFromEuro(expected.taxableIncome.to) })
     // Nothing was written into the running year.
     expect(await stored.read('u', RUNNING, ['wageTaxCertificate', 'interviewRows'])).toEqual({ wageTaxCertificate: null, interviewRows: [] })
   })
@@ -171,6 +171,22 @@ describe('YearPreviewService (ADR-0129)', () => {
   })
 
   describe('levers', () => {
+    it('keeps the last cent of a pension contribution when computing the remaining room', async () => {
+      const { lstb, interview, service } = setup()
+      interview.seed('u', PREVIOUS, EMPLOYED)
+      lstb.seed({ userId: 'u', taxYear: PREVIOUS, ...ALL_LINES, rvArbeitnehmer: '4464.01' })
+      const preview = await service.preview('u', RUNNING)
+      const { levers } = preview
+      const url = '/v1/steuerjahre/2026/vorschau'
+      expect(taxWire.toResponse(url, preview, true)).toMatchObject({ levers: expect.arrayContaining([expect.objectContaining({ enteredEur: { cent: 892801 } })]) })
+      expect(taxWire.toResponse(url, preview, false)).toMatchObject({ levers: expect.arrayContaining([expect.objectContaining({ enteredEur: 8928.01 })]) })
+      const cap = getTaxYearParameters(RUNNING).provision.maxPensionProvisionEur
+      expect(levers.find(lever => lever.id === 'altersvorsorge')).toMatchObject({
+        enteredEur: 892801,
+        roomEur: cap * 100 - 892801,
+      })
+    })
+
     it('lists room for provisions, § 35a and a donation for an employee whose certificate has every line', async () => {
       const { lstb, interview, service } = setup()
       interview.seed('u', PREVIOUS, { ...EMPLOYED, 'haushalt-gate': 'Ja', 'haushalt-handwerker-betrag': '2000' })
@@ -178,8 +194,8 @@ describe('YearPreviewService (ADR-0129)', () => {
       const { levers } = await service.preview('u', RUNNING)
       expect(levers.map((lever) => lever.id)).toEqual(['altersvorsorge', 'haushalt', 'spende'])
       const cap = getTaxYearParameters(RUNNING).provision.maxPensionProvisionEur
-      expect(levers[0]).toMatchObject({ id: 'altersvorsorge', capEur: cap, enteredEur: 8928, roomEur: cap - 8928 })
-      expect(levers[1]).toMatchObject({ id: 'haushalt', craftsmen: { reductionEur: 400, roomEur: 800, spendForRoomEur: 4000 }, services: { reductionEur: 0, roomEur: 4000 } })
+      expect(levers[0]).toMatchObject({ id: 'altersvorsorge', capEur: cap * 100, enteredEur: 892800, roomEur: cap * 100 - 892800 })
+      expect(levers[1]).toMatchObject({ id: 'haushalt', craftsmen: { reductionEur: 40000, roomEur: 80000, spendForRoomEur: 400000 }, services: { reductionEur: 0, roomEur: 400000 } })
     })
 
     it('leaves the room for provisions out when the certificate lacks the Vorsorge lines: unknown is not zero', async () => {
@@ -195,7 +211,7 @@ describe('YearPreviewService (ADR-0129)', () => {
       interview.seed('u', PREVIOUS, { ...EMPLOYED, fortbildung: 'Ja', 'fortbildung-kosten': '1100' })
       lstb.seed({ userId: 'u', taxYear: PREVIOUS, ...WAGE })
       const { levers } = await service.preview('u', RUNNING)
-      expect(levers.find((lever) => lever.id === 'pauschale')).toEqual({ id: 'pauschale', lumpSumEur: 1230, expensesEur: 1100, gapEur: 130 })
+      expect(levers.find((lever) => lever.id === 'pauschale')).toEqual({ id: 'pauschale', lumpSumEur: 123000, expensesEur: 110000, gapEur: 13000 })
     })
   })
 

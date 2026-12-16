@@ -1,3 +1,4 @@
+import type { Cents } from '../common/cents'
 import type { Range } from '../common/range'
 import type { YearEndLever } from '../domains/year-end-levers'
 import type { AgentEnginePort, AgentHistoryEntry, AgentStreamEvent, AgentTurnInput, AgentTurnTimings, AgentTurnUsage } from '../common/agent-run'
@@ -155,7 +156,7 @@ export interface AdvisorYearPreviewReading {
   readonly standIns: readonly string[]
   /** `result`: positive = refund, negative = back payment. Without `spanne` there is no figure, only what is missing. */
   readonly estimate:
-    | { readonly kind: 'spanne'; readonly result: Range; readonly incomeTax: Range; readonly taxableIncome: Range; readonly jointAssessment: boolean }
+    | { readonly kind: 'spanne'; readonly result: Range<Cents>; readonly incomeTax: Range<Cents>; readonly taxableIncome: Range<Cents>; readonly jointAssessment: boolean }
     | { readonly kind: 'offen'; readonly missing: readonly string[] }
     | { readonly kind: 'nicht-moeglich'; readonly reason: string }
   /** Room and an example each; empty without an estimate. */

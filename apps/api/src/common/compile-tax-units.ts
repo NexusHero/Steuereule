@@ -82,10 +82,18 @@ export function publishLegacyMoneySchema(document: OpenAPIObject): void {
   const definitions = document.components?.schemas as Record<string, Schema> | undefined
   if (!definitions) return
   collect(document.paths as Record<string, Record<string, Operation>>, definitions, true)
-  // The installed Freibetrag schema shares RangeDto with percentages. Its canonical ranges are monetary.
-  for (const side of ['monthly', 'annual']) {
-    const range = definitions.WageTaxAllowanceDto?.properties?.[side]?.allOf?.[0]
-    if (range?.$ref === '#/components/schemas/EstimateMoneyRangeDto') range.$ref = '#/components/schemas/RangeDto'
+  // Installed clients share RangeDto with percentages. The canonical ranges below are monetary.
+  const ranges = {
+    WageTaxAllowanceDto: ['monthly', 'annual'],
+    PreviewEstimateDto: ['result', 'incomeTax', 'taxableIncome'],
+    YearEndLeverDto: ['saving'],
+  }
+  for (const [name, keys] of Object.entries(ranges)) {
+    for (const key of keys) {
+      const field = definitions[name]?.properties?.[key]
+      const range = field?.allOf?.[0] ?? field
+      if (range?.$ref === '#/components/schemas/EstimateMoneyRangeDto') range.$ref = '#/components/schemas/RangeDto'
+    }
   }
   for (const dto of Object.values(definitions)) {
     if (!dto.properties) continue

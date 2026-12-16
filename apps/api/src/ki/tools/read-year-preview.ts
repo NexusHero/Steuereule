@@ -1,3 +1,4 @@
+import { taxWire } from '@steuereule/core'
 import { toolHandler } from './tool-call-context.js'
 
 const isRange = (value: object): value is { from: number; to: number } => {
@@ -23,7 +24,9 @@ export const readYearPreviewTool = toolHandler(['read_year_preview'], async (_ca
     return
   }
   try {
-    ctx.answer({ ok: true, ...(withEuroRanges(await ctx.request.readYearPreview()) as object) })
+    const reading = await ctx.request.readYearPreview()
+    const display = taxWire.toResponse(`/v1/steuerjahre/${reading.taxYear}/vorschau`, reading, false)
+    ctx.answer({ ok: true, ...(withEuroRanges(display) as object) })
   } catch {
     ctx.answer({ ok: false, error: 'PREVIEW_UNAVAILABLE: Die Vorschau lässt sich gerade nicht lesen. Nenne keine Zahl daraus.' })
   }

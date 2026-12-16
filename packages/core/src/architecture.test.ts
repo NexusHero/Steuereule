@@ -241,7 +241,6 @@ const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/history-documents.ts': 1,
   'domains/history-groups.ts': 6,
   'domains/history-years.ts': 1,
-  'domains/household-services.ts': 6,
   'domains/ledger/bank-import.ts': 2,
   'domains/ledger/e-bilanz.ts': 2,
   'domains/ledger/gobd.ts': 4,

@@ -1,20 +1,21 @@
-import { moneyUnit } from '../../common/money-unit.js'
+import type { Cents } from '@steuereule/core'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { RangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
+import { EstimateMoneyRangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
 import { STAND_IN_PARTS, type StandInPart } from '../stand-in-tax-case.reader.js'
 
 export class PreviewEstimateDto {
   @ApiProperty({ enum: ['spanne', 'offen', 'nicht-moeglich'], description: '`offen`: something is missing, named in `missing`; `nicht-moeglich`: the app has no estimate for this case, see `reason`.' })
   kind!: 'spanne' | 'offen' | 'nicht-moeglich'
 
-  @ApiPropertyOptional({ type: () => RangeDto, description: 'Positive = Erstattung, negative = Nachzahlung.' })
-  result?: RangeDto
+  @ApiPropertyOptional({ type: () => EstimateMoneyRangeDto, description: 'Positive = Erstattung, negative = Nachzahlung.' })
+  result?: EstimateMoneyRangeDto
 
-  @ApiPropertyOptional({ type: () => RangeDto })
-  incomeTax?: RangeDto
+  @ApiPropertyOptional({ type: () => EstimateMoneyRangeDto })
+  incomeTax?: EstimateMoneyRangeDto
 
-  @ApiPropertyOptional({ type: () => RangeDto })
-  taxableIncome?: RangeDto
+  @ApiPropertyOptional({ type: () => EstimateMoneyRangeDto })
+  taxableIncome?: EstimateMoneyRangeDto
 
   @ApiPropertyOptional({ type: Boolean, description: 'The preview is of a joint return.' })
   jointAssessment?: boolean
@@ -27,9 +28,9 @@ export class PreviewEstimateDto {
 }
 
 export class HouseholdRoomDto {
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'The reduction of the tax the entered amounts already give.' }) reductionEur!: number
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'The reduction still free under the cap.' }) roomEur!: number
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'What has to be spent on labour to use the room in full.' }) spendForRoomEur!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'The reduction of the tax the entered amounts already give.' }) reductionEur!: Cents
+  @ApiProperty({ ...moneyCount('cent'), description: 'The reduction still free under the cap.' }) roomEur!: Cents
+  @ApiProperty({ ...moneyCount('cent'), description: 'What has to be spent on labour to use the room in full.' }) spendForRoomEur!: Cents
 }
 
 /** One shape for the four levers; only the fields of the given `id` are set. */
@@ -37,17 +38,17 @@ export class YearEndLeverDto {
   @ApiProperty({ enum: ['altersvorsorge', 'haushalt', 'pauschale', 'spende'] })
   id!: 'altersvorsorge' | 'haushalt' | 'pauschale' | 'spende'
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: '`altersvorsorge`: the cap of § 10 Abs. 3 EStG.' }) capEur?: number
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: '`altersvorsorge`: the basic provisions entered.' }) enteredEur?: number
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: '`altersvorsorge`: what is left under the cap.' }) roomEur?: number
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: '`altersvorsorge`: the further payment the saving is priced for.' }) extraEur?: number
-  @ApiPropertyOptional({ type: () => RangeDto, description: '`altersvorsorge`, `spende`: the income tax the example saves, without Soli and church tax.' }) saving?: RangeDto
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: '`altersvorsorge`: the cap of § 10 Abs. 3 EStG.' }) capEur?: Cents
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: '`altersvorsorge`: the basic provisions entered.' }) enteredEur?: Cents
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: '`altersvorsorge`: what is left under the cap.' }) roomEur?: Cents
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: '`altersvorsorge`: the further payment the saving is priced for.' }) extraEur?: Cents
+  @ApiPropertyOptional({ type: () => EstimateMoneyRangeDto, description: '`altersvorsorge`, `spende`: the income tax the example saves, without Soli and church tax.' }) saving?: EstimateMoneyRangeDto
   @ApiPropertyOptional({ type: () => HouseholdRoomDto, description: '`haushalt`: § 35a Abs. 2 EStG.' }) services?: HouseholdRoomDto
   @ApiPropertyOptional({ type: () => HouseholdRoomDto, description: '`haushalt`: § 35a Abs. 3 EStG.' }) craftsmen?: HouseholdRoomDto
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: '`pauschale`: the Arbeitnehmer-Pauschbetrag of the year.' }) lumpSumEur?: number
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: '`pauschale`: the work expenses entered.' }) expensesEur?: number
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: '`pauschale`: what is missing to the lump sum.' }) gapEur?: number
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: '`spende`: the donation the saving is priced for.' }) exampleEur?: number
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: '`pauschale`: the Arbeitnehmer-Pauschbetrag of the year.' }) lumpSumEur?: Cents
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: '`pauschale`: the work expenses entered.' }) expensesEur?: Cents
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: '`pauschale`: what is missing to the lump sum.' }) gapEur?: Cents
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: '`spende`: the donation the saving is priced for.' }) exampleEur?: Cents
 }
 
 export class YearPreviewDto {

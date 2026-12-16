@@ -37,6 +37,11 @@ export function incomeAnswers(rows: readonly InterviewAnswerRecord[]) {
   return { answers, sideGross: typeof sideGross === 'number' ? sideGross : asCents(0), values }
 }
 
+/** A missing or postponed contribution adds nothing to an entered total. */
+export function recordedCents(value: InterviewValue | undefined): Cents {
+  return typeof value === 'number' ? value : asCents(0)
+}
+
 export function recordedProgressionClause(values: Readonly<Record<string, InterviewValue>>): ProgressionClauseInput<Cents> {
   const amount = values['lohnersatz-betrag']
   if (values.lohnersatz === 'Nein') return { kind: 'keine' }

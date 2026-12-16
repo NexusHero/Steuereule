@@ -163,8 +163,8 @@ describe('vorschau_lesen over MCP (ADR-0129)', () => {
     deadline: '2026-12-31',
     basedOnYear: 2025,
     standIns: ['wageTaxCertificate'],
-    estimate: { kind: 'spanne' as const, result: { from: 310, to: 540 }, incomeTax: { from: 9100, to: 9330 }, taxableIncome: { from: 47200, to: 47900 }, jointAssessment: false },
-    levers: [{ id: 'spende' as const, exampleEur: 100, saving: { from: 28, to: 34 } }],
+    estimate: { kind: 'spanne' as const, result: { from: centsFromEuro(310), to: centsFromEuro(540) }, incomeTax: { from: centsFromEuro(9100), to: centsFromEuro(9330) }, taxableIncome: { from: centsFromEuro(47200), to: centsFromEuro(47900) }, jointAssessment: false },
+    levers: [{ id: 'spende' as const, exampleEur: centsFromEuro(100), saving: { from: centsFromEuro(28), to: centsFromEuro(34) } }],
   }
 
   it('returns the preview in cents with the read scope, and audits the call', async () => {

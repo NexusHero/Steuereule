@@ -1,4 +1,5 @@
-import type { LstbLineValues } from './lstb'
+import { asCents, type Cents } from '../common/cents'
+import type { WageLines, LstbLineValues } from './lstb'
 import type { PersonProvision } from './provision'
 
 /**
@@ -17,6 +18,12 @@ export type CertificateProvision =
   | { readonly kind: 'unknown'; readonly missing: readonly ('rvArbeitnehmer' | 'rvArbeitgeber' | 'kvArbeitnehmer' | 'pvArbeitnehmer' | 'avArbeitnehmer')[] }
 
 const REQUIRED_LINES = ['rvArbeitnehmer', 'rvArbeitgeber', 'kvArbeitnehmer', 'pvArbeitnehmer', 'avArbeitnehmer'] as const
+
+/** @pure-helper Sum employee and employer pension lines for the preview only when the certificate is complete. */
+export function pensionOnCertificateCents(lines: WageLines): Cents | null {
+  if (REQUIRED_LINES.some(line => lines[line] == null) || lines.rvArbeitnehmer == null || lines.rvArbeitgeber == null) return null
+  return asCents(lines.rvArbeitnehmer + lines.rvArbeitgeber)
+}
 
 /**
  * The Vorsorge lines of a German Lohnsteuerbescheinigung (ADR-0094): § 10 Abs. 1 Nr. 2 Buchst. a EStG

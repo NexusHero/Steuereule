@@ -221,7 +221,7 @@ export const taxWire = {
   header: 'x-tax-money',
   version: 'minor-v1',
   report(route: 'verlauf' | 'vorschau', data: unknown) {
-    return transform(data, { route, parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, 'wrap')
+    return transform(data, { route, parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, route === 'vorschau' ? 'toTagged' : 'wrap')
   },
   cockpitStatus(data: unknown) {
     return transform(data, { route: 'cockpit', parent: 'status', target: { screen: '', field: '', text: false }, depth: 0 }, 'toTagged')

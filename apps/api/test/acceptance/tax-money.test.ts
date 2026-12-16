@@ -388,6 +388,40 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect(await read(legacy)).toMatchObject({ flatRateTax: 5011.25, provenance: { kapitalertraege: 20000 } })
   })
 
+  it('keeps contributions through preview, legacy and tagged HTTP without rounding to whole euros', async () => {
+    const { cookie } = await signUp('minor-preview@example.com')
+    const root = baseUrl + '/v1/steuerjahre/2025/'
+    const headers = { cookie, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    for (const [questionId, value] of Object.entries({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })) {
+      const result = await fetch(root + 'interview/antworten', { method: 'POST', headers, body: JSON.stringify({ questionId, value }) })
+      expect(result.status, questionId).toBe(200)
+    }
+    for (const [field, cent] of Object.entries({ bruttoarbeitslohn: 4800001, lohnsteuer: 710000 })) {
+      const result = await fetch(root + 'lstb/' + field, { method: 'PUT', headers, body: JSON.stringify({ kind: 'erfasst', value: { cent } }) })
+      expect(result.status, field).toBe(200)
+    }
+    const lines = { rvArbeitnehmer: 4464.01, rvArbeitgeber: 4464, kvArbeitnehmer: 3900, pvArbeitnehmer: 900, avArbeitnehmer: 624 }
+    const written = await fetch(root + 'lstb-zeilen', { method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(lines) })
+    expect(written.status).toBe(200)
+    const subsidies = await fetch(root + 'lstb-zuschuesse', { method: 'PUT', headers, body: JSON.stringify({ zuschuesseKvPv: { cent: 0 } }) })
+    expect(subsidies.status).toBe(200)
+    const url = baseUrl + '/v1/steuerjahre/2026/vorschau'
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-03-15T12:00:00Z'))
+      const tagged = await (await fetch(url, { headers })).json()
+      expect(tagged).toMatchObject({
+        taxYear: 2026, basedOnYear: 2025, estimate: { kind: 'spanne' },
+        levers: expect.arrayContaining([expect.objectContaining({ id: 'altersvorsorge', enteredEur: { cent: 892801 }, roomEur: { cent: 2189799 } })]),
+      })
+      const legacy = await (await fetch(url, { headers: { cookie } })).json()
+      expect(legacy).toMatchObject({ levers: expect.arrayContaining([expect.objectContaining({ id: 'altersvorsorge', enteredEur: 8928.01, roomEur: 21897.99 })]) })
+      expect(taxWire.decode(new URL(url).pathname, tagged)).toEqual(legacy)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('carries an employee’s prior-year figures into the allowance with matching old and new ranges', async () => {
     const { cookie } = await signUp('minor-allowance@example.com')
     const root = baseUrl + '/v1/steuerjahre/2025/'
