@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { withPreviewedEffects } from './advisor-effect'
+import { withPreviewedEffects, previewRuleTurn } from './advisor-effect'
 import type { AdvisorActionProposal } from './advisor'
 import type { AdvisorPreviewTarget } from './ki-port'
 
@@ -22,6 +22,17 @@ const draft: AdvisorActionProposal = {
 }
 
 describe('fallback drafts get their effect from the estimate (K3)', () => {
+  it('asks about conflicting workdays without offering an impossible draft or hiding other drafts', async () => {
+    const other = { ...draft, actionId: 'b', field: 'oneWayKm', newValue: '12' }
+    const turn = { replyText: 'Entwurf vorbereitet', meta: { action: draft, actions: [draft, other] } }
+    const result = await previewRuleTurn(turn, async target => target.values[0]?.[0] === 'homeOfficeDays'
+      ? { kind: 'conflict', hint: 'Bitte Fahrtage prüfen.' }
+      : { kind: 'not-computable', hint: 'Noch offen' })
+    expect(result.replyText).toBe('Bitte Fahrtage prüfen.')
+    expect(result.meta.action).toBeUndefined()
+    expect(result.meta.actions?.map(a => a.actionId)).toEqual(['b'])
+  })
+
   it('takes before, after and delta from the preview of exactly the fields the draft writes', async () => {
     const targets: AdvisorPreviewTarget[] = []
     const meta = await withPreviewedEffects({ action: draft }, async (target) => {

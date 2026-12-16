@@ -135,6 +135,7 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   // The digest is the user's; Person B's previous value is read when the draft is stored.
   const sim = forB ? null : simulateAdvisorFieldDelta(request.digest, target.screen, cleanField, newValue)
   const effect = await ctx.effectOf({ screen: target.screen, instance, ...(forB ? { person } : {}), values: [...companionEntries, [cleanField, newValue]] }, sim === null ? { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 } : simulatedDraftEffect(sim))
+  if (!effect) return
   const previousValue = sim?.previousValue ?? null
   turn.sources.push(sourceId)
 

@@ -9,7 +9,7 @@ import {
   describeModelFailure,
   evaluateAdvisorTurn,
   preparedDraftsSentence,
-  withPreviewedEffects,
+  previewRuleTurn,
   topicRefusal,
   type AdvisorActionProposal,
   type AdvisorEnginePort,
@@ -198,7 +198,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
           actionIdFactory: request.actionIdFactory,
         })
     // The rules' drafts name the effect the real estimate computes, or none (K3).
-    const evaluated = override ?? { ...rules!, meta: await withPreviewedEffects(rules!.meta, request.previewEffect) }
+    const evaluated = override ?? await previewRuleTurn(rules!, request.previewEffect)
     const turn = failure ? { ...evaluated, meta: { ...evaluated.meta, modelFailure: failure } } : evaluated
 
     yield { event: 'token', data: { text: turn.replyText } }

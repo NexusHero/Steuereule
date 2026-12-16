@@ -1,6 +1,6 @@
 import { readMeta, type StoredMeta } from '../../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
-import { withPreviewedEffects, type AdvisorEngineInfo, type AdvisorMessageMeta } from '@steuereule/core'
+import { previewRuleTurn, type AdvisorEngineInfo, type AdvisorMessageMeta } from '@steuereule/core'
 import type { AdvisorChatMessageDto } from '../../common/dto/advisor-chat-message.dto.js'
 import { checkPiiFree } from '../../ki/ki.adapter.js'
 import { OwlModeService } from '../../owl-mode/owl-mode.service.js'
@@ -43,11 +43,12 @@ export class StagedMessageWriter {
     const raw = await this.drafts.enrichDraftsWithRawBaseline(userId, taxYear, meta)
     // The digest's approximation knows neither Person B nor the prepayments: a card read „-28.467 € → -28.467 €“
     // while the estimate stood at -4 € (real-data run). Without an estimate behind the service the approximation stays.
-    const enriched = options.estimateEffects ? await withPreviewedEffects(raw, this.caseDigest.previewEffectFor(userId, taxYear)) : raw
+    const { meta: enriched, replyText } = await previewRuleTurn({ replyText: options.content, meta: raw },
+      options.estimateEffects ? this.caseDigest.previewEffectFor(userId, taxYear) : undefined)
     if (options.checkPii) checkPiiFree(enriched)
     await this.drafts.supersedePendingDraftsForSameTargets(userId, taxYear, this.drafts.collectPendingTargetKeys(enriched))
     const stored = readMeta({ ...enriched, engine: options.engine })
-    const message = await this.advisorRepo.createMessage({ userId, taxYear, role: 'assistant', content: options.content, meta: stored })
+    const message = await this.advisorRepo.createMessage({ userId, taxYear, role: 'assistant', content: replyText, meta: stored })
     return { meta: stored, message: toMessageDto(message) }
   }
 }

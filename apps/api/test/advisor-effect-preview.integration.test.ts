@@ -109,6 +109,17 @@ describe('effect preview through the real estimate', () => {
     expect(Math.round((applied.result.from + applied.result.to) / 2)).toBe(effect.afterRefundEur)
   }))
 
+  it('separates invalid travel totals from unavailable estimates without changing the saved route', () => runAsDatabaseUser(blank, async () => {
+    await write(blank, 'commute.travelDays', '210')
+    const preview = advisor.previewEffectFor(blank, YEAR)!
+    const days = (count: string) => preview({ screen: 'commute', instance: null, values: [['homeOfficeDays', count]] })
+    const before = await confirmation.readRawValue(blank, YEAR, 'commute.homeOfficeDays')
+    expect(await days('120')).toMatchObject({ kind: 'conflict', hint: expect.stringContaining('Fahrtage') })
+    expect((await days('12')).kind).not.toBe('conflict')
+    expect(await confirmation.readRawValue(blank, YEAR, 'commute.homeOfficeDays')).toBe(before)
+    expect(await confirmation.readRawValue(blank, YEAR, 'commute.travelDays')).toBe('210')
+  }))
+
   it('previews a rental object by its stored record', () => runAsDatabaseUser(employee, async () => {
     const rental = await app.get<RentalRepository>(RENTAL_REPOSITORY).create(employee, YEAR)
     const preview = advisor.previewEffectFor(employee, YEAR)!

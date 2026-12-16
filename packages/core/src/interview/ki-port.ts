@@ -207,6 +207,7 @@ export interface AdvisorPreviewTarget {
 }
 
 export type AdvisorPreviewEffect =
+  | { readonly kind: 'conflict'; readonly hint: string }
   | { readonly kind: 'computed'; readonly beforeRefundEur: number; readonly afterRefundEur: number; readonly deltaEur: number }
   | { readonly kind: 'not-computable'; readonly hint: string }
 

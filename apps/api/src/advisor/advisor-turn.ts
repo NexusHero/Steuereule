@@ -18,7 +18,7 @@ import {
   unchangedDraftsNote,
   withoutInternalNames,
   metaWithoutInternalNames,
-  withPreviewedEffects,
+  previewRuleTurn,
   type AdvisorEngineInfo,
   type AdvisorEnginePort,
   type AdvisorMessageMeta,
@@ -250,7 +250,7 @@ export class AdvisorTurn {
   /** Without a model engine the fixed rules answer: their drafts, the printout follow-up, the consent card. */
   private async *rulesTurn(userId: string, taxYear: number, turn: PreparedAdvisorTurn, rec: TurnRecorder, digest: CaseDigest): AsyncIterable<TurnOutput> {
     const { scrubbedUserText, dto } = turn
-    const fallback = evaluateAdvisorTurn({
+    const rules = evaluateAdvisorTurn({
       household: mentionsOtherPerson(scrubbedUserText) ? await this.caseDigest.advisorHousehold(userId, taxYear) : undefined,
       message: scrubbedUserText,
       activeScreen: dto.activeScreen,
@@ -259,8 +259,8 @@ export class AdvisorTurn {
     })
 
     // The rules' drafts name the effect the real estimate computes, or none (K3).
-    const previewed = await withPreviewedEffects(fallback.meta, this.caseDigest.previewEffectFor(userId, taxYear))
-    const enrichedMeta = await this.drafts.enrichDraftsWithRawBaseline(userId, taxYear, previewed)
+    const fallback = await previewRuleTurn(rules, this.caseDigest.previewEffectFor(userId, taxYear))
+    const enrichedMeta = await this.drafts.enrichDraftsWithRawBaseline(userId, taxYear, fallback.meta)
     await this.drafts.supersedePendingDraftsForSameTargets(userId, taxYear, this.drafts.collectPendingTargetKeys(enrichedMeta))
 
     const status: AdvisorStreamEvent = { event: 'status', data: { text: 'Eule prüft deine Akte & Paragraphen …' } }

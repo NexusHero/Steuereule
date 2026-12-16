@@ -80,7 +80,9 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
   const safeSim = safeForB ? unknownForB : simulated(safeCheck.screen, safeField, safeNewValue)
   const maxSim = maxForB ? unknownForB : simulated(maxCheck.screen, maxField, maxNewValue)
   const safeEffect = await ctx.effectOf({ screen: safeCheck.screen, instance: safeRecord.id, ...(safeForB ? { person: 'B' as const } : {}), values: [[safeField, safeNewValue]] }, safeSim.effect)
+  if (!safeEffect) return
   const maxEffect = await ctx.effectOf({ screen: maxCheck.screen, instance: maxRecord.id, ...(maxForB ? { person: 'B' as const } : {}), values: [[maxField, maxNewValue]] }, maxSim.effect)
+  if (!maxEffect) return
   const baseActionId = ctx.makeActionId()
   turn.sources.push(sourceId)
 

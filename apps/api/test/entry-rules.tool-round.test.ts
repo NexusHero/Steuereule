@@ -37,6 +37,14 @@ async function round(calls: { name: string; args: Record<string, unknown> }[], o
 }
 
 describe('fixed rules in the tool round (ADR-0093)', () => {
+  it('asks the model to clarify a workday conflict without staging the invalid field', async () => {
+    const { answers, drafts } = await round([draft({ screen: 'commute', field: 'homeOfficeDays', newValue: '120' })], {
+      previewEffect: async () => ({ kind: 'conflict', hint: 'Bitte Fahrtage prüfen.' }),
+    })
+    expect(answers).toEqual([{ ok: false, error: 'Bitte Fahrtage prüfen.' }])
+    expect(drafts).toHaveLength(0)
+  })
+
   it('makes no draft for a family allowance on the wage until Ziffer 8 is confirmed to contain it', async () => {
     const { answers, drafts, update } = await round([draft({ screen: 'chLohnausweis', field: 'familienzulagenChf', newValue: '2400' })])
     expect(drafts).toHaveLength(0)

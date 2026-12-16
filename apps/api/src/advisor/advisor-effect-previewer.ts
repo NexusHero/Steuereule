@@ -1,4 +1,5 @@
 import { orderAdvisorWrites } from './advisor-write-order.js'
+import { InvalidInputError } from '../common/domain-error.js'
 import { Logger } from '@nestjs/common'
 import { asCents, centsFromEuro, type Cents, provenanceKey, type AdvisorPreviewEffect, type AdvisorPreviewTarget } from '@steuereule/core'
 import type { ConfirmationService } from '../confirmation/confirmation.service.js'
@@ -10,11 +11,15 @@ import type { TaxEstimateService, TaxEstimateStatus } from '../tax-estimate/tax-
 /** Thrown on purpose at the end of an effect preview: the transaction must never commit. */
 class PreviewRollback extends Error {}
 
+type PreviewStates = { readonly before: TaxEstimateStatus; readonly after: TaxEstimateStatus } | null
+  | Extract<AdvisorPreviewEffect, { kind: 'conflict' }>
+
 const midpoint = (state: Extract<TaxEstimateStatus, { kind: 'spanne' }>): number => Math.round((state.result.from + state.result.to) / 2)
 
 /** Turns the two estimates of a preview into what the draft card says; honest when there is no figure. */
-export function effectFromEstimates(states: { readonly before: TaxEstimateStatus; readonly after: TaxEstimateStatus } | null): AdvisorPreviewEffect {
+export function effectFromEstimates(states: PreviewStates): AdvisorPreviewEffect {
   if (states === null) return { kind: 'not-computable', hint: 'Die Wirkung lässt sich gerade nicht berechnen.' }
+  if ('kind' in states) return states
   const { before, after } = states
   if (before.kind === 'spanne' && after.kind === 'spanne') {
     const beforeRefundEur = midpoint(before)
@@ -38,15 +43,15 @@ export type AdvisorEffectRange = { readonly kind: 'computed'; readonly from: Cen
  * What a draft changes in the refund, without the midpoint of the card: the estimates are ranges, so the change is
  * one too (ADR-0098 §3). A draft whose card has no figure has no range either.
  */
-export function effectRangeFromEstimates(states: { readonly before: TaxEstimateStatus; readonly after: TaxEstimateStatus } | null): AdvisorEffectRange {
-  if (states !== null && states.before.kind === 'spanne' && states.after.kind === 'spanne') {
+export function effectRangeFromEstimates(states: PreviewStates): AdvisorEffectRange {
+  if (states !== null && 'before' in states && states.before.kind === 'spanne' && states.after.kind === 'spanne') {
     const atLower = centsFromEuro(states.after.result.from) - centsFromEuro(states.before.result.from)
     const atUpper = centsFromEuro(states.after.result.to) - centsFromEuro(states.before.result.to)
     return { kind: 'computed', from: asCents(Math.min(atLower, atUpper)), to: asCents(Math.max(atLower, atUpper)) }
   }
   // Where the card has no figure it says why; the range says the same.
   const card = effectFromEstimates(states)
-  return { kind: 'not-computable', hint: card.kind === 'not-computable' ? card.hint : '' }
+  return { kind: 'not-computable', hint: card.kind === 'computed' ? '' : card.hint }
 }
 
 /**
@@ -74,10 +79,7 @@ export class AdvisorEffectPreviewer {
   previewEffectFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget) => Promise<AdvisorPreviewEffect>) | undefined {
     const run = this.previewStatesFor(userId, taxYear)
     if (run === undefined) return undefined
-    return async (target) => {
-      const states = await run(target)
-      return states === null ? effectFromEstimates(null) : effectFromEstimates(states)
-    }
+    return async (target) => effectFromEstimates(await run(target))
   }
 
   /** The same preview, as the range of the change (ADR-0120): what the recorded effect of a confirmed draft is. */
@@ -93,7 +95,7 @@ export class AdvisorEffectPreviewer {
     return effectRangeFromEstimates(await run(targets))
   }
 
-  private previewStatesFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget | readonly AdvisorPreviewTarget[]) => Promise<{ before: TaxEstimateStatus; after: TaxEstimateStatus } | null>) | undefined {
+  private previewStatesFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget | readonly AdvisorPreviewTarget[]) => Promise<PreviewStates>) | undefined {
     const estimate = this.taxEstimate
     if (this.transactions === passThroughTransactionRunner) return undefined
     return async (input) => {
@@ -120,6 +122,10 @@ export class AdvisorEffectPreviewer {
         })
       } catch (error) {
         if (!(error instanceof PreviewRollback)) {
+          if (error instanceof InvalidInputError && targets.some(t => t.screen === 'commute') &&
+              (error.code === 'FAHRTAGE_WIDERSPRUCH' || error.code === 'ARBEITSTAGE_WIDERSPRUCH')) {
+            return { kind: 'conflict', hint: 'Die Tage passen nicht zu deinem Arbeitskalender. Bitte prüfe unter „Arbeitsweg“ die Zeiträume, Fahrtage, Homeoffice-Tage und Abwesenheiten. Ich habe dafür keinen Entwurf erstellt.' }
+          }
           this.logger.warn(`effect preview failed: ${error instanceof Error ? error.name : 'unknown'}`)
           return null
         }
