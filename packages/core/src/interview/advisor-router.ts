@@ -4,7 +4,7 @@
 // no handler recognises gets the general answer.
 import { formatChf, formatEur } from '../common/format'
 import { centsFromEuro, majorText, type Cents } from '../common/cents'
-import { courseCosts, eurosNear, expenseText, hasCurrency, moneyNear, multipleAmounts, roundingNote } from './advisor-amounts'
+import { askForAmount, courseCosts, eurosNear, expenseText, hasCurrency, moneyNear, multipleAmounts, roundingNote } from './advisor-amounts'
 import { getTaxYearParameters, type TaxYearParameters } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { furtherWorkExpensesEur } from '../domains/work-expenses'
@@ -170,11 +170,11 @@ function donationQuestion(digest: CaseDigest): AdvisorFallbackTurn {
 
 const donationsTurn: TopicHandler = (routed) => {
   if (!includesAny(routed.lower, DONATION_KEYWORDS)) return null
-  if (multipleAmounts(routed.message)) return { replyText: 'Wie hoch ist die Summe deiner Spenden in Euro? Nenne die Summe bitte getrennt, etwa „Spende 350 €“.', meta: { sources: ['estg-10b'] } }
+  if (multipleAmounts(routed.message)) return { replyText: 'Welcher Betrag entfällt insgesamt auf Spenden? Nenne nur diesen Betrag, etwa „Spende 250 €“.', meta: { sources: ['estg-10b'] } }
   const amount = donationAmount(routed)
   if (amount) return donationDraft(routed, amount)
   if (hasCurrency(routed.message)) {
-    return { replyText: 'Wie hoch war deine Spende in Euro? Nenne zum Beispiel „Spende 125,50 €“.', meta: { sources: ['estg-10b'] } }
+    return { replyText: askForAmount(routed.message, 'Spende 125,50 €'), meta: { sources: ['estg-10b'] } }
   }
   return donationQuestion(routed.digest)
 }
@@ -304,7 +304,7 @@ function trainingDraft({ message, digest, makeActionId }: RoutedMessage): Adviso
     }
   }
   if (course.kind !== 'draft') {
-    return { replyText: 'Wie hoch war dein eigener Anteil an der beruflichen Kursgebühr in Euro? Bitte gib den Betrag zum Beispiel als 1250,00 € an.', meta: { sources: ['estg-9-1'] } }
+    return { replyText: askForAmount(message, 'Kurs 1250,00 €'), meta: { sources: ['estg-9-1'] } }
   }
   const { cost: statedCosts, detail, reimbursed: reimbursement } = course
   if (statedCosts === 0) return { replyText: detail + 'Für die Kursgebühr bleibt kein eigener Aufwand [estg-3c-1].', meta: { sources: ['estg-3c-1'] } }
@@ -424,12 +424,16 @@ function relocationDraft({ digest, makeActionId }: RoutedMessage, cents: Cents):
 }
 
 const relocationTurn: TopicHandler = (routed) => {
-  if (!routed.lower.includes('umzug')) return null
+  if (!/umzug|umgezogen/i.test(routed.message)) return null
+  if (/privat|nicht beruflich/i.test(routed.message) || (routed.lower.includes('umgezogen') && !/beruflich|jobwechsel/i.test(routed.message))) {
+    return { replyText: 'War der Umzug beruflich veranlasst? Falls ja, nenne bitte deine selbst bezahlten Kosten, etwa „Beruflicher Umzug 1800 €“.', meta: { sources: ['estg-9-1'] } }
+  }
   if (multipleAmounts(routed.message)) return { replyText: 'Wie hoch sind deine selbst bezahlten beruflichen Umzugskosten insgesamt in Euro? Schreib zum Beispiel „Umzug 1500 €“.', meta: { sources: ['estg-9-1'] } }
-  const amount = eurosNear(routed.message, /umzug|umgezogen/i)
+  const text = routed.message.replace(/,\s*(?:kosten\b|das hat\b)/i, ' ')
+  const amount = eurosNear(text, /umzug|umgezogen/i)
   if (amount) return relocationDraft(routed, amount)
   return hasCurrency(routed.message)
-    ? { replyText: 'Welchen Betrag hast du für den beruflichen Umzug selbst bezahlt? Bitte nenne ihn in Euro, zum Beispiel 1250,00 €.', meta: { sources: ['estg-9-1'] } }
+    ? { replyText: askForAmount(routed.message, 'Umzug 1250,00 €'), meta: { sources: ['estg-9-1'] } }
     : null
 }
 
@@ -624,6 +628,9 @@ export function evaluateAdvisorTurn(input: {
   const commute = spouseCommute(input.message, input.household, input.actionIdFactory ?? (() => 'act-' + Date.now()))
   if (commute) return commute
   if (/\b(?:km|kilometer|arbeitsweg)\b/i.test(input.message)) {
+    if (/\b(?:kind|kinder|sohn|tochter|schule|schulweg)\b/i.test(input.message)) {
+      return { replyText: 'Geht es um einen Schulweg oder eine andere Fahrt deines Kindes? Ich habe die Strecke nicht als deinen Arbeitsweg eingetragen.', meta: { sources: [] } }
+    }
     return {
       replyText: 'Bitte gib die einfachen Arbeitswege getrennt an und nenne jeweils die Person. Schreib zum Beispiel „Person B fährt 24 km zur Arbeit.“ Ich habe keine Strecke eingetragen.',
       meta: { sources: ['estg-9-1'] },

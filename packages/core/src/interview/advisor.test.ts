@@ -118,6 +118,39 @@ describe('Advisor Engine ("Deine Eule")', () => {
     expect(turn.replyText).toContain('?')
   })
 
+  it.each([
+    ['Ich habe am 24.12.2025 50 € an die Tafel gespendet', '50'],
+    ['Ich habe am 3.4.2025 1.250 € gespendet', '1250'],
+    ['Spende am 1.12.2025 250 €', '250'],
+    ['Ich habe 50 € am 24.12. gespendet', '50'],
+    ['Spende 3.4.25 1.250,49 €', '1251'],
+    ['Umzug am 1.6.2025, Kosten 1.800 €', '1800'],
+    ['Ich bin am 1.6.2025 beruflich umgezogen, das hat 1.800 € gekostet', '1800'],
+    ['Kurs am 03.04.2025 850 €', '850'],
+    ['KVG am 03.04.2025 CHF 1’234.01', '1234.01'],
+  ])('separates a chat date from the payment in %s', (message, value) => {
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest }).meta.action?.newValue).toBe(value)
+  })
+
+  it.each(['Spende 1.2500 €', 'Umzug 4.5000 Euro', 'Kurs 850,999 EUR', 'Spende am 24.12.2025 €'])('does not request a currency already provided in %s', message => {
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.meta.action).toBeUndefined()
+    expect(turn.replyText).not.toContain('in Euro')
+    expect(turn.replyText).toContain('nicht sicher')
+  })
+
+  it('distinguishes a wage, a school trip and an unexplained move from partner commutes', () => {
+    const turn = (message: string) => evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn('Brutto 46.800 €, 250 € gespendet').replyText).not.toContain('Summe deiner Spenden')
+    const child = turn('Mein Sohn fährt 5 km zur Schule.')
+    expect(child.meta.action).toBeUndefined()
+    expect(child.replyText).toContain('Schulweg')
+    expect(child.replyText).not.toContain('Person B')
+    const move = turn('Ich bin am 1.6.2025 umgezogen, das hat 1.800 € gekostet.')
+    expect(move.meta.action).toBeUndefined()
+    expect(move.replyText).toContain('beruflich')
+  })
+
   it('uses the same German currency format as the card, including cents and thousands', () => {
     const formattedAnswer = (message: string) => {
       const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })

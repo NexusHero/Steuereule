@@ -792,7 +792,7 @@ exports[`the fallback dialogue router (characterization) > relocation: asks inst
       "estg-9-1",
     ],
   },
-  "replyText": "Welchen Betrag hast du für den beruflichen Umzug selbst bezahlt? Bitte nenne ihn in Euro, zum Beispiel 1250,00 €.",
+  "replyText": "Ich konnte den Betrag nicht sicher lesen. Kannst du ihn direkt hinter das Stichwort schreiben? Zum Beispiel „Umzug 1250,00 €“.",
 }
 `;
 

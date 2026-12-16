@@ -6,7 +6,9 @@ import { currencyCount, hasNonEuroCurrency, invoiceMoney } from './invoice-money
 /** Treat punctuation between digits as part of the number. Do not borrow the
  * amount of a different statement, e.g. a wage before a donation. */
 function clause(text: string, topic: RegExp): string | undefined {
-  return text.split(/(?<!\d)\.|\.(?!\d)|[;\n!?]|,(?!\d)|\s(?:und|sowie)\s/i).find(part => topic.test(part))
+  // Replace rather than concatenate the surrounding digits. Keep 1.250 and 1.250,49 intact.
+  const dated = text.replace(/(?<![\d.,])(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.(?:\d{4}|\d{2})?(?![\d,])/g, ' Datum ')
+  return dated.split(/(?<!\d)\.|\.(?!\d)|[;\n!?]|,(?!\d)|\s(?:und|sowie)\s/i).find(part => topic.test(part))
 }
 
 export function moneyNear(text: string, topic: RegExp): WireMoney | null {
@@ -43,6 +45,11 @@ export function roundingNote(amount: Cents, value: string): string {
 }
 
 export const hasCurrency = (text: string): boolean => currencyCount(text) > 0 || hasNonEuroCurrency(text)
+
+export function askForAmount(text: string, example: string): string {
+  const why = hasNonEuroCurrency(text) ? 'Wie hoch ist dein eigener Anteil in Euro?' : 'Ich konnte den Betrag nicht sicher lesen. Kannst du ihn direkt hinter das Stichwort schreiben?'
+  return why + ' Zum Beispiel „' + example + '“.'
+}
 
 export function multipleAmounts(text: string): boolean {
   if (currencyCount(text) > 1) return true
