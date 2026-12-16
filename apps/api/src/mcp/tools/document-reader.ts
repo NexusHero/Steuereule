@@ -8,7 +8,7 @@ import {
 import { checkedInvoice, applyCraftsmanInvoice, extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
 
 type Values = Record<string, string | number | undefined | null>
-type DocumentScreen = 'kapital' | 'rente' | 'vorauszahlung'
+type DocumentScreen = 'assessment' | 'kapital' | 'rente' | 'vorauszahlung'
 
 function documentFields(screen: DocumentScreen, fields: Values) {
   return Object.fromEntries(Object.entries(fields).map(([field, value]) => [field, value == null ? null : taxDocumentValue(screen, field, value)]))
@@ -55,7 +55,7 @@ export function readDocument(rawText: string, taxYear: number) {
     }
     case 'steuerbescheid': {
       const read = parseAssessmentNotice(rawText)
-      return result('assessment', read.taxYear, { ...read.positions, assessmentDate: read.assessmentDate })
+      return result('assessment', read.taxYear, documentFields('assessment', { ...read.positions, assessmentDate: read.assessmentDate }))
     }
     case 'chLohnausweis': {
       const read = parseChSalaryCertificateText(rawText)

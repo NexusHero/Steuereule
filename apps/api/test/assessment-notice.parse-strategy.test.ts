@@ -96,6 +96,13 @@ describe('the Steuerbescheid reader', () => {
     expect((await kit.assessmentRepo.findForUserAndYear(USER, 2021))?.fields.erstattung).toBe(28000)
   })
 
+  it('keeps the credit and refund cents through the actual approval and storage', async () => {
+    const { kit, parse } = setUp()
+    const res = await parse(notice(2021).replace('Erstattung', 'Steuerabzug vom Lohn 9.810,50 12,13\nErstattung').replace('280,00', '280,01'))
+    await kit.service.applyBatch(USER, 2021, { drafts: (res.assistantMessage?.meta?.actions ?? []).map((d) => ({ actionId: d.actionId })) })
+    expect((await kit.assessmentRepo.findForUserAndYear(USER, 2021))?.fields).toMatchObject({ anrechnung: 981050, erstattung: 28001 })
+  })
+
   it('offers a scanned Bescheid to be checked', async () => {
     const { parse } = setUp()
     const res = await parse(notice(2021), { textSource: 'ocr' })

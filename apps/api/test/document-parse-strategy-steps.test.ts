@@ -1,5 +1,5 @@
 // The pure steps the document parse strategies were split into, each without the services around them.
-import { parseChSalaryCertificateText, parseLstbTextDeterministically, type CraftsmanInvoiceRead } from '@steuereule/core'
+import { asCents, parseChSalaryCertificateText, parseLstbTextDeterministically, type CraftsmanInvoiceRead } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { assessmentDraftFields } from '../src/assessment-scan/assessment-notice.parse-strategy.js'
 import { eInvoiceNotes } from '../src/business/business-receipt.parse-strategy.js'
@@ -157,10 +157,10 @@ describe('Swiss certificate and statement steps', () => {
 
 describe('assessment and business steps', () => {
   it('drafts each read position, the date and the explanations', () => {
-    const read = { taxYear: 2024, assessmentDate: '2025-06-01', positions: { erstattung: 812 }, explanations: ['x'] } as unknown as Parameters<typeof assessmentDraftFields>[0]
+    const read = { taxYear: 2024, assessmentDate: '2025-06-01', positions: { erstattung: asCents(81201) }, explanations: ['x'] }
     const fields = assessmentDraftFields(read, ['erstattung'], { text: 'Erläuterung' }, 'pruefen')
     expect(fields.map((f) => [f.field, f.value, f.status])).toEqual([
-      ['erstattung', 812, 'pruefen'],
+      ['erstattung', 81201, 'pruefen'],
       ['assessmentDate', '2025-06-01', 'pruefen'],
       ['erlaeuterungen', 'Erläuterung', 'pruefen'],
     ])

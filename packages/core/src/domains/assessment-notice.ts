@@ -1,4 +1,5 @@
-import type { AssessmentExplanation, AssessmentPositionId } from './assessment'
+import { asCents, exactCentsFromText, type Cents } from '../common/cents'
+import { matchesAssessmentStep, type AssessmentExplanation, type AssessmentPositionId } from './assessment'
 
 /**
  * The Einkommensteuerbescheid as a document (ADR-0098 §4): told apart from the LStB it quotes, and its
@@ -19,7 +20,7 @@ export interface AssessmentNoticeRead {
   readonly taxYear: number | null
   /** The printed notice date (ISO). Service and the objection period are separate facts. */
   readonly assessmentDate: string | null
-  readonly positions: Partial<Record<AssessmentPositionId, number>>
+  readonly positions: Partial<Record<AssessmentPositionId, Cents>>
   /** The Finanzamt's explanations as printed, one per paragraph. */
   readonly explanations: readonly string[]
 }
@@ -31,8 +32,8 @@ const GROUPED_AMOUNT = /^-?\d{1,3}(?:\.\d{3})+(?:,\d{2})?$/
 // No basis on a Bescheid has more than nine digits; a longer run is a reference number, not an amount.
 const PLAIN_AMOUNT = /^-?\d{1,9}(?:,\d{2})?$/
 
-/** The euro amounts on a line, cents dropped as the Bescheid's whole-euro bases are; dates, years and § numbers skipped. */
-function amountsOf(line: string): number[] {
+/** The amounts on a line in cents; dates, years and § numbers skipped. */
+function amountsOf(line: string): Cents[] {
   const withoutRefs = line
     .replace(/§\s*\d+[a-z]?(?:\s+abs\.?\s*\d+)?/gi, '')
     .replace(/\d{2}\.\d{2}\.\d{4}/g, '')
@@ -40,7 +41,8 @@ function amountsOf(line: string): number[] {
   return [...withoutRefs.matchAll(NUMBER_TOKEN)]
     .map((m) => m[0].replace(/[.,]$/, ''))
     .filter((token) => GROUPED_AMOUNT.test(token) || PLAIN_AMOUNT.test(token))
-    .map((token) => Math.trunc(Number(token.replace(/\./g, '').replace(',', '.'))))
+    .filter((token) => token.length <= 16)
+    .map((token) => exactCentsFromText(token.replace(/\./g, '').replace(',', '.')))
 }
 
 type Rule = {
@@ -62,10 +64,12 @@ const RULES: readonly Rule[] = [
   { match: /sonderausgaben/i, columns: ['sonderausgaben'] },
   { match: /zu\s+versteuerndes\s+einkommen/i, columns: ['zuVersteuerndesEinkommen'] },
   { match: /§\s*35a|haushaltsnahe|handwerkerleistung/i, columns: ['steuerermaessigung35a'] },
-  { match: /(?:anzurechnen|einbehalten|abzüglich|abzgl).{0,40}lohnsteuer|lohnsteuer.{0,40}(?:anzurechnen|einbehalten)/i, columns: ['anrechnung'] },
+
 ]
 
-/** „festgesetzt werden“: Einkommensteuer, Solidaritätszuschlag, Kirchensteuer in that order. */
+// The remaining columns of this row can be withheld Soli, church tax or the total.
+const WITHHELD_LINE = /steuerabzug\s+vom\s+lohn|(?:anzurechnen|einbehalten|abzüglich|abzgl).{0,40}lohnsteuer|lohnsteuer.{0,40}(?:anzurechnen|einbehalten)/i
+/** „festgesetzt werden“ lists income tax, solidarity surcharge and any church tax. */
 const ASSESSED_LINE = /festgesetzt\s+werden|^\s*festgesetzte?\s/i
 const REFUND_LINE = /(?:zu\s+)?erstatten|erstattung|guthaben/i
 const BACK_PAYMENT_LINE = /nachzahlung|nachzuzahlen|bitte\s+zahlen|zu\s+zahlen|abschlusszahlung/i
@@ -89,7 +93,7 @@ function* settlementRows(lines: string[]) {
     if (instalments || /vorauszahlung(?:en)?|zahlungsfrist|einspruchsfrist|fällig am|faellig am/i.test(row)) continue
     const next = lines[i + 1]?.trim()
     // Only attach a standalone numeric row to an unambiguous label.
-    if (next && /^(?:erstattung|guthaben|nachzahlung|abschlusszahlung|festgesetzt werden|festgesetzte steuer)\s*:?$/i.test(row) &&
+    if (next && /^(?:erstattung|guthaben|nachzahlung|abschlusszahlung|festgesetzt werden|festgesetzte steuer|(?:ab )?steuerabzug vom lohn)\s*:?$/i.test(row) &&
         /^[-+\d.,\s€]+$/.test(next) && !DATE.test(next)) {
       yield row + ' ' + next
       i++
@@ -101,26 +105,35 @@ export function parseAssessmentNotice(text: string): AssessmentNoticeRead {
   const lines = (text ?? '').normalize('NFC').split(/\r?\n/)
   const head = lines.findIndex((l) => EXPLANATIONS_HEAD.test(l))
   const body = head === -1 ? lines : lines.slice(0, head)
-  const positions: Partial<Record<AssessmentPositionId, number>> = {}
-  const take = (id: AssessmentPositionId, value: number | undefined) => {
-    if (value !== undefined && positions[id] === undefined) positions[id] = value
+  const positions: Partial<Record<AssessmentPositionId, Cents>> = {}
+  const take = (id: AssessmentPositionId, value: Cents | undefined) => {
+    if (value !== undefined && matchesAssessmentStep(id, value) && positions[id] === undefined) positions[id] = value
   }
 
+  let thirdColumnIsTotal = false
   for (const line of settlementRows(body)) {
+    // The total may replace church tax. Ignore intervening currency and unit rows.
+    if (/solidarit/i.test(line)) {
+      thirdColumnIsTotal = /\b(?:insgesamt|gesamt|summe)\b/i.test(line) && !/kirchen/i.test(line)
+    }
     const amounts = amountsOf(line)
     if (amounts.length === 0) continue
     if (ASSESSED_LINE.test(line)) {
       take('festgesetzteSteuer', amounts[0])
       take('solidaritaetszuschlag', amounts[1])
-      take('kirchensteuer', amounts[2])
+      if (!thirdColumnIsTotal) take('kirchensteuer', amounts[2])
+      continue
+    }
+    if (WITHHELD_LINE.test(line)) {
+      take('anrechnung', asCents(Math.abs(amounts[0]!)))
       continue
     }
     if (BACK_PAYMENT_LINE.test(line)) {
-      take('erstattung', -Math.abs(amounts[amounts.length - 1]!))
+      take('erstattung', asCents(-Math.abs(amounts[amounts.length - 1]!)))
       continue
     }
     if (REFUND_LINE.test(line) && !/lohnsteuer/i.test(line)) {
-      take('erstattung', Math.abs(amounts[amounts.length - 1]!))
+      take('erstattung', asCents(Math.abs(amounts[amounts.length - 1]!)))
       continue
     }
     const rule = RULES.find((r) => r.match.test(line))

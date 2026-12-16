@@ -1,4 +1,4 @@
-import { asCents, type Cents, WHOLE_EURO, certificateInCents } from '@steuereule/core'
+import { asCents, type Cents, WHOLE_EURO, matchesAssessmentStep, certificateInCents } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
@@ -49,7 +49,7 @@ function fieldsFromRecord(record: AssessmentRecord | null): { fields: Assessment
   const values: Partial<Record<AssessmentField, Cents>> = {}
   for (const field of ASSESSMENT_FIELDS) {
     const stored = record === null ? null : record.fields[field.id]
-    const value = typeof stored === 'number' && (stored % WHOLE_EURO !== 0 || !isValidAssessmentAmount(field.id, stored)) ? 'unklar' : stored
+    const value = typeof stored === 'number' && (!matchesAssessmentStep(field.id, stored) || !isValidAssessmentAmount(field.id, stored)) ? 'unklar' : stored
     if (value === null) {
       fields.push({ id: field.id, kind: 'offen' })
     } else if (value === 'unklar') {
@@ -218,10 +218,10 @@ function valueFromDto(field: AssessmentStoredField, dto: PutAssessmentFieldDto):
   if (dto.kind === 'unklar') return 'unklar'
   const original = ASSESSMENT_FIELDS.some((f) => f.id === field)
   const valid =
-    dto.value !== undefined && Number.isSafeInteger(dto.value) && dto.value % WHOLE_EURO === 0 &&
+    dto.value !== undefined && matchesAssessmentStep(field, dto.value) &&
     (original ? isValidAssessmentAmount(field as AssessmentField, dto.value) : isValidAssessmentPositionAmount(field as AssessmentPositionId, dto.value))
   if (!valid) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" requires a valid whole-euro amount (multiples of 100 cents).`)
+    throw new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" requires a valid amount at the precision of the notice.`)
   }
   return asCents(dto.value!)
 }

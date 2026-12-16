@@ -9,10 +9,10 @@ export class AssessmentDeviationDto {
   @ApiProperty({ type: String, enum: ['einnahmen', 'vorsorgeaufwand', 'anrechnung'] })
   field!: string
 
-  @ApiProperty({ ...moneyCount('cent'), description: 'The Bescheid figure (whole euros).' })
+  @ApiProperty({ ...moneyCount('cent'), description: 'The Bescheid figure at the precision of the notice.' })
   assessment!: number
 
-  @ApiProperty({ ...moneyCount('cent'), description: 'The computed figure (whole euros).' })
+  @ApiProperty({ ...moneyCount('cent'), description: 'The computed figure at the precision of the notice.' })
   calculated!: number
 
   @ApiProperty({ ...moneyCount('cent'), description: 'bescheid − berechnet.' })

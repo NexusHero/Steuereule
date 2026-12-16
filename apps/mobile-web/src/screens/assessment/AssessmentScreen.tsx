@@ -1,10 +1,11 @@
-import { signedWholeAmountFrom, wholeEurosFrom } from '../shared/wholeEuros'
+import { UnclearableNumberField } from '../shared/UnclearableNumberField'
+import { signedWholeAmountFrom } from '../shared/wholeEuros'
 import { useState } from 'react'
-import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
+import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Chip, DateInput, Feld, germanDateToIso, Input, isoDateToGerman, Pill, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
-import { formatEuro } from '@steuereule/core'
+import { assessmentHasCents, formatEuro } from '@steuereule/core'
 import {
   useAssessmentControllerGet,
   useAssessmentControllerSetDate,
@@ -126,11 +127,17 @@ export function AssessmentScreen({ onOpenSource, onDone = () => {}, onBack, taxY
       <SaveFailedNotice visible={saves.saveError !== null} error={saves.saveError} />
 
       {FIELDS.map((field) => (
-        <AssessmentFieldEditor
+        <UnclearableNumberField
           key={field.id}
-          fieldId={field.id}
+          cents={assessmentHasCents(field.id)}
+          signed={field.id === 'erstattung'}
+          unit={tr('bescheid.feld.einheit')}
+          placeholder={tr('bescheid.feld.placeholder')}
+          unclearLabel={tr('bescheid.feld.unklar')}
+          testID={`bescheid-feld-${field.id}`}
+          unclearTestID={`bescheid-unklar-${field.id}`}
           label={tr(field.labelKey)}
-          state={response.fields.find((f) => f.id === field.id)}
+          state={response.fields.find((f) => f.id === field.id) ?? { kind: 'offen' }}
           onRecorded={(value) => sendField(field.id, { kind: 'erfasst', value })}
           onUnclear={() => sendField(field.id, { kind: 'unklar' })}
         />
@@ -206,56 +213,6 @@ function FristBanner({ frist, year }: { readonly frist: AssessmentResponseDto['f
         />
       ) : null}
     </Card>
-  )
-}
-
-function AssessmentFieldEditor({
-  fieldId,
-  label,
-  state,
-  onRecorded,
-  onUnclear,
-}: {
-  readonly fieldId: FieldId
-  readonly label: string
-  readonly state: { kind: 'erfasst' | 'offen' | 'unklar'; value?: number } | undefined
-  readonly onRecorded: (value: number) => void
-  readonly onUnclear: () => void
-}) {
-  const t = useTheme()
-  const { t: tr } = useTranslation(APP_NS)
-  const s = makeStyles(t)
-  const kind = state?.kind ?? 'offen'
-  const [text, setText] = useState(kind === 'erfasst' ? String(state?.value) : '')
-
-  function commit() {
-    // The notice prints cents; the mask keeps whole euros, rounded.
-    const value = fieldId === 'erstattung' ? signedWholeAmountFrom(text) : wholeEurosFrom(text)
-    if (value === null) return
-    if (String(value) !== text.trim()) setText(String(value))
-    if (state?.kind === 'erfasst' && state.value === value) return
-    onRecorded(value)
-  }
-
-  return (
-    <Feld label={label}>
-      <View style={s.feldRow}>
-        <Input
-          type="numeric"
-          mono
-          value={kind === 'unklar' ? '' : text}
-          onChange={setText}
-          placeholder={tr('bescheid.feld.placeholder')}
-          onSubmit={commit}
-          onBlur={commit}
-          accessibilityLabel={`${label} (${tr('bescheid.feld.einheit')})`}
-          testID={`bescheid-feld-${fieldId}`}
-        />
-        <Pressable accessibilityRole="button" onPress={onUnclear} style={s.unklarButton} testID={`bescheid-unklar-${fieldId}`}>
-          <Text style={kind === 'unklar' ? s.unklarActive : s.unklarLabel}>{tr('bescheid.feld.unklar')}</Text>
-        </Pressable>
-      </View>
-    </Feld>
   )
 }
 

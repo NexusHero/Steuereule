@@ -27,6 +27,7 @@ Read the currency adjacent to the number. Equal, explicitly labelled totals on a
 - Filing versions freeze wages, withheld tax, work expenses and the estimate range in cents. Only the single comparison point of a range is rounded to a whole euro. Both storage formats decode to the same snapshot. The account export projects both forms to the same euro amounts.
 - A complete prepayment notice writes the summed cents to the interview. A manually entered total is preserved when it differs from the prior notice.
 - The tax class comparison reads `bruttoACent` and `bruttoBCent` directly for tagged requests. The monthly gross, payroll tax, contributions, withholding and settlement use integer cents. The statutory annual X and Y figures for the factor use whole euros. Church tax rates and the factor are dimensionless.
+- The assessment comparison uses the precision of the printed line. Gross wages and taxable income are compared in whole euros. Wage tax credits, solidarity surcharge, church tax and signed balances keep every cent. Comparing does not edit the filing.
 - Remaining major-unit projections include the text field access interface, public chat messages, some estimate inputs and shared reports. The storage switch does not remove these compatibility adapters.
 
 ## Existing encrypted data

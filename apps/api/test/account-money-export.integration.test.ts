@@ -97,13 +97,25 @@ describe('account export with minor-v1 storage', () => {
       }
       await write('abgabe', 'POST', { submittedOn: '2026-03-14' })
       await write('bescheid/feld/bruttoarbeitslohnA', 'PUT', { kind: 'erfasst', value: { cent: 5200000 } })
-      for (const [headers, expected] of [[legacy, 52000.01], [tagged, { cent: 5200001 }]] as const) {
+      await write('bescheid/feld/anrechnung', 'PUT', { kind: 'erfasst', value: { cent: 981050 } })
+      const setCredit = (value: number) => fetch(year + 'bescheid/feld/anrechnung', {
+        method: 'PUT', headers: legacy, body: JSON.stringify({ kind: 'erfasst', value }),
+      })
+      for (const [headers, expected] of [[legacy, 9810.50], [tagged, { cent: 981050 }]] as const) {
         const response = await fetch(year + 'bescheid', { headers })
         expect(response.status).toBe(200)
-        expect(await response.json()).toMatchObject({
-          diff: { ownDeviations: expect.arrayContaining([expect.objectContaining({ position: 'bruttoarbeitslohnA', status: 'deviation', declared: expected })]) },
-        })
+        const { diff } = await response.json() as { diff: { groups: { rows: unknown[] }[]; ownDeviations: unknown[] } }
+        const rows = diff.groups.flatMap((group) => group.rows)
+        expect(rows).toContainEqual(expect.objectContaining({ position: 'anrechnung', status: 'same', declared: expected, assessed: expected }))
+        expect(rows).toContainEqual(expect.objectContaining({ position: 'bruttoarbeitslohnA', status: 'same' }))
+        expect(diff.ownDeviations).toHaveLength(0)
       }
+      const changed = await setCredit(9810.49)
+      expect(changed.status).toBe(200)
+      expect(await changed.json()).toMatchObject({
+        diff: { ownDeviations: [expect.objectContaining({ position: 'anrechnung', difference: -0.01, status: 'deviation' })] },
+      })
+      expect((await setCredit(9810.50)).status).toBe(200)
       const response = await fetch(baseUrl + '/v1/account/export?format=json', { headers: { cookie } })
       expect(response.status).toBe(200)
       const document = await response.json() as ExportDocument

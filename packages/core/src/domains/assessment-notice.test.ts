@@ -45,29 +45,34 @@ describe('parseAssessmentNotice', () => {
 
   it('reads both columns of a joint notice and the household figures', () => {
     expect(read.positions).toEqual({
-      festgesetzteSteuer: 12_170,
+      festgesetzteSteuer: 1217000,
       solidaritaetszuschlag: 0,
       kirchensteuer: 0,
-      anrechnung: 12_979,
-      erstattung: 809,
-      bruttoarbeitslohnA: 54_900,
-      bruttoarbeitslohnB: 39_000,
-      fahrtwegA: 1_320,
-      fahrtwegB: 1_050,
-      homeofficeA: 1_080,
-      homeofficeB: 720,
-      arbeitsmittelA: 260,
-      arbeitsmittelB: 160,
-      werbungskostenA: 2_660,
-      werbungskostenB: 1_930,
-      vorsorgeaufwand: 17_968,
-      sonderausgaben: 72,
-      zuVersteuerndesEinkommen: 71_271,
+      anrechnung: 1297900,
+      erstattung: 80900,
+      bruttoarbeitslohnA: 5490000,
+      bruttoarbeitslohnB: 3900000,
+      fahrtwegA: 132000,
+      fahrtwegB: 105000,
+      homeofficeA: 108000,
+      homeofficeB: 72000,
+      arbeitsmittelA: 26000,
+      arbeitsmittelB: 16000,
+      werbungskostenA: 266000,
+      werbungskostenB: 193000,
+      vorsorgeaufwand: 1796800,
+      sonderausgaben: 7200,
+      zuVersteuerndesEinkommen: 7127100,
     })
   })
 
+  it('reads the income-tax credit from the first payroll column and preserves settlement cents', () => {
+    const payroll = parseAssessmentNotice('Bescheid für 2025 über Einkommensteuer\nFestgesetzt werden 10.000,00 123,45 678,91\nab Steuerabzug vom Lohn 9.810,50 111,10 567,45\nNachzahlung 13,01')
+    expect(payroll.positions).toMatchObject({ festgesetzteSteuer: 1000000, solidaritaetszuschlag: 12345, kirchensteuer: 67891, anrechnung: 981050, erstattung: -1301 })
+  })
+
   it('reads a back payment as negative', () => {
-    expect(parseAssessmentNotice('Bescheid für 2023 über Einkommensteuer\nfestgesetzt werden 9.000,00\nNachzahlung 60,00 €').positions.erstattung).toBe(-60)
+    expect(parseAssessmentNotice('Bescheid für 2023 über Einkommensteuer\nfestgesetzt werden 9.000,00\nNachzahlung 60,00 €').positions.erstattung).toBe(-6000)
   })
 
   it('reads amounts in linear time and skips a digit run that is no amount (Sonar S8786)', () => {
@@ -80,7 +85,7 @@ describe('parseAssessmentNotice', () => {
 
   it('leaves what it cannot find out instead of reading 0', () => {
     const partial = parseAssessmentNotice('Bescheid für 2021 über Einkommensteuer\nfestgesetzt werden 6.410,00 €')
-    expect(partial.positions).toEqual({ festgesetzteSteuer: 6_410 })
+    expect(partial.positions).toEqual({ festgesetzteSteuer: 641000 })
     expect(partial.explanations).toEqual([])
   })
 
@@ -113,7 +118,7 @@ it.each([
   ['Festsetzung der Vorauszahlungen\nBitte zahlen Sie 700,00', 'Erstattung 200,00', 200],
 ])('distinguishes settlement rows from instalment schedules for %s', (advance, result, expected) => {
   const read = parseAssessmentNotice(['Abrechnung', 'Festgesetzt werden 6.000,00', 'abzüglich Steuerabzug vom Lohn 5.000,00', advance, result].join('\n'))
-  expect(read.positions).toMatchObject({ festgesetzteSteuer: 6000, erstattung: expected })
+  expect(read.positions).toMatchObject({ festgesetzteSteuer: 600000, anrechnung: 500000, erstattung: expected * 100 })
 })
 
 it.each(['Vorauszahlungen ab 2026', 'Vorauszahlungen für 2026 und folgende Jahre', 'Festsetzung der Vorauszahlungen'])('ignores future demands under %s', header => {
@@ -122,7 +127,7 @@ it.each(['Vorauszahlungen ab 2026', 'Vorauszahlungen für 2026 und folgende Jahr
 
 it('does not infer an unheaded income line inside an advance payment schedule', () => {
   const test = 'Festsetzung der Vorauszahlungen\nBitte zahlen Sie 700,00\nZu versteuerndes Einkommen 42.000,00\nFestgesetzt werden 6.000,00\nAbrechnung\nErstattung 200,00'
-  expect(parseAssessmentNotice(test).positions).toMatchObject({ festgesetzteSteuer: 6000, erstattung: 200 })
+  expect(parseAssessmentNotice(test).positions).toMatchObject({ festgesetzteSteuer: 600000, erstattung: 20000 })
   expect(parseAssessmentNotice(test).positions.zuVersteuerndesEinkommen).toBeUndefined()
 })
 
@@ -130,5 +135,10 @@ it.each([true, false])('excludes the basis for future instalments, schedule firs
   const schedule = 'Festsetzung der Vorauszahlungen\nDen Vorauszahlungen liegen folgende Beträge zugrunde:\nWerbungskosten 3.500,00\nSonderausgaben 2.000,00\nZu versteuerndes Einkommen 52.000,00'
   const assessment = 'Abrechnung\nZu versteuerndes Einkommen 40.000,00\nErstattung 200,00'
   const rows = first ? [schedule, assessment] : [assessment, schedule]
-  expect(parseAssessmentNotice(rows.join('\n')).positions).toEqual({ zuVersteuerndesEinkommen: 40000, erstattung: 200 })
+  expect(parseAssessmentNotice(rows.join('\n')).positions).toEqual({ zuVersteuerndesEinkommen: 4000000, erstattung: 20000 })
+})
+
+it('never assigns the total column to church tax on a notice without church tax', () => {
+  const notice = parseAssessmentNotice('Einkommensteuer    Solidaritätszuschlag   Insgesamt\n€   €   €\nfestgesetzt werden 10.000,00   123,45   10.123,45')
+  expect(notice.positions).toEqual({ festgesetzteSteuer: 1000000, solidaritaetszuschlag: 12345 })
 })

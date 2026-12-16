@@ -1,6 +1,6 @@
 import {
   ASSESSMENT_FIELD_IDS,
-  wageText, exactCentsFromText, type Cents,
+  wageText, exactCentsFromText, matchesAssessmentStep, type Cents,
   ASSESSMENT_NEW_POSITION_IDS,
   ISO_DATE_PATTERN,
   isAssessmentPositionId,
@@ -15,22 +15,23 @@ import type { AssessmentRepository } from './assessment.repository.js'
 /** The five figures, the Besteuerungsgrundlagen beyond them, the date and the Erläuterungen (ADR-0098 §8). */
 export const ASSESSMENT_ACCESS_FIELDS = [...ASSESSMENT_FIELD_IDS, ...ASSESSMENT_NEW_POSITION_IDS, 'assessmentDate', 'erlaeuterungen'] as const
 const MAX_EXPLANATIONS_LENGTH = 4_000
-const INTEGER_RE = /^-?\d+$/
 
-/** A figure of the Bescheid as it is stored: whole euros within the field's range. `null` and „unklar“ pass as they are. */
+/** A figure of the Bescheid as it is stored: cents within the field's range. `null` and „unklar“ pass as they are. */
 function storedAmount(field: string, value: string | null): Cents | 'unklar' | null {
   if (value === null || value === 'unklar') return value
   const trimmed = value.trim()
-  if (!INTEGER_RE.test(trimmed)) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" requires a whole-euro integer or "unklar".`)
+  let n: Cents
+  try {
+    n = exactCentsFromText(trimmed)
+  } catch {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" requires an exact amount or "unklar".`)
   }
-  const n = Number(trimmed)
   const original = (ASSESSMENT_FIELD_IDS as readonly string[]).includes(field)
   const valid = original ? isValidAssessmentAmount(field as AssessmentField, n) : isAssessmentPositionId(field) && isValidAssessmentPositionAmount(field, n)
-  if (!valid) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" value "${value}" is out of allowed range.`)
+  if (!valid || !matchesAssessmentStep(field, n)) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" is outside the permitted range or step.`)
   }
-  return exactCentsFromText(trimmed)
+  return n
 }
 
 /** The confirmation path's view of the screen `assessment` (ADR-0066, ADR-0098): the Bescheid of a year. */

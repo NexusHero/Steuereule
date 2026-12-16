@@ -96,6 +96,16 @@ describe('AssessmentScreen figures', () => {
     await waitFor(() => expect(bodies).toEqual([{ kind: 'erfasst', value: 48000 }]))
   })
 
+  it.each([['anrechnung', '9.810,50', 9810.50], ['erstattung', '-250,01', -250.01]] as const)('keeps printed cents in %s', async (id, entered, value) => {
+    serve(base())
+    const bodies = capture('feld/' + id)
+    renderScreen()
+    const field = await screen.findByTestId('bescheid-feld-' + id)
+    fireEvent.change(field, { target: { value: entered } })
+    fireEvent.blur(field)
+    await waitFor(() => expect(bodies).toEqual([{ kind: 'erfasst', value }]))
+  })
+
   it('accepts a negative Erstattung (a back payment) but no other figure', async () => {
     serve(base())
     const erstattung = capture('feld/erstattung')

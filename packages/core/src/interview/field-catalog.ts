@@ -13,7 +13,7 @@ import { SALARY_CERTIFICATE_AMOUNT_FIELDS, SALARY_CERTIFICATE_SIGNED_FIELD } fro
 import { DAILY_BENEFIT_SOURCES } from '../domains/daily-benefit'
 import { LSTB_OPTIONAL_LINES, LSTB_SOCIAL_LINES, LSTB_SOLI_LINE, WAGE_TAX_CERTIFICATE_FIELDS } from '../domains/lstb'
 import { PENSION_TYPES } from '../domains/pension'
-import { ASSESSMENT_FIELDS, ASSESSMENT_POSITIONS } from '../domains/assessment'
+import { ASSESSMENT_FIELDS, ASSESSMENT_POSITIONS, assessmentHasCents } from '../domains/assessment'
 import { PREPAYMENT_NOTICE_FIELDS } from '../domains/prepayment-notice'
 import { QUESTIONS, isValidAnswer } from './interview'
 import { AMOUNT_LATER, type EntryStepId } from '../domains/answers'
@@ -127,6 +127,10 @@ export function isAiWritableField(screen: string, field: string, personalDataCon
 }
 
 const amount: FieldValueKind = { kind: 'amount', max: MAX_AMOUNT }
+function assessmentAmount({ id, signed }: { id: string; signed: boolean }): FieldValueKind {
+  if (assessmentHasCents(id)) return { kind: 'decimal', money: true, min: signed ? -MAX_AMOUNT : 0, max: MAX_AMOUNT }
+  return signed ? integer(-MAX_AMOUNT, MAX_AMOUNT) : amount
+}
 const certificateAmount: FieldValueKind = { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT }
 const signedCertificateAmount: FieldValueKind = { ...certificateAmount, min: -MAX_AMOUNT }
 const text = (maxLength: number): FieldValueKind => ({ kind: 'text', maxLength })
@@ -342,9 +346,9 @@ const DECLARED: Readonly<Record<Screen, { readonly routes?: readonly string[]; r
     routes: ['bescheid'],
     perInstance: false,
     fields: {
-      ...Object.fromEntries(ASSESSMENT_FIELDS.map((f) => [f.id, f.signed ? integer(-MAX_AMOUNT, MAX_AMOUNT) : amount])),
+      ...Object.fromEntries(ASSESSMENT_FIELDS.map((f) => [f.id, assessmentAmount(f)])),
       // The Besteuerungsgrundlagen of the Bescheid (ADR-0098 §8) and its Erläuterungen, read from an upload.
-      ...Object.fromEntries(ASSESSMENT_POSITIONS.map((p) => [p.id, p.signed ? integer(-MAX_AMOUNT, MAX_AMOUNT) : amount])),
+      ...Object.fromEntries(ASSESSMENT_POSITIONS.map((p) => [p.id, assessmentAmount(p)])),
       assessmentDate: date,
       erlaeuterungen: text(4_000),
     },

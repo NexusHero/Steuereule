@@ -1,7 +1,7 @@
 import { filingInEuros } from '../common/filing-snapshot.js'
 import {
   ASSESSMENT_POSITION_IDS,
-  WHOLE_EURO, euroFromCents, type Cents,
+  matchesAssessmentStep, euroFromCents, type Cents,
   assessmentExplanations,
   isValidAssessmentPositionAmount,
   type AssessedReturn,
@@ -12,11 +12,11 @@ import {
 import { storedPosition, type AssessmentRecord } from './assessment.repository.js'
 import type { FilingVersionRecord } from './filing-version.repository.js'
 
-/** A stored position: a whole-euro amount, „unklar“ (unreadable), or null (not read). Anything else is unreadable. */
+/** A stored position: an amount on the printed line’s step, „unklar“ (unreadable), or null (not read). Anything else is unreadable. */
 export function positionValue(record: AssessmentRecord | null, id: AssessmentPositionId): Cents | 'unklar' | null {
   const stored = storedPosition(record, id)
   if (stored === null) return null
-  return stored !== 'unklar' && stored % WHOLE_EURO === 0 && isValidAssessmentPositionAmount(id, stored) ? stored : 'unklar'
+  return stored !== 'unklar' && matchesAssessmentStep(id, stored) && isValidAssessmentPositionAmount(id, stored) ? stored : 'unklar'
 }
 
 /** The read amounts of the Bescheid; unread and unreadable positions are absent, never 0. */

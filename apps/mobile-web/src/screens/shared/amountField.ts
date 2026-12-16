@@ -1,4 +1,4 @@
-import { parseGermanAmount } from './germanNumber'
+import { parseGermanAmount, parseSignedGermanAmount } from './germanNumber'
 import { wholeEurosFrom } from './wholeEuros'
 
 /**
@@ -14,7 +14,7 @@ export function wholeEurosOrUnreadable(text: string): CommittedAmount {
 }
 
 /** Euros with cents, typed the German way. */
-export function eurosWithCentsOrUnreadable(text: string): CommittedAmount {
+export function eurosWithCentsOrUnreadable(text: string, signed = false): CommittedAmount {
   if (text.trim() === '') return null
-  return parseGermanAmount(text) ?? 'unreadable'
+  return (signed ? parseSignedGermanAmount(text) : parseGermanAmount(text)) ?? 'unreadable'
 }

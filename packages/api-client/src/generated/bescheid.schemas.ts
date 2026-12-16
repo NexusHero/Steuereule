@@ -49,7 +49,7 @@ export interface AssessmentFieldDto {
   id: string;
   /** The field’s capture state. */
   kind: AssessmentFieldDtoKind;
-  /** The whole-euro amount — present only when kind === "erfasst" (erstattung may be negative). */
+  /** The amount at the precision of the notice (credit, settlement, solidarity surcharge and church tax allow cents) — present only when kind === "erfasst" (erstattung may be negative). */
   value?: number;
 }
 
@@ -64,9 +64,9 @@ export const AssessmentDeviationDtoField = {
 
 export interface AssessmentDeviationDto {
   field: AssessmentDeviationDtoField;
-  /** The Bescheid figure (whole euros). */
+  /** The Bescheid figure at the precision of the notice. */
   assessment: number;
-  /** The computed figure (whole euros). */
+  /** The computed figure at the precision of the notice. */
   calculated: number;
   /** bescheid − berechnet. */
   difference: number;
@@ -382,7 +382,7 @@ export const PutAssessmentFieldDtoKind = {
 export interface PutAssessmentFieldDto {
   /** The field’s capture state. */
   kind: PutAssessmentFieldDtoKind;
-  /** The whole-euro amount — present only when kind === "erfasst". Sign/validity per field is validated via @steuereule/core (erstattung may be negative). */
+  /** The amount at the precision of the notice (credit, settlement, solidarity surcharge and church tax allow cents) — present only when kind === "erfasst". Sign/validity per field is validated via @steuereule/core (erstattung may be negative). */
   value?: number;
 }
 

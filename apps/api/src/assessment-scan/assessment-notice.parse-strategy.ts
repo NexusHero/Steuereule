@@ -2,10 +2,11 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import {
   ASSESSMENT_POSITION_IDS,
   assessmentPosition,
-  parseAssessmentNotice,
+  parseAssessmentNotice, majorText, euroFromCents,
   receiptFilingYear,
   scrubDocumentTextPii,
   type AssessmentPositionId,
+  type Cents,
 } from '@steuereule/core'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { ASSESSMENT_REPOSITORY, type AssessmentRepository } from '../assessment/assessment.repository.js'
@@ -93,7 +94,9 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
         ...(input.createsEckjahr ? [`Für ${filingYear} gibt es in der App keine Erklärung: Übernimmst du die Werte, steht ${filingYear} im Verlauf als extern erledigt.`] : []),
       ].join('\n'),
       sourceId: 'ao-355',
-      fields: input.fields,
+      fields: input.fields.map(field => ({
+        ...field, value: typeof field.value === 'number' ? majorText(field.value) : field.value,
+      })),
     })
     return stagedDraftsOf(staged)
   }
@@ -123,7 +126,7 @@ type AssessmentRead = ReturnType<typeof parseAssessmentNotice>
 export interface AssessmentDraftField {
   readonly field: string
   readonly label: string
-  readonly value: number | string
+  readonly value: Cents | string
   readonly status: 'ok' | 'pruefen'
   readonly reason: null
 }
@@ -148,10 +151,10 @@ function assessmentSummary(read: AssessmentRead, readIds: readonly AssessmentPos
   return {
     vendorCategory: 'sonstiges',
     receiptDate: read.assessmentDate,
-    amountEur: read.positions.erstattung === undefined ? null : Math.abs(read.positions.erstattung),
+    amountEur: read.positions.erstattung === undefined ? null : Math.abs(euroFromCents(read.positions.erstattung)),
     suggestedScreen: 'assessment',
     suggestedField: first ?? null,
-    suggestedValue: first === undefined ? null : String(read.positions[first]),
+    suggestedValue: first === undefined ? null : majorText(read.positions[first]!),
     summary: read.taxYear == null ? 'Das Steuerjahr auf dem Bescheid ist nicht eindeutig. Bitte einzeln prüfen.' : `Steuerbescheid ${read.taxYear} gelesen.`,
     taxYear: read.taxYear ?? activeYear,
   }

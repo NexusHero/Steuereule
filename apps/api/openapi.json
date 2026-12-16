@@ -16952,7 +16952,7 @@
             "type": "number",
             "x-money-unit": "cent",
             "example": 50000,
-            "description": "The whole-euro amount — present only when kind === \"erfasst\" (erstattung may be negative)."
+            "description": "The amount at the precision of the notice (credit, settlement, solidarity surcharge and church tax allow cents) — present only when kind === \"erfasst\" (erstattung may be negative)."
           }
         },
         "required": [
@@ -16974,12 +16974,12 @@
           "assessment": {
             "type": "number",
             "x-money-unit": "cent",
-            "description": "The Bescheid figure (whole euros)."
+            "description": "The Bescheid figure at the precision of the notice."
           },
           "calculated": {
             "type": "number",
             "x-money-unit": "cent",
-            "description": "The computed figure (whole euros)."
+            "description": "The computed figure at the precision of the notice."
           },
           "difference": {
             "type": "number",
@@ -17499,7 +17499,7 @@
             "type": "number",
             "x-money-unit": "cent",
             "example": 50000,
-            "description": "The whole-euro amount — present only when kind === \"erfasst\". Sign/validity per field is validated via @steuereule/core (erstattung may be negative)."
+            "description": "The amount at the precision of the notice (credit, settlement, solidarity surcharge and church tax allow cents) — present only when kind === \"erfasst\". Sign/validity per field is validated via @steuereule/core (erstattung may be negative)."
           }
         },
         "required": [

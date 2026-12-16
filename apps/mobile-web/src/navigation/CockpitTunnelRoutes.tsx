@@ -8,13 +8,15 @@ import { WorkdaysScreen } from '../screens/workdays/WorkdaysScreen'
 import { PlausibilityScreen } from '../screens/plausibility/PlausibilityScreen'
 import { SubmissionScreen } from '../screens/submission/SubmissionScreen'
 import { FilingTypeComparisonScreen } from '../screens/filing-type-comparison/FilingTypeComparisonScreen'
-import { TaxClassComparisonScreen } from '../screens/tax-class-comparison/TaxClassComparisonScreen'
+import { deferredScreen } from './deferredScreen'
 import { tileById, type TileDefinition } from '../screens/cockpit/tiles'
 import { useShellState } from './ShellState'
 import { RequiresAccount } from './RequiresAccount'
 import { CockpitSheet } from './CockpitSheet'
 import { useYearGuard } from './guards'
 import type { CatalogEntryParam, CockpitStackParamList } from './routes'
+
+const TaxClassComparisonScreen = deferredScreen('TaxClassComparisonScreen', async () => (await import('../screens/tax-class-comparison/TaxClassComparisonScreen')).TaxClassComparisonScreen)
 
 const CATALOG_ENTRIES: readonly CatalogEntryParam[] = [
   'lebenslagen',

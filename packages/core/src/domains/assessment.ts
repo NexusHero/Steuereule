@@ -1,4 +1,4 @@
-import { asCents, centsFromEuro, euroFromCents, floorToUnit, FULL_PERCENT, WHOLE_EURO, sumEuroAmounts, type Cents } from '../common/cents'
+import { asCents, centsFromEuro, euroFromCents, floorToUnit, roundHalfUp, FULL_PERCENT, WHOLE_EURO, sumEuroAmounts, type Cents } from '../common/cents'
 import type { CalculationStatus } from './calculation'
 import type { EmployeeFacts } from './employee'
 import { GERMAN_STATES, publicHolidays, type HolidayRegion } from '../common/public-holidays'
@@ -38,6 +38,34 @@ export interface AssessmentDeviation {
   readonly difference: number
 }
 
+/** @pure-helper The settlement columns keep cents. The tax bases are whole-euro lines. */
+export function assessmentHasCents(field: string): boolean {
+  return field === 'anrechnung' || field === 'erstattung' || field === 'solidaritaetszuschlag' || field === 'kirchensteuer'
+}
+
+/** @pure-helper Validate the printed step separately from the sign of a stored or declared amount. */
+export function matchesAssessmentStep(field: string, value: number): boolean {
+  return Number.isSafeInteger(value) && (assessmentHasCents(field) || value % WHOLE_EURO === 0)
+}
+
+/** The filing keeps all cents. Only the comparison follows the notice, including the gross wage printed on Anlage N. */
+function onNotice(field: string, value: Cents): Cents {
+  if (assessmentHasCents(field)) return value
+  if (field === 'einnahmen' || field === 'bruttoarbeitslohnA' || field === 'bruttoarbeitslohnB' || field === 'zuVersteuerndesEinkommen') {
+    return floorToUnit(value, WHOLE_EURO)
+  }
+  return roundHalfUp(value, WHOLE_EURO)
+}
+
+function comparableFiling(filed: FiledReturn<Cents>): FiledReturn<Cents> {
+  const positions: FiledReturn<Cents>['positions'] = {}
+  for (const id of ASSESSMENT_POSITION_IDS) {
+    const value = filed.positions[id]
+    if (value !== undefined) positions[id] = onNotice(id, value)
+  }
+  return { ...filed, positions }
+}
+
 export interface AssessmentComparison {
   readonly deviations: readonly AssessmentDeviation[]
   readonly calculationIncomplete: boolean
@@ -48,17 +76,17 @@ export interface AssessmentComparison {
  * the comparable subset of the position diff: the same row rule, over the three buckets `berechne` has.
  */
 export function reconcileAssessment(values: AssessmentValues, status: CalculationStatus): AssessmentComparison {
-  return compareBuckets(values, status, (a, b) => sumEuroAmounts(a, -b))
+  return compareBuckets(values, status, (a, b) => sumEuroAmounts(a, -b), (id, value) => euroFromCents(onNotice(id, centsFromEuro(value))))
 }
 
 /** @pure-helper Subtract the recorded amount and the computed amount as integer cents. */
 export function reconcileAssessmentCents(values: Partial<Record<AssessmentField, Cents>>, status: CalculationStatus): AssessmentComparison {
-  return compareBuckets(values, status, subtractCents)
+  return compareBuckets(values, status, subtractCents, (id, value) => onNotice(id, asCents(value)))
 }
 
-function compareBuckets(values: AssessmentValues, status: CalculationStatus, subtract: (a: number, b: number) => number): AssessmentComparison {
+function compareBuckets(values: AssessmentValues, status: CalculationStatus, subtract: (a: number, b: number) => number, printed: (field: string, value: number) => number): AssessmentComparison {
   const calculated: Partial<Record<AssessmentAmountField, number>> = {}
-  for (const field of ASSESSMENT_COMPARABLE_FIELDS) calculated[field] = status[field]
+  for (const field of ASSESSMENT_COMPARABLE_FIELDS) calculated[field] = printed(field, status[field])
   const deviations = comparePositions(ASSESSMENT_COMPARABLE_FIELDS, calculated, values, subtract)
     .filter((row) => row.status === 'deviation')
     .map((row) => ({ field: row.position, assessment: row.assessed!, calculated: row.declared!, difference: row.difference! }))
@@ -437,8 +465,9 @@ const FOLLOW_ON_ORDER: readonly AssessmentPositionId[] = [
  * position to the Bescheid's value and running the change through the tariff of the core.
  */
 export function diffAssessment(filed: FiledReturn, assessed: AssessedReturn): AssessmentDiff {
-  const base = filingInCents(filed)
-  return compareReturns(filed, assessed, (position, value) => {
+  const base = comparableFiling(filingInCents(filed))
+  const positions = Object.fromEntries(Object.entries(base.positions).map(([field, amount]) => [field, euroFromCents(amount)]))
+  return compareReturns({ ...filed, positions }, assessed, (position, value) => {
     const effect = singleRefundEffect(base, position, centsFromEuro(value))
     return effect === null ? null : euroFromCents(effect)
   }, (a, b) => sumEuroAmounts(a, -b))
@@ -456,7 +485,8 @@ export function filingInCents(filed: FiledReturn): FiledReturn<Cents> {
 
 /** @pure-helper The same reconciliation for an already scaled filing and assessment. */
 export function diffAssessmentCents(filed: FiledReturn<Cents>, assessed: AssessedReturn<Cents>): AssessmentDiff {
-  return compareReturns(filed, assessed, (id, value) => singleRefundEffect(filed, id, asCents(value)), subtractCents)
+  const base = comparableFiling(filed)
+  return compareReturns(base, assessed, (id, value) => singleRefundEffect(base, id, asCents(value)), subtractCents)
 }
 
 function subtractCents(a: number, b: number) {

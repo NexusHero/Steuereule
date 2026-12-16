@@ -261,23 +261,23 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       method: 'POST', headers: tagged, body: JSON.stringify({ questionId: 'job', value: 'Angestellt' }),
     })).status).toBe(200)
     expect((await put('lstb/bruttoarbeitslohn', { cent: 5000001 })).status).toBe(200)
-    expect((await put('bescheid/feld/erstattung', -1234, legacy)).status).toBe(200)
-    expect(await assessment.findForUserAndYear(userId, 2025)).toMatchObject({ fields: { erstattung: -123400 } })
+    expect((await put('bescheid/feld/erstattung', -1234.01, legacy)).status).toBe(200)
+    expect(await assessment.findForUserAndYear(userId, 2025)).toMatchObject({ fields: { erstattung: -123401 } })
     expect((await put('bescheid/feld/einnahmen', { cent: 5000000 })).status).toBe(200)
     expect((await put('bescheid/feld/sonderausgaben', { cent: 31000 })).status).toBe(200)
     expect((await put('bescheid/feld/erstattung', { rappen: 100 })).status).toBe(400)
-    expect((await put('bescheid/feld/erstattung', { cent: 1 })).status).toBe(400)
+    expect((await put('bescheid/feld/sonderausgaben', { cent: 1 })).status).toBe(400)
     expect(await assessment.findForUserAndYear(userId, 2025)).toMatchObject({
-      fields: { einnahmen: 5000000, erstattung: -123400 }, positions: { sonderausgaben: 31000 },
+      fields: { einnahmen: 5000000, erstattung: -123401 }, positions: { sonderausgaben: 31000 },
     })
     const read = async (headers: typeof legacy) => (await fetch(root, { headers })).json()
     expect(await read(tagged)).toMatchObject({
-      fields: expect.arrayContaining([{ id: 'erstattung', kind: 'erfasst', value: { cent: -123400 } }]),
-      reconciliation: { deviations: [{ assessment: { cent: 5000000 }, calculated: { cent: 5000001 }, difference: { cent: -1 } }] },
+      fields: expect.arrayContaining([{ id: 'erstattung', kind: 'erfasst', value: { cent: -123401 } }]),
+      reconciliation: { deviations: [] },
     })
     expect(await read(legacy)).toMatchObject({
-      fields: expect.arrayContaining([{ id: 'erstattung', kind: 'erfasst', value: -1234 }]),
-      reconciliation: { deviations: [{ assessment: 50000, calculated: 50000.01, difference: -0.01 }] },
+      fields: expect.arrayContaining([{ id: 'erstattung', kind: 'erfasst', value: -1234.01 }]),
+      reconciliation: { deviations: [] },
     })
   })
 

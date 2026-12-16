@@ -140,6 +140,18 @@ export async function runScenario22(browser, webOrigin) {
     await steuerInput.blur()
   })
 
+  for (const [field, text, cents] of [['anrechnung', '9.810,50', 981050], ['erstattung', '-250,01', -25001]]) {
+    const input = page.getByTestId('bescheid-feld-' + field)
+    const saved = await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/bescheid\/feld\/(anrechnung|erstattung)$/ }, async () => {
+      await input.fill(text)
+      await input.blur()
+    })
+    if (saved.request().postDataJSON().value?.cent !== cents) fail('[Scenario 22] lost notice cents before saving ' + field)
+    const fresh = await readStored(page, 'Scenario 22', saved, '/v1/steuerjahre/2025/bescheid')
+    if (fresh.fields.find((item) => item.id === field)?.value !== cents / 100) fail('[Scenario 22] lost notice cents reading ' + field)
+  }
+  console.log('[Scenario 22] Verified: payroll credit and a negative settlement retain both fractional digits.')
+
   // "Unlesbar" on one field is a write of its own.
   await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/bescheid\/feld\/[^/]+$/ }, () => page.locator('text=Unlesbar').first().click())
   const assessment = await readStored(page, 'Scenario 22', savedDate, '/v1/steuerjahre/2025/bescheid')

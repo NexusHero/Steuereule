@@ -89,7 +89,7 @@ describe('BescheidService', () => {
     })
 
     it('a negative amount on a non-signed field is rejected', async () => {
-      await expect(service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: -100 })).rejects.toThrow(/valid whole-euro/)
+      await expect(service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: -100 })).rejects.toThrow(/valid amount/)
     })
   })
 
