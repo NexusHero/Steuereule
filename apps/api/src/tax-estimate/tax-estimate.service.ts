@@ -1,3 +1,4 @@
+import { publicEstimate } from './public-estimate.js'
 import type { CapitalCell, CapitalRecord } from '../capital/capital.repository.js'
 import { wholeEurosFromStatement } from '../ch-salary-certificate/salary-certificate-data.js'
 import { asCents, euroFromCents, type Cents, WHOLE_EURO } from '@steuereule/core'
@@ -116,14 +117,14 @@ export class TaxEstimateService {
    * The estimate as the user reads it (the endpoint), with its READ row. `getState` is the computation
    * other services run inside their own reads and writes; those keep their own audit rows.
    */
-  async readForUser(userId: string, year: number): Promise<TaxEstimateStatus> {
+  async readForUser(userId: string, year: number) {
     const inputs = await this.inputs(userId, year)
     const status = await this.estimate(userId, year, inputs)
     if (inputs.interviewRows.length > 0) {
       const { coupling } = await this.cases.read(userId, year, ['coupling'])
       await appendReadAudit(this.audit, userId, 'steuerschaetzung', [jointPartnerOf(coupling, userId)])
     }
-    return status
+    return publicEstimate(status)
   }
 
   /**

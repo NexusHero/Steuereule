@@ -3,7 +3,7 @@
 // owl's confirmed-write path for the interview and the master data, the app's own reader for B's wage tax
 // certificate — and the Cockpit estimate must give the figures derived by hand in the core. Real Postgres,
 // real HTTP against `buildApp()`.
-import { provenanceKey } from '@steuereule/core'
+import { centsFromEuro, provenanceKey, taxWire } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { app, baseUrl, signUp, useAcceptanceServer } from '../../support/acceptance-server.js'
 import { runAsDatabaseUser } from '../../../src/common/database-identity.js'
@@ -104,5 +104,22 @@ describe('Vollausbau: selbstständiger Haushalt mit Gewerbe, freiem Beruf, Kinde
     expect(estimate.solidaritaetszuschlag).toEqual({ from: e.soliEur, to: e.soliEur })
     expect(estimate.churchTax).toMatchObject({ kind: 'spanne', due: { from: e.churchTaxEur, to: e.churchTaxEur } })
     expect(estimate.result).toEqual({ from: e.resultEur, to: e.resultEur })
+
+    const path = `/v1/steuerjahre/${y}/steuerschaetzung`
+    const tagged = await fetch(baseUrl + path, { headers: { cookie, origin: ALLOWED_ORIGIN, 'x-tax-money': 'minor-v1' } })
+    expect(tagged.status).toBe(200)
+    const result = await tagged.json()
+    expect(result).toMatchObject({
+      solidaritaetszuschlag: { from: { cent: centsFromEuro(e.soliEur) }, to: { cent: centsFromEuro(e.soliEur) } },
+      business: {
+        tradeEur: { cent: centsFromEuro(e.tradeProfitEur) },
+        selfEmployedEur: { cent: centsFromEuro(e.freelanceProfitEur) },
+        losses: { newLossEur: { cent: 0 } },
+        tradeTaxCredit: { from: { cent: centsFromEuro(e.tradeTaxCreditEur) } },
+        tradeTaxCreditBasis: { volumeEur: { cent: expect.any(Number) } },
+      },
+    })
+    expect(result).not.toHaveProperty('breakdown')
+    expect(taxWire.decode(path, result)).toEqual(estimate)
   }, 120_000)
 })

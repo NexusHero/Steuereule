@@ -574,13 +574,14 @@ describe('SteuerschaetzungService', () => {
       parent.lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
       const childReads = vi.spyOn(parent.kinder, 'listForUserAndYear')
       const reads = vi.spyOn(parent.interview, 'findAllForUserAndYear')
-      const withRelief = range(await parent.service.readForUser('u', 2025))
+      const withRelief = await parent.service.readForUser('u', 2025)
+      if (withRelief.kind !== 'spanne') throw new Error('expected an estimate')
       expect(reads).toHaveBeenCalledTimes(1)
 
       expect(childReads).toHaveBeenCalledTimes(1)
-      expect(without.taxableIncome.from - withRelief.taxableIncome.from).toBe(4260 + 240)
+      expect(centsFromEuro(without.taxableIncome.from) - withRelief.taxableIncome.from).toBe(426000 + 24000)
       parent.interview.seed('u', 2025, { ...single, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '120' })
-      expect(range(await parent.service.readForUser('u', 2025)).prepayments).toBe(120)
+      expect(await parent.service.readForUser('u', 2025)).toMatchObject({ prepayments: 12000 })
       expect(reads).toHaveBeenCalledTimes(2)
     })
 

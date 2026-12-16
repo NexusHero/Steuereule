@@ -91,7 +91,7 @@ export const taxUnits = {
     cent: 'annualTax.churchTax annualTax.incomeTax annualTax.solidaritySurcharge annualTax.total partnerA.churchTax partnerA.gross partnerA.net partnerA.socialContributions partnerA.solidaritySurcharge partnerA.wageTax partnerB.churchTax partnerB.gross partnerB.net partnerB.socialContributions partnerB.solidaritySurcharge partnerB.wageTax prefill.grossA prefill.grossB variants.settlement variants.withheldPerYear',
   },
   'steuerschaetzung': {
-    cent: 'anrechnung churchTax.withheld due.from due.to incomeTax.from incomeTax.to prepayments provision.from provision.to result.from result.to specialExpenses taxableIncome.from taxableIncome.to werbungskosten',
+    cent: 'anrechnung business.gdeEur business.selfEmployedEur business.tradeEur churchTax.withheld due.from due.to incomeTax.from incomeTax.to losses.carryBackDeductedEur losses.carryForwardDeductedEur losses.gdeAfterLossesEur losses.newLossEur losses.remainingCarryForwardEur prepayments provision.from provision.to result.from result.to solidaritaetszuschlag.from solidaritaetszuschlag.to specialExpenses taxableIncome.from taxableIncome.to tradeTaxCredit.from tradeTaxCredit.to tradeTaxCreditBasis.totalIncomeEur tradeTaxCreditBasis.tradeIncomeEur tradeTaxCreditBasis.volumeEur werbungskosten',
   },
   'veranlagungsartenvergleich': {
     cent: 'delta joint provenance.zveA provenance.zveB single uncertainty.upperLimit',

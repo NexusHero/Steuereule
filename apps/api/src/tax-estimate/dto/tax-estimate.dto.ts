@@ -1,9 +1,39 @@
-import { moneyUnit } from '../../common/money-unit.js'
+import type { Cents } from '@steuereule/core'
+import { moneyCount, moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 
 export class RangeDto {
   @ApiProperty({ ...moneyUnit('context'), type: Number }) from!: number
   @ApiProperty({ ...moneyUnit('context'), type: Number }) to!: number
+}
+
+export class EstimateMoneyRangeDto {
+  @ApiProperty(moneyCount('cent')) from!: Cents
+  @ApiProperty(moneyCount('cent')) to!: Cents
+}
+
+export class EstimateLossesDto {
+  @ApiProperty(moneyCount('cent')) carryBackDeductedEur!: Cents
+  @ApiProperty(moneyCount('cent')) carryForwardDeductedEur!: Cents
+  @ApiProperty(moneyCount('cent')) gdeAfterLossesEur!: Cents
+  @ApiProperty(moneyCount('cent')) newLossEur!: Cents
+  @ApiProperty(moneyCount('cent')) remainingCarryForwardEur!: Cents
+}
+
+export class EstimateCreditBasisDto {
+  @ApiProperty(moneyCount('cent')) volumeEur!: Cents
+  @ApiProperty(moneyCount('cent')) tradeIncomeEur!: Cents
+  @ApiProperty(moneyCount('cent')) totalIncomeEur!: Cents
+}
+
+export class BusinessEstimateDto {
+  @ApiProperty(moneyCount('cent')) selfEmployedEur!: Cents
+  @ApiProperty(moneyCount('cent')) tradeEur!: Cents
+  @ApiProperty(moneyCount('cent')) gdeEur!: Cents
+
+  @ApiProperty({ type: EstimateLossesDto }) losses!: EstimateLossesDto
+  @ApiProperty({ type: EstimateMoneyRangeDto }) tradeTaxCredit!: EstimateMoneyRangeDto
+  @ApiProperty({ type: EstimateCreditBasisDto, required: false }) tradeTaxCreditBasis?: EstimateCreditBasisDto
 }
 
 /** Kirchensteuer in the estimate (ADR-0063): none, honest "offen" with the reason, or a range. */
@@ -19,11 +49,11 @@ export class ChurchTaxEstimateDto {
   })
   reason?: 'konfession-fehlt' | 'kappung-unbekannt' | 'kirchgeld-unbekannt' | 'einbehalt-fehlt'
 
-  @ApiProperty({ type: () => RangeDto, required: false, description: 'Church tax due for the year (kind "spanne").' })
-  due?: RangeDto
+  @ApiProperty({ type: () => EstimateMoneyRangeDto, required: false, description: 'Church tax due for the year (kind "spanne").' })
+  due?: EstimateMoneyRangeDto
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'Church tax withheld per LStB (Zeilen 6 und 7).' })
-  withheld?: number
+  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'Church tax withheld per LStB (Zeilen 6 und 7).' })
+  withheld?: Cents
 
   @ApiProperty({ type: Boolean, required: false, description: 'The church would cap the tax on application (Kappung auf Antrag).' })
   capOnApplication?: boolean
@@ -34,26 +64,35 @@ export class TaxEstimateDto {
   @ApiProperty({ enum: ['spanne', 'offen', 'nicht-moeglich'] })
   kind!: 'spanne' | 'offen' | 'nicht-moeglich'
 
-  @ApiProperty({ type: () => RangeDto, required: false, description: 'Positive = Erstattung, negative = Nachzahlung.' })
-  result?: RangeDto
+  @ApiProperty({ type: () => EstimateMoneyRangeDto, required: false, description: 'Positive = Erstattung, negative = Nachzahlung.' })
+  result?: EstimateMoneyRangeDto
 
-  @ApiProperty({ type: () => RangeDto, required: false })
-  incomeTax?: RangeDto
+  @ApiProperty({ type: () => EstimateMoneyRangeDto, required: false })
+  incomeTax?: EstimateMoneyRangeDto
 
-  @ApiProperty({ type: () => RangeDto, required: false })
-  taxableIncome?: RangeDto
+  @ApiProperty({ type: () => EstimateMoneyRangeDto, required: false })
+  taxableIncome?: EstimateMoneyRangeDto
 
-  @ApiProperty({ type: () => RangeDto, required: false })
-  provision?: RangeDto
+  @ApiProperty({ type: EstimateMoneyRangeDto, required: false })
+  solidaritaetszuschlag?: EstimateMoneyRangeDto
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false })
-  werbungskosten?: number
+  @ApiProperty({ type: BusinessEstimateDto, required: false })
+  business?: BusinessEstimateDto
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false })
-  specialExpenses?: number
+  @ApiProperty({ type: Boolean, required: false })
+  jointAssessment?: boolean
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'Lohnsteuer or creditable Swiss Quellensteuer already paid.' })
-  anrechnung?: number
+  @ApiProperty({ type: () => EstimateMoneyRangeDto, required: false })
+  provision?: EstimateMoneyRangeDto
+
+  @ApiProperty({ ...moneyCount('cent'), required: false })
+  werbungskosten?: Cents
+
+  @ApiProperty({ ...moneyCount('cent'), required: false })
+  specialExpenses?: Cents
+
+  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'Lohnsteuer or creditable Swiss Quellensteuer already paid.' })
+  anrechnung?: Cents
 
   @ApiProperty({ type: Boolean, required: false, description: 'True when church tax applies but is not part of the estimate.' })
   churchTaxOpen?: boolean
@@ -70,6 +109,6 @@ export class TaxEstimateDto {
   @ApiProperty({ type: Number, required: false, description: 'Number of deferred catalog deduction amounts.' })
   laterAmounts?: number
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, required: false, description: 'Income tax prepayments of the year (§ 37 EStG), already included in the result (ADR-0081).' })
-  prepayments?: number
+  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'Income tax prepayments of the year (§ 37 EStG), already included in the result (ADR-0081).' })
+  prepayments?: Cents
 }

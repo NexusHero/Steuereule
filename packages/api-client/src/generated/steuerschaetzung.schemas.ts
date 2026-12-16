@@ -25,9 +25,32 @@ export const TaxEstimateDtoReason = {
   'kein-grenzgaenger': 'kein-grenzgaenger',
 } as const;
 
-export interface RangeDto {
+export interface EstimateMoneyRangeDto {
   from: number;
   to: number;
+}
+
+export interface EstimateLossesDto {
+  carryBackDeductedEur: number;
+  carryForwardDeductedEur: number;
+  gdeAfterLossesEur: number;
+  newLossEur: number;
+  remainingCarryForwardEur: number;
+}
+
+export interface EstimateCreditBasisDto {
+  volumeEur: number;
+  tradeIncomeEur: number;
+  totalIncomeEur: number;
+}
+
+export interface BusinessEstimateDto {
+  selfEmployedEur: number;
+  tradeEur: number;
+  gdeEur: number;
+  losses: EstimateLossesDto;
+  tradeTaxCredit: EstimateMoneyRangeDto;
+  tradeTaxCreditBasis?: EstimateCreditBasisDto;
 }
 
 export type ChurchTaxEstimateDtoKind = typeof ChurchTaxEstimateDtoKind[keyof typeof ChurchTaxEstimateDtoKind];
@@ -57,7 +80,7 @@ export interface ChurchTaxEstimateDto {
   /** Why the church tax is open (kind "offen"). */
   reason?: ChurchTaxEstimateDtoReason;
   /** Church tax due for the year (kind "spanne"). */
-  due?: RangeDto;
+  due?: EstimateMoneyRangeDto;
   /** Church tax withheld per LStB (Zeilen 6 und 7). */
   withheld?: number;
   /** The church would cap the tax on application (Kappung auf Antrag). */
@@ -67,10 +90,13 @@ export interface ChurchTaxEstimateDto {
 export interface TaxEstimateDto {
   kind: TaxEstimateDtoKind;
   /** Positive = Erstattung, negative = Nachzahlung. */
-  result?: RangeDto;
-  incomeTax?: RangeDto;
-  taxableIncome?: RangeDto;
-  provision?: RangeDto;
+  result?: EstimateMoneyRangeDto;
+  incomeTax?: EstimateMoneyRangeDto;
+  taxableIncome?: EstimateMoneyRangeDto;
+  solidaritaetszuschlag?: EstimateMoneyRangeDto;
+  business?: BusinessEstimateDto;
+  jointAssessment?: boolean;
+  provision?: EstimateMoneyRangeDto;
   werbungskosten?: number;
   specialExpenses?: number;
   /** Lohnsteuer or creditable Swiss Quellensteuer already paid. */

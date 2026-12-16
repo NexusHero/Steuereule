@@ -17582,21 +17582,108 @@
           "outcome"
         ]
       },
-      "RangeDto": {
+      "EstimateMoneyRangeDto": {
         "type": "object",
         "properties": {
           "from": {
             "type": "number",
-            "x-money-unit": "context"
+            "x-money-unit": "cent"
           },
           "to": {
             "type": "number",
-            "x-money-unit": "context"
+            "x-money-unit": "cent"
           }
         },
         "required": [
           "from",
           "to"
+        ]
+      },
+      "EstimateLossesDto": {
+        "type": "object",
+        "properties": {
+          "carryBackDeductedEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "carryForwardDeductedEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "gdeAfterLossesEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "newLossEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "remainingCarryForwardEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          }
+        },
+        "required": [
+          "carryBackDeductedEur",
+          "carryForwardDeductedEur",
+          "gdeAfterLossesEur",
+          "newLossEur",
+          "remainingCarryForwardEur"
+        ]
+      },
+      "EstimateCreditBasisDto": {
+        "type": "object",
+        "properties": {
+          "volumeEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "tradeIncomeEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "totalIncomeEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          }
+        },
+        "required": [
+          "volumeEur",
+          "tradeIncomeEur",
+          "totalIncomeEur"
+        ]
+      },
+      "BusinessEstimateDto": {
+        "type": "object",
+        "properties": {
+          "selfEmployedEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "tradeEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "gdeEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "losses": {
+            "$ref": "#/components/schemas/EstimateLossesDto"
+          },
+          "tradeTaxCredit": {
+            "$ref": "#/components/schemas/EstimateMoneyRangeDto"
+          },
+          "tradeTaxCreditBasis": {
+            "$ref": "#/components/schemas/EstimateCreditBasisDto"
+          }
+        },
+        "required": [
+          "selfEmployedEur",
+          "tradeEur",
+          "gdeEur",
+          "losses",
+          "tradeTaxCredit"
         ]
       },
       "ChurchTaxEstimateDto": {
@@ -17624,7 +17711,7 @@
             "description": "Church tax due for the year (kind \"spanne\").",
             "allOf": [
               {
-                "$ref": "#/components/schemas/RangeDto"
+                "$ref": "#/components/schemas/EstimateMoneyRangeDto"
               }
             ]
           },
@@ -17657,18 +17744,27 @@
             "description": "Positive = Erstattung, negative = Nachzahlung.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/RangeDto"
+                "$ref": "#/components/schemas/EstimateMoneyRangeDto"
               }
             ]
           },
           "incomeTax": {
-            "$ref": "#/components/schemas/RangeDto"
+            "$ref": "#/components/schemas/EstimateMoneyRangeDto"
           },
           "taxableIncome": {
-            "$ref": "#/components/schemas/RangeDto"
+            "$ref": "#/components/schemas/EstimateMoneyRangeDto"
+          },
+          "solidaritaetszuschlag": {
+            "$ref": "#/components/schemas/EstimateMoneyRangeDto"
+          },
+          "business": {
+            "$ref": "#/components/schemas/BusinessEstimateDto"
+          },
+          "jointAssessment": {
+            "type": "boolean"
           },
           "provision": {
-            "$ref": "#/components/schemas/RangeDto"
+            "$ref": "#/components/schemas/EstimateMoneyRangeDto"
           },
           "werbungskosten": {
             "type": "number",
@@ -22250,6 +22346,23 @@
         "required": [
           "noticeDate",
           "amountsEur"
+        ]
+      },
+      "RangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "number",
+            "x-money-unit": "context"
+          },
+          "to": {
+            "type": "number",
+            "x-money-unit": "context"
+          }
+        },
+        "required": [
+          "from",
+          "to"
         ]
       },
       "PrepaymentDateDto": {
