@@ -368,6 +368,10 @@ describe('printoutGapFollowUp — the deterministic question when the model leav
   const plan = planPrintoutGaps(['kapital', 'grenzgaengerPersonB'], { ...couple, children: [] }, { 'A|interview.kap-depot': null, 'A|kapital.inhaber': null })
   const asked = { plan, message: 'Fehlt noch etwas?', reply: 'Alles sieht gut aus.', previousDraftsApplied: false, stagedKeys: [] }
 
+  it('keeps a document question about one payment separate from the entire print checklist', () => {
+    expect(printoutGapFollowUp({ ...asked, message: 'Person B hat Krankentaggeld erhalten. Was fehlt noch?' })).toBeNull()
+  })
+
   it('asks the next open questions when the user asks what is missing and the model did not', () => {
     const result = printoutGapFollowUp(asked)!
     expect(result.asked).toEqual(['A|interview.kap-depot', 'A|kapital.inhaber'])

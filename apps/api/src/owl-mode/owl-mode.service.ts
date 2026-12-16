@@ -13,6 +13,7 @@ import {
   type OwlInputFacts,
   type KiPort,
 } from '@steuereule/core'
+import { COMMUTE_REPOSITORY, type CommuteInputs, type CommuteRepository } from '../commute/commute.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import { ASSESSMENT_REPOSITORY, type AssessmentRecord, type AssessmentRepository } from '../assessment/assessment.repository.js'
 import { todayInBerlin } from '../deadlines/deadlines.service.js'
@@ -34,14 +35,20 @@ function professionFrom(value: string | undefined): Profession | undefined {
   return (PROFESSION_VALUES as readonly string[]).includes(value ?? '') ? (value as Profession) : undefined
 }
 
+// A confirmed count already feeds the estimate. Never replace it (including
+// a known zero) or a deliberate waiver with an interview frequency.
+function unreviewedDays(answers: Answers, saved: CommuteInputs | null) {
+  if (saved && (saved.claimHomeOffice === false || saved.homeOfficeDaysKnown || saved.homeOfficeDays > 0)) return null
+  return homeOfficeDaysFromInterview(answers)
+}
+
 function archiveYear(
   assessment: AssessmentRecord | null,
-  answers: Answers,
+  homeOfficeDays: number | null,
   today: string,
 ): OwlArchiveYear | null {
   if (!assessment?.assessmentDate || assessment.status === 'einspruch-eingelegt') return null
   const deadlineEnd = appealDeadlineEnd(assessment.assessmentDate)
-  const homeOfficeDays = homeOfficeDaysFromInterview(answers)
   if (deadlineEnd < today || !homeOfficeDays) return null
   return {
     taxYear: assessment.taxYear,
@@ -59,6 +66,7 @@ export class OwlModeService {
     @Inject(CHILD_REPOSITORY) private readonly childrenRepo: ChildRepository,
     @Inject(INTERVIEW_ANSWER_REPOSITORY) private readonly interviewRepo: InterviewAnswerRepository,
     @Inject(ASSESSMENT_REPOSITORY) private readonly assessmentRepo: AssessmentRepository,
+    @Inject(COMMUTE_REPOSITORY) private readonly commute: CommuteRepository,
     @Inject(KI_PORT) private readonly kiPort: KiPort,
     @Inject(AuditService) private readonly auditService: AuditService,
   ) {}
@@ -91,24 +99,26 @@ export class OwlModeService {
       }
     }
 
-    const [kinder, dismissedItems, interviewRows, lastYearInterviewRows, lastYearAssessment] = await Promise.all([
+    const [kinder, dismissedItems, interviewRows, lastYearInterviewRows, lastYearAssessment, work, priorWork] = await Promise.all([
       this.childrenRepo.listForUserAndYear(userId, taxYear),
       this.dismissalRepo.listForUserAndYear(userId, taxYear),
       this.interviewRepo.findAllForUserAndYear(userId, taxYear),
       this.interviewRepo.findAllForUserAndYear(userId, taxYear - 1),
       this.assessmentRepo.findForUserAndYear(userId, taxYear - 1),
+      this.commute.findForUserAndYear(userId, taxYear),
+      this.commute.findForUserAndYear(userId, taxYear - 1),
     ])
 
     const { answers, values } = incomeAnswers(interviewRows)
     const { answers: lastYearAnswers, values: previous } = incomeAnswers(lastYearInterviewRows)
     const donationsCent = previous['spenden-betrag']
-    const archive = archiveYear(lastYearAssessment, lastYearAnswers, today)
+    const archive = archiveYear(lastYearAssessment, unreviewedDays(lastYearAnswers, priorWork), today)
 
     const input: OwlInputFacts = {
       taxYear,
       hasTraining: answers['fortbildung'] === 'Ja',
       profession: professionFrom(answers['beruf']),
-      homeOfficeDays: homeOfficeDaysFromInterview(answers),
+      homeOfficeDays: unreviewedDays(answers, work),
       lastYearFacts: typeof values['spenden-betrag'] !== 'number' && typeof donationsCent === 'number' ? { donationsCent } : null,
       childrenPerInterview: answers['kinder'] !== undefined && answers['kinder'] !== 'Nein',
       hasChildrenRecorded: kinder.length > 0,

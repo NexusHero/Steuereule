@@ -39,6 +39,7 @@ import {
   useInterviewControllerGetInterview,
   useInterviewControllerPostAnswer,
   useOwlModeControllerDismissCard,
+  useCommuteControllerGet,
   useOwlModeControllerGetCards,
   useOwlModeControllerGetSetting,
   useOwlModeControllerSetSetting,
@@ -63,6 +64,11 @@ export function professionFrom(value: string | undefined): Profession | null {
   return (PROFESSION_VALUES as readonly string[]).includes(value ?? '') ? (value as Profession) : null
 }
 
+function useHomeOfficeSuggestion(taxYear: number) {
+  const commute = useCommuteControllerGet(taxYear)
+  return commute.isSuccess && commute.data.data.inputs?.claimHomeOffice !== false
+}
+
 export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear(), onAcceptPath }: OwlModeScreenProps) {
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
@@ -71,6 +77,7 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
   const bridge = useOptionalCopilotBridge()
   const settingQuery = useOwlModeControllerGetSetting()
   const cardsQuery = useOwlModeControllerGetCards(taxYear)
+  const showHomeOffice = useHomeOfficeSuggestion(taxYear)
   const {
     conversationId, selectConversation, sessionQuery, partnerName, ownName, jointReturn,
     searchConversations,
@@ -238,6 +245,7 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
       onDone={onDone}
       {...(onBack ? { onBack } : {})}
       taxYear={taxYear}
+      showHomeOffice={showHomeOffice}
       initialCards={cards}
       initialMessages={serverMessages}
       optInEnabled={settingQuery.data.data.enabled}

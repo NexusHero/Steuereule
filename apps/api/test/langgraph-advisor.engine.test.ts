@@ -328,6 +328,17 @@ describe('AiRuntimeConfigService & LangGraphAdvisorEngine (#446 Slice 2)', () =>
     expect(result.meta.twoPaths).toBeUndefined()
   })
 
+  it('asks only for B’s payment records without contacting a model or offering a declined allowance', async () => {
+    const model = new ScriptedChatModel([new AIMessage('Should not run')])
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => model)
+    const result = await engine.runTurn({ message: 'Für 2025 bitte keinen Homeoffice-Abzug ansetzen. Person B hat Krankentaggeld ausgezahlt bekommen. Bei Person A gab es kein Krankentaggeld. Was fehlt zur Einordnung von B? Bitte nichts eintragen.', digest: { ...sampleDigest, taxYear: 2025 } })
+    expect(result.replyText).toContain('Person B')
+    expect(result.replyText).not.toContain('Person A')
+    expect(result.meta.choices).toEqual([])
+    expect(result.meta.action).toBeUndefined()
+    expect(model.invokeCount).toBe(0)
+  })
+
   it('answers direct questions about saved commute inputs locally even with a model configured', async () => {
     const model = new ScriptedChatModel([new AIMessage('Should not run')])
     const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => model)

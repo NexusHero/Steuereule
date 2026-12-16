@@ -123,6 +123,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       childRepo,
       interviewRepo,
       { findForUserAndYear: async () => null } as unknown as AssessmentRepository,
+      commute,
       new RagKiAdapter(),
       auditService,
     )

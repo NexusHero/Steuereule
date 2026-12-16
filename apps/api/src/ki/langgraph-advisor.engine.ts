@@ -5,6 +5,7 @@ import { AIMessage, HumanMessage, SystemMessage, type BaseMessage } from '@langc
 import { END, START, StateGraph } from '@langchain/langgraph'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import {
+  advisorChoices,
   checkAdvisorAnswer,
   routeAdvisorBoundary,
   describeModelFailure,
@@ -199,7 +200,15 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
         })
     // The rules' drafts name the effect the real estimate computes, or none (K3).
     const evaluated = override ?? await previewRuleTurn(rules!, request.previewEffect)
-    const turn = failure ? { ...evaluated, meta: { ...evaluated.meta, modelFailure: failure } } : evaluated
+    const { choices } = evaluated.meta
+    const turn = {
+      ...evaluated,
+      meta: {
+        ...evaluated.meta,
+        ...(choices ? { choices: advisorChoices(choices, request.message, request.digest) } : {}),
+        ...(failure ? { modelFailure: failure } : {}),
+      },
+    }
 
     yield { event: 'token', data: { text: turn.replyText } }
     if (turn.meta.choices && turn.meta.choices.length > 0) {
@@ -290,7 +299,8 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       return
     }
 
-    const { pendingActions, rejectedDrafts, noteChanges, interviewChanges, consentRequested, pendingTwoPaths, choices, questionRound, situationSuggestions, sources } = found
+    const { pendingActions, rejectedDrafts, noteChanges, interviewChanges, consentRequested, pendingTwoPaths, questionRound, situationSuggestions, sources } = found
+    const choices = advisorChoices(found.choices, request.message, request.digest)
     let replyText = (progress.streamedText || lastModelText(progress.messages)).trim()
 
     // Found in the real case: a turn came back with nothing at all, not even after the nudge, and the stock

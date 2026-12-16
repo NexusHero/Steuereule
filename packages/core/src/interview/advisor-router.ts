@@ -9,7 +9,8 @@ import { getTaxYearParameters, type TaxYearParameters } from '../math/tax-parame
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { furtherWorkExpensesEur } from '../domains/work-expenses'
 import { checkDraftPerson, type AdvisorHousehold } from './advisor-household'
-import { bookingRequest, clarifySwissStatus, reviewAdvisorQuestion } from './advisor-quality'
+import { excludesOfficeAllowance } from './advisor-request'
+import { advisorChoices, bookingRequest, clarifySwissStatus, reviewAdvisorQuestion } from './advisor-quality'
 import { checkAdvisorInputBoundary, mentionsOtherPerson } from './advisor-guard'
 import { applyCandidateToDigest, readCurrentValueFromDigest, simulateAdvisorFieldDelta, simulatedDraftEffect, workAllowancesOf } from './advisor-simulation'
 import { ADVISOR_LEGAL_SOURCES } from './advisor-sources'
@@ -281,13 +282,13 @@ function homeOfficeDraft({ digest, makeActionId }: RoutedMessage, stated: number
 }
 
 const homeOfficeTurn: TopicHandler = (routed) => {
-  if (!includesAny(routed.lower, HOME_OFFICE_KEYWORDS)) return null
-  if (/\b(?:kein(?:e|en)?|ohne)\s+(?:home[- ]?office[- ]?(?:abzug|pauschale)|tagespauschale)|home[- ]?office[- ]?(?:abzug|pauschale)\s+nicht\b/i.test(routed.message)) {
+  if (excludesOfficeAllowance(routed.message)) {
     return {
       replyText: 'Ich habe keinen Abzug für das Homeoffice vorbereitet. Für die Arbeitswege bleiben die tatsächlichen Fahrten wichtig. Prüfe bitte die Fahrtage für jeden Arbeitsort.',
       meta: { choices: [] },
     }
   }
+  if (!includesAny(routed.lower, HOME_OFFICE_KEYWORDS)) return null
   const { digest } = routed
   // The rate, the maximum and the lump sum come only from the year's parameters; another year's are no stand-in.
   if (!isSupportedIncomeTaxYear(digest.taxYear)) return homeOfficeUnknownYear(digest.taxYear)
@@ -588,10 +589,11 @@ const childrenTurn: TopicHandler = ({ lower, activeScreen }) =>
 
 // 11. Default contextual advisor response
 function generalAnswer(digest: CaseDigest): AdvisorFallbackTurn {
+  const office = digest.commuteAndWorkdays.claimHomeOffice !== false
   return {
-    replyText: `Welche Ausgaben hattest du ${digest.taxYear}? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.`,
+    replyText: `Welche Ausgaben hattest du ${digest.taxYear}? Du kannst mir zum Beispiel ${office ? 'Homeoffice-Tage ([estg-4-5-6c]), ' : ''}Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.`,
     meta: {
-      sources: ['estg-4-5-6c', 'estg-9-1-6', 'estg-10b'],
+      sources: office ? ['estg-4-5-6c', 'estg-9-1-6', 'estg-10b'] : ['estg-9-1-6', 'estg-10b'],
       choices: ['Homeoffice-Pauschale (6 €/Tag) prüfen', 'Fortbildung & Reisekosten klären', 'Erklärung vor Abgabe prüfen'],
     },
   }
@@ -673,7 +675,14 @@ function spouseCommute(message: string, household: AdvisorHousehold | undefined,
 }
 
 /** Other people's figures never go into the user's own fields. */
-export function evaluateAdvisorTurn(input: {
+export function evaluateAdvisorTurn(input: Parameters<typeof routeTurn>[0]): AdvisorFallbackTurn {
+  const turn = routeTurn(input)
+  const { choices } = turn.meta
+  if (!choices?.length) return turn
+  return { ...turn, meta: { ...turn.meta, choices: advisorChoices(choices, input.message, input.digest) } }
+}
+
+function routeTurn(input: {
   readonly household?: AdvisorHousehold | undefined
   readonly message: string
   readonly activeScreen?: Screen | undefined

@@ -94,6 +94,13 @@ describe('EulenModusScreen', () => {
   })
 
   describe('the chat is the screen (#476 decisions 1 to 4)', () => {
+    it('hides the declined home office suggestion even when all quick starts are open', () => {
+      renderScreen({ showHomeOffice: false })
+      fireEvent.click(screen.getByTestId('advisor-chips-more'))
+      expect(screen.queryByTestId('advisor-chip-homeoffice')).toBeNull()
+      expect(screen.getByTestId('advisor-chip-spenden')).toBeDefined()
+    })
+
     it('opens on the chat itself: the greeting, the quick starts and the composer, with no tab to switch to', () => {
       renderScreen()
       expect(screen.getByTestId('advisor-empty-state').textContent).toContain('Wie kann ich helfen?')

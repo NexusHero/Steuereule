@@ -267,6 +267,7 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
     childRepo,
     interviewRepo,
     assessmentRepo,
+    commuteRepo,
     new RagKiAdapter(),
     auditService,
   )

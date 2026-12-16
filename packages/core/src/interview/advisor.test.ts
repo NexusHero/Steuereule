@@ -462,6 +462,41 @@ describe('reviewed advice before model selection', () => {
     expect(reply.replyText).toContain('Fahrtage')
   })
 
+  it.each([
+    ['B', 'Für 2025 bitte keinen Homeoffice-Abzug ansetzen. Person B hat Krankentaggeld ausgezahlt bekommen. Bei Person A gab es kein Krankentaggeld. Was fehlt zur Einordnung von B? Bitte nichts eintragen.'],
+    ['A', 'Person B hatte kein Krankentagegeld. Person A hat Krankentagegeld erhalten. Welche Unterlagen fehlen noch?'],
+  ])('asks only for the payment evidence of person %s before any model or draft', (person, message) => {
+    const boundary = routeAdvisorBoundary(message, sampleDigest)
+    expect(boundary?.replyText).toContain('Person ' + person)
+    expect(boundary?.replyText).not.toContain('Person ' + (person === 'A' ? 'B' : 'A'))
+    expect(boundary?.replyText).toContain('Ziffer 8')
+    expect(boundary?.replyText).toContain('Anspruch')
+    expect(boundary?.meta).toEqual({ choices: [] })
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest })).toEqual(boundary)
+  })
+
+  it('does not assign premiums, ambiguous payments or year conflicts to a recipient', () => {
+    for (const message of [
+      'Person B zahlt Beiträge zur Krankentaggeldversicherung. Was fehlt?',
+      'Person A oder Person B hat Krankentaggeld erhalten. Welche Belege fehlen?',
+      'Hat Person B Krankentaggeld erhalten? Was fehlt?',
+    ]) expect(routeAdvisorBoundary(message, sampleDigest)).toBeNull()
+    expect(answer('Person B hat Krankentaggeld erhalten. Was fehlt noch für 2024 und 2025?')).toContain('zuerst')
+  })
+
+  it('honours the saved waiver across topic suggestions without hiding a direct question', () => {
+    const digest = { ...sampleDigest, priorYearComparison: { donationsEur: null }, commuteAndWorkdays: { ...sampleDigest.commuteAndWorkdays, homeOfficeDays: null, homeOfficeAnswer: 'Manchmal', claimHomeOffice: false } }
+    expect(describeAdviceLead(digest)).toEqual([])
+    for (const message of ['Wie geht es weiter?', 'Kindergeld', 'Schweiz', 'Erklärung vor Abgabe prüfen']) {
+      const turn = evaluateAdvisorTurn({ message, digest })
+      expect(turn.meta.choices?.join()).not.toMatch(/Homeoffice/)
+      expect(turn.replyText).not.toMatch(/Homeoffice-Tage/)
+    }
+    const turn = evaluateAdvisorTurn({ message: 'Wie ist die Homeoffice-Pauschale geregelt?', digest })
+    expect(turn.replyText).toContain('Tagespauschale')
+    expect(turn.meta.action).toBeUndefined()
+  })
+
   it('clarifies ambiguous years without changing the open case', () => {
     expect(answer('Homeofficepauschale 2022 oder 2024?')).toContain('zuerst')
     expect(answer('Homeofficepauschale 2022 eintragen')).toContain('wechsle')

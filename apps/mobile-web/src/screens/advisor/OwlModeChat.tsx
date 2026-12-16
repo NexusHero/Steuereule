@@ -31,6 +31,7 @@ type OwlModeChatProps = Pick<
   | 'opening'
   | 'situation'
   | 'onSaveSituation'
+  | 'showHomeOffice'
   | 'context'
   | 'onSummarize'
 > & {
@@ -51,6 +52,7 @@ export function OwlModeChat({
   opening,
   situation,
   onSaveSituation,
+  showHomeOffice,
   context,
   onSummarize,
 }: OwlModeChatProps) {
@@ -183,7 +185,7 @@ export function OwlModeChat({
         // The first four show on an empty chat; the rest wait behind "Mehr …".
         { label: tr('advisor.chat.forgottenChip'), testID: 'advisor-chip-vergessen', quickAction: 'forgotten_check' },
         { label: tr('advisor.chat.assessmentChip'), testID: 'advisor-chip-bescheid', quickAction: 'assessment_check' },
-        { label: tr('advisor.chat.homeOfficeChip'), testID: 'advisor-chip-homeoffice' },
+        ...(showHomeOffice ? [{ label: tr('advisor.chat.homeOfficeChip'), testID: 'advisor-chip-homeoffice' }] : []),
         { label: tr('advisor.chat.finalReviewChip'), testID: 'advisor-chip-endpruefung' },
         { label: tr('advisor.chat.savingsPlanChip'), testID: 'advisor-chip-sparplan', quickAction: 'savings_plan' },
         { label: tr('advisor.chat.trainingChip'), testID: 'advisor-chip-fortbildung' },

@@ -9,6 +9,7 @@ import { asCents, asRappen, exactCentsFromText, exactRappenFromText } from '../c
 import { buildingDepreciationCents, depreciationMonths } from '../domains/rental'
 import { lstbSubsidyQuestionOpen } from '../domains/lstb'
 import { ahvContributionHintRappen, dailyBenefitAmountField, isDailyBenefitSource, needsClaimClarification, sicknessClaimOpen } from '../domains/daily-benefit'
+import { benefitEnquiry } from './advisor-request'
 import { DAILY_BENEFIT_GAP_QUESTION } from './entry-rules'
 import { AMOUNT_LATER } from '../domains/answers'
 import { PERSON_B_HANDLE, PERSON_B_SCREENS, PERSON_B_INTERVIEW_FIELDS, type AdvisorPerson } from './advisor-household'
@@ -710,6 +711,7 @@ export interface PrintoutGapFollowUpInput {
  * asked now (by the model or here); `text` is what the app adds, empty when the model asked it all.
  */
 export function printoutGapFollowUp(input: PrintoutGapFollowUpInput): { readonly text: string; readonly asked: readonly string[] } | null {
+  if (benefitEnquiry(input.message)) return null
   const staged = new Set(input.stagedKeys)
   const open = input.plan.questions.filter((q) => !staged.has(q.key))
   const asks = asksWhatIsMissing(input.message)

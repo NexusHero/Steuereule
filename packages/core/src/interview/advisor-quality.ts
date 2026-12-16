@@ -1,3 +1,4 @@
+import { benefitEnquiry, excludesOfficeAllowance, BENEFIT, ENTRY } from './advisor-request'
 import type { AdvisorMessageMeta, CaseDigest } from './advisor-types'
 import { HOUSEHOLD_DECISIONS } from './advisor-sources'
 import { SWISS_RETURN_RULE } from '../math/tax-parameters'
@@ -14,7 +15,7 @@ export function describeAdviceLead(digest: CaseDigest): string[] {
     return ['Offene Fortbildung: Frage nach selbst getragenen Kosten nach Erstattungen, einschließlich Fahrt und Material.']
   if ((digest.priorYearComparison?.donationsEur ?? 0) > 0 && costs.donationsEur === null)
     return ['Vorjahr mit Spenden: Frage nach neuen Spenden und Nachweisen. Keinen Vorjahreswert übernehmen.']
-  if (work.homeOfficeDays === null && work.homeOfficeAnswer && work.homeOfficeAnswer !== 'Nie')
+  if (work.claimHomeOffice !== false && work.homeOfficeDays === null && work.homeOfficeAnswer && work.homeOfficeAnswer !== 'Nie')
     return ['Frage nach tatsächlichen Homeoffice-Tagen. Eine geschätzte Häufigkeit rechtfertigt keinen Eintrag.']
   return []
 }
@@ -48,7 +49,21 @@ export function bookingRequest(message: string, caseYear: number): 'current' | '
 const OFFICE = /home[- ]?office|tagespauschale|arbeitszimmer/i
 const TREATY = /grenzgänger|nichtrückkehr|Art\.? 15a/i
 const HOUSEHOLD = /stellplatz|parkplatz|garage|familienheimfahrt|doppelte haushalt|zweitwohnung|VI R 4\/23|VIII R 15\/24/i
-const ENTRY = /eintrag|übernimm|übernehm|speicher|einsetz|erfass/i
+
+export function advisorChoices(choices: readonly string[], message: string, digest: CaseDigest): readonly string[] {
+  return digest.commuteAndWorkdays.claimHomeOffice === false || excludesOfficeAllowance(message)
+    ? choices.filter(choice => !OFFICE.test(choice))
+    : choices
+}
+
+function benefitQuestions(person: string, message: string) {
+  const who = 'Person ' + person
+  return reply(
+    'Für das Krankentaggeld von ' + who + ' brauche ich die Taggeldabrechnung und die Lohnabrechnung für denselben Zeitraum. Wer hat wie viel in welcher Währung ausgezahlt?',
+    'Falls es einen Schweizer Lohnausweis gibt, ist die Zahlung im Bruttolohn unter Ziffer 8 enthalten? Bitte prüfe auch im Vertrag oder in der Police, ob ' + who + ' selbst einen Anspruch gegen die Versicherung hatte oder der Arbeitgeber den Lohn fortgezahlt hat.',
+    'Ich habe nichts eingetragen.' + (excludesOfficeAllowance(message) ? ' Einen Homeoffice-Abzug habe ich nicht vorbereitet.' : ''),
+  )
+}
 
 /** The local rules cannot infer a taxing state from a count, residence or
  * home-office days. Ask about the status before any incidental expense. */
@@ -72,14 +87,15 @@ export function reviewAdvisorQuestion(message: string, digest: CaseDigest) {
     return reply('In der Betragsreihe wurden Zahlen zum Datenschutz verdeckt. Kannst du für ' + digest.taxYear + ' je Person die verdeckten Werte einzeln mit Feldnamen und Währung angeben? Zum Beispiel „Person B, AHV 5100 CHF, Netto 84000 CHF“. Lass Kennungen weg.')
   }
   const otherBook = bookingRequest(message, digest.taxYear) === 'different'
-  if (!otherBook && ![OFFICE, TREATY, HOUSEHOLD, ENTRY, /BFH|BVerfG|EuGH|BMF[- ]?Schreiben|\bDBA\b|Steuerjahr/i].some(pattern => pattern.test(message))) return null
+  if (!otherBook && ![OFFICE, TREATY, HOUSEHOLD, ENTRY, BENEFIT, /BFH|BVerfG|EuGH|BMF[- ]?Schreiben|\bDBA\b|Steuerjahr/i].some(pattern => pattern.test(message))) return null
   const years = requestedYears(message, digest.taxYear)
   if (years.length > 1) return reply(yearChoiceQuestion(digest.taxYear))
   const year = years[0] ?? digest.taxYear
   if (year !== digest.taxYear && (otherBook || ENTRY.test(message)))
     return reply('Du bearbeitest ' + digest.taxYear + '. Bitte wechsle für diesen Eintrag zuerst zu ' + year + '.')
   if (years.length && !reviewedYear(year)) return reply('Für ' + year + ' fehlt mir eine geprüfte Fassung. Bitte lass die damalige Rechtslage fachlich prüfen.')
-  return null
+  const recipient = benefitEnquiry(message)
+  return recipient ? benefitQuestions(recipient, message) : null
 }
 
 export function yearChoiceQuestion(taxYear: number): string {
@@ -105,7 +121,7 @@ export function describeReviewedEvidence(message: string, caseYear: number, prio
   }
   year ??= caseYear
   const lines: string[] = []
-  if (OFFICE.test(topic) && reviewedYear(year)) {
+  if (OFFICE.test(topic) && !excludesOfficeAllowance(topic) && reviewedYear(year)) {
     lines.push('Geprüfte Teilfrage Homeoffice. Nutze die Fallangaben und die Simulation für die persönliche Wirkung. Aufwand und Erstattung trennen.', JSON.stringify(officeEvidence(year)))
   }
   if (HOUSEHOLD.test(topic)) lines.push('BFH-Fundstellen zur doppelten Haushaltsführung. Übertragbarkeit und Folgerecht prüfen.', JSON.stringify(HOUSEHOLD_DECISIONS))
