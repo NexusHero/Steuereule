@@ -1,9 +1,11 @@
+import { asCents, type Cents } from '../common/cents'
 // Ticket 10.2 (M1) — tests for the Veranlagungsartenvergleich. The exact literals are derived
 // from the published §32a/SolZG/§51a coefficients (cited in tarif.ts), recomputed by hand here —
 // the test is the independent check, never a copy of the implementation's own arithmetic.
 import { describe, expect, it } from 'vitest'
 import {
   filingTypeComparison,
+  filingTypeComparisonInCents,
   type FilingTypeComparison,
 } from './filing-type-comparison'
 
@@ -135,4 +137,25 @@ describe('veranlagungsartenvergleich — ADR-0034 bounded comparison', () => {
     void result.empfehlung
     expect(result.statement === 'eindeutig' || result.statement === 'zu-knapp' || result.statement === 'unbestimmt').toBe(true)
   })
+})
+
+it('keeps individual cents through the tariff and a one-cent replacement benefit', () => {
+  const result = filingTypeComparisonInCents({
+    year: 2026,
+    zveA: asCents(10000001), zveB: asCents(0),
+    progressionClause: { kind: 'lohnersatzleistungen', amount: asCents(1) },
+  })
+  expect(result).toMatchObject({
+    single: 3211516, joint: 2109600, delta: -1101916,
+    uncertainty: { kind: 'bestimmt', upperLimit: 100 },
+    provenance: { zveA: 10000000, zveB: 0 },
+  })
+})
+
+it('halves the combined base before dropping the tariff fractions', () => {
+  const input = { year: 2026, progressionClause: { kind: 'keine' as const } }
+  const both = filingTypeComparisonInCents({ ...input, zveA: asCents(5000150), zveB: asCents(4999850) })
+  expect(both.joint).toBe(2109600)
+  expect(both.provenance).toMatchObject({ zveA: 5000100, zveB: 4999800 })
+  expect(() => filingTypeComparisonInCents({ ...input, zveA: 1.01 as Cents, zveB: asCents(0) })).toThrow(RangeError)
 })

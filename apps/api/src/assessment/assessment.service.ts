@@ -39,7 +39,7 @@ import type {
   SetAppealDto,
   SetAppealOutcomeDto,
 } from './dto/assessment-response.dto.js'
-import { answersFrom } from '../interview/answers.js'
+import { incomeAnswers } from '../interview/answers.js'
 import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { interviewOptions } from '../config/self-employment.js'
 
@@ -82,9 +82,9 @@ export class AssessmentService {
       interviewRows,
       salaryStatement: chRecord,
     } = await this.cases.read(userId, taxYear, ['wageTaxCertificate', 'interviewRows', 'salaryStatement'])
-    const answers = answersFrom(interviewRows)
+    const { answers, sideGross } = incomeAnswers(interviewRows)
 
-    const employee = employeeIncomeCents(certificateInCents(lstbRecord), answers)
+    const employee = employeeIncomeCents(certificateInCents(lstbRecord), answers, sideGross)
 
     const exchangeRate = exchangeRateFromRecord(chRecord)
     const status = crossBorderStatusFromAnswers(answers, taxYear, chRecord)

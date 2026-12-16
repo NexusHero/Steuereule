@@ -103,7 +103,7 @@ export interface EmployeeFacts {
 
 export function employeeFromData(data: WageTaxCertificateData, answers: Answers): EmployeeFacts {
   const numbers = employeeFromAnswers(answers)
-  const income = employeeIncome(data, answers, centsFromEuro)
+  const income = employeeIncome(data, answers, centsFromEuro, centsFromEuro(numbers.sideJobGross))
   return {
     ...income, einnahmen: euroFromCents(income.einnahmen),
     werbungskosten: numbers.relocationCosts + numbers.trainingCosts,
@@ -114,16 +114,16 @@ export function employeeFromData(data: WageTaxCertificateData, answers: Answers)
 }
 
 /** @pure-helper The income and completeness used in an assessment, with wages already in cents. */
-export function employeeIncomeCents(data: WageTaxCertificateData<Cents>, answers: Answers) {
-  return employeeIncome(data, answers, asCents)
+export function employeeIncomeCents(data: WageTaxCertificateData<Cents>, answers: Answers, sideGross: Cents) {
+  return employeeIncome(data, answers, asCents, sideGross)
 }
 
-function employeeIncome<T extends number>(data: WageTaxCertificateData<T>, answers: Answers, cents: (amount: T) => Cents) {
+function employeeIncome<T extends number>(data: WageTaxCertificateData<T>, answers: Answers, cents: (amount: T) => Cents, sideGross: Cents) {
   const state = wageTaxCertificateStatus(data)
   const employed = answers.job === 'Angestellt' || answers.job === 'Beides'
   const gross = employed && data.bruttoarbeitslohn.kind === 'erfasst' ? cents(data.bruttoarbeitslohn.value) : 0
   const sideJob = answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob'
-  const additional = sideJob ? centsFromEuro(amountFromAnswer(answers['nebenjob-brutto']) ?? 0) : 0
+  const additional = sideJob ? sideGross : 0
   const open = employed && state.kind === 'unvollstaendig' ? state.open.length + state.unclear.length : 0
   return {
     einnahmen: asCents(gross + additional),

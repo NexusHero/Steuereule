@@ -568,6 +568,20 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       const answer = await fetch(root + 'interview/antworten', { method: 'POST', headers, body: JSON.stringify({ questionId, value }) })
       expect(answer.status).toBe(200)
     }
+    const taggedFiling = await compare('zveBCent=2000000')
+    const legacyFiling = await fetch(root + 'veranlagungsartenvergleich?verheiratet=true&zveB=20000', { headers: { cookie } })
+    expect(taggedFiling.status).toBe(200)
+    expect(legacyFiling.status).toBe(200)
+    const filing = await taggedFiling.json()
+    expect(filing).toMatchObject({
+      provenance: { zveA: { cent: 5000000 }, zveB: { cent: 2000000 } },
+      single: { cent: expect.any(Number) }, joint: { cent: expect.any(Number) }, delta: { cent: expect.any(Number) },
+    })
+    expect(taxWire.decode('/v1/steuerjahre/2025/veranlagungsartenvergleich', filing)).toEqual(await legacyFiling.json())
+    for (const invalid of ['zveB=20000.001', 'zveB=20000&zveB=20000']) {
+      const wrong = await fetch(root + 'veranlagungsartenvergleich?verheiratet=true&' + invalid, { headers: { cookie } })
+      expect(wrong.status).toBe(400)
+    }
     const cockpit = await fetch(root + 'cockpit', { headers })
     expect(cockpit.status).toBe(200)
     expect(await cockpit.json()).toMatchObject({ status: { unconfirmedSum: { cent: expect.any(Number) } } })

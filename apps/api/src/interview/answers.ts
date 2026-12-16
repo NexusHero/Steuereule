@@ -1,4 +1,4 @@
-import { exactCentsFromText, fieldUnit, isValidAnswer, majorText, type Answers, type StepId } from '@steuereule/core'
+import { asCents, type Cents, type ProgressionClauseInput, exactCentsFromText, fieldUnit, isValidAnswer, majorText, type Answers, type StepId } from '@steuereule/core'
 import type { InterviewAnswerRecord, InterviewValue } from './interview-answer.repository.js'
 
 export const isAmountStep = (questionId: string) => fieldUnit('interview', questionId) === 'cent'
@@ -27,4 +27,20 @@ export function formAnswers(values: Readonly<Record<string, InterviewValue>>): A
  */
 export function answersFrom(rows: readonly InterviewAnswerRecord[]): Answers & Record<string, string> {
   return Object.fromEntries(rows.map((row) => [row.questionId, answerText(row.value)]))
+}
+
+/** Answer choices and income amounts stay separate. The last row of a key wins. */
+export function incomeAnswers(rows: readonly InterviewAnswerRecord[]) {
+  const values = Object.fromEntries(rows.map(row => [row.questionId, row.value]))
+  const answers: Answers = Object.fromEntries(Object.entries(values).filter(([, value]) => typeof value === 'string'))
+  const sideGross = values['nebenjob-brutto']
+  return { answers, sideGross: typeof sideGross === 'number' ? sideGross : asCents(0), values }
+}
+
+export function recordedProgressionClause(values: Readonly<Record<string, InterviewValue>>): ProgressionClauseInput<Cents> {
+  const amount = values['lohnersatz-betrag']
+  if (values.lohnersatz === 'Nein') return { kind: 'keine' }
+  return values.lohnersatz === 'Ja' && typeof amount === 'number' && amount > 0
+    ? { kind: 'lohnersatzleistungen', amount }
+    : { kind: 'nicht-angegeben' }
 }

@@ -29,6 +29,7 @@ const integerModels: Readonly<Record<string, readonly string[]>> = {
   OwlEffect: ['advisor/actions/preview-batch'],
   InterviewAnswer: ['interview'],
   Assessment: ['bescheid'],
+  FilingTypeComparison: ['veranlagungsartenvergleich'],
   TaxClassComparison: ['steuerklassenvergleich'],
 }
 const integerRoutes = new Set(Object.values(integerModels).flat())

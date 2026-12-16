@@ -1,9 +1,10 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { InvalidInputError } from '../common/domain-error.js'
 import {
-  employeeFromData,
-  progressionClauseFrom,
-  filingTypeComparison,
+  certificateInCents,
+  employeeIncomeCents,
+  filingTypeComparisonInCents,
+  type Cents,
   type ChurchTaxFactor,
   type FilingTypeComparison as Vergleich,
 } from '@steuereule/core'
@@ -11,12 +12,11 @@ import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader
 import { TAX_YEAR_REPOSITORY, type TaxYearRepository } from '../tax-year/tax-year.repository.js'
 import type { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
 import type { FilingTypeComparisonDto, ComparisonSourceDto } from './dto/filing-type-comparison-response.dto.js'
-import { answersFrom } from '../interview/answers.js'
-import { wageAmountsForEstimate } from '@steuereule/core'
+import { incomeAnswers, recordedProgressionClause } from '../interview/answers.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
 
-function toDto(comparison: Vergleich): FilingTypeComparisonDto {
+function toDto(comparison: Vergleich<Cents>): FilingTypeComparisonDto {
   const uncertainty: UncertaintyDto =
     comparison.uncertainty.kind === 'bestimmt'
       ? { kind: 'bestimmt', upperLimit: comparison.uncertainty.upperLimit }
@@ -57,7 +57,7 @@ export class AssessmentComparisonService {
     userId: string,
     taxYear: number,
     married: boolean,
-    zveB: number | undefined,
+    zveB: Cents | undefined,
     churchTaxFactor: ChurchTaxFactor,
   ): Promise<FilingTypeComparisonDto | null> {
     const record = await this.taxYearRepository.findByUserAndYear(userId, taxYear)
@@ -66,13 +66,11 @@ export class AssessmentComparisonService {
     const { wageTaxCertificate: lstbRecord, interviewRows } = await this.cases.read(userId, taxYear, ['wageTaxCertificate', 'interviewRows'])
 
     await appendReadAudit(this.audit, userId, 'veranlagungsvergleich')
-    const data = wageAmountsForEstimate(lstbRecord)
-    const answers = answersFrom(interviewRows)
-
     if (!married) {
       return { kind: 'nicht-anwendbar', reason: 'nicht-verheiratet' }
     }
-    const facts = employeeFromData(data, answers)
+    const { answers, sideGross, values } = incomeAnswers(interviewRows)
+    const facts = employeeIncomeCents(certificateInCents(lstbRecord), answers, sideGross)
     if (facts.einnahmen === 0) {
       return { kind: 'nicht-anwendbar', reason: 'keine-einnahmen' }
     }
@@ -80,11 +78,11 @@ export class AssessmentComparisonService {
       throw new InvalidInputError('ZVE_B_REQUIRED', 'zveB is required to run the Veranlagungsartenvergleich.')
     }
 
-    const comparison = filingTypeComparison({
+    const comparison = filingTypeComparisonInCents({
       zveA: facts.einnahmen,
       zveB,
       year: taxYear,
-      progressionClause: progressionClauseFrom(answers),
+      progressionClause: recordedProgressionClause(values),
       churchTaxFactor,
     })
     return toDto(comparison)

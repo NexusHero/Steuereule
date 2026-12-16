@@ -1,7 +1,7 @@
 import { usesIntegerMoney } from './money-unit.js'
 import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
 import { validationExceptionFactory } from './validation-exception-factory.js'
-import { majorText, moneyQuery, TaxMoneyFieldError, taxWire } from '@steuereule/core'
+import { moneyQuery, TaxMoneyFieldError, taxWire } from '@steuereule/core'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { map } from 'rxjs'
 import { InvalidInputError } from './domain-error.js'
@@ -18,7 +18,7 @@ function decodeMoneyQuery(request: FastifyRequest, version: unknown) {
         !/^\d{1,16}$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) % step !== 0) {
       throw new InvalidInputError('MONEY_UNIT_INVALID', 'Das Einkommen in der vorgesehenen Schrittweite in Cent angeben.')
     }
-    query[name] = usesIntegerMoney(taxWire.path(request.url)) ? Number(amount) : majorText(Number(amount))
+    query[name] = Number(amount)
     delete query[key]
   }
 }

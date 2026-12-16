@@ -2,7 +2,7 @@ import { reportAmounts } from '../src/mcp/money.js'
 // #548: joint against separate assessment from the recorded figures of both persons, and this year beside
 // the year before, in the app's own figures (McpReportService), never a typed partner income.
 import { describe, expect, it, vi } from 'vitest'
-import { filingTypeComparison } from '@steuereule/core'
+import { centsFromEuro, filingTypeComparison } from '@steuereule/core'
 import { passThroughTransactionRunner } from '../src/common/transaction-runner.js'
 import { McpReportService } from '../src/mcp/mcp-report.service.js'
 import { registerComparisonTools } from '../src/mcp/tools/comparison-tools.js'
@@ -47,9 +47,9 @@ describe('veranlagung_vergleichen: joint against separate from the case data', (
       ok: true,
       taxYear: 2025,
       zuVersteuerndesEinkommen: { personACent: 9000000, personBCent: 3000000 },
-      einzelveranlagungEur: core.single,
-      zusammenveranlagungEur: core.joint,
-      differenzEur: core.delta,
+      einzelveranlagungCent: centsFromEuro(core.single),
+      zusammenveranlagungCent: centsFromEuro(core.joint),
+      differenzCent: centsFromEuro(core.delta),
       aussage: 'eindeutig',
       empfehlung: 'zusammen',
     })

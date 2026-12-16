@@ -1,6 +1,6 @@
-import { formAnswers } from '../interview/answers.js'
+import { recordedProgressionClause } from '../interview/answers.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { exactCentsFromText, sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparison, progressionClauseFrom, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
+import { asCents, centsFromEuro, roundHalfUp, scaleCents, WHOLE_EURO, sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
 import { estimateReadingFrom } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
@@ -196,15 +196,15 @@ export class McpReportService {
     const persons = status.breakdown?.persons ?? []
     if (persons.length !== 2) return { ok: false, grund: 'Es gibt keine Person B mit erfassten Angaben: Ein Vergleich der Veranlagungsarten setzt Ehe oder Lebenspartnerschaft und die Zahlen beider voraus.' }
     const [a, b] = persons as [(typeof persons)[number], (typeof persons)[number]]
-    const zve = Math.max(0, Math.round(status.taxableIncome.to))
-    const incomeA = Math.max(0, a.incomeEur)
-    const incomeB = Math.max(0, b.incomeEur)
-    const shareA = incomeA + incomeB === 0 ? 0.5 : incomeA / (incomeA + incomeB)
-    const zveA = Math.round(zve * shareA)
-    const zveB = zve - zveA
-    let comparison: ReturnType<typeof filingTypeComparison>
+    const zve = roundHalfUp(centsFromEuro(Math.max(0, status.taxableIncome.to)), WHOLE_EURO)
+    const incomeA = centsFromEuro(Math.max(0, a.incomeEur))
+    const incomeB = centsFromEuro(Math.max(0, b.incomeEur))
+    const total = asCents(incomeA + incomeB)
+    const zveA = total === 0 ? scaleCents(zve, 1, 2, WHOLE_EURO) : scaleCents(zve, incomeA, total, WHOLE_EURO)
+    const zveB = asCents(zve - zveA)
+    let comparison: ReturnType<typeof filingTypeComparisonInCents>
     try {
-      comparison = filingTypeComparison({ zveA, zveB, year: taxYear, progressionClause: progressionClauseFrom(formAnswers(interview.answers)) })
+      comparison = filingTypeComparisonInCents({ zveA, zveB, year: taxYear, progressionClause: recordedProgressionClause(interview.answers) })
     } catch {
       return { ok: false, grund: `Für ${taxYear} kennt die App den Tarif nicht.` }
     }
@@ -212,14 +212,14 @@ export class McpReportService {
       ok: true,
       taxYear,
       aktuell: status.jointAssessment === true ? 'zusammen' : 'einzeln',
-      zuVersteuerndesEinkommen: { personACent: exactCentsFromText(String(zveA)), personBCent: exactCentsFromText(String(zveB)) },
-      einzelveranlagungEur: comparison.single,
-      zusammenveranlagungEur: comparison.joint,
-      differenzEur: comparison.delta,
+      zuVersteuerndesEinkommen: { personACent: zveA, personBCent: zveB },
+      einzelveranlagungCent: comparison.single,
+      zusammenveranlagungCent: comparison.joint,
+      differenzCent: comparison.delta,
       aussage: comparison.statement,
       ...(comparison.statement === 'eindeutig' ? { empfehlung: comparison.recommendation } : {}),
       ...(comparison.uncertainty.kind === 'unbestimmt' ? { offen: 'Lohnersatzleistungen (Progressionsvorbehalt) sind im Interview nicht beantwortet; frage den Nutzer (Frage "lohnersatz").' } : {}),
-      lesehilfe: 'Beträge = Einkommensteuer + Solidaritätszuschlag, ohne Kirchensteuer. differenzEur = zusammen minus einzeln; negativ heißt, die Zusammenveranlagung spart. Näherung: Das zu versteuernde Einkommen der App ist im Verhältnis der Einkünfte auf beide aufgeteilt; Abzüge, die nur einer Person zustehen, verschieben das Ergebnis. „zu-knapp“: der Unterschied liegt innerhalb der Unsicherheit durch den Progressionsvorbehalt.',
+      lesehilfe: 'Beträge = Einkommensteuer + Solidaritätszuschlag, ohne Kirchensteuer. differenzCent = zusammen minus einzeln; negativ heißt, die Zusammenveranlagung spart. Näherung: Das zu versteuernde Einkommen der App ist im Verhältnis der Einkünfte auf beide aufgeteilt; Abzüge, die nur einer Person zustehen, verschieben das Ergebnis. „zu-knapp“: der Unterschied liegt innerhalb der Unsicherheit durch den Progressionsvorbehalt.',
     }
   }
 
