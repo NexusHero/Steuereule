@@ -1,4 +1,4 @@
-import { asCents, decimalRatio, percentOfCents, roundCentsRatio, scaleCents, shareHalfUp, type Cents, centsFromEuro, euroFromCents, floorShare, floorToUnit, HUNDRED_EUROS, roundToCents, WHOLE_EURO } from '../../common/cents'
+import { asCents, decimalRatio, percentOfCents, roundCentsRatio, scaleCents, shareHalfUp, type Cents, centsFromEuro, euroFromCents, floorShare, floorToUnit, HUNDRED_EUROS, WHOLE_EURO } from '../../common/cents'
 import { appliesFrom, TRADE_TAX_MINIMUM_MULTIPLIER_STEPS, valueForYear } from '../../math/tax-parameters'
 
 /**
@@ -174,30 +174,30 @@ export function tradeTaxReturnCents(input: TradeTaxReturnInput<Cents>): TradeTax
 }
 
 /** One person's incomes for the § 35 ceiling: the Summe der Einkünfte of each Einkunftsart (after horizontal offset). */
-export interface IncomeByType {
+export interface IncomeByType<M extends number = number> {
   /** § 15 EStG income that bears trade tax and § 35 counts. */
-  readonly tradeEur: number
+  readonly tradeEur: M
   /**
    * The whole Einkunftsart Gewerbebetrieb when it holds more than `tradeEur` (§ 17 gains, income
    * outside § 35): it counts in the denominator only (Rn. 16 of the BMF letter). Default `tradeEur`.
    */
-  readonly tradeTypeTotalEur?: number | undefined
+  readonly tradeTypeTotalEur?: M | undefined
   /** Every other Einkunftsart, each its own sum (§§ 13, 18, 19, 20, 21, 22, 23). */
-  readonly otherTypesEur: readonly number[]
+  readonly otherTypesEur: readonly M[]
 }
 
-export interface TradeTaxCreditPerson {
-  readonly income: IncomeByType
+export interface TradeTaxCreditPerson<M extends number = number> {
+  readonly income: IncomeByType<M>
   /** The Messbeträge and the trade tax due of the person's businesses. */
-  readonly businesses: readonly { readonly baseAmountEur: number; readonly tradeTaxEur: number }[]
+  readonly businesses: readonly { readonly baseAmountEur: M; readonly tradeTaxEur: M }[]
 }
 
-export interface TradeTaxCredit {
+export interface TradeTaxCredit<M extends number = number> {
   /** 4,0 × Messbetrag, each business capped at its trade tax (Rn. 9 of the BMF letter). */
-  readonly creditVolumeEur: number
+  readonly creditVolumeEur: M
   /** The income tax share of the trade income (§ 35 Abs. 1 Satz 2 EStG). */
-  readonly ceilingEur: number
-  readonly creditEur: number
+  readonly ceilingEur: M
+  readonly creditEur: M
 }
 
 /**
@@ -211,31 +211,54 @@ export interface TradeTaxCredit {
  * `reducedTariffTaxEur` is the tariff tax less foreign taxes credited (Rn. 4); § 35a comes after.
  */
 export function tradeTaxCredit(persons: readonly TradeTaxCreditPerson[], reducedTariffTaxEur: number): TradeTaxCredit {
-  const basis = tradeTaxCreditBasis(persons)
+  const credit = tradeTaxCreditCents(persons.map(personCents), centsFromEuro(reducedTariffTaxEur))
+  return { creditVolumeEur: euroFromCents(credit.creditVolumeEur), ceilingEur: euroFromCents(credit.ceilingEur), creditEur: euroFromCents(credit.creditEur) }
+}
+
+function personCents(person: TradeTaxCreditPerson): TradeTaxCreditPerson<Cents> {
+  const { income, businesses } = person
+  return {
+    income: {
+      tradeEur: centsFromEuro(income.tradeEur), otherTypesEur: income.otherTypesEur.map(centsFromEuro),
+      tradeTypeTotalEur: income.tradeTypeTotalEur === undefined ? undefined : centsFromEuro(income.tradeTypeTotalEur),
+    },
+    businesses: businesses.map(b => ({ baseAmountEur: centsFromEuro(b.baseAmountEur), tradeTaxEur: centsFromEuro(b.tradeTaxEur) })),
+  }
+}
+
+/** § 35 Abs. 1 EStG: use the exact share of positive income to cap the credit. */
+export function tradeTaxCreditCents(persons: readonly TradeTaxCreditPerson<Cents>[], reducedTariffTaxEur: Cents): TradeTaxCredit<Cents> {
+  const basis = tradeTaxCreditBasisCents(persons)
   const ceilingEur = creditCeiling(basis, reducedTariffTaxEur)
-  return { creditVolumeEur: basis.volumeEur, ceilingEur, creditEur: Math.min(basis.volumeEur, ceilingEur) }
+  return { creditVolumeEur: basis.volumeEur, ceilingEur, creditEur: asCents(Math.min(basis.volumeEur, ceilingEur)) }
 }
 
 /** What the § 35 credit of a household depends on beside the tariff tax: the volume and the two sums of the ceiling. */
-export interface TradeTaxCreditBasis {
+export interface TradeTaxCreditBasis<M extends number = number> {
   /** 4,0 × Messbetrag of the businesses with positive trade income, each capped at its trade tax. */
-  readonly volumeEur: number
+  readonly volumeEur: M
   /** Summe der positiven gewerblichen Einkünfte. */
-  readonly tradeIncomeEur: number
+  readonly tradeIncomeEur: M
   /** Summe aller positiven Einkünfte. */
-  readonly totalIncomeEur: number
+  readonly totalIncomeEur: M
 }
 
 export function tradeTaxCreditBasis(persons: readonly TradeTaxCreditPerson[]): TradeTaxCreditBasis {
+  const basis = tradeTaxCreditBasisCents(persons.map(personCents))
+  return { tradeIncomeEur: euroFromCents(basis.tradeIncomeEur), totalIncomeEur: euroFromCents(basis.totalIncomeEur), volumeEur: euroFromCents(basis.volumeEur) }
+}
+
+/** § 35 EStG: sum the capped credits separately for each eligible business. */
+export function tradeTaxCreditBasisCents(persons: readonly TradeTaxCreditPerson<Cents>[]): TradeTaxCreditBasis<Cents> {
   const tradeIncomeEur = persons.reduce((sum, p) => sum + Math.max(0, p.income.tradeEur), 0)
   const totalIncomeEur = persons.reduce((sum, p) => sum + Math.max(0, p.income.tradeTypeTotalEur ?? p.income.tradeEur) + p.income.otherTypesEur.reduce((s, x) => s + Math.max(0, x), 0), 0)
-  const volumeEur = roundToCents(
+  const volumeEur = asCents(
     persons
       .filter((p) => p.income.tradeEur > 0)
       .flatMap((p) => p.businesses)
       .reduce((sum, b) => sum + Math.min(TRADE_TAX_CREDIT_FACTOR * b.baseAmountEur, Math.max(0, b.tradeTaxEur)), 0),
   )
-  return { volumeEur, tradeIncomeEur, totalIncomeEur }
+  return { volumeEur, tradeIncomeEur: asCents(tradeIncomeEur), totalIncomeEur: asCents(totalIncomeEur) }
 }
 
 /**
@@ -243,13 +266,18 @@ export function tradeTaxCreditBasis(persons: readonly TradeTaxCreditPerson[]): T
  * Einkunftsart that joins the tariff (capital income under § 32d Abs. 6): it widens the denominator of the ceiling.
  */
 export function taxAfterTradeTaxCredit(basis: TradeTaxCreditBasis, reducedTariffTaxEur: number, furtherIncomeEur = 0): number {
+  return euroFromCents(taxAfterTradeTaxCreditCents({
+    tradeIncomeEur: centsFromEuro(basis.tradeIncomeEur), totalIncomeEur: centsFromEuro(basis.totalIncomeEur), volumeEur: centsFromEuro(basis.volumeEur),
+  }, centsFromEuro(reducedTariffTaxEur), centsFromEuro(furtherIncomeEur)))
+}
+
+/** § 35 EStG: compare the same credit with and without additional income. */
+export function taxAfterTradeTaxCreditCents(basis: TradeTaxCreditBasis<Cents>, reducedTariffTaxEur: Cents, furtherIncomeEur = asCents(0)): Cents {
   if (!(basis.tradeIncomeEur > 0) || !(basis.volumeEur > 0)) return reducedTariffTaxEur
-  const ceilingEur = creditCeiling({ ...basis, totalIncomeEur: basis.totalIncomeEur + Math.max(0, furtherIncomeEur) }, reducedTariffTaxEur)
-  return roundToCents(reducedTariffTaxEur - Math.min(basis.volumeEur, ceilingEur))
+  const ceilingEur = creditCeiling({ ...basis, totalIncomeEur: asCents(basis.totalIncomeEur + Math.max(0, furtherIncomeEur)) }, reducedTariffTaxEur)
+  return asCents(reducedTariffTaxEur - Math.min(basis.volumeEur, ceilingEur))
 }
 
-function creditCeiling(basis: TradeTaxCreditBasis, reducedTariffTaxEur: number): number {
-  return basis.totalIncomeEur > 0 ? floorCents((basis.tradeIncomeEur / basis.totalIncomeEur) * Math.max(0, reducedTariffTaxEur)) : 0
+function creditCeiling(basis: TradeTaxCreditBasis<Cents>, reducedTariffTaxEur: Cents): Cents {
+  return basis.totalIncomeEur > 0 ? floorShare(asCents(Math.max(0, reducedTariffTaxEur)), basis.tradeIncomeEur, basis.totalIncomeEur, 1) : asCents(0)
 }
-
-const floorCents = (value: number) => Math.floor(Math.round(value * 1000) / 10) / 100

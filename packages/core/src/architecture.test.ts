@@ -221,7 +221,7 @@ const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/business/losses.ts': 1,
   'domains/business/payroll.ts': 11,
   'domains/business/special-tariffs.ts': 3,
-  'domains/business/trade-tax.ts': 5,
+  'domains/business/trade-tax.ts': 3,
   'domains/business/vat-prepayment.ts': 4,
   'domains/ch-insurance-letters.ts': 1,
   'domains/ch-salary-certificate-parser.ts': 1,
@@ -244,7 +244,6 @@ const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/provision.ts': 4,
   'domains/receipt-processing.ts': 2,
   'domains/year-history.ts': 2,
-  'engine/business-income.ts': 2,
 }
 
 /** A decimal literal whose value is at least 100: `1260`, `1_000`, `2000.5`; not `99`, `0.91`, `0x100`, `1e3`, `ROW_100`. */

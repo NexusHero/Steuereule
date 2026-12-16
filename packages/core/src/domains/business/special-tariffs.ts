@@ -1,4 +1,4 @@
-import { asCents, centsFromEuro, decimalRatio, euroFromCents, roundCentsRatio, shareHalfUp, type Cents } from '../../common/cents'
+import { asCents, centsFromEuro, decimalRatio, euroFromCents, floorToUnit, roundCentsRatio, WHOLE_EURO, shareHalfUp, type Cents } from '../../common/cents'
 import { RETAINED_PROFIT_RATE_STEPS, appliesFrom, valueForYear } from '../../math/tax-parameters'
 import { SOLI_RATE, progressionClause } from '../../math/tarif'
 /**
@@ -162,46 +162,61 @@ export interface SpecialTariffFacts<M extends number = number> {
  * verbleibendes zvE the benefits count only as far as they exceed it (H 34.2 Beispiel 4, BFH 11.12.2012, IX R 23/11).
  */
 export function withSpecialTariffs(tariff: (z: number) => number, facts: SpecialTariffFacts | undefined, progressionEur = 0): (z: number) => number {
-  const ordinaryTax = (z: number) => progressionClause(tariff, z, progressionEur)
+  const gain = facts?.extraordinary
+  const retained = facts?.retained
+  const compute = withSpecialTariffsCents(tariff, {
+    extraordinary: gain && { method: gain.method, gainEur: centsFromEuro(gain.gainEur), fifthGainEur: centsFromEuro(gain.fifthGainEur ?? 0) },
+    retained: retained && { favouredEur: centsFromEuro(retained.favouredEur), taxEur: centsFromEuro(retained.taxEur), recaptureEur: centsFromEuro(retained.recaptureEur) },
+  }, centsFromEuro(progressionEur))
+  return z => euroFromCents(compute(centsFromEuro(z)))
+}
+
+const floorEuro = (amount: number) => floorToUnit(asCents(amount), WHOLE_EURO)
+const tariffBase = (amount: number) => floorEuro(amount) / WHOLE_EURO
+
+// § 34 Abs. 3: take the larger of the two exact fractions. Do not truncate before
+// adding the § 34a tax. All operands are integer cents or dimensionless fractions.
+function reducedTax(gain: number, tax: number, income: number, extra: number): Cents {
+  const [min, unit] = decimalRatio(REDUCED_FLOOR)
+  const [n, d] = decimalRatio(REDUCED_SHARE)
+  const numerator = n * BigInt(tax)
+  const denominator = d * BigInt(income)
+  const [p, q] = income > 0 && numerator * unit > min * denominator ? [numerator, denominator] : [min, unit]
+  return floorEuro(asCents(extra + Number(BigInt(gain) * p / q)))
+}
+
+/** § 32a, § 32b, § 34 and § 34a EStG. Only the statutory tariff callback uses whole euros. */
+export function withSpecialTariffsCents(tariff: (wholeEuros: number) => number, facts: SpecialTariffFacts<Cents> | undefined, progression = asCents(0)): (z: Cents) => Cents {
+  const ordinaryTax = (z: number, benefits: number = progression) =>
+    centsFromEuro(progressionClause(tariff, tariffBase(z), tariffBase(benefits)))
   if (!facts?.extraordinary && !facts?.retained) return ordinaryTax
-  return (z: number) => {
-    // § 34a comes first: the favoured amount leaves the tariff (Abs. 1 Satz 1), its own tax comes on top.
+  return z => {
     const favoured = Math.min(Math.max(0, facts.retained?.favouredEur ?? 0), Math.max(0, z))
     const rest = z - favoured
     const special = (facts.retained?.taxEur ?? 0) + (facts.retained?.recaptureEur ?? 0)
     const gain = Math.min(Math.max(0, facts.extraordinary?.gainEur ?? 0), Math.max(0, rest))
-    if (gain <= 0 || !facts.extraordinary) return Math.floor(ordinaryTax(rest) + special)
+    if (gain <= 0 || !facts.extraordinary) return floorEuro(ordinaryTax(rest) + special)
     const ordinary = rest - gain
     if (facts.extraordinary.method === 'fuenftel') {
-      // § 34 Abs. 1 Satz 2; with a negative verbleibendes zvE (the gain above the zvE), Satz 3: five times the tax
-      // on a fifth of the zvE. The § 32b benefits then count for the rate only as far as they exceed the negative
-      // verbleibendes zvE (H 34.2 Beispiel 4).
+      // § 34 Abs. 1 Satz 3, BFH IX R 23/11. Only positive benefits absorb the negative remainder.
       const remaining = rest - Math.max(0, facts.extraordinary.gainEur)
       if (remaining < 0) {
-        // A repayment (negative amount) is not offset against the negative verbleibendes zvE: BFH IX R 23/11 limits
-        // only benefits received, so a negative amount keeps lowering the rate in full.
-        const countedBenefits = progressionEur > 0 ? Math.max(0, progressionEur + remaining) : progressionEur
-        return Math.floor(5 * progressionClause(tariff, rest / 5, countedBenefits) + special)
+        const benefits = progression > 0 ? Math.max(0, progression + remaining) : progression
+        return floorEuro(5 * ordinaryTax(Math.floor(rest / 5), benefits) + special)
       }
-      return Math.floor(ordinaryTax(ordinary) + 5 * (ordinaryTax(ordinary + gain / 5) - ordinaryTax(ordinary)) + special)
+      const baseline = ordinaryTax(ordinary)
+      return floorEuro(baseline + 5 * (ordinaryTax(ordinary + Math.floor(gain / 5)) - baseline) + special)
     }
-    const capped = Math.min(gain, REDUCED_CAP_EUR)
-    // The rest of the income; a further gain in it (at most the rest) goes by the Fünftelregelung.
+    const capped = Math.min(gain, centsFromEuro(REDUCED_CAP_EUR))
     const others = rest - capped
     const fifth = Math.min(Math.max(0, facts.extraordinary.fifthGainEur ?? 0), Math.max(0, others))
     if (fifth > 0) {
-      // § 34 Abs. 1 and Abs. 3 together, as H 34.2 Beispiel 5 EStH computes it: the Fünftelregelung is the
-      // difference of the tax with the reduced-rate gain inside it (Nr. 1), and the average rate for Abs. 3 is
-      // the tax on the whole zvE with the Fünftelregelung applied (Nr. 2). Each tax is rounded down (§ 32a Abs. 1 Satz 6).
-      const reducedAt = (zvE: number) => Math.floor(capped * Math.max(REDUCED_FLOOR, REDUCED_SHARE * (zvE > 0 ? ordinaryTax(zvE) / zvE : 0)))
-      const withAbs3 = (zvE: number) => ordinaryTax(zvE - capped) + reducedAt(zvE)
+      // H 34.2 Beispiel 5: apply the reduced rate within the fifths calculation first.
+      const withAbs3 = (base: number) => ordinaryTax(base - capped) + reducedTax(capped, ordinaryTax(base), base, 0)
       const withoutFifth = rest - fifth
-      const fifthTax = 5 * (withAbs3(withoutFifth + fifth / 5) - withAbs3(withoutFifth))
-      const averageRate = (ordinaryTax(withoutFifth) + fifthTax) / rest
-      return Math.floor(ordinaryTax(others - fifth) + fifthTax + Math.floor(capped * Math.max(REDUCED_FLOOR, REDUCED_SHARE * averageRate)) + special)
+      const fifthTax = 5 * (withAbs3(withoutFifth + Math.floor(fifth / 5)) - withAbs3(withoutFifth))
+      return floorEuro(ordinaryTax(others - fifth) + fifthTax + reducedTax(capped, ordinaryTax(withoutFifth) + fifthTax, rest, 0) + special)
     }
-    const average = rest > 0 ? ordinaryTax(rest) / rest : 0
-    const rate = Math.max(REDUCED_FLOOR, REDUCED_SHARE * average)
-    return Math.floor(ordinaryTax(others) + capped * rate + special)
+    return reducedTax(capped, ordinaryTax(rest), rest, ordinaryTax(others) + special)
   }
 }

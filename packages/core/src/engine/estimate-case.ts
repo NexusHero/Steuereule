@@ -1,4 +1,5 @@
-import { sumEuroAmounts } from '../common/cents'
+import { sumCents } from './estimate-money'
+import type { Cents } from '../common/cents'
 import type { Range } from '../common/range'
 import type { EstimateChurchTax } from '../domains/church-tax'
 import { assessIncome, type AssessmentInput } from './assess-income'
@@ -10,9 +11,9 @@ type CapitalTax = ReturnType<typeof flatTaxOnCapital>
 
 export type IncomeFacts = Omit<AssessmentInput, 'provision' | 'capitalFlatTax'>
 
-interface EstimatePlan<T extends EstimateChurchTax | undefined> {
+interface EstimatePlan<T extends EstimateChurchTax<Cents> | undefined> {
   readonly income: IncomeFacts
-  readonly provision: Range
+  readonly provision: Range<Cents>
   readonly capitalTax: () => CapitalTax
   readonly churchOnIncome: (assessment: Assessment) => T
   readonly bankChurchTax: number | undefined
@@ -21,16 +22,16 @@ interface EstimatePlan<T extends EstimateChurchTax | undefined> {
 }
 
 /** Preserve the inverse endpoints: a high liability gives the low end of the refund. */
-function reconcile(assessment: Assessment, balanceBeforeSoli: (tax: number) => number, church: Range): Range {
+function reconcile(assessment: Assessment, balanceBeforeSoli: (tax: number) => number, church: Range): Range<Cents> {
   const { incomeTax, soli } = assessment
   return {
-    from: sumEuroAmounts(balanceBeforeSoli(incomeTax.to), -soli.to, church.from),
-    to: sumEuroAmounts(balanceBeforeSoli(incomeTax.from), -soli.from, church.to),
+    from: sumCents(balanceBeforeSoli(incomeTax.to), -soli.to, church.from),
+    to: sumCents(balanceBeforeSoli(incomeTax.from), -soli.from, church.to),
   }
 }
 
 /** § 36 EStG. A single return supplies one person. Both filing types use the same liability and settlement stages. */
-export function estimateCase<T extends EstimateChurchTax | undefined>(plan: EstimatePlan<T>) {
+export function estimateCase<T extends EstimateChurchTax<Cents> | undefined>(plan: EstimatePlan<T>) {
   const { income, provision } = plan
   const capital = plan.capitalTax()
   const assessment = assessIncome({ ...income, provision, capitalFlatTax: capital.incomeTax })

@@ -1,5 +1,6 @@
-import { applyLosses, type LossYearResult } from '../domains/business/losses'
-import { tradeTaxCredit, tradeTaxCreditBasis, type TradeTaxCreditBasis, type TradeTaxCreditPerson } from '../domains/business/trade-tax'
+import { asCents, sumEuroAmounts, type Cents } from '../common/cents'
+import { applyLossesCents, applyLosses, type LossYearResult } from '../domains/business/losses'
+import { tradeTaxCreditCents, tradeTaxCreditBasisCents, tradeTaxCredit, tradeTaxCreditBasis, type TradeTaxCreditBasis, type TradeTaxCreditPerson } from '../domains/business/trade-tax'
 import type { SpecialTariffFacts } from '../domains/business/special-tariffs'
 
 /**
@@ -86,5 +87,34 @@ export function creditBasis(persons: readonly TradeTaxCreditPerson[]): { readonl
 export function afterTradeTaxCredit(persons: readonly TradeTaxCreditPerson[], tariffTaxEur: number): { readonly taxEur: number; readonly creditEur: number } {
   if (!hasCredit(persons)) return { taxEur: tariffTaxEur, creditEur: 0 }
   const { creditEur } = tradeTaxCredit(persons, tariffTaxEur)
-  return { taxEur: Math.round((tariffTaxEur - creditEur) * 100) / 100, creditEur }
+  return { taxEur: sumEuroAmounts(tariffTaxEur, -creditEur), creditEur }
+}
+
+/** § 10d EStG: keep all five components of the loss calculation in cents. */
+export function lossesInCents(year: number, joint: boolean, gdeEur: Cents, losses: LossCarry<Cents> | undefined) {
+  return applyLossesCents({ year, joint, gdeEur, ...losses, carriedForwardEur: losses?.carriedForwardEur ?? asCents(0) })
+}
+
+/** § 35 EStG: creditable trade income and other income for this person. */
+export function creditPersonCents(business: BusinessIncome<Cents> | undefined, otherTypesEur: readonly Cents[]): TradeTaxCreditPerson<Cents> {
+  const total = business?.tradeEur ?? asCents(0)
+  return {
+    income: {
+      tradeEur: asCents(total - Math.max(0, business?.tradeWithoutTradeTaxEur ?? 0)),
+      tradeTypeTotalEur: total,
+      otherTypesEur: [business?.selfEmployedEur ?? asCents(0), ...otherTypesEur],
+    },
+    businesses: business?.tradeTax ?? [],
+  }
+}
+
+/** § 35 EStG: record the three amounts needed by the capital comparison. */
+export function creditBasisCents(persons: readonly TradeTaxCreditPerson<Cents>[]) {
+  return hasCredit(persons) ? { tradeTaxCreditBasis: tradeTaxCreditBasisCents(persons) } : {}
+}
+
+/** § 35 EStG: subtract the credit without rounding its fractional euros. */
+export function creditedCents(persons: readonly TradeTaxCreditPerson<Cents>[], tariffTaxEur: Cents) {
+  const creditEur = hasCredit(persons) ? tradeTaxCreditCents(persons, tariffTaxEur).creditEur : asCents(0)
+  return { taxEur: asCents(tariffTaxEur - creditEur), creditEur }
 }

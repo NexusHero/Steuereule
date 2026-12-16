@@ -1,18 +1,18 @@
-import { sumEuroAmounts, type Cents } from '../common/cents'
-import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
+import { legacyEstimate, sumCents, tariffEuros, wholeShare, type EstimateCounts } from './estimate-money'
+import { asCents, centsFromEuro, euroFromCents, ceilToUnit, floorToUnit, WHOLE_EURO, roundHalfUp, type Cents } from '../common/cents'
+import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlagInCents, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
-import { applyHouseholdTaxReduction } from '../domains/household-services'
 import type { BurdenChildrenBracket } from '../domains/extraordinary-burdens'
-import { churchTaxOnIncome, type ChurchMembership, type EstimateChurchTax } from '../domains/church-tax'
+import { churchTaxOnIncomeCents, type ChurchMembership, type EstimateChurchTax } from '../domains/church-tax'
 import { childTaxAllowance } from '../domains/children'
 import type { GermanState } from '../common/postal-codes'
 import type { Range } from '../common/range'
-import { deductibleProvision, type PersonProvision, type ProvisionDeduction } from '../domains/provision'
+import { deductibleProvisionCents, type PersonProvision, type ProvisionDeduction } from '../domains/provision'
 import type { SingleCapital } from '../domains/capital'
 import { estimateCase, type IncomeFacts } from './estimate-case'
 import { flatTaxOnCapital } from './capital-flat-tax'
 import { crossBorderOtherProvision, socialSecurityProvision } from './estimate-parts'
-import { creditBasis, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
+import { creditBasisCents, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** What the estimate needs to know about the church tax of one person. */
 export interface ChurchTaxInput {
@@ -73,14 +73,20 @@ export interface EstimateBreakdown {
 export type SoliWithheld = number | 'derive-from-wage-tax'
 
 /** The Soli an estimate credited as withheld: from the certificate, or derived because the line is missing. */
-export interface SoliWithheldCredit {
-  readonly eur: number
+export interface SoliWithheldCredit<M extends number = number> {
+  readonly eur: M
   readonly source: 'certificate' | 'derived-from-wage-tax'
 }
 
 /** § 36 Abs. 2 Nr. 2 EStG: resolves the caller's choice to the Soli credited as withheld and names its source. */
 export function soliWithheldCredit(soli: SoliWithheld, wageTaxEur: number, year: IncomeTaxYear): SoliWithheldCredit {
-  return soli === 'derive-from-wage-tax' ? { eur: soliOn(wageTaxEur, year), source: 'derived-from-wage-tax' } : { eur: soli, source: 'certificate' }
+  const credit = soliWithheldCreditCents(soli === 'derive-from-wage-tax' ? soli : centsFromEuro(soli), centsFromEuro(wageTaxEur), year)
+  return { ...credit, eur: euroFromCents(credit.eur) }
+}
+
+/** § 36 EStG: keep the actual certificate amount whenever it is available. */
+export function soliWithheldCreditCents(soli: Cents | 'derive-from-wage-tax', wageTax: Cents, year: IncomeTaxYear): SoliWithheldCredit<Cents> {
+  return soli === 'derive-from-wage-tax' ? { eur: asCents(solidaritaetszuschlagInCents(tariffEuros(wageTax), soliExemptionLimits(year).single)), source: 'derived-from-wage-tax' } : { eur: soli, source: 'certificate' }
 }
 
 export type TaxEstimate =
@@ -256,19 +262,24 @@ export interface PensionerEstimateInput extends OtherIncomeInput {
  */
 function progressionIncome(benefits: number | undefined, wages: number, actualWorkExpenses: number, employeeLumpSum: number): number {
   if (benefits === undefined || !Number.isFinite(benefits) || benefits === 0) return 0
-  if (benefits < 0) return Math.ceil(benefits)
+  if (benefits < 0) return ceilToUnit(asCents(benefits), WHOLE_EURO)
   const unusedLumpSum = actualWorkExpenses > employeeLumpSum ? 0 : Math.max(0, employeeLumpSum - Math.max(0, wages))
-  return Math.max(0, Math.floor(benefits) - unusedLumpSum)
+  return Math.max(0, floorToUnit(asCents(benefits), WHOLE_EURO) - unusedLumpSum)
 }
 
 /** A ranged estimate of the Einkommensteuer for one single Angestellte — never a point value (product ADR-015). */
 export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
+  return legacyEstimate<EmployeeEstimateInput, TaxEstimate>(e, taxEstimateEmployeeCents)
+}
+
+/** § 32a EStG: calculate from integer amounts throughout the assessment. */
+export function taxEstimateEmployeeCents(e: EstimateCounts<EmployeeEstimateInput>): EstimateCounts<TaxEstimate> {
   if (!isSupportedIncomeTaxYear(e.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const params = getTaxYearParameters(e.year)
   const social = socialSecurityProvision(e.sozialversicherung, params.year)
-  const provision = { from: sumEuroAmounts(social.from, e.selfPaidKvPv), to: sumEuroAmounts(social.to, e.selfPaidKvPv) }
-  const werbungskosten = Math.max(params.lumpSums.employee, sumEuroAmounts(e.commuterAllowance, e.otherIncomeRelatedExpenses))
-  const soliWithheld = soliWithheldCredit(e.soliWithheldEur ?? 'derive-from-wage-tax', e.lohnsteuer, params.year)
+  const provision = { from: sumCents(social.from, e.selfPaidKvPv), to: sumCents(social.to, e.selfPaidKvPv) }
+  const werbungskosten = Math.max(centsFromEuro(params.lumpSums.employee), sumCents(e.commuterAllowance, e.otherIncomeRelatedExpenses))
+  const soliWithheld = soliWithheldCreditCents(e.soliWithheldEur ?? 'derive-from-wage-tax', e.lohnsteuer, params.year)
   return estimate({
     year: e.year,
     einnahmen: e.bruttoarbeitslohn,
@@ -277,18 +288,18 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
     donations: e.donations,
     childcareDeductionEur: e.childcareDeductionEur,
     turnoverAndPayrollEur: e.turnoverAndPayrollEur,
-    alreadyPaid: (taxAmount) => sumEuroAmounts(e.lohnsteuer, -taxAmount, soliWithheld.eur),
+    alreadyPaid: (taxAmount) => sumCents(e.lohnsteuer, -taxAmount, soliWithheld.eur),
     anrechnung: e.lohnsteuer,
     soliWithheld,
     wageIncome: true,
-    specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
+    specialExpensesLumpSum: centsFromEuro(params.lumpSums.specialExpensesSingle),
     householdReductionEur: e.householdReductionEur,
     healthExpensesCent: e.healthExpensesCent,
     singleParent: e.singleParent,
     singleParentChildren: e.singleParentChildren,
     childrenBracket: e.childrenBracket,
     churchTax: e.churchTax,
-    progressionIncomeEur: progressionIncome(e.wageReplacementEur, e.bruttoarbeitslohn, e.commuterAllowance + e.otherIncomeRelatedExpenses, params.lumpSums.employee),
+    progressionIncomeEur: progressionIncome(e.wageReplacementEur, e.bruttoarbeitslohn, e.commuterAllowance + e.otherIncomeRelatedExpenses, centsFromEuro(params.lumpSums.employee)),
     business: e.business,
     losses: e.losses,
     prepayments: e.prepayments,
@@ -299,37 +310,42 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
 
 /** A ranged estimate for a Grenzgänger CH: German tax against the creditable Swiss withholding tax (Art. 15a DBA). */
 export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate {
+  return legacyEstimate<CrossBorderEstimateInput, TaxEstimate>(e, taxEstimateCrossBorderCents)
+}
+
+/** § 32a EStG: calculate from integer amounts throughout the assessment. */
+export function taxEstimateCrossBorderCents(e: EstimateCounts<CrossBorderEstimateInput>): EstimateCounts<TaxEstimate> {
   if (!isSupportedIncomeTaxYear(e.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const params = getTaxYearParameters(e.year)
   const otherDeductible = crossBorderOtherProvision(e.healthInsuranceEur, e.otherProvisionEur, params.year)
   const german = e.germanWage
   const social = socialSecurityProvision(german?.socialSecurity ?? 0, params.year)
   const provision = {
-    from: sumEuroAmounts(e.retirementProvisionEur, e.healthInsuranceEur, social.from),
-    to: sumEuroAmounts(e.retirementProvisionEur, otherDeductible, social.to),
+    from: sumCents(e.retirementProvisionEur, e.healthInsuranceEur, social.from),
+    to: sumCents(e.retirementProvisionEur, otherDeductible, social.to),
   }
-  const credited = sumEuroAmounts(e.withholdingTaxEur, german?.wageTax ?? 0)
-  const soliWithheld = german ? soliWithheldCredit(german.soliWithheldEur, german.wageTax, params.year) : undefined
+  const credited = sumCents(e.withholdingTaxEur, german?.wageTax ?? 0)
+  const soliWithheld = german ? soliWithheldCreditCents(german.soliWithheldEur, german.wageTax, params.year) : undefined
   return estimate({
     year: e.year,
     einnahmen: e.wageEur + (german?.gross ?? 0),
-    werbungskosten: Math.max(params.lumpSums.employee, e.commuterAllowance),
+    werbungskosten: Math.max(centsFromEuro(params.lumpSums.employee), e.commuterAllowance),
     provision,
     donations: e.donations,
     childcareDeductionEur: e.childcareDeductionEur,
     turnoverAndPayrollEur: e.turnoverAndPayrollEur,
-    alreadyPaid: (taxAmount) => sumEuroAmounts(credited, -taxAmount, soliWithheld?.eur ?? 0),
+    alreadyPaid: (taxAmount) => sumCents(credited, -taxAmount, soliWithheld?.eur ?? 0),
     anrechnung: credited,
     soliWithheld,
     wageIncome: true,
-    specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
+    specialExpensesLumpSum: centsFromEuro(params.lumpSums.specialExpensesSingle),
     householdReductionEur: e.householdReductionEur,
     healthExpensesCent: e.healthExpensesCent,
     singleParent: e.singleParent,
     singleParentChildren: e.singleParentChildren,
     childrenBracket: e.childrenBracket,
     churchTax: e.churchTax ? { ...e.churchTax, withheld: 0 } : undefined,
-    progressionIncomeEur: progressionIncome(e.wageReplacementEur, e.wageEur + (german?.gross ?? 0), e.commuterAllowance, params.lumpSums.employee),
+    progressionIncomeEur: progressionIncome(e.wageReplacementEur, e.wageEur + (german?.gross ?? 0), e.commuterAllowance, centsFromEuro(params.lumpSums.employee)),
     business: e.business,
     losses: e.losses,
     prepayments: e.prepayments,
@@ -343,27 +359,32 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
  * health and care insurance as Vorsorge, and no tax withheld — so the result is 0 or a back payment.
  */
 export function taxEstimatePensioner(e: PensionerEstimateInput): TaxEstimate {
+  return legacyEstimate<PensionerEstimateInput, TaxEstimate>(e, taxEstimatePensionerCents)
+}
+
+/** § 32a EStG: calculate from integer amounts throughout the assessment. */
+export function taxEstimatePensionerCents(e: EstimateCounts<PensionerEstimateInput>): EstimateCounts<TaxEstimate> {
   if (!isSupportedIncomeTaxYear(e.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const params = getTaxYearParameters(e.year)
   const healthShare = params.provision.statutoryPensionerHealthShare
   const basic = e.privatelyInsured
     ? { from: e.selfPaidKvPv, to: e.selfPaidKvPv }
     : {
-        from: sumEuroAmounts(Math.round(e.grossPensionEur * healthShare.from), e.selfPaidKvPv),
-        to: sumEuroAmounts(Math.round(e.grossPensionEur * healthShare.to), e.selfPaidKvPv),
+        from: sumCents(wholeShare(e.grossPensionEur, healthShare.from), e.selfPaidKvPv),
+        to: sumCents(wholeShare(e.grossPensionEur, healthShare.to), e.selfPaidKvPv),
       }
   const provision = e.ownProvision ? { from: withOwnProvision(e.year, basic.from, e.ownProvision), to: withOwnProvision(e.year, basic.to, e.ownProvision) } : basic
   return estimate({
     year: e.year,
     einnahmen: e.taxablePensionEur,
-    werbungskosten: Math.min(params.lumpSums.pension, e.taxablePensionEur),
+    werbungskosten: Math.min(centsFromEuro(params.lumpSums.pension), e.taxablePensionEur),
     provision,
     donations: e.donations,
     childcareDeductionEur: e.childcareDeductionEur,
     turnoverAndPayrollEur: e.turnoverAndPayrollEur,
     alreadyPaid: (taxAmount) => -taxAmount,
     anrechnung: 0,
-    specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
+    specialExpensesLumpSum: centsFromEuro(params.lumpSums.specialExpensesSingle),
     householdReductionEur: e.householdReductionEur,
     healthExpensesCent: e.healthExpensesCent,
     childrenBracket: e.childrenBracket,
@@ -381,9 +402,9 @@ export function taxEstimatePensioner(e: PensionerEstimateInput): TaxEstimate {
  * the pension under its Höchstbetrag, the other insurance only where the basic insurance leaves room
  * under the 1.900 € cap (§ 10 Abs. 4 Satz 2 EStG: the pension insurer pays half of the KVdR).
  */
-function withOwnProvision(year: number, basicEur: number, own: { readonly pensionEur: number; readonly otherEur: number }): number {
-  const d = deductibleProvision(year, [
-    { pensionOwnEur: own.pensionEur, pensionEmployerEur: 0, healthBasicEur: basicEur, healthWithSickPayEur: 0, careEur: 0, employerSubsidyEur: 0, otherEur: own.otherEur, reducedOtherCap: true },
+function withOwnProvision(year: number, basicEur: Cents, own: { readonly pensionEur: Cents; readonly otherEur: Cents }): Cents {
+  const d = deductibleProvisionCents(year, [
+    { pensionOwnEur: own.pensionEur, pensionEmployerEur: asCents(0), healthBasicEur: basicEur, healthWithSickPayEur: asCents(0), careEur: asCents(0), employerSubsidyEur: asCents(0), otherEur: own.otherEur, reducedOtherCap: true },
   ])
   return d.totalEur
 }
@@ -425,15 +446,20 @@ export interface SelfEmployedEstimateInput extends OtherIncomeInput {
  * Soli on the tax after § 35 (§ 3 Abs. 2 SolZG), church tax on the tax before it (§ 51a Abs. 2 Satz 3).
  */
 export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstimate {
+  return legacyEstimate<SelfEmployedEstimateInput, TaxEstimate>(e, taxEstimateSelfEmployedCents)
+}
+
+/** § 32a EStG: calculate from integer amounts throughout the assessment. */
+export function taxEstimateSelfEmployedCents(e: EstimateCounts<SelfEmployedEstimateInput>): EstimateCounts<TaxEstimate> {
   if (!isSupportedIncomeTaxYear(e.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const params = getTaxYearParameters(e.year)
-  const own = deductibleProvision(e.year, [e.provision]).totalEur
+  const own = deductibleProvisionCents(e.year, [e.provision]).totalEur
   const wage = e.wage
   const social = socialSecurityProvision(wage?.socialSecurity ?? 0, params.year)
-  const provision = { from: sumEuroAmounts(own, social.from), to: sumEuroAmounts(own, social.to) }
+  const provision = { from: sumCents(own, social.from), to: sumCents(own, social.to) }
   // § 9a Satz 2 EStG: the lump sum comes off only up to the wage, so it never makes a loss.
-  const werbungskosten = wage ? (wage.workExpensesEur > params.lumpSums.employee ? wage.workExpensesEur : Math.min(params.lumpSums.employee, wage.gross)) : 0
-  const soliWithheld = wage ? soliWithheldCredit(wage.soliWithheldEur, wage.wageTax, params.year) : undefined
+  const werbungskosten = wage ? (wage.workExpensesEur > centsFromEuro(params.lumpSums.employee) ? wage.workExpensesEur : Math.min(centsFromEuro(params.lumpSums.employee), wage.gross)) : 0
+  const soliWithheld = wage ? soliWithheldCreditCents(wage.soliWithheldEur, wage.wageTax, params.year) : undefined
   return estimate({
     year: e.year,
     einnahmen: wage?.gross ?? 0,
@@ -442,11 +468,11 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
     donations: e.donations,
     childcareDeductionEur: e.childcareDeductionEur,
     turnoverAndPayrollEur: e.turnoverAndPayrollEur,
-    alreadyPaid: (taxAmount) => sumEuroAmounts(wage?.wageTax ?? 0, soliWithheld?.eur ?? 0, -taxAmount),
+    alreadyPaid: (taxAmount) => sumCents(wage?.wageTax ?? 0, soliWithheld?.eur ?? 0, -taxAmount),
     anrechnung: wage?.wageTax ?? 0,
     soliWithheld,
     wageIncome: wage !== undefined,
-    specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
+    specialExpensesLumpSum: centsFromEuro(params.lumpSums.specialExpensesSingle),
     householdReductionEur: e.householdReductionEur,
     healthExpensesCent: e.healthExpensesCent,
     singleParent: e.singleParent,
@@ -465,14 +491,14 @@ interface SingleEstimateInput {
   readonly year: IncomeTaxYear
   readonly einnahmen: number
   readonly werbungskosten: number
-  readonly provision: Range
+  readonly provision: Range<Cents>
   readonly donations: number
   readonly childcareDeductionEur?: number | undefined
   readonly turnoverAndPayrollEur?: number | undefined
   readonly alreadyPaid: (incomeTaxAmount: number) => number
   readonly anrechnung: number
   /** The Soli credited as withheld with a German wage; absent without one. */
-  readonly soliWithheld?: SoliWithheldCredit | undefined
+  readonly soliWithheld?: SoliWithheldCredit<Cents> | undefined
   readonly specialExpensesLumpSum: number
   readonly householdReductionEur?: number | undefined
   readonly healthExpensesCent?: Cents | undefined
@@ -482,8 +508,8 @@ interface SingleEstimateInput {
   readonly churchTax?: ChurchTaxInput | undefined
   /** Tax-free income under the progression clause (§ 32b EStG); 0 or absent = the plain tariff. */
   readonly progressionIncomeEur?: number | undefined
-  readonly business?: BusinessIncome | undefined
-  readonly losses?: LossCarry | undefined
+  readonly business?: BusinessIncome<Cents> | undefined
+  readonly losses?: LossCarry<Cents> | undefined
   readonly prepayments?: Prepayments | undefined
   /** The income is a wage (not a pension): the breakdown then names the wage and the wage tax of the person. */
   readonly wageIncome?: boolean | undefined
@@ -495,29 +521,29 @@ function singleIncome(input: SingleEstimateInput) {
   const params = getTaxYearParameters(input.year)
   const furtherChildren = Math.max(0, Math.floor(input.singleParentChildren ?? 1) - 1)
   const singleParentRelief = input.singleParent
-    ? params.children.singleParentReliefEur + furtherChildren * params.children.singleParentAdditionalChildEur
+    ? centsFromEuro(params.children.singleParentReliefEur + furtherChildren * params.children.singleParentAdditionalChildEur)
     : 0
   const otherIncome = input.einnahmen - input.werbungskosten
-  const rentalSurplus = input.rentalSurplusEur ?? 0
+  const rentalSurplus = asCents(input.rentalSurplusEur ?? 0)
   // § 10 Abs. 1 Nr. 4 EStG: church tax paid in the year (here: withheld with the wage) is a Sonderausgabe; the
   // church tax on flat-taxed capital income is not (Halbsatz 2).
   const churchTaxPaid = input.churchTax?.membership.kind === 'member' ? (input.churchTax.withheld ?? 0) : 0
-  const reductionEur = input.householdReductionEur ?? 0
-  const progression = input.progressionIncomeEur ?? 0
+  const reductionEur = asCents(input.householdReductionEur ?? 0)
+  const progression = asCents(input.progressionIncomeEur ?? 0)
   return {
     year: input.year,
     filing: 'einzel',
-    people: [{ incomeEur: otherIncome, business: input.business }] as const,
+    people: [{ incomeEur: asCents(otherIncome), business: input.business }] as const,
     rentalSurplusEur: rentalSurplus,
     // § 24b is deducted from the Summe der Einkünfte, so it lowers the zvE as well (#450 Teil 6).
-    singleParentReliefEur: singleParentRelief,
+    singleParentReliefEur: asCents(singleParentRelief),
     losses: input.losses,
     healthExpensesCent: input.healthExpensesCent,
     childrenBracket: input.childrenBracket ?? '0',
-    specialExpensesEur: sumEuroAmounts(input.childcareDeductionEur ?? 0, churchTaxPaid),
-    specialExpensesLumpSum: input.specialExpensesLumpSum,
-    donationsEur: input.donations,
-    turnoverAndPayrollEur: input.turnoverAndPayrollEur,
+    specialExpensesEur: sumCents(input.childcareDeductionEur ?? 0, churchTaxPaid),
+    specialExpensesLumpSum: asCents(input.specialExpensesLumpSum),
+    donationsEur: asCents(input.donations),
+    turnoverAndPayrollEur: input.turnoverAndPayrollEur === undefined ? undefined : asCents(input.turnoverAndPayrollEur),
     special: input.business?.special,
     progressionEur: progression,
     // A single person's estimate makes no comparison of § 31 EStG: the Kindergeld stays, no allowance is deducted.
@@ -526,20 +552,20 @@ function singleIncome(input: SingleEstimateInput) {
   } satisfies IncomeFacts
 }
 
-function estimate(input: SingleEstimateInput): TaxEstimate {
+function estimate(input: SingleEstimateInput): EstimateCounts<TaxEstimate> {
   const facts = singleIncome(input)
   const { rentalSurplusEur: rentalSurplus, progressionEur: progression, householdReductionEur: reductionEur } = facts
   // § 32d Abs. 1 EStG: capital income the return taxes bears the flat rate on top of the tariff, outside the zvE.
   const church = input.churchTax
   const capitalIncome = Math.max(0, input.capital?.incomeEur ?? 0)
   const capitalWithheld = input.capital?.withheldEur ?? 0
-  const prepaid = sumEuroAmounts(input.prepayments?.incomeTaxEur ?? 0, input.prepayments?.soliEur ?? 0)
+  const prepaid = sumCents(input.prepayments?.incomeTaxEur ?? 0, input.prepayments?.soliEur ?? 0)
   const { assessment: assessed, capital, settlement } = estimateCase({
     provision: input.provision,
     capitalTax: () => flatTaxOnCapital(input.year, [{ amountEur: capitalIncome, membership: church?.membership }], church, church !== undefined && church.membership.kind !== 'unknown'),
     churchOnIncome: ({ taxableIncome }) => church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined,
     bankChurchTax: input.capital?.churchTaxWithheldEur,
-    balanceBeforeSoli: tax => sumEuroAmounts(input.alreadyPaid(tax), capitalWithheld, prepaid),
+    balanceBeforeSoli: tax => sumCents(input.alreadyPaid(tax), capitalWithheld, prepaid),
     income: facts,
   })
   const { taxableIncome, incomeTax: incomeTaxOwed, soli: soliRange, credited } = assessed
@@ -547,34 +573,34 @@ function estimate(input: SingleEstimateInput): TaxEstimate {
   const withBusiness = input.business !== undefined || input.losses !== undefined || input.prepayments !== undefined
   return {
     kind: 'spanne',
-    werbungskosten: input.werbungskosten,
+    werbungskosten: asCents(input.werbungskosten),
     provision: input.provision,
     specialExpenses: assessed.specialExpenses,
     taxableIncome,
     incomeTax: incomeTaxOwed,
     solidaritaetszuschlag: soliRange,
-    anrechnung: sumEuroAmounts(input.anrechnung, capitalWithheld, input.prepayments?.incomeTaxEur ?? 0),
+    anrechnung: sumCents(input.anrechnung, capitalWithheld, input.prepayments?.incomeTaxEur ?? 0),
     result,
     ...(churchTax ? { churchTax } : {}),
     breakdown: {
-      persons: [{ incomeEur: facts.people[0].incomeEur, workExpensesEur: input.werbungskosten, creditedTaxEur: input.anrechnung, ...(input.wageIncome ? { grossWageEur: input.einnahmen, wageTaxEur: input.anrechnung } : {}), ...(input.soliWithheld ? { soliWithheld: input.soliWithheld } : {}) }],
+      persons: [{ incomeEur: facts.people[0].incomeEur, workExpensesEur: asCents(input.werbungskosten), creditedTaxEur: asCents(input.anrechnung), ...(input.wageIncome ? { grossWageEur: asCents(input.einnahmen), wageTaxEur: asCents(input.anrechnung) } : {}), ...(input.soliWithheld ? { soliWithheld: input.soliWithheld } : {}) }],
       ...(rentalSurplus !== 0 ? { rentalSurplusEur: rentalSurplus } : {}),
       totalIncomeEur: assessed.sumOfIncomeEur,
       extraordinaryBurdenEur: assessed.deductibleBurdenEur,
       tariffTax: { from: credited.from.taxEur, to: credited.to.taxEur },
-      householdReductionEur: credited.to.taxEur - assessed.reducedTax.to,
+      householdReductionEur: asCents(credited.to.taxEur - assessed.reducedTax.to),
       ...(capital.incomeTax.to > 0 ? { capitalFlatTaxEur: capital.incomeTax.to } : {}),
       ...(progression !== 0 ? { progressionIncomeEur: progression } : {}),
     },
     ...(withBusiness
       ? {
           business: {
-            selfEmployedEur: input.business?.selfEmployedEur ?? 0,
-            tradeEur: input.business?.tradeEur ?? 0,
+            selfEmployedEur: input.business?.selfEmployedEur ?? asCents(0),
+            tradeEur: input.business?.tradeEur ?? asCents(0),
             gdeEur: assessed.gdeBeforeLossesEur,
             losses: assessed.losses,
             tradeTaxCredit: { from: credited.from.creditEur, to: credited.to.creditEur },
-            ...creditBasis(assessed.persons),
+            ...creditBasisCents(assessed.persons),
           },
         }
       : {}),
@@ -586,12 +612,12 @@ function estimate(input: SingleEstimateInput): TaxEstimate {
  * allowances, even where Kindergeld wins. A single parent gets half or the whole allowance (transfer),
  * so the basis is a range between both.
  */
-function estimateChurchTax(year: IncomeTaxYear, church: ChurchTaxInput, zvE: Range, reductionEur: number): EstimateChurchTax {
-  const perChild = childTaxAllowance(year)
+function estimateChurchTax(year: IncomeTaxYear, church: ChurchTaxInput, zvE: Range<Cents>, reductionEur: number): EstimateChurchTax<Cents> {
+  const perChild = centsFromEuro(childTaxAllowance(year))
   const children = Math.max(0, Math.floor(church.children))
   const basisFor = (z: number, allowance: number) =>
-    applyHouseholdTaxReduction(incomeTax(Math.max(0, z - children * allowance), year), reductionEur)
-  const amount = churchTaxOnIncome({
+    asCents(Math.max(0, centsFromEuro(incomeTax(tariffEuros(Math.max(0, z - children * allowance)), year)) - roundHalfUp(asCents(reductionEur), WHOLE_EURO)))
+  const amount = churchTaxOnIncomeCents({
     year,
     membership: church.membership,
     state: church.state,
@@ -601,7 +627,7 @@ function estimateChurchTax(year: IncomeTaxYear, church: ChurchTaxInput, zvE: Ran
   })
   if (amount.kind !== 'spanne') return amount
   if (church.withheld === null) return { kind: 'offen', reason: 'einbehalt-fehlt' }
-  return { kind: 'spanne', due: amount.due, withheld: church.withheld, capOnApplication: amount.capOnApplication }
+  return { kind: 'spanne', due: amount.due, withheld: asCents(church.withheld), capOnApplication: amount.capOnApplication }
 }
 
 /**
@@ -616,6 +642,3 @@ export function homeOfficeAllowance(year: number, homeOfficeDays: number): numbe
 }
 
 /** § 3 Abs. 3, § 4 SolZG: the Soli on an income tax amount under the single exemption limit of the year. */
-function soliOn(incomeTaxAmount: number, year: IncomeTaxYear): number {
-  return solidaritaetszuschlag(incomeTaxAmount, soliExemptionLimits(year).single)
-}
