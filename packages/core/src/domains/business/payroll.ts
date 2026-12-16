@@ -211,7 +211,11 @@ export interface PayrollRunAmounts {
   readonly employerFlatTaxEur?: Cents | undefined
 }
 
-/** A Minijobber reimburses the employer for the part of the RV contribution above gross pay. */
+/**
+ * Commercial Minijob, § 163 Abs. 8 and § 168 Abs. 1 Nr. 1b SGB VI. The minimum base can make
+ * the employee share exceed pay. See the Minijob-Zentrale's €25 example for reimbursement:
+ * https://www.minijob-zentrale.de/DE/die-minijobs/rentenversicherungspflicht/rentenversicherungspflicht_node.html
+ */
 export function minijobReimbursement(run: PayrollRunAmounts): Cents {
   return asCents(run.kind === 'minijob' ? Math.max(0, run.employeeSocialEur - run.grossEur) : 0)
 }
