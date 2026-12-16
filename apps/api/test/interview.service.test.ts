@@ -9,7 +9,7 @@ import { asCents } from '@steuereule/core'
 // entries a guest may use) is pure service logic and is covered below. This file
 // covers the admission logic (#318 P2) and response shapes at the service layer, where
 // a real Postgres round-trip buys nothing extra.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GATE_ACKNOWLEDGED } from '@steuereule/core'
 import { AuditService } from '../src/audit/audit.service.js'
 import { GuestCannotUseThisEndpointError } from '../src/common/account-required.error.js'
@@ -36,6 +36,16 @@ describe('InterviewService', () => {
       const state = await service.getState(USER_ID, TAX_YEAR)
 
       expect(state).toEqual({ answers: {}, nextStep: { kind: 'question', id: 'job' }, openItems: 4 })
+    })
+
+    it('reports the most recently updated interview field without copying its value or timestamp', async () => {
+      vi.spyOn(repository, 'findAllForUserAndYear').mockResolvedValueOnce([
+        { questionId: 'spenden-betrag', value: asCents(18000), updatedAt: new Date('2026-03-01') },
+        { questionId: 'job', value: 'Angestellt', updatedAt: new Date('2026-02-01') },
+      ])
+      const state = await service.getState(USER_ID, TAX_YEAR)
+      expect(state.lastQuestionId).toBe('spenden-betrag')
+      expect(state).not.toHaveProperty('updatedAt')
     })
 
     it('does not append a READ audit entry when there is nothing to read yet', async () => {

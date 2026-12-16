@@ -217,6 +217,16 @@ describe('CockpitScreen', () => {
     expect(screen.queryByTestId('cockpit-bescheid')).toBeNull()
   })
 
+  it('names the most recent saved interview field after re-entry', async () => {
+    mockCockpit(LOADED_SUMMARY)
+    server.use(http.get(INTERVIEW_URL, () => HttpResponse.json({
+      answers: { job: 'Angestellt', spenden: 'Ja', 'spenden-betrag': '180' },
+      nextStep: { kind: 'done' }, openItems: 0, lastQuestionId: 'spenden-betrag',
+    })))
+    renderCockpit()
+    expect(await screen.findByText(/Zuletzt im Interview.*Spendenbetrag/)).toBeTruthy()
+  })
+
   it('renders the spanne from the API (never hard-coded)', async () => {
     mockCockpit(LOADED_SUMMARY)
     renderCockpit()

@@ -3,7 +3,7 @@ import { asCents, euroFromCents, type Cents } from '@steuereule/core'
 import { statementFrancs } from '../ch-salary-certificate/salary-certificate-data.js'
 import { wageText } from '@steuereule/core'
 import {
-  PROFESSION_VALUES,
+  PROFESSION_VALUES, JOB_VALUES, FOREIGN_VALUES, GERMAN_JOB_VALUES, PARTNER_JOB_VALUES, PARTNER_FOREIGN_VALUES, INCOME_VALUES, YES_NO_VALUES,
   isDailyBenefitSource,
   amountFromAnswer,
   childcareDeductionCents,
@@ -226,6 +226,7 @@ export class AdvisorCaseFacts {
       })),
       printoutMissingFields: missingConfirmationsList,
       estimatedRefundEur: null,
+      interviewChoices: interviewChoices(answerMap),
       answeredBasis: (['job', 'ausland'] as const).filter((id) => (answerMap[id] ?? '') !== ''),
       answeredGates: Object.fromEntries(YES_NO_GATE_IDS.filter((id) => (answerMap[id] ?? '') !== '').map((id) => [id, answerMap[id]!])),
       furtherFacts: {
@@ -245,6 +246,27 @@ type Rental = Awaited<ReturnType<RentalRepository['listForUserAndYear']>>[number
 type CapitalRecord = Awaited<ReturnType<CapitalRepository['findForUserAndYear']>>
 
 /** Sum of the entered figures; null while none of them is entered. */
+function interviewChoices(answers: Readonly<Record<string, string>>) {
+  const values: Record<string, string> = {}
+  function keep(id: string, allowed: readonly string[]) {
+    const value = answers[id]
+    if (value && allowed.includes(value)) values[id] = value
+  }
+  keep('job', JOB_VALUES)
+  keep('ausland', FOREIGN_VALUES)
+  if (values.ausland === 'Ja, in die Schweiz') keep('de-job', GERMAN_JOB_VALUES)
+  if (answers.partner === 'Ja' || answers.familienstand === 'Verheiratet') {
+    keep('partner-job', PARTNER_JOB_VALUES)
+    if (values['partner-job'] === 'Angestellt' || values['partner-job'] === 'Beides') {
+      keep('partner-ausland', PARTNER_FOREIGN_VALUES)
+      if (values['partner-ausland'] === 'Ja, in die Schweiz') keep('partner-de-job', GERMAN_JOB_VALUES)
+    }
+  }
+  keep('einkuenfte', INCOME_VALUES)
+  keep('spenden', YES_NO_VALUES)
+  return values
+}
+
 function rentTotal(values: readonly (Cents | 'unklar' | null | undefined)[]): number | null {
   const amounts = values.filter((x): x is Cents => typeof x === 'number')
   return amounts.length ? euroFromCents(asCents(amounts.reduce((sum, value) => sum + value, 0))) : null

@@ -57,6 +57,10 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   )
 
   function renderNextSteps() {
+    const field = props.lastQuestionId
+    const saved = field && props.answers && Object.hasOwn(props.answers, field)
+      ? tr(`bestaetigung.fragen.${field}`, { defaultValue: '' }) || tr(`katalog.questions.${field}`, { defaultValue: '' })
+      : ''
     return (
       <>
         {filed && props.masterData ? (
@@ -65,6 +69,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
           </Button>
         ) : null}
         {!filed ? <ProgressLine progress={progress} /> : null}
+        {!filed && saved ? <Text style={styles.openItems}>{tr('cockpit.lastInterview', { field: saved })}</Text> : null}
         {filed ? null : next ? (
           <CockpitTask next={next} />
         ) : hasOpenItems && tileFacts === null ? (

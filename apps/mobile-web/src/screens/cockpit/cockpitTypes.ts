@@ -92,6 +92,7 @@ export interface CockpitEmptyProps {
   readonly onOpenPrintout?: () => void
   readonly onOpenOfficialForm?: () => void
   readonly bp: Breakpoint
+  readonly lastQuestionId?: string | undefined
   readonly answers: Answers | null
   readonly progress: Progress | null
   readonly onOpenOwl?: () => void

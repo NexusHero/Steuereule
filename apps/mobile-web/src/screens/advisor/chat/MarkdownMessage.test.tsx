@@ -14,6 +14,16 @@ function renderMd(content: string, onSelectSource = vi.fn()) {
 }
 
 describe('MarkdownMessage (#451 slice 1b)', () => {
+  it('reads a model calculation as ordinary text and preserves its amounts', () => {
+    const { root } = renderMd(String.raw`$$\text{Eigenanteil} = 600\ \text{€} - 400\ \text{€} = 200\ \text{€}$$`)
+    expect(root.textContent).toContain('Eigenanteil = 600 € - 400 € = 200 €')
+  })
+
+  it('keeps Swiss amounts and fractions readable in inline and block maths', () => {
+    const { root } = renderMd(String.raw`$2.025\text{ CHF}$ und $$\frac{6}{12} \times 60\text{ Tage} = \mathbf{30\text{ Tage}}$$`)
+    expect(root.textContent).toContain('2.025 CHF und 6/12 × 60 Tage = 30 Tage')
+  })
+
   it('renders bold, italics, inline code and lists instead of raw Markdown', () => {
     const { root } = renderMd('**Wichtig:** _bitte_ `Anlage N`\n\n- Fahrtkosten\n- Arbeitsmittel')
     expect(root.textContent).toContain('Wichtig:')

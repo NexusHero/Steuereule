@@ -11,6 +11,18 @@ describe('checkAdvisorAnswer', () => {
   })
 
   describe('a euro effect the app did not compute', () => {
+    it('distinguishes an expense comparison from a personal tax saving', () => {
+      const replyText = 'Das bringt dir einen Betriebsausgabenabzug von 2.160 €, während die Jahrespauschale bei 1.260 € liegt.'
+      expect(check({ replyText })).toEqual([])
+      const notices = checkAdvisorAnswer({ replyText: replyText + ' Das spart 298 € Steuern.', userMessage: '', drafts: [], notStagedCount: 0, computedFigures: [] })
+      expect(notices[0]?.amounts).toEqual([298])
+    })
+
+    it('does not present an expense threshold as an unverified refund', () => {
+      expect(check({ replyText: 'Erst wenn deine gesamten Werbungskosten zusammen über 1.200 € liegen, führt die Pauschale zu einer Steuerersparnis.' })).toEqual([])
+      expect(check({ replyText: 'Deine Steuerersparnis liegt über 1.200 €.' })).toEqual(['unbacked-amount'])
+    })
+
     it('flags an invented saving', () => {
       const notices = checkAdvisorAnswer({ replyText: 'Das bringt dir etwa 450 € Erstattung.', userMessage: 'Lohnt sich das?', drafts: [], notStagedCount: 0, computedFigures: [] })
       expect(notices).toHaveLength(1)

@@ -133,6 +133,7 @@ export const nonMonetaryText: Record<string, string> = {
   HouseholdPersonDto: 'birthDate childId firstName lastName personId updatedAt',
   HouseholdResponseDto: 'householdUserId',
   InputVatCorrectionLineDto: 'assetId label',
+  InterviewStateDto: 'lastQuestionId',
   JoinWithCodeDto: 'code',
   JournalEntryDto: 'date documentNumber receiptRef source text',
   JournalLineDto: 'account taxKey',

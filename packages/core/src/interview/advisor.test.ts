@@ -2,7 +2,7 @@ import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   ADVISOR_LEGAL_SOURCES,
-  adviceEvidenceForNorm, sourceApplies, describeReviewedEvidence, adviceConflicts, routeAdvisorBoundary,
+  adviceEvidenceForNorm, legalSourceForYear, sourceApplies, describeReviewedEvidence, adviceConflicts, routeAdvisorBoundary,
   describeAdviceLead, REVIEWED_YEARS,
   evaluateAdvisorTurn,
   extractAmountNear,
@@ -528,6 +528,23 @@ describe('reviewed advice before model selection', () => {
     expect(evidence('Bin ich Grenzgänger Schweiz 2026?')).toContain('20 %')
     expect(evidence('Bin ich Grenzgänger Schweiz 2025?')).not.toContain('20 %')
     expect(evidence('Hallo')).toBe('')
+  })
+  it('distinguishes workspace costs, daily allowance, business expenses and time of receipt', () => {
+    const sources = Object.values(ADVISOR_LEGAL_SOURCES)
+    const room = sources.find(s => s.paragraph === '§ 4 Abs. 5 Nr. 6b EStG')!
+    expect(room?.summary).toContain('Jahrespauschale')
+    expect(sourceApplies(room, 2022)).toBe(false)
+    expect(sourceApplies(room, 2023)).toBe(true)
+    expect(ADVISOR_LEGAL_SOURCES['estg-4-5-6c'].title).not.toContain('Arbeitszimmer')
+    for (const paragraph of ['§ 4 Abs. 4 EStG', '§ 11 Abs. 1 EStG', '§ 18 Abs. 1 Nr. 1 EStG']) {
+      expect(sources.some(source => source.paragraph === paragraph)).toBe(true)
+    }
+  })
+  it('shows the 2022 text when opening a pre-2023 home office citation', () => {
+    const past = legalSourceForYear(ADVISOR_LEGAL_SOURCES['estg-4-5-6b'], 2022)
+    expect(past.summary).toContain('600 €')
+    expect(past.summary).not.toContain('1.260')
+    expect(past.url).toContain('/2022/')
   })
   it('respects both inclusive source boundaries', () => {
     const source = ADVISOR_LEGAL_SOURCES['estg-4-5-6c']

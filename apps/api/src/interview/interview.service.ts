@@ -104,7 +104,10 @@ export class InterviewService {
       throw new InvalidInputError('CATALOGUE_ENTRY_UNKNOWN', `"${entryKey}" is not a known catalogue entry.`)
     }
     const entry = ENTRIES[entryId as EntryId]
+    // Database row order is arbitrary. Share the topic, never the activity timestamp.
+    const latest = rows.filter(row => row.updatedAt).sort((a, b) => b.updatedAt!.getTime() - a.updatedAt!.getTime())[0]
     return {
+      ...(latest ? { lastQuestionId: latest.questionId } : {}),
       answers: Object.fromEntries(rows.map(row => [row.questionId, row.value])),
       nextStep: nextStepFor(entry, answers, interviewOptions()),
       openItems: remainingStepsFor(entry, answers, interviewOptions()),

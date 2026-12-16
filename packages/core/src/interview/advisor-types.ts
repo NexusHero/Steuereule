@@ -295,6 +295,8 @@ export interface AdvisorChatMessageView {
 }
 
 export interface CaseDigest {
+  /** Validated selections only. Never copy a free-text answer into this object. */
+  readonly interviewChoices?: Readonly<Record<string, string>>
   readonly taxYear: number
   readonly filingStatus: 'einzel' | 'zusammen'
   readonly profession?: Profession | undefined

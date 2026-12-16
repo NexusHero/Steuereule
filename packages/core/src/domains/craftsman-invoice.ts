@@ -122,6 +122,14 @@ function statedLabour(text: string): Cents | null {
   return hit?.[1] ? cents(hit[1].replace(/\s(\d{2})$/, ',$1')) : null
 }
 
+// Terms offering instalments or a discount are not evidence of a payment.
+function hasSettlement(line: string): boolean {
+  if (/\b(?:abschlags|anzahlungs|teilzahlungs|vorauszahlungs|schluss|end)[ -]?rechnung\b/i.test(line)) return true
+  const payment = /\b(?:abschl(?:ag|äge)|(?:an|teil|voraus)zahlung(?:en)?)\b/i.exec(line)
+  if (!payment || /\b(?:ohne|kein(?:e|en)?|nicht|möglich|optional)\b/i.test(line)) return false
+  return lastAmount(line) !== null || /\b(?:abzüglich|abzgl|geleistet|erhalten|verrechnet|bezahlt|gezahlt)\b/i.test(line)
+}
+
 export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {
   const lines = (text ?? '').split(/\r?\n/)
   // A sentence about the labour share („Rechnungsbetrag von … sind … Lohnkosten“) is no total line.
@@ -145,7 +153,7 @@ export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {
   return {
     labourCents,
     grossCosts,
-    settlement: /\b(?:abschl(?:ag|äge)|anzahlung|teilzahlung|vorauszahlung|schluss[\s-]?rechnung|endrechnung)/i.test(text),
+    settlement: lines.some(hasSettlement),
     invoiceTotalCents: total,
     source: stated !== null ? 'stated' : fromPositions !== null ? 'positions' : null,
     vatRate,

@@ -749,6 +749,7 @@ export const SWISS_RETURN_RULE = { from: 2026, minimumShare: 0.2 } as const
 
 /** Dates of independently reviewed sources. Separate from the amounts checked by the CI matrix. */
 export const ADVICE_PERIODS = {
+  officeDailyArchiveYear: 2022,
   officeDailyFrom: 2023,
   employeeCurrentFrom: 2023,
   commuteSourcesFrom: 2025,

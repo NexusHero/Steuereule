@@ -1,9 +1,12 @@
 import type { InterviewValue } from '../interview-answer.repository.js'
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { StepDto } from './step.dto.js'
 
 /** The response shape for `GET /v1/steuerjahre/{jahr}/interview`. */
 export class InterviewStateDto {
+  @ApiPropertyOptional({ type: String, description: 'Most recently saved interview question for this tax year.' })
+  lastQuestionId?: string
+
   @ApiProperty({
     type: 'object',
     additionalProperties: { oneOf: [{ type: 'string' }, { type: 'integer' }] },

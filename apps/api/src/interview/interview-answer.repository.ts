@@ -3,6 +3,7 @@ import type { Cents } from '@steuereule/core'
 export type InterviewValue = string | Cents
 
 export interface InterviewAnswerRecord {
+  readonly updatedAt?: Date
   questionId: string
   value: InterviewValue
 }

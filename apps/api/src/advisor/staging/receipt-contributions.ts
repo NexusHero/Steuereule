@@ -16,6 +16,8 @@ export function remainingReceiptSum(action: StoredDraft, receiptId: string, prio
 
   const key = provenanceKey(action.screen, action.field, action.instance ?? undefined)
   const newValue = asCents(action.newValue - part.contributionCents)
+  // A pending sum containing only the already saved receipts has nothing left to apply.
+  if (action.status === 'pending' && newValue === action.expectedPreviousValue) return null
   // Removing the last separately confirmed bill may simply reveal the prior total.
   // Restore that snapshot once, without leaving a second applied copy of it.
   if (action.status === 'applied' && action.receiptId === receiptId &&

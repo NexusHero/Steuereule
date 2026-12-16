@@ -61,6 +61,8 @@ describe('what the answer says about its drafts (ADR-0066, real-data run)', () =
     expect(draftCountNote('Ich habe 5 Entwürfe vorbereitet.', 3)).toContain('nicht 5')
     expect(draftCountNote('Ich habe 2 Entwürfe vorbereitet.', 1)).toContain('ein Entwurf')
     expect(draftCountNote('Ich habe 2 Entwürfe vorbereitet.', 0)).toContain('kein Entwurf')
+    expect(draftCountNote('Ja, die beiden Entwürfe sind genau richtig.', 0)).toBe('')
+    expect(draftCountNote('Die beiden Entwürfe sind richtig. Ich habe drei neue Entwürfe vorbereitet.', 1)).toContain('nicht 3')
     expect(draftCountNote('Alles klar, das habe ich notiert.', 0)).toBe('')
   })
 

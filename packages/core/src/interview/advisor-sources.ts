@@ -26,14 +26,47 @@ export interface AdvisorLegalSource {
 }
 
 export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSource>> = {
+  'estg-4-5-6b': {
+    sourceId: 'estg-4-5-6b',
+    validFrom: ADVICE_PERIODS.officeDailyFrom,
+    paragraph: '§ 4 Abs. 5 Nr. 6b EStG',
+    title: 'Arbeitszimmer und Jahrespauschale',
+    summary: 'Bildet das häusliche Arbeitszimmer den Mittelpunkt der gesamten betrieblichen und beruflichen Tätigkeit, kannst du die anteiligen tatsächlichen Kosten oder die Jahrespauschale von 1.260 € ansetzen. Für jeden vollen Monat ohne die Voraussetzungen entfällt ein Zwölftel der Pauschale.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__4.html',
+  },
+  'estg-4-4': {
+    sourceId: 'estg-4-4',
+    paragraph: '§ 4 Abs. 4 EStG',
+    title: 'Betriebsausgaben',
+    summary: 'Aufwendungen, die durch den Betrieb veranlasst sind, sind Betriebsausgaben. Besondere Abzugsbeschränkungen bleiben zu prüfen.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__4.html',
+  },
+  'estg-11-1': {
+    sourceId: 'estg-11-1',
+    paragraph: '§ 11 Abs. 1 EStG',
+    title: 'Zeitpunkt des Zuflusses',
+    summary: 'Bei der EÜR zählt grundsätzlich das Jahr des Zahlungseingangs. Für regelmäßig wiederkehrende Einnahmen kurz um den Jahreswechsel gelten besondere Regeln.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__11.html',
+  },
+  'estg-18-1-1': {
+    sourceId: 'estg-18-1-1',
+    paragraph: '§ 18 Abs. 1 Nr. 1 EStG',
+    title: 'Freie Berufe',
+    summary: 'Eine selbständig ausgeübte Übersetzungstätigkeit gehört zu den freien Berufen.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__18.html',
+  },
   'estg-4-5-6c': {
     sourceId: 'estg-4-5-6c',
     validFrom: ADVICE_PERIODS.officeDailyFrom,
     evidenceParagraph: '4',
     paragraph: '§ 4 Abs. 5 Nr. 6c EStG',
-    title: 'Homeoffice-Tagespauschale & Arbeitszimmer',
+    title: 'Homeoffice-Tagespauschale',
     summary:
-      'Für jeden Kalendertag, an dem du überwiegend zu Hause arbeitest und keine erste Tätigkeitsstätte aufsuchst, sind 6 € pro Tag (maximal 1.260 € für bis zu 210 Tage im Jahr) als Werbungskosten abziehbar.',
+      'Für Tage mit überwiegender Tätigkeit zu Hause ohne Besuch der ersten Tätigkeitsstätte kommen 6 € je Tag in Betracht, höchstens 1.260 € im Jahr. Steht dauerhaft kein anderer Arbeitsplatz zur Verfügung, gelten Ausnahmen. Für denselben Zeitraum darfst du keine Arbeitszimmerkosten oder Jahrespauschale ansetzen.',
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__4.html',
   },
@@ -150,7 +183,7 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
     paragraph: '§ 4 Abs. 3 EStG',
     title: 'Gewinn als Überschuss der Betriebseinnahmen über die Betriebsausgaben',
     summary:
-      'Wer nicht bilanzieren muss, ermittelt den Gewinn als Überschuss der Betriebseinnahmen über die Betriebsausgaben; jede Einnahme und Ausgabe wird mit Beleg gebucht (ADR-0101).',
+      'Wer weder zur Buchführung mit regelmäßigen Abschlüssen verpflichtet ist noch freiwillig entsprechende Bücher und Abschlüsse führt, kann den Gewinn als Überschuss der Betriebseinnahmen über die Betriebsausgaben ermitteln.',
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__4.html',
   },
@@ -191,6 +224,13 @@ export function childcareLimitText(year: number): string {
 }
 
 export function legalSourceForYear(source: AdvisorLegalSource, year: number | undefined): AdvisorLegalSource {
+  if (source.sourceId === 'estg-4-5-6b' && year === ADVICE_PERIODS.officeDailyArchiveYear) {
+    return {
+      ...source, validFrom: year, validTo: year, title: 'Arbeitszimmer und Homeoffice 2022',
+      summary: '2022 waren für einen Tag ausschließlich zu Hause ohne Besuch einer auswärtigen Tätigkeitsstätte 5 € möglich, höchstens 600 € im Jahr. Das galt ohne häusliches Arbeitszimmer oder beim Verzicht auf den Abzug seiner Kosten.',
+      url: 'https://esth.bundesfinanzministerium.de/lsth/2022/A-Einkommensteuergesetz/II-Einkommen/3-Gewinn/Paragraf-4/inhalt.html',
+    }
+  }
   if (source.sourceId !== 'estg-10-1-5' || year === undefined) return source
   return {
     ...source,

@@ -24,7 +24,7 @@ export class PrismaInterviewAnswerRepository implements InterviewAnswerRepositor
       const { questionId } = row
       try {
         const value = isAmountStep(questionId) && row.value !== 'spaeter' ? loadCents(row.value) : row.value
-        if (value !== null && acceptsAnswer(questionId, value)) return { questionId, value }
+        if (value !== null && acceptsAnswer(questionId, value)) return { questionId, value, updatedAt: row.updatedAt }
       } catch {
         // Keep invalid ciphertext and amounts out of error reports.
       }

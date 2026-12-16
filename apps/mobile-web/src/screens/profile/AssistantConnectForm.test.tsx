@@ -20,6 +20,14 @@ function renderForm($fetch: ReturnType<typeof vi.fn>) {
 }
 
 describe('AssistantConnectForm (ADR-0052 amendment 4: the signed-in user registers the client)', () => {
+  it('explains access, review and disconnection before registering a client', () => {
+    const request = vi.fn()
+    renderForm(request)
+    fireEvent.click(screen.getByTestId('assistent-art-claude'))
+    expect(screen.getByText(/maskierte Steuerdaten.*bestätig.*Trennen/)).toBeTruthy()
+    expect(request).not.toHaveBeenCalled()
+  })
+
   it('registers a public client for Claude and shows what to paste into the assistant', async () => {
     const $fetch = vi.fn().mockResolvedValue({ data: { client_id: 'client-abc' }, error: null })
     renderForm($fetch)

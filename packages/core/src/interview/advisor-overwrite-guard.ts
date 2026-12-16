@@ -93,7 +93,9 @@ const ANNOUNCED = /\b(\d{1,2}|zwei|beiden|drei|vier|fünf|sechs|sieben|acht)\s+(
 
 /** How many drafts a text says it prepared („5 Entwürfe“, „fünf neue Entwürfe“); null when it names no number. */
 export function announcedDraftCount(reply: string): number | null {
-  const match = ANNOUNCED.exec(reply)
+  // A verdict on earlier cards does not announce new cards in this answer.
+  const announcement = reply.replace(/(?:die|deine) (?:beiden|zwei|\d{1,2}) Entwürfe sind (?:genau |weiterhin )?(?:richtig|korrekt|falsch|veraltet|überholt)\b/giu, '')
+  const match = ANNOUNCED.exec(announcement)
   if (!match) return null
   const word = match[1]!.toLowerCase()
   return /^\d+$/.test(word) ? Number(word) : (COUNT_WORDS[word] ?? null)

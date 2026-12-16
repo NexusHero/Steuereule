@@ -14966,6 +14966,10 @@
       "InterviewStateDto": {
         "type": "object",
         "properties": {
+          "lastQuestionId": {
+            "type": "string",
+            "description": "Most recently saved interview question for this tax year."
+          },
           "answers": {
             "type": "object",
             "additionalProperties": {
@@ -23463,6 +23467,10 @@
           "sourceId": {
             "type": "string",
             "enum": [
+              "estg-4-5-6b",
+              "estg-4-4",
+              "estg-11-1",
+              "estg-18-1-1",
               "estg-4-5-6c",
               "estg-9-1",
               "estg-3c-1",
@@ -23473,9 +23481,10 @@
               "estg-10b",
               "estg-10-1-5",
               "estg-35a",
-              "estg-10-1-3",
               "estg-33",
+              "estg-10-1-3",
               "ao-355",
+              "estg-4-3",
               "estg-22a",
               "estg-45a",
               "estg-37"
@@ -23748,6 +23757,10 @@
           "sourceId": {
             "type": "string",
             "enum": [
+              "estg-4-5-6b",
+              "estg-4-4",
+              "estg-11-1",
+              "estg-18-1-1",
               "estg-4-5-6c",
               "estg-9-1",
               "estg-3c-1",
@@ -23758,9 +23771,10 @@
               "estg-10b",
               "estg-10-1-5",
               "estg-35a",
-              "estg-10-1-3",
               "estg-33",
+              "estg-10-1-3",
               "ao-355",
+              "estg-4-3",
               "estg-22a",
               "estg-45a",
               "estg-37"
@@ -23848,6 +23862,10 @@
           "sourceId": {
             "type": "string",
             "enum": [
+              "estg-4-5-6b",
+              "estg-4-4",
+              "estg-11-1",
+              "estg-18-1-1",
               "estg-4-5-6c",
               "estg-9-1",
               "estg-3c-1",
@@ -23858,9 +23876,10 @@
               "estg-10b",
               "estg-10-1-5",
               "estg-35a",
-              "estg-10-1-3",
               "estg-33",
+              "estg-10-1-3",
               "ao-355",
+              "estg-4-3",
               "estg-22a",
               "estg-45a",
               "estg-37"
@@ -23985,6 +24004,10 @@
             "items": {
               "type": "string",
               "enum": [
+                "estg-4-5-6b",
+                "estg-4-4",
+                "estg-11-1",
+                "estg-18-1-1",
                 "estg-4-5-6c",
                 "estg-9-1",
                 "estg-3c-1",
@@ -23995,9 +24018,10 @@
                 "estg-10b",
                 "estg-10-1-5",
                 "estg-35a",
-                "estg-10-1-3",
                 "estg-33",
+                "estg-10-1-3",
                 "ao-355",
+                "estg-4-3",
                 "estg-22a",
                 "estg-45a",
                 "estg-37"
@@ -24106,6 +24130,10 @@
           "sourceId": {
             "type": "string",
             "enum": [
+              "estg-4-5-6b",
+              "estg-4-4",
+              "estg-11-1",
+              "estg-18-1-1",
               "estg-4-5-6c",
               "estg-9-1",
               "estg-3c-1",
@@ -24116,9 +24144,10 @@
               "estg-10b",
               "estg-10-1-5",
               "estg-35a",
-              "estg-10-1-3",
               "estg-33",
+              "estg-10-1-3",
               "ao-355",
+              "estg-4-3",
               "estg-22a",
               "estg-45a",
               "estg-37"

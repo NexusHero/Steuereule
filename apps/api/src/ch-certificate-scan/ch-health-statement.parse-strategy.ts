@@ -264,6 +264,7 @@ function statementSummary(read: HealthStatement, filingYear: number | null, year
     filingYear === null
       ? `Der Auszug gehört zu ${read.taxYear}, für dieses Jahr führt die App keine Steuererklärung.`
       : `Auszug der Krankenkasse gelesen: ${read.insured.length} versicherte ${read.insured.length === 1 ? 'Person' : 'Personen'}, Grundversicherung zusammen ${formatChf(total / 100)}.${otherYear && staged ? ` Er gehört zum Steuerjahr ${year}; dort liegen die Entwürfe.` : ''}`,
+    ...(read.ambiguousAmount ? ['Betrag und Monatsspalte sind nicht eindeutig getrennt. Bitte prüfe die Jahresprämie im Original. Für die betroffene Person wurde nichts vorgeschlagen.'] : []),
     ...(staged ? [] : notes),
   ].join(' ')
 }

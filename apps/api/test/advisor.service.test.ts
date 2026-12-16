@@ -136,6 +136,16 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
   })
 
+  it('keeps only validated interview choices in the year-specific context of a mixed couple', async () => {
+    const choices = { job: 'Angestellt', ausland: 'Ja, in die Schweiz', 'de-job': 'Auch in Deutschland', 'partner-job': 'Nicht berufstätig', einkuenfte: 'Beides', spenden: 'Ja' }
+    for (const [questionId, value] of Object.entries({ ...choices, 'partner-ausland': 'untrusted text', partner: 'Ja', 'spenden-betrag': '180' })) {
+      await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId, value, openItems: 0 })
+    }
+    const digest = await advisorService.buildCaseDigest(USER, YEAR)
+    expect(digest.interviewChoices).toEqual(choices)
+    expect(JSON.stringify(digest)).not.toContain('untrusted text')
+  })
+
   it('carries stated training costs into the CaseDigest, and none while the question is unanswered (#476)', async () => {
     expect((await advisorService.buildCaseDigest(USER, YEAR)).catalogExpenses.trainingCostsEur).toBeNull()
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'fortbildung', value: 'Ja', openItems: 0 })

@@ -1,4 +1,4 @@
-import { N_GRE_SOURCES_CHECKED_ON, LEGAL_SOURCES_CHECKED_ON } from '@steuereule/core'
+import { ADVISOR_LEGAL_SOURCES, N_GRE_SOURCES_CHECKED_ON, LEGAL_SOURCES_CHECKED_ON } from '@steuereule/core'
 import { Injectable } from '@nestjs/common'
 import { INCOME_TYPES, type IncomeType, type OwlSourceId, type KiPort, type AiProposal } from '@steuereule/core'
 
@@ -12,14 +12,20 @@ export interface LegalSourceEntry {
   readonly url: string
 }
 
+function catalogEntry(id: OwlSourceId): LegalSourceEntry {
+  const { paragraph, legalStatusDate, summary, url } = ADVISOR_LEGAL_SOURCES[id]
+  return { id, paragraph, legalStatusDate, translation: summary, url }
+}
+
 export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSourceEntry>> = {
+  'estg-4-5-6b': catalogEntry('estg-4-5-6b'),
+  'estg-4-4': catalogEntry('estg-4-4'),
+  'estg-11-1': catalogEntry('estg-11-1'),
+  'estg-18-1-1': catalogEntry('estg-18-1-1'),
   'estg-4-5-6c': {
-    id: 'estg-4-5-6c',
+    ...catalogEntry('estg-4-5-6c'),
     paragraph: '§ 4 Abs. 5 Satz 1 Nr. 6c EStG',
     legalStatusDate: '01.01.2025',
-    translation:
-      'Für jeden Kalendertag, an dem die berufliche Tätigkeit überwiegend in der häuslichen Wohnung ausgeübt wird, kann eine Tagespauschale von 6 € abgezogen werden, höchstens 1.260 € im Jahr (210 Tage).',
-    url: 'https://www.gesetze-im-internet.de/estg/__4.html',
   },
   'estg-9-1': {
     id: 'estg-9-1',

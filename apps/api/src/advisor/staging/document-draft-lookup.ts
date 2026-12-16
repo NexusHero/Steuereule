@@ -1,10 +1,10 @@
 import { displayDraft } from '../../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
-import { provenanceKey, type AdvisorActionProposal, type AdvisorCountedItem } from '@steuereule/core'
+import { addAmounts, majorText, provenanceKey, type AdvisorActionProposal, type AdvisorCountedItem } from '@steuereule/core'
 import { ConfirmationService } from '../../confirmation/confirmation.service.js'
 import type { CountTarget, ReceiptDraftRecord } from '../../receipt/document-staging.port.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor.repository.js'
-import type { ExistingAmount } from './document-amounts.js'
+import { ACCUMULATING_KEYS, type ExistingAmount } from './document-amounts.js'
 
 /**
  * The read side of document drafts: which drafts came from a Beleg, what receipts already counted into a
@@ -41,12 +41,28 @@ export class DocumentDraftLookup {
     // The receipts already in this field (applied or waiting): another one of them again is a copy or a correction.
     const marks = drafts.filter((a) => a.status === 'applied' || a.status === 'pending').flatMap((a) => (a.receiptMark ? [a.receiptMark] : []))
     const pending = drafts.filter((a) => a.status === 'pending' && a.combination !== 'replace').at(-1)
-    if (pending !== undefined) {
+    const key = provenanceKey(target.screen, target.field, target.instance ?? undefined)
+    const stored = await this.confirmationService.valueWithSource(dataUserId, taxYear, key).catch(() => ({ value: null, receiptId: null }))
+    if (pending !== undefined && (pending.expectedPreviousValue === stored.value || pending.expectedPreviousValue === undefined)) {
       const own = receiptId !== null && pending.receiptId === receiptId
       return { value: pending.newValue, source: own ? 'thisDocument' : 'other', fromDocument: pending.receiptId !== undefined, counted: pending.countedItems ?? [], marks, companions: pending.companionFields ?? {} }
     }
-    const key = provenanceKey(target.screen, target.field, target.instance ?? undefined)
-    const stored = await this.confirmationService.valueWithSource(dataUserId, taxYear, key).catch(() => ({ value: null, receiptId: null }))
+    // A user edited the field after staging. Rebuild only from unconfirmed
+    // contributions. Previously applied bills belong to the old baseline.
+    if (pending && ACCUMULATING_KEYS.has(key) && pending.countedItems?.length) {
+      const confirmed = new Set(drafts.filter(d => d.status === 'applied').flatMap(d => d.countedItems?.map(item => item.receiptId) ?? []))
+      const counted = pending.countedItems.filter(item => item.receiptId && !confirmed.has(item.receiptId))
+      if (counted.length && counted.every(item => item.contributionCents !== undefined)) {
+        const value = addAmounts(stored.value ?? '0', majorText(counted.reduce((sum, item) => sum + item.contributionCents!, 0)))
+        const companions: Record<string, string> = {}
+        const invoice = 'haushalt-handwerker-rechnungsbetrag'
+        if (counted.some(item => item.invoiceCents !== undefined)) {
+          const base = await this.confirmationService.readRawValue(dataUserId, taxYear, target.screen + '.' + invoice)
+          companions[invoice] = addAmounts(base ?? '0', majorText(counted.reduce((sum, item) => sum + (item.invoiceCents ?? 0), 0)))
+        }
+        return { value, source: counted.some(item => item.receiptId === receiptId) ? 'thisDocument' : 'other', fromDocument: true, counted, marks, companions }
+      }
+    }
     if (stored.value === null) return { value: null, source: 'none', fromDocument: false, counted: [], marks }
     const own = receiptId !== null && stored.receiptId === receiptId
     // What the applied draft counted (a statement, its period): a later document is compared with it.

@@ -59,9 +59,28 @@ async function main() {
     await kz110.waitFor({ state: 'visible', timeout: 5_000 })
     console.log(`[${TAG}] ✅ formular-expertenmodus — legend and ✎ marking appear`)
 
-    // A direct save reaches the LStB, with honest feedback.
+    // Only the inbox is synthetic. Review a prior receipt without changing the saved wage.
+    const inbox = /\/v1\/belege\?limit=30$/
+    await page.route(inbox, async route => {
+      const response = await route.fetch()
+      const data = await response.json()
+      const receipt = {
+        id: 'muster-lstb', fileName: 'Lohnnachweis.pdf', hasFile: false,
+        filledFields: [{ actionId: 'wage', screen: 'lstb', field: 'bruttoarbeitslohn', person: 'A', instance: null, taxYear: YEAR, value: '44111.25' }],
+      }
+      await route.fulfill({ response, json: { ...data, items: [receipt], nextCursor: null } })
+    })
     await kz110.click()
-    await page.getByLabel(/Direkteingabe Anlage N · Zeile 5/).fill('46.500')
+    await page.getByTestId('acro-sources').click()
+    await page.getByText(/Lohnnachweis\.pdf/).waitFor({ state: 'visible' })
+    await page.getByTestId('acro-receipt-restore').click()
+    const wage = page.getByLabel(/Direkteingabe Anlage N · Zeile 5/)
+    await until(async () => (await wage.inputValue()).replaceAll('.', ''), '44111,25', 'restore must offer the complete receipt amount for review')
+    await until(async () => (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb`)).bruttoarbeitslohn.value, 45_000, 'receipt review must not write a draft')
+    await page.unroute(inbox)
+
+    // A direct save reaches the LStB, with honest feedback.
+    await wage.fill('46.500')
     await page.getByText('Direkt speichern', { exact: true }).click()
     const change = page.locator('[data-testid="acro-change"]')
     await change.waitFor({ state: 'visible', timeout: 10_000 })

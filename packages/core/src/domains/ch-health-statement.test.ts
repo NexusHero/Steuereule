@@ -36,6 +36,15 @@ const FAMILY = [
 ].join('\n')
 
 describe('parseChHealthStatement', () => {
+  it.each(['12 350.00', 'Monate 12 350.00', '4 250.00'])('refuses an ambiguous column %s that conflicts with the annual total', value => {
+    const text = PER_PERSON.replace("2'001.00", value).replace("2'001.00", "4'200.00")
+    expect(parseChHealthStatement(text).insured).toEqual([])
+  })
+
+  it('accepts a space in a detail amount confirmed by the total', () => {
+    expect(parseChHealthStatement(PER_PERSON.replace("2'001.00", '2 001.00')).insured[0]?.premiumCents).toBe(200100)
+  })
+
   it.each(['2001.35', '2’001.35', '2\u202f001.35', '2001,35'])('reads the entire premium in %s without dropping thousands', (amount) => {
     const read = parseChHealthStatement(PER_PERSON.replaceAll("2'001.00", amount))
     expect(read.insured[0]?.premiumCents).toBe(200135)

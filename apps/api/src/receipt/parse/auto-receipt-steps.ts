@@ -135,8 +135,13 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
     }
   } else if (hint === 'fortbildung') {
     suggestedScreen = 'interview'
-    suggestedField = 'fortbildung'
-    suggestedValue = 'Ja'
+    if (cents !== null && cents > 0) {
+      suggestedField = 'fortbildung-kosten'
+      suggestedValue = documentFieldCents(suggestedScreen, suggestedField, cents)
+    } else {
+      suggestedField = 'fortbildung'
+      suggestedValue = 'Ja'
+    }
   } else if (hint === 'umzug') {
     if (cents !== null && cents > 0) {
       suggestedScreen = 'interview'
@@ -224,6 +229,15 @@ export function proposalDetailsFor(parsed: ParsedReceiptDataDto, donationUndated
       sourceId: 'estg-33',
       companionFields: { 'gesundheit-gate': 'Ja' },
       summaryText: `${summary} Nach [estg-33] habe ich den Betrag zu euren Krankheitskosten gerechnet; abziehbar ist der Teil über der zumutbaren Belastung:`,
+    }
+  }
+  if (parsed.suggestedScreen === 'interview' && parsed.suggestedField === 'fortbildung-kosten') {
+    return {
+      label: 'Fortbildungskosten vor Erstattungen',
+      companionFields: { fortbildung: 'Ja' },
+      reason: 'Prüfe vor der Übernahme den beruflichen Anlass und mögliche Erstattungen. Trage nur den selbst getragenen Anteil ein.',
+      sourceId: 'estg-9-1',
+      summaryText: `${summary} Prüfe den Eigenanteil vor der Übernahme. Steuerfreie Erstattungen mindern die abziehbaren Kosten [estg-9-1] [estg-3c-1].`,
     }
   }
   if (parsed.suggestedScreen === 'interview' && parsed.suggestedField === 'fortbildung') {
@@ -418,6 +432,15 @@ export function checkedInvoice(parsed: ParsedReceiptDataDto, rawText: string, sp
   }
   if (!original || 'rappen' in original || specialised) return { review: false, parsed: { ...parsed, ...(original && { originalAmount: original }) } }
   const amountEur = original.cent
+  if (parsed.vendorCategory === 'fortbildung' && amountEur > 0 && receiptHint(rawText) === 'fortbildung' &&
+      (parsed.suggestedValue === null || parsed.suggestedValue === 'Ja' || typeof parsed.suggestedValue === 'number')) {
+    return { review: false, parsed: {
+      ...parsed, originalAmount: original, amountEur,
+      suggestedScreen: 'interview' as const, suggestedField: 'fortbildung-kosten',
+      suggestedValue: documentFieldCents('interview', 'fortbildung-kosten', amountEur),
+      summary: describeReceipt(parsed.vendorCategory, amountEur, parsed.receiptDate),
+    } }
+  }
   return {
     review: false,
     parsed: {

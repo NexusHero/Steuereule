@@ -2,6 +2,7 @@ import type { StoredDraft, StoredMeta, StoredNotice, StoredPaths } from '../draf
 import { moneyCount, moneyUnit } from '../money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
+  ADVISOR_LEGAL_SOURCES,
   ADVISOR_FEEDBACK_RATINGS,
   ADVISOR_FEEDBACK_REASONS,
   ADVISOR_MESSAGE_STATUSES,
@@ -42,24 +43,7 @@ import {
  */
 
 /** The legal sources a draft may name (core `OwlSourceId`), as the OpenAPI enum. */
-export const OWL_SOURCE_IDS: readonly OwlSourceId[] = [
-  'estg-4-5-6c',
-  'estg-9-1',
-  'estg-3c-1',
-  'estg-9-1-4a',
-  'estg-9-1-6',
-  'estg-9-4a',
-  'estg-9-6',
-  'estg-10b',
-  'estg-10-1-5',
-  'estg-35a',
-  'estg-10-1-3',
-  'estg-33',
-  'ao-355',
-  'estg-22a',
-  'estg-45a',
-  'estg-37',
-]
+export const OWL_SOURCE_IDS = Object.values(ADVISOR_LEGAL_SOURCES).map(source => source.sourceId)
 
 /** One summand of a scanned value: the certificate line and the amount printed there (#444). */
 export class CalculationTermDto {

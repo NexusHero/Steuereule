@@ -15,7 +15,7 @@ import type {
 } from './interview.schemas';
 
 
-export const getInterviewControllerGetInterviewResponseMock = (overrideResponse: Partial<Extract<InterviewStateDto, object>> = {}): InterviewStateDto => ({answers: {
+export const getInterviewControllerGetInterviewResponseMock = (overrideResponse: Partial<Extract<InterviewStateDto, object>> = {}): InterviewStateDto => ({lastQuestionId: faker.string.alpha({length: {min: 10, max: 20}}), answers: {
         [faker.string.alphanumeric(5)]: faker.string.alpha({length: {min: 10, max: 20}})
       }, nextStep: {...{kind: faker.helpers.arrayElement(['question','gate','done'] as const), id: faker.string.alpha({length: {min: 10, max: 20}})},}, openItems: faker.number.float({fractionDigits: 2}), ...overrideResponse})
 

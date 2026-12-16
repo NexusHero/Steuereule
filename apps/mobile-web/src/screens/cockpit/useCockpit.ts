@@ -191,6 +191,7 @@ export function useCockpit(
       onOpenRental,
       ...(onOpenKinder ? { onOpenKinder } : {}),
       ...(onOpenOfficialForm ? { onOpenOfficialForm: () => onOpenOfficialForm(year) } : {}),
+      lastQuestionId: interviewQuery.data?.data.lastQuestionId,
       answers: interviewQuery.isPending ? null : answers,
       bp,
     }

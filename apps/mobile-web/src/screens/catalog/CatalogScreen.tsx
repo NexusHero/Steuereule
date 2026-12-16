@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, Chip, Input, Option, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
 import {
   formatEuro,
+  formatDraftValue,
   AMOUNT_LATER,
   isValidAnswer,
   ENTRIES,
@@ -271,6 +272,26 @@ function CatalogFlow({
   const decl = QUESTIONS[step]
   const hint = tr(`katalog.hints.${step}`, { defaultValue: '' })
   const handleBack = history.length > 0 ? back : onBack
+  const savedChoice = () => {
+    const show = (key: EntryStepId, label: string) => {
+      const index = history.indexOf(key)
+      if (index < 0 || step === key) return null
+      return <Button variant="ghost" disabled={isSaving} onPress={() => {
+        setHistory(history.slice(0, index))
+        setAnswers(clearStepAndFollowUps(answers, key))
+      }}>{tr('katalog.editSaved', { value: label })}</Button>
+    }
+    const donation = storedAnswers['spenden-betrag']
+    if (entry === 'sonderausgaben' && storedAnswers.spenden === 'Ja' && donation && donation !== AMOUNT_LATER) {
+      const amount = formatDraftValue('interview', 'spenden-betrag', donation)
+      return show('spenden-betrag', tr('strom.thema.spenden') + ' · ' + amount)
+    }
+    const income = storedAnswers.einkuenfte
+    if (entry === 'einkuenfte' && income && income !== 'Nein') {
+      return show('einkuenfte', income === 'Beides' ? tr('katalog.bothIncomeTypes') : tr(`katalog.options.${income}`, { defaultValue: income }))
+    }
+    return null
+  }
 
   const renderQuestion = () => {
     return (
@@ -314,6 +335,7 @@ function CatalogFlow({
         </Text>
       ) : null}
 
+      {savedChoice()}
       {/* UX review H7: on the partner's side every question says whose answers these are. */}
       {person === 'B' && partnerName !== null ? (
         <Text style={styles.hint} testID="katalog-fuer-partner">

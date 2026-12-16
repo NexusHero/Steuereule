@@ -79,3 +79,19 @@ it('combines separate gross labour and travel exactly once without materials', (
   expect(parseCraftsmanInvoice('Arbeitslohn inkl. MwSt. 1.300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR').labourCents).toBe(135000)
   expect(parseCraftsmanInvoice(rows.replace('Anfahrt', 'davon Anfahrt')).labourCents).toBe(30000)
 })
+
+describe('payment terms and actual settlements', () => {
+  it.each([
+    'Zahlbar innerhalb von 14 Tagen ohne Abschlag.',
+    'Zahlbar sofort ohne Abzug, Teilzahlung nach Absprache möglich.',
+    'Für Vorauszahlungen gewähren wir 2 % Skonto.',
+    'Eine Anzahlung wurde nicht geleistet.',
+  ])('keeps the labour share for %s', terms => {
+    const text = 'Rechnung vom 12.06.2025\nArbeitslohn inkl. MwSt. 300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR\nMaterial inkl. MwSt. 250,00 EUR\nEndsumme 600,00 EUR'
+    expect(parseCraftsmanInvoice(text + '\n' + terms)).toMatchObject({ settlement: false, labourCents: 35000 })
+  })
+
+  it.each(['Schlussrechnung', '1. Abschlagsrechnung', 'Abzüglich Abschlag 100,00 €', 'Anzahlung erhalten: 25,00 EUR', 'abzgl. Teilzahlung -30,00'])('holds %s for reconciliation', line => {
+    expect(parseCraftsmanInvoice(line + '\n' + STATED).settlement).toBe(true)
+  })
+})

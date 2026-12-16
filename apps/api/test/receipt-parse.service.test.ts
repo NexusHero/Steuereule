@@ -369,6 +369,40 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
     if (mode !== 'manual') expect(previous[0]?.value).toBe('137')
   })
 
+  it.each([true, false])('uses a hand correction as the baseline with an outstanding bill (withdrawn: %s)', async withdrawn => {
+    const h = buildTestHarness([], false)
+    const user = 'user-edit'
+    const set = (amount: number) => h.commuteRepo.save(user, 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: centsFromEuro(amount) })
+    const read = async (day: number, amount: string) => {
+      const row = await h.receiptRepo.create(user, { fileName: 'Monitor-' + day + '.pdf' })
+      const res = await h.parseService.parseReceipt(user, {
+        taxYear: 2025, receiptId: row.id, fileName: row.fileName,
+        rawText: `Rechnung vom ${day}.06.2025\nArbeitsmittel Monitor\nGesamtbetrag ${amount} EUR`,
+      })
+      return { id: row.id, action: res.stagedAction!.actionId }
+    }
+    await set(35)
+    const a = await read(12, '16,99')
+    await h.staging.applyDrafts(user, 2025, [a.action])
+    const b = await read(13, '45,50')
+    if (withdrawn) {
+      await h.staging.takeBackDocumentValues(user, 2025, b.id)
+      const messages = await h.advisorRepo.listForUserAndYear(user, 2025)
+      expect(messages.flatMap(m => [m.meta?.action, ...m.meta?.actions ?? []]).filter(d => d?.status === 'pending')).toHaveLength(0)
+    }
+    await set(42)
+    const c = await read(14, '300,17')
+    await h.staging.applyDrafts(user, 2025, [c.action])
+    const amount = async () => (await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur
+    expect(await amount()).toBe(withdrawn ? 34217 : 38767)
+    await h.staging.takeBackDocumentValues(user, 2025, a.id)
+    expect(await amount()).toBe(withdrawn ? 34217 : 38767)
+    if (!withdrawn) await h.staging.takeBackDocumentValues(user, 2025, b.id)
+    expect(await amount()).toBe(34217)
+    await h.staging.takeBackDocumentValues(user, 2025, c.id)
+    expect(await amount()).toBe(4200)
+  })
+
   it.each(['012', '021', '102', '120', '201', '210'])('restores the original amount after removing three saved bills in order %s', async order => {
     const h = buildTestHarness([], false)
     const user = 'user-three'
@@ -811,6 +845,15 @@ describe('craftsmen’s invoices (§ 35a, ADR-0078)', () => {
     'Mehrwertsteuer 19,00% EUR 156,75',
     'Gesamtbetrag inkl. Steuer EUR 981,75',
   ].join('\n')
+
+  it('offers the course amount for review with an explicit reimbursement check', async () => {
+    const h = buildTestHarness([], false)
+    const result = await h.parseService.parseReceipt('user-course', {
+      taxYear: 2025, fileName: 'Kurs.pdf', rawText: 'Rechnung vom 12.06.2025\nFortbildung Kurs für meinen Beruf\nGesamtbetrag 595,00 EUR',
+    })
+    expect(result.stagedAction?.field).toBe('fortbildung-kosten')
+    expect(result.stagedAction?.reason).toMatch(/Erstattung/)
+  })
 
   const wallbox = 'Hardware für Wallbox\nArbeitslohn inkl. MwSt. 300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR\nMaterial inkl. MwSt. 250,00 EUR\nEndsumme 600,00 EUR'
 
