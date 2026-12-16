@@ -29,18 +29,18 @@ export interface VatPrepaymentOverview {
   readonly periodSource: 'angabe' | 'vorjahressteuer' | 'gruendung_schaetzung' | 'wahl_ueberschuss'
   readonly extension: boolean
   /** Monthly filers with the Dauerfristverlängerung only; deducted in December. */
-  readonly specialPrepaymentEur: number | null
-  readonly periods: readonly { readonly label: string; readonly from: string; readonly to: string; readonly due: string; readonly kennzahlen: Readonly<Record<string, number>>; readonly vatDueEur: number }[]
+  readonly specialPrepaymentEur: Cents | null
+  readonly periods: readonly { readonly label: string; readonly from: string; readonly to: string; readonly due: string; readonly kennzahlen: Readonly<Record<string, Cents>>; readonly vatDueEur: Cents }[]
   /** All prepayments of the year with the Sondervorauszahlung: the Vorauszahlungssoll of the annual return. */
-  readonly totalEur: number
-  readonly ecSalesList: { readonly period: 'monat' | 'quartal'; readonly reports: readonly { readonly label: string; readonly due: string; readonly rows: readonly { readonly vatId: string | null; readonly goodsEur: number; readonly servicesEur: number }[] }[] }
+  readonly totalEur: Cents
+  readonly ecSalesList: { readonly period: 'monat' | 'quartal'; readonly reports: readonly { readonly label: string; readonly due: string; readonly rows: readonly { readonly vatId: string | null; readonly goodsEur: Cents; readonly servicesEur: Cents }[] }[] }
 }
 
 /** One asset's § 15a correction of the year; `inPrepayment`: above 6.000 € or a sale, already in the Voranmeldung (§ 44 Abs. 3 UStDV). */
 export interface InputVatCorrectionLine {
   readonly assetId: string
   readonly label: string
-  readonly correctionEur: number
+  readonly correctionEur: Cents
   readonly inPrepayment: boolean
 }
 
@@ -234,11 +234,11 @@ export interface ElsterHelp {
 }
 
 /** The Kleinunternehmer test of the year (§ 19 UStG) against the book, and whether the profile says the same. */
-export interface SmallBusinessCheck extends SmallBusinessResult {
+export interface SmallBusinessCheck extends SmallBusinessResult<Cents> {
   readonly foundingYear: boolean
   /** The turnover of the year before was read from its book; without it only the running year is tested. */
   readonly priorYearKnown: boolean
-  readonly turnoverEur: number
+  readonly turnoverEur: Cents
   /**
    * False when the profile claims the Kleinunternehmer rule and the turnover crossed a limit. Eligible
    * without the flag is fine: the user may waive the rule (§ 19 Abs. 2 aF, Abs. 3 nF UStG).

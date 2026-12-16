@@ -1,6 +1,6 @@
 import {
-  checkSmallBusiness,
-  smallBusinessCutoff,
+  checkSmallBusinessCents,
+  smallBusinessCutoffCents,
   AssetError,
   ClosingError,
   EBilanzError,
@@ -78,30 +78,30 @@ export function ledgerCall<T>(work: () => T): T {
 }
 
 /** Gesamtumsatz as § 19 Abs. 3 UStG counts it, read off the book: taxable, tax-free and Kleinunternehmer turnover. */
-export function turnoverOf(f: VatFigures): number {
-  return round2((f.taxableNetEur.standard ?? 0) + (f.taxableNetEur.reduced ?? 0) + f.smallBusinessTurnoverEur + f.taxFreeWithDeductionEur + f.taxFreeWithoutDeductionEur)
+export function turnoverOf(f: VatFigures): Cents {
+  return asCents((f.taxableNetEur.standard ?? 0) + (f.taxableNetEur.reduced ?? 0) + f.smallBusinessTurnoverEur + f.taxFreeWithDeductionEur + f.taxFreeWithoutDeductionEur)
 }
 
 export function smallBusinessCheckOf(
   year: number,
   profile: BusinessProfileRecord | null,
-  turnoverEur: number,
-  priorYearTurnoverEur: number | null,
-  supplies: readonly { readonly date: string; readonly netEur: number }[] = [],
+  turnoverEur: Cents,
+  priorYearTurnoverEur: Cents | null,
+  supplies: readonly { readonly date: string; readonly netEur: Cents }[] = [],
 ): SmallBusinessCheck {
   const start = profile?.startDate ?? null
   const foundingYear = start !== null && Number(start.slice(0, 4)) === year
   const monthsActive = foundingYear ? 12 - Number(start.slice(5, 7)) + 1 : 12
   // Started during the year before: until 2024 its turnover is annualised (§ 19 Abs. 3 Satz 3 UStG a. F.).
   const startedYearBefore = start !== null && Number(start.slice(0, 4)) === year - 1
-  const result = checkSmallBusiness({
+  const result = checkSmallBusinessCents({
     year,
-    priorYearTurnoverEur: foundingYear ? 0 : (priorYearTurnoverEur ?? 0),
+    priorYearTurnoverEur: asCents(foundingYear ? 0 : (priorYearTurnoverEur ?? 0)),
     currentYearTurnoverEur: turnoverEur,
     ...(foundingYear ? { founding: { monthsActive } } : {}),
     ...(startedYearBefore ? { priorYearMonthsActive: 12 - Number(start.slice(5, 7)) + 1 } : {}),
   })
-  const taxedFrom = result.crossed === 'current_year' ? smallBusinessCutoff({ year, founding: foundingYear, supplies }) : null
+  const taxedFrom = result.crossed === 'current_year' ? smallBusinessCutoffCents({ year, founding: foundingYear, supplies }) : null
   return { ...result, foundingYear, priorYearKnown: foundingYear || priorYearTurnoverEur !== null, turnoverEur, matchesProfile: !(profile?.smallBusiness === true && !result.eligible), taxedFrom }
 }
 

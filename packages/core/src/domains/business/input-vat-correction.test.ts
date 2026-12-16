@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { inputVatCorrection } from './input-vat-correction'
+import { asCents } from '../../common/cents'
+import { inputVatCorrectionCents, inputVatCorrection } from './input-vat-correction'
 
 describe('Vorsteuerberichtigung (§ 15a UStG, §§ 44, 45 UStDV, statutes read)', () => {
   const machine = { inputVatEur: 6_000, firstUse: '2024-01-10', realEstate: false, originalShare: 1 } as const
@@ -18,6 +19,10 @@ describe('Vorsteuerberichtigung (§ 15a UStG, §§ 44, 45 UStDV, statutes read)'
     expect(rows.at(-1)).toMatchObject({ year: 2029, months: 3 })
   })
 
+  it('treats a decimal 0.3 to 0.2 as exactly ten points and rounds the annual adjustment once', () => {
+    const rows = inputVatCorrectionCents({ inputVatEur: asCents(250025), firstUse: '2025-01-01', realEstate: false, originalShare: 0.3, shareByYear: { 2025: 0.2 } })
+    expect(rows[0]?.correctionEur).toBe(-5001)
+  })
   it('waives up to 1.000 € of input VAT, and a change below 10 points unless the year exceeds 1.000 € (§ 44 Abs. 1, 2)', () => {
     expect(inputVatCorrection({ ...machine, inputVatEur: 1_000, shareByYear: { 2025: 0 } })).toEqual([])
     expect(inputVatCorrection({ ...machine, shareByYear: { 2025: 0.95 } }).find((r) => r.year === 2025)!.correctionEur).toBe(0)

@@ -95,6 +95,7 @@ export function euerProfit(year: number, totals: EuerKeyAmounts, details: Profit
   }
 }
 
+/** Compute book profit from the EÜR lines including restricted expenses (§ 4 Abs. 3 and 5, § 7g EStG). */
 export function euerProfitCents(year: number, totals: EuerKeyAmounts<Cents>, details: ProfitDetails<Cents> = {}): ProfitResult<Cents> {
   if (!isSupportedIncomeTaxYear(year)) throw new RangeError(`no EÜR rules for ${year}`)
   const openPoints: ProfitOpenPoint[] = []
@@ -137,6 +138,7 @@ function restrictedDetailGiven(key: EuerKey, d: ProfitDetails): boolean {
   }
 }
 
+/** Deductible entertainment expense including signed reversals (§ 4 Abs. 5 Satz 1 Nr. 2 EStG). */
 export function entertainmentDeductionCents(amount: Cents): Cents {
   return scaleCents(amount, ENTERTAINMENT_DEDUCTIBLE_SHARE * 10, 10)
 }
@@ -200,6 +202,7 @@ function officeInCents(office: HomeOffice): HomeOffice<Cents> {
   return office.kind === 'tagespauschale' ? office : { ...office, costsEur: centsFromEuro(office.costsEur) }
 }
 
+/** Daily allowance or costs of a study under § 4 Abs. 5 Satz 1 Nr. 6b and 6c EStG. */
 export function homeOfficeDeductionCents(year: number, office: HomeOffice<Cents>): Cents {
   const daily = getTaxYearParameters(year).homeOffice
   switch (office.kind) {

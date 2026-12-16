@@ -1,4 +1,4 @@
-import { roundToCents } from '../../common/cents'
+import { asCents, centsFromEuro, euroFromCents, scaleCents, FULL_PERCENT, type Cents } from '../../common/cents'
 import { CASH_ACCOUNTING_LIMIT_STEPS, isVatAnnualReturnYear, valueForYear } from '../../math/tax-parameters'
 /**
  * Umsatzsteuer-Jahreserklärung (§ 18 Abs. 3 UStG) for a business under the general rules, and the
@@ -11,7 +11,8 @@ import { CASH_ACCOUNTING_LIMIT_STEPS, isVatAnnualReturnYear, valueForYear } from
  * § 12 Abs. 1 and 2 UStG: 19 % and 7 % throughout 2022–2026; § 12 Abs. 3 UStG: 0 % for photovoltaic
  * systems up to 30 kWp from 2023 (Jahressteuergesetz 2022).
  */
-export const VAT_RATES = { standard: 0.19, reduced: 0.07, zero: 0 } as const
+export const VAT_PERCENT = { standard: 19, reduced: 7, zero: 0 } as const
+export const VAT_RATES = { standard: VAT_PERCENT.standard / FULL_PERCENT, reduced: VAT_PERCENT.reduced / FULL_PERCENT, zero: 0 } as const
 
 export type VatRateKind = keyof typeof VAT_RATES
 
@@ -42,53 +43,64 @@ export type VatMethod = 'soll' | 'ist'
  * never a person using the app. Returns whether the office may grant it.
  */
 export function cashAccountingAllowed(year: number, priorYearTotalTurnoverEur: number, freelance: boolean, exemptFromBookkeeping = false): boolean {
-  if (freelance || exemptFromBookkeeping) return true
-  return priorYearTotalTurnoverEur <= valueForYear(CASH_ACCOUNTING_LIMIT_STEPS, year)
+  return cashAccountingAllowedCents(year, centsFromEuro(priorYearTotalTurnoverEur), freelance, exemptFromBookkeeping)
 }
 
-export type NetByRate = Partial<Record<VatRateKind, number>>
+/** Compare turnover in cents with the annual threshold of § 20 Satz 1 UStG. */
+export function cashAccountingAllowedCents(year: number, turnover: Cents, freelance: boolean, exemptFromBookkeeping = false): boolean {
+  if (freelance || exemptFromBookkeeping) return true
+  return turnover <= centsFromEuro(valueForYear(CASH_ACCOUNTING_LIMIT_STEPS, year))
+}
 
-export interface VatAnnualInput {
+export type NetByRate<M extends number = number> = Partial<Record<VatRateKind, M>>
+
+export interface VatAnnualInput<M extends number = number> {
   readonly year: number
   /** Soll: by agreed fees; Ist: by fees received (§ 13 Abs. 1 Nr. 1 a and b UStG). The amounts below follow it. */
   readonly method: VatMethod
   /** 'klein': § 19 UStG applies; only § 13b tax is owed and nothing is deducted (§ 19 Abs. 1 Satz 4 UStG until 2024, § 15 Abs. 2 Satz 1 Nr. 1 UStG from 2025). */
   readonly regime: 'regel' | 'klein'
   /** Taxable net turnover by rate, including unentgeltliche Wertabgaben (§ 3 Abs. 1b, 9a UStG). */
-  readonly taxableNetEur: NetByRate
+  readonly taxableNetEur: NetByRate<M>
   /** Tax free with input tax deduction: exports and intra-EU supplies (§ 4 Nr. 1 UStG). */
-  readonly taxFreeWithDeductionEur?: number | undefined
+  readonly taxFreeWithDeductionEur?: M | undefined
   /** Tax free without deduction: § 4 Nr. 8–29 UStG (doctors, insurance, letting …). */
-  readonly taxFreeWithoutDeductionEur?: number | undefined
+  readonly taxFreeWithoutDeductionEur?: M | undefined
   /** § 13b UStG: net fees for services received where the user owes the tax as recipient. */
-  readonly reverseChargeNetEur?: NetByRate | undefined
+  readonly reverseChargeNetEur?: NetByRate<M> | undefined
   /** Input tax from invoices (§ 15 Abs. 1 Satz 1 Nr. 1 UStG), already reduced for private use. */
-  readonly inputVatEur: number
+  readonly inputVatEur: M
   /** The prepayments of the year as the user paid them (sum of the Voranmeldungen and Sondervorauszahlung). */
-  readonly prepaymentsEur: number
+  readonly prepaymentsEur: M
   /** The Vorsteuerberichtigung of the year (§ 15a UStG): positive more input tax, negative to pay back. */
-  readonly inputVatCorrectionEur?: number | undefined
+  readonly inputVatCorrectionEur?: M | undefined
 }
 
-export interface VatAnnualResult {
-  readonly outputVat: Readonly<Record<VatRateKind, number>>
-  readonly reverseChargeVatEur: number
-  readonly inputVatDeductibleEur: number
+export interface VatAnnualResult<M extends number = number> {
+  readonly outputVat: Readonly<Record<VatRateKind, M>>
+  readonly reverseChargeVatEur: M
+  readonly inputVatDeductibleEur: M
   /** The § 15a correction inside `vatOfYearEur`. */
-  readonly inputVatCorrectionEur: number
+  readonly inputVatCorrectionEur: M
   /** Umsatzsteuer of the year (verbleibende Umsatzsteuer before the prepayments). */
-  readonly vatOfYearEur: number
-  readonly prepaymentsEur: number
+  readonly vatOfYearEur: M
+  readonly prepaymentsEur: M
   /** Positive = Nachzahlung (Abschlusszahlung), negative = Erstattung. */
-  readonly balanceEur: number
+  readonly balanceEur: M
 }
 
 
-function taxByRate(net: NetByRate | undefined): Record<VatRateKind, number> {
+/** @pure-helper Translate the legacy net amounts into integer counts by rate. */
+export function vatNetInCents(net: NetByRate): NetByRate<Cents> {
+  return { standard: centsFromEuro(net.standard ?? 0), reduced: centsFromEuro(net.reduced ?? 0), zero: centsFromEuro(net.zero ?? 0) }
+}
+
+/** Apply each rate to its own taxable base (§ 12 Abs. 1–3 UStG). */
+export function vatByRateCents(net: NetByRate<Cents> | undefined): Record<VatRateKind, Cents> {
   return {
-    standard: roundToCents((net?.standard ?? 0) * VAT_RATES.standard),
-    reduced: roundToCents((net?.reduced ?? 0) * VAT_RATES.reduced),
-    zero: 0,
+    standard: scaleCents(asCents(net?.standard ?? 0), VAT_PERCENT.standard, FULL_PERCENT),
+    reduced: scaleCents(asCents(net?.reduced ?? 0), VAT_PERCENT.reduced, FULL_PERCENT),
+    zero: asCents(0),
   }
 }
 
@@ -100,15 +112,31 @@ function taxByRate(net: NetByRate | undefined): Record<VatRateKind, number> {
  * tax (§ 15 Abs. 2 and 4 UStG need the split per invoice, which the bookkeeping holds).
  */
 export function vatAnnualReturn(input: VatAnnualInput): VatAnnualResult {
+  const result = vatAnnualReturnCents({
+    year: input.year, regime: input.regime, method: input.method,
+    taxableNetEur: vatNetInCents(input.taxableNetEur), reverseChargeNetEur: vatNetInCents(input.reverseChargeNetEur ?? {}),
+    inputVatEur: centsFromEuro(input.inputVatEur), prepaymentsEur: centsFromEuro(input.prepaymentsEur),
+    inputVatCorrectionEur: centsFromEuro(input.inputVatCorrectionEur ?? 0),
+  })
+  return {
+    outputVat: { standard: euroFromCents(result.outputVat.standard), reduced: euroFromCents(result.outputVat.reduced), zero: 0 },
+    reverseChargeVatEur: euroFromCents(result.reverseChargeVatEur), inputVatDeductibleEur: euroFromCents(result.inputVatDeductibleEur),
+    inputVatCorrectionEur: euroFromCents(result.inputVatCorrectionEur), vatOfYearEur: euroFromCents(result.vatOfYearEur),
+    prepaymentsEur: euroFromCents(result.prepaymentsEur), balanceEur: euroFromCents(result.balanceEur),
+  }
+}
+
+/** Annual balance with input VAT, corrections and prepayments (§ 18 Abs. 3, §§ 13b, 15, 15a UStG). */
+export function vatAnnualReturnCents(input: VatAnnualInput<Cents>): VatAnnualResult<Cents> {
   if (!isVatAnnualReturnYear(input.year)) throw new RangeError('the VAT return covers 2022–2026')
   const small = input.regime === 'klein'
-  const outputVat = small ? { standard: 0, reduced: 0, zero: 0 } : taxByRate(input.taxableNetEur)
-  const reverse = taxByRate(input.reverseChargeNetEur)
-  const reverseChargeVatEur = roundToCents(reverse.standard + reverse.reduced)
-  const inputVatDeductibleEur = small ? 0 : roundToCents(input.inputVatEur + reverseChargeVatEur)
+  const outputVat = vatByRateCents(small ? undefined : input.taxableNetEur)
+  const reverse = vatByRateCents(input.reverseChargeNetEur)
+  const reverseChargeVatEur = asCents(reverse.standard + reverse.reduced)
+  const inputVatDeductibleEur = small ? asCents(0) : asCents(input.inputVatEur + reverseChargeVatEur)
   // § 15a also binds a Kleinunternehmer: a move to or from § 19 is a change of the deductible share.
-  const inputVatCorrectionEur = roundToCents(input.inputVatCorrectionEur ?? 0)
-  const vatOfYearEur = roundToCents(outputVat.standard + outputVat.reduced + reverseChargeVatEur - inputVatDeductibleEur - inputVatCorrectionEur)
+  const inputVatCorrectionEur = asCents(input.inputVatCorrectionEur ?? 0)
+  const vatOfYearEur = asCents(outputVat.standard + outputVat.reduced + reverseChargeVatEur - inputVatDeductibleEur - inputVatCorrectionEur)
   return {
     outputVat,
     reverseChargeVatEur,
@@ -116,6 +144,6 @@ export function vatAnnualReturn(input: VatAnnualInput): VatAnnualResult {
     inputVatCorrectionEur,
     vatOfYearEur,
     prepaymentsEur: input.prepaymentsEur,
-    balanceEur: roundToCents(vatOfYearEur - input.prepaymentsEur),
+    balanceEur: asCents(vatOfYearEur - input.prepaymentsEur),
   }
 }

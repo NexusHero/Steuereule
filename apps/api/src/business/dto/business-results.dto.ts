@@ -240,44 +240,50 @@ export class ClosingDto {
 // Umsatzsteuer
 
 export class NetByRateDto {
-  @ApiPropertyOptional({ ...EUR, description: '19 %, euros.' }) standard?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '7 %, euros.' }) reduced?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '0 %, euros.' }) zero?: number | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '19 %, euros.' }) standard?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '7 %, euros.' }) reduced?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '0 %, euros.' }) zero?: Cents | undefined
 }
 
 export class VatFiguresDto {
+  @ApiPropertyOptional({ type: NetByRateDto }) intraEuAcquisitionNetEur?: NetByRateDto
+  @ApiPropertyOptional(AMOUNT) reverseChargeEuServicesNetEur?: Cents
+  @ApiPropertyOptional(AMOUNT) reverseChargeOtherNetEur?: Cents
+  @ApiPropertyOptional(AMOUNT) reverseChargeEuServicesReducedNetEur?: Cents
+  @ApiPropertyOptional(AMOUNT) reverseChargeOtherReducedNetEur?: Cents
+  @ApiPropertyOptional(AMOUNT) euServicesNetEur?: Cents
   @ApiProperty({ type: NetByRateDto, description: 'Taxable net turnover per rate, euros.' }) taxableNetEur!: NetByRateDto
   @ApiProperty({ type: NetByRateDto, description: '§ 13b net fees received, euros.' }) reverseChargeNetEur!: NetByRateDto
-  @ApiProperty(EUR) taxFreeWithDeductionEur!: number
-  @ApiProperty(EUR) taxFreeWithoutDeductionEur!: number
-  @ApiProperty({ ...EUR, description: 'Turnover as Kleinunternehmer, euros.' }) smallBusinessTurnoverEur!: number
-  @ApiProperty(EUR) inputVatEur!: number
+  @ApiProperty(AMOUNT) taxFreeWithDeductionEur!: Cents
+  @ApiProperty(AMOUNT) taxFreeWithoutDeductionEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Turnover as Kleinunternehmer, euros.' }) smallBusinessTurnoverEur!: Cents
+  @ApiProperty(AMOUNT) inputVatEur!: Cents
 }
 
 export class OutputVatDto {
-  @ApiProperty(EUR) standard!: number
-  @ApiProperty(EUR) reduced!: number
-  @ApiProperty(EUR) zero!: number
+  @ApiProperty(AMOUNT) standard!: Cents
+  @ApiProperty(AMOUNT) reduced!: Cents
+  @ApiProperty(AMOUNT) zero!: Cents
 }
 
 export class VatResultDto {
   @ApiProperty({ type: OutputVatDto, description: 'Output VAT per rate, euros.' }) outputVat!: OutputVatDto
-  @ApiProperty(EUR) reverseChargeVatEur!: number
-  @ApiProperty(EUR) inputVatDeductibleEur!: number
-  @ApiProperty({ ...EUR, description: 'The Vorsteuerberichtigung of the year inside the VAT (§ 15a UStG): positive more input tax, negative to pay back.' }) inputVatCorrectionEur!: number
-  @ApiProperty({ ...EUR, description: 'Umsatzsteuer of the year before the prepayments, euros.' }) vatOfYearEur!: number
-  @ApiProperty(EUR) prepaymentsEur!: number
-  @ApiProperty({ ...EUR, description: 'Positive = Abschlusszahlung, negative = Erstattung, euros.' }) balanceEur!: number
+  @ApiProperty(AMOUNT) reverseChargeVatEur!: Cents
+  @ApiProperty(AMOUNT) inputVatDeductibleEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'The Vorsteuerberichtigung of the year inside the VAT (§ 15a UStG): positive more input tax, negative to pay back.' }) inputVatCorrectionEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Umsatzsteuer of the year before the prepayments, euros.' }) vatOfYearEur!: Cents
+  @ApiProperty(AMOUNT) prepaymentsEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Positive = Abschlusszahlung, negative = Erstattung, euros.' }) balanceEur!: Cents
 }
 
 export class SmallBusinessCheckDto {
   @ApiProperty({ type: Boolean, description: 'The § 19 UStG limits are kept by the book’s turnover.' }) eligible!: boolean
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Limit for the year before (in the founding year: for the running year), euros.' }) priorYearLimitEur!: number
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Limit for the running year, euros.' }) currentYearLimitEur!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Limit for the year before (in the founding year: for the running year), euros.' }) priorYearLimitEur!: Cents
+  @ApiProperty({ ...moneyCount('cent'), description: 'Limit for the running year, euros.' }) currentYearLimitEur!: Cents
   @ApiProperty({ enum: ['prior_year', 'current_year'], nullable: true, description: 'Which limit is crossed.' }) crossed!: 'prior_year' | 'current_year' | null
   @ApiProperty({ type: Boolean, description: 'The business started this year (§ 19 Abs. 2 UStG nF, Abschn. 19.1 Abs. 4 UStAE).' }) foundingYear!: boolean
   @ApiProperty({ type: Boolean, description: 'The turnover of the year before is known from its book.' }) priorYearKnown!: boolean
-  @ApiProperty(EUR) turnoverEur!: number
+  @ApiProperty(AMOUNT) turnoverEur!: Cents
   @ApiProperty({ type: Boolean, description: 'False when the profile claims the rule although a limit is crossed.' }) matchesProfile!: boolean
   @ApiProperty({ type: String, nullable: true, description: 'From 2025: the date of the supply that passed the running year’s limit; it and every later one are taxed (§ 19 Abs. 1 Satz 1 UStG).' }) taxedFrom!: string | null
 }
@@ -285,7 +291,7 @@ export class SmallBusinessCheckDto {
 export class InputVatCorrectionLineDto implements InputVatCorrectionLine {
   @ApiProperty({ type: String }) assetId!: string
   @ApiProperty({ type: String }) label!: string
-  @ApiProperty(EUR) correctionEur!: number
+  @ApiProperty(AMOUNT) correctionEur!: Cents
   @ApiProperty({ type: Boolean, description: 'Above 6.000 € or in the year of a sale: already in the Voranmeldung (§ 44 Abs. 3 UStDV).' }) inPrepayment!: boolean
 }
 
@@ -478,14 +484,14 @@ export class VatPeriodDto {
   @ApiProperty({ type: String }) from!: string
   @ApiProperty({ type: String }) to!: string
   @ApiProperty({ type: String, description: 'Due date before any § 108 AO shift.' }) due!: string
-  @ApiProperty({ ...moneyUnit('centMap'), type: 'object', additionalProperties: { type: 'number' }, description: 'Kennzahl → euros (USt 1 A).' }) kennzahlen!: Record<string, number>
-  @ApiProperty({ ...EUR, description: 'Kz 83: to pay (+) or refund (−).' }) vatDueEur!: number
+  @ApiProperty({ ...moneyUnit('centMap'), type: 'object', additionalProperties: { type: 'integer' }, description: 'Kennzahl → euros (USt 1 A).' }) kennzahlen!: Record<string, Cents>
+  @ApiProperty({ ...AMOUNT, description: 'Kz 83: to pay (+) or refund (−).' }) vatDueEur!: Cents
 }
 
 export class EcSalesRowDto {
   @ApiProperty({ type: String, nullable: true, description: 'The buyer’s VAT id; null when the entry has none (to be completed).' }) vatId!: string | null
-  @ApiProperty(EUR) goodsEur!: number
-  @ApiProperty(EUR) servicesEur!: number
+  @ApiProperty(AMOUNT) goodsEur!: Cents
+  @ApiProperty(AMOUNT) servicesEur!: Cents
 }
 
 export class EcSalesReportDto {
@@ -503,9 +509,9 @@ export class VatPrepaymentsDto implements VatPrepaymentOverview {
   @ApiProperty({ enum: ['monat', 'quartal', 'befreit'] }) period!: 'monat' | 'quartal' | 'befreit'
   @ApiProperty({ enum: ['angabe', 'vorjahressteuer', 'gruendung_schaetzung', 'wahl_ueberschuss'] }) periodSource!: 'angabe' | 'vorjahressteuer' | 'gruendung_schaetzung' | 'wahl_ueberschuss'
   @ApiProperty({ type: Boolean }) extension!: boolean
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'Sondervorauszahlung, euros; monthly filers with extension only.' }) specialPrepaymentEur!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Sondervorauszahlung, euros; monthly filers with extension only.' }) specialPrepaymentEur!: Cents | null
   @ApiProperty({ type: [VatPeriodDto] }) periods!: readonly VatPeriodDto[]
-  @ApiProperty({ ...EUR, description: 'All prepayments with the Sondervorauszahlung: the annual return’s Vorauszahlungssoll.' }) totalEur!: number
+  @ApiProperty({ ...AMOUNT, description: 'All prepayments with the Sondervorauszahlung: the annual return’s Vorauszahlungssoll.' }) totalEur!: Cents
   @ApiProperty({ type: EcSalesListDto }) ecSalesList!: EcSalesListDto
 }
 

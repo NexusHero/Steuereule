@@ -271,7 +271,7 @@ describe('BusinessService, methods without a direct test (characterisation)', ()
     await service.importBank('u', YEAR, A1, { format: 'csv', content: SPARKASSE, preset: 'sparkasse' })
     const open = (await service.listBank('u', YEAR, A1)).filter((t) => t.status === 'offen').length
     expect(open).toBeGreaterThan(0)
-    expect(await service.digest('u', YEAR)).toEqual({ profitSoFarEur: 1_190, vatBalanceEur: 190, openBankItems: open, mode: 'euer', kind: 'freiberuf' })
+    expect(await service.digest('u', YEAR)).toEqual({ profitSoFarEur: 119_000, vatBalanceEur: 19_000, openBankItems: open, mode: 'euer', kind: 'freiberuf' })
     await service.saveProfile('u', YEAR, A1, { smallBusiness: true })
     expect((await service.digest('u', YEAR))!.vatBalanceEur).toBeNull()
     process.env.SELBSTSTAENDIGE_ENABLED = 'false'

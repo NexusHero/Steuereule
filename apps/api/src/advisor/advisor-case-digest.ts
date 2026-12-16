@@ -1,4 +1,4 @@
-import { maritalStatusFor } from '@steuereule/core'
+import { euroFromCents, maritalStatusFor } from '@steuereule/core'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { OWN_FIRST_BUSINESS } from '../business/business.repository.js'
 import {
@@ -201,8 +201,8 @@ export class AdvisorCaseDigest {
           chart: target.chart,
           lockedThrough: target.lockedThrough,
           smallBusiness: target.smallBusiness,
-          profitSoFarEur: summary.profitSoFarEur,
-          vatBalanceEur: summary.vatBalanceEur,
+          profitSoFarEur: euroFromCents(summary.profitSoFarEur),
+          vatBalanceEur: summary.vatBalanceEur === null ? null : euroFromCents(summary.vatBalanceEur),
           openBankItems: summary.openBankItems,
         },
       }

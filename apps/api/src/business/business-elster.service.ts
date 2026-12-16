@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { asCents, euroFromCents, elsterLinesFor, ELSTER_FORMS, ELSTER_YEARS, euerProfitCents, euerTotals, type ElsterForm, type ElsterYear, type EuerKey, type Ledger } from '@steuereule/core'
+import { asCents, euroFromCents, vatByRateCents, elsterLinesFor, ELSTER_FORMS, ELSTER_YEARS, euerProfitCents, euerTotals, type ElsterForm, type ElsterYear, type EuerKey, type Ledger } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { NotFoundError } from '../common/domain-error.js'
 import { type BusinessRef, FIRST_BUSINESS, type BusinessProfileRecord } from './business.repository.js'
@@ -147,8 +147,9 @@ export class BusinessElsterService {
       const { figures, result } = this.vat.vatOf(ledger, profile, year)
       // Each kind of input tax on its own line: invoices, EU acquisitions, § 13b (§ 15 Abs. 1 Satz 1 Nr. 1, 3, 4 UStG).
       const deducts = !profile?.smallBusiness
-      const igTax = round2((figures.intraEuAcquisitionNetEur.standard ?? 0) * 0.19 + (figures.intraEuAcquisitionNetEur.reduced ?? 0) * 0.07)
-      const rc13bTax = round2(result.reverseChargeVatEur - igTax)
+      const ig = vatByRateCents(figures.intraEuAcquisitionNetEur)
+      const igTax = asCents(ig.standard + ig.reduced)
+      const rc13bTax = asCents(result.reverseChargeVatEur - igTax)
       const byId: Record<string, number | null> = {
         'ust.umsatz-19': figures.taxableNetEur.standard ?? 0,
         'ust.umsatz-7': figures.taxableNetEur.reduced ?? 0,
@@ -165,7 +166,8 @@ export class BusinessElsterService {
         'ust.abschlusszahlung': result.balanceEur,
         'ust.kleinunternehmer-umsatz-jahr': profile?.smallBusiness ? figures.smallBusinessTurnoverEur : null,
       }
-      return { byLine: (id) => byId[id] ?? null, unnumbered: unnumbered(Object.entries(byId).map(([id, v]) => [id, id, v])) }
+      const display = (amount: number | null | undefined) => amount == null ? null : euroFromCents(asCents(amount))
+      return { byLine: (id) => display(byId[id]), unnumbered: unnumbered(Object.entries(byId).map(([id, v]) => [id, id, display(v)])) }
     }
     switch (form) {
       case 'anlage-euer': {

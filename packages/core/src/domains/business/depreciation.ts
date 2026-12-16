@@ -258,7 +258,7 @@ function annualShare(base: Cents, rate: number, months: number): Cents {
   return roundCentsRatio(BigInt(base) * n * BigInt(months), d * 12n)
 }
 
-/** The ledger keeps cents throughout, including partial months and the final remainder. */
+/** The ledger keeps cents throughout, including partial years and the final remainder (§§ 7, 7a, 7g EStG). */
 export function assetScheduleCents(asset: DepreciableAsset<Cents>, lastYear: number): AssetYear<Cents>[] {
   validate(asset)
   const startYear = yearOf(asset.acquired)

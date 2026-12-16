@@ -1,4 +1,4 @@
-import { sumEuroAmounts } from '../common/cents'
+import { sumEuroAmounts, asCents, centsFromEuro, euroFromCents, scaleCents, type Cents } from '../common/cents'
 import { appliesFrom } from '../math/tax-parameters'
 import { TRADE_TAX_CREDIT_FACTOR, tradeTaxReturn } from './business/trade-tax'
 /**
@@ -8,12 +8,12 @@ import { TRADE_TAX_CREDIT_FACTOR, tradeTaxReturn } from './business/trade-tax'
  * the § 35 credit at the income tax on the trade income are left to the owl to ask about.
  */
 
-export interface SmallBusinessInput {
+export interface SmallBusinessInput<M extends number = number> {
   readonly year: number
   /** Turnover of the year before, gross as § 19 Abs. 1 UStG counts it. */
-  readonly priorYearTurnoverEur: number
+  readonly priorYearTurnoverEur: M
   /** Up to 2024 the expected turnover of the year, from 2025 the actual one so far. */
-  readonly currentYearTurnoverEur: number
+  readonly currentYearTurnoverEur: M
   /**
    * The business started in this year: there is no year before, and the running year has the lower
    * limit. `monthsActive` counts begun months (Abschn. 19.1 Abs. 4 UStAE: until 2024 the turnover is
@@ -27,10 +27,10 @@ export interface SmallBusinessInput {
   readonly priorYearMonthsActive?: number | undefined
 }
 
-export interface SmallBusinessResult {
+export interface SmallBusinessResult<M extends number = number> {
   readonly eligible: boolean
-  readonly priorYearLimitEur: number
-  readonly currentYearLimitEur: number
+  readonly priorYearLimitEur: M
+  readonly currentYearLimitEur: M
   /** Which limit is crossed, when one is. */
   readonly crossed: 'prior_year' | 'current_year' | null
 }
@@ -41,19 +41,27 @@ export interface SmallBusinessResult {
  * and an expected 50.000 €.
  */
 export function checkSmallBusiness(input: SmallBusinessInput): SmallBusinessResult {
+  const result = checkSmallBusinessCents({
+    ...input, priorYearTurnoverEur: centsFromEuro(input.priorYearTurnoverEur), currentYearTurnoverEur: centsFromEuro(input.currentYearTurnoverEur),
+  })
+  return { ...result, priorYearLimitEur: euroFromCents(result.priorYearLimitEur), currentYearLimitEur: euroFromCents(result.currentYearLimitEur) }
+}
+
+/** Compare turnover with the thresholds of § 19 UStG in the applicable year. */
+export function checkSmallBusinessCents(input: SmallBusinessInput<Cents>): SmallBusinessResult<Cents> {
   const fromNewRule = appliesFrom('smallBusinessReform', input.year)
-  const priorYearLimitEur = fromNewRule ? 25_000 : 22_000
+  const priorYearLimitEur = centsFromEuro(fromNewRule ? 25_000 : 22_000)
   if (input.founding) {
     // Founding year: only the running year counts, against the prior-year limit (§ 19 Abs. 2 UStG from
     // 2025, actual turnover; until 2024 the expected turnover, annualised, Abschn. 19.1 Abs. 4 UStAE).
     const months = Math.min(12, Math.max(1, Math.ceil(input.founding.monthsActive)))
-    const turnover = fromNewRule ? input.currentYearTurnoverEur : (input.currentYearTurnoverEur * 12) / months
+    const turnover = fromNewRule ? input.currentYearTurnoverEur : scaleCents(input.currentYearTurnoverEur, 12, months)
     const crossed = turnover > priorYearLimitEur ? 'current_year' : null
     return { eligible: crossed === null, priorYearLimitEur, currentYearLimitEur: priorYearLimitEur, crossed }
   }
-  const currentYearLimitEur = fromNewRule ? 100_000 : 50_000
+  const currentYearLimitEur = centsFromEuro(fromNewRule ? 100_000 : 50_000)
   const priorMonths = Math.min(12, Math.max(1, Math.ceil(input.priorYearMonthsActive ?? 12)))
-  const prior = fromNewRule ? input.priorYearTurnoverEur : (input.priorYearTurnoverEur * 12) / priorMonths
+  const prior = fromNewRule ? input.priorYearTurnoverEur : scaleCents(input.priorYearTurnoverEur, 12, priorMonths)
   const crossed = prior > priorYearLimitEur ? 'prior_year' : input.currentYearTurnoverEur > currentYearLimitEur ? 'current_year' : null
   return { eligible: crossed === null, priorYearLimitEur, currentYearLimitEur, crossed }
 }
@@ -65,11 +73,16 @@ export function checkSmallBusiness(input: SmallBusinessInput): SmallBusinessResu
  * the first taxed supply, or null. Up to 2024 the limit was a forecast at the start of the year: no cut.
  */
 export function smallBusinessCutoff(input: { readonly year: number; readonly founding: boolean; readonly supplies: readonly { readonly date: string; readonly netEur: number }[] }): string | null {
+  return smallBusinessCutoffCents({ ...input, supplies: input.supplies.map(s => ({ ...s, netEur: centsFromEuro(s.netEur) })) })
+}
+
+/** Date of the supply triggering the change of treatment (§ 19 Abs. 1 UStG). */
+export function smallBusinessCutoffCents(input: { readonly year: number; readonly founding: boolean; readonly supplies: readonly { readonly date: string; readonly netEur: Cents }[] }): string | null {
   if (!appliesFrom('smallBusinessReform', input.year)) return null
-  const limit = input.founding ? 25_000 : 100_000
+  const limit = centsFromEuro(input.founding ? 25_000 : 100_000)
   let sum = 0
   for (const s of [...input.supplies].sort((a, b) => a.date.localeCompare(b.date))) {
-    sum += s.netEur
+    sum = asCents(sum + s.netEur)
     if (sum > limit) return s.date
   }
   return null

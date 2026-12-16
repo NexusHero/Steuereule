@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { projectToYearEnd, type BusinessIncome, type BookkeepingMode } from '@steuereule/core'
+import { asCents, type Cents, projectToYearEnd, type BusinessIncome, type BookkeepingMode } from '@steuereule/core'
 import { selfEmploymentEnabled } from '../config/self-employment.js'
 import { BUSINESS_REPOSITORY, type BusinessPerson, type BusinessRef, FIRST_BUSINESS, type BusinessRepository } from './business.repository.js'
 import { BusinessContext } from './business-context.js'
 import { BusinessTaxService } from './business-tax.service.js'
 import { VatService } from './vat.service.js'
-import { extraordinaryOf, parseJson, profitOf, round2 } from './business-helpers.js'
+import { extraordinaryOf, parseJson, profitInCents, profitOf, round2 } from './business-helpers.js'
 import type { LossFacts, PartnershipShare } from './views.js'
 
 /** The months of the year that are over (1–12): the book is projected from them to twelve (ADR-0119). */
@@ -84,7 +84,7 @@ export class BusinessSummaryService {
   }
 
   /** A few figures for the owl's case digest; null without a business. All businesses of Person A together. */
-  async digest(userId: string, year: number): Promise<{ profitSoFarEur: number; vatBalanceEur: number | null; openBankItems: number; mode: BookkeepingMode; kind: string | null } | null> {
+  async digest(userId: string, year: number): Promise<{ profitSoFarEur: Cents; vatBalanceEur: Cents | null; openBankItems: number; mode: BookkeepingMode; kind: string | null } | null> {
     if (!selfEmploymentEnabled()) return null
     const businesses = await this.context.businessesOf(userId, year, 'A')
     if (businesses.length === 0) return null
@@ -92,7 +92,7 @@ export class BusinessSummaryService {
     const first = businesses[0]!
     const vat = await this.vat.personVat(userId, year, 'A')
     return {
-      profitSoFarEur: round2(businesses.reduce((sum, b) => sum + (b.book === null ? 0 : profitOf(b.ledger, year)), 0)),
+      profitSoFarEur: asCents(businesses.reduce((sum, b) => sum + (b.book === null ? 0 : profitInCents(b.ledger, year)), 0)),
       vatBalanceEur: first.profile?.smallBusiness ? null : vat.result.balanceEur,
       openBankItems: banks.flat().filter((t) => t.status === 'offen').length,
       mode: first.ledger.mode,

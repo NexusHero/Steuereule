@@ -26,6 +26,9 @@ function checkIntegerSchema(key: string, marker: string, schema: Schema) {
     throw new Error('Expected integer payroll entries at ' + key)
   }
   const type = schema.type === 'array' ? schema.items?.type : schema.type
+  if ((marker === 'payrollMap' || marker === 'centMap') && schema.additionalProperties?.type !== 'integer') {
+    throw new Error('Expected integer ' + marker + ' in canonical DTO at ' + key)
+  }
   // 'minor' also marks an entire object when its nested values already use their own contract.
   const amount = marker === 'cent' || marker === 'rappen' || marker === 'field' || (marker === 'minor' && type !== undefined && type !== 'object')
   if (amount && type !== 'integer') {
@@ -88,7 +91,7 @@ function collect(paths: Record<string, Record<string, Operation>>, definitions: 
 }
 
 function projectLegacyAmount(field: Schema, unit: string | undefined) {
-  if (unit === 'payrollMap' && field.additionalProperties?.type === 'integer') {
+  if ((unit === 'payrollMap' || unit === 'centMap') && field.additionalProperties?.type === 'integer') {
     field.additionalProperties = { ...field.additionalProperties, type: 'number' }
   }
   if (unit !== 'cent' && unit !== 'rappen' && unit !== 'field' && unit !== 'minor') return

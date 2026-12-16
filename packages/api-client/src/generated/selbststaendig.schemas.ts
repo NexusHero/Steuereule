@@ -1849,6 +1849,17 @@ export interface NetByRateDto {
 }
 
 export interface VatFiguresDto {
+  intraEuAcquisitionNetEur?: NetByRateDto;
+  /** Euros. */
+  reverseChargeEuServicesNetEur?: number;
+  /** Euros. */
+  reverseChargeOtherNetEur?: number;
+  /** Euros. */
+  reverseChargeEuServicesReducedNetEur?: number;
+  /** Euros. */
+  reverseChargeOtherReducedNetEur?: number;
+  /** Euros. */
+  euServicesNetEur?: number;
   /** Taxable net turnover per rate, euros. */
   taxableNetEur: NetByRateDto;
   /** § 13b net fees received, euros. */

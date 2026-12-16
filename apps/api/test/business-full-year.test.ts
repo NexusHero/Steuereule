@@ -163,35 +163,35 @@ describe('a full business year with volume', () => {
   it('computes each monthly Voranmeldung and the Kennzahlen of March', async () => {
     const overview = await business.vatPrepayments(USER, YEAR, A1)
     expect(overview).toMatchObject({ period: 'monat', periodSource: 'angabe', extension: false, specialPrepaymentEur: null })
-    expect(overview.periods.map((p) => p.vatDueEur)).toEqual(EXPECTED.vat.dueByMonthEur)
-    expect(overview.periods[2]?.kennzahlen).toEqual(EXPECTED.vat.march)
-    expect(overview.totalEur).toBe(EXPECTED.vat.yearEur)
+    expect(overview.periods.map((p) => p.vatDueEur)).toEqual(EXPECTED.vat.dueByMonthEur.map(cents))
+    expect(overview.periods[2]?.kennzahlen).toEqual(Object.fromEntries(Object.entries(EXPECTED.vat.march).map(([key, amount]) => [key, cents(amount)])))
+    expect(overview.totalEur).toBe(cents(EXPECTED.vat.yearEur))
     // Zusammenfassende Meldung (§ 18a UStG): the Dutch customers' supplies and services, quarterly below 50.000 € of goods.
     expect(overview.ecSalesList.period).toBe('quartal')
     const rows = overview.ecSalesList.reports.flatMap((r) => r.rows)
-    expect(rows.reduce((sum, r) => sum + r.goodsEur, 0)).toBe(EXPECTED.revenue.intraEu)
-    expect(rows.reduce((sum, r) => sum + r.servicesEur, 0)).toBe(EXPECTED.revenue.euServices)
+    expect(rows.reduce((sum, r) => sum + r.goodsEur, 0)).toBe(cents(EXPECTED.revenue.intraEu))
+    expect(rows.reduce((sum, r) => sum + r.servicesEur, 0)).toBe(cents(EXPECTED.revenue.euServices))
     expect(new Set(rows.map((r) => r.vatId)).size).toBe(18)
   })
 
   it('computes the annual VAT return', async () => {
     const vat = await business.vatReturn(USER, YEAR, A1)
     expect(vat.figures).toMatchObject({
-      taxableNetEur: { standard: EXPECTED.revenue.standard, reduced: EXPECTED.revenue.reduced, zero: 0 },
-      taxFreeWithDeductionEur: EXPECTED.revenue.intraEu,
-      euServicesNetEur: EXPECTED.revenue.euServices,
-      reverseChargeNetEur: { standard: 2_880, reduced: 57_000 },
-      inputVatEur: EXPECTED.vat.inputFromInvoicesEur,
+      taxableNetEur: { standard: cents(EXPECTED.revenue.standard), reduced: cents(EXPECTED.revenue.reduced), zero: 0 },
+      taxFreeWithDeductionEur: cents(EXPECTED.revenue.intraEu),
+      euServicesNetEur: cents(EXPECTED.revenue.euServices),
+      reverseChargeNetEur: { standard: cents(2_880), reduced: cents(57_000) },
+      inputVatEur: cents(EXPECTED.vat.inputFromInvoicesEur),
     })
     expect(vat.result).toEqual({
-      outputVat: { standard: EXPECTED.vat.outputStandardEur, reduced: EXPECTED.vat.outputReducedEur, zero: 0 },
-      reverseChargeVatEur: EXPECTED.vat.reverseChargeEur,
+      outputVat: { standard: cents(EXPECTED.vat.outputStandardEur), reduced: cents(EXPECTED.vat.outputReducedEur), zero: 0 },
+      reverseChargeVatEur: cents(EXPECTED.vat.reverseChargeEur),
       // 86.828,08 € from invoices + 4.537,20 € owed as recipient.
-      inputVatDeductibleEur: 91_365.28,
+      inputVatDeductibleEur: cents(91_365.28),
       inputVatCorrectionEur: 0,
-      vatOfYearEur: EXPECTED.vat.yearEur,
+      vatOfYearEur: cents(EXPECTED.vat.yearEur),
       // No sum entered by hand: the Vorauszahlungssoll is the twelve Voranmeldungen.
-      prepaymentsEur: EXPECTED.vat.yearEur,
+      prepaymentsEur: cents(EXPECTED.vat.yearEur),
       balanceEur: 0,
     })
   })

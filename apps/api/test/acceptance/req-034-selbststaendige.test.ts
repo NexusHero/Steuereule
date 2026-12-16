@@ -310,6 +310,28 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(await list()).toMatchObject([{ status: 'gebucht', transaction: { currency: 'CHF', amount: 10001 } }])
   })
 
+  it('keeps the cent in VAT turnover, rounds the period basis only, and tags every monetary figure', async () => {
+    const { cookie } = await selfEmployed('req034-vat@example.com')
+    const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig/umsatzsteuer`
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'x-tax-money': 'minor-v1' }
+    expect((await call(cookie, 'PUT', '', { vatPeriodFacts: { period: 'monat' }, vatPrepaymentsCents: 19001 })).status).toBe(200)
+    expect((await call(cookie, 'POST', '/buchungen', { ...sale, lines: sale.lines.map(line => ({ ...line, amount: 119001 })) })).status).toBe(201)
+    const tagged = await fetch(url, { headers })
+    expect(await tagged.json()).toMatchObject({
+      figures: {
+        taxableNetEur: { standard: { cent: 100001 } }, intraEuAcquisitionNetEur: { standard: { cent: 0 } },
+        euServicesNetEur: { cent: 0 }, reverseChargeEuServicesNetEur: { cent: 0 }, reverseChargeOtherNetEur: { cent: 0 },
+        reverseChargeEuServicesReducedNetEur: { cent: 0 }, reverseChargeOtherReducedNetEur: { cent: 0 },
+      },
+      result: { outputVat: { standard: { cent: 19000 } }, prepaymentsEur: { cent: 19001 }, balanceEur: { cent: -1 } },
+    })
+    expect(await (await call(cookie, 'GET', '/umsatzsteuer')).json()).toMatchObject({
+      figures: { taxableNetEur: { standard: 1000.01 }, euServicesNetEur: 0 }, result: { prepaymentsEur: 190.01, balanceEur: -0.01 },
+    })
+    const period = await (await fetch(url + '/voranmeldungen', { headers })).json() as { periods: unknown[] }
+    expect(period.periods[2]).toMatchObject({ kennzahlen: { '81': { cent: 100000 }, '83': { cent: 19000 } } })
+  })
+
   it('returns the closing profit and special depreciation inputs in the appropriate contract', async () => {
     const { cookie } = await selfEmployed('req034-assets@example.com')
     const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig`

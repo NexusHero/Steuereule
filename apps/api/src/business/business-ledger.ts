@@ -6,7 +6,7 @@ import {
   type Cents,
   assetScheduleCents,
   buildingRate,
-  inputVatCorrection,
+  inputVatCorrectionCents,
   type InputVatCorrectionYear,
   chartAccounts,
   checkNumbering,
@@ -72,21 +72,21 @@ export function accountForEuerKey(chart: ChartOfAccounts, key: EuerKey): string 
 export const bankAccountOf = (chart: ChartOfAccounts): string => accountFor(chart, 'bank').number
 
 export interface VatFigures {
-  readonly taxableNetEur: NetByRate
+  readonly taxableNetEur: NetByRate<Cents>
   /** § 13b and ig. Erwerb together, as the annual return's computation takes them. */
-  readonly reverseChargeNetEur: NetByRate
-  readonly taxFreeWithDeductionEur: number
-  readonly taxFreeWithoutDeductionEur: number
-  readonly smallBusinessTurnoverEur: number
-  readonly inputVatEur: number
+  readonly reverseChargeNetEur: NetByRate<Cents>
+  readonly taxFreeWithDeductionEur: Cents
+  readonly taxFreeWithoutDeductionEur: Cents
+  readonly smallBusinessTurnoverEur: Cents
+  readonly inputVatEur: Cents
   /** The parts of `reverseChargeNetEur` as the Voranmeldung lists them (ADR-0101 §22). */
-  readonly intraEuAcquisitionNetEur: NetByRate
-  readonly reverseChargeEuServicesNetEur: number
-  readonly reverseChargeOtherNetEur: number
-  readonly reverseChargeEuServicesReducedNetEur: number
-  readonly reverseChargeOtherReducedNetEur: number
+  readonly intraEuAcquisitionNetEur: NetByRate<Cents>
+  readonly reverseChargeEuServicesNetEur: Cents
+  readonly reverseChargeOtherNetEur: Cents
+  readonly reverseChargeEuServicesReducedNetEur: Cents
+  readonly reverseChargeOtherReducedNetEur: Cents
   /** B2B services to EU businesses, taxable there (§ 3a Abs. 2 UStG; Kz 21, Zusammenfassende Meldung). */
-  readonly euServicesNetEur: number
+  readonly euServicesNetEur: Cents
 }
 
 /**
@@ -135,24 +135,24 @@ export function vatFiguresOf(entries: readonly JournalEntry[], year: number, per
     }
   }
   return {
-    taxableNetEur: { standard: eur(standard), reduced: eur(reduced), zero: eur(zero) },
-    reverseChargeNetEur: { standard: eur(rcEu + rcOther + igStandard), reduced: eur(igReduced + rcEu7 + rcOther7) },
-    taxFreeWithDeductionEur: eur(withDeduction),
-    taxFreeWithoutDeductionEur: eur(withoutDeduction),
-    smallBusinessTurnoverEur: eur(small),
-    inputVatEur: eur(input),
-    intraEuAcquisitionNetEur: { standard: eur(igStandard), reduced: eur(igReduced) },
+    taxableNetEur: { standard: asCents(standard), reduced: asCents(reduced), zero: asCents(zero) },
+    reverseChargeNetEur: { standard: asCents(rcEu + rcOther + igStandard), reduced: asCents(igReduced + rcEu7 + rcOther7) },
+    taxFreeWithDeductionEur: asCents(withDeduction),
+    taxFreeWithoutDeductionEur: asCents(withoutDeduction),
+    smallBusinessTurnoverEur: asCents(small),
+    inputVatEur: asCents(input),
+    intraEuAcquisitionNetEur: { standard: asCents(igStandard), reduced: asCents(igReduced) },
     // The Voranmeldung lists each § 13b base once (Kz 46, 84) and taxes its 7 % part at 7 %.
-    reverseChargeEuServicesNetEur: eur(rcEu + rcEu7),
-    reverseChargeOtherNetEur: eur(rcOther + rcOther7),
-    reverseChargeEuServicesReducedNetEur: eur(rcEu7),
-    reverseChargeOtherReducedNetEur: eur(rcOther7),
-    euServicesNetEur: eur(euServices),
+    reverseChargeEuServicesNetEur: asCents(rcEu + rcEu7),
+    reverseChargeOtherNetEur: asCents(rcOther + rcOther7),
+    reverseChargeEuServicesReducedNetEur: asCents(rcEu7),
+    reverseChargeOtherReducedNetEur: asCents(rcOther7),
+    euServicesNetEur: asCents(euServices),
   }
 }
 
 /** Per foreign VAT id the net amounts of the Zusammenfassende Meldung (§ 18a Abs. 7 UStG) in a period. */
-export function ecSalesListOf(entries: readonly JournalEntry[], period: { readonly from: string; readonly to: string }): { vatId: string | null; goodsEur: number; servicesEur: number }[] {
+export function ecSalesListOf(entries: readonly JournalEntry[], period: { readonly from: string; readonly to: string }): { vatId: string | null; goodsEur: Cents; servicesEur: Cents }[] {
   const byId = new Map<string, { goods: number; services: number }>()
   for (const entry of entries) {
     if (entry.date < period.from || entry.date > period.to) continue
@@ -168,7 +168,7 @@ export function ecSalesListOf(entries: readonly JournalEntry[], period: { readon
   }
   return [...byId.entries()]
     .filter(([, r]) => r.goods !== 0 || r.services !== 0)
-    .map(([id, r]) => ({ vatId: id === '' ? null : id, goodsEur: eur(r.goods), servicesEur: eur(r.services) }))
+    .map(([id, r]) => ({ vatId: id === '' ? null : id, goodsEur: asCents(r.goods), servicesEur: asCents(r.services) }))
     .sort((a, b) => (a.vatId ?? '').localeCompare(b.vatId ?? ''))
 }
 
@@ -264,12 +264,12 @@ export function vatEntriesOf(chart: ChartOfAccounts, entries: readonly JournalEn
  * The Vorsteuerberichtigung of an asset by year (§ 15a UStG, §§ 44, 45 UStDV): ten years for a building, five
  * otherwise, from the acquisition date as the first use; a disposal within the period at its share.
  */
-export function vatCorrectionOf(record: FixedAssetRecord): readonly InputVatCorrectionYear[] {
+export function vatCorrectionOf(record: FixedAssetRecord): readonly InputVatCorrectionYear<Cents>[] {
   const facts = parse<VatCorrectionFacts>(record.vatCorrection)
   if (facts === null) return []
   const disposal = parse<DisposalFacts>(record.disposal)
-  return inputVatCorrection({
-    inputVatEur: eur(facts.inputVatCents),
+  return inputVatCorrectionCents({
+    inputVatEur: asCents(facts.inputVatCents),
     firstUse: record.acquisitionDate,
     realEstate: record.method === 'building' || record.method === 'building_degressive',
     originalShare: facts.originalShare,

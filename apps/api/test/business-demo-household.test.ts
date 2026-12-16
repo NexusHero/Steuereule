@@ -39,7 +39,7 @@ describe('demo household of seed:selbststaendig', () => {
     expect(trade).toMatchObject({ status: 'berechnet', multiplier: { percent: 460 } })
     expect(trade.status === 'berechnet' ? trade.result.tradeTaxEur : 0).toBeGreaterThan(0)
     const vat = await business.vatReturn('u', 2025, A1)
-    expect(vat.result.prepaymentsEur).toBe(8_400)
+    expect(vat.result.prepaymentsEur).toBe(840_000)
 
     const before = (await business.getBook('u', 2025, B1)).entries.length
     await seedDemoHousehold(business, repository, 'u')

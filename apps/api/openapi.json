@@ -21104,6 +21104,34 @@
       "VatFiguresDto": {
         "type": "object",
         "properties": {
+          "intraEuAcquisitionNetEur": {
+            "$ref": "#/components/schemas/NetByRateDto"
+          },
+          "reverseChargeEuServicesNetEur": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Euros."
+          },
+          "reverseChargeOtherNetEur": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Euros."
+          },
+          "reverseChargeEuServicesReducedNetEur": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Euros."
+          },
+          "reverseChargeOtherReducedNetEur": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Euros."
+          },
+          "euServicesNetEur": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Euros."
+          },
           "taxableNetEur": {
             "description": "Taxable net turnover per rate, euros.",
             "allOf": [

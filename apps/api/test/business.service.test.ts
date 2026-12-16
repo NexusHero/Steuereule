@@ -300,9 +300,9 @@ describe('BusinessService (ADR-0101)', () => {
     await service.post('u', YEAR, A1, sale)
     await service.post('u', YEAR, A1, supplies)
     const { result } = await service.vatReturn('u', YEAR, A1)
-    expect(result.outputVat.standard).toBe(19_000 / 100)
-    expect(result.inputVatDeductibleEur).toBe(19)
-    expect(result.prepaymentsEur).toBe(10_000)
+    expect(result.outputVat.standard).toBe(19_000)
+    expect(result.inputVatDeductibleEur).toBe(centsFromEuro(19))
+    expect(result.prepaymentsEur).toBe(centsFromEuro(10_000))
   })
 
   it('tests the Kleinunternehmer rule against the book: the founding year has the lower limit, the year before comes from its book (§ 19 UStG)', async () => {
@@ -310,7 +310,7 @@ describe('BusinessService (ADR-0101)', () => {
     await service.saveProfile('u', 2025, A1, { smallBusiness: true, startDate: '2025-10-01' })
     await service.quickEntry('u', 2025, A1, [{ key: 'einnahmen_kleinunternehmer', amountCents: 2_600_000, date: '2025-12-01' }])
     expect((await service.vatReturn('u', 2025, A1)).smallBusiness).toEqual({
-      eligible: false, priorYearLimitEur: 25_000, currentYearLimitEur: 25_000, crossed: 'current_year', foundingYear: true, priorYearKnown: true, turnoverEur: 26_000, matchesProfile: false,
+      eligible: false, priorYearLimitEur: centsFromEuro(25_000), currentYearLimitEur: centsFromEuro(25_000), crossed: 'current_year', foundingYear: true, priorYearKnown: true, turnoverEur: centsFromEuro(26_000), matchesProfile: false,
       // The one quick entry passed the founding year's 25.000 €: taxed from its date (§ 19 Abs. 1 Satz 1 UStG).
       taxedFrom: '2025-12-01',
     })
@@ -435,9 +435,9 @@ describe('BusinessService (ADR-0101)', () => {
     expect(input?.business.tradeTax).toHaveLength(1)
     // One Unternehmer, one VAT return over both books (§ 2 Abs. 1 Satz 2 UStG), person-wide prepayments.
     const vat = await service.vatReturn('u', YEAR, A2)
-    expect(vat.result.outputVat.standard).toBe(190)
-    expect(vat.result.inputVatDeductibleEur).toBe(19)
-    expect(vat.result.prepaymentsEur).toBe(500)
+    expect(vat.result.outputVat.standard).toBe(centsFromEuro(190))
+    expect(vat.result.inputVatDeductibleEur).toBe(centsFromEuro(19))
+    expect(vat.result.prepaymentsEur).toBe(centsFromEuro(500))
     // A person-wide fact saved from the second business lands on the first.
     await service.saveProfile('u', YEAR, A2, { vatMethod: 'soll' })
     expect((await service.getProfile('u', YEAR, A1)).vatMethod).toBe('soll')
@@ -492,7 +492,7 @@ describe('BusinessService (ADR-0101)', () => {
     // The profit rises by the Entnahme (1.560 €) and the VAT on it as income (948,48 €), the quick totals carry no VAT key.
     expect(after - before).toBeCloseTo(1_560 + 948.48, 2)
     const vat = await service.vatReturn('u', 2025, A1)
-    expect(vat.result.outputVat.standard).toBeCloseTo(948.48, 2)
+    expect(vat.result.outputVat.standard).toBe(94_848)
   })
 
   it('moves the non-deductible commute of a petrol car off the car costs', async () => {
@@ -520,17 +520,17 @@ describe('BusinessService (ADR-0101)', () => {
     expect(va).toMatchObject({ period: 'monat', periodSource: 'vorjahressteuer', extension: true })
     expect(va.periods).toHaveLength(12)
     // 12.000 € × 12 / 12 / 11 → 1.091 € Sondervorauszahlung, deducted in December.
-    expect(va.specialPrepaymentEur).toBe(1_091)
+    expect(va.specialPrepaymentEur).toBe(centsFromEuro(1_091))
     const march = va.periods[2]!
     expect(march).toMatchObject({ label: '03/2025', due: '2025-05-10' })
-    expect(march.kennzahlen).toMatchObject({ '81': 1_000, '66': 19, '83': 171 })
-    expect(va.periods[11]!.kennzahlen['39']).toBe(1_091)
-    expect(va.totalEur).toBe(171)
-    expect(va.ecSalesList).toEqual({ period: 'quartal', reports: [{ label: 'Q2/2025', due: '2025-07-25', rows: [{ vatId: 'ATU12345678', goodsEur: 5_000, servicesEur: 0 }] }] })
+    expect(march.kennzahlen).toMatchObject({ '81': centsFromEuro(1_000), '66': centsFromEuro(19), '83': centsFromEuro(171) })
+    expect(va.periods[11]!.kennzahlen['39']).toBe(centsFromEuro(1_091))
+    expect(va.totalEur).toBe(centsFromEuro(171))
+    expect(va.ecSalesList).toEqual({ period: 'quartal', reports: [{ label: 'Q2/2025', due: '2025-07-25', rows: [{ vatId: 'ATU12345678', goodsEur: centsFromEuro(5_000), servicesEur: 0 }] }] })
     // No sum entered: the annual return takes the Voranmeldungen.
-    expect((await service.vatReturn('u', 2025, A1)).result.prepaymentsEur).toBe(171)
+    expect((await service.vatReturn('u', 2025, A1)).result.prepaymentsEur).toBe(centsFromEuro(171))
     await service.saveProfile('u', 2025, A1, { vatPrepaymentsCents: 20_000 })
-    expect((await service.vatReturn('u', 2025, A1)).result.prepaymentsEur).toBe(200)
+    expect((await service.vatReturn('u', 2025, A1)).result.prepaymentsEur).toBe(centsFromEuro(200))
   })
 
   it('a sale of the Gewerbebetrieb: the gain after the § 16 allowance goes into Anlage G with the Fünftelregelung, without trade tax (ADR-0101 §22)', async () => {
@@ -612,8 +612,8 @@ describe('BusinessService (ADR-0101)', () => {
     await service.post('u', 2025, A1, { date: '2025-02-03', documentNumber: 'EU-1', text: 'Beratung Wien', counterpartyVatId: 'ATU12345678', lines: [{ account: '1200', side: 'debit', amount: 100_000 }, { account: '8336', side: 'credit', amount: 100_000, taxKey: 'ust0' }] })
     const va = await service.vatPrepayments('u', 2025, A1)
     const q1 = va.periods.find((p) => p.kennzahlen['21'] !== undefined)
-    expect(q1?.kennzahlen['21']).toBe(1_000)
-    expect(va.ecSalesList.reports[0]?.rows).toEqual([{ vatId: 'ATU12345678', goodsEur: 0, servicesEur: 1_000 }])
+    expect(q1?.kennzahlen['21']).toBe(centsFromEuro(1_000))
+    expect(va.ecSalesList.reports[0]?.rows).toEqual([{ vatId: 'ATU12345678', goodsEur: 0, servicesEur: centsFromEuro(1_000) }])
   })
 
   it('in the quarter the goods pass 50.000 €: one ZM up to that month, monthly after it (§ 18a Abs. 1 Satz 3 UStG)', async () => {
@@ -625,8 +625,8 @@ describe('BusinessService (ADR-0101)', () => {
     const va = await service.vatPrepayments('u', 2025, A1)
     expect(va.ecSalesList.period).toBe('monat')
     expect(va.ecSalesList.reports.map((r) => [r.label, r.due, r.rows[0]?.goodsEur])).toEqual([
-      ['04–05/2025', '2025-06-25', 60_000],
-      ['06/2025', '2025-07-25', 10_000],
+      ['04–05/2025', '2025-06-25', centsFromEuro(60_000)],
+      ['06/2025', '2025-07-25', centsFromEuro(10_000)],
     ])
   })
 
@@ -673,7 +673,7 @@ describe('BusinessService (ADR-0101)', () => {
     const entry = await service.post('u', 2025, A1, { date: '2025-02-03', documentNumber: 'B-7', text: 'Bauleistung 7 %', lines: [{ account: '3120', side: 'debit', amount: 100_000, taxKey: 'rc13b7' }, { account: '1200', side: 'credit', amount: 100_000 }] })
     expect(entry.lines.map((l) => [l.account, l.side, l.amount])).toEqual(expect.arrayContaining([['1785', 'credit', 7_000], ['1578', 'debit', 7_000]]))
     const feb = (await service.vatPrepayments('u', 2025, A1)).periods.find((p) => p.from <= '2025-02-03' && p.to >= '2025-02-03')!
-    expect(feb.kennzahlen).toMatchObject({ '84': 1_000, '85': 70, '67': 70 })
+    expect(feb.kennzahlen).toMatchObject({ '84': centsFromEuro(1_000), '85': centsFromEuro(70), '67': centsFromEuro(70) })
   })
 
   it('books the pauschale Lohnsteuer on „Pauschale Steuer für Arbeitnehmer“ (DATEV 4198) and caps the BAV-Förderbetrag at 288 € (§ 100 EStG)', async () => {
@@ -706,10 +706,10 @@ describe('BusinessService (ADR-0101)', () => {
     // 5.700 € input VAT, deducted in full; 2025 used half for tax-free turnover: 5.700 / 5 × 50 % = 570 € back.
     await service.setAssetFacts('u', 2025, A1, car.id, { vatCorrection: { inputVatCents: 570_000, originalShare: 1, shareByYear: { '2025': 0.5 } } })
     const vat = await service.vatReturn('u', 2025, A1)
-    expect(vat.result.inputVatCorrectionEur).toBe(-570)
-    expect(vat.inputVatCorrections).toEqual([{ assetId: car.id, label: 'Lieferwagen', correctionEur: -570, inPrepayment: false }])
+    expect(vat.result.inputVatCorrectionEur).toBe(centsFromEuro(-570))
+    expect(vat.inputVatCorrections).toEqual([{ assetId: car.id, label: 'Lieferwagen', correctionEur: centsFromEuro(-570), inPrepayment: false }])
     // 190 € output VAT on the sale plus the 570 € paid back.
-    expect(vat.result.vatOfYearEur).toBe(760)
+    expect(vat.result.vatOfYearEur).toBe(centsFromEuro(760))
     await expect(service.setAssetFacts('u', 2025, A1, 'nope', { vatCorrection: null })).rejects.toMatchObject({ code: 'ASSET_NOT_FOUND' })
   })
 
@@ -737,10 +737,10 @@ describe('BusinessService (ADR-0101)', () => {
     await service.post('u', YEAR, A1, { date: '2024-02-01', documentNumber: 'R-1', text: 'Honorar', lines: [{ account: '1200', side: 'debit', amount: 1_190_000 }, { account: '8400', side: 'credit', amount: 1_190_000, taxKey: 'ust19' }] })
     await service.saveProfile('u', 2025, A1, { vatPeriodFacts: { period: 'monat', extension: true } })
     const fromVoranmeldungen = (await service.vatPrepayments('u', 2025, A1)).specialPrepaymentEur
-    expect(fromVoranmeldungen).toBe(Math.round(1_900 / 11))
+    expect(fromVoranmeldungen).toBe(17_300)
     // A sum entered for 2024 wins.
     await service.saveProfile('u', YEAR, A1, { vatPrepaymentsCents: 1_100_000 })
-    expect((await service.vatPrepayments('u', 2025, A1)).specialPrepaymentEur).toBe(1_000)
+    expect((await service.vatPrepayments('u', 2025, A1)).specialPrepaymentEur).toBe(centsFromEuro(1_000))
   })
 
   it('the GoBD export is a zip with index.xml and the journal, and is itself logged in the chain', async () => {
