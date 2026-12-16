@@ -167,6 +167,7 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
   it('streams SSE events (status, tool, token, done), applies batch with expectedPreviousValue, updates Cockpit banner & provenance, and handles undo', async () => {
     setViewportWidth(1280)
     const appliedPayloads: unknown[] = []
+    const draft = { ...PENDING_WORKDAYS_DRAFT, afterRefundEur: 605.1, deltaEur: 125.1 }
     server.use(
       http.get('*/v1/eulen-modus/einstellung', () => HttpResponse.json({ enabled: true, enabledAt: null })),
       http.get('*/v1/steuerjahre/2025/eulen-karten', () =>
@@ -182,9 +183,9 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
         makeSseStreamResponse([
           { event: 'status', data: { text: 'Prüfe Akte' } },
           { event: 'tool', data: { name: 'calc', label: 'Werbungskosten gerechnet' } },
-          { event: 'tool_result', data: { name: 'calc', ok: true, result: '+125 €' } },
+          { event: 'tool_result', data: { name: 'calc', ok: true, result: '+125,10 €' } },
           { event: 'token', data: { text: '60 Homeoffice-Tage ' } },
-          { event: 'token', data: { text: 'ergeben +125 €.' } },
+          { event: 'token', data: { text: 'ergeben +125,10 €.' } },
           { event: 'action', data: PENDING_WORKDAYS_DRAFT },
           {
             event: 'done',
@@ -193,8 +194,8 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
               assistantMessage: {
                 id: 'm2',
                 role: 'assistant',
-                content: '60 Homeoffice-Tage ergeben +125 €.',
-                meta: { action: PENDING_WORKDAYS_DRAFT },
+                content: '60 Homeoffice-Tage ergeben +125,10 €.',
+                meta: { action: draft },
                 createdAt: '2026-01-01T00:00:00Z',
               },
             },
@@ -204,7 +205,7 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
       http.post('*/v1/steuerjahre/2025/advisor/actions/apply-batch', async ({ request }) => {
         appliedPayloads.push(await request.json())
         return HttpResponse.json({
-          actions: [{ ...PENDING_WORKDAYS_DRAFT, status: 'applied' }],
+          actions: [{ ...draft, status: 'applied' }],
           messages: [],
         })
       }),
@@ -235,8 +236,8 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
     fireEvent.click(screen.getByText('send-stream'))
     await waitFor(() => {
       expect(screen.getByTestId('probe-steps').textContent).toContain('Prüfe Akte')
-      expect(screen.getByTestId('probe-steps').textContent).toContain('Werbungskosten gerechnet=+125 €')
-      expect(screen.getByTestId('probe-tokens').textContent).toContain('ergeben +125 €')
+      expect(screen.getByTestId('probe-steps').textContent).toContain('Werbungskosten gerechnet=+125,10 €')
+      expect(screen.getByTestId('probe-tokens').textContent).toContain('ergeben +125,10 €')
     })
 
     fireEvent.click(screen.getByText('apply-batch'))
@@ -249,7 +250,7 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
 
     // Confirmed banner + provenance chip shown cleanly in Cockpit, then dismissible
     const banner = await screen.findByTestId('cockpit-eule-banner')
-    expect(banner.textContent).toContain('125')
+    expect(banner.textContent).toContain('125,10')
     expect(screen.getByTestId('cockpit-provenance-chip')).toBeTruthy()
     fireEvent.click(screen.getByTestId('cockpit-eule-banner-dismiss'))
     expect(screen.queryByTestId('cockpit-eule-banner')).toBeNull()

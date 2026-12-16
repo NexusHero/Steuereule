@@ -1,7 +1,7 @@
 import { Pressable, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme } from '@steuereule/ui'
-import { formatEuro } from '@steuereule/core'
+import { formatCockpitAmount } from './cockpitFormat'
 import type { AnnexConfirmationDto, CockpitStatusDto } from '@steuereule/api-client'
 import { useOptionalCopilotBridge } from '../advisor/CopilotBridgeProvider'
 import { APP_NS } from '../../i18n/resources'
@@ -34,7 +34,7 @@ export function EuleBannerNotice() {
           </Text>
           {banner.lastDeltaEur !== null && banner.lastDeltaEur > 0 ? (
             <Text style={styles.euleBannerEffect}>
-              {tr('cockpit.euleBanner.effect', { betrag: formatEuro(banner.lastDeltaEur) })}
+              {tr('cockpit.euleBanner.effect', { betrag: formatCockpitAmount(banner.lastDeltaEur) })}
             </Text>
           ) : null}
           {provenanceLabel ? (
@@ -81,7 +81,7 @@ export function ConfirmationNotice({ annexes, taskCount, status, onOpenConfirmat
     <Card variant="default" testID="bestaetigung-hinweis">
       {open.length > 0 ? (
         <Text style={styles.help}>
-          {sum > 0 ? tr('cockpit.bestaetigung.hinweis', { count: open.reduce((n, a) => n + a.unconfirmed, 0), summe: formatEuro(sum) }) : tr('cockpit.bestaetigung.hinweisOhneSumme')}
+          {sum > 0 ? tr('cockpit.bestaetigung.hinweis', { count: open.reduce((n, a) => n + a.unconfirmed, 0), summe: formatCockpitAmount(sum) }) : tr('cockpit.bestaetigung.hinweisOhneSumme')}
         </Text>
       ) : null}
       {open.map((a) => (

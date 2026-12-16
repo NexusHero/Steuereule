@@ -446,10 +446,10 @@ describe('CockpitScreen', () => {
     expect(await screen.findByText('42.000 €')).toBeTruthy()
   })
 
-  it('REQ-032: der ruhige Bestätigungs-Hinweis zitiert die Summe und nennt die Anlagen mit offenen Werten', async () => {
+  it.each([[53000, '53.000'], [52000.1, '52.000,10']] as const)('REQ-032: der Bestätigungs-Hinweis zitiert die Summe %s und nennt die offenen Anlagen', async (sum, expected) => {
     mockCockpit({
       taxYear: TAX_YEAR,
-      status: { kind: 'spanne', from: 0, to: 100000 + 53000, openItems: 0, conflicts: 0, unconfirmedItems: 2, unconfirmedSum: 53000 },
+      status: { kind: 'spanne', from: 0, to: 100000 + sum, openItems: 0, conflicts: 0, unconfirmedItems: 2, unconfirmedSum: sum },
       openItems: 0,
       submission: null,
     })
@@ -465,7 +465,7 @@ describe('CockpitScreen', () => {
     )
     renderCockpit()
 
-    expect(await screen.findByText('53.000 € warten noch auf deine Bestätigung.')).toBeTruthy()
+    expect(await screen.findByText(`${expected} € warten noch auf deine Bestätigung.`)).toBeTruthy()
     expect(screen.getByText('Anlage N · 3 Werte unbestätigt')).toBeTruthy()
     expect(screen.getByText('Anlage KAP · 1 Wert unbestätigt')).toBeTruthy()
   })
