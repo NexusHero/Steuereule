@@ -112,3 +112,12 @@ it('flags negative line 7 for review in signed rappen without proposing it as an
   const report = reader.readDocument("Lohnausweis - Certificat de salaire - Certificato di salario\n1. Lohn 100'000\n7. Andere Leistungen -118.40\n8 Bruttolohn total = 99'881.60", 2025)
   expect(report).toMatchObject({ pruefen: expect.arrayContaining([{ feld: 'andere-leistungen', wert: { rappen: -11840 }, grund: 'negative' }]) })
 })
+
+it('reports grouped Swiss amounts and family allowances directly in Rappen', () => {
+  const report = reader.readDocument("Lohnausweis - Certificat de salaire - Certificato di salario\n1. Lohn 85 000.01 CHF\n8 Bruttolohn total = 85 000.01\n15. Bemerkungen Kinderzulagen 200,01", 2025)
+  expect(report.felder).toEqual(expect.arrayContaining([
+    { feld: 'lohn', wert: { rappen: 8500001 } },
+    { feld: 'bruttolohn-total', wert: { rappen: 8500001 } },
+    { feld: 'familienzulagenChf', wert: { rappen: 20001 } },
+  ]))
+})

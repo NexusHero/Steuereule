@@ -3,7 +3,7 @@ import { outputValue } from '../money.js'
 import {
   minorAmount, looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
   parseChPremiumLetter, parseChSalaryCertificateText, readLstbBundle,
-  parsePensionNotice, parsePrepaymentNotice, type Cents, type Screen,
+  parsePensionNotice, parsePrepaymentNotice, type Cents, type Screen, type WireMoney,
 } from '@steuereule/core'
 import { checkedInvoice, applyCraftsmanInvoice, extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
 
@@ -18,7 +18,7 @@ function documentFields(screen: DocumentScreen, fields: Values) {
  * No document retrieval, model call, household inference or implicit write. */
 export function readDocument(rawText: string, taxYear: number) {
   const art = classifyDocumentKind(rawText)
-  function result(screen: Screen | null, year: number | null, values: ReturnType<typeof documentFields> | Values) {
+  function result(screen: Screen | null, year: number | null, values: Record<string, Values[string] | WireMoney>) {
     const felder = Object.entries(values).flatMap(([feld, value]) => value == null ? [] : [{ feld, wert: typeof value === 'object' ? value : outputValue(screen, feld, value) }])
     const jahreskonflikt = year !== null && year !== taxYear
     const message = jahreskonflikt
@@ -68,11 +68,11 @@ export function readDocument(rawText: string, taxYear: number) {
       const read = parseChSalaryCertificateText(rawText)
       const entries = Object.entries(read.fields)
       const pruefen = entries.flatMap(([feld, item]) =>
-        item.status === 'pruefen' ? [{ feld, wert: outputValue('chLohnausweis', feld, item.value), grund: item.reason }] : [],
+        item.status === 'pruefen' ? [{ feld, wert: { rappen: item.value }, grund: item.reason }] : [],
       )
       const safe = result('chLohnausweis', read.taxYear, {
-        ...Object.fromEntries(entries.filter(([, item]) => item.status === 'ok').map(([field, item]) => [field, item.value])),
-        familienzulagenChf: read.familyAllowancesChf,
+        ...Object.fromEntries(entries.filter(([, item]) => item.status === 'ok').map(([field, item]) => [field, { rappen: item.value }])),
+        familienzulagenChf: read.familyAllowancesRappen === null ? null : { rappen: read.familyAllowancesRappen },
       })
       return {
         ...safe, pruefen, fehlend: read.missing,

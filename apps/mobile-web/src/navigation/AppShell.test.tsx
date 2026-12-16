@@ -278,11 +278,14 @@ describe('the full-screen routes', () => {
     await open('/app/steuerjahr/2025/plausibilitaet')
     press('plausibility', 'onDone')
     await at('FilingTypeComparison', { year: YEAR })
+    await screen.findByTestId('stub-comparison')
     press('comparison', 'onBack')
     await at('Plausibility')
     press('plausibility', 'onBack')
     await at('CockpitHome')
+    cleanup()
     await open('/app/steuerjahr/2025/veranlagungsvergleich')
+    await screen.findByTestId('stub-comparison')
     press('comparison', 'onDone')
     await at('CockpitHome')
   })
@@ -290,6 +293,7 @@ describe('the full-screen routes', () => {
   // #651: the calculator opens from the filing-type comparison, the Stammdaten and the Strom; it leads to the question.
   it('the tax class calculator: from the comparison and back, on to the question, home when it was the first route', async () => {
     await open('/app/steuerjahr/2025/veranlagungsvergleich')
+    await screen.findByTestId('stub-comparison')
     press('comparison', 'onOpenTaxClasses')
     await at('TaxClassComparison', { year: YEAR })
     await screen.findByTestId('stub-taxclasses')
@@ -315,6 +319,7 @@ describe('the full-screen routes', () => {
     it('opens the route of a tile, the fill-in help, and the printout the shell offers', async () => {
       const onOpenPrintout = vi.fn()
       await open('/app/steuerjahr/2025/abgabe', { onOpenPrintout })
+      await screen.findByTestId('stub-submission')
       press('submission', 'onOpenPrintout', 2024)
       expect(onOpenPrintout).toHaveBeenCalledWith(2024)
       press('submission', 'onOpenTile', 'kinder', true)
@@ -323,12 +328,14 @@ describe('the full-screen routes', () => {
 
     it('opens the fill-in help of another year', async () => {
       await open('/app/steuerjahr/2025/abgabe')
+      await screen.findByTestId('stub-submission')
       press('submission', 'onOpenElsterHelp', 2024)
       await at('Business', { year: 2024, page: 'elster' })
     })
 
     it('leaves to the home beneath, or makes one when it was the first route', async () => {
       await open('/app/steuerjahr/2025/abgabe')
+      await screen.findByTestId('stub-submission')
       press('submission', 'onBack')
       await at('CockpitHome')
       cleanup()
@@ -340,6 +347,7 @@ describe('the full-screen routes', () => {
 
     it('does nothing at the printout when the shell has none', async () => {
       await open('/app/steuerjahr/2025/abgabe')
+      await screen.findByTestId('stub-submission')
       press('submission', 'onOpenPrintout', 2024)
       expect(currentRoute().name).toBe('Submission')
     })
