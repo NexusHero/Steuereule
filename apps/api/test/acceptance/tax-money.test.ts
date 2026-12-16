@@ -1,3 +1,4 @@
+import * as deadlines from '../../src/deadlines/deadlines.service.js'
 import { taxWire } from '@steuereule/core'
 import { PrismaAdvisorRepository } from '../../src/advisor/advisor.repository.prisma.js'
 import { PrismaMarkingRepository } from '../../src/marking/marking.repository.prisma.js'
@@ -376,6 +377,37 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     const read = async (headers: typeof legacy) => (await fetch(root + '/guenstigerpruefung', { headers })).json()
     expect(await read(tagged)).toMatchObject({ flatRateTax: { cent: 501125 }, provenance: { kapitalertraege: { cent: 2000000 } } })
     expect(await read(legacy)).toMatchObject({ flatRateTax: 5011.25, provenance: { kapitalertraege: 20000 } })
+  })
+
+  it('carries an employee’s prior-year figures into the allowance with matching old and new ranges', async () => {
+    const { cookie } = await signUp('minor-allowance@example.com')
+    const root = baseUrl + '/v1/steuerjahre/2025/'
+    const headers = { cookie, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    for (const [questionId, value] of Object.entries({
+      job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', dhf: 'Nein', umzug: 'Nein', abfindung: 'Nein',
+      lohnersatz: 'Nein', spenden: 'Ja', 'spenden-betrag': { cent: 150000 },
+    })) {
+      const result = await fetch(root + 'interview/antworten', { method: 'POST', headers, body: JSON.stringify({ questionId, value }) })
+      expect(result.status, questionId).toBe(200)
+    }
+    for (const [field, cent] of Object.entries({ bruttoarbeitslohn: 6000001, lohnsteuer: 950000, sozialversicherung: 1200000 })) {
+      const result = await fetch(root + 'lstb/' + field, { method: 'PUT', headers, body: JSON.stringify({ kind: 'erfasst', value: { cent } }) })
+      expect(result.status, field).toBe(200)
+    }
+    const url = baseUrl + '/v1/steuerjahre/2026/lohnsteuer-freibetrag'
+    const calendar = vi.spyOn(deadlines, 'todayInBerlin').mockReturnValue('2026-03-15')
+    try {
+      const proposal = await (await fetch(url, { headers })).json()
+      expect(proposal).toMatchObject({
+        state: 'vorschlag', months: 9, limitEur: { cent: 60000 }, annualEur: { cent: 146400 },
+        parts: { specialExpensesEur: { cent: 146400 } },
+        perPerson: [{ annualEur: { cent: 146400 }, monthlyEur: { cent: 16267 } }],
+        monthly: { from: { cent: 5889 }, to: { cent: 5967 } }, annual: { from: { cent: 53000 }, to: { cent: 53700 } },
+      })
+      expect(taxWire.decode(new URL(url).pathname, proposal)).toEqual(await (await fetch(url, { headers: { cookie } })).json())
+    } finally {
+      calendar.mockRestore()
+    }
   })
 
   it('distinguishes pension amounts from the pension start year and age in the same field DTO', async () => {

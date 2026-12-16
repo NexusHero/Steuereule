@@ -1,10 +1,7 @@
+import { tariffChargeCents } from '../common/tariff-charge'
 import { asCents, centsFromEuro, euroFromCents, floorShare, floorToUnit, FULL_PERCENT, WHOLE_EURO, type Cents } from '../common/cents'
 import {
-  incomeTax,
   isSupportedIncomeTaxYear,
-  isChurchTaxFactor,
-  solidaritaetszuschlagInCents,
-  soliExemptionLimits,
   type IncomeTaxYear,
   type ChurchTaxFactor,
 } from '../math/tarif'
@@ -96,21 +93,10 @@ export function filingTypeComparisonInCents(input: FilingTypeComparisonInput<Cen
   if (!isSupportedIncomeTaxYear(input.year)) throw new RangeError(`Unsupported tax year for §32a EStG: ${input.year}`)
   const year: IncomeTaxYear = input.year
   const factor = input.churchTaxFactor ?? 0
-  if (!isChurchTaxFactor(factor)) throw new RangeError('church tax rate must be one of 0, 0.08, 0.09')
   const baseA = floorToUnit(zveA, WHOLE_EURO)
   const baseB = floorToUnit(zveB, WHOLE_EURO)
-  const half = floorShare(asCents(zveA + zveB), 1, 2, WHOLE_EURO)
-
-  const limits = soliExemptionLimits(year)
-  const taxA = incomeTax(baseA / WHOLE_EURO, year)
-  const taxB = incomeTax(baseB / WHOLE_EURO, year)
-  const taxJoint = 2 * incomeTax(half / WHOLE_EURO, year)
-
-  // § 4 SolZG: retain the surcharge in cents. Church tax follows the existing whole-euro tariff.
-  const church = (tax: number) => floorShare(centsFromEuro(tax), factor * FULL_PERCENT, FULL_PERCENT, WHOLE_EURO)
-  const total = (tax: number, limit: number) => asCents(centsFromEuro(tax) + solidaritaetszuschlagInCents(tax, limit) + church(tax))
-  const single = asCents(total(taxA, limits.single) + total(taxB, limits.single))
-  const joint = total(taxJoint, limits.joint)
+  const single = asCents(tariffChargeCents(baseA, year, 'single', factor) + tariffChargeCents(baseB, year, 'single', factor))
+  const joint = tariffChargeCents(asCents(zveA + zveB), year, 'joint', factor)
   const delta = asCents(joint - single)
   const components: TariffComponent[] = factor === 0 ? ['einkommensteuer', 'solidaritaetszuschlag'] : ['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer']
   const provenance = { zveA: baseA, zveB: baseB, components }

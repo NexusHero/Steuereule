@@ -1,11 +1,21 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   burdenChildrenBracket,
+  burdenInCents,
   calculateExtraordinaryBurden,
   extraordinaryBurdenFromAnswers,
 } from './extraordinary-burdens'
 
 describe('extraordinary burdens / medical costs (§ 33 Abs. 3 EStG, BFH VI R 75/14)', () => {
+  it('rounds a half cent within its tier and preserves the remaining single cent', () => {
+    const input = { year: 2025, filing: 'einzel', gdeCents: asCents(1010), expensesCents: asCents(52) } as const
+    expect(burdenInCents(input)).toEqual({ reasonableBurdenCents: 51, deductibleCents: 1 })
+    expect(() => burdenInCents({ ...input, gdeCents: asCents(-1) })).toThrow(RangeError)
+    expect(() => burdenInCents({ ...input, expensesCents: asCents(-1) })).toThrow(RangeError)
+    expect(burdenInCents({ ...input, expensesCents: asCents(0), gdeCents: asCents(0) }).deductibleCents).toBe(0)
+  })
+
   it('matches the mandatory staged reference case: GdE 51.835 €, 2 children -> 1.408,70 €', () => {
     const res = calculateExtraordinaryBurden({
       year: 2025,

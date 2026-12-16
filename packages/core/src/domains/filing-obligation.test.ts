@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import type { Answers } from './answers'
 import { filingObligation } from './filing-obligation'
@@ -79,14 +80,14 @@ describe('filingObligation', () => {
   describe('with a wage tax allowance (Freibetrag nach § 39a EStG)', () => {
     const commuter = wageTaxAllowance({
       year: 2026,
-      persons: [{ workExpensesEur: 8000 }],
-      specialExpensesEur: 0,
+      persons: [{ workExpensesCent: asCents(800000) }],
+      specialExpensesCent: asCents(0),
       extraordinaryBurdens: null,
       rentalObjects: [],
-      householdServicesReductionEur: 0,
+      householdServicesReductionCent: asCents(0),
       childrenWithoutChildBenefit: 0,
       applicationDate: '2026-01-10',
-      wageEur: 45000,
+      wageCent: asCents(4500000),
       basis: 'vorjahr',
     })
     if (commuter.kind !== 'allowance') throw new Error('expected an allowance')

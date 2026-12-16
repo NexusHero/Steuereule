@@ -26,6 +26,7 @@ const integerModels: Readonly<Record<string, readonly string[]>> = {
   Capital: ['kapital'],
   RentalProperty: ['vermietung'],
   Marking: ['bestaetigung'],
+  WageTaxAllowance: ['lohnsteuer-freibetrag'],
   Deadlines: ['fristen'],
   OwlCards: ['eulen-karten'],
   OwlEffect: ['advisor/actions/preview-batch'],

@@ -54,7 +54,7 @@ describe('WageTaxAllowanceService', () => {
       taxYear: 2026,
       basisYear: 2025,
       basis: 'vorjahr',
-      annualEur: 6770,
+      annualEur: 677000,
       firstMonth: 4,
       months: 9,
       validThroughYear: 2027,
@@ -64,13 +64,13 @@ describe('WageTaxAllowanceService', () => {
     })
     expect(dto.monthly!.from).toBeGreaterThan(0)
     expect(dto.monthly!.from).toBeLessThanOrEqual(dto.monthly!.to)
-    expect(dto.annual!.to).toBeCloseTo(dto.monthly!.to * 9, 0)
+    expect(dto.monthly!.to).toBe(Math.round(dto.annual!.to / 9))
   })
 
   it('offers no application under the Antragsgrenze (§ 39a Abs. 2 Satz 4 EStG)', async () => {
     figures.set(2025, commuter(1830))
     const dto = await service().get(USER, 2026)
-    expect(dto).toMatchObject({ state: 'unter-grenze', testedEur: 600, limitEur: 600 })
+    expect(dto).toMatchObject({ state: 'unter-grenze', testedEur: 60000, limitEur: 60000 })
     expect(dto.annualEur).toBeUndefined()
     await expect(service().record(USER, 2026)).rejects.toThrow()
   })
@@ -135,12 +135,12 @@ describe('WageTaxAllowanceService', () => {
       specialExpenses: 72,
     }))
     const dto = await service().get(USER, 2026)
-    expect(dto.perPerson?.map((p) => p.annualEur)).toEqual([6770, 0])
+    expect(dto.perPerson?.map((p) => p.annualEur)).toEqual([677000, 0])
     expect(dto.mandatoryFiling).toBe('ja')
   })
 
   it('takes a rental loss of the year before as a loss that counts in the new year (§ 37 Abs. 3 Satz 8 EStG)', async () => {
     figures.set(2025, commuter(1230, { breakdown: { persons: [{ workExpensesEur: 1230, grossWageEur: 45000 }], rentalSurplusEur: -3000, totalIncomeEur: 40770, householdReductionEur: 0 } }))
-    expect(await service().get(USER, 2026)).toMatchObject({ state: 'vorschlag', annualEur: 3000, parts: { negativeIncomeEur: 3000 } })
+    expect(await service().get(USER, 2026)).toMatchObject({ state: 'vorschlag', annualEur: 300000, parts: { negativeIncomeEur: 300000 } })
   })
 })
