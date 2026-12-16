@@ -4,7 +4,7 @@
 // no handler recognises gets the general answer.
 import { formatChf, formatEur } from '../common/format'
 import { centsFromEuro, majorText, type Cents } from '../common/cents'
-import { askForAmount, courseCosts, eurosNear, expenseText, hasCurrency, moneyNear, multipleAmounts, roundingNote } from './advisor-amounts'
+import { askForAmount, courseCosts, eurosNear, expenseText, hasCurrency, moneyNear, multipleAmounts, roundingNote, withoutCalendarDates } from './advisor-amounts'
 import { getTaxYearParameters, type TaxYearParameters } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { furtherWorkExpensesEur } from '../domains/work-expenses'
@@ -425,7 +425,7 @@ function relocationDraft({ digest, makeActionId }: RoutedMessage, cents: Cents):
 
 const relocationTurn: TopicHandler = (routed) => {
   if (!/umzug|umgezogen/i.test(routed.message)) return null
-  if (/privat|nicht beruflich/i.test(routed.message) || (routed.lower.includes('umgezogen') && !/beruflich|jobwechsel/i.test(routed.message))) {
+  if (/privat|nicht beruflich/i.test(routed.message) || (routed.lower.includes('umgezogen') && !/beruflich|job|stelle|arbeitgeber|versetz/i.test(routed.message))) {
     return { replyText: 'War der Umzug beruflich veranlasst? Falls ja, nenne bitte deine selbst bezahlten Kosten, etwa „Beruflicher Umzug 1800 €“.', meta: { sources: ['estg-9-1'] } }
   }
   if (multipleAmounts(routed.message)) return { replyText: 'Wie hoch sind deine selbst bezahlten beruflichen Umzugskosten insgesamt in Euro? Schreib zum Beispiel „Umzug 1500 €“.', meta: { sources: ['estg-9-1'] } }
@@ -438,7 +438,7 @@ const relocationTurn: TopicHandler = (routed) => {
 }
 
 // 8. Pendlerpauschale / Arbeitsweg (§ 9 Abs. 1 EStG): only with a distance; without one the next topics answer.
-const COMMUTE_KEYWORDS = ['arbeitsweg', 'pendler', 'kilometer', 'entfernung']
+const COMMUTE_KEYWORDS = ['arbeitsweg', 'pendler', 'kilometer', 'entfernung', 'zur arbeit']
 
 function commuteDraft({ digest, makeActionId }: RoutedMessage, km: number): AdvisorFallbackTurn {
   const sim = simulateAdvisorFieldDelta(digest, 'interview', 'weg', String(km))
@@ -463,7 +463,7 @@ function commuteDraft({ digest, makeActionId }: RoutedMessage, km: number): Advi
 
 const commuteTurn: TopicHandler = (routed) => {
   if (!includesAny(routed.lower, COMMUTE_KEYWORDS)) return null
-  const km = extractKilometers(routed.message)
+  const km = extractKilometers(withoutCalendarDates(routed.message))
   if (km !== null) return commuteDraft(routed, km)
   return /\d/.test(routed.message)
     ? { replyText: 'Wie lang ist der einfache Arbeitsweg? Bitte gib die Entfernung in vollen Kilometern an, zum Beispiel 24 km.', meta: { sources: ['estg-9-1'] } }

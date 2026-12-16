@@ -167,6 +167,15 @@ describe('Advisor Engine ("Deine Eule")', () => {
     expect(turn('Grenzgänger Schweiz, KVG 1234,01 CHF').meta.action?.newValue).toBe('1234.01')
   })
 
+  it.each([
+    ['Seit 1.1.2025 120 km Arbeitsweg', '120'],
+    ['Seit 1.1.2025 120 km zur Arbeit', '120'],
+    ['Ab dem 1.3.2025 120 Tage Homeoffice', '120'],
+    ['Ich bin wegen eines neuen Jobs umgezogen, das hat 1.800 € gekostet', '1800'],
+  ])('separates the date and recognizes the reason for %s', (message, value) => {
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest }).meta.action?.newValue).toBe(value)
+  })
+
   it('uses the same German currency format as the card, including cents and thousands', () => {
     const formattedAnswer = (message: string) => {
       const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })

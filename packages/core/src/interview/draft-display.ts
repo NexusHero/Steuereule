@@ -40,6 +40,9 @@ export function formatDraftValue(screen: string, field: string, value: string): 
   }
   const distance = (screen === 'commute' && (field === 'oneWayKm' || field === 'secondOneWayKm')) || (screen === 'interview' && field === 'weg')
   if (distance && /^\d+$/.test(value.trim())) return value.trim() + '\u00a0km'
+  if (screen === 'commute' && field.endsWith('Days') && /^\d+$/.test(value.trim())) {
+    return value.trim() + (value.trim() === '1' ? '\u00a0Tag' : '\u00a0Tage')
+  }
   const currency = currencyOf(screen, field)
   if (currency === null) return value
   const match = NUMBER_WITH_UNIT.exec(value.trim())

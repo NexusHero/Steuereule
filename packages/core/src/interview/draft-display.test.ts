@@ -51,6 +51,13 @@ describe('formatDraftValue', () => {
     expect(formatDraftValue('interview', 'weg', '24')).toBe('24' + NBSP + 'km')
   })
 
+  it('labels workday counts once, including singular and zero', () => {
+    expect(formatDraftValue('commute', 'homeOfficeDays', '120')).toBe('120' + NBSP + 'Tage')
+    expect(formatDraftValue('commute', 'travelDays', '1')).toBe('1' + NBSP + 'Tag')
+    expect(formatDraftValue('commute', 'sickDays', '0')).toBe('0' + NBSP + 'Tage')
+    expect(formatDraftValue('commute', 'homeOfficeDays', '12 Tage')).toBe('12 Tage')
+  })
+
   it('leaves ordinary text as entered', () => {
     expect(formatDraftValue('chLohnausweis', 'krankentaggeldArbeitgeberProzent', '50')).toBe('50')
     expect(formatDraftValue('chLohnausweis', 'arbeitgeberName', 'Muster AG')).toBe('Muster AG')

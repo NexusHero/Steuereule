@@ -3,12 +3,15 @@ import { asCents, euroFromCents, majorText, type Cents, type WireMoney } from '.
 import { documentFieldCents } from './field-catalog'
 import { currencyCount, hasNonEuroCurrency, invoiceMoney } from './invoice-money'
 
+/** Keep 1.250 and 1.250,49 intact. Never join digits across a calendar date. */
+export function withoutCalendarDates(text: string): string {
+  return text.replace(/(?<![\d.,])(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.(?:\d{4}|\d{2})?(?![\d,])/g, ' Datum ')
+}
+
 /** Treat punctuation between digits as part of the number. Do not borrow the
  * amount of a different statement, e.g. a wage before a donation. */
 function clause(text: string, topic: RegExp): string | undefined {
-  // Replace rather than concatenate the surrounding digits. Keep 1.250 and 1.250,49 intact.
-  const dated = text.replace(/(?<![\d.,])(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.(?:\d{4}|\d{2})?(?![\d,])/g, ' Datum ')
-  return dated.split(/(?<!\d)\.|\.(?!\d)|[;\n!?]|,(?!\d)|\s(?:und|sowie)\s/i).find(part => topic.test(part))
+  return withoutCalendarDates(text).split(/(?<!\d)\.|\.(?!\d)|[;\n!?]|,(?!\d)|\s(?:und|sowie)\s/i).find(part => topic.test(part))
 }
 
 export function moneyNear(text: string, topic: RegExp): WireMoney | null {
