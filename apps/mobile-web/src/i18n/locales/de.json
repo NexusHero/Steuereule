@@ -3074,8 +3074,8 @@
       "provenanceOwl": "Von Eule",
       "provenanceUser": "Selbst eingetragen"
     },
-    "fortschritt_one": "{{erledigt}} von {{count}} Schritt erledigt",
-    "fortschritt_other": "{{erledigt}} von {{count}} Schritten erledigt",
+    "fortschritt_one": "Interview · {{erledigt}} von {{count}} Schritt erledigt",
+    "fortschritt_other": "Interview · {{erledigt}} von {{count}} Schritten erledigt",
     "gruppe": {
       "pflicht": "Pflicht",
       "optional": "optional",

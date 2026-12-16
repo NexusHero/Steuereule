@@ -3074,8 +3074,8 @@
       "provenanceOwl": "From Owl",
       "provenanceUser": "Entered by you"
     },
-    "fortschritt_one": "{{erledigt}} of {{count}} step done",
-    "fortschritt_other": "{{erledigt}} of {{count}} steps done",
+    "fortschritt_one": "Interview · {{erledigt}} of {{count}} step done",
+    "fortschritt_other": "Interview · {{erledigt}} of {{count}} steps done",
     "gruppe": {
       "pflicht": "Required",
       "optional": "optional",

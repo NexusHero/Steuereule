@@ -616,7 +616,9 @@ describe('CockpitScreen — ways in', () => {
 
       expect((await screen.findByTestId('cockpit-kachel-lstb-status')).getAttribute('aria-label')).toBe('Erledigt')
       // The progress bar has a name of its own (WCAG 4.1.2, axe aria-progressbar-name).
-      expect(screen.getByTestId('cockpit-fortschritt').getAttribute('aria-label')).toMatch(/von \d+ Schritten erledigt/)
+      const label = screen.getByTestId('cockpit-fortschritt').getAttribute('aria-label')
+      expect(label).toMatch(/^Interview · \d+ von \d+ Schritten erledigt$/)
+      expect(screen.getByTestId('cockpit-fortschritt-text').textContent).toBe(label)
       // With the steps known, the progress line is the only count of what is left.
       expect(screen.queryByText(/Fragen? offen/)).toBeNull()
       expect(screen.getByTestId('cockpit-kachel-lebenslagen-status').textContent).toBe('Betrag offen')
