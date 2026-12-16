@@ -27,7 +27,7 @@ const ANY_NUMBER = /\d{1,3}(?:\.\d{3})+|\d+/g
 const EFFECT_WORDS = /erstattung|ersparnis|\bsparst\b|\bspart\b|steuervorteil|zurück\s?(?:bekomm|erh[aä]lt|erstattet)|bringt (?:dir|das|es)|weniger steuern?|steuerlast sinkt|mehr zurück/i
 // A monetary expense or employer reimbursement remains an input even when the sentence also names the tax effect.
 const EXPENSE_AFTER = /^\s*(?:(?:zusätzliche[nr]?|weitere[nr]?)\s+)?(?:kosten|ausgaben|werbungskosten|eigenanteil|kursgebühr|raumkosten|miete|mehraufwand|arbeitgebererstattung)\b/i
-const EXPENSE_BEFORE = /(?:kosten|ausgaben|eigenanteil|kursgebühr|raumkosten|miete|mehraufwand|arbeitgebererstattung|betriebsausgabenabzug|jahrespauschale)\s*(?:(?:von|um|betragen|beträgt|für|bei|:)\s*)?$/i
+const EXPENSE_BEFORE = /(?:kosten|kostenunterschied|kostendifferenz|ausgaben|eigenanteil|kursgebühr|raumkosten|miete|mehraufwand|arbeitgebererstattung|betriebsausgabenabzug|jahrespauschale)\s*(?:(?:von|um|betragen|beträgt|für|bei|:)\s*)?$/i
 // An expense can qualify the effect itself ("die Erstattung für deine Kosten beträgt …").
 const EFFECT_FOR_EXPENSE = /(?:\berstattung|steuererstattung|ersparnis|steuervorteil) (?:für|auf|aus) [^,;:]{1,34} (?:beträgt|betragen|ist|sind|liegt bei)$/i
 const RATE_AFTER = /^\s*(?:pro\b|je\b|\/|im Jahr\b|jährlich\b)/i

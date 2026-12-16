@@ -17,10 +17,18 @@ function catalogEntry(id: OwlSourceId): LegalSourceEntry {
   return { id, paragraph, legalStatusDate, translation: summary, url }
 }
 
-export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSourceEntry>> = {
+export const LEGAL_SOURCES: Readonly<Record<OwlSourceId, LegalSourceEntry>> = {
   'estg-4-5-6b': catalogEntry('estg-4-5-6b'),
   'estg-4-4': catalogEntry('estg-4-4'),
   'estg-11-1': catalogEntry('estg-11-1'),
+  'estg-2': catalogEntry('estg-2'),
+  'estg-41b': catalogEntry('estg-41b'),
+  'estg-19': catalogEntry('estg-19'),
+  'estg-22': catalogEntry('estg-22'),
+  'estg-10a': catalogEntry('estg-10a'),
+  'estg-32b': catalogEntry('estg-32b'),
+  'estg-34': catalogEntry('estg-34'),
+  'estg-10': catalogEntry('estg-10'),
   'estg-18-1-1': catalogEntry('estg-18-1-1'),
   'estg-4-5-6c': {
     ...catalogEntry('estg-4-5-6c'),

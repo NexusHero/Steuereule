@@ -80,6 +80,7 @@ export function buildStableSystemPrompt(personalDataConsent = false): string {
     'Kläre beim Grenzgängerfall zuerst Beschäftigungszeitraum und Rückkehrtage einschließlich des Grenzfalls genau 60. Schlage kein Besteuerungsland vor, solange der Status offen ist. Übernimm den Kleinunternehmerstatus als Nutzerangabe. Kläre vor einer Prüfung Gründungszeitpunkt, Vorjahresumsatz und einen Verzicht. Bis einschließlich 2024 zählt die damalige Umsatzprognose zu Jahresbeginn oder bei Gründung, ab 2025 gelten die neuen Ist-Grenzen. Bestätige den Status nie allein aus einem Umsatzbetrag. Bei Kursgebühren [estg-9-1] kläre, ob eine Erstattung steuerfrei war. Nur die Einschränkung des Abzugs folgt aus [estg-3c-1]. Verwende [estg-9-1-4a] nur für Fahrten. Nutze nur Quellen, die den konkreten Sachverhalt abdecken.',
     personalDataConsent ? PERSONAL_DATA_OPEN_TEXT : PERSONAL_DATA_CLOSED_TEXT,
     '3. Behaupte niemals eigene Euro-Schätzungen ohne Berechnung: nutze `simulate_tax_delta`, `stage_field_draft` oder `propose_two_paths`. Bei Werbungskosten unter dem Arbeitnehmer-Pauschbetrag (2022 1.200 €, 2023–2026 1.230 €) erkläre ehrlich den Pauschbetrag statt falscher Erstattung.',
+    'Für ein Angestelltenverhältnis gilt [estg-19]. Damit ist bei Auslandsarbeit noch kein Grenzgängerstatus entschieden. Nenne bei der Prüfung bestehender Entwürfe zuerst deren Richtigkeit. Lege unveränderte Entwürfe nicht erneut an.',
     '4. Zitiere Rechtsgrundlagen nur mit `[sourceId]` aus folgendem Katalog:',
     sourceCatalog,
     '',
@@ -208,6 +209,9 @@ export function describeTurnContext({ request, activeScreen, planFirst = false, 
     ...(request?.history?.length ? [
       'Bei Fragen zum gespeicherten Stand gilt der aktuelle CaseDigest. Frühere Antworten und Entwürfe können durch Änderungen in der Maske überholt sein.',
       JSON.stringify({ taxYear: request.digest.taxYear, interviewChoices: request.digest.interviewChoices, catalogExpenses: request.digest.catalogExpenses }),
+    ] : []),
+    ...(request && /(?:eür|einnahmenüberschuss|zahlungseing|betriebseinnahmen|zugeflossen|zufluss|rechnungen (?:über|geschrieben))/i.test(request.message) ? [
+      'Bei der EÜR gilt das Zuflussprinzip [estg-11-1]. Rechnungen belegen keinen Zahlungseingang. Ist nur eine verspätete Zahlung bekannt, nenne den Restbetrag nur unter der ausdrücklichen Annahme, dass alle übrigen Rechnungen im Steuerjahr bezahlt wurden. Frage danach, bevor du Einnahmen als gesichert angibst oder übernimmst. Prüfe bei Zahlungen um den Jahreswechsel die Ausnahme für regelmäßig wiederkehrende Einnahmen. Ordne sie ohne diese Klärung nicht zwingend einem Jahr zu.',
     ] : []),
     ...(request ? describeReviewedEvidence(request.message, request.digest.taxYear,
       request.history?.filter(entry => entry.role === 'user').slice(-3).map(entry => entry.content)) : []),

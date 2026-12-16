@@ -101,6 +101,10 @@ describe('EulenModusService', () => {
 
     const firstCard = res.cards[0]!
     expect(firstCard.amountEur).toBe(120000)
+    expect(firstCard).not.toHaveProperty('sourceId')
+    const hints = await service.getAdvisorCards(userId, year, today)
+    expect(hints.cards[0]?.sourceId).toBe('estg-4-5-6c')
+    expect(hints.cards[1]?.sourceId).toBe('ao-355')
     expect(firstCard.sourceTranslated).toContain('§ 4 Abs. 5 Satz 1 Nr. 6c EStG, Rechtsstand 01.01.2025')
     expect(res.cards[1]!.appealDeadline).toBe('20.11.2025')
     expect(res.cards[1]!.amountEur).toBe(39600)

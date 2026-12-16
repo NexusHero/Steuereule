@@ -151,7 +151,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     if (donation.items.length === 0) return recognised
     const { parsed } = reading
     const year = donation.taxYear ?? parsed.taxYear ?? dto.taxYear
-    const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'spenden-betrag' })
+    const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'spenden-betrag', retryReceiptId: dto.receiptId })
     const { fresh, repeated } = uncountedDonations(donation.items.map(hashDonation), counted)
     const freshCents = documentFieldCents('interview', 'spenden-betrag', asCents(fresh.reduce((sum, item) => sum + item.amountCents, 0)))
     const note = repeatedDonationsNote(fresh.length, repeated.length, donation.isCopy, euroFromCents(freshCents))
@@ -190,7 +190,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     if (!medical || medical.totalCents === null || medical.totalCents <= 0) return reading
     const year = medical.taxYear ?? parsed.taxYear ?? dto.taxYear
     const hashed = hashMedical(medical.ref)
-    const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'gesundheit-betrag' })
+    const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'gesundheit-betrag', retryReceiptId: dto.receiptId })
     const repeated = counted.some((c) => c.ref === hashed)
     return {
       ...reading,
@@ -284,7 +284,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     }
     // A retry of an upload already in a sum must neither add it twice nor replace the whole sum.
     // Different uploads with the same filename or amount are distinct. File duplicates are checked by content upstream.
-    const target = { screen: parsed.suggestedScreen, field: parsed.suggestedField }
+    const target = { screen: parsed.suggestedScreen, field: parsed.suggestedField, retryReceiptId: dto.receiptId }
     const items = reading.countedItems ?? []
     if (dto.receiptId && (await this.staging.countedReceiptItems(userId, targetTaxYear, target)).some(item => item.receiptId === dto.receiptId)) {
       return {

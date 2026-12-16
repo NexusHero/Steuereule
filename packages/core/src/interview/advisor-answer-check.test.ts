@@ -39,6 +39,9 @@ describe('checkAdvisorAnswer', () => {
     it('separates the user expense and reimbursement from the simulated change', () => {
       expect(check({ replyText: '600 € Kosten abzüglich 400 € Arbeitgebererstattung ergeben 200 € Eigenanteil und 61 € mehr Erstattung.', computedFigures: [61] })).toEqual([])
       expect(check({ replyText: '900 € zusätzliche Ausgaben, die Steuerersparnis ist noch offen.' })).toEqual([])
+      expect(check({ replyText: 'Dieser Kostenunterschied von 900 € ist nicht deine Steuerersparnis, sondern mindert deinen steuerlichen Gewinn.' })).toEqual([])
+      const contrast = checkAdvisorAnswer({ replyText: 'Der Kostenunterschied von 900 € bringt dir 250 € Steuerersparnis.', userMessage: '', drafts: [], notStagedCount: 0, computedFigures: [] })
+      expect(contrast[0]?.amounts).toEqual([250])
       const notices = checkAdvisorAnswer({ replyText: '900 € zusätzliche Ausgaben bringen 222 € Steuerersparnis.', userMessage: '', drafts: [], notStagedCount: 0, computedFigures: [] })
       expect(notices[0]?.amounts).toEqual([222])
     })

@@ -89,6 +89,19 @@ export class OwlModeService {
   }
 
   async getCards(userId: string, taxYear: number, today = todayInBerlin()): Promise<OwlCardsResponseDto> {
+    const result = await this.getAdvisorCards(userId, taxYear, today)
+    const cards = await Promise.all(
+      result.cards.map(async ({ sourceId, ...card }) => ({
+        ...card,
+        sourceTranslated: await this.kiPort.explainSource(sourceId),
+      })),
+    )
+    return { ...result, cards }
+  }
+
+  // The advisor needs the actual source for each hint. Only the display DTO
+  // substitutes the user-facing explanation for the catalog identifier.
+  async getAdvisorCards(userId: string, taxYear: number, today = todayInBerlin()) {
     const setting = await this.settingRepo.findByUserId(userId)
     const enabled = setting?.enabled ?? false
     if (!enabled) {
@@ -127,13 +140,7 @@ export class OwlModeService {
     }
 
     checkPiiFree(input)
-    const rawCards = generateOwlCards(input)
-    const cards = await Promise.all(
-      rawCards.map(async ({ sourceId, ...card }) => ({
-        ...card,
-        sourceTranslated: await this.kiPort.explainSource(sourceId),
-      })),
-    )
+    const cards = generateOwlCards(input)
     await this.auditService.append({ userId, action: 'READ', resource: 'eulen_karten' })
 
     return {

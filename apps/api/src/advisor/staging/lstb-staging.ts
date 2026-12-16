@@ -67,8 +67,8 @@ export class LstbDraftStaging {
           newValue: value,
           ...(sim ? simulatedDraftEffect(sim) : { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 }),
           reason: describeLstbCalculation(item.extracted.calculation),
-          sourceId: 'estg-9-1',
-          paragraph: ADVISOR_LEGAL_SOURCES['estg-9-1'].paragraph,
+          sourceId: 'estg-41b',
+          paragraph: ADVISOR_LEGAL_SOURCES['estg-41b'].paragraph,
           ...(input.receiptId ? { receiptId: input.receiptId } : {}),
           confidenceStatus: item.extracted.status,
           sourceLines: item.extracted.sourceLines,
@@ -95,7 +95,7 @@ export class LstbDraftStaging {
     }
 
     const initialMeta: AdvisorMessageMeta = {
-      sources: ['estg-9-1'],
+      sources: ['estg-41b'],
       actions: rawActions,
       lstbScan: {
         receiptId: input.receiptId,

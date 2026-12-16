@@ -8,6 +8,7 @@ import {
   advisorChoices,
   checkAdvisorAnswer,
   routeAdvisorBoundary,
+  reviewSwissEmployment,
   describeModelFailure,
   evaluateAdvisorTurn,
   preparedDraftsSentence,
@@ -245,6 +246,13 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       return
     }
 
+    if (request.pendingSwissEmployment) {
+      const review = reviewSwissEmployment(request.message, request.digest.taxYear)
+      if (review) {
+        yield* this.emitFallbackTurn(request, review)
+        return
+      }
+    }
     const primary = await this.slots.primary(request)
     if (primary.kind === 'rules') {
       yield* this.emitFallbackTurn(request, undefined, primary.failure)

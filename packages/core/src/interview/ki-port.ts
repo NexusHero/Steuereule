@@ -40,6 +40,8 @@ export interface AdvisorTurnRequest extends AgentTurnInput {
   readonly chatChoice?: { readonly provider: AdvisorModelProvider; readonly model: string } | undefined
   /** Gründlich (the standard) or Max for this one message (ADR-0094). */
   readonly depth?: AdvisorDepth | undefined
+  /** The previous answer has exactly the two pending Swiss employment choices. */
+  readonly pendingSwissEmployment?: boolean | undefined
   readonly activeScreen?: Screen | undefined
   readonly digest: CaseDigest
   readonly actionIdFactory?: (() => string) | undefined

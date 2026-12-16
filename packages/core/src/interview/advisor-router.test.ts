@@ -290,3 +290,20 @@ describe('current interview state after a manual edit', () => {
     expect(routeAdvisorBoundary(message, saved)).toBeNull()
   })
 })
+
+describe('business study when the model cannot answer', () => {
+  const message = 'Ich mache eine EÜR und hatte ganzjährig ein Arbeitszimmer. Welche Variante ist besser? Eine Rechnung wurde erst im Januar gezahlt.'
+  it('distinguishes the two room methods and asks about receipts instead of offering employee days', () => {
+    const turn = evaluateAdvisorTurn({ message, digest: { ...baseDigest, taxYear: 2023 } })
+    expect(turn.replyText).toMatch(/anteilig.*Jahrespauschale.*1\.260/s)
+    expect(turn.replyText).toContain('Zahlungseingänge')
+    expect(turn.meta.sources).toEqual(['estg-4-5-6b', 'estg-11-1'])
+    expect(turn.meta.action).toBeUndefined()
+  })
+  it('does not apply the later annual allowance to 2022', () => {
+    const turn = evaluateAdvisorTurn({ message, digest: { ...baseDigest, taxYear: 2022 } })
+    expect(turn.replyText).toContain('1.250')
+    expect(turn.replyText).not.toContain('1.260')
+    expect(turn.meta.sources).not.toContain('estg-4-5-6c')
+  })
+})

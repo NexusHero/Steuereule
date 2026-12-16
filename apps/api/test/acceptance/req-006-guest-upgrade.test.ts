@@ -180,10 +180,15 @@ describe('REQ-006 — guest -> account upgrade, against the real server', () => 
     it('a guest who answered the Minimal-Gate signs up: answers + TaxYear move to the account, readable via the API', async () => {
       const { guestUserId, guestCookie } = await guestAnswers()
 
+      const timestamps = (userId: string) => prisma.interviewAnswer.findMany({
+        where: { userId, taxYear: TAX_YEAR }, orderBy: { questionId: 'asc' }, select: { questionId: true, updatedAt: true },
+      })
+      const before = await timestamps(guestUserId)
       const { accountUserId, signIn } = await signUpThenSignIn('req006-interview@example.com', 'Funnel', guestCookie)
       const user = { id: accountUserId }
       const accountCookie = signIn.headers.getSetCookie().find((c) => !c.startsWith('se_guest_session='))!.split(';')[0]!
 
+      expect(await timestamps(accountUserId)).toEqual(before)
       await expect(prisma.interviewAnswer.count({ where: { userId: guestUserId } })).resolves.toBe(0)
       await expect(prisma.interviewAnswer.count({ where: { userId: user.id } })).resolves.toBe(4)
       await expect(prisma.taxYear.count({ where: { userId: user.id, taxYear: TAX_YEAR } })).resolves.toBe(1)

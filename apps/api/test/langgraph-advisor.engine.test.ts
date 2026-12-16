@@ -699,3 +699,41 @@ describe('a turn that comes back completely empty (ADR-0084)', () => {
     expect(result.replyText).not.toContain('Ich habe deine Steuerakte geprüft.')
   })
 })
+
+describe('checking an existing Swiss employment draft', () => {
+  const request = {
+    digest: { ...sampleDigest, taxYear: 2022 },
+    message: 'Vom 1. Juli bis 31. Dezember 2022 Vollzeit in Basel, 35 berufliche Nichtrückkehrtage, acht private Übernachtungen, 20 Heimarbeitstage. Was soll ich jetzt konkret tun und ist dein Entwurf so richtig?',
+    pendingSwissEmployment: true,
+  }
+  it('reviews the existing choices before another model call and makes no new draft', async () => {
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => new ScriptedChatModel([]))
+    const result = await engine.runTurn(request)
+    expect(result.replyText).toMatch(/^Die Angaben „Angestellt“ und „Ja, in die Schweiz“/)
+    expect(result.replyText).toContain('30 Tage')
+    expect(result.replyText).toContain('35 beruflichen Nichtrückkehrtage')
+    expect(result.replyText).toContain('Gre-3')
+    expect(result.meta.action).toBeUndefined()
+    expect(result.meta.actions).toBeUndefined()
+  })
+  it.each([
+    { ...request, pendingSwissEmployment: false },
+    { ...request, message: request.message + ' Trage den Lohn ein.' },
+    { ...request, message: request.message + ' Bitte ändere die Angaben.' },
+    { ...request, message: 'Ist der Entwurf für meine Spenden richtig?' },
+  ])('does not pre-empt a different question or an edit', async input => {
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => new ScriptedChatModel([new AIMessage('Modellantwort')]))
+    expect((await engine.runTurn(input)).replyText).toBe('Modellantwort')
+  })
+})
+
+it.each([
+  ['Vom 1. März bis 30. Juni 2022 Vollzeit', '20 Tage'],
+  ['Vom 1. März bis 30. Juni 2022 Teilzeit', 'anteilig zu kürzen'],
+  ['Vom 1. März bis 15. Juni 2022 Vollzeit', 'anteilig zu kürzen'],
+  ['Vom 1. März bis 30. Juni 2022 Vollzeit mit Arbeitgeberwechsel', 'anteilig zu kürzen'],
+])('only counts an unambiguous full-month period for the draft check: %s', async (period, expected) => {
+  const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => new ScriptedChatModel([]))
+  const result = await engine.runTurn({ message: period + ' mit 10 Nichtrückkehrtagen. Passt der Entwurf?', digest: { ...sampleDigest, taxYear: 2022 }, pendingSwissEmployment: true })
+  expect(result.replyText).toContain(expected)
+})

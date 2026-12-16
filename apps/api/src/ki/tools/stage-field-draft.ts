@@ -1,5 +1,6 @@
 import {
   ADVISOR_LEGAL_SOURCES,
+  draftSourceId,
   isNewRecordId,
   simulateAdvisorFieldDelta,
   simulatedDraftEffect,
@@ -33,7 +34,6 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   const args = ctx.parseArgs(TOOL_ARG_SCHEMAS.stage_field_draft)
   if (args === null) return
   const { screen, field, label } = args
-  const sourceId = normalizeSourceId(args.sourceId)
   const rawCompanions = Object.entries(args.companionFields ?? {}).map(([k, v]) => [k.trim(), v] as const)
 
   const target = validateStageTarget(screen, field, consent)
@@ -146,6 +146,7 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   const effect = await ctx.effectOf({ screen: target.screen, instance, ...(forB ? { person } : {}), values: [...companionEntries, [cleanField, newValue]] }, sim === null ? { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 } : simulatedDraftEffect(sim))
   if (!effect) return
   const previousValue = sim?.previousValue ?? null
+  const sourceId = draftSourceId(target.screen, cleanField, newValue, normalizeSourceId(args.sourceId))
   turn.sources.push(sourceId)
 
   const draftProposal = (): AdvisorActionProposal => {

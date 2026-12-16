@@ -1,4 +1,4 @@
-import { ADVISOR_LEGAL_SOURCES, simulateAdvisorFieldDelta, simulatedDraftEffect, checkDraftPerson, checkDraftRules } from '@steuereule/core'
+import { ADVISOR_LEGAL_SOURCES, draftSourceId, simulateAdvisorFieldDelta, simulatedDraftEffect, checkDraftPerson, checkDraftRules } from '@steuereule/core'
 import { checkStageValue, normalizeSourceId, validateStageTarget } from '../advisor-safety.js'
 import { checkPiiFree } from '../ki.adapter.js'
 import { TOOL_ARG_SCHEMAS } from '../advisor-tools.js'
@@ -9,7 +9,7 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
   const args = ctx.parseArgs(TOOL_ARG_SCHEMAS.propose_two_paths)
   if (args === null) return
   const title = args.title
-  const sourceId = normalizeSourceId(args.sourceId)
+  const fallbackSource = normalizeSourceId(args.sourceId)
   const rawSafe = args.safePath
   const rawMax = args.maxPath
 
@@ -91,7 +91,10 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
   const maxEffect = await ctx.effectOf({ screen: maxCheck.screen, instance: maxRecord.id, ...(maxForB ? { person: 'B' as const } : {}), values: [[maxField, maxNewValue]] }, maxSim.effect)
   if (!maxEffect) return
   const baseActionId = ctx.makeActionId()
+  const sourceId = draftSourceId(safeCheck.screen, safeField, safeNewValue, fallbackSource)
+  const maxSource = draftSourceId(maxCheck.screen, maxField, maxNewValue, fallbackSource)
   turn.sources.push(sourceId)
+  if (maxSource !== sourceId) turn.sources.push(maxSource)
 
   turn.pendingTwoPaths = {
     title,
@@ -128,8 +131,8 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
       ...maxEffect,
       reason: rawMax.reason,
       evidenceHint: rawMax.evidenceHint,
-      sourceId,
-      paragraph: ADVISOR_LEGAL_SOURCES[sourceId].paragraph,
+      sourceId: maxSource,
+      paragraph: ADVISOR_LEGAL_SOURCES[maxSource].paragraph,
     },
   }
 

@@ -285,6 +285,7 @@ describe('a scanned LStB of Person B (escalation case)', () => {
     const own = await scan(kit, 'A', USER, 36_000)
     const partner = await scan(kit, 'B', spouse, 21_000)
     expect(partner.actions.map((a) => a.person)).toEqual(['B'])
+    expect([...own.actions, ...partner.actions].map(a => a.sourceId)).toEqual(['estg-41b', 'estg-41b'])
 
     await kit.service.applyBatch(USER, YEAR, { drafts: [...own.actions, ...partner.actions].map((a) => ({ actionId: a.actionId })) })
     expect((await kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(3600000)

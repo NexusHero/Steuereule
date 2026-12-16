@@ -29,7 +29,7 @@ export function deriveBasisAnswers(digest: CaseDigest): DerivedBasisAnswer[] {
         value: 'Angestellt',
         label: 'Beschäftigung: Angestellt',
         reason: hasLstb ? 'Du hast eine Lohnsteuerbescheinigung eingetragen, also bist du angestellt.' : 'Du hast einen Schweizer Lohnausweis eingetragen, also bist du angestellt.',
-        sourceId: 'estg-9-1',
+        sourceId: 'estg-19',
       })
     } else if (hasPension) {
       out.push({
@@ -37,7 +37,7 @@ export function deriveBasisAnswers(digest: CaseDigest): DerivedBasisAnswer[] {
         value: 'Rente',
         label: 'Beschäftigung: Rente',
         reason: 'Du hast eine Rente eingetragen und keinen Arbeitslohn.',
-        sourceId: 'estg-9-1',
+        sourceId: 'estg-22',
       })
     }
   }
@@ -47,7 +47,7 @@ export function deriveBasisAnswers(digest: CaseDigest): DerivedBasisAnswer[] {
       value: 'Ja, in die Schweiz',
       label: 'Arbeit im Ausland: Schweiz',
       reason: 'Du hast einen Schweizer Lohnausweis eingetragen, also arbeitest du in der Schweiz.',
-      sourceId: 'estg-9-1',
+      sourceId: 'estg-19',
     })
   }
   // Recorded children answer the basis question; without it the child and single-parent allowances are missing.
@@ -57,7 +57,7 @@ export function deriveBasisAnswers(digest: CaseDigest): DerivedBasisAnswer[] {
       value: digest.childrenCount === 1 ? '1 Kind' : '2 oder mehr',
       label: `Kinder: ${digest.childrenCount === 1 ? '1 Kind' : '2 oder mehr'}`,
       reason: 'Du hast Kinder erfasst.',
-      sourceId: 'estg-9-1',
+      sourceId: 'estg-32',
     })
   }
   return out

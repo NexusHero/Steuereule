@@ -110,6 +110,7 @@ export interface PreparedAdvisorTurn {
   /** Without that consent, the message carried personal data that was masked: the answer offers the consent card. */
   readonly maskedPersonalData?: boolean | undefined
   /** The previous answer of this conversation: whether its drafts were taken over and which printout gaps it asked (ADR-0091, Nachtrag). */
+  readonly pendingSwissEmployment?: boolean
   readonly previousAnswer?: { readonly draftsApplied: boolean; readonly printoutGapsAsked?: readonly string[] | undefined } | undefined
   /** The conversation's newest plan, from the newest answer that kept one; its open steps carry over. */
   readonly previousPlan?: readonly AdvisorPlanStep[] | undefined
@@ -269,4 +270,19 @@ export function parseChatModel(stored: string | null): { readonly provider: Advi
   const provider = stored.slice(0, at)
   const model = stored.slice(at + 1)
   return at > 0 && model !== '' && (ADVISOR_MODEL_PROVIDERS as readonly string[]).includes(provider) ? { provider: provider as AdvisorModelProvider, model } : null
+}
+
+// Review the actual live draft, never text copied from an older conversation.
+export function pendingSwissEmployment(meta: StoredMeta | null | undefined): boolean {
+  if (!meta || meta.twoPaths) return false
+  const actions = meta.action ? [meta.action] : meta.actions ?? []
+  const fields = new Map<string, unknown>()
+  for (const draft of actions) {
+    if (draft.screen !== 'interview' || draft.status !== 'pending' || draft.person === 'B') return false
+    for (const [field, value] of [[draft.field, draft.newValue] as const, ...Object.entries(draft.companionFields ?? {})]) {
+      if (fields.has(field) && fields.get(field) !== value) return false
+      fields.set(field, value)
+    }
+  }
+  return fields.size === 2 && fields.get('job') === 'Angestellt' && fields.get('ausland') === 'Ja, in die Schweiz'
 }

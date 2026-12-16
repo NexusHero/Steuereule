@@ -39,7 +39,7 @@ import { AdvisorConversations } from './advisor-conversations.js'
 import { AdvisorDrafts } from './advisor-drafts.js'
 import { AdvisorOpening, openingStream } from './advisor-opening.js'
 import { draftsTakenOver, printoutFollowUp } from './advisor-printout-plan.js'
-import { ANSWERING_WINDOW_MS, TURN_FAILED_MESSAGE, historySources, liveMessages, parseChatModel, titleFrom, streamMessageView, toMessageDto, toPublicAction, toPublicMeta, type PreparedAdvisorTurn } from './advisor-shared.js'
+import { ANSWERING_WINDOW_MS, TURN_FAILED_MESSAGE, pendingSwissEmployment, historySources, liveMessages, parseChatModel, titleFrom, streamMessageView, toMessageDto, toPublicAction, toPublicMeta, type PreparedAdvisorTurn } from './advisor-shared.js'
 import type { SendAdvisorMessageDto, SendAdvisorMessageResponseDto } from './dto/advisor-message.dto.js'
 import { TurnBudget } from './turn/turn-budget.js'
 import { TurnContextBuilder } from './turn/turn-context-builder.js'
@@ -164,7 +164,7 @@ export class AdvisorTurn {
     // Whether the owl's last drafts were just taken over, and which printout gaps it asked then (ADR-0091, Nachtrag).
     const previousAnswer = lastAnswer ? { draftsApplied: draftsTakenOver(lastAnswer.meta), ...(lastAnswer.meta?.printoutGapsAsked ? { printoutGapsAsked: lastAnswer.meta.printoutGapsAsked } : {}) } : undefined
     const chatChoice = parseChatModel(conversation.chatModel)
-    return { runId, userMessage, assistantMessageId: assistantMessage.id, scrubbedUserText, history, dto, conversationId: conversation.id, ...(chatChoice ? { chatChoice } : {}), needsSummary, fromApp, personalDataConsent: consent, maskedPersonalData, ...(previousAnswer ? { previousAnswer } : {}), ...(previousPlan ? { previousPlan } : {}), ...(opening ? { opening } : {}) }
+    return { runId, userMessage, assistantMessageId: assistantMessage.id, scrubbedUserText, history, dto, pendingSwissEmployment: pendingSwissEmployment(lastAnswer?.meta), conversationId: conversation.id, ...(chatChoice ? { chatChoice } : {}), needsSummary, fromApp, personalDataConsent: consent, maskedPersonalData, ...(previousAnswer ? { previousAnswer } : {}), ...(previousPlan ? { previousPlan } : {}), ...(opening ? { opening } : {}) }
   }
 
   /** An opening needs something to talk about and an empty conversation. */

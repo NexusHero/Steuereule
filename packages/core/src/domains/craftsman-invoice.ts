@@ -125,9 +125,20 @@ function statedLabour(text: string): Cents | null {
 // Terms offering instalments or a discount are not evidence of a payment.
 function hasSettlement(line: string): boolean {
   if (/\b(?:abschlags|anzahlungs|teilzahlungs|vorauszahlungs|schluss|end)[ -]?rechnung\b/i.test(line)) return true
-  const payment = /\b(?:abschl(?:ag|äge)|(?:an|teil|voraus)zahlung(?:en)?)\b/i.exec(line)
-  if (!payment || /\b(?:ohne|kein(?:e|en)?|nicht|möglich|optional)\b/i.test(line)) return false
-  return lastAmount(line) !== null || /\b(?:abzüglich|abzgl|geleistet|erhalten|verrechnet|bezahlt|gezahlt)\b/i.test(line)
+  const payments = /\b(?:abschl(?:ag(?:s?zahlung(?:en)?)?|äge)|akonto(?:zahlung(?:en)?)?|(?:an|teil|voraus)zahlung(?:en)?)\b/gi
+  let hasAmount: boolean | undefined
+  for (const payment of line.matchAll(payments)) {
+    // Limit negation to this payment. „kein Skonto“ or „ohne Abzug“ in
+    // another clause says nothing about an advance already credited.
+    const before = line.slice(Math.max(0, payment.index - 50), payment.index)
+    const after = line.slice(payment.index + payment[0].length, payment.index + payment[0].length + 85)
+    if (/\b(?:ohne|kein(?:e|en|er)?|nicht|optionale[nr]?)(?:\s+eine[nr]?)?\s*$/i.test(before)) continue
+    if (/^\s*(?:(?:wurden?|ist|sind|war|bisher|noch)\s+){0,3}nicht\s+(?:geleistet|erhalten|verrechnet|bezahlt|gezahlt|erforderlich|vereinbart)\b/i.test(after)) continue
+    if (/^\s*(?:von\s+)?(?:[\d.,]+\s*(?:EUR|€)?\s*)?(?:ist\s+)?(?:nach\s+Absprache\s+)?(?:möglich|optional)\b/i.test(after)) continue
+    hasAmount ??= lastAmount(line) !== null
+    if (hasAmount || /\b(?:abzüglich|abzgl|geleistete[nr]?)\b/i.test(before) || /\b(?:geleistet|erhalten|verrechnet|bezahlt|gezahlt)\b/i.test(after)) return true
+  }
+  return false
 }
 
 export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {

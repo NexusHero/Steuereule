@@ -77,6 +77,8 @@ export interface ReceiptDraftRecord {
 
 /** A field (of a person, of a child) whose receipts are counted so none counts twice. */
 export interface CountTarget {
+  /** When reading the same pending upload again, an outdated sum can be rebuilt. */
+  readonly retryReceiptId?: string | null | undefined
   readonly screen: Screen
   readonly field: string
   readonly person?: 'A' | 'B' | undefined

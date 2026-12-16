@@ -86,12 +86,23 @@ describe('payment terms and actual settlements', () => {
     'Zahlbar sofort ohne Abzug, Teilzahlung nach Absprache möglich.',
     'Für Vorauszahlungen gewähren wir 2 % Skonto.',
     'Eine Anzahlung wurde nicht geleistet.',
+    'Keine Abschlagszahlung von 200,00 EUR vereinbart',
+    'Teilzahlung von 100,00 € nach Absprache möglich',
+    'Ohne Anzahlung von 200,00 EUR',
+    'Vorauszahlung 100 EUR optional',
   ])('keeps the labour share for %s', terms => {
     const text = 'Rechnung vom 12.06.2025\nArbeitslohn inkl. MwSt. 300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR\nMaterial inkl. MwSt. 250,00 EUR\nEndsumme 600,00 EUR'
     expect(parseCraftsmanInvoice(text + '\n' + terms)).toMatchObject({ settlement: false, labourCents: 35000 })
   })
 
-  it.each(['Schlussrechnung', '1. Abschlagsrechnung', 'Abzüglich Abschlag 100,00 €', 'Anzahlung erhalten: 25,00 EUR', 'abzgl. Teilzahlung -30,00'])('holds %s for reconciliation', line => {
+  it.each([
+    'abzüglich Abschlagszahlung vom 02.05.2025 200,00 EUR',
+    'abzgl. geleisteter Abschlagszahlungen 200,00 EUR',
+    'Abzüglich Abschlag (kein Skonto) 200,00 EUR',
+    'Teilzahlung 200,00 EUR erhalten, Rest zahlbar ohne Abzug',
+    'Abzüglich Akontozahlung 200,00 EUR',
+    'Keine Anzahlung, abzüglich Teilzahlung 200,00 EUR',
+    'Schlussrechnung', '1. Abschlagsrechnung', 'Abzüglich Abschlag 100,00 €', 'Anzahlung erhalten: 25,00 EUR', 'abzgl. Teilzahlung -30,00'])('holds %s for reconciliation', line => {
     expect(parseCraftsmanInvoice(line + '\n' + STATED).settlement).toBe(true)
   })
 })

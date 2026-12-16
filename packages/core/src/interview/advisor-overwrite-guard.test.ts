@@ -52,6 +52,8 @@ describe('what the answer says about its drafts (ADR-0066, real-data run)', () =
     expect(announcedDraftCount('Ich habe den Entwurf vorbereitet.')).toBeNull()
     expect(announcedDraftCount('Du hast 6 Karten übernommen, danke.')).toBeNull()
     expect(announcedDraftCount('Bitte prüfe die Entwürfe.')).toBeNull()
+    expect(announcedDraftCount('Wenn die Angaben stimmen, kannst du diese zwei Entwürfe übernehmen.')).toBeNull()
+    expect(announcedDraftCount('Du kannst die beiden Entwürfe prüfen. Ich habe drei weitere Entwürfe vorbereitet.')).toBe(3)
   })
 
   it('says how many drafts there really are when the text announces more', () => {

@@ -41,9 +41,12 @@ export async function moveOwnedRows(delegate: OwnedRowDelegate, model: string, w
     return (await delegate.updateMany({ where, data: { userId: toUserId } })).count
   }
   const id = idFieldOf(model)
-  const rows = await delegate.findMany({ where, select: Object.fromEntries([id, ...fields].map((field) => [field, true as const])) })
+  // Re-keying a guest's answers is not an edit. Prisma otherwise stamps the
+  // rows in transfer order and makes the cockpit's last question arbitrary.
+  const transfer = model === 'InterviewAnswer' ? [...fields, 'updatedAt'] : fields
+  const rows = await delegate.findMany({ where, select: Object.fromEntries([id, ...transfer].map((field) => [field, true as const])) })
   for (const row of rows) {
-    const values = Object.fromEntries(fields.map((field) => [field, row[field] ?? null]))
+    const values = Object.fromEntries(transfer.map((field) => [field, row[field] ?? null]))
     await delegate.update({ where: { [id]: row[id] }, data: { ...values, userId: toUserId } })
   }
   return rows.length

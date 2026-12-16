@@ -5,7 +5,7 @@
 import { formatChf, formatEur } from '../common/format'
 import { centsFromEuro, euroFromCents, majorText, type Cents } from '../common/cents'
 import { askForAmount, courseCosts, eurosNear, expenseText, hasCurrency, moneyNear, multipleAmounts, roundingNote, withoutCalendarDates } from './advisor-amounts'
-import { getTaxYearParameters, type TaxYearParameters } from '../math/tax-parameters'
+import { getTaxYearParameters, STUDY_DEDUCTION_STEPS, valueForYear, type TaxYearParameters } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { furtherWorkExpensesEur } from '../domains/work-expenses'
 import { checkDraftPerson, type AdvisorHousehold } from './advisor-household'
@@ -319,6 +319,22 @@ function homeOfficeDraft({ digest, makeActionId }: RoutedMessage, stated: number
   }
 }
 
+/** A business study and employee home-office days are different inputs. */
+function businessStudy(taxYear: number): AdvisorFallbackTurn {
+  const limits = valueForYear(STUDY_DEDUCTION_STEPS, taxYear)
+  const alternative = limits.lumpSumEur !== null
+    ? `Alternativ gilt am Mittelpunkt die Jahrespauschale von ${formatEur(limits.lumpSumEur)} für ein ganzes Jahr. Für jeden vollen Monat ohne die Voraussetzungen entfällt ein Zwölftel. Vergleiche beide Beträge und wähle nur eine Variante.`
+    : `Ohne Mittelpunkt, aber ohne anderen verfügbaren Arbeitsplatz, sind höchstens ${formatEur(limits.noOtherWorkplaceCapEur!)} abziehbar.`
+  return {
+    replyText: [
+      'Ist das abgetrennte, fast ausschließlich beruflich genutzte Arbeitszimmer der Mittelpunkt deiner gesamten Tätigkeit? Dann kannst du die anteiligen tatsächlichen Raumkosten ansetzen. Teile die Zimmerfläche durch die Wohnfläche und multipliziere den Anteil mit den gemeinsamen Wohnungskosten.',
+      alternative + ' [estg-4-5-6b]',
+      `Prüfe für die EÜR die tatsächlichen Zahlungseingänge ${taxYear}. Bei regelmäßig wiederkehrenden Zahlungen um den Jahreswechsel gelten Sonderregeln [estg-11-1]. Ich habe nichts gebucht.`,
+    ].join('\n\n'),
+    meta: { sources: ['estg-4-5-6b', 'estg-11-1'] },
+  }
+}
+
 const homeOfficeTurn: TopicHandler = (routed) => {
   if (excludesOfficeAllowance(routed.message)) {
     return {
@@ -330,6 +346,9 @@ const homeOfficeTurn: TopicHandler = (routed) => {
   const { digest } = routed
   // The rate, the maximum and the lump sum come only from the year's parameters; another year's are no stand-in.
   if (!isSupportedIncomeTaxYear(digest.taxYear)) return homeOfficeUnknownYear(digest.taxYear)
+  if (routed.lower.includes('arbeitszimmer') && /eür|freiberuf|selbstst[äa]ndig|betriebsausgaben/.test(routed.lower)) {
+    return businessStudy(digest.taxYear)
+  }
   const params = getTaxYearParameters(digest.taxYear)
   const stated = statedHomeOfficeDays(routed.message)
   return stated === null ? homeOfficeQuestion(digest, params.homeOffice) : homeOfficeDraft(routed, stated, params)

@@ -1,6 +1,7 @@
 import { benefitEnquiry, excludesOfficeAllowance, BENEFIT, ENTRY } from './advisor-request'
 import type { AdvisorMessageMeta, CaseDigest } from './advisor-types'
 import { HOUSEHOLD_DECISIONS } from './advisor-sources'
+import { CROSS_BORDER_NON_RETURN_DAYS } from '../domains/cross-border'
 import { SWISS_RETURN_RULE } from '../math/tax-parameters'
 import { ADVICE_SOURCES as sources, officeEvidence, reviewedYear } from './advisor-evidence'
 
@@ -136,4 +137,42 @@ export function describeReviewedEvidence(message: string, caseYear: number, prio
   }
   if (lines.length && year !== caseYear) lines.unshift('Abweichendes Fragejahr ' + year + '. Keine Fallwerte übertragen oder im geöffneten Jahr ändern.')
   return lines
+}
+
+// Only infer a period from an unambiguous range of *whole* calendar months.
+// Partial weeks, part-time contracts and multiple jobs need a separate check.
+function fullMonthsOfEmployment(text: string, year: number): number | null {
+  if (!/\bvollzeit\b/i.test(text) || /teilzeit|mehrere|wechsel|unterbrech|weiterer arbeitgeber/i.test(text)) return null
+  const ranges = [...text.matchAll(/\b1\.\s*([a-zä]+)\s+bis\s+(\d{1,2})\.\s*([a-zä]+)\s+(\d{4})\b/gi)]
+  if (ranges.length !== 1) return null
+  const [, start, day, end, statedYear] = ranges[0]!
+  if (Number(statedYear) !== year) return null
+  const months = Array.from({ length: 12 }, (_, i) => new Date(year, i, 1).toLocaleString('de-DE', { month: 'long' }).toLowerCase())
+  const first = months.indexOf(start!.toLowerCase())
+  const last = months.indexOf(end!.toLowerCase())
+  if (first < 0 || last < first || Number(day) !== new Date(year, last + 1, 0).getDate()) return null
+  return last - first + 1
+}
+
+/** A read-only review of the two employment choices. Neither proves treaty eligibility. */
+export function reviewSwissEmployment(message: string, year: number) {
+  if (!reviewedYear(year) || year >= SWISS_RETURN_RULE.from || !/nichtrückkehr|grenzgängerstatus/i.test(message)) return null
+  if (!/entwurf|entwürfe|vorschlag|vorschläge|karte/i.test(message) || !/stimmt|richtig|korrekt|passt|prüf/i.test(message)) return null
+  if (/\btrag(?:e|en)?\b|änder|korrigier|eintrag|übernimm|übernehmen|speicher|lösch|verwirf|neuen entwurf|person b|meine frau|mein mann|nicht angestellt|nicht (?:in der|in die) schweiz/i.test(message)) return null
+  if (requestedYears(message, year).some(requested => requested !== year)) return null
+  const months = fullMonthsOfEmployment(message, year)
+  const perMonth = CROSS_BORDER_NON_RETURN_DAYS / 12
+  const days = [...message.matchAll(/(?:^|\s)([1-9]\d{0,2})\s+(?:dokumentierte\s+)?berufliche\s+nichtrückkehrtage\b/gi)]
+  const count = days.length === 1 ? Number(days[0]![1]) : null
+  const comparison = count !== null && count > 1 && months !== null && count <= months * 31
+    ? ` Die genannten ${count} beruflichen Nichtrückkehrtage ${count > months * perMonth ? 'überschreiten diese Grenze, wenn sie anerkannt werden. Dann ist die Grenzgängerregelung nicht anwendbar' : 'überschreiten diese Grenze nicht'}.`
+    : ''
+  const period = months === null
+    ? 'Bei unterjähriger Beschäftigung ist die Jahresgrenze anteilig zu kürzen. Prüfe dafür die genauen Beschäftigungszeiten und den Beschäftigungsumfang.'
+    : `Bei ${months} vollen Monaten in Vollzeit liegt die anteilige Grenze bei ${months * perMonth} Tagen (${perMonth} je Monat). Bei genau dieser Zahl ist die Grenze noch eingehalten.${comparison}`
+  return reply(
+    'Die Angaben „Angestellt“ und „Ja, in die Schweiz“ beschreiben deine Beschäftigung. Wenn beide Angaben stimmen, kannst du diese zwei Entwürfe übernehmen. Sie entscheiden noch nicht, wo der Lohn zu versteuern ist.',
+    'Prüfe vor der Steuerzuordnung die beruflichen Nichtrückkehrtage nach Art. 15a DBA Deutschland–Schweiz. ' + period,
+    'Gleiche die Tage mit deinem Kalender und der Arbeitgeberbescheinigung Gre-3 ab. Private Übernachtungen und ganze Homeoffice-Tage zählen dafür nicht mit. Prüfe anschließend Lohn und Quellensteuer am Schweizer Lohnausweis. Ich habe nichts geändert.',
+  )
 }

@@ -98,7 +98,9 @@ describe('agent loop', () => {
     const { items, progress } = await run(model, { maxToolRounds: 2 })
 
     expect(items).toEqual(['milk', 'bread'])
-    // The third request for a tool is not served: the turn ends with it.
+    // The last tool cannot run. Ask for the missing words without replaying the tools.
+    expect(model.seen[3]).toContain(NUDGE)
+    expect(progress.streamedText).toBe('Fertig.')
     expect(progress.messages.map((message: BaseMessage) => message.getType())).toEqual(['ai', 'tool', 'ai', 'tool', 'ai'])
   })
 

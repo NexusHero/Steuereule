@@ -528,6 +528,68 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
   })
 })
 
+
+describe('joint receipt amounts keep their interview answers', () => {
+  const cases = [
+    ['spenden-betrag', 'spenden', 120, 80],
+    ['fortbildung-kosten', 'fortbildung', 200, 451],
+    ['umzug-kosten', 'umzug', 651, 120],
+    ['gesundheit-betrag', 'gesundheit-gate', 500, 300],
+  ] as const
+  for (const [field, gate, a, b] of cases) {
+    it.each(['01', '10', '012', '021', '102', '120', '201', '210'])(`keeps ${gate} until the last contribution goes (order %s)`, async order => {
+      const h = buildTestHarness([], false)
+      const user = 'receipt-gates'
+      const answers = async () => Object.fromEntries((await h.interviewRepo.findAllForUserAndYear(user, 2025)).map(row => [row.questionId, row.value]))
+      const add = async (value: number) => {
+        const { id } = await h.receiptRepo.create(user, { fileName: 'Beleg.pdf' })
+        const result = await h.staging.stageReceiptProposal(user, 2025, {
+          receiptId: id, screen: 'interview', field, newValue: String(value), companionFields: { [gate]: 'Ja' },
+          label: field, reason: 'Beleg', summaryText: 'Beleg', sourceId: 'estg-10b',
+          countedItems: [{ receiptId: id, amountKey: id, ref: null }], engine: { mode: 'deterministic_fallback', provider: 'deterministic' },
+        })
+        await h.staging.applyDrafts(user, 2025, [result.action.actionId])
+        return id
+      }
+      const amounts = [a, b, 61].slice(0, order.length)
+      const ids: string[] = []
+      for (const amount of amounts) ids.push(await add(amount))
+      let total = amounts.reduce((sum, amount) => sum + amount, 0)
+      for (const i of [...order].map(Number)) {
+        expect(await answers()).toMatchObject({ [gate]: 'Ja', [field]: total * 100 })
+        await h.staging.takeBackDocumentValues(user, 2025, ids[i]!)
+        total -= amounts[i]!
+      }
+      expect(await answers()).not.toHaveProperty(field)
+      expect(await answers()).not.toHaveProperty(gate)
+    })
+  }
+})
+
+it('rereads an outdated pending receipt on top of a hand correction exactly once', async () => {
+  const h = buildTestHarness([], false)
+  const user = 'receipt-reread'
+  const set = (amount: number) => h.commuteRepo.save(user, 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: centsFromEuro(amount) })
+  const read = async (id: string, day: number, amount: string) => h.parseService.parseReceipt(user, {
+    taxYear: 2025, receiptId: id, fileName: 'Monitor.pdf',
+    rawText: `Rechnung vom ${day}.06.2025\nArbeitsmittel Monitor\nGesamtbetrag ${amount} EUR`,
+  })
+  const a = await h.receiptRepo.create(user, { fileName: 'Monitor.pdf' })
+  const b = await h.receiptRepo.create(user, { fileName: 'Monitor.pdf' })
+  await set(35)
+  await h.staging.applyDrafts(user, 2025, [(await read(a.id, 12, '16,99')).stagedAction!.actionId])
+  const pending = (await read(b.id, 13, '45,50')).stagedAction!
+  expect(pending.newValue).toBe(9749)
+  await set(42)
+  await expect(h.staging.applyDrafts(user, 2025, [pending.actionId])).rejects.toThrow(/manuell geändert/)
+  const retry = await read(b.id, 13, '45,50')
+  expect(retry.stagedAction).toMatchObject({ previousValue: 4200, newValue: 8750 })
+  expect((await read(b.id, 13, '45,50')).stagedAction).toBeNull()
+  await h.staging.applyDrafts(user, 2025, [retry.stagedAction!.actionId])
+  expect((await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur).toBe(8750)
+  await h.staging.takeBackDocumentValues(user, 2025, b.id)
+  expect((await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur).toBe(4200)
+})
 describe('ReceiptParseService — medical invoices (escalation case, § 33 EStG)', () => {
   const dentist = (no: string, amount: string) =>
     `Zahnarztpraxis Dr. Beispiel\nRechnung Nr. ${no} vom 14.05.2025\nZahnärztliche Behandlung nach GOZ\nRechnungsbetrag: ${amount} EUR`

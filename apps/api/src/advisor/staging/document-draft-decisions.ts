@@ -35,7 +35,21 @@ export class DocumentDraftDecisions {
       let takenBack = 0
       const baselines = { A: new Map<string, StoredUndo>(), B: new Map<string, StoredUndo>() }
       const undoneAt = new Date().toISOString()
-      for (const message of await this.advisorRepo.listForUserAndYear(userId, taxYear)) {
+      const history = await this.advisorRepo.listForUserAndYear(userId, taxYear)
+      // A later applied sum still owns the same companion (e.g. spenden=Ja).
+      // Do not transiently clear it when undoing the earlier snapshot. The
+      // surviving sum inherits its pre-receipt baseline via recordReceiptBaseline.
+      const shared = { A: new Set<string>(), B: new Set<string>() }
+      for (const { meta } of history) {
+        for (const draft of [meta?.action, ...meta?.actions ?? []]) {
+          if (draft?.status !== 'applied' || !draft.countedItems?.some(item => item.receiptId === receiptId)) continue
+          const remaining = remainingReceiptSum(draft, receiptId, new Map())
+          for (const entry of remaining?.undoSnapshot ?? []) {
+            if (entry.appliedValue === 'Ja') shared[draft.person ?? 'A'].add(entry.key)
+          }
+        }
+      }
+      for (const message of history) {
         const meta = message.meta
         if (!meta) continue
         let changed = false
@@ -60,6 +74,7 @@ export class DocumentDraftDecisions {
           // Main field first, companions after — the reverse of the apply order.
           for (let i = snapshot.length - 1; i >= 0; i -= 1) {
             const entry = snapshot[i]!
+            if (entry.appliedValue === 'Ja' && shared[action.person ?? 'A'].has(entry.key)) continue
             const current = await this.confirmationService.readMarkedValue(dataUserId, taxYear, entry.key).catch(() => undefined)
             // The user's own click in the app, not the owl: personal fields may be restored too.
             if (current === entry.appliedValue) await this.confirmationService.restoreByAdvisor(dataUserId, taxYear, entry, { personalDataConsent: true })

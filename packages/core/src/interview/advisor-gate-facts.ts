@@ -25,16 +25,16 @@ export const GATE_COPY: Readonly<Partial<Record<EntryStepId, { readonly topic: s
   fortbildung: { topic: 'Fortbildung', sourceId: 'estg-9-1' },
   dhf: { topic: 'Doppelte Haushaltsführung', sourceId: 'estg-9-1' },
   umzug: { topic: 'Beruflicher Umzug', sourceId: 'estg-9-1' },
-  abfindung: { topic: 'Abfindung', sourceId: 'estg-9-1' },
-  lohnersatz: { topic: 'Lohnersatzleistungen', sourceId: 'estg-9-1' },
+  abfindung: { topic: 'Abfindung', sourceId: 'estg-34' },
+  lohnersatz: { topic: 'Lohnersatzleistungen', sourceId: 'estg-32b' },
   spenden: { topic: 'Spenden', sourceId: 'estg-10b' },
   'kv-pv': { topic: 'Selbst gezahlte Kranken- und Pflegeversicherung', sourceId: 'estg-10-1-3' },
-  riester: { topic: 'Riester-Vertrag', sourceId: 'estg-9-1' },
-  altersvorsorge: { topic: 'Selbst gezahlte Altersvorsorge', sourceId: 'estg-10-1-3' },
-  versicherungen: { topic: 'Weitere Versicherungen', sourceId: 'estg-10-1-3' },
+  riester: { topic: 'Riester-Vertrag', sourceId: 'estg-10a' },
+  altersvorsorge: { topic: 'Selbst gezahlte Altersvorsorge', sourceId: 'estg-10' },
+  versicherungen: { topic: 'Weitere Versicherungen', sourceId: 'estg-10' },
   'haushalt-gate': { topic: 'Haushaltsnahe Aufwendungen', sourceId: 'estg-35a' },
   'gesundheit-gate': { topic: 'Krankheitskosten', sourceId: 'estg-33' },
-  'vorauszahlungen-gate': { topic: 'Vorauszahlungen', sourceId: 'estg-9-1' },
+  'vorauszahlungen-gate': { topic: 'Vorauszahlungen', sourceId: 'estg-37' },
 }
 
 /**
@@ -65,4 +65,20 @@ export function deriveGateAnswers(digest: CaseDigest, drafted: Readonly<Record<s
     })
   }
   return out
+}
+
+// The mask determines the subject of these entries. The model's generic
+// expense citation must not appear on a factual employment or pension answer.
+export function draftSourceId(screen: string, field: string, value: string, fallback: OwlSourceId): OwlSourceId {
+  if (screen === 'lstb') return 'estg-41b'
+  if (screen !== 'interview') return fallback
+  if (field === 'job' || field === 'partner-job') {
+    if (value === 'Angestellt') return 'estg-19'
+    if (value === 'Rente') return 'estg-22'
+    return 'estg-2'
+  }
+  if (['ausland', 'partner-ausland', 'de-job', 'partner-de-job'].includes(field)) return 'estg-19'
+  if (field === 'kinder') return 'estg-32'
+  if (field === 'einkuenfte') return 'estg-2'
+  return Object.hasOwn(GATE_COPY, field) ? GATE_COPY[field as EntryStepId]!.sourceId : fallback
 }
