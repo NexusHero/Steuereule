@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   burdenChildrenBracket,
+  netHealthExpensesCent,
   centsFromEuro,
   asCents,
   getTaxYearParameters,
@@ -184,10 +185,7 @@ export class WageTaxAllowanceService {
     const used = joint ? breakdownPersons.slice(0, 2) : breakdownPersons.slice(0, 1)
     const persons = used.map((person): WageTaxAllowancePerson => ({ workExpensesCent: centsFromEuro(person.workExpensesEur) }))
     const { answers, values } = incomeAnswers((await this.cases.read(userId, basisYear, ['interviewRows'])).interviewRows)
-    const billed = values['gesundheit-betrag']
-    const reimbursed = values['gesundheit-erstattung']
-    const healthCosts = asCents(answers['gesundheit-gate'] === 'Ja' && typeof billed === 'number'
-      ? Math.max(0, billed - (typeof reimbursed === 'number' ? reimbursed : 0)) : 0)
+    const healthCosts = netHealthExpensesCent(values)
     const lumpSums = getTaxYearParameters(target).lumpSums
     // The estimate puts the Pauschbetrag where nothing higher is proven: that is no expense to count.
     const specialLumpSum = centsFromEuro(joint ? lumpSums.specialExpensesJoint : lumpSums.specialExpensesSingle)

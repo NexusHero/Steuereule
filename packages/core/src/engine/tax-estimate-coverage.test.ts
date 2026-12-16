@@ -1,3 +1,4 @@
+import { centsFromEuro } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { homeOfficeAllowance, taxEstimateEmployee, taxEstimateCrossBorder, taxEstimatePensioner } from './tax-estimate'
 import { estimateMarriedCouple } from './married-estimate'
@@ -212,7 +213,7 @@ describe('edge branches of the new estimate paths', () => {
   it('deducts a pensioner\'s medical costs above the reasonable burden without a children bracket', () => {
     const base = { year: 2025, grossPensionEur: 40000, taxablePensionEur: 33000, donations: 0, selfPaidKvPv: 0 }
     const without = taxEstimatePensioner(base)
-    const withCosts = taxEstimatePensioner({ ...base, healthExpensesEur: 6000 })
+    const withCosts = taxEstimatePensioner({ ...base, healthExpensesCent: centsFromEuro(6000) })
     if (without.kind !== 'spanne' || withCosts.kind !== 'spanne') throw new Error('expected ranges')
     expect(withCosts.taxableIncome.to).toBeLessThan(without.taxableIncome.to)
   })

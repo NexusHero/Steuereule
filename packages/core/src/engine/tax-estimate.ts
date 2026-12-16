@@ -1,4 +1,4 @@
-import { sumEuroAmounts } from '../common/cents'
+import { sumEuroAmounts, type Cents } from '../common/cents'
 import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
@@ -138,7 +138,7 @@ export interface EmployeeEstimateInput extends OtherIncomeInput {
   /** § 35a EStG tax reduction in EUR (optional, defaults to 0). */
   readonly householdReductionEur?: number | undefined
   /** § 33 EStG self-paid medical expenses in EUR (optional, defaults to 0). */
-  readonly healthExpensesEur?: number | undefined
+  readonly healthExpensesCent?: Cents | undefined
   /** § 24b EStG: single parent — the Entlastungsbetrag lowers the taxable income (and the GdE for § 33). */
   readonly singleParent?: boolean | undefined
   /** § 24b Abs. 2 Satz 2 EStG: children the relief counts (240 € more for each beyond the first; default 1). */
@@ -190,7 +190,7 @@ export interface CrossBorderEstimateInput extends OtherIncomeInput {
   /** § 35a EStG tax reduction in EUR (optional, defaults to 0). */
   readonly householdReductionEur?: number | undefined
   /** § 33 EStG self-paid medical expenses in EUR (optional, defaults to 0). */
-  readonly healthExpensesEur?: number | undefined
+  readonly healthExpensesCent?: Cents | undefined
   /** § 24b EStG: single parent — the Entlastungsbetrag lowers the taxable income (and the GdE for § 33). */
   readonly singleParent?: boolean | undefined
   /** § 24b Abs. 2 Satz 2 EStG: children the relief counts (240 € more for each beyond the first; default 1). */
@@ -229,7 +229,7 @@ export interface PensionerEstimateInput extends OtherIncomeInput {
    */
   readonly ownProvision?: { readonly pensionEur: number; readonly otherEur: number } | undefined
   readonly householdReductionEur?: number | undefined
-  readonly healthExpensesEur?: number | undefined
+  readonly healthExpensesCent?: Cents | undefined
   readonly childrenBracket?: BurdenChildrenBracket | undefined
   /** Church tax is not withheld from a pension: `withheld` counts as 0. */
   readonly churchTax?: Omit<ChurchTaxInput, 'withheld'> | undefined
@@ -283,7 +283,7 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
     wageIncome: true,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
     householdReductionEur: e.householdReductionEur,
-    healthExpensesEur: e.healthExpensesEur,
+    healthExpensesCent: e.healthExpensesCent,
     singleParent: e.singleParent,
     singleParentChildren: e.singleParentChildren,
     childrenBracket: e.childrenBracket,
@@ -324,7 +324,7 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
     wageIncome: true,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
     householdReductionEur: e.householdReductionEur,
-    healthExpensesEur: e.healthExpensesEur,
+    healthExpensesCent: e.healthExpensesCent,
     singleParent: e.singleParent,
     singleParentChildren: e.singleParentChildren,
     childrenBracket: e.childrenBracket,
@@ -365,7 +365,7 @@ export function taxEstimatePensioner(e: PensionerEstimateInput): TaxEstimate {
     anrechnung: 0,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
     householdReductionEur: e.householdReductionEur,
-    healthExpensesEur: e.healthExpensesEur,
+    healthExpensesCent: e.healthExpensesCent,
     childrenBracket: e.childrenBracket,
     churchTax: e.churchTax ? { ...e.churchTax, withheld: 0 } : undefined,
     business: e.business,
@@ -412,7 +412,7 @@ export interface SelfEmployedEstimateInput extends OtherIncomeInput {
   readonly childcareDeductionEur?: number | undefined
   readonly turnoverAndPayrollEur?: number | undefined
   readonly householdReductionEur?: number | undefined
-  readonly healthExpensesEur?: number | undefined
+  readonly healthExpensesCent?: Cents | undefined
   readonly singleParent?: boolean | undefined
   readonly singleParentChildren?: number | undefined
   readonly childrenBracket?: BurdenChildrenBracket | undefined
@@ -448,7 +448,7 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
     wageIncome: wage !== undefined,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
     householdReductionEur: e.householdReductionEur,
-    healthExpensesEur: e.healthExpensesEur,
+    healthExpensesCent: e.healthExpensesCent,
     singleParent: e.singleParent,
     singleParentChildren: e.singleParentChildren,
     childrenBracket: e.childrenBracket,
@@ -475,7 +475,7 @@ interface SingleEstimateInput {
   readonly soliWithheld?: SoliWithheldCredit | undefined
   readonly specialExpensesLumpSum: number
   readonly householdReductionEur?: number | undefined
-  readonly healthExpensesEur?: number | undefined
+  readonly healthExpensesCent?: Cents | undefined
   readonly singleParent?: boolean | undefined
   readonly singleParentChildren?: number | undefined
   readonly childrenBracket?: BurdenChildrenBracket | undefined
@@ -512,7 +512,7 @@ function singleIncome(input: SingleEstimateInput) {
     // § 24b is deducted from the Summe der Einkünfte, so it lowers the zvE as well (#450 Teil 6).
     singleParentReliefEur: singleParentRelief,
     losses: input.losses,
-    healthExpensesEur: input.healthExpensesEur,
+    healthExpensesCent: input.healthExpensesCent,
     childrenBracket: input.childrenBracket ?? '0',
     specialExpensesEur: sumEuroAmounts(input.childcareDeductionEur ?? 0, churchTaxPaid),
     specialExpensesLumpSum: input.specialExpensesLumpSum,

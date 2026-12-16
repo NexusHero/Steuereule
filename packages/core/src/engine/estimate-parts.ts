@@ -1,10 +1,11 @@
+import { asCents, roundHalfUp, WHOLE_EURO, type Cents } from '../common/cents'
 // The steps a single person's estimate (tax-estimate.ts) and a couple's (married-estimate.ts) take the same
 // way. Each stood in both files, some of them in every profile; a rule changed in one place and not in the
 // other is how the two estimates drift apart. They differ only where the statute does: the tariff, the
 // exemption limits and the lump sums are passed in or chosen by the caller.
 import type { Range } from '../common/range'
 import type { EstimateChurchTax } from '../domains/church-tax'
-import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
+import { burdenInCents, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
 import type { IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 
@@ -28,14 +29,14 @@ export function crossBorderOtherProvision(healthInsuranceEur: number, otherProvi
 /** § 33 EStG: what of the medical expenses is deducted after the zumutbare Belastung, in whole euros; 0 without expenses. */
 export function extraordinaryBurdenDeduction(burden: {
   readonly year: IncomeTaxYear
-  readonly gdeEur: number
-  readonly expensesEur: number | undefined
+  readonly gdeCents: Cents
+  readonly expensesCents: Cents | undefined
   readonly filing: 'einzel' | 'zusammen'
   readonly childrenBracket: BurdenChildrenBracket
-}): number {
-  const expensesEur = burden.expensesEur ?? 0
-  if (expensesEur <= 0) return 0
-  return Math.round(calculateExtraordinaryBurden({ year: burden.year, gdeEur: burden.gdeEur, expensesEur, filing: burden.filing, childrenBracket: burden.childrenBracket }).deductibleEur)
+}): Cents {
+  const expensesCents = burden.expensesCents
+  if (expensesCents === undefined || expensesCents <= 0) return asCents(0)
+  return roundHalfUp(burdenInCents({ ...burden, expensesCents }).deductibleCents, WHOLE_EURO)
 }
 
 /**

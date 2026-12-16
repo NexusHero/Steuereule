@@ -1,5 +1,4 @@
 import { asCents, centsFromEuro, euroFromCents, shareHalfUp, type Cents } from '../common/cents'
-import { amountFromAnswer, type Answers } from './answers'
 import { getTaxYearParameters, type ReasonableBurdenParameters, type UnsupportedTaxYear } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
 
@@ -109,9 +108,10 @@ export function burdenInCents(input: Pick<ExtraordinaryBurdenInput, 'filing' | '
   return { reasonableBurdenCents, deductibleCents: asCents(Math.max(0, expensesCents - reasonableBurdenCents)) }
 }
 
-export function extraordinaryBurdenFromAnswers(answers: Answers): number {
-  if (answers['gesundheit-gate'] !== 'Ja') return 0
-  // § 33 EStG: only what the taxpayer bore — costs less what was reimbursed (ADR-0090).
-  const costs = amountFromAnswer(answers['gesundheit-betrag']) ?? 0
-  return Math.max(0, costs - (amountFromAnswer(answers['gesundheit-erstattung']) ?? 0))
+/** § 33 EStG (ADR-0090). Subtract reimbursements per person before combining household expenses. */
+export function netHealthExpensesCent(values: Readonly<Record<string, string | Cents | undefined>>): Cents {
+  const billed = values['gesundheit-betrag']
+  if (values['gesundheit-gate'] !== 'Ja' || typeof billed !== 'number') return asCents(0)
+  const reimbursed = values['gesundheit-erstattung']
+  return asCents(Math.max(0, billed - (typeof reimbursed === 'number' ? reimbursed : 0)))
 }

@@ -48,7 +48,7 @@ import {
   widenForLaterAmounts,
   householdServicesFromAnswers,
   jointHouseholdServicesFromAnswers,
-  extraordinaryBurdenFromAnswers,
+  netHealthExpensesCent,
   burdenChildrenBracket,
   amountFromAnswer,
   type Answers,
@@ -68,7 +68,7 @@ import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import type { MasterDataRecord } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
-import { answersFrom } from '../interview/answers.js'
+import { answersFrom, incomeAnswers } from '../interview/answers.js'
 import { socialLinesForEstimate, wageAmountsForEstimate } from '@steuereule/core'
 import { pensionDataFromRecord } from '../pension/pension.service.js'
 import type { WageTaxCertificateRecord } from '../lstb/lstb.repository.js'
@@ -183,7 +183,8 @@ export class TaxEstimateService {
     const otherIncome = other.income
     const ownBusiness = selfEmployed ? await this.businessOf(userId, year) : null
     if (selfEmployed && ownBusiness === null) return { kind: 'offen', missing: ['selbststaendig'] }
-    if (answers.job === 'Rente') return this.pensioner(userId, year, answers, masterData, ownBusiness, otherIncome)
+    const healthExpensesCent = netHealthExpensesCent(incomeAnswers(interviewRows).values)
+    if (answers.job === 'Rente') return this.pensioner(userId, year, answers, healthExpensesCent, masterData, ownBusiness, otherIncome)
     // § 37 EStG prepayments go into the core with the business (credited like wage tax, Soli exact).
     const prepaymentsEur = amountAnswer(answers, 'vorauszahlungen')
     const businessInputs = ownBusiness === null ? {} : { business: ownBusiness.business, losses: ownBusiness.losses, ...(prepaymentsEur > 0 ? { prepayments: { incomeTaxEur: prepaymentsEur } } : {}) }
@@ -206,7 +207,6 @@ export class TaxEstimateService {
     const household = householdServicesFromAnswers(answers, year)
     if (household.kind === 'unsupported-year') return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     const householdReductionEur = household.totalReductionEur
-    const healthExpensesEur = extraordinaryBurdenFromAnswers(answers)
     const churchTax = churchTaxInput(masterData, lstbRecord, 'own', eligibleChildren)
 
     // Self-employed without a job (ADR-0101): the profit is the income, the provision paid outside a wage.
@@ -239,7 +239,7 @@ export class TaxEstimateService {
               provision: selfPaidProvisionFromAnswers(answers),
               donations: numbers.donations, childcareDeductionEur: childcare,
               householdReductionEur,
-              healthExpensesEur,
+              healthExpensesCent,
               singleParent,
               singleParentChildren,
               childrenBracket,
@@ -292,7 +292,7 @@ export class TaxEstimateService {
             commuterAllowance: sumEuroAmounts(allowance, numbers.relocationCosts, numbers.trainingCosts, euroFromCents(nGreAmounts.nbuvWorkExpenses.eur)),
             donations: numbers.donations, childcareDeductionEur: childcare,
             householdReductionEur,
-            healthExpensesEur,
+            healthExpensesCent,
             singleParent,
             singleParentChildren,
             childrenBracket,
@@ -324,7 +324,7 @@ export class TaxEstimateService {
           donations: numbers.donations, childcareDeductionEur: childcare,
           selfPaidKvPv: numbers.healthCareContributions,
           householdReductionEur,
-          healthExpensesEur,
+          healthExpensesCent,
           singleParent,
           singleParentChildren,
           childrenBracket,
@@ -366,6 +366,7 @@ export class TaxEstimateService {
     userId: string,
     year: number,
     answers: Answers,
+    healthExpensesCent: Cents,
     masterData: MasterDataRecord | null,
     ownBusiness: { business: BusinessIncome; losses: LossCarry } | null = null,
     otherIncome: OtherIncomeInput = {},
@@ -393,7 +394,7 @@ export class TaxEstimateService {
         privatelyInsured: answers['kv-pv'] === 'Ja' && answers['kv-pv-art'] === 'Privat',
         ...(ownBusiness === null ? {} : pensionerBusinessInputs(ownBusiness, answers)),
         householdReductionEur: household.totalReductionEur,
-        healthExpensesEur: extraordinaryBurdenFromAnswers(answers),
+        healthExpensesCent,
         childrenBracket: burdenChildrenBracket(answers.kinder, recordedChildren),
         churchTax: { membership: church.membership, state: church.state, postalCode: church.postalCode, children: church.children },
       }),
@@ -425,7 +426,10 @@ export class TaxEstimateService {
     if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     const bAnswers = b?.kind === 'ok' || b?.kind === 'none' ? b.answers : {}
     const householdReductionEur = jointHouseholdReduction(a.answers, bAnswers, year)
-    const healthExpensesEur = sumEuroAmounts(extraordinaryBurdenFromAnswers(a.answers), extraordinaryBurdenFromAnswers(bAnswers))
+    const healthExpensesCent = asCents(
+      netHealthExpensesCent(incomeAnswers(first.interviewRows).values) +
+      (second ? netHealthExpensesCent(incomeAnswers(second.interviewRows).values) : 0),
+    )
     // ADR-0101: each spouse's business; Person B recorded in A's account keeps B's book in A's account.
     const [businessA, businessB] = await Promise.all([
       this.businessOf(link.personAUserId, year),
@@ -475,7 +479,7 @@ export class TaxEstimateService {
         childcareDeductionEur: childcareDeduction(kinder, year),
         churchTax: jointChurchTax(first, second),
         householdReductionEur,
-        healthExpensesEur,
+        healthExpensesCent,
         childrenBracket: burdenChildrenBracket(a.answers.kinder ?? bAnswers.kinder, kinder.length),
         // Each spouse's benefits, and what a Swiss accident insurance paid with the wage (N-Gre Zeile 10).
         wageReplacementEur: sumEuroAmounts(

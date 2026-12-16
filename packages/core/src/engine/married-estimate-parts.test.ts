@@ -1,3 +1,4 @@
+import { centsFromEuro } from '../common/cents'
 // Parts of the couple's estimate the mutation report of 2026-12-02 showed as untested: the provision of a
 // spouse working in Switzerland, the children bracket of the zumutbare Belastung, what the estimate reports
 // about a business, and the church tax where a membership or the residence is not stated.
@@ -71,7 +72,7 @@ describe('zumutbare Belastung of a couple by the number of children (§ 33 Abs. 
       business: { a: { selfEmployedEur: 60_000 } },
       children,
       childAllowances: Array.from({ length: children }, () => ({ allowanceEur: 0, childBenefitEur: 0 })),
-      healthExpensesEur,
+      healthExpensesCent: centsFromEuro(healthExpensesEur),
     }).taxableIncome.to
 
   const without = withChildren(0, 0)
@@ -85,7 +86,7 @@ describe('zumutbare Belastung of a couple by the number of children (§ 33 Abs. 
   })
 
   it('takes a stated bracket over the number of children', () => {
-    const stated = estimate({ a: { kind: 'selfEmployed', provision: noProvision }, business: { a: { selfEmployedEur: 60_000 } }, healthExpensesEur: 5_000, childrenBracket: '3+' }).taxableIncome.to
+    const stated = estimate({ a: { kind: 'selfEmployed', provision: noProvision }, business: { a: { selfEmployedEur: 60_000 } }, healthExpensesCent: centsFromEuro(5_000), childrenBracket: '3+' }).taxableIncome.to
     expect(without - stated).toBe(4_311)
   })
 

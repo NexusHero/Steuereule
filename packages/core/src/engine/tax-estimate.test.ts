@@ -1,3 +1,4 @@
+import { centsFromEuro } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { homeOfficeAllowance, taxEstimateEmployee, taxEstimateCrossBorder } from './tax-estimate'
 import { incomeTax } from '../math/tarif'
@@ -116,13 +117,13 @@ describe('steuerschaetzungGrenzgaenger', () => {
     const zeroTaxClamped = taxEstimateEmployee({ ...EMPLOYED, householdReductionEur: 50000 })
     const withHealth = taxEstimateEmployee({
       ...EMPLOYED,
-      healthExpensesEur: 4000,
+      healthExpensesCent: centsFromEuro(4000),
       childrenBracket: '0',
     })
     const crossWithHealth = taxEstimateCrossBorder({
       ...CROSS_BORDER,
       householdReductionEur: 600,
-      healthExpensesEur: 8000,
+      healthExpensesCent: centsFromEuro(8000),
       childrenBracket: '1-2',
     })
 
@@ -147,7 +148,7 @@ describe('steuerschaetzungGrenzgaenger', () => {
     expect(withHealth.taxableIncome).toEqual({ from: base.taxableIncome.from - 1_527, to: base.taxableIncome.to - 1_527 })
     const singleParentWithHealth = taxEstimateEmployee({
       ...EMPLOYED,
-      healthExpensesEur: 4000,
+      healthExpensesCent: centsFromEuro(4000),
       singleParent: true,
       childrenBracket: '1-2',
     })

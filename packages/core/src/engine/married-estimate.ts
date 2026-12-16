@@ -1,4 +1,4 @@
-import { sumEuroAmounts } from '../common/cents'
+import { sumEuroAmounts, type Cents } from '../common/cents'
 import { soliWithheldCredit, type SoliWithheld, type SoliWithheldCredit, type TaxEstimate } from './tax-estimate'
 import type { Range } from '../common/range'
 import { churchTaxMixedMarriage, churchTaxOnIncome, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
@@ -99,7 +99,7 @@ export interface MarriedEstimateInput {
   /** § 35a EStG joint tax reduction in EUR (optional, defaults to 0). */
   readonly householdReductionEur?: number | undefined
   /** § 33 EStG joint medical expenses in EUR (optional, defaults to 0). */
-  readonly healthExpensesEur?: number | undefined
+  readonly healthExpensesCent?: Cents | undefined
   /** Optional § 33 Abs. 3 children bracket override when count distinguishes 2 from 3+ elsewhere. */
   readonly childrenBracket?: BurdenChildrenBracket | undefined
   /** Wage replacement benefits of both spouses under the progression clause (§ 32b EStG). A negative amount is the balance of benefits repaid above those received in the year (R 32b Abs. 3 EStR). */
@@ -252,7 +252,7 @@ function jointIncome(input: MarriedEstimateInput, year: IncomeTaxYear, spouses: 
     rentalSurplusEur: input.rentalSurplus,
     singleParentReliefEur: 0,
     losses: input.losses,
-    healthExpensesEur: input.healthExpensesEur,
+    healthExpensesCent: input.healthExpensesCent,
     childrenBracket: bracket,
     specialExpensesEur: sumEuroAmounts(input.childcareDeductionEur ?? 0, withheld ?? 0),
     specialExpensesLumpSum: params.lumpSums.specialExpensesJoint,

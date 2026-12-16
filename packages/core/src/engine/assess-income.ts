@@ -4,7 +4,7 @@
 // (tariff, exemption limit, loss limits, § 33 brackets), the persons, the relief of a single parent and the
 // children whose allowance is compared with the Kindergeld. What a profile is made of (wage, pension, Swiss
 // wage), the church tax and the credits stay with the two estimates.
-import { euroFromCents, type Cents } from '../common/cents'
+import { centsFromEuro, WHOLE_EURO, euroFromCents, type Cents } from '../common/cents'
 import { DONATION_LIMITS } from '../math/tax-parameters'
 import type { Range } from '../common/range'
 import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business/special-tariffs'
@@ -33,7 +33,7 @@ export interface AssessmentInput {
   /** § 24b EStG; 0 for a couple and for a person who is not a single parent. */
   readonly singleParentReliefEur: number
   readonly losses: LossCarry | undefined
-  readonly healthExpensesEur: number | undefined
+  readonly healthExpensesCent: Cents | undefined
   readonly childrenBracket: BurdenChildrenBracket
   /** The Vorsorge deduction; a range while the lines of the certificate are not known (ADR-0094). */
   readonly provision: Range
@@ -66,11 +66,11 @@ export function assessIncome(input: AssessmentInput) {
   const losses = lossesOfYear(year, joint, gdeBeforeLossesEur, input.losses)
   const deductibleBurdenEur = extraordinaryBurdenDeduction({
     year,
-    gdeEur: Math.max(0, gdeBeforeLossesEur),
-    expensesEur: input.healthExpensesEur,
+    gdeCents: centsFromEuro(Math.max(0, gdeBeforeLossesEur)),
+    expensesCents: input.healthExpensesCent,
     filing: input.filing,
     childrenBracket: input.childrenBracket,
-  })
+  }) / WHOLE_EURO
   // § 10b Abs. 1 EStG: compare the two limits before adding unrelated deductions (§ 10c).
   const donationLimit = Math.max(0, gdeBeforeLossesEur * DONATION_LIMITS.incomeShare, (input.turnoverAndPayrollEur ?? 0) * DONATION_LIMITS.businessShare)
   const deductibleDonations = Math.min(input.donationsEur, donationLimit)
