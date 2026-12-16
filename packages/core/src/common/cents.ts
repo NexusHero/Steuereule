@@ -88,9 +88,16 @@ export const FULL_PERCENT = 100
 
 /** Apply the exact decimal quote once, before rounding to cents or whole EUR. */
 export function convertRappen(rappen: Rappen, eurPerChf: number, unitCents = 1): Cents {
+  return convertRappenChange(rappen, eurPerChf, 0, unitCents)
+}
+
+/** Subtract exact quotes before conversion. Rounding each quote separately can shift the result by a whole euro. */
+export function convertRappenChange(rappen: Rappen, rate: number, previousRate: number, unitCents = 1): Cents {
   checkUnit(unitCents)
-  const [n, d] = decimalRatio(eurPerChf)
-  return safeInteger(divideHalfUp(BigInt(rappen) * n, d * BigInt(unitCents)) * unitCents) as Cents
+  const [n, d] = decimalRatio(rate)
+  const [p, q] = decimalRatio(previousRate)
+  const difference = BigInt(asRappen(rappen)) * (n * q - p * d)
+  return asCents(divideHalfUp(difference, d * q * BigInt(unitCents)) * unitCents)
 }
 
 /** A ceiling is a maximum, even when the ratio falls between two rappen. */

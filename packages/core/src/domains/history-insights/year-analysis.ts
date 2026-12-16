@@ -1,4 +1,4 @@
-import { asCents, asRappen, centsFromEuro, convertRappen, FULL_PERCENT, percentOfCents, roundHalfUp, scaleCents, WHOLE_EURO, type Cents } from '../../common/cents'
+import { asCents, asRappen, centsFromEuro, convertRappenChange, FULL_PERCENT, percentOfCents, roundHalfUp, scaleCents, WHOLE_EURO, type Cents } from '../../common/cents'
 import { isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlagInCents } from '../../math/tarif'
 import { tariffForCents } from '../../common/tariff-charge'
 import { deductibleProvisionCents, type PersonProvision } from '../provision'
@@ -334,10 +334,9 @@ export interface ExchangeRateEffect {
  * @pure-helper a currency conversion and a tariff difference, no rule of its own
  */
 export function exchangeRateEffect(input: ExchangeRateEffectInput): ExchangeRateEffect | null {
-  // Compare the same number of rappen at each of the two published rates.
-  const difference = (value: number) => asCents(convertRappen(asRappen(value), input.rate) - convertRappen(asRappen(value), input.previousRate))
-  const grossEur = roundHalfUp(difference(input.grossChf), WHOLE_EURO)
-  const socialEur = roundHalfUp(difference(input.socialChf), WHOLE_EURO)
+  const difference = (value: number, unit = 1) => convertRappenChange(asRappen(value), input.rate, input.previousRate, unit)
+  const grossEur = difference(input.grossChf, WHOLE_EURO)
+  const socialEur = difference(input.socialChf, WHOLE_EURO)
   const taxableChange = difference(input.grossChf - input.pensionChf)
   const tax = taxBetween(input.year, input.filingType, input.taxableIncome - taxableChange, input.taxableIncome, input.churchTaxFactor)
   if (tax === null) return null

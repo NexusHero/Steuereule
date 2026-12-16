@@ -173,6 +173,16 @@ describe('tariffExplainsAssessedTax (ADR-0126 §4)', () => {
 })
 
 describe('exchangeRateEffect (ADR-0126 §5)', () => {
+  it.each([
+    [17567, 1.0421, 1.0123, 523],
+    [28794, 1.0009, 1.032, -895],
+  ])('rounds the exact change for %d CHF only once', (value, rate, previousRate, expected) => {
+    const r = exchangeRateEffect({ ...rateYear, grossChf: chf(value), socialChf: chf(value), pensionChf: chf(0), rate, previousRate })!
+    expect(r.grossEur).toBe(eur(expected))
+    expect(r.socialEur).toBe(eur(expected))
+    expect(r.netEur).toBe(-r.taxEur)
+  })
+
   const rateYear = { year: 2025, filingType: 'einzel' as const, taxableIncome: eur(50_000), churchTaxFactor: 0, grossChf: chf(100_000), socialChf: chf(13_000), pensionChf: chf(8_000) }
 
   it('moves gross and contributions by the rate and takes the tax from the tariff, not a marginal rate', () => {

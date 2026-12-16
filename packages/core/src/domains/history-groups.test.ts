@@ -36,6 +36,13 @@ describe('crossBorderGroup', () => {
     ])
   })
 
+  it('uses the same line 23 gross as the mixed-wage card and its share', () => {
+    const group = crossBorderGroup([{ year: 2025, statements: [{ person: 'A', nGre: nGre(65432.99, 0, 1.0421), period: '2025' }], germanGross: eur(12345.67) }])!
+    expect(group.years[0]!.grossEur).toBe(eur(68188))
+    expect(group.years[0]!.grossEur + eur(12345.67)).toBe(eur(80533.67))
+    expect(group.swissShare[0]!.percent).toBe(84.7)
+  })
+
   it('adds Swiss contributions in rappen before presenting the history', () => {
     const statement = { ...nGre(80000, 3000, 1.065), ahvContributionsChf: chf(4500.1), pkArbeitnehmerChf: chf(3500.1) }
     const group = crossBorderGroup([{ year: 2025, statements: [{ person: 'A', nGre: statement, period: '2025' }], germanGross: eur(0) }])

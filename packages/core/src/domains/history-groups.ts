@@ -63,7 +63,8 @@ export function crossBorderGroup(years: readonly CrossBorderYearFacts[]): CrossB
     for (const s of y.statements) {
       const amounts = annexNGreMinor(s.nGre)
       const previous = rows.find((r) => r.person === s.person && r.year === y.year - 1)
-      const grossEur = amounts.assessed.wageEur
+      // Like the household's wage card, show N-Gre line 23. The assessment uses a separate taxable base.
+      const grossEur = amounts.eur.z23
       swissEur += grossEur
       rows.push({
         year: y.year,
