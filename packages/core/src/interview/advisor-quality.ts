@@ -42,6 +42,15 @@ const TREATY = /grenzgänger|nichtrückkehr|Art\.? 15a/i
 const HOUSEHOLD = /stellplatz|parkplatz|garage|familienheimfahrt|doppelte haushalt|zweitwohnung|VI R 4\/23|VIII R 15\/24/i
 const ENTRY = /eintrag|übernimm|übernehm|speicher|einsetz|erfass/i
 
+/** The local rules cannot infer a taxing state from a count, residence or
+ * home-office days. Ask about the status before any incidental expense. */
+export function clarifySwissStatus({ message }: { message: string }) {
+  if (!/nichtrückkehr|grenzgängerstatus/i.test(message) &&
+      !(/grenzgänger|schweiz|Art\.? 15a/i.test(message) && /bin ich|gelte ich|bleibe ich|besteuer|versteuer|rückkehr|übernacht|status/i.test(message))) return null
+  return reply('Der Wohnsitz allein klärt das Besteuerungsland nicht. Wo wohnst du und an welchen Arbeitsorten warst du tätig? Für welchen Zeitraum und wie viele vereinbarte Arbeitstage pro Woche?',
+    'An welchen Tagen bist du beruflich bedingt nicht zurückgekehrt? Bitte trenne die Gründe und Nachweise dafür von privaten Übernachtungen und ganzen Homeoffice-Tagen.')
+}
+
 /** Routing can stop unsafe or ambiguous turns, but does not calculate or draft. */
 export function reviewAdvisorQuestion(message: string, digest: CaseDigest) {
   if (/selbstanzeige|steuerstrafverfahren|steuerfahndung|durchsuchungsbeschluss/i.test(message))
@@ -85,7 +94,7 @@ export function describeReviewedEvidence(message: string, caseYear: number, prio
   }
   if (HOUSEHOLD.test(topic)) lines.push('BFH-Fundstellen zur doppelten Haushaltsführung. Übertragbarkeit und Folgerecht prüfen.', JSON.stringify(HOUSEHOLD_DECISIONS))
   if (TREATY.test(topic)) {
-    lines.push('Zuerst Wohnstaat und Arbeitsstaat klären. Nur für Deutschland–Schweiz Art. 15a prüfen. Zeitraum, Beschäftigungsumfang und berufliche Nichtrückkehrtage belegen.', sources.treaty)
+    lines.push('Zuerst Wohnstaat und Arbeitsstaat klären. Nur für Deutschland–Schweiz Art. 15a prüfen. Zeitraum, Arbeitsorte, Beschäftigungsumfang und berufliche Gründe mit Nachweisen klären. Private Übernachtungen und volle Homeoffice-Tage getrennt erfassen. Vorher kein Besteuerungsland vorschlagen.', sources.treaty)
     if (year >= SWISS_RETURN_RULE.from && reviewedYear(year)) lines.push('Zusätzlich tatsächliche Hin- und Rückfahrten im Verhältnis zu vereinbarten Arbeitstagen prüfen. Mindestanteil ' + SWISS_RETURN_RULE.minimumShare * 100 + ' %.', sources.treaty2026)
   }
   if (lines.length && year !== caseYear) lines.unshift('Abweichendes Fragejahr ' + year + '. Keine Fallwerte übertragen oder im geöffneten Jahr ändern.')

@@ -9,7 +9,7 @@ import { getTaxYearParameters, type TaxYearParameters } from '../math/tax-parame
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { furtherWorkExpensesEur } from '../domains/work-expenses'
 import { checkDraftPerson, type AdvisorHousehold } from './advisor-household'
-import { reviewAdvisorQuestion } from './advisor-quality'
+import { clarifySwissStatus, reviewAdvisorQuestion } from './advisor-quality'
 import { checkAdvisorInputBoundary, mentionsOtherPerson } from './advisor-guard'
 import { applyCandidateToDigest, readCurrentValueFromDigest, simulateAdvisorFieldDelta, simulatedDraftEffect, workAllowancesOf } from './advisor-simulation'
 import { ADVISOR_LEGAL_SOURCES } from './advisor-sources'
@@ -554,6 +554,7 @@ function generalAnswer(digest: CaseDigest): AdvisorFallbackTurn {
 /** The topics in the order they are tried; the first that answers wins. */
 const TOPIC_HANDLERS: readonly TopicHandler[] = [
   boundaryTurn,
+  clarifySwissStatus,
   reviewTurn,
   donationsTurn,
   homeOfficeTurn,

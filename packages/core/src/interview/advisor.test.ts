@@ -151,6 +151,22 @@ describe('Advisor Engine ("Deine Eule")', () => {
     expect(move.replyText).toContain('beruflich')
   })
 
+  it.each([['Volljahr', 59], ['Volljahr', 60], ['Volljahr', 61], ['Halbjahr', 29], ['Halbjahr', 30], ['Halbjahr', 35]])('clarifies Swiss status before suggesting a country for %s and %i days', (period, days) => {
+    const message = 'Wohnsitz Deutschland. Grenzgänger Schweiz im ' + period + ' mit ' + days + ' Nichtrückkehrtagen, teils privat und 20 Homeoffice-Tagen. Wo versteuern?'
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.meta.action).toBeUndefined()
+    expect(turn.meta.twoPaths).toBeUndefined()
+    for (const word of ['Wohnsitz', 'Zeitraum', 'Arbeitstage', 'Arbeitsort', 'beruflich', 'privat', 'Homeoffice', 'Nachweis']) expect(turn.replyText).toContain(word)
+    expect(turn.replyText).not.toContain('Deutschland')
+  })
+
+  it('asks which facts are missing for a non-return question but still handles a named premium', () => {
+    const turn = (message: string) => evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn('Bin ich bei 60 Nichtrückkehrtagen noch Grenzgänger?').replyText).toContain('Nachweis')
+    expect(turn('Schweiz: Wo versteuere ich als Grenzgänger meinen Lohn?').replyText).toContain('Arbeitsort')
+    expect(turn('Grenzgänger Schweiz, KVG 1234,01 CHF').meta.action?.newValue).toBe('1234.01')
+  })
+
   it('uses the same German currency format as the card, including cents and thousands', () => {
     const formattedAnswer = (message: string) => {
       const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
