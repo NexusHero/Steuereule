@@ -115,6 +115,14 @@ describe('the model context contains no contact digits or fragments', () => {
     expect(model.seen.join(' ')).not.toContain('12345678')
   })
 
+  it('passes adjacent payslip months and a stated zero to the model without contact digits', async () => {
+    const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
+    const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))
+    const statement = 'Monate 01/2025 02/2025 03/2025. Seit 03/2025 0 Tage Homeoffice. Lohn 01/2025 0 €.'
+    await collect(service.streamMessage(a, year, { message: statement + ' Tel 0151 12345678' }))
+    expect(model.seen.join(' ')).toContain(statement + ' Tel [KONTAKT-GESCHÜTZT]')
+  })
+
   it('retains the payslip month and amount while removing the entire contact and tax number', async () => {
     const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
     const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))

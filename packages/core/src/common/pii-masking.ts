@@ -102,18 +102,19 @@ const PHONE_LABEL = /\b(?:telefon(?:nummer)?|tel\.?|kontakt|handy|fax|ruf|mobil(
 const LABELLED_PHONE = new RegExp('(' + PHONE_LABEL.source + ')\\d(?:' + PHONE_DIGIT + '){5,15}\\b', 'gi')
 // Only a complete month or interval is a date. Never expose the prefix of a longer number.
 const MONTH_YEAR = /(?:0[1-9]|1[0-2])[ \t]{0,2}[/-][ \t]{0,2}(?:19|20)\d{2}/
-const MONTH_INTERVAL = new RegExp('^' + MONTH_YEAR.source + '(?:[ \\t]{0,2}[-–][ \\t]{0,2}' + MONTH_YEAR.source + ')?$')
+const MONTH_INTERVAL = new RegExp('^' + MONTH_YEAR.source + '(?:[ \\t]{0,2}[-–][ \\t]{0,2}' + MONTH_YEAR.source + ')?(?:[ \\t\\u00a0\\u202f]{1,2}\\d)?$')
 const PHONE_TEXT_REGEX = new RegExp(
   '(?<!\\d)(?:(?:\\+|00)(?:49|41|43)(?: ?\\(\\d{1,5}\\))?|\\(0\\d{1,5}\\)|0)(?:' + PHONE_DIGIT + '){5,15}\\b',
 )
-// Consume a whole number following a separate month before a phone match can
-// start inside that month and stop halfway through the subscriber number.
-const MONTH_THEN_PHONE = new RegExp('\\b(' + MONTH_YEAR.source + '[ \\t\\u00a0\\u202f]{1,2})' + PHONE_TEXT_REGEX.source, 'g')
+// Consume only the leading date. Let the next token compete again, even in
+// a sequence of months followed by a phone. An attached suffix stays private.
+const LEADING_MONTH = new RegExp('\\b' + MONTH_YEAR.source + '(?=[ \\t\\u00a0\\u202f]{1,2}(?:' + MONTH_YEAR.source + '\\b|' + PHONE_TEXT_REGEX.source + '))')
 const YEAR_AND_COST = /^(?:19|20)\d{2}[ \t\u00a0\u202f]{1,2}\d{1,7}(?:[ \t\u00a0\u202f]\d{3})?$/
 const COST_SUFFIX = /^(?:[.,]\d{1,2})?[ \t\u00a0\u202f]{0,3}(?:€|eur(?:o)?\b|chf\b|fr\.|%)/i
 // Prefer the longest phone at the same offset, then an entire tax number
 // or ID. In particular never remove just the first 11 digits of a phone.
 const PHONE_OR_TAX_ID = new RegExp([
+  LEADING_MONTH.source,
   '((?=0(?:' + PHONE_DIGIT + '){11})' + PHONE_TEXT_REGEX.source + ')',
   '(' + STEUERNR_TEXT_REGEX.source + ')',
   STEUER_ID_TEXT_REGEX.source,
@@ -146,7 +147,6 @@ export function scrubUserMessagePii(
   // first digits visible, while replacing an ID inside a phone could expose its tail.
   scrubbed = scrubbed.replace(LABELLED_TAX_NUMBER, '$1[STEUERNR-GESCHÜTZT]')
   scrubbed = scrubbed.replace(EMAIL_TEXT_REGEX, '[KONTAKT-GESCHÜTZT]')
-  scrubbed = scrubbed.replace(MONTH_THEN_PHONE, '$1[KONTAKT-GESCHÜTZT]')
   scrubbed = scrubbed.replace(LABELLED_PHONE, (match: string, label: string, offset: number, source: string) => {
     const end = offset + match.length
     if (YEAR_AND_COST.test(match.slice(label.length)) && COST_SUFFIX.test(source.slice(end, end + 16))) return match

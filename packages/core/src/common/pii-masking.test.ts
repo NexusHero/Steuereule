@@ -136,6 +136,8 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
     it.each([
       'Zeitraum 01/2025 bis 06/2025', 'Grenzgänger von 01/2025 bis 09/2025', 'Ab 03/2025 arbeite ich im Homeoffice',
       'Lohn 09/2025: 4.200 €', 'Bescheid vom 05/2024', 'Lohnabrechnung 01/2025', 'Zeitraum 01-2025 bis 06-2025',
+      'Zeitraum 01/2025 06/2025', 'Monate 01/2025 02/2025 03/2025', 'Zeitraum 01/2025 11/2025',
+      'Seit 03/2025 0 Tage Homeoffice', 'Lohn 01/2025 0 €', '03/2025 5 Tage', '11/2024 12/2024 01/2025 0 CHF',
       'Rente ab 01 / 2025', 'Zeitraum 01/2025-06/2025',
     ])('preserves a month/year in %s', message => {
       expect(scrubUserMessagePii(message)).toBe(message)
@@ -151,6 +153,13 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
 
     it.each(['0151 12345678', '07621 123456', '0151 123 45 678'])('protects the entire unlabelled phone after the payslip month %s', phone => {
       expect(scrubUserMessagePii('ab 01/2025 ' + phone)).toBe('ab 01/2025 [KONTAKT-GESCHÜTZT]')
+    })
+
+    it('never exposes contact digits next to a sequence of months', () => {
+      expect(scrubUserMessagePii('01/2025 02/2025 0151 12345678')).toBe('01/2025 02/2025 [KONTAKT-GESCHÜTZT]')
+      for (const phone of ['01/2025 1234', '01/20251234', '01/2025-1234', '01/2025 0 1234']) {
+        expect(scrubUserMessagePii(phone)).toBe('[KONTAKT-GESCHÜTZT]')
+      }
     })
 
     it.each(['Arbeitszeit 08 - 17 Uhr', 'Kurs 0,50 € pro Seite', 'PLZ 01067', 'Lohnsteuer 06.900 €', 'Betrag 1234567890 EUR'])('keeps ordinary input %s', message => {
