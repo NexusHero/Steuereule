@@ -80,7 +80,7 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                       accessibilityState={{ checked: selected }}
                       aria-checked={selected}
                       accessibilityLabel={draft.label}
-                      disabled={bridge?.batchApplying || !!bridge?.staleConflict}
+                      disabled={bridge?.batchApplying || !!owl.selectionConflict}
                       onPress={() => toggleDraft(draft.actionId)}
                       testID={`draft-select-${draft.actionId}`}
                       style={styles.draftSelection}

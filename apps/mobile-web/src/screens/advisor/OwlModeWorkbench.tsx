@@ -112,10 +112,10 @@ function OwlModeWorkbenchBody({ owl, taxYear, onDone, onAcceptPath, styles }: Ow
             </Card>
           ) : null}
 
-          {bridge?.staleConflict ? (
+          {bridge && owl.selectionConflict ? (
             <Card variant="default" style={styles.conflictCard} testID="eule-stale-conflict-banner">
               <Text style={styles.conflictTitle}>{tr('eule.workspace.conflictTitle')}</Text>
-              <Text style={styles.conflictText}>{bridge.staleConflict.message}</Text>
+              <Text style={styles.conflictText}>{owl.selectionConflict.message}</Text>
               <View style={styles.conflictActions}>
                 <Button
                   variant="tinte"

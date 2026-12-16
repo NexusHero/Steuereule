@@ -941,6 +941,7 @@ describe('craftsmen’s invoices (§ 35a, ADR-0078)', () => {
       const result = await h.parseService.parseReceipt('user-h5', { taxYear: 2025, fileName: kind + '.pdf', rawText: kind + ' vom 12.06.2025\n' + wallbox })
       expect(result.stagedAction).toBeNull()
       expect(result.parsed).toMatchObject({ vendorCategory: 'handwerker', suggestedValue: null })
+      expect(result.noValuesReason).toBe('abschlag_pruefen')
       expect(result.parsed.summary).toMatch(/Abschlag.*\?/)
     }
   })

@@ -3362,6 +3362,7 @@
     "grund": {
       "nichts_erkannt": "nothing recognised",
       "betrag_pruefen": "check amount and currency",
+      "abschlag_pruefen": "Check the advance and the final invoice together",
       "keine_rechnung": "not an invoice",
       "nicht_absetzbar": "not deductible",
       "schon_gezaehlt": "already counted",
@@ -3378,6 +3379,7 @@
     "grundSatz": {
       "nichts_erkannt": "We could not reliably extract any data. Review this document and enter missing details manually.",
       "betrag_pruefen": "Check the total and currency on the original. No amount was applied. Choose a field with the matching currency.",
+      "abschlag_pruefen": "How much of the labour cost have you already paid in advance? Compare both invoices to count the labour only once. No amount was applied.",
       "keine_rechnung": "This is an order confirmation or a quote. Only the invoice counts.",
       "nicht_absetzbar": "What was read cannot be deducted from tax.",
       "schon_gezaehlt": "What it lists is already counted through another document.",

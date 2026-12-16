@@ -25207,6 +25207,7 @@
             "enum": [
               "nichts_erkannt",
               "betrag_pruefen",
+              "abschlag_pruefen",
               "keine_rechnung",
               "nicht_absetzbar",
               "schon_gezaehlt",
@@ -26937,6 +26938,7 @@
             "enum": [
               "nichts_erkannt",
               "betrag_pruefen",
+              "abschlag_pruefen",
               "keine_rechnung",
               "nicht_absetzbar",
               "schon_gezaehlt",
@@ -27099,6 +27101,7 @@
             "enum": [
               "nichts_erkannt",
               "betrag_pruefen",
+              "abschlag_pruefen",
               "keine_rechnung",
               "nicht_absetzbar",
               "schon_gezaehlt",

@@ -839,6 +839,7 @@ describe('BelegeScreen', () => {
         read('b-wartet', 'spende.pdf', { state: 'vorschlaege', reason: null, pending: 2, applied: 0, dismissed: 0, draftsTaxYear: 2025, open: true }),
         read('b-fertig', 'arbeitsmittel.pdf', { state: 'uebernommen', reason: null, pending: 0, applied: 3, dismissed: 0, draftsTaxYear: 2025, open: false }),
         read('b-angebot', 'handwerker.pdf', { state: 'nichts_verwertbar', reason: 'keine_rechnung', pending: 0, applied: 0, dismissed: 0, draftsTaxYear: null, open: false }),
+        read('b-abschlag', 'zahlung.pdf', { state: 'nichts_verwertbar', reason: 'abschlag_pruefen', pending: 0, applied: 0, dismissed: 0, draftsTaxYear: null, open: false }),
         read('b-leer', 'zettel.pdf', { state: 'nichts_verwertbar', reason: 'nichts_erkannt', pending: 0, applied: 0, dismissed: 0, draftsTaxYear: null, open: false }),
         read('b-weg', 'verworfen.pdf', { state: 'verworfen', reason: null, pending: 0, applied: 0, dismissed: 1, draftsTaxYear: 2025, open: false }),
         read('b-neu', 'neu.pdf', { state: 'neu', reason: 'entwuerfe_fehlen', pending: 0, applied: 0, dismissed: 0, draftsTaxYear: null, open: true }),
@@ -848,6 +849,8 @@ describe('BelegeScreen', () => {
       expect(screen.getByTestId('receipt-b-fertig-stand').textContent).toBe('Gelesen · 3 Werte übernommen')
       expect(screen.getByTestId('receipt-b-angebot-stand').textContent).toBe('Nichts für die Erklärung: keine Rechnung')
       expect(screen.getByTestId('receipt-b-angebot-grund').textContent).toBe('Das ist eine Auftragsbestätigung oder ein Angebot. Es zählt erst die Rechnung.')
+      expect(screen.getByTestId('receipt-b-abschlag-stand').textContent).toBe('Abschlag und Schlussrechnung gemeinsam prüfen')
+      expect(screen.getByTestId('receipt-b-abschlag-grund').textContent).toContain('Arbeitslohn')
       expect(screen.getByTestId('receipt-b-leer-stand').textContent).toBe('Nichts erkannt')
       expect(screen.getByTestId('receipt-b-weg-stand').textContent).toBe('Gelesen · Vorschläge verworfen')
       expect(screen.getByTestId('receipt-b-neu-stand').textContent).toBe('Gelesen, aber die Vorschläge sind weg')
@@ -858,7 +861,7 @@ describe('BelegeScreen', () => {
     })
 
     it('names a reason for every code in both languages', async () => {
-      const codes = ['nichts_erkannt', 'keine_rechnung', 'nicht_absetzbar', 'schon_gezaehlt', 'dublette', 'blockiert', 'kein_steuerjahr', 'anderes_konto', 'lesefehler', 'unlesbar', 'kein_text', 'nicht_unterstuetzt', 'entwuerfe_fehlen'] as const
+      const codes = ['nichts_erkannt', 'betrag_pruefen', 'abschlag_pruefen', 'keine_rechnung', 'nicht_absetzbar', 'schon_gezaehlt', 'dublette', 'blockiert', 'kein_steuerjahr', 'anderes_konto', 'lesefehler', 'unlesbar', 'kein_text', 'nicht_unterstuetzt', 'entwuerfe_fehlen'] as const
       for (const lng of ['de', 'en'] as const) {
         const i18n = createAppI18n(lng)
         for (const code of codes) {

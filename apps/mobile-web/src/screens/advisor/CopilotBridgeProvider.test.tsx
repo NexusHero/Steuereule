@@ -798,6 +798,30 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
     expect(screen.getByTestId('eule-draft-stage')).toBeTruthy()
   })
 
+  it('only offers conflict acknowledgement for the exact drafts that failed', async () => {
+    setViewportWidth(1280)
+    server.use(http.post('*/v1/steuerjahre/2025/advisor/actions/apply-batch', () =>
+      HttpResponse.json({ code: 'ADVISOR_ACTION_STALE_CONFLICT', message: 'Manuell geändert',
+        details: { conflicts: [{ actionId: 'act-ho-1', key: 'interview.homeoffice', currentValue: '40' }] },
+      }, { status: 409 })))
+    function draft(actionId: string): AdvisorChatMessageView {
+      return { id: 'm-' + actionId, role: 'assistant', content: 'Geprüfter Beleg',
+        meta: { action: { ...PENDING_WORKDAYS_DRAFT, actionId } }, createdAt: '2026-01-01T00:00:00Z' }
+    }
+    const show = (...ids: string[]) => (
+      <BridgeHarness>
+        <OwlModeScreen taxYear={2025} initialCards={[]} initialMessages={ids.map(draft)} onDone={() => {}} />
+      </BridgeHarness>
+    )
+    const view = render(show('act-ho-1'))
+    fireEvent.click(await screen.findByTestId('eule-batch-apply-btn'))
+    expect(await screen.findByTestId('eule-stale-conflict-banner')).toBeTruthy()
+    // A re-read supersedes the stale proposal. No acknowledgement may carry over.
+    view.rerender(show('act-ho-2'))
+    expect(screen.queryByTestId('eule-force-apply-btn')).toBeNull()
+    expect(screen.getByTestId('eule-batch-apply-btn').getAttribute('aria-disabled')).not.toBe('true')
+  })
+
   it('supports UI batch apply, 409 conflict banner dismiss & force override, receipt result banner, mobile dock send, and all inline mask screens', async () => {
     setViewportWidth(1280)
     const session = {

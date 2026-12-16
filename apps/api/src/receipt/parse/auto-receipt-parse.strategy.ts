@@ -135,7 +135,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
   private applyCraftsmanRule(dto: ParseReceiptDto, reading: ReceiptReading): ReceiptReading {
     const invoice = !reading.securityBlocked && dto.rawText && looksLikeCraftsmanInvoice(dto.rawText) ? parseCraftsmanInvoice(dto.rawText) : null
     if (!invoice) return reading
-    const noValuesReason = invoice.notAnInvoice ? 'keine_rechnung' : invoice.settlement ? 'betrag_pruefen' : reading.noValuesReason
+    const noValuesReason = invoice.notAnInvoice ? 'keine_rechnung' : invoice.settlement ? 'abschlag_pruefen' : reading.noValuesReason
     return { ...reading, invoice, parsed: applyCraftsmanInvoice(reading.parsed, invoice), noValuesReason }
   }
 

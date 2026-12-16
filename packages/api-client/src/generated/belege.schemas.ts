@@ -73,6 +73,7 @@ export type ReceiptProcessingDtoReason = typeof ReceiptProcessingDtoReason[keyof
 export const ReceiptProcessingDtoReason = {
   nichts_erkannt: 'nichts_erkannt',
   betrag_pruefen: 'betrag_pruefen',
+  abschlag_pruefen: 'abschlag_pruefen',
   keine_rechnung: 'keine_rechnung',
   nicht_absetzbar: 'nicht_absetzbar',
   schon_gezaehlt: 'schon_gezaehlt',

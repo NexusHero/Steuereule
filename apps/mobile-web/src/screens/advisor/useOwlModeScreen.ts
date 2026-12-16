@@ -3,11 +3,19 @@ import { useWindowDimensions } from 'react-native'
 import { useBreakpoint } from '@steuereule/ui'
 import { conflictingAlternatives, evaluateAdvisorTurn, type AdvisorChatMessageView, type OwlCardsDisplay, type Screen } from '@steuereule/core'
 import { readOwlPanelWidth, readOwlSidebarOpen } from '../../lib/owlSidebarPreference'
+import type { StaleConflictState } from './CopilotBridge.types'
 import { useOptionalCopilotBridge, type OwlViewMode } from './CopilotBridgeProvider'
 import type { ChatSendOptions } from './AdvisorChatPanel'
 import { extractDrafts, extractAppliedDrafts, extractPendingDrafts, updateActionStatusInMessage } from './owlDrafts'
 import type { OwlModeScreenProps } from './OwlModeScreen'
 import { attentionGrew, localDigest, messagesBefore, supersededBy } from './OwlModeHelpers'
+
+// Re-reading a receipt can replace its draft while the previous 409 is
+// still in the bridge. Only the exact failed selection may be acknowledged.
+function conflictForSelection(conflict: StaleConflictState | null | undefined, drafts: readonly { actionId: string }[]) {
+  if (!conflict || conflict.actionIds.length !== drafts.length) return null
+  return drafts.every(draft => conflict.actionIds.includes(draft.actionId)) ? conflict : null
+}
 
 export type UseOwlModeScreenInput = Pick<
   OwlModeScreenProps,
@@ -97,6 +105,7 @@ export function useOwlModeScreen({
   const pendingDrafts = extractPendingDrafts(displayedMessages)
   const [excluded, setExcluded] = useState<readonly string[]>([])
   const selectedDrafts = pendingDrafts.filter((draft) => !excluded.includes(draft.actionId))
+  const selectionConflict = conflictForSelection(bridge?.staleConflict, selectedDrafts)
   function toggleDraft(id: string) {
     setExcluded((previous) => previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id])
   }
@@ -115,7 +124,7 @@ export function useOwlModeScreen({
   // drafts and masks, on a narrow one only for a mask the reader asked to see, because there it
   // covers the chat (#476 decision 2).
   const wide = bp === 'l'
-  const needsAttention = viewMode.kind === 'mask' || (wide && pendingDrafts.length > 0) || (wide && Boolean(bridge?.staleConflict))
+  const needsAttention = viewMode.kind === 'mask' || (wide && pendingDrafts.length > 0) || (wide && Boolean(selectionConflict))
   const panelOpen = panelChoice === null ? needsAttention : panelChoice === 'open'
   const openMask = viewMode.kind === 'mask' ? viewMode.screen : null
   const draftCount = pendingDrafts.length
@@ -283,7 +292,8 @@ export function useOwlModeScreen({
     if (selectedDrafts.length === 0 || alternativeGroups.length > 0) return
     if (pendingDrafts.length > 1 && requiresReview.length) return
     if (bridge) {
-      const acknowledgedConflict = acceptCurrentValues ? (bridge.staleConflict ?? undefined) : undefined
+      if (acceptCurrentValues && !selectionConflict) return
+      const acknowledgedConflict = acceptCurrentValues ? selectionConflict : null
       const ok = await bridge.applyAllPending(selectedDrafts, { stay: true, ...(acknowledgedConflict ? { acknowledgedConflict } : {}) })
       if (ok) {
         for (const d of selectedDrafts) {
@@ -310,6 +320,7 @@ export function useOwlModeScreen({
   return {
     bp,
     bridge,
+    selectionConflict,
     wide,
     panelOpen,
     setPanelChoice,
