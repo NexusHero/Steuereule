@@ -1,5 +1,5 @@
 // Anlage V: one form per rented property, directly attributable linear depreciation, line 33.
-import { FIRST_COMBINED_RENTAL_AFA_YEAR, buildingDepreciationEur, depreciationMonths, depreciationRatePercent } from '@steuereule/core'
+import { shareOfRental, centsFromEuro, euroFromCents, FIRST_COMBINED_RENTAL_AFA_YEAR, buildingDepreciationEur, depreciationMonths, depreciationRatePercent } from '@steuereule/core'
 import type { PrintoutFacts, RentalFacts } from './facts.js'
 import { formHeader, integer, isJoint, type Fields, type Section } from './section.js'
 
@@ -68,8 +68,7 @@ function rentalAmounts(obj: RentalFacts, joint: boolean, year?: number): Fields 
   vValues['anlV.ueberschuss'] = String(surplus)
   // Z. 86: in a joint return the result is attributed to both spouses (ADR-0054), half and half by default.
   if (joint) {
-    const anteilA = Math.min(100, integer(obj.anteilA ?? null) ?? 50)
-    const teilA = Math.round((surplus * anteilA) / 100)
+    const teilA = euroFromCents(shareOfRental(centsFromEuro(surplus), obj.anteilA))
     vValues['anlV.kz20'] = String(teilA)
     vValues['anlV.kz21'] = String(surplus - teilA)
   } else vValues['anlV.kz20'] = String(surplus)

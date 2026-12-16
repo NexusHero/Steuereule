@@ -110,6 +110,17 @@ describe('the printout summary: the result, step by step', () => {
     expect(fuller).toEqual(expect.arrayContaining(['Vermietung und Verpachtung', 'Außergewöhnliche Belastungen', 'Kinderfreibetrag', 'Abgeltungsteuer auf Kapitalerträge', 'Kirchensteuer', 'Vorauszahlungen']))
   })
 
+  it('itemises withholding and advance payments once even with business income', () => {
+    const estimate = {
+      ...JOINT.estimate!,
+      business: { selfEmployedEur: centsFromEuro(58_400), tradeEur: centsFromEuro(0) },
+      anrechnung: centsFromEuro(1104), prepayments: centsFromEuro(41_200),
+    } as NonNullable<typeof JOINT.estimate>
+    const { steps } = buildPrintoutSummary({ ...JOINT, estimate })
+    expect(steps.filter(s => /einbehaltene Steuer|Vorauszahlungen/.test(s.label)).map(s => s.amount))
+      .toEqual([`1.104${NBSP}€`, `41.200${NBSP}€`])
+  })
+
   it('says so when the result cannot be calculated yet, and still lists what was entered', () => {
     const summary = buildPrintoutSummary({ ...JOINT, estimate: { kind: 'offen' } })
     expect(summary.steps).toEqual([])

@@ -1,3 +1,4 @@
+import { personalIncome } from '../tax-estimate/personal-income.js'
 import { asCents, type Cents, euroFromCents, maritalStatusFor } from '@steuereule/core'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { OWN_FIRST_BUSINESS } from '../business/business.repository.js'
@@ -98,7 +99,7 @@ function estimateLines<M extends number>(status: Extract<TaxEstimateStatus, { ki
   const persons = steps?.persons ?? []
   const who = (index: number) => (persons.length > 1 ? ` Person ${index === 0 ? 'A' : 'B'}` : '')
   return [
-    ...persons.flatMap((person, i) => [line(`Einkünfte${who(i)} (nach Werbungskosten)`, person.incomeEur), line(`Werbungskosten${who(i)}`, person.workExpensesEur)]),
+    ...persons.flatMap((person, i) => [line(`Einkünfte${who(i)} (nach Werbungskosten)`, personalIncome(person)), line(`Werbungskosten${who(i)}`, person.workExpensesEur)]),
     ...(steps?.rentalSurplusEur !== undefined ? [line('Einkünfte aus Vermietung', steps.rentalSurplusEur)] : []),
     ...(steps ? [line('Summe der Einkünfte', steps.totalIncomeEur)] : []),
     line('Vorsorgeaufwendungen (abziehbar)', status.provision),

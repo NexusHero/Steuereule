@@ -37,6 +37,35 @@ describe('Vollausbau: selbstständiger Haushalt mit Gewerbe, freiem Beruf, Kinde
     return text === '' ? {} : (JSON.parse(text) as Record<string, unknown>)
   }
 
+  it('credits both linked accounts, simulates a change for B and flags a possible duplicate', async () => {
+    const path = '/v1/steuerjahre/2025/'
+    const a = await signUp(`voll-a-${Date.now()}@example.com`)
+    const b = await signUp(`voll-b-${Date.now()}@example.com`)
+    const actors = [a, b]
+    for (const { cookie } of actors) {
+      for (const [questionId, value] of Object.entries({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Verheiratet' })) {
+        await call(cookie, 'POST', path + 'interview/antworten', { questionId, value })
+      }
+      for (const [field, value] of Object.entries({ bruttoarbeitslohn: 48_000, lohnsteuer: 5000, sozialversicherung: 10_008 })) {
+        await call(cookie, 'PUT', path + 'lstb/' + field, { kind: 'erfasst', value })
+      }
+    }
+    const { invitationCode } = await call(a.cookie, 'PUT', path + 'kopplung', { filingType: 'zusammen' })
+    await call(b.cookie, 'POST', path + 'kopplung/beitreten', { code: invitationCode })
+    const pay = (cookie: string, first: number) => call(cookie, 'PUT', path + 'vorauszahlungen', { amountsEur: [first, 0, 0, 0], noticeDate: null })
+    const estimate = (cookie: string) => call(cookie, 'GET', path + 'steuerschaetzung')
+    await pay(a.cookie, 1234)
+    await pay(b.cookie, 19)
+    for (const { cookie } of actors) expect(await estimate(cookie)).toMatchObject({ prepayments: 1253, anrechnung: 10_000 })
+    const sim = await runAsDatabaseUser(b.userId, () => app.get(McpReportService).simulate(b.userId, 2025, 'interview', 'vorauszahlungen-betrag', '3000'))
+    expect(sim).toMatchObject({ ok: true, deltaCent: 298_100 })
+    expect(await estimate(b.cookie)).toMatchObject({ prepayments: 1253 })
+    await pay(b.cookie, 1234)
+    for (const { cookie } of actors) expect(await estimate(cookie)).toMatchObject({ kind: 'offen', missing: ['vorauszahlungen-doppelt'] })
+    await pay(b.cookie, 0)
+    for (const { cookie } of actors) expect(await estimate(cookie)).toMatchObject({ prepayments: 1234 })
+  })
+
   it('2025: the estimate from the records is the assessment derived by hand', async () => {
     const y = CASE.year
     const { cookie, userId } = await signUp(`vollausbau-${Date.now()}@example.com`)
@@ -125,8 +154,34 @@ describe('Vollausbau: selbstständiger Haushalt mit Gewerbe, freiem Beruf, Kinde
     expect(taxWire.decode(path, result)).toEqual(estimate)
     const detail = await asA(() => app.get(McpReportService).breakdown(userId, y))
     const due = centsFromEuro(e.churchTaxEur)
+    const provision = centsFromEuro(e.provisionEur)
     expect(reportAmounts(detail)).toMatchObject({
+      vorsorgeAbzugCent: provision,
+      vorsorgeZeilen: { totalCent: provision },
+      angerechnetCent: 110_400,
+      vorauszahlungenCent: 4_120_000,
+      personen: [
+        { person: 'A', einkuenfteCent: 15_214_911 },
+        { person: 'B', einkuenfteCent: 7_488_800 },
+      ],
+      vermietungCent: -430_000,
+      summeDerEinkuenfteCent: 22_273_711,
       kirchensteuer: { dueCent: { vonCent: due, bisCent: due }, withheldCent: 0 },
+    })
+    expect(estimate).toMatchObject({ anrechnung: 1104, prepayments: 41_200 })
+    const report = await asA(() => app.get(McpReportService).report(userId, y))
+    expect(report.estimate).toMatchObject({
+      creditedTaxEur: 110_400, prepaymentsEur: 4_120_000,
+      breakdown: expect.arrayContaining([
+        expect.objectContaining({ label: expect.stringContaining('Einkünfte Person A'), amountEur: 15_214_911 }),
+        expect.objectContaining({ label: expect.stringContaining('Einkünfte Person B'), amountEur: 7_488_800 }),
+      ]),
+    })
+    // Income after a 50/50 split of both flats: A 149,999.11, B 72,738. Divide 166,841 by those weights.
+    const comparison = await asA(() => app.get(McpReportService).compareFilingTypes(userId, y))
+    expect(comparison).toMatchObject({
+      ok: true, zuVersteuerndesEinkommen: { personACent: 11_235_700, personBCent: 5_448_400 },
+      einzelveranlagungCent: 5_053_803, zusammenveranlagungCent: 4_924_141, differenzCent: -129_662,
     })
   }, 120_000)
 })

@@ -1,7 +1,8 @@
+import { personalIncome } from '../tax-estimate/personal-income.js'
 import { recordedProgressionClause } from '../interview/answers.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { reportAmounts } from './money.js'
-import { asCents, type Cents, type MarkedValue, roundHalfUp, scaleCents, WHOLE_EURO, previewMidpointCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
+import { asCents, sumCents, type Cents, type MarkedValue, roundHalfUp, scaleCents, WHOLE_EURO, previewMidpointCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
 import { estimateReadingCents } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
@@ -164,7 +165,7 @@ export class McpReportService {
       ok: true,
       taxYear,
       zusammenveranlagung: status.jointAssessment === true,
-      ...(steps?.persons ? { personen: steps.persons.map((p, i) => ({ person: i === 0 ? 'A' : 'B', einkuenfteCent: p.incomeEur, werbungskostenCent: p.workExpensesEur, angerechneteSteuerCent: p.creditedTaxEur })) } : {}),
+      ...(steps?.persons ? { personen: steps.persons.map((p, i) => ({ person: i === 0 ? 'A' : 'B', einkuenfteCent: personalIncome(p), werbungskostenCent: p.workExpensesEur, angerechneteSteuerCent: p.creditedTaxEur })) } : {}),
       ...(steps?.rentalSurplusEur !== undefined ? { vermietungCent: steps.rentalSurplusEur } : {}),
       ...(steps ? { summeDerEinkuenfteCent: steps.totalIncomeEur } : {}),
       vorsorgeAbzugCent: figure(amounts.provision),
@@ -201,9 +202,11 @@ export class McpReportService {
     if (persons.length !== 2) return { ok: false, grund: 'Es gibt keine Person B mit erfassten Angaben: Ein Vergleich der Veranlagungsarten setzt Ehe oder Lebenspartnerschaft und die Zahlen beider voraus.' }
     const [a, b] = persons as [(typeof persons)[number], (typeof persons)[number]]
     const zve = roundHalfUp(asCents(Math.max(0, status.taxableIncome.to)), WHOLE_EURO)
-    const incomeA = asCents(Math.max(0, a.incomeEur))
-    const incomeB = asCents(Math.max(0, b.incomeEur))
-    const total = asCents(incomeA + incomeB)
+    const rentalA = status.rentalShareACents ?? asCents(0)
+    const rentalB = sumCents(status.breakdown?.rentalSurplusEur ?? 0, -rentalA)
+    const incomeA = asCents(Math.max(0, sumCents(personalIncome(a), rentalA)))
+    const incomeB = asCents(Math.max(0, sumCents(personalIncome(b), rentalB)))
+    const total = sumCents(incomeA, incomeB)
     const zveA = total === 0 ? scaleCents(zve, 1, 2, WHOLE_EURO) : scaleCents(zve, incomeA, total, WHOLE_EURO)
     const zveB = asCents(zve - zveA)
     let comparison: ReturnType<typeof filingTypeComparisonInCents>
@@ -223,7 +226,7 @@ export class McpReportService {
       aussage: comparison.statement,
       ...(comparison.statement === 'eindeutig' ? { empfehlung: comparison.recommendation } : {}),
       ...(comparison.uncertainty.kind === 'unbestimmt' ? { offen: 'Lohnersatzleistungen (Progressionsvorbehalt) sind im Interview nicht beantwortet; frage den Nutzer (Frage "lohnersatz").' } : {}),
-      lesehilfe: 'Beträge = Einkommensteuer + Solidaritätszuschlag, ohne Kirchensteuer. differenzCent = zusammen minus einzeln; negativ heißt, die Zusammenveranlagung spart. Näherung: Das zu versteuernde Einkommen der App ist im Verhältnis der Einkünfte auf beide aufgeteilt; Abzüge, die nur einer Person zustehen, verschieben das Ergebnis. „zu-knapp“: der Unterschied liegt innerhalb der Unsicherheit durch den Progressionsvorbehalt.',
+      lesehilfe: 'Beträge = Einkommensteuer + Solidaritätszuschlag, ohne Kirchensteuer. differenzCent = zusammen minus einzeln; negativ heißt, die Zusammenveranlagung spart. Näherung: Das zu versteuernde Einkommen der App ist im Verhältnis der positiven Einkünfte einschließlich Betriebsgewinn und Vermietungsanteil auf beide aufgeteilt. Abzüge, die nur einer Person zustehen, verschieben das Ergebnis. „zu-knapp“: der Unterschied liegt innerhalb der Unsicherheit durch den Progressionsvorbehalt.',
     }
   }
 
@@ -371,6 +374,8 @@ export class McpReportService {
           const beforeRefundCent = previewMidpointCents(before.result)
           const afterRefundCent = previewMidpointCents(after.result)
           result = { ok: true, beforeRefundCent, afterRefundCent, deltaCent: asCents(afterRefundCent - beforeRefundCent), ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
+        } else if (after.kind === 'offen' && after.missing.includes('vorauszahlungen-doppelt')) {
+          result = { ok: false, reason: 'In beiden Konten steht dieselbe Vorauszahlung. Prüft, ob es derselbe Bescheid ist. Erfasst den tatsächlich gezahlten Gesamtbetrag nur einmal.' }
         } else if (after.kind === 'spanne') {
           result = { ok: false, reason: 'Mit dieser Angabe wird die Schätzung erstmals möglich; einen Unterschied zu vorher gibt es noch nicht.' }
         } else {

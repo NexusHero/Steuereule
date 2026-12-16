@@ -335,3 +335,14 @@ export function depreciationReset(existing: DepreciationBasis, change: Depreciat
   const changed = DEPRECIATION_BASIS_FIELDS.some(field => change[field] !== undefined && change[field] !== (existing[field] ?? null))
   return changed ? { depreciationStatement: null } : {}
 }
+
+/** @pure-helper Anlage V, line 86. Keep the form's whole-euro rounding, including negative ties.
+ * The other spouse receives the remainder so no euro is lost between shares. */
+export function shareOfRental(surplus: Cents, percent: string | null | undefined): Cents {
+  const share = percent && /^\d+$/.test(percent) ? Math.min(100, Number(percent)) : 50
+  const unit = BigInt(WHOLE_EURO)
+  const divisor = 100n * unit
+  const shifted = BigInt(surplus) * BigInt(share) + divisor / 2n
+  const whole = shifted < 0n ? (shifted - divisor + 1n) / divisor : shifted / divisor
+  return asCents(Number(whole * unit))
+}

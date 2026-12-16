@@ -7,7 +7,6 @@ import { useTaxEstimateControllerGet, type TaxEstimateDto, useConfirmationContro
 import { APP_NS } from '../../i18n/resources'
 import { SubmissionMarker } from './SubmissionMarker'
 import { isRunningTaxYear } from '../../config/taxYear'
-import { tileRevisitFlag } from './CockpitTiles'
 import { tileById } from './tiles'
 import { makeStyles } from './CockpitScreen.styles'
 import { CockpitTask } from './CockpitTask'
@@ -109,7 +108,12 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
           partnerName={props.partnerName}
           onOpenMissing={(target) => {
             if (target.kind === 'partner') props.onOpenPartner?.(target.area, props.partnerName)
-            else props.onOpenTile(tileById(target.tile), tileFacts !== null && tileRevisitFlag(tileById(target.tile), tileFacts.answers))
+            else {
+              // A correction may already have an answer even before the interview supplies tile facts.
+              // CatalogScreen resumes unanswered steps and reopens the amount on a completed entry.
+              const tile = tileById(target.tile)
+              props.onOpenTile(tile, tile.route.screen === 'Catalog')
+            }
           }}
         />
       </View>

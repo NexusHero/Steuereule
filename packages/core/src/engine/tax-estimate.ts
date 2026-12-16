@@ -12,7 +12,7 @@ import type { SingleCapital } from '../domains/capital'
 import { estimateCase, type IncomeFacts } from './estimate-case'
 import { flatTaxOnCapital } from './capital-flat-tax'
 import { crossBorderOtherProvision, socialSecurityProvision } from './estimate-parts'
-import { creditBasisCents, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
+import { businessTotal, creditBasisCents, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** What the estimate needs to know about the church tax of one person. */
 export interface ChurchTaxInput {
@@ -35,6 +35,8 @@ export interface EstimateBreakdown {
   /** Einkünfte aus nichtselbständiger Arbeit or pension per person (A first), after Werbungskosten. */
   readonly persons?: readonly {
     readonly incomeEur: number
+    /** Kept separate for forms that print each type of business income on its own line. */
+    readonly businessIncomeEur?: number
     readonly workExpensesEur: number
     readonly creditedTaxEur: number
     /** All wages of the person (German and Swiss together) before Werbungskosten; absent for a pension or a business alone. */
@@ -583,7 +585,7 @@ function estimate(input: SingleEstimateInput): EstimateCounts<TaxEstimate> {
     result,
     ...(churchTax ? { churchTax } : {}),
     breakdown: {
-      persons: [{ incomeEur: facts.people[0].incomeEur, workExpensesEur: asCents(input.werbungskosten), creditedTaxEur: asCents(input.anrechnung), ...(input.wageIncome ? { grossWageEur: asCents(input.einnahmen), wageTaxEur: asCents(input.anrechnung) } : {}), ...(input.soliWithheld ? { soliWithheld: input.soliWithheld } : {}) }],
+      persons: [{ incomeEur: facts.people[0].incomeEur, ...(input.business ? { businessIncomeEur: asCents(businessTotal(input.business)) } : {}), workExpensesEur: asCents(input.werbungskosten), creditedTaxEur: asCents(input.anrechnung), ...(input.wageIncome ? { grossWageEur: asCents(input.einnahmen), wageTaxEur: asCents(input.anrechnung) } : {}), ...(input.soliWithheld ? { soliWithheld: input.soliWithheld } : {}) }],
       ...(rentalSurplus !== 0 ? { rentalSurplusEur: rentalSurplus } : {}),
       totalIncomeEur: assessed.sumOfIncomeEur,
       extraordinaryBurdenEur: assessed.deductibleBurdenEur,

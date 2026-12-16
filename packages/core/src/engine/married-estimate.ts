@@ -332,7 +332,7 @@ export function estimateMarriedCoupleCents(input: EstimateCounts<MarriedEstimate
     childAllowanceUsed,
     churchTax,
     breakdown: {
-      persons: spouses.map((s) => ({ incomeEur: asCents(s.income), workExpensesEur: asCents(s.werbungskosten), creditedTaxEur: asCents(s.credit), ...(s.wage ? { grossWageEur: asCents(s.wage.grossEur), wageTaxEur: asCents(s.wage.wageTaxEur) } : {}), ...(s.soliWithheld ? { soliWithheld: s.soliWithheld } : {}) })),
+      persons: spouses.map((s, i) => ({ incomeEur: asCents(s.income), ...(facts.people[i]?.business ? { businessIncomeEur: asCents(businessTotal(facts.people[i]?.business)) } : {}), workExpensesEur: asCents(s.werbungskosten), creditedTaxEur: asCents(s.credit), ...(s.wage ? { grossWageEur: asCents(s.wage.grossEur), wageTaxEur: asCents(s.wage.wageTaxEur) } : {}), ...(s.soliWithheld ? { soliWithheld: s.soliWithheld } : {}) })),
       ...(input.rentalSurplus !== 0 ? { rentalSurplusEur: input.rentalSurplus } : {}),
       totalIncomeEur: income,
       ...(provisionLines ? { provision: provisionLines } : {}),

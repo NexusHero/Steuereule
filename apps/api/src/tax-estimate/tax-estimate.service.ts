@@ -31,6 +31,7 @@ import {
   taxEstimateSelfEmployedCents,
   type BusinessIncome,
   type LossCarry,
+  shareOfRental,
   rentalSurplusCents,
   provisionFromWageTaxCertificate,
   sumProvision,
@@ -81,6 +82,8 @@ export type TaxEstimateStatus =
       readonly laterAmounts?: number
       /** Income tax prepayments of the year (§ 37 EStG), already part of the result (ADR-0081). */
       readonly prepayments?: Cents
+      /** Used only for the illustrative split, never to change the joint assessment. */
+      readonly rentalShareACents?: Cents
     })
   | { readonly kind: 'offen'; readonly missing: readonly string[] }
   | { readonly kind: 'nicht-moeglich'; readonly reason: string }
@@ -174,9 +177,7 @@ export class TaxEstimateService {
     if (selfEmployed && ownBusiness === null) return { kind: 'offen', missing: ['selbststaendig'] }
     const healthExpensesCent = netHealthExpensesCent(interview.values)
     if (answers.job === 'Rente') return this.pensioner(userId, year, interview, healthExpensesCent, masterData, ownBusiness, otherIncome)
-    // § 37 EStG prepayments go into the core with the business (credited like wage tax, Soli exact).
-    const prepaymentsEur = interview.prepayments
-    const businessInputs = ownBusiness === null ? {} : { business: ownBusiness.business, losses: ownBusiness.losses, ...(prepaymentsEur > 0 ? { prepayments: { incomeTaxEur: prepaymentsEur } } : {}) }
+    const businessInputs = ownBusiness === null ? {} : { business: ownBusiness.business, losses: ownBusiness.losses }
 
     const numbers = interview.numbers
     const allowance = workExpensesAllowance(year, path)
@@ -402,6 +403,10 @@ export class TaxEstimateService {
     if (a.kind === 'exempt' || b?.kind === 'exempt') return { kind: 'nicht-moeglich', reason: 'kein-grenzgaenger' }
     const factsA = estimateInterview(first.interviewRows, year)
     const factsB = estimateInterview(second?.interviewRows ?? [], year)
+    // A recorded spouse shares A's payment record. Linked accounts hold separate paid amounts.
+    // Matching positive totals can be a shared notice entered twice. Neither merge nor add on a guess.
+    const paidByB = link.personBUserId && !isShadowId(link.personBUserId) ? factsB.prepayments : asCents(0)
+    if (paidByB > 0 && paidByB === factsA.prepayments) return { kind: 'offen', missing: ['vorauszahlungen-doppelt'] }
     const missing = jointMissing(a, b, factsA, factsB)
     if (missing.length > 0 || a.kind !== 'ok') return { kind: 'offen', missing }
     const { children: kinder, rentals: properties } = await this.cases.read(link.personAUserId, year, ['children', 'rentals'])
@@ -424,7 +429,6 @@ export class TaxEstimateService {
         businessA === null && businessB === null
           ? {}
           : {
-              ...(factsA.prepayments > 0 ? { prepayments: { incomeTaxEur: factsA.prepayments } } : {}),
               business: { a: businessA?.business, b: businessB?.business },
               // One Feststellung for the couple's joint assessment: what both bring forward.
               losses: { carriedForwardEur: sumCents(businessA?.losses.carriedForwardEur ?? 0, businessB?.losses.carriedForwardEur ?? 0) },
@@ -483,8 +487,10 @@ export class TaxEstimateService {
       churchTaxOpen: churchTax.kind === 'offen',
       churchTax,
       jointAssessment: true,
+      ...(properties.length ? { rentalShareACents: sumCents(...surpluses.map((s, i) =>
+        s.kind === 'known' ? shareOfRental(s.surplusEur, properties[i]?.anteilA) : 0)) } : {}),
       ...(laterCount > 0 ? { laterAmounts: laterCount } : {}),
-    }, factsA.prepayments)
+    }, sumCents(factsA.prepayments, paidByB))
   }
 
   /**
@@ -626,10 +632,9 @@ export class TaxEstimateService {
   }
 }
 
-/** § 37: income tax prepayments are shared. The core already credited them on the business path. */
+/** § 37: credit the paid amounts once after calculation on all five paths. Withholding stays separate. */
 function creditPrepayments(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>, prepayments: Cents): TaxEstimateStatus {
   if (prepayments === 0) return status
-  if (status.business) return { ...status, prepayments }
   return { ...status, prepayments, result: { from: sumCents(status.result.from, prepayments), to: sumCents(status.result.to, prepayments) } }
 }
 
@@ -641,15 +646,13 @@ function jointMissing(a: IndividualIncome, b: IndividualIncome | null, first: Re
   return missing
 }
 
-/** A pensioner's business (ADR-0101 §22): profit, losses, prepayments and the provision he pays himself. */
+/** A pensioner's business (ADR-0101 §22): profit, losses and the provision he pays himself. */
 function pensionerBusinessInputs(own: { business: BusinessIncome<Cents>; losses: LossCarry<Cents> }, interview: ReturnType<typeof estimateInterview>) {
   const provision = interview.provision
-  const prepaymentsEur = interview.prepayments
   return {
     business: own.business,
     losses: own.losses,
     ownProvision: { pensionEur: provision.pensionOwnEur, otherEur: provision.otherEur },
-    ...(prepaymentsEur > 0 ? { prepayments: { incomeTaxEur: prepaymentsEur } } : {}),
   }
 }
 

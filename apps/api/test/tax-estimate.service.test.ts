@@ -279,7 +279,7 @@ describe('SteuerschaetzungService', () => {
     expect(status.kind === 'offen' && status.missing.some((f) => f.startsWith('personB.'))).toBe(true)
   })
 
-  it('uses the single household prepayment from A, whichever spouse opens the estimate', async () => {
+  it('credits each account once and stops for equal amounts until the couple clarifies the notice', async () => {
     const { lstb, interview, kopplung, service } = setup()
     const joint = { ...EMPLOYED, familienstand: 'Verheiratet' }
     for (const id of ['a', 'b']) {
@@ -292,9 +292,16 @@ describe('SteuerschaetzungService', () => {
     interview.seed('b', 2025, { ...joint, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '19' })
     const a = range(await service.getState('a', 2025))
     const b = range(await service.getState('b', 2025))
-    expect(a.result.from - baseline.result.from).toBe(20_001)
+    expect(a.result.from - baseline.result.from).toBe(21_901)
     expect(b.result).toEqual(a.result)
-    expect(b.prepayments).toBe(20_001)
+    expect(b.prepayments).toBe(21_901)
+    interview.seed('b', 2025, { ...joint, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '200.01' })
+    for (const id of ['a', 'b']) {
+      expect(await service.getState(id, 2025)).toEqual({ kind: 'offen', missing: ['vorauszahlungen-doppelt'] })
+    }
+    interview.seed('a', 2025, { ...joint, 'vorauszahlungen-gate': 'Nein' })
+    expect(range(await service.getState('a', 2025)).prepayments).toBe(20_001)
+    expect(range(await service.getState('b', 2025)).result.from - baseline.result.from).toBe(20_001)
   })
 
   it('gives no figure for a joint year Person B has not agreed to, and one once B agreed (decision 3)', async () => {

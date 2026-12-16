@@ -2454,7 +2454,7 @@
       "steuerklassen": "Which tax classes do you have this year?"
     },
     "hints": {
-      "vorauszahlungen-betrag": "Notice already recorded under advance payments? We use the sum of all four instalments.",
+      "vorauszahlungen-betrag": "Notice already recorded under advance payments? We use the sum of all four instalments. For linked accounts, enter shared payments only once.",
       "haushalt-gate": "Only labour, machine, and travel costs count, not materials. Paid by bank transfer, not cash.",
       "steuerklassen": "The tax classes are on your payslips (ELStAM). III/V, V/III and IV/IV with factor make the tax return mandatory (§ 46 (2) no. 3a EStG). “III/V” means: you in III, your partner in V."
     },
@@ -3023,6 +3023,7 @@
         "beitrag-fehlt": "Enter the employer’s contribution in CHF if they pay the full premium.",
         "pk-obligatorium": "Pension fund: employee contribution",
         "rente": "Pension amount",
+        "vorauszahlungen-doppelt": "Both accounts show the same advance payment. Same notice? Keep it in one account only. For two notices enter their total in one account and 0 in the other.",
         "lohnersatz-betrag": "Amount of wage replacement benefits",
         "selbststaendig": "Details on self-employment",
         "einkommen": "Details on your income",
@@ -4675,6 +4676,7 @@
       "beitrag-pruefen": "Check the pension fund contributions and employer shares. The figures are inconsistent.",
       "beitrag-fehlt": "Enter the employer’s contribution in CHF if they pay the full premium.",
       "pk-obligatorium": "the pension fund contributions",
+      "vorauszahlungen-doppelt": "a check of identical advance payments in both accounts",
       "lohnersatz-betrag": "the amount of wage replacement benefits",
       "jahr-ohne-tarif": "the year's tax tariff (the owl does not compute this year)",
       "nur-angestellte": "an estimate (the owl computes only for employees so far)",

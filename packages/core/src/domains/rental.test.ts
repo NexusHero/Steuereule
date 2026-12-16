@@ -1,6 +1,7 @@
 import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
+  shareOfRental,
   depreciationReset,
   depreciationRatePercent,
   isValidRentalAmount,
@@ -207,4 +208,15 @@ it('invalidates an old depreciation statement only when its basis changes withou
   expect(depreciationReset(property, {})).toEqual({})
   expect(depreciationReset(property, { anschaffungskosten: asCents(12340001), depreciationAsLastYear: false })).toEqual({})
   expect(depreciationReset({}, { baujahr: null })).toEqual({})
+})
+
+describe('rental share for reporting and the filing comparison', () => {
+  it.each([
+    [355000, undefined, 177500], [-785000, null, -392500],
+    [123400, '75', 92600], [-123400, '75', -92500],
+    [-123500, '50', -61700], [123500, '50', 61800],
+    [45600, '0', 0], [-45600, '100', -45600],
+  ] as const)('splits %i cents at %s percent consistently with Anlage V', (amount, share, expected) => {
+    expect(shareOfRental(asCents(amount), share)).toBe(expected)
+  })
 })

@@ -145,8 +145,7 @@ function resultSteps(input: SummaryInput): SummaryStep[] {
   if (e.churchTax?.kind === 'spanne') add('Kirchensteuer', euroRange(e.churchTax.due), 'plus', e.churchTax.withheld > 0 ? `davon bereits einbehalten: ${euro(e.churchTax.withheld)}` : undefined)
 
   if (e.anrechnung !== undefined) add('Bereits gezahlt (einbehaltene Steuer)', euro(e.anrechnung), 'minus')
-  // On the business path the prepayments are part of the credited tax already (ADR-0101): never twice.
-  if (e.prepayments !== undefined && e.prepayments > 0 && e.business === undefined) add('Vorauszahlungen', euro(e.prepayments), 'minus')
+  if (e.prepayments !== undefined && e.prepayments > 0) add('Vorauszahlungen', euro(e.prepayments), 'minus')
 
   const { label, amount } = resultWording(e.result)
   add(label, amount, 'result')

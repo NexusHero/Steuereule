@@ -73,6 +73,7 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     const prepaid = await service.getState('u', 2025)
     if (prepaid.kind !== 'spanne') throw new Error('expected a range')
     expect(prepaid.prepayments).toBe(300_000)
+    expect(prepaid.anrechnung).toBe(0)
     expect(prepaid.result.to - high.result.to).toBeGreaterThanOrEqual(300_000)
     expect(prepaid.result.to - high.result.to).toBeLessThan(330_000)
   })
@@ -111,7 +112,7 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     interview.seed('u', 2025, { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '181' })
     const prepaid = await service.getState('u', 2025)
     expect(prepaid).toMatchObject({
-      kind: 'spanne', prepayments: 18_100, incomeTax: large.incomeTax,
+      kind: 'spanne', prepayments: 18_100, anrechnung: 0, incomeTax: large.incomeTax,
       result: { from: large.result.from + 18_100, to: large.result.to + 18_100 },
     })
   })

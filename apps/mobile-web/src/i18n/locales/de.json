@@ -2454,7 +2454,7 @@
       "steuerklassen": "Welche Steuerklassen habt ihr in diesem Jahr?"
     },
     "hints": {
-      "vorauszahlungen-betrag": "Bescheid schon unter „Vorauszahlungen“ erfasst? Wir übernehmen die Summe der vier Termine.",
+      "vorauszahlungen-betrag": "Bescheid schon unter „Vorauszahlungen“ erfasst? Wir übernehmen die Summe der vier Termine. Bei zwei Konten gemeinsame Zahlungen nur einmal eintragen.",
       "haushalt-gate": "Nur Arbeits-, Maschinen- und Fahrtkosten zählen, kein Material. Bezahlt per Überweisung, nicht bar.",
       "steuerklassen": "Die Steuerklassen stehen auf euren Lohnabrechnungen (ELStAM). III/V, V/III und IV/IV mit Faktor machen die Steuererklärung zur Pflicht (§ 46 Abs. 2 Nr. 3a EStG). „III/V“ heißt: du in III, dein Partner in V."
     },
@@ -3023,6 +3023,7 @@
         "beitrag-fehlt": "Trage den Arbeitgeberbeitrag in CHF ein, wenn der Arbeitgeber die gesamte Prämie übernimmt.",
         "pk-obligatorium": "Pensionskasse: Arbeitnehmerbeitrag",
         "rente": "Rentenbetrag",
+        "vorauszahlungen-doppelt": "Gleiche Vorauszahlung in beiden Konten. Derselbe Bescheid? Lass den Betrag nur in einem Konto stehen. Bei zwei Bescheiden tragt die Summe in einem Konto ein und im anderen 0.",
         "lohnersatz-betrag": "Betrag der Lohnersatzleistungen",
         "selbststaendig": "Angaben zur Selbstständigkeit",
         "einkommen": "Angaben zum Einkommen",
@@ -4675,6 +4676,7 @@
       "beitrag-pruefen": "Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Die Angaben passen nicht zusammen.",
       "beitrag-fehlt": "Trage den Arbeitgeberbeitrag in CHF ein, wenn der Arbeitgeber die gesamte Prämie übernimmt.",
       "pk-obligatorium": "die Pensionskassenbeiträge",
+      "vorauszahlungen-doppelt": "die Klärung gleicher Vorauszahlungen in beiden Konten",
       "lohnersatz-betrag": "der Betrag der Lohnersatzleistungen",
       "jahr-ohne-tarif": "der Steuertarif des Jahres (für dieses Jahr rechnet die Eule nicht)",
       "nur-angestellte": "eine Schätzung (die Eule rechnet bisher nur für Angestellte)",

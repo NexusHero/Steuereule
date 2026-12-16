@@ -145,6 +145,7 @@ const KNOWN_MISSING = new Set([
   'wechselkurs',
   'bruttolohn-total',
   'pk-obligatorium',
+  'vorauszahlungen-doppelt',
   'lohnersatz-betrag',
   'jahr-ohne-tarif',
   'nur-angestellte',

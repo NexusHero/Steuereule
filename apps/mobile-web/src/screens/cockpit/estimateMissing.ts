@@ -34,6 +34,7 @@ const HOLDER: Readonly<Record<string, { readonly tile: TileId; readonly partner:
   'taggeld-anspruch': { tile: 'ch', partner: 'schweiz' },
   'pk-obligatorium': { tile: 'ch', partner: 'schweiz' },
   rente: { tile: 'rente', partner: 'rente' },
+  'vorauszahlungen-doppelt': { tile: 'vorauszahlungen', partner: null },
   'lohnersatz-betrag': { tile: 'lebenslagen', partner: null },
   selbststaendig: { tile: 'selbststaendig', partner: null },
   // The AfA of a rented building depends on its year of completion (§ 7 Abs. 4 EStG).
