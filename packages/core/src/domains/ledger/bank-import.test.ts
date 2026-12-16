@@ -134,6 +134,8 @@ describe('parsing primitives', () => {
     expect(parseAmountToCents('12,30-', ',')).toBe(-1_230)
     expect(parseAmountToCents('+1,234.5 EUR', '.')).toBe(123_450)
     expect(parseAmountToCents('595 €', ',')).toBe(59_500)
+    expect(parseAmountToCents('-€12,00', ',')).toBe(-1200)
+    expect(() => parseAmountToCents('-€12,00 €', ',')).toThrow(BankImportError)
     expect(() => parseAmountToCents('1,234', ',')).toThrow(BankImportError)
     expect(() => parseAmountToCents('abc', ',')).toThrow(BankImportError)
     for (const ambiguous of ['12.34', '12.3,45', '1.23.456', '1 2,34', '1EUR2,34']) {
@@ -150,7 +152,15 @@ describe('parsing primitives', () => {
     expect(parseAmountToCents('90071992547409.91', '.')).toBe(9_007_199_254_740_991)
   })
 
-  // The ISO form may carry a time (a CAMT DtTm), but nothing else after the date: '2025-03-0599' is not 5 March.
+  it('handles long padding at the currency boundary without scanning for suffixes at every space', () => {
+    const started = performance.now()
+    const padding = ' '.repeat(120_000)
+    expect(parseAmountToCents('1,01' + padding + 'EUR', ',')).toBe(101)
+    expect(() => parseAmountToCents('1,01' + padding + 'x', ',')).toThrow(BankImportError)
+    expect(performance.now() - started).toBeLessThan(1_000)
+  })
+
+  // The ISO form may carry a time (a CAMT DtTm), but nothing else after the date.
   it('reads an ISO date with or without a time, and refuses anything else after it', () => {
     expect(parseBankDate('2025-03-05', 'YYYY-MM-DD')).toBe('2025-03-05')
     expect(parseBankDate('2025-03-05T10:00:00+01:00', 'YYYY-MM-DD')).toBe('2025-03-05')

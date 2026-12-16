@@ -44,13 +44,21 @@ export function parseAmountToCents(raw: string, decimal: ',' | '.'): Cents {
   return asCents(parseBankAmount(raw, decimal, 'EUR'))
 }
 
+// Consume at most one currency token and one sign at the boundaries, in either order.
+// Scan whitespace with trim, never with an unanchored suffix search.
+function bankDigits(raw: string, currency: 'CHF' | 'EUR') {
+  const marker = currency === 'CHF' ? /^CHF|CHF$/i : /^(?:EUR|€)|(?:EUR|€)$/i
+  const trimmed = raw.trim()
+  const stripped = trimmed.replace(marker, '').trim()
+  const negative = stripped.startsWith('-') || stripped.endsWith('-')
+  const unsigned = /^[+-]/.test(stripped) ? stripped.slice(1) : negative ? stripped.slice(0, -1) : stripped
+  const digits = unsigned.trim()
+  return { digits: stripped === trimmed ? digits.replace(marker, '').trim() : digits, negative }
+}
+
 function parseBankAmount(raw: string, decimal: ',' | '.', currency: string): Cents | Rappen {
   if (currency !== 'EUR' && currency !== 'CHF') throw new BankImportError('Bitte EUR oder CHF als Währung angeben.')
-  const label = currency === 'CHF' ? /^CHF\s*|\s*CHF$/i : /^(?:EUR|€)\s*|\s*(?:EUR|€)$/i
-  let s = raw.trim().replace(label, '').trim()
-  const negative = s.startsWith('-') || s.endsWith('-')
-  if (/^[+-]/.test(s)) s = s.slice(1).trim()
-  else if (negative) s = s.slice(0, -1).trim()
+  const { digits: s, negative } = bankDigits(raw, currency)
   const [whole = '', fraction = '', ...rest] = s.split(decimal)
   const thousands = decimal === ',' ? '.' : ','
   const normalized = whole.replaceAll(/[  ]/g, ' ').replaceAll('’', "'")
