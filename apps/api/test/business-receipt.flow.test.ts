@@ -66,6 +66,16 @@ describe('business receipts through the one Beleg upload (ADR-0101 §6)', () => 
     ])
   })
 
+  it('shows the original rappen or cents and only proposes a booking for euros', async () => {
+    process.env.SELBSTSTAENDIGE_ENABLED = 'true'
+    const { staging } = buildAdvisorTestKit()
+    const business = { pathOpen: async () => true, bookingTarget: async () => ({ chart: 'SKR03', mode: 'euer', year: 2025, lockedThrough: null, smallBusiness: false }) } as unknown as BusinessService
+    const strategy = new BusinessReceiptParseStrategy(new DocumentParseRegistry(), staging, new AuditService(new FakeAuditRepository()), business)
+    const parse = (amount: string) => strategy.parse('u', { taxYear: 2025, fileName: 'r.pdf', rawText: INVOICE.replace('1.190,00 EUR', amount), receiptId: 'inv-3' })
+    expect(await parse("CHF 1'234.01")).toMatchObject({ parsed: { amountEur: null, originalAmount: { rappen: 123401 }, suggestedScreen: null, summary: expect.stringContaining('CHF') }, stagedAction: null })
+    expect(await parse('1.234,01 EUR')).toMatchObject({ parsed: { amountEur: 123401, originalAmount: { cent: 123401 }, suggestedScreen: 'buchung' }, stagedAction: expect.anything() })
+  })
+
   it('books into the chosen business: its frame is asked, the draft names it (ADR-0101 §22)', async () => {
     process.env.SELBSTSTAENDIGE_ENABLED = 'true'
     const { staging, advisorRepo } = buildAdvisorTestKit()

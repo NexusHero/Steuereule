@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { OWN_FIRST_BUSINESS } from './business.repository.js'
-import { asCents, euroFromCents, formatEur, bookingDraftFromReceipt, checkBookingDraft, looksLikeEInvoice, readBusinessReceipt, readEInvoice, serializeBookingDraft } from '@steuereule/core'
+import { euroFromCents, formatEur, bookingDraftFromReceipt, checkBookingDraft, looksLikeEInvoice, readBusinessReceipt, readEInvoice, serializeBookingDraft } from '@steuereule/core'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { AuditService } from '../audit/audit.service.js'
 import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/dto/parse-receipt.dto.js'
@@ -80,11 +80,13 @@ export function eInvoiceNotes(rawText: string): string[] {
 
 /** The receipt-level summary: the amount read and the proposed entry, or why there is none. */
 export function receiptSummary(read: BusinessReceiptRead, proposal: BookingProposal, invoiceNotes: readonly string[]): ParseReceiptResponseDto['parsed'] {
-  const amountEur = read.grossCents === null ? null : asCents(read.grossCents)
+  const amountEur = read.grossCents
+  const originalAmount = read.grossRappen !== undefined ? { rappen: read.grossRappen } : amountEur !== null ? { cent: amountEur } : null
   return {
     vendorCategory: 'sonstiges',
     receiptDate: read.date,
     amountEur,
+    ...(originalAmount && { originalAmount }),
     suggestedScreen: proposal.ok ? 'buchung' : null,
     suggestedField: proposal.ok ? 'entry' : null,
     suggestedValue: null,

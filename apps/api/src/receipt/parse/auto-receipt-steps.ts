@@ -1,8 +1,7 @@
-import { invoiceMoney, hasNonEuroCurrency } from './invoice-money.js'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
 import {
-  asCents, euroFromCents, chfFromRappen, exactCentsFromText, roundHalfUp, WHOLE_EURO, type Cents,
+  invoiceMoney, hasNonEuroCurrency, asCents, euroFromCents, chfFromRappen, exactCentsFromText, roundHalfUp, WHOLE_EURO, type Cents,
   formatEur, formatChf, majorText, fieldUnit, fieldSpec, minorAmount,
   ISO_DATE_PATTERN,
   toGermanDate,

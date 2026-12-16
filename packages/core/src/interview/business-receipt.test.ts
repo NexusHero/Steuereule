@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { asCents } from '../common/cents'
 import { checkBookingDraft } from './booking-draft'
 import { accountFor } from '../domains/ledger/accounts'
 import { bookingDraftFromReceipt, readBusinessReceipt, type BusinessReceiptRead } from './business-receipt'
@@ -21,8 +22,23 @@ inkl. 19% MwSt`
 const BOOK = { chart: 'SKR03', mode: 'euer', year: 2025, lockedThrough: null, smallBusiness: false } as const
 
 describe('business receipt → booking draft (ADR-0101 §6, §18)', () => {
+  it.each(["Gesamt CHF 1'234.01", 'Total 1’234.01 CHF', 'Gesamt Fr. 1234.01', 'Betrag 1 234,01 SFr.'])('keeps %s in rappen and refuses to propose a euro booking', text => {
+    const read = readBusinessReceipt(text)
+    expect(read).toMatchObject({ grossCents: null, grossRappen: 123401 })
+    expect(bookingDraftFromReceipt(read, { ...BOOK, direction: 'ausgabe' })).toMatchObject({ ok: false, reason: expect.stringContaining('CHF') })
+  })
+
+  it.each(['Gesamtbetrag 1234.01', 'Gesamt 100.001 EUR', 'Total 0.001 CHF', 'Total USD 12.20', 'Total 1.99 USD\nGesamt 1,70 EUR',
+    'Rechnung CHF 12.30\nGesamt 14,00 EUR', 'Total 1,01 EUR\nGesamt 1,03 EUR', 'Gesamt 123456789012345.00 EUR', 'Total -11,00 EUR',
+  ])('does not book a partial or ambiguous total from %s', text => {
+    const read = readBusinessReceipt(text)
+    expect(read.grossCents).toBeNull()
+    expect(read.grossRappen).toBeUndefined()
+    expect(bookingDraftFromReceipt(read, { ...BOOK, direction: 'einnahme' }).ok).toBe(false)
+  })
+
   it('reads total, rate, date and number', () => {
-    expect(readBusinessReceipt(NOTEBOOK)).toMatchObject({ grossCents: 119_000, vatRate: 19, date: '2025-03-14', invoiceNumber: 'RE-2025-0042' })
+    expect(readBusinessReceipt(NOTEBOOK)).toMatchObject({ grossCents: asCents(119_000), vatRate: 19, date: '2025-03-14', invoiceNumber: 'RE-2025-0042' })
   })
 
   it('an asset over 800 € net becomes a linear asset by the AfA table; the draft passes the book check', () => {
@@ -59,10 +75,10 @@ describe('reading receipt text stays linear (Sonar S8786)', () => {
     // A Netto line is never the total; plain „Gesamt“ and „Brutto“ are (common on till receipts).
     expect(readBusinessReceipt('Rechnung Nr. R-2025/17\nNetto 1.234,56 €\n19 % USt').grossCents).toBeNull()
     expect(readBusinessReceipt('Gesamt 1.234,56 €\nMwSt 19%').grossCents).toBe(123456)
-    expect(readBusinessReceipt('Brutto 99,00\n19,00 %').grossCents).toBe(9900)
+    expect(readBusinessReceipt('Brutto 99,00 EUR\n19,00 %').grossCents).toBe(9900)
     expect(readBusinessReceipt('Summe 1 234,56 EUR').grossCents).toBe(123456)
-    expect(readBusinessReceipt('Beleg-Nr: B12\nSumme 1234,56').grossCents).toBe(123456)
-    expect(readBusinessReceipt('Invoice no. INV9\nTotal 12.34').grossCents).toBe(1234)
+    expect(readBusinessReceipt('Beleg-Nr: B12\nSumme 1234,56 EUR').grossCents).toBe(123456)
+    expect(readBusinessReceipt('Invoice no. INV9\nTotal 12.34 EUR').grossCents).toBe(1234)
   })
 
   it('does not stall on long hostile input', () => {
@@ -92,8 +108,8 @@ describe('reading what a receipt states', () => {
     expect(readBusinessReceipt('Gesamt 10,00 €').invoiceNumber).toBeNull()
   })
 
-  it('takes the last labelled amount of a line and ignores a zero total', () => {
-    expect(readBusinessReceipt('Summe 10,00 € Skonto 9,50 €').grossCents).toBe(950)
+  it('requires an unambiguous payable amount and ignores a zero total', () => {
+    expect(readBusinessReceipt('Summe 10,00 € Skonto 9,50 €').grossCents).toBeNull()
     expect(readBusinessReceipt('Gesamtbetrag 0,00 €').grossCents).toBeNull()
     expect(readBusinessReceipt('Rabatt gesamt 5,00 €\nRechnungsbetrag 20,00 €').grossCents).toBe(2000)
   })
@@ -117,7 +133,7 @@ describe('reading what a receipt states', () => {
 
 describe('the booking draft of a receipt', () => {
   const read = (over: Partial<BusinessReceiptRead> = {}): BusinessReceiptRead => ({
-    grossCents: 11_900,
+    grossCents: asCents(11_900),
     vatRate: 19,
     date: '2025-06-10',
     invoiceNumber: 'R-1',
@@ -133,8 +149,8 @@ describe('the booking draft of a receipt', () => {
   const account = (concept: Parameters<typeof accountFor>[1]) => accountFor('SKR03', concept).number
 
   it('refuses a zero or negative total', () => {
-    expect(bookingDraftFromReceipt(read({ grossCents: 0 }), ctx)).toEqual({ ok: false, reason: 'Auf dem Beleg steht kein lesbarer Gesamtbetrag.' })
-    expect(bookingDraftFromReceipt(read({ grossCents: -5 }), ctx)).toMatchObject({ ok: false })
+    expect(bookingDraftFromReceipt(read({ grossCents: asCents(0) }), ctx)).toEqual({ ok: false, reason: 'Auf dem Beleg steht kein lesbarer Gesamtbetrag.' })
+    expect(bookingDraftFromReceipt(read({ grossCents: asCents(-5) }), ctx)).toMatchObject({ ok: false })
   })
 
   it('books on the receipt date within the year, and without a note', () => {
@@ -195,26 +211,26 @@ describe('the booking draft of a receipt', () => {
     expect(small.draft.asset).toBeUndefined()
     expect(small.draft.lines[0]?.account).toBe(account('other_operating_expenses'))
     // 595,00 € gross = 500,00 € net
-    const gwg = draftOf(read({ description: 'Monitor 27 Zoll', grossCents: 59_500 }))
+    const gwg = draftOf(read({ description: 'Monitor 27 Zoll', grossCents: asCents(59_500) }))
     expect(gwg.draft.asset).toEqual({ label: 'Monitor 27 Zoll', method: 'gwg', category: 'computer' })
     expect(gwg.draft.lines[0]?.account).toBe(account('gwg'))
     expect(gwg.notes).toContain('Geringwertiges Wirtschaftsgut: im Jahr der Anschaffung voll abgeschrieben (§ 6 Abs. 2 EStG).')
     // 1.190,00 € gross = 1.000,00 € net, above the 800 € GWG limit
-    const linear = draftOf(read({ description: 'Software-Lizenz Buchhaltung', grossCents: 119_000 }))
+    const linear = draftOf(read({ description: 'Software-Lizenz Buchhaltung', grossCents: asCents(119_000) }))
     expect(linear.draft.asset).toMatchObject({ method: 'linear', category: 'software', usefulLifeYears: 1 })
     expect(linear.draft.lines[0]?.account).toBe(account('software'))
   })
 
   it('reaches the GWG limit at exactly 800 € net and the expense limit at exactly 250 € net', () => {
     // 952,00 € gross = 800,00 € net: still a GWG
-    expect(draftOf(read({ description: 'Notebook', grossCents: 95_200 })).draft.asset?.method).toBe('gwg')
+    expect(draftOf(read({ description: 'Notebook', grossCents: asCents(95_200) })).draft.asset?.method).toBe('gwg')
     // 297,50 € gross = 250,00 € net: still an expense
-    expect(draftOf(read({ description: 'Notebook', grossCents: 29_750 })).draft.asset).toBeUndefined()
+    expect(draftOf(read({ description: 'Notebook', grossCents: asCents(29_750) })).draft.asset).toBeUndefined()
   })
 
   it('does not split the net of a receipt without VAT', () => {
     // 900 € without VAT is 900 € net: above the GWG limit
-    expect(draftOf(read({ description: 'Notebook', grossCents: 90_000, vatRate: 0 })).draft.asset?.method).toBe('linear')
+    expect(draftOf(read({ description: 'Notebook', grossCents: asCents(90_000), vatRate: 0 })).draft.asset?.method).toBe('linear')
   })
 
   it.each([

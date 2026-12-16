@@ -85,6 +85,26 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
 
+  it('keeps CHF originals out of euro bookings for business text and XML uploads', async () => {
+    const { cookie } = await selfEmployed('req034-invoices@example.com')
+    const upload = async (rawText: string, tagged: boolean, stageDraft = true) => {
+      const response = await fetch(baseUrl + '/v1/belege/parse', {
+        method: 'POST', headers: { cookie, origin: ALLOWED_ORIGIN, 'content-type': 'application/json', ...(tagged && { 'x-tax-money': 'minor-v1' }) },
+        body: JSON.stringify({ kind: 'geschaeftsbeleg', fileName: 'beleg.pdf', taxYear: YEAR, rawText, stageDraft }),
+      })
+      expect(response.status).toBe(200)
+      return response.json()
+    }
+    const chf = { parsed: { amountEur: null, originalAmount: { rappen: 123401 }, suggestedScreen: null }, stagedAction: null }
+    const xml = '<Invoice><DocumentCurrencyCode>CHF</DocumentCurrencyCode><LegalMonetaryTotal><PayableAmount currencyID="CHF">1234.01</PayableAmount></LegalMonetaryTotal></Invoice>'
+    expect(await upload(xml, false)).toMatchObject(chf)
+    expect(await upload("Rechnung\nGesamt CHF 1'234.01", true)).toMatchObject(chf)
+    expect(await upload(xml.replace('currencyID="CHF"', 'currencyID="EUR"'), true)).toMatchObject({ parsed: { amountEur: null }, stagedAction: null })
+    const euro = { cent: 123401 }
+    expect(await upload(xml.replaceAll('CHF', 'EUR'), false, false)).toMatchObject({ parsed: { amountEur: 1234.01, originalAmount: euro } })
+    expect(await upload('Übersetzung\nGesamt 1.234,01 EUR', true)).toMatchObject({ parsed: { amountEur: euro, originalAmount: euro }, stagedAction: expect.anything() })
+  })
+
   it('preserves one cent across payroll, the ledger and the installed client', async () => {
     const { cookie } = await selfEmployed('req034-cents@example.com')
     const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig/lohn`

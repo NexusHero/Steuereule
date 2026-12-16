@@ -12,6 +12,10 @@
 
 Read the currency adjacent to the number. Equal, explicitly labelled totals on an invoice can agree. Conflicting totals, mixed currencies, incomplete precision and an ambiguous separator require review. Keep the original amount. Never infer a quote from the address, the account, or the size of the number. Never apply a CHF amount to a EUR field without a separate conversion.
 
+The same parser reads currency markers on personal and business receipts. A business booking needs a labelled, unambiguous EUR total. When importing UBL or CII XML, use the invoice currency or the currency on the payable amount. Check both when present and reject conflicts with the monetary summary. A CHF invoice returns its original rappen in `originalAmount`, with no EUR amount or booking proposal. A missing currency, duplicate payable element, conflicting totals or fractions smaller than one cent or rappen need review.
+
+Medical, donation and craftsman readers keep printed cents separately from the whole-euro proposal. For example, two gross labour lines of 300.49 and 50.02 euros add up to 35051 cents. Only the proposal for the whole-euro field contains 35100 cents.
+
 ## Interfaces
 
 - The browser negotiates `x-tax-money: minor-v1` on the routes registered by `taxWire.applies`. For example, PUT a wage-tax field with `{"kind":"erfasst","value":{"cent":123456}}`. Additional keys, wrong units and unsafe or fractional integers fail validation.

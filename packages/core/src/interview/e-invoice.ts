@@ -1,6 +1,7 @@
 // An E-Rechnung (ADR-0101 §22, § 14 Abs. 1 UStG from 2025): XRechnung in UBL or CII syntax, or the CII
 // XML a ZUGFeRD PDF carries. Read from its structure, never guessed from text; the strict XML reader
 // refuses DTDs and entities. Sources: docs/research/self-employed-extension.html §8.
+import { exactCentsFromText, exactRappenFromText, type Cents } from '../common/cents'
 import { at, childrenNamed, parseXml, textAt, XmlError, type XmlElement } from '../domains/ledger/xml'
 import type { BusinessReceiptRead } from './business-receipt'
 
@@ -15,8 +16,8 @@ export interface EInvoiceRead {
   readonly read: BusinessReceiptRead
   readonly seller: string | null
   readonly sellerVatId: string | null
-  readonly netCents: number | null
-  readonly vatCents: number | null
+  readonly netCents: Cents | null
+  readonly vatCents: Cents | null
 }
 
 const ROOT = /<(?:[A-Za-z][\w.-]*:)?(Invoice|CreditNote|CrossIndustryInvoice)[\s>]/
@@ -27,10 +28,31 @@ export function looksLikeEInvoice(text: string): boolean {
   return head.startsWith('<') && ROOT.test(head)
 }
 
-const cents = (raw: string | null): number | null => {
-  if (raw === null) return null
-  const n = Number(raw.trim())
-  return Number.isFinite(n) ? Math.round(n * 100) : null
+type Totals = Pick<BusinessReceiptRead, 'grossCents' | 'grossRappen'> & Pick<EInvoiceRead, 'netCents' | 'vatCents'>
+const UNREADABLE: Totals = { grossCents: null, netCents: null, vatCents: null }
+
+/** Currency comes from the invoice or the payable amount. Never infer it from the vendor or the tax amount. */
+function totals(header: XmlElement | null, code: string, summary: string, payable: string, inclusiveKey: string, netKey: string, vat: XmlElement | null): Totals {
+  const sum = at(header, summary)
+  if (!header || !sum || childrenNamed(header, code).length > 1 || childrenNamed(header, summary).length !== 1) return UNREADABLE
+  if ([payable, inclusiveKey, netKey].some(key => childrenNamed(sum, key).length > 1)) return UNREADABLE
+  const inclusive = at(sum, inclusiveKey)
+  const due = at(sum, payable) ?? inclusive
+  if (!due) return UNREADABLE
+  const net = at(sum, netKey)
+  const currency = textAt(header, code) ?? due.attrs.currencyID
+  if (currency !== 'EUR' && currency !== 'CHF') return UNREADABLE
+  if ([due, inclusive, net, vat].some(node => node?.attrs.currencyID !== undefined && node.attrs.currencyID !== currency)) return UNREADABLE
+  try {
+    if (currency === 'CHF') return { ...UNREADABLE, grossRappen: exactRappenFromText(due.text) }
+    return {
+      grossCents: exactCentsFromText(due.text),
+      netCents: net ? exactCentsFromText(net.text) : null,
+      vatCents: vat ? exactCentsFromText(vat.text) : null,
+    }
+  } catch {
+    return UNREADABLE
+  }
 }
 
 const rateOf = (raw: string | null): 19 | 7 | 0 | null => {
@@ -48,13 +70,15 @@ const singleRate = (rates: readonly (19 | 7 | 0 | null)[]): 19 | 7 | 0 | null =>
 function ubl(root: XmlElement): EInvoiceRead {
   const subtotals = childrenNamed(at(root, 'TaxTotal') ?? root, 'TaxSubtotal')
   const firstLine = root.children.find((c) => c.name === 'InvoiceLine' || c.name === 'CreditNoteLine') ?? null
+  const { netCents, vatCents, ...gross } = totals(root, 'DocumentCurrencyCode',
+    'LegalMonetaryTotal', 'PayableAmount', 'TaxInclusiveAmount', 'TaxExclusiveAmount', at(root, 'TaxTotal/TaxAmount'))
   const customization = textAt(root, 'CustomizationID') ?? ''
   return {
     ok: true,
     syntax: 'ubl',
     validEInvoice: /en16931/i.test(customization),
     read: {
-      grossCents: cents(textAt(root, 'LegalMonetaryTotal/PayableAmount') ?? textAt(root, 'LegalMonetaryTotal/TaxInclusiveAmount')),
+      ...gross,
       vatRate: singleRate(subtotals.map((s) => rateOf(textAt(s, 'TaxCategory/Percent')))),
       date: textAt(root, 'IssueDate'),
       invoiceNumber: textAt(root, 'ID'),
@@ -62,8 +86,8 @@ function ubl(root: XmlElement): EInvoiceRead {
     },
     seller: textAt(root, 'AccountingSupplierParty/Party/PartyName/Name') ?? textAt(root, 'AccountingSupplierParty/Party/PartyLegalEntity/RegistrationName'),
     sellerVatId: textAt(root, 'AccountingSupplierParty/Party/PartyTaxScheme/CompanyID'),
-    netCents: cents(textAt(root, 'LegalMonetaryTotal/TaxExclusiveAmount')),
-    vatCents: cents(textAt(root, 'TaxTotal/TaxAmount')),
+    netCents,
+    vatCents,
   }
 }
 
@@ -71,6 +95,8 @@ function cii(root: XmlElement): EInvoiceRead {
   const trade = at(root, 'SupplyChainTradeTransaction')
   const settlement = at(trade, 'ApplicableHeaderTradeSettlement')
   const sum = at(settlement, 'SpecifiedTradeSettlementHeaderMonetarySummation')
+  const { netCents, vatCents, ...gross } = totals(settlement, 'InvoiceCurrencyCode',
+    'SpecifiedTradeSettlementHeaderMonetarySummation', 'DuePayableAmount', 'GrandTotalAmount', 'TaxBasisTotalAmount', at(sum, 'TaxTotalAmount'))
   const seller = at(trade, 'ApplicableHeaderTradeAgreement/SellerTradeParty')
   const guideline = textAt(root, 'ExchangedDocumentContext/GuidelineSpecifiedDocumentContextParameter/ID') ?? ''
   const raw = textAt(root, 'ExchangedDocument/IssueDateTime/DateTimeString')
@@ -83,7 +109,7 @@ function cii(root: XmlElement): EInvoiceRead {
     // MINIMUM and BASIC-WL carry no line items and are no E-Rechnung (Abschn. 14.1 Abs. 12 UStAE).
     validEInvoice: !/minimum|basicwl/i.test(guideline),
     read: {
-      grossCents: cents(textAt(sum, 'DuePayableAmount') ?? textAt(sum, 'GrandTotalAmount')),
+      ...gross,
       vatRate: singleRate((settlement === null ? [] : childrenNamed(settlement, 'ApplicableTradeTax')).map((t) => rateOf(textAt(t, 'RateApplicablePercent')))),
       date,
       invoiceNumber: textAt(root, 'ExchangedDocument/ID'),
@@ -91,8 +117,8 @@ function cii(root: XmlElement): EInvoiceRead {
     },
     seller: textAt(seller, 'Name'),
     sellerVatId: vatId,
-    netCents: cents(textAt(sum, 'TaxBasisTotalAmount')),
-    vatCents: cents(textAt(sum, 'TaxTotalAmount')),
+    netCents,
+    vatCents,
   }
 }
 

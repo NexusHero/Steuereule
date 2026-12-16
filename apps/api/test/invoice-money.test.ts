@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { invoiceMoney } from '../src/receipt/parse/invoice-money.js'
+import { invoiceMoney } from '@steuereule/core'
 
 describe('explicit receipt units', () => {
   it.each([
@@ -8,6 +8,7 @@ describe('explicit receipt units', () => {
     ['Total CHF 1’234.56', { rappen: 123456 }],
     ["CHF 1'234.56", { rappen: 123456 }],
     ['1234.56 CHF', { rappen: 123456 }],
+    ['Total Fr. 1’234.56', { rappen: 123456 }],
     ['Total CHF 0.01', { rappen: 1 }],
     ['Rechnung EUR 0,01', { cent: 1 }],
     ['Monitor 480 EUR am 10.05.2025', { cent: 48000 }],
