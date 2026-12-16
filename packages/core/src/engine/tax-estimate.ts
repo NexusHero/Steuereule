@@ -37,6 +37,8 @@ export interface EstimateBreakdown {
     readonly incomeEur: number
     /** Kept separate for forms that print each type of business income on its own line. */
     readonly businessIncomeEur?: number
+    /** Own provision at the upper end of the taxable-income estimate, for separate assessment. */
+    readonly separateProvisionEur?: number
     readonly workExpensesEur: number
     readonly creditedTaxEur: number
     /** All wages of the person (German and Swiss together) before Werbungskosten; absent for a pension or a business alone. */

@@ -56,6 +56,44 @@ describe('veranlagung_vergleichen: joint against separate from the case data', (
     expect(String(result.lesehilfe)).toContain('Näherung')
   })
 
+  it.each(['A', 'B'])('keeps the rental loss of %s out of the other separate assessment', async (owner) => {
+    const lossFirst = owner === 'A'
+    const incomes = lossFirst ? [0, 70770] : [70770, 0]
+    const result = await service({ estimate: () => estimateFor({
+      taxableIncome: range(28936), rentalShareACents: centsFromEuro(lossFirst ? -30000 : 0),
+      breakdown: { ...estimateFor().breakdown, totalIncomeEur: centsFromEuro(40770), rentalSurplusEur: centsFromEuro(-30000),
+        persons: incomes.map(income => ({ incomeEur: centsFromEuro(income) })) },
+    }) }).compareFilingTypes('u', 2025)
+    expect(result).toMatchObject({
+      zuVersteuerndesEinkommen: { personACent: lossFirst ? 0 : 5893600, personBCent: lossFirst ? 5893600 : 0 },
+      einzelveranlagungCent: 1400200, zusammenveranlagungCent: 76800, differenzCent: -1323400,
+      lesehilfe: expect.stringMatching(/Verlust.*§ 10d/),
+    })
+  })
+
+  it('recovers the higher earner’s separate base even if the combined loss reduced the joint base to zero', async () => {
+    const persons = [-100000, 70770].map(income => ({ incomeEur: centsFromEuro(income), separateProvisionEur: centsFromEuro(8882) }))
+    const result = await service({ estimate: () => estimateFor({
+      taxableIncome: range(0), provision: range(11762), specialExpenses: centsFromEuro(72),
+      breakdown: { ...estimateFor().breakdown, persons, totalIncomeEur: centsFromEuro(-29230) },
+    }) }).compareFilingTypes('u', 2025)
+    expect(result).toMatchObject({
+      zuVersteuerndesEinkommen: { personACent: 0, personBCent: 6185200, zusammenCent: 0 },
+      zusammenveranlagungCent: 0, differenzCent: -1514300,
+    })
+  })
+
+  it('keeps the previous proportional allocation for positive incomes', async () => {
+    for (const a of [1, 1500, 30005, 99999]) {
+      const persons = [a, 100000 - a].map(income => ({ incomeEur: centsFromEuro(income) }))
+      const result = await service({ estimate: () => estimateFor({
+        taxableIncome: range(87932), breakdown: { ...estimateFor().breakdown, persons, totalIncomeEur: centsFromEuro(100000) },
+      }) }).compareFilingTypes('u', 2025)
+      const expected = Math.round(87932 * a / 100000)
+      expect(result.zuVersteuerndesEinkommen).toEqual({ personACent: centsFromEuro(expected), personBCent: centsFromEuro(87932 - expected), zusammenCent: centsFromEuro(87932) })
+    }
+  })
+
   it('says why it cannot compare: no Person B, no estimate, an unknown progression clause', async () => {
     const single = await service({ estimate: () => estimateFor({ jointAssessment: false, breakdown: { ...estimateFor().breakdown, persons: [{ incomeEur: 50000, workExpensesEur: 1230, creditedTaxEur: 9000 }] } }) }).compareFilingTypes('u', 2025)
     expect(single).toMatchObject({ ok: false })

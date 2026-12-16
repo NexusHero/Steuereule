@@ -1,8 +1,9 @@
+import { filingBases } from '../tax-estimate/filing-bases.js'
 import { personalIncome } from '../tax-estimate/personal-income.js'
 import { recordedProgressionClause } from '../interview/answers.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { reportAmounts } from './money.js'
-import { asCents, sumCents, type Cents, type MarkedValue, roundHalfUp, scaleCents, WHOLE_EURO, previewMidpointCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
+import { asCents, type Cents, type MarkedValue, previewMidpointCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
 import { estimateReadingCents } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
@@ -201,17 +202,10 @@ export class McpReportService {
     const persons = status.breakdown?.persons ?? []
     if (persons.length !== 2) return { ok: false, grund: 'Es gibt keine Person B mit erfassten Angaben: Ein Vergleich der Veranlagungsarten setzt Ehe oder Lebenspartnerschaft und die Zahlen beider voraus.' }
     const [a, b] = persons as [(typeof persons)[number], (typeof persons)[number]]
-    const zve = roundHalfUp(asCents(Math.max(0, status.taxableIncome.to)), WHOLE_EURO)
-    const rentalA = status.rentalShareACents ?? asCents(0)
-    const rentalB = sumCents(status.breakdown?.rentalSurplusEur ?? 0, -rentalA)
-    const incomeA = asCents(Math.max(0, sumCents(personalIncome(a), rentalA)))
-    const incomeB = asCents(Math.max(0, sumCents(personalIncome(b), rentalB)))
-    const total = sumCents(incomeA, incomeB)
-    const zveA = total === 0 ? scaleCents(zve, 1, 2, WHOLE_EURO) : scaleCents(zve, incomeA, total, WHOLE_EURO)
-    const zveB = asCents(zve - zveA)
+    const { zveA, zveB, jointZve, loss } = filingBases(status, a, b, taxYear)
     let comparison: ReturnType<typeof filingTypeComparisonInCents>
     try {
-      comparison = filingTypeComparisonInCents({ zveA, zveB, year: taxYear, progressionClause: recordedProgressionClause(interview.answers) })
+      comparison = filingTypeComparisonInCents({ zveA, zveB, jointZve, year: taxYear, progressionClause: recordedProgressionClause(interview.answers) })
     } catch {
       return { ok: false, grund: `Für ${taxYear} kennt die App den Tarif nicht.` }
     }
@@ -219,14 +213,18 @@ export class McpReportService {
       ok: true,
       taxYear,
       aktuell: status.jointAssessment === true ? 'zusammen' : 'einzeln',
-      zuVersteuerndesEinkommen: { personACent: zveA, personBCent: zveB },
+      zuVersteuerndesEinkommen: { personACent: zveA, personBCent: zveB, zusammenCent: jointZve },
       einzelveranlagungCent: comparison.single,
       zusammenveranlagungCent: comparison.joint,
       differenzCent: comparison.delta,
       aussage: comparison.statement,
       ...(comparison.statement === 'eindeutig' ? { empfehlung: comparison.recommendation } : {}),
       ...(comparison.uncertainty.kind === 'unbestimmt' ? { offen: 'Lohnersatzleistungen (Progressionsvorbehalt) sind im Interview nicht beantwortet; frage den Nutzer (Frage "lohnersatz").' } : {}),
-      lesehilfe: 'Beträge = Einkommensteuer + Solidaritätszuschlag, ohne Kirchensteuer. differenzCent = zusammen minus einzeln; negativ heißt, die Zusammenveranlagung spart. Näherung: Das zu versteuernde Einkommen der App ist im Verhältnis der positiven Einkünfte einschließlich Betriebsgewinn und Vermietungsanteil auf beide aufgeteilt. Abzüge, die nur einer Person zustehen, verschieben das Ergebnis. „zu-knapp“: der Unterschied liegt innerhalb der Unsicherheit durch den Progressionsvorbehalt.',
+      lesehilfe: 'Beträge in Cent für Einkommensteuer und Solidaritätszuschlag ohne Kirchensteuer. Eine negative Differenz spricht in diesem Jahr für die Zusammenveranlagung. ' +
+        (loss
+          ? 'Näherung bei Verlusten. Bei Einzelveranlagung bleibt der Verlust bei der jeweiligen Person. Ein möglicher Rücktrag oder Vortrag nach § 10d EStG in andere Jahre ist hier nicht berücksichtigt. '
+          : 'Näherung durch Aufteilung nach den Einkünften einschließlich Betriebsgewinn und Vermietungsanteil. ') +
+        'Die Zuordnung persönlicher Abzüge kann das Ergebnis ändern. Bei „zu-knapp“ liegt der Unterschied innerhalb der Unsicherheit durch den Progressionsvorbehalt.',
     }
   }
 

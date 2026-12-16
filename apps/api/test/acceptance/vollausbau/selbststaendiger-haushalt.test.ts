@@ -66,6 +66,41 @@ describe('Vollausbau: selbstständiger Haushalt mit Gewerbe, freiem Beruf, Kinde
     for (const { cookie } of actors) expect(await estimate(cookie)).toMatchObject({ prepayments: 1234 })
   })
 
+  it('keeps A’s business loss and own insurance out of B’s individual tariff base', async () => {
+    const { cookie, userId } = await signUp(`verlust-${Date.now()}@example.com`)
+    const path = '/v1/steuerjahre/2025/'
+    await call(cookie, 'PUT', path + 'kopplung', { filingType: 'zusammen' })
+    await call(cookie, 'PUT', path + 'kopplung/person-b', CASE.personB)
+    const answers = {
+      job: 'Selbstständig', familienstand: 'Verheiratet', kinder: 'Nein', ausland: 'Nein', lohnersatz: 'Nein',
+      'kv-pv': 'Ja', 'kv-pv-art': 'Gesetzlich (freiwillig)', 'kv-pv-betrag': '2400', 'kv-krankengeld': 'Nein', 'pv-betrag': '480',
+    }
+    const { ConfirmationService } = await import('../../../src/confirmation/confirmation.service.js')
+    for (const [field, value] of Object.entries(answers)) {
+      await runAsDatabaseUser(userId, () => app.get(ConfirmationService).writeConfirmedByAdvisor(userId, 2025, provenanceKey('interview', field), value, undefined, { kind: 'nutzer' }, { personalDataConsent: true }))
+    }
+    await call(cookie, 'PUT', path + 'selbststaendig?person=A', { ...CASE.businessB.profile, smallBusiness: true })
+    for (const [index, booking] of CASE.businessB.bookings.slice(0, 2).entries()) {
+      const amount = index === 0 ? 1_200_000 : 4_200_000
+      const lines = booking.lines.map(({ account, side }) => ({ account, side, amount }))
+      await call(cookie, 'POST', path + 'selbststaendig/buchungen?person=A', { ...booking, lines })
+    }
+    const rawText = CASE.lstbB.text.replace('18.000,00', '72.000,00').replace('1.104,00', '12.100,00')
+      .replaceAll('1.674,00', '4.278,15').replace('1.539,00', '3.933,03').replace('324,00', '828,07').replace('234,00', '598,02')
+    const parsed = await call(cookie, 'POST', '/v1/belege/parse', { taxYear: 2025, fileName: CASE.lstbB.fileName, rawText, kind: 'lstb', person: 'B', area: 'B', textSource: 'pdf_text' })
+    const ids = (parsed.lstb as { stagedActionIds: string[] }).stagedActionIds
+    await call(cookie, 'POST', path + 'advisor/actions/apply-batch', { drafts: ids.map(actionId => ({ actionId })) })
+    expect(await call(cookie, 'GET', path + 'steuerschaetzung')).toMatchObject({
+      kind: 'spanne', taxableIncome: { to: 28936 }, incomeTax: { to: 768 }, business: { selfEmployedEur: -30000 },
+    })
+    // B alone: 72,000 − 1,230 − 8,882 − 36. Joint: A's loss and own 2,880, plus the second 36.
+    const result = await runAsDatabaseUser(userId, () => app.get(McpReportService).compareFilingTypes(userId, 2025))
+    expect(result).toMatchObject({
+      zuVersteuerndesEinkommen: { personACent: 0, personBCent: 6185200, zusammenCent: 2893600 },
+      einzelveranlagungCent: 1514300, zusammenveranlagungCent: 76800, differenzCent: -1437500,
+    })
+  })
+
   it('2025: the estimate from the records is the assessment derived by hand', async () => {
     const y = CASE.year
     const { cookie, userId } = await signUp(`vollausbau-${Date.now()}@example.com`)

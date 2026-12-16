@@ -21,6 +21,7 @@ export type TariffComponent = 'einkommensteuer' | 'solidaritaetszuschlag' | 'kir
 export interface ComparisonSource<Amount extends number = number> {
   readonly zveA: Amount
   readonly zveB: Amount
+  readonly jointZve?: Amount
   readonly components: readonly TariffComponent[]
 }
 
@@ -86,8 +87,9 @@ export function progressionClauseLimit(pv: ProgressionClauseInput): Uncertainty 
 }
 
 /** § 32a EStG. Only the statutory tariff arguments and results are whole euros.
- * Sum both bases before halving for splitting. The separate bases are floored independently. */
-export function filingTypeComparisonInCents(input: FilingTypeComparisonInput<Cents>): FilingTypeComparison<Cents> {
+ * The signed loss offset can make the joint base smaller than the sum of the two separate bases.
+ * Without a distinct joint base, sum both before halving. Floor the separate bases independently. */
+export function filingTypeComparisonInCents(input: FilingTypeComparisonInput<Cents> & { readonly jointZve?: Cents }): FilingTypeComparison<Cents> {
   const { zveA, zveB, progressionClause } = input
   if (asCents(zveA) < 0 || asCents(zveB) < 0) throw new RangeError('zvE must not be negative')
   if (!isSupportedIncomeTaxYear(input.year)) throw new RangeError(`Unsupported tax year for §32a EStG: ${input.year}`)
@@ -96,10 +98,11 @@ export function filingTypeComparisonInCents(input: FilingTypeComparisonInput<Cen
   const baseA = floorToUnit(zveA, WHOLE_EURO)
   const baseB = floorToUnit(zveB, WHOLE_EURO)
   const single = asCents(tariffChargeCents(baseA, year, 'single', factor) + tariffChargeCents(baseB, year, 'single', factor))
-  const joint = tariffChargeCents(asCents(zveA + zveB), year, 'joint', factor)
+  const jointBase = asCents(input.jointZve ?? zveA + zveB)
+  const joint = tariffChargeCents(jointBase, year, 'joint', factor)
   const delta = asCents(joint - single)
   const components: TariffComponent[] = factor === 0 ? ['einkommensteuer', 'solidaritaetszuschlag'] : ['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer']
-  const provenance = { zveA: baseA, zveB: baseB, components }
+  const provenance = { zveA: baseA, zveB: baseB, ...(input.jointZve !== undefined ? { jointZve: jointBase } : {}), components }
   const uncertainty = limitInCents(progressionClause)
 
   if (uncertainty.kind === 'unbestimmt') {

@@ -159,3 +159,12 @@ it('halves the combined base before dropping the tariff fractions', () => {
   expect(both.provenance).toMatchObject({ zveA: 5000100, zveB: 4999800 })
   expect(() => filingTypeComparisonInCents({ ...input, zveA: 1.01 as Cents, zveB: asCents(0) })).toThrow(RangeError)
 })
+
+it('uses the post-offset joint base independently from the non-negative individual bases', () => {
+  const values = { year: 2025, zveA: asCents(0), zveB: asCents(6185200), jointZve: asCents(2893600), progressionClause: { kind: 'keine' } as const }
+  expect(filingTypeComparisonInCents(values)).toMatchObject({
+    single: 1514300, joint: 76800, delta: -1437500, provenance: { jointZve: 2893600 },
+  })
+  expect(filingTypeComparisonInCents({ ...values, jointZve: asCents(0) }).joint).toBe(0)
+  expect(() => filingTypeComparisonInCents({ ...values, jointZve: asCents(-1) })).toThrow(RangeError)
+})
