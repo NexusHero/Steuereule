@@ -33,7 +33,7 @@ export {
 } from './tarif'
 export type { ChurchTaxFactor } from './tarif'
 export { TAX_YEARS } from './tax-years'
-export { WAGE_TAX_YEARS, calculateFactor, calculateWageTax, isWageTaxYear } from './wage-tax/wage-tax'
+export { WAGE_TAX_YEARS, calculateFactor, calculateFactorFromCents, calculateWageTax, calculateWageTaxInCents, isWageTaxYear } from './wage-tax/wage-tax'
 export type {
   CareInsurance,
   FactorInput,

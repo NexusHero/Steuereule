@@ -29,6 +29,7 @@ const integerModels: Readonly<Record<string, readonly string[]>> = {
   OwlEffect: ['advisor/actions/preview-batch'],
   InterviewAnswer: ['interview'],
   Assessment: ['bescheid'],
+  TaxClassComparison: ['steuerklassenvergleich'],
 }
 const integerRoutes = new Set(Object.values(integerModels).flat())
 export const usesIntegerMoney = (path: readonly string[]) => integerRoutes.has(path[0] ?? '') || integerRoutes.has(path.join('/'))

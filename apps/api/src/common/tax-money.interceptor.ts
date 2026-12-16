@@ -18,7 +18,7 @@ function decodeMoneyQuery(request: FastifyRequest, version: unknown) {
         !/^\d{1,16}$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) % step !== 0) {
       throw new InvalidInputError('MONEY_UNIT_INVALID', 'Das Einkommen in der vorgesehenen Schrittweite in Cent angeben.')
     }
-    query[name] = majorText(Number(amount))
+    query[name] = usesIntegerMoney(taxWire.path(request.url)) ? Number(amount) : majorText(Number(amount))
     delete query[key]
   }
 }

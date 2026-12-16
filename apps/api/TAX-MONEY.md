@@ -26,6 +26,7 @@ Read the currency adjacent to the number. Equal, explicitly labelled totals on a
 - The pension, capital and prepayment readers preserve the printed EUR amount in cents. Only their suggestions use the destination field's step. For example, 18.234,56 EUR gives 1823456 cents in the pension reader and 1823500 cents for a whole-euro annual pension field. A withheld capital tax of 308,64 EUR gives 30864 cents at both steps.
 - Filing versions freeze wages, withheld tax, work expenses and the estimate range in cents. Only the single comparison point of a range is rounded to a whole euro. Both storage formats decode to the same snapshot. The account export projects both forms to the same euro amounts.
 - A complete prepayment notice writes the summed cents to the interview. A manually entered total is preserved when it differs from the prior notice.
+- The tax class comparison reads `bruttoACent` and `bruttoBCent` directly for tagged requests. The monthly gross, payroll tax, contributions, withholding and settlement use integer cents. The statutory annual X and Y figures for the factor use whole euros. Church tax rates and the factor are dimensionless.
 - Remaining major-unit projections include the text field access interface, public chat messages, some estimate inputs and shared reports. The storage switch does not remove these compatibility adapters.
 
 ## Existing encrypted data

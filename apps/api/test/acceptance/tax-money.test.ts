@@ -1,3 +1,4 @@
+import { taxWire } from '@steuereule/core'
 import { PrismaAdvisorRepository } from '../../src/advisor/advisor.repository.prisma.js'
 import { PrismaMarkingRepository } from '../../src/marking/marking.repository.prisma.js'
 import { PrismaInterviewAnswerRepository } from '../../src/interview/interview-answer.repository.prisma.js'
@@ -580,7 +581,18 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       kind: 'vergleich', source: { grossA: 'lstb', grossB: 'eingabe' }, prefill: { grossA: { cent: 5000000 } },
       annualTax: { total: { cent: expect.any(Number) } },
     })
-    expect((await taxClass('bruttoACent=6000001&bruttoBCent=2500029')).status).toBe(200)
+    const centQuery = await taxClass('bruttoACent=6000001&bruttoBCent=2500029')
+    const euroQuery = await fetch(root + 'steuerklassenvergleich?bruttoA=60000.01&bruttoB=25000.29', { headers: { cookie } })
+    expect(centQuery.status).toBe(200)
+    expect(euroQuery.status).toBe(200)
+    const taggedComparison = await centQuery.json()
+    expect(taxWire.decode('/v1/steuerjahre/2025/steuerklassenvergleich', taggedComparison)).toEqual(await euroQuery.json())
+    expect(taggedComparison).toMatchObject({
+      variants: expect.arrayContaining([expect.objectContaining({
+        partnerA: expect.objectContaining({ gross: { cent: 500000 } }),
+        partnerB: expect.objectContaining({ gross: { cent: 208335 } }),
+      })]),
+    })
     const quarters = [{ cent: 250100 }, null, { cent: 0 }, { cent: 249900 }]
     const pay = (amountsEur: unknown) => send('vorauszahlungen', { amountsEur, noticeDate: null })
     const payments = new PrismaPrepaymentNoticeRepository(prisma)

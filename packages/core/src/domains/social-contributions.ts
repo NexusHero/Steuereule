@@ -1,4 +1,4 @@
-import { centsFromEuro, euroFromCents, shareHalfUp, type Cents } from '../common/cents'
+import { asCents, centsFromEuro, euroFromCents, shareHalfUp, type Cents } from '../common/cents'
 import { isWageTaxYear, type CareInsurance, type WageTaxYear } from '../math/tarif'
 import { CONTRIBUTION_PARAMETERS, TRANSITION_ZONE_UPPER_LIMIT } from '../math/tax-parameters'
 
@@ -15,17 +15,17 @@ import { CONTRIBUTION_PARAMETERS, TRANSITION_ZONE_UPPER_LIMIT } from '../math/ta
 /** A rate given in percent, as a fraction. */
 const PERCENT = 0.01
 
-export interface EmployeeContributions {
-  readonly pension: number
-  readonly unemployment: number
-  readonly health: number
-  readonly care: number
-  readonly total: number
+export interface EmployeeContributions<Amount extends number = number> {
+  readonly pension: Amount
+  readonly unemployment: Amount
+  readonly health: Amount
+  readonly care: Amount
+  readonly total: Amount
 }
 
-export interface EmployeeContributionsInput {
+export interface EmployeeContributionsInput<Amount extends number = number> {
   readonly year: WageTaxYear
-  readonly monthlyGross: number
+  readonly monthlyGross: Amount
   /** Zusatzbeitragssatz in percent, e.g. 2.9; half of it is the employee's (§ 249 Abs. 1 SGB V). */
   readonly healthAdditionalRate: number
   readonly care?: CareInsurance
@@ -38,15 +38,27 @@ export interface EmployeeContributionsInput {
  * @throws RangeError for a year without parameters or a negative or non-finite wage.
  */
 export function employeeContributions(input: EmployeeContributionsInput): EmployeeContributions | null {
+  if (input.monthlyGross < 0) throw new RangeError('monthlyGross must be a finite amount ≥ 0')
+  const contributions = employeeContributionsInCents({ ...input, monthlyGross: centsFromEuro(input.monthlyGross) })
+  return contributions && {
+    pension: euroFromCents(contributions.pension),
+    unemployment: euroFromCents(contributions.unemployment),
+    health: euroFromCents(contributions.health),
+    care: euroFromCents(contributions.care),
+    total: euroFromCents(contributions.total),
+  }
+}
+
+/** Monthly payroll contributions in cents, outside the transition zone (§ 20 Abs. 2a SGB IV). */
+export function employeeContributionsInCents(input: EmployeeContributionsInput<Cents>): EmployeeContributions<Cents> | null {
   const { year, monthlyGross, healthAdditionalRate, care = {} } = input
   if (!isWageTaxYear(year)) throw new RangeError(`No contribution parameters for ${String(year)}`)
-  if (!Number.isFinite(monthlyGross) || monthlyGross < 0) throw new RangeError('monthlyGross must be a finite amount ≥ 0')
+  if (!Number.isSafeInteger(monthlyGross) || monthlyGross < 0) throw new RangeError('monthlyGross must be a finite amount ≥ 0')
   if (!Number.isFinite(healthAdditionalRate) || healthAdditionalRate < 0) throw new RangeError('healthAdditionalRate must be ≥ 0')
-  if (monthlyGross <= TRANSITION_ZONE_UPPER_LIMIT) return null
+  if (monthlyGross <= centsFromEuro(TRANSITION_ZONE_UPPER_LIMIT)) return null
   const p = CONTRIBUTION_PARAMETERS[year]
-  const grossCents = centsFromEuro(monthlyGross)
-  const pensionBase = Math.min(grossCents, centsFromEuro(p.pensionCeiling / 12)) as Cents
-  const healthBase = Math.min(grossCents, centsFromEuro(p.healthCeiling / 12)) as Cents
+  const pensionBase = asCents(Math.min(monthlyGross, centsFromEuro(p.pensionCeiling) / 12))
+  const healthBase = asCents(Math.min(monthlyGross, centsFromEuro(p.healthCeiling) / 12))
   const careRate =
     (care.saxony ? p.careEmployeeRateSaxony : p.careEmployeeRate) +
     (care.childlessSurcharge ? p.childlessSurcharge : 0) -
@@ -56,10 +68,7 @@ export function employeeContributions(input: EmployeeContributionsInput): Employ
   const health = shareHalfUp(healthBase, (p.healthRate + healthAdditionalRate * PERCENT) / 2)
   const careShare = shareHalfUp(healthBase, careRate)
   return {
-    pension: euroFromCents(pension),
-    unemployment: euroFromCents(unemployment),
-    health: euroFromCents(health),
-    care: euroFromCents(careShare),
-    total: euroFromCents((pension + unemployment + health + careShare) as Cents),
+    pension, unemployment, health, care: careShare,
+    total: asCents(pension + unemployment + health + careShare),
   }
 }

@@ -132,7 +132,13 @@ export function floorShare(cents: Cents, numerator: number, denominator: number,
   if (!Number.isSafeInteger(numerator) || numerator < 0 || !Number.isSafeInteger(denominator) || denominator <= 0) {
     throw new RangeError(`the share must be a ratio of whole numbers: ${numerator}/${denominator}`)
   }
-  return (Math.floor((cents * numerator) / (denominator * unitCents)) * unitCents + 0) as Cents
+  // The product can exceed the safe range even if both inputs and the final amount fit.
+  const unit = BigInt(unitCents)
+  const amount = BigInt(safeInteger(cents)) * BigInt(numerator)
+  const divisor = BigInt(denominator) * unit
+  const quotient = amount / divisor
+  // BigInt division truncates towards zero. A negative remainder requires one more step down.
+  return asCents(Number((amount % divisor < 0n ? quotient - 1n : quotient) * unit))
 }
 
 /** Rounds to the nearest multiple of the unit, halves away from zero (kaufmännische Rundung). */

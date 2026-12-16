@@ -46,6 +46,8 @@ calculateFactor({ year: 2026, partnerA: { annualGross: 60000, healthAdditionalRa
 // { expectedIncomeTax: 10112, wageTaxClassIV: 10798, factor: 0.936 }  (Y, X and Y : X, § 39f Abs. 1 EStG)
 ```
 
+For integer payroll inputs, `calculateWageTaxInCents` takes `grossCent` and returns `wageTaxCent`, `solidaritySurchargeCent`, `churchTaxBaseCent` and `churchTaxCent`. For example, €5,000.01 is `grossCent: 500001`. The payroll program receives that integer directly. `calculateFactorFromCents` accepts `annualGrossCent` for each partner. Its statutory X and Y results are still in whole euros. Both entry points reject fractional cents.
+
 The wage tax is the BMF's Programmablaufplan (PAP) itself, not a transcription: the BMF publishes the PAP as XML pseudocode written for `java.math.BigDecimal`, and `src/wage-tax/pap-compiler.ts` translates it statement for statement into `src/wage-tax/generated/`, running on an exact decimal type with Java's semantics (`src/wage-tax/big-decimal.ts`). The results are checked against the BMF Lohnsteuerrechner and the BMF Faktorverfahren calculator to the cent, per class, with and without factor (`wage-tax-reference.test.ts`, values in `src/__fixtures__/bmf-lohnsteuer.<year>.json`).
 
 Years: 2025 and 2026, the years the BMF publishes the pseudocode for. For 2022 to 2024 it publishes only the PDF of the PAP (and two PAPs within 2023 and within 2024), so those years are not offered rather than transcribed by hand.

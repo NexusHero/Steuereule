@@ -68,6 +68,14 @@ describe('floorToUnit', () => {
 })
 
 describe('floorShare', () => {
+  it('keeps the remainder when the intermediate product exceeds safe integer precision', () => {
+    expect(floorShare(c(99_999_999), 100_000_001, 100_000_000, 1)).toBe(99_999_999)
+    expect(floorShare(c(99_999_999), 100_000_001, 100_000_000, 100)).toBe(99_999_900)
+    expect(floorShare(c(-99_999_999), 99_999_999, 100_000_000, 1)).toBe(-99_999_999)
+    expect(floorShare(c(-100), 1, 1, 100)).toBe(-100)
+    expect(() => floorShare(c(Number.MAX_SAFE_INTEGER), 2, 1, 1)).toThrow(RangeError)
+  })
+
   const c = (v: number) => v as Cents
 
   it('takes a share in integer arithmetic and rounds it down to the unit', () => {
