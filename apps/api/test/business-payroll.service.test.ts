@@ -3,7 +3,7 @@ import { centsFromEuro } from '@steuereule/core'
 // check, the BAV-Förderbetrag cap across runs, amounts that do not add up, the Minijob charges per month and the
 // Lohnsteuer-Anmeldungszeitraum from the year before. All names and amounts are synthetic.
 //
-// The expected figures are hand calculations; no official worked example was used.
+// Includes the Minijob-Zentrale's €25 example for the minimum pension contribution.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
 import { composeBusinessService } from '../src/business/business.composition.js'
@@ -73,6 +73,19 @@ describe('PayrollService (ADR-0101 §17)', () => {
     expect(entry.documentNumber).toBe('Lohn-2024-02-Mitarbeiterin X')
     expect(run.amounts).toMatchObject({ netEur: centsFromEuro(2_100), bavSupportEur: centsFromEuro(0), church: null })
     expect(entry.lines.find((l) => l.account === '1200')).toMatchObject({ side: 'credit', amount: 210_000 })
+  })
+
+  it('books a pension shortfall as a receivable without paying negative wages', async () => {
+    const { service } = setup()
+    const { entry, run } = await service.addPayrollRun('u', 2025, A1, { month: 2, kind: 'minijob', employee: 'Mini', grossEur: centsFromEuro(25) })
+    expect(run.amounts).toMatchObject({ netEur: 0, employeeSocialEur: 2880 })
+    expect(entry.lines.find(l => l.account === '1530')).toMatchObject({ side: 'debit', amount: 380 })
+    expect(entry.lines.some(l => l.account === '1200')).toBe(false)
+    const total = run.amounts.employerSocialEur + 2880
+    expect(entry.lines.find(l => l.account === '1742')).toMatchObject({ side: 'credit', amount: total })
+    const summary = await service.payroll('u', 2025, A1)
+    expect(summary.runs[0]).toMatchObject({ netEur: 0, reimbursementEur: 380 })
+    expect(summary.minijobCharges).toEqual([{ month: 2, totalEur: total }])
   })
 
   it('sums the Minijob charges per month: employer share plus the Minijobber’s own RV', async () => {

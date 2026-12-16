@@ -22,7 +22,7 @@ inkl. 19% MwSt`
 const BOOK = { chart: 'SKR03', mode: 'euer', year: 2025, lockedThrough: null, smallBusiness: false } as const
 
 describe('business receipt → booking draft (ADR-0101 §6, §18)', () => {
-  it.each(["Gesamt CHF 1'234.01", 'Total 1’234.01 CHF', 'Gesamt Fr. 1234.01', 'Betrag 1 234,01 SFr.', "Alle Beträge in CHF\nTotal 1’234.01"])('keeps %s in rappen and refuses to propose a euro booking', text => {
+  it.each(["Gesamt CHF 1'234.01", 'Total 1’234.01 CHF', 'Gesamt Fr. 1234.01', 'Betrag 1 234,01 SFr.', "Alle Beträge in CHF\nTotal 1’234.01", "Pos Artikel Menge Preis (CHF)\nTotal 1’234.01"])('keeps %s in rappen and refuses to propose a euro booking', text => {
     const read = readBusinessReceipt(text)
     expect(read).toMatchObject({ grossCents: null, grossRappen: 123401 })
     expect(bookingDraftFromReceipt(read, { ...BOOK, direction: 'ausgabe' })).toMatchObject({ ok: false, reason: expect.stringContaining('CHF') })
@@ -38,6 +38,10 @@ describe('business receipt → booking draft (ADR-0101 §6, §18)', () => {
   })
 
   it.each([
+    ...['Alle Preise in EUR', 'Alle Beträge in Euro inkl. MwSt.', 'Alle Preise in Euro inkl. 19 % MwSt.',
+      'Beträge in EUR', 'Preis (EUR)', 'Pos Bezeichnung Menge Preis EUR',
+      'Pos. Artikel Menge Einzelpreis EUR Gesamtpreis EUR', 'Menge Einheit Bezeichnung Einzelpreis (EUR) Betrag (EUR)',
+    ].map(heading => heading + '\nGesamtbetrag 119,00'),
     'Preis EUR\nGesamtbetrag 119,00', 'Alle Beträge in EUR\nGesamtbetrag 119,00',
     'Summe 100,00 €\nMwSt 19 % 19,00 €\nGesamtbetrag 119,00 €',
     'Rechnungsbetrag 119,00 €\nSteuerbetrag 19,00 €', 'Gesamtbetrag 119,00 €\nSumme 100,00 €',
@@ -48,6 +52,8 @@ describe('business receipt → booking draft (ADR-0101 §6, §18)', () => {
   it.each(['Preis EUR\nGesamtbetrag 119,00 CHF', 'Alle Beträge in EUR\nGesamtbetrag 1.234',
     'Rechnungsbetrag 119,00 EUR\nGesamtbetrag 117,00 EUR', 'Gesamt 2 Artikel 100,00 € 119,00 €',
     'Preis EUR\nGesamtbetrag 119,00 fällig am 15.06.2025', 'Preis EUR\nGesamtbetrag -119,00',
+    'Pos. Einzelpreis CHF Gesamtpreis EUR\nGesamtbetrag 119,00', 'Artikel 1 Preis EUR\nGesamtbetrag 119,00',
+    'Sonderpreis EUR\nGesamtbetrag 119,00', 'Kein Preis EUR\nGesamtbetrag 119,00',
     'Preis EUR\nGesamtbetrag 119,001', 'Artikel 1 EUR\nGesamtbetrag 119,00',
   ])('keeps an ambiguous or unsafe total for review in %s', text => {
     expect(readBusinessReceipt(text).grossCents).toBeNull()

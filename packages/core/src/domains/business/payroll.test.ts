@@ -25,6 +25,23 @@ describe('Minijob (gewerblich): limits and employer charges', () => {
     expect(minijobCharges({ year: 2025, month: 1, grossEur: centsFromEuro(100), statutoryHealthInsured: true, rvExempt: false }).employeeRvEur).toBe(1755)
   })
 
+  it.each([[2870, 431, 2824], [17517, 2628, 630], [31050, 4658, 1117], [15000, 2250, 1005], [2500, 375, 2880]])(
+    'splits the rounded pension contribution on %i cents', (gross, employer, employee) => {
+      const result = minijobCharges({ year: 2025, month: 1, grossEur: asCents(gross), statutoryHealthInsured: true, rvExempt: false })
+      expect(result.employer.rvEur).toBe(employer)
+      expect(result.employeeRvEur).toBe(employee)
+      expect(result.netPayEur).toBe(Math.max(0, gross - employee))
+    },
+  )
+
+  it('preserves the full pension contribution at all gross pay amounts through 700 euros', () => {
+    for (let gross = 1; gross <= 70_000; gross++) {
+      const result = minijobCharges({ year: 2025, month: 1, grossEur: asCents(gross), statutoryHealthInsured: true, rvExempt: false })
+      const expected = Math.floor((Math.max(17_500, gross) * 186 + 500) / 1000)
+      if (result.employeeRvEur + result.employer.rvEur !== expected) throw new Error('RV at ' + gross + ' cents')
+    }
+  })
+
   it('no U1 for an employer with more than 30 employees (§ 1 Abs. 1 AAG)', () => {
     expect(minijobCharges({ year: 2026, month: 3, grossEur: centsFromEuro(600), statutoryHealthInsured: true, rvExempt: false, u1Applies: false }).employer.u1Eur).toBe(0)
   })
@@ -94,7 +111,7 @@ describe('the entry of a payroll run', () => {
   it('books gross and employer charges as expense, pays the net, owes wage tax and social security', () => {
     expect(
       payrollEntryLines({ kind: 'regulaer', grossEur: centsFromEuro(3_000), wageTaxEur: centsFromEuro(300), soliEur: centsFromEuro(0), churchTaxEur: centsFromEuro(24), employeeSocialEur: centsFromEuro(600), employerSocialEur: centsFromEuro(620) }),
-    ).toEqual({ ok: true, netEur: centsFromEuro(2_076), lines: { wagesEur: centsFromEuro(3_000), employerSocialEur: centsFromEuro(620), employerFlatTaxEur: centsFromEuro(0), netEur: centsFromEuro(2_076), taxesEur: centsFromEuro(324), socialPayableEur: centsFromEuro(1_220) } })
+    ).toEqual({ ok: true, netEur: centsFromEuro(2_076), lines: { reimbursementEur: 0, wagesEur: centsFromEuro(3_000), employerSocialEur: centsFromEuro(620), employerFlatTaxEur: centsFromEuro(0), netEur: centsFromEuro(2_076), taxesEur: centsFromEuro(324), socialPayableEur: centsFromEuro(1_220) } })
   })
 
   it('books the pauschale Lohnsteuer as the employer’s expense, owed beside the withheld taxes', () => {

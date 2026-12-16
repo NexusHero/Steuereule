@@ -1,4 +1,4 @@
-import { asCents, CHURCH_CODES, euroFromCents, exactCentsFromText, type Cents, type PayrollAmounts } from '@steuereule/core'
+import { asCents, CHURCH_CODES, WHOLE_EURO, euroFromCents, exactCentsFromText, type Cents, type PayrollAmounts } from '@steuereule/core'
 import { z } from 'zod'
 
 const PREFIX = 'pay1:'
@@ -17,7 +17,9 @@ function schema(read: (amount: number) => Cents) {
 }
 
 const canonical = schema(asCents)
-const legacy = schema(value => exactCentsFromText(String(value)))
+// Pre-pay1 clients could persist extra decimal places. Reproduce the historical
+// journal's rounding, even for binary ties such as 1.005. Never use it on new input.
+const legacy = schema(value => asCents(Math.round(value * WHOLE_EURO)))
 
 export function readPayroll(raw: string): PayrollAmounts {
   const minor = raw.startsWith(PREFIX)

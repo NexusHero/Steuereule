@@ -9,6 +9,7 @@ import {
   federalStateOfAgs,
   minijobCharges,
   minijobLimitEur,
+  minijobReimbursement,
   payrollEntryLines,
   wageTaxFilingPeriod,
   wageTaxReturn,
@@ -77,6 +78,7 @@ export class PayrollService {
         ...(l.employerSocialEur > 0 ? [{ account: n('social_security'), side: 'debit' as const, amount: l.employerSocialEur }] : []),
         // The pauschale Lohn- and Kirchensteuer is the employer's own Personalaufwand (DATEV 4198 / 6039).
         ...(l.employerFlatTaxEur > 0 ? [{ account: n('flat_wage_tax'), side: 'debit' as const, amount: l.employerFlatTaxEur }] : []),
+        ...(l.reimbursementEur > 0 ? [{ account: n('loans_to_staff'), side: 'debit' as const, amount: l.reimbursementEur }] : []),
         ...(l.netEur > 0 ? [{ account: n('bank'), side: 'credit' as const, amount: l.netEur }] : []),
         ...(l.taxesEur > 0 ? [{ account: n('wage_tax_payables'), side: 'credit' as const, amount: l.taxesEur }] : []),
         ...(l.socialPayableEur > 0 ? [{ account: n('social_security_payables'), side: 'credit' as const, amount: l.socialPayableEur }] : []),
@@ -131,10 +133,18 @@ export class PayrollService {
       wageTaxReturns.push({ label, due, kennzahlen })
     }
     const minijob = new Map<number, Cents>()
-    for (const r of runs) if (r.a.kind === 'minijob') minijob.set(r.record.month, asCents((minijob.get(r.record.month) ?? 0) + r.a.employerSocialEur + (r.a.grossEur - r.a.netEur)))
+    for (const r of runs) if (r.a.kind === 'minijob') minijob.set(r.record.month, asCents((minijob.get(r.record.month) ?? 0) + r.a.employerSocialEur + r.a.employeeSocialEur))
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
     return {
-      runs: runs.map(({ record, a }) => ({ id: record.id, month: record.month, kind: a.kind, employee: record.employee, grossEur: a.grossEur, netEur: a.netEur, wageTaxEur: a.wageTaxEur, employerChargesEur: a.employerSocialEur, entryNumber: record.entryNumber })),
+      runs: runs.map(({ record, a }) => {
+        const reimbursement = minijobReimbursement(a)
+        return {
+          id: record.id, month: record.month, kind: a.kind, employee: record.employee,
+          grossEur: a.grossEur, netEur: a.netEur, wageTaxEur: a.wageTaxEur,
+          ...(reimbursement > 0 && { reimbursementEur: reimbursement }),
+          employerChargesEur: a.employerSocialEur, entryNumber: record.entryNumber,
+        }
+      }),
       wageTaxPeriod,
       wageTaxReturns,
       minijobCharges: [...minijob.entries()].sort((a, b) => a[0] - b[0]).map(([month, totalEur]) => ({ month, totalEur })),

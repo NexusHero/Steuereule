@@ -96,7 +96,7 @@ export interface PayrollRunInput {
 }
 
 export interface PayrollOverview {
-  readonly runs: readonly { readonly id: string; readonly month: number; readonly kind: 'regulaer' | 'minijob'; readonly employee: string; readonly grossEur: Cents; readonly netEur: Cents; readonly wageTaxEur: Cents; readonly employerChargesEur: Cents; readonly entryNumber: number | null }[]
+  readonly runs: readonly { readonly id: string; readonly month: number; readonly kind: 'regulaer' | 'minijob'; readonly employee: string; readonly grossEur: Cents; readonly netEur: Cents; readonly reimbursementEur?: Cents; readonly wageTaxEur: Cents; readonly employerChargesEur: Cents; readonly entryNumber: number | null }[]
   readonly wageTaxPeriod: 'monat' | 'quartal' | 'jahr'
   readonly wageTaxReturns: readonly { readonly label: string; readonly due: string; readonly kennzahlen: Readonly<Record<string, number>> }[]
   /** The Minijob charges per month, to the Minijob-Zentrale (Beitragsnachweis), due on the third last bank day. */

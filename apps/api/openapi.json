@@ -20562,6 +20562,11 @@
             "x-money-unit": "cent",
             "description": "Euros."
           },
+          "reimbursementEur": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Pension contribution above gross pay, owed by the employee."
+          },
           "wageTaxEur": {
             "type": "number",
             "x-money-unit": "cent",

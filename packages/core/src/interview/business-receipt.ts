@@ -34,7 +34,29 @@ function businessTotal(line: string): boolean {
 const FINAL_TOTAL = /^(?:gesamtbetrag|rechnungsbetrag|zu\s+zahlen(?:der\s+betrag)?|endbetrag|summe\s+brutto|bruttobetrag|brutto|gesamt|gesamtsumme|total)\b/i
 // An explicit price column or currency declaration can supply a missing marker.
 // Never pick up the currency from just one item or guess between two numbers.
-const CURRENCY_HEADING = /^(?:alle\s+beträge\s+in|(?:gesamt)?preis(?:\s+in)?|währung(?:\s{0,8}:)?)\s{0,8}(eur(?:o)?|€|chf|sfr\.?|franken|fr\.)$/i
+const CURRENCY_NOTICE = /^(?:(?:alle )?(?:beträge|preise) in |währung ?:? ?)(eur(?:o)?|€|chf|sfr\.?|franken|fr\.)(?: (?:inkl|zzgl|exkl)\.? (?:\d{1,2}(?:,\d{1,2})? ?% )?(?:mwst|ust|mehrwertsteuer)\.?)?$/i
+const COLUMN = /^(?:pos\.?|position|artikel|artikelnr\.?|bezeichnung|beschreibung|menge|einheit|anzahl|stück|rabatt|mwst\.?)$/i
+const PRICE_COLUMN = /^(?:(?:einzel|gesamt)?preis|betrag)$/i
+const UNIT = /^(?:eur(?:o)?|€|chf|sfr\.?|franken|fr\.)$/i
+
+function headingCurrency(line: string): string | undefined {
+  const clean = line.replace(/\s+/g, ' ')
+  const notice = CURRENCY_NOTICE.exec(clean)
+  if (notice) return notice[1]
+  // Accept only column names, never line items, amounts or prose mentioning a price.
+  const tokens = clean.split(' ')
+  let marker: string | undefined
+  for (let i = 0; i < tokens.length; i++) {
+    const column = tokens[i]!
+    if (COLUMN.test(column)) continue
+    if (!PRICE_COLUMN.test(column)) return undefined
+    if (tokens[i + 1]?.toLowerCase() === 'in') i++
+    const unit = tokens[++i]?.replace(/^\(([^()]+)\)$/, '$1')
+    if (!unit || !UNIT.test(unit)) return undefined
+    marker = unit
+  }
+  return marker
+}
 
 function labelFinalAmount(line: string, marker: string): string {
   const title = FINAL_TOTAL.exec(line)
@@ -47,8 +69,11 @@ function businessMoney(lines: readonly string[]) {
   const hasFinal = lines.some(line => businessTotal(line) && FINAL_TOTAL.test(line) && /\d/.test(line))
   const relevant = (line: string) => businessTotal(line) && (!hasFinal || FINAL_TOTAL.test(line))
   // Retain every other line so a conflicting currency anywhere else still forces review.
-  const heading = lines.find(line => CURRENCY_HEADING.test(line))
-  const marker = heading && CURRENCY_HEADING.exec(heading)?.[1]
+  let marker: string | undefined
+  for (const line of lines) {
+    marker = headingCurrency(line)
+    if (marker) break
+  }
   const labelled = marker ? lines.map(line => labelFinalAmount(line, marker)) : lines
   return invoiceMoney(labelled.join('\n'), relevant)
 }

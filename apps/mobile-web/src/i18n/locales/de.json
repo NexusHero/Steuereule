@@ -5876,6 +5876,7 @@
         "45": "BAV-Förderbetrag"
       },
       "minijobAbgaben": "Minijob-Abgaben an die Minijob-Zentrale",
+      "erstattung": "Der Rentenbeitrag übersteigt den Lohn. Die beschäftigte Person muss dir {{betrag}} erstatten.",
       "minijobHinweis": "Fällig am drittletzten Bankarbeitstag des Monats; die Pauschsteuer von 2 % ist darin enthalten.",
       "ueber30": "Mehr als 30 Beschäftigte (keine Umlage U1)",
       "kircheOhneZeile": "Für {{kuerzel}} hat die Lohnsteuer-Anmeldung deines Bundeslandes keine eigene Zeile, oder der Gemeindeschlüssel im Profil fehlt. Die Kirchensteuer steckt nur im Gesamtbetrag (Kz 83); frag dein Finanzamt, wohin sie gehört."

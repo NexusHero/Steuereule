@@ -97,7 +97,13 @@ describe('encrypted tax money', () => {
     expect(JSON.parse(tagged.slice(5))).toEqual({ ...row, grossEur: 123401, wageTaxEur: 1, netEur: 123400 })
     expect(encodeStored(unit, tagged)).toBe(tagged)
     expect(JSON.parse(String(decodeStored(unit, tagged)))).toEqual(row)
-    for (const invalid of [{ grossEur: 1.001 }, { extraEur: 50 }, { grossEur: { rappen: 123401 } }]) {
+    for (const [grossEur, expected] of [[2500.005, 250001], [0.1 + 0.2, 30], [1.005, 100]]) {
+      const converted = encodeStored(unit, JSON.stringify({ ...row, grossEur }))
+      expect(JSON.parse(converted.slice(5)).grossEur).toBe(expected)
+      expect(encodeStored(unit, converted)).toBe(converted)
+      expect(() => encodeStored(unit, 'pay1:' + JSON.stringify({ ...row, wageTaxEur: 0, grossEur }))).toThrow()
+    }
+    for (const invalid of [{ grossEur: -1 }, { extraEur: 50 }, { grossEur: { rappen: 123401 } }]) {
       expect(() => encodeStored(unit, JSON.stringify({ ...row, ...invalid }))).toThrow()
     }
     expect(() => encodeStored(unit, 'pay1:' + raw)).toThrow()

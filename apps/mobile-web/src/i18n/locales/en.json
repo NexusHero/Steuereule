@@ -5876,6 +5876,7 @@
         "45": "Pension support (§ 100 EStG)"
       },
       "minijobAbgaben": "Minijob charges to the Minijob-Zentrale",
+      "erstattung": "The pension contribution exceeds the gross pay. The employee must reimburse you {{betrag}}.",
       "minijobHinweis": "Due on the third last bank day of the month; the 2 % flat tax is included.",
       "ueber30": "More than 30 employees (no U1 levy)",
       "kircheOhneZeile": "The wage tax return of your federal state has no line of its own for {{kuerzel}}, or the municipality key in the profile is missing. The church tax is only in the total (Kz 83); ask your tax office where it belongs."

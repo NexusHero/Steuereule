@@ -583,6 +583,8 @@ export class PayrollRunDto {
   @ApiProperty({ type: String }) employee!: string
   @ApiProperty(PAYROLL_CENTS) grossEur!: Cents
   @ApiProperty(PAYROLL_CENTS) netEur!: Cents
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'Pension contribution above gross pay, owed by the employee.' })
+  reimbursementEur?: Cents
   @ApiProperty(PAYROLL_CENTS) wageTaxEur!: Cents
   @ApiProperty(PAYROLL_CENTS) employerChargesEur!: Cents
   @ApiProperty({ type: Number, nullable: true }) entryNumber!: number | null

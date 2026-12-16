@@ -1589,6 +1589,8 @@ export interface PayrollRunDto {
   grossEur: number;
   /** Euros. */
   netEur: number;
+  /** Pension contribution above gross pay, owed by the employee. */
+  reimbursementEur?: number;
   /** Euros. */
   wageTaxEur: number;
   /** Euros. */

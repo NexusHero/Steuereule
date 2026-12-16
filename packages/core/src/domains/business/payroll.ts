@@ -1,4 +1,4 @@
-import { asCents, BASIS_POINTS_PER_UNIT, scaleCents, shareHalfUp, WHOLE_EURO, type Cents } from '../../common/cents'
+import { asCents, shareHalfUp, WHOLE_EURO, type Cents } from '../../common/cents'
 import { MINIJOB_LIMIT_STEPS, valueForYear } from '../../math/tax-parameters'
 /**
  * Wages of the self-employed's own employees (ADR-0101 §22): the app books the runs of an outside
@@ -56,14 +56,9 @@ export interface MinijobCharges {
   readonly netPayEur: Cents
 }
 
-function employeePension(gross: Cents, employerRate: number): Cents {
-  // Subtract unrounded contributions in basis points. Round only the final share.
-  const total = Math.round(RV_TOTAL * BASIS_POINTS_PER_UNIT)
-  const employer = Math.round(employerRate * BASIS_POINTS_PER_UNIT)
-  const base = RV_MIN_BASE_EUR * WHOLE_EURO
-  if (gross >= base) return scaleCents(gross, total - employer, BASIS_POINTS_PER_UNIT)
-  const numerator = asCents(Math.max(0, base * total - gross * employer))
-  return asCents(Math.min(gross, scaleCents(numerator, 1, BASIS_POINTS_PER_UNIT)))
+function employeePension(gross: Cents, employer: Cents): Cents {
+  const base = asCents(Math.max(gross, RV_MIN_BASE_EUR * WHOLE_EURO))
+  return asCents(shareHalfUp(base, RV_TOTAL) - employer)
 }
 
 /** Employer charges of a Minijob: flat KV (§ 249b SGB V), RV 15 % (§ 172 Abs. 3 SGB VI), Pauschsteuer 2 % (§ 40a Abs. 2 EStG), U1/U2 and Insolvenzgeldumlage; the employee's RV share on a base of at least 175 € (§ 163 Abs. 8 SGB VI). */
@@ -80,8 +75,8 @@ export function minijobCharges(input: MinijobInput): MinijobCharges {
   }
   const employerTotalEur = asCents(Object.values(employer).reduce((s, v) => s + v, 0))
   // § 163 Abs. 8 SGB VI: the Minijobber's share is measured on at least 175 €; the employer's 15 % on the pay.
-  const employeeRvEur = input.rvExempt ? asCents(0) : employeePension(gross, rates.rv)
-  return { overLimit: gross > minijobLimitEur(input.year, input.month) * WHOLE_EURO, employer, employerTotalEur, employeeRvEur, netPayEur: asCents(gross - employeeRvEur) }
+  const employeeRvEur = input.rvExempt ? asCents(0) : employeePension(gross, employer.rvEur)
+  return { overLimit: gross > minijobLimitEur(input.year, input.month) * WHOLE_EURO, employer, employerTotalEur, employeeRvEur, netPayEur: asCents(Math.max(0, gross - employeeRvEur)) }
 }
 
 /**
@@ -216,6 +211,11 @@ export interface PayrollRunAmounts {
   readonly employerFlatTaxEur?: Cents | undefined
 }
 
+/** A Minijobber reimburses the employer for the part of the RV contribution above gross pay. */
+export function minijobReimbursement(run: PayrollRunAmounts): Cents {
+  return asCents(run.kind === 'minijob' ? Math.max(0, run.employeeSocialEur - run.grossEur) : 0)
+}
+
 /**
  * The amounts of the entry of one run: gross and employer charges as Personalaufwand, the net paid,
  * the wage taxes owed to the tax office, both social shares owed to the health insurer (or the
@@ -225,18 +225,19 @@ export function payrollEntryLines(run: PayrollRunAmounts):
   | {
       readonly ok: true
       readonly netEur: Cents
-      readonly lines: { readonly wagesEur: Cents; readonly employerSocialEur: Cents; readonly employerFlatTaxEur: Cents; readonly netEur: Cents; readonly taxesEur: Cents; readonly socialPayableEur: Cents }
+      readonly lines: { readonly reimbursementEur: Cents; readonly wagesEur: Cents; readonly employerSocialEur: Cents; readonly employerFlatTaxEur: Cents; readonly netEur: Cents; readonly taxesEur: Cents; readonly socialPayableEur: Cents }
     }
   | { readonly ok: false; readonly reason: string } {
   const flat = run.employerFlatTaxEur ?? asCents(0)
   const withheld = asCents(run.wageTaxEur + run.soliEur + run.churchTaxEur)
-  const netEur = asCents(run.grossEur - withheld - run.employeeSocialEur)
+  const reimbursementEur = minijobReimbursement(run)
+  const netEur = asCents(run.grossEur - withheld - run.employeeSocialEur + reimbursementEur)
   if (netEur < 0 || [run.grossEur, run.wageTaxEur, run.soliEur, run.churchTaxEur, run.employeeSocialEur, run.employerSocialEur, flat].some((v) => v < 0)) {
     return { ok: false, reason: 'Die Abzüge sind größer als der Bruttolohn; prüf die Lohnabrechnung.' }
   }
   return {
     ok: true,
     netEur,
-    lines: { wagesEur: asCents(run.grossEur), employerSocialEur: asCents(run.employerSocialEur), employerFlatTaxEur: asCents(flat), netEur, taxesEur: asCents(withheld + flat), socialPayableEur: asCents(run.employeeSocialEur + run.employerSocialEur) },
+    lines: { reimbursementEur, wagesEur: asCents(run.grossEur), employerSocialEur: asCents(run.employerSocialEur), employerFlatTaxEur: asCents(flat), netEur, taxesEur: asCents(withheld + flat), socialPayableEur: asCents(run.employeeSocialEur + run.employerSocialEur) },
   }
 }

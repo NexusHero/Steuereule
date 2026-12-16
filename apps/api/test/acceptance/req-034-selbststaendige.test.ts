@@ -150,6 +150,48 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     }
   })
 
+  it('recovers historic fractional inputs at their posted cents without accepting new fractions', async () => {
+    const { userId, cookie } = await selfEmployed('req034-historical@example.com')
+    const url = baseUrl + '/v1/steuerjahre/' + YEAR + '/selbststaendig/lohn'
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    try {
+      vi.stubEnv('TAX_MONEY_STORAGE', undefined)
+      for (const [month, grossEur, wageTaxEur, postedGross, postedTax] of [
+        [1, 2500.005, 250.004, 2500.01, 250], [2, 0.1 + 0.2, 0.1, 0.3, 0.1],
+      ] as const) {
+        const base = { kind: 'regulaer', employee: 'A', month }
+        expect((await call(cookie, 'POST', '/lohn', { ...base, grossEur: postedGross, wageTaxEur: postedTax })).ok).toBe(true)
+        const row = await prisma.payrollRun.findFirstOrThrow({ where: { userId, month } })
+        const amounts = JSON.stringify({ ...JSON.parse(row.amounts), grossEur, wageTaxEur })
+        await prisma.payrollRun.update({ where: { id: row.id }, data: { amounts } })
+      }
+      vi.stubEnv('TAX_MONEY_STORAGE', 'minor-v1')
+      const expected = [
+        { grossEur: { cent: 250001 }, wageTaxEur: { cent: 25000 }, netEur: { cent: 225001 } },
+        { grossEur: { cent: 30 }, wageTaxEur: { cent: 10 }, netEur: { cent: 20 } },
+      ]
+      expect(await (await fetch(url, { headers })).json()).toMatchObject({ runs: expected })
+      expect(await (await call(cookie, 'GET', '/lohn')).json()).toMatchObject({ runs: [{ grossEur: 2500.01 }, { grossEur: 0.3 }] })
+      const add = (cent: number) => fetch(url, { method: 'POST', headers, body: JSON.stringify({
+        kind: 'minijob', employee: 'B', month: 3, grossEur: { cent },
+      }) })
+      expect((await add(2500.1)).status).toBe(400)
+      expect((await add(2500)).ok).toBe(true)
+      const store = prismaRotationStore(owner)
+      const keys = rotationKeys(resolveFieldEncryptionKey(process.env))
+      const scope = { ownerIds: [userId], apply: true }
+      expect(await backfillTaxMoney(store, keys, scope)).toMatchObject({ changed: 2, unreadable: 0 })
+      expect(await backfillTaxMoney(store, keys, scope)).toMatchObject({ changed: 0, unreadable: 0 })
+      expect(await (await fetch(url, { headers })).json()).toMatchObject({ runs: [
+        ...expected, { netEur: { cent: 0 }, reimbursementEur: { cent: 380 } },
+      ] })
+      const legacy = await (await call(cookie, 'GET', '/lohn')).json()
+      expect(legacy).toMatchObject({ runs: [{ netEur: 2250.01 }, { netEur: 0.2 }, { netEur: 0, reimbursementEur: 3.8 }] })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('preserves one cent across payroll, the ledger and the installed client', async () => {
     const { cookie } = await selfEmployed('req034-cents@example.com')
     const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig/lohn`

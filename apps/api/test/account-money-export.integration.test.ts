@@ -26,7 +26,7 @@ async function pdfText(bytes: Uint8Array) {
 }
 
 const timestamp = '2025-01-02T03:04:05.000Z'
-const privateFormat = /(?:ct1|rp1|ad1|pf1):|betragCent/
+const privateFormat = /(?:ct1|rp1|ad1|pf1|pay1):|betragCent/
 
 function registryDocument(): ExportDocument {
   const registry = new Set(PERSONAL_DATA_REGISTRY.map(entry => entry.model))
@@ -41,6 +41,10 @@ function registryDocument(): ExportDocument {
       expect(unit, model.name + '.' + field.name).toBeDefined()
       let value = unit === 'rappen' ? '1234.01' : '52000.5'
       if (unit === 'repairs') value = '[{"betrag":10,"datum":"2024-01-02"}]'
+      if (unit === 'payroll') value = JSON.stringify({
+        kind: 'regulaer', church: null, grossEur: 2222.33, wageTaxEur: 222.32, soliEur: 0,
+        churchTaxEur: 0, employeeSocialEur: 0, employerSocialEur: 0, netEur: 2000.01,
+      })
       if (unit === 'prefill') value = '{"kind":"lohnsteuerbescheinigung","amounts":{"lohnsteuer":9810.01}}'
       if (unit === 'advisor') value = '{"actions":[{"screen":"lstb","field":"lohnsteuer","newValue":"9810.01"}]}'
       row[field.name] = encodeStored(unit, value)
@@ -137,6 +141,8 @@ describe('account export with minor-v1 storage', () => {
       const text = await pdfText(await renderer.renderPdf(buildExportReportHtml(document)))
       expect(text).toContain('1234.01')
       expect(text).toContain('52000.5')
+      expect(text).toContain('2222.33')
+      expect(text).not.toContain('222233')
       expect(text).not.toMatch(privateFormat)
     } finally {
       await renderer.onModuleDestroy()
