@@ -294,6 +294,28 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(await list()).toMatchObject([{ status: 'gebucht', transaction: { currency: 'CHF', amount: 10001 } }])
   })
 
+  it('returns the closing profit and special depreciation inputs in the appropriate contract', async () => {
+    const { cookie } = await selfEmployed('req034-assets@example.com')
+    const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig`
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    const lines = sale.lines.map(line => ({ ...line, amount: 123401, taxKey: 'none' }))
+    expect((await call(cookie, 'POST', '/buchungen', { ...sale, lines })).status).toBe(201)
+    const closing = await fetch(url + '/abschluss', { headers })
+    expect(await closing.json()).toMatchObject({ euer: { profit: { profitEur: { cent: 123401 }, lines: [{ amountEur: { cent: 123401 } }] } } })
+    expect(await (await call(cookie, 'GET', '/abschluss')).json()).toMatchObject({ euer: { profit: { profitEur: 1234.01 } } })
+    const asset = { label: 'Drucker', account: '0440', acquisitionDate: '2025-01-03', acquisitionCostCents: 123401, method: 'linear', usefulLifeYears: 2 }
+    const create = (priorYearProfitEur: unknown, amount = 1) => fetch(url + '/anlagen', {
+      method: 'POST', headers, body: JSON.stringify({ ...asset, specialDepreciation: { byYear: { 2025: amount }, priorYearProfitEur } }),
+    })
+    for (const bad of [1234.01, { cent: 20000001 }, { cent: 0.1 }, { rappen: 123401 }]) expect((await create(bad)).status).toBe(400)
+    expect((await create({ cent: 123401 }, 0.5)).status).toBe(400)
+    expect((await create({ cent: 123401 })).status).toBe(201)
+    const legacy = await call(cookie, 'POST', '/anlagen', { ...asset, specialDepreciation: { byYear: { 2025: 1 }, priorYearProfitEur: 1234.01 } })
+    expect(legacy.status).toBe(201)
+    const result = await (await call(cookie, 'GET', '/anlagen')).json() as { records: { specialDepreciation: string }[] }
+    expect(result.records.map(record => JSON.parse(record.specialDepreciation).priorYearProfitEur)).toEqual([1234.01, 1234.01])
+  })
+
   it('posts an entry with its VAT line, stores amounts and texts as ciphertext, and keeps the chain intact', async () => {
     const { cookie, userId } = await selfEmployed('req029-book@example.com')
     expect((await call(cookie, 'POST', '/buchungen', sale)).status).toBe(201)

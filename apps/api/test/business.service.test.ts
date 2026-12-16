@@ -258,7 +258,7 @@ describe('BusinessService (ADR-0101)', () => {
     ])
     const closing = await service.closing('u', YEAR, A1)
     expect(closing.mode).toBe('euer')
-    expect(closing.euer?.profit.profitEur).toBe(48_800)
+    expect(closing.euer?.profit.profitEur).toBe(4_880_000)
   })
 
   it('a refund above the costs of the year raises the profit instead of failing the closing', async () => {
@@ -277,7 +277,7 @@ describe('BusinessService (ADR-0101)', () => {
     })
     const closing = await service.closing('u', YEAR, A1)
     expect(closing.euer?.totals.byKey.ausgaben_sonstige).toBe(-5_000)
-    expect(closing.euer?.profit.profitEur).toBe((before.euer?.profit.profitEur ?? 0) + 59.5)
+    expect(closing.euer?.profit.profitEur).toBe((before.euer?.profit.profitEur ?? 0) + 5_950)
   })
 
   it('bank import: preset CSV in, duplicates out on a re-import, a suggestion accepted as a booking with a rule', async () => {
@@ -692,7 +692,7 @@ describe('BusinessService (ADR-0101)', () => {
     const register = (await service.assets('u', 2025, A1)).register.rows.find((r) => r.id === hall.id)!
     expect(register.depreciation).toBe(600_000)
     await expect(
-      service.createAsset('u', 2025, A1, { label: 'Maschine', account: '0440', acquisitionDate: '2025-03-01', acquisitionCostCents: 1_000_000, method: 'linear', usefulLifeYears: 5, specialDepreciation: { byYear: { '2025': 200_000 }, priorYearProfitEur: 250_000 } }),
+      service.createAsset('u', 2025, A1, { label: 'Maschine', account: '0440', acquisitionDate: '2025-03-01', acquisitionCostCents: 1_000_000, method: 'linear', usefulLifeYears: 5, specialDepreciation: { byYear: { '2025': 200_000 }, priorYearProfitEur: centsFromEuro(250_000) } }),
     ).rejects.toMatchObject({ code: 'BUSINESS_RULE', message: expect.stringContaining('§ 7g Sonder-AfA') })
     await service.saveProfile('u', 2025, A1, { vatPeriodFacts: { exemptFromBookkeeping: true } })
     await service.post('u', 2024, A1, { ...sale, lines: [{ account: '1200', side: 'debit', amount: 119_000_000 }, { account: '8400', side: 'credit', amount: 119_000_000, taxKey: 'ust19' }] })

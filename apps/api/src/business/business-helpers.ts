@@ -6,8 +6,10 @@ import {
   EBilanzError,
   LedgerError,
   chartAccounts,
-  ENTERTAINMENT_DEDUCTIBLE_SHARE,
-  euerProfit,
+  asCents,
+  type Cents,
+  entertainmentDeductionCents,
+  euerProfitCents,
   euerTotals,
   incomeStatement,
   type BankTransaction,
@@ -19,7 +21,7 @@ import {
 } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { BusinessProfilePatch, BusinessProfileRecord } from './business.repository.js'
-import { deductibleByKeyInEuros, eur, type VatFigures } from './business-ledger.js'
+import { deductibleByKeyInCents, eur, type VatFigures } from './business-ledger.js'
 import type { SmallBusinessCheck } from './views.js'
 
 export const parseJson = <T>(value: string | null, fallback: T): T => {
@@ -153,8 +155,12 @@ export function extraordinaryOf(gains: readonly { gainEur: number; method: 'fuen
  * restricted expenses; for a Bilanz the GuV holds them in full, so they are added back outside the Bilanz.
  */
 export function profitOf(ledger: Ledger, year: number): number {
-  if (ledger.mode === 'euer') return euerProfit(year, deductibleByKeyInEuros(euerTotals(ledger, year))).profitEur
-  return eur(incomeStatement(ledger, year).profit + nonDeductibleExpensesOf(ledger, year))
+  return eur(profitInCents(ledger, year))
+}
+
+export function profitInCents(ledger: Ledger, year: number): Cents {
+  if (ledger.mode === 'euer') return euerProfitCents(year, deductibleByKeyInCents(euerTotals(ledger, year))).profitEur
+  return asCents(incomeStatement(ledger, year).profit + nonDeductibleExpensesOf(ledger, year))
 }
 
 /** The Jahresüberschuss of a Bilanz book as its GuV shows it, in euros: the profit § 34a EStG starts from. */
@@ -164,7 +170,7 @@ export function balanceSheetProfitOf(ledger: Ledger, year: number): number {
 
 /**
  * The expenses of the year in a Bilanz book that the tax does not accept, in cents, by the rules the EÜR
- * applies (`euerProfit`, `deductibleByKeyInEuros`): what is booked on an account marked not deductible in
+ * applies (`euerProfitCents`, `deductibleByKeyInCents`): what is booked on an account marked not deductible in
  * full (Gewerbesteuer § 4 Abs. 5b EStG, fines, interest of § 4 Abs. 4a, gifts above the limit, the commute
  * and home office beyond their allowance), and 30 % of all Bewirtung (§ 4 Abs. 5 Satz 1 Nr. 2 EStG).
  */
@@ -182,5 +188,5 @@ function nonDeductibleExpensesOf(ledger: Ledger, year: number): number {
       else if (account.nonDeductible) inFull += amount
     }
   }
-  return inFull + Math.round(entertainment * (1 - ENTERTAINMENT_DEDUCTIBLE_SHARE))
+  return asCents(inFull + (entertainment - entertainmentDeductionCents(asCents(entertainment))))
 }

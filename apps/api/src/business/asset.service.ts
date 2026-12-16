@@ -20,7 +20,7 @@ import { BUSINESS_REPOSITORY, type BusinessRef, type BusinessRepository, type Fi
 import { bankAccountOf, registerAssetOf, vatCorrectionOf } from './business-ledger.js'
 import { BusinessContext } from './business-context.js'
 import { LedgerService } from './ledger.service.js'
-import { ledgerCall, profitOf } from './business-helpers.js'
+import { ledgerCall, profitInCents } from './business-helpers.js'
 import type { BuildingFactsInput, SpecialDepreciationInput, VatCorrectionInput } from './views.js'
 
 /** Fixed assets (ADR-0101 §7): the register, depreciation and disposals booked through the ledger, and the Firmenwagen (§22). */
@@ -47,7 +47,7 @@ export class AssetService {
     // § 7g Abs. 6 Nr. 1 EStG asks the profit of the year before the Sonder-AfA; the app booked it, if it kept that book.
     const prior = books.get(year - 1)
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
-    return { register, records: withVat, priorYearProfitEur: prior ? profitOf(prior.ledger, year - 1) : null }
+    return { register, records: withVat, priorYearProfitEur: prior ? profitInCents(prior.ledger, year - 1) : null }
   }
 
   /**

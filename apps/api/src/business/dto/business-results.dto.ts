@@ -10,7 +10,8 @@ import type { InputVatCorrectionLine, PayrollOverview, VatPrepaymentOverview } f
 
 export const ASSET_CATEGORIES = Object.keys(USEFUL_LIVES) as (keyof typeof USEFUL_LIVES)[]
 const EUR = { ...moneyUnit('cent'), type: Number, description: 'Euros.' } as const
-const CENTS = { ...moneyUnit('minor'), type: Number, description: 'Integer cents.' } as const
+const AMOUNT = { ...moneyCount('cent'), description: 'Euros.' } as const
+const CENTS = { ...moneyUnit('minor'), type: 'integer', description: 'Integer cents.' } as const
 const BY_KEY = { ...moneyUnit('minor'), type: 'object', additionalProperties: { type: 'number' } } as const
 
 // ---------------------------------------------------------------------------------------------------
@@ -157,17 +158,17 @@ export class EuerTotalsDto {
 
 export class ProfitLineDto {
   @ApiProperty({ type: String, description: 'EuerKey.' }) key!: string
-  @ApiProperty(EUR) amountEur!: number
-  @ApiProperty({ ...EUR, description: 'What the profit counts of it, euros.' }) countedEur!: number
-  @ApiProperty({ ...EUR, description: 'Signed effect on the profit, euros.' }) effectEur!: number
+  @ApiProperty(AMOUNT) amountEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'What the profit counts of it, euros.' }) countedEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Signed effect on the profit, euros.' }) effectEur!: Cents
 }
 
 export class EuerProfitDto {
-  @ApiProperty(EUR) incomeEur!: number
-  @ApiProperty(EUR) expensesEur!: number
-  @ApiProperty(EUR) nonDeductibleEur!: number
-  @ApiProperty(EUR) profitBeforeIabEur!: number
-  @ApiProperty({ ...EUR, description: 'Gewinn, euros (negative = Verlust).' }) profitEur!: number
+  @ApiProperty(AMOUNT) incomeEur!: Cents
+  @ApiProperty(AMOUNT) expensesEur!: Cents
+  @ApiProperty(AMOUNT) nonDeductibleEur!: Cents
+  @ApiProperty(AMOUNT) profitBeforeIabEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Gewinn, euros (negative = Verlust).' }) profitEur!: Cents
   @ApiProperty({ type: [ProfitLineDto] }) lines!: readonly ProfitLineDto[]
   @ApiProperty({ type: [String], description: 'Restricted expenses entered as totals only; the user should check them.' }) openPoints!: readonly string[]
 }
@@ -418,7 +419,7 @@ export class FixedAssetDto {
 export class AssetsResponseDto {
   @ApiProperty({ type: AssetRegisterDto }) register!: AssetRegisterDto
   @ApiProperty({ type: [FixedAssetDto] }) records!: readonly FixedAssetDto[]
-  @ApiProperty({ ...EUR, nullable: true, description: 'The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.' }) priorYearProfitEur!: number | null
+  @ApiProperty({ ...AMOUNT, nullable: true, description: 'The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.' }) priorYearProfitEur!: Cents | null
 }
 
 const CAR_CENTS = { ...moneyCount('cent'), description: 'Euros.' } as const

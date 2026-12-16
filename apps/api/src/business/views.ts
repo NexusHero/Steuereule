@@ -57,7 +57,7 @@ export interface BuildingFactsInput {
 export interface SpecialDepreciationInput {
   readonly byYear: Readonly<Record<string, number>>
   readonly costReduction?: number | undefined
-  readonly priorYearProfitEur?: number | undefined
+  readonly priorYearProfitEur?: Cents | undefined
 }
 
 /** The Vorsteuerberichtigung of an asset (§ 15a UStG): input VAT in cents, the shares (0–1). */

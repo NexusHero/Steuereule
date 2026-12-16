@@ -189,10 +189,20 @@ function clearedStatement(value: unknown, mode: Conversion): unknown {
   }
 }
 
+// The installed asset response embeds this one mixed-unit record as a JSON string.
+function assetResponse(route: string, key: string, value: unknown, mode: Conversion): unknown {
+  if (route !== 'selbststaendig' || key !== 'specialDepreciation' || typeof value !== 'string') return value
+  if (mode !== 'toTagged' && mode !== 'toLegacy' && mode !== 'unwrap') return value
+  if (!value.trimStart().startsWith('{')) return value
+  const record = JSON.parse(value) as Dict
+  if (record.priorYearProfitEur == null) return value
+  return JSON.stringify({ ...record, priorYearProfitEur: convert(record.priorYearProfitEur, 'cent', false, mode) })
+}
+
 function transform(data: unknown, ctx: Context, mode: Conversion): unknown {
   if (ctx.depth > 32) throw new RangeError('Invalid tax document nesting')
   if (Array.isArray(data)) return data.map((item, index) => atField(String(index), mode, () => transform(item, { ...ctx, depth: ctx.depth + 1 }, mode)))
-  if (!data || typeof data !== 'object') return data
+  if (!data || typeof data !== 'object') return assetResponse(ctx.route, ctx.parent, data, mode)
   const obj = data as Dict
   const target = targetOf(obj, ctx)
   const { route, parent } = ctx

@@ -1,4 +1,4 @@
-import { roundToCents } from '../../common/cents'
+import { asCents, centsFromEuro, decimalRatio, euroFromCents, roundCentsRatio, roundToCents, scaleCents, shareHalfUp, type Cents } from '../../common/cents'
 import type { EuerKey } from './euer-keys'
 
 /**
@@ -168,15 +168,15 @@ export function electricVehicleAllowed(acquired: string): boolean {
 
 export type DepreciationMethod = 'linear' | 'degressive' | 'elektrofahrzeug' | 'building' | 'building_degressive' | 'gwg' | 'sofort'
 
-export interface SpecialDepreciation {
+export interface SpecialDepreciation<M extends number = number> {
   readonly year: number
-  readonly amountEur: number
+  readonly amountEur: M
 }
 
-export interface DepreciableAsset {
+export interface DepreciableAsset<M extends number = number> {
   readonly id: string
   readonly acquired: string
-  readonly netCostEur: number
+  readonly netCostEur: M
   readonly method: DepreciationMethod
   /** Required for linear and degressive; ignored for buildings. */
   readonly usefulLifeYears?: number | undefined
@@ -189,31 +189,31 @@ export interface DepreciableAsset {
   /** For 'building_degressive': a business building not used for living does not qualify. */
   readonly buildingUse?: BuildingUse | undefined
   /** § 7g Abs. 6 Nr. 1 EStG: the profit of the business year before the acquisition, for the Sonder-AfA. */
-  readonly priorYearProfitEur?: number | undefined
+  readonly priorYearProfitEur?: M | undefined
   /**
    * BMF 22.02.2022 Tz. 1.4: for a one-year useful life the office does not object to the full AfA in
    * the year of acquisition instead of by months. Default true for a one-year life.
    */
   readonly fullFirstYear?: boolean | undefined
   /** § 7g Abs. 2 Satz 2 EStG: costs cut by up to 50 % (at most the IAB added back), an expense in the acquisition year. */
-  readonly iabCostReductionEur?: number | undefined
+  readonly iabCostReductionEur?: M | undefined
   /** § 7g Abs. 5 EStG: the Sonder-AfA the user takes, in the acquisition year and the four after it. */
-  readonly specialDepreciation?: readonly SpecialDepreciation[] | undefined
-  readonly disposal?: { readonly date: string; readonly proceedsEur: number } | undefined
+  readonly specialDepreciation?: readonly SpecialDepreciation<M>[] | undefined
+  readonly disposal?: { readonly date: string; readonly proceedsEur: M } | undefined
 }
 
-export interface AssetYear {
+export interface AssetYear<M extends number = number> {
   readonly assetId: string
   readonly year: number
   readonly method: DepreciationMethod
-  readonly openingBookValueEur: number
+  readonly openingBookValueEur: M
   /** The regular AfA (linear, degressive, building) or the full write-off of a GWG. */
-  readonly depreciationEur: number
-  readonly specialDepreciationEur: number
-  readonly costReductionEur: number
-  readonly closingBookValueEur: number
+  readonly depreciationEur: M
+  readonly specialDepreciationEur: M
+  readonly costReductionEur: M
+  readonly closingBookValueEur: M
   /** In the year of disposal: the Restbuchwert is an expense, the proceeds income. */
-  readonly disposal: { readonly date: string; readonly residualBookValueEur: number; readonly proceedsEur: number } | null
+  readonly disposal: { readonly date: string; readonly residualBookValueEur: M; readonly proceedsEur: M } | null
 }
 
 /** § 7g Abs. 5 EStG: 20 % for assets acquired up to 31.12.2023, 40 % after (§ 52 Abs. 16 Satz 6 EStG). */
@@ -237,31 +237,53 @@ function monthOf(date: string): number {
  * ends, then the rest is spread over the remaining life (§ 7a Abs. 9 EStG).
  */
 export function assetSchedule(asset: DepreciableAsset, lastYear: number): AssetYear[] {
+  return assetScheduleCents({
+    ...asset,
+    netCostEur: centsFromEuro(asset.netCostEur),
+    iabCostReductionEur: asset.iabCostReductionEur === undefined ? undefined : centsFromEuro(asset.iabCostReductionEur),
+    priorYearProfitEur: asset.priorYearProfitEur === undefined ? undefined : centsFromEuro(asset.priorYearProfitEur),
+    specialDepreciation: asset.specialDepreciation?.map(s => ({ year: s.year, amountEur: centsFromEuro(s.amountEur) })),
+    disposal: asset.disposal && { date: asset.disposal.date, proceedsEur: centsFromEuro(asset.disposal.proceedsEur) },
+  }, lastYear).map(row => ({
+    ...row,
+    openingBookValueEur: euroFromCents(row.openingBookValueEur), closingBookValueEur: euroFromCents(row.closingBookValueEur),
+    depreciationEur: euroFromCents(row.depreciationEur), specialDepreciationEur: euroFromCents(row.specialDepreciationEur),
+    costReductionEur: euroFromCents(row.costReductionEur),
+    disposal: row.disposal && { date: row.disposal.date, proceedsEur: euroFromCents(row.disposal.proceedsEur), residualBookValueEur: euroFromCents(row.disposal.residualBookValueEur) },
+  }))
+}
+
+function annualShare(base: Cents, rate: number, months: number): Cents {
+  const [n, d] = decimalRatio(rate)
+  return roundCentsRatio(BigInt(base) * n * BigInt(months), d * 12n)
+}
+
+/** The ledger keeps cents throughout, including partial months and the final remainder. */
+export function assetScheduleCents(asset: DepreciableAsset<Cents>, lastYear: number): AssetYear<Cents>[] {
   validate(asset)
   const startYear = yearOf(asset.acquired)
   const startMonth = monthOf(asset.acquired)
   const reduction = asset.iabCostReductionEur ?? 0
-  const base = roundToCents(asset.netCostEur - reduction)
+  const base = asCents(asset.netCostEur - reduction)
   const totalMonths = Math.round((asset.usefulLifeYears ?? 0) * 12)
   const degressive = asset.method === 'degressive' ? degressiveRate(asset.acquired, asset.usefulLifeYears ?? 0) : null
   const special = new Map((asset.specialDepreciation ?? []).map((s) => [s.year, s.amountEur]))
   const disposalYear = asset.disposal ? yearOf(asset.disposal.date) : null
   const endYear = disposalYear === null ? lastYear : Math.min(lastYear, disposalYear)
 
-  const rows: AssetYear[] = []
+  const rows: AssetYear<Cents>[] = []
   let book = asset.netCostEur
   let elapsedMonths = 0
   for (let year = startYear; year <= endYear; year++) {
     const opening = book
-    const costReduction = year === startYear ? reduction : 0
-    book = roundToCents(book - costReduction)
+    const costReduction = asCents(year === startYear ? reduction : 0)
+    book = asCents(book - costReduction)
     const fromMonth = year === startYear ? startMonth : 1
     const toMonth = year === disposalYear ? monthOf(asset.disposal?.date ?? '') : 12
     const months = Math.max(0, toMonth - fromMonth + 1)
-    const specialEur = Math.min(book, special.get(year) ?? 0)
-    let regular = regularDepreciation(year, months, specialEur)
-    regular = Math.min(roundToCents(regular), roundToCents(book - specialEur))
-    book = roundToCents(book - specialEur - regular)
+    const specialEur = asCents(Math.min(book, special.get(year) ?? 0))
+    const regular = asCents(Math.min(regularDepreciation(year, months, specialEur), book - specialEur))
+    book = asCents(book - specialEur - regular)
     const disposal =
       year === disposalYear && asset.disposal ? { date: asset.disposal.date, residualBookValueEur: book, proceedsEur: asset.disposal.proceedsEur } : null
     rows.push({
@@ -270,9 +292,9 @@ export function assetSchedule(asset: DepreciableAsset, lastYear: number): AssetY
       method: asset.method,
       openingBookValueEur: opening,
       depreciationEur: regular,
-      specialDepreciationEur: roundToCents(specialEur),
+      specialDepreciationEur: specialEur,
       costReductionEur: costReduction,
-      closingBookValueEur: disposal ? 0 : book,
+      closingBookValueEur: disposal ? asCents(0) : book,
       disposal,
     })
     if (disposal) break
@@ -290,44 +312,51 @@ export function assetSchedule(asset: DepreciableAsset, lastYear: number): AssetY
         const remaining = Math.max(0, totalMonths - elapsedMonths)
         const usedMonths = Math.min(months, remaining)
         if (totalMonths === 12 && (asset.fullFirstYear ?? true)) regular = year === startYear ? book : 0
-        else if (special.size > 0 && year > startYear + 4) regular = remaining > 0 ? (book - specialEur) * (usedMonths / remaining) : book
-        else regular = remaining <= usedMonths ? book - specialEur : (base * usedMonths) / totalMonths
+        else if (special.size > 0 && year > startYear + 4) regular = remaining > 0 ? scaleCents(asCents(book - specialEur), usedMonths, remaining) : book
+        else regular = remaining <= usedMonths ? book - specialEur : scaleCents(base, usedMonths, totalMonths)
         elapsedMonths += usedMonths
         break
       }
       case 'degressive': {
         const remaining = Math.max(0, totalMonths - elapsedMonths)
         const usedMonths = Math.min(months, remaining)
-        const afterSpecial = book - specialEur
+        const afterSpecial = asCents(book - specialEur)
         // § 7 Abs. 3 EStG: the change to linear AfA on the rest is allowed, so take it once it gives more.
-        const degressiveAmount = afterSpecial * (degressive?.rate ?? 0) * (usedMonths / 12)
-        const linearRest = remaining > 0 ? afterSpecial * (usedMonths / remaining) : afterSpecial
+        // Compare both fractions after a single rounding. Avoid a truncated recurring annual rate.
+        const multiple = degressive?.multiple ?? 0
+        const degressiveAmount = Math.min(annualShare(afterSpecial, degressive?.cap ?? 0, usedMonths),
+          scaleCents(afterSpecial, (2 * multiple) * usedMonths, 2 * totalMonths))
+        const linearRest = remaining > 0 ? scaleCents(afterSpecial, usedMonths, remaining) : afterSpecial
         regular = remaining <= usedMonths ? afterSpecial : Math.max(degressiveAmount, linearRest)
         elapsedMonths += usedMonths
         break
       }
       case 'elektrofahrzeug':
         // Abs. 2a Satz 3: no months; the rate of each year counts in full.
-        regular = base * (ELECTRIC_VEHICLE_RATES[year - startYear] ?? 0)
+        regular = shareHalfUp(base, ELECTRIC_VEHICLE_RATES[year - startYear] ?? 0)
         break
       case 'building':
-        regular = (base * (asset.buildingRate ?? 0) * months) / 12
+        regular = annualShare(base, asset.buildingRate ?? 0, months)
         break
       case 'building_degressive':
-        regular = ((book - specialEur) * 0.05 * months) / 12
+        regular = annualShare(asCents(book - specialEur), 0.05, months)
         break
     }
     return regular
   }
 }
 
-function validate(asset: DepreciableAsset): void {
+function validate(asset: DepreciableAsset<Cents>): void {
+  asCents(asset.netCostEur)
+  if (asset.iabCostReductionEur !== undefined) asCents(asset.iabCostReductionEur)
+  if (asset.priorYearProfitEur !== undefined) asCents(asset.priorYearProfitEur)
+  if (asset.disposal) asCents(asset.disposal.proceedsEur)
   if (!(asset.netCostEur > 0)) throw new RangeError('the costs must be positive')
   if ((asset.method === 'linear' || asset.method === 'degressive') && !((asset.usefulLifeYears ?? 0) > 0)) {
     throw new RangeError('linear and degressive AfA need a useful life')
   }
-  if (asset.method === 'gwg' && asset.netCostEur > GWG_LIMIT_EUR) throw new RangeError('a GWG costs at most 800 € net (§ 6 Abs. 2 EStG)')
-  if (asset.method === 'sofort' && asset.netCostEur > IMMEDIATE_EXPENSE_LIMIT_EUR) throw new RangeError('only up to 250 € go to expense at once (§ 6 Abs. 2a Satz 4 EStG)')
+  if (asset.method === 'gwg' && asset.netCostEur > centsFromEuro(GWG_LIMIT_EUR)) throw new RangeError('a GWG costs at most 800 € net (§ 6 Abs. 2 EStG)')
+  if (asset.method === 'sofort' && asset.netCostEur > centsFromEuro(IMMEDIATE_EXPENSE_LIMIT_EUR)) throw new RangeError('only up to 250 € go to expense at once (§ 6 Abs. 2a Satz 4 EStG)')
   if (asset.method === 'degressive' && degressiveRate(asset.acquired, asset.usefulLifeYears ?? 0) === null) {
     throw new RangeError(`no degressive AfA for an acquisition on ${asset.acquired} (§ 7 Abs. 2 EStG)`)
   }
@@ -338,16 +367,22 @@ function validate(asset: DepreciableAsset): void {
     if (!electricVehicleAllowed(asset.acquired)) throw new RangeError('the 75 % AfA needs an electric vehicle bought 1.7.2025–31.12.2027 (§ 7 Abs. 2a EStG)')
     if ((asset.specialDepreciation ?? []).length > 0) throw new RangeError('the 75 % AfA excludes a Sonder-AfA (§ 7 Abs. 2a Satz 2 EStG)')
   }
+  validateSpecialDepreciation(asset)
+}
+
+function validateSpecialDepreciation(asset: DepreciableAsset<Cents>): void {
   const reduction = asset.iabCostReductionEur ?? 0
-  if (reduction < 0 || reduction > asset.netCostEur * 0.5) throw new RangeError('the § 7g cost reduction is at most 50 % of the costs')
+  if (reduction < 0 || reduction > asset.netCostEur - reduction) throw new RangeError('the § 7g cost reduction is at most 50 % of the costs')
   const special = asset.specialDepreciation ?? []
   if (special.length > 0) {
     if (asset.method !== 'linear' && asset.method !== 'degressive') throw new RangeError('the § 7g Sonder-AfA applies to movable assets with regular AfA only')
-    if ((asset.priorYearProfitEur ?? 0) > IAB_PROFIT_LIMIT_EUR) throw new RangeError('the § 7g Sonder-AfA needs a profit of at most 200.000 € in the year before the acquisition (§ 7g Abs. 6 Nr. 1 EStG)')
+    if ((asset.priorYearProfitEur ?? 0) > centsFromEuro(IAB_PROFIT_LIMIT_EUR)) throw new RangeError('the § 7g Sonder-AfA needs a profit of at most 200.000 € in the year before the acquisition (§ 7g Abs. 6 Nr. 1 EStG)')
     const start = yearOf(asset.acquired)
     if (special.some((s) => s.year < start || s.year > start + 4)) throw new RangeError('the § 7g Sonder-AfA runs in the acquisition year and the four after it')
+    if (special.some(s => !Number.isInteger(s.year) || !Number.isSafeInteger(s.amountEur) || s.amountEur < 0)) throw new RangeError('Ungültiges Jahr oder Betrag der Sonderabschreibung.')
+    if (new Set(special.map(s => s.year)).size !== special.length) throw new RangeError('Sonderabschreibung pro Jahr nur einmal angeben.')
     const total = special.reduce((sum, s) => sum + s.amountEur, 0)
-    if (total > roundToCents((asset.netCostEur - reduction) * specialDepreciationRate(asset.acquired)) + 0.005) {
+    if (total > shareHalfUp(asCents(asset.netCostEur - reduction), specialDepreciationRate(asset.acquired))) {
       throw new RangeError(`the § 7g Sonder-AfA is at most ${specialDepreciationRate(asset.acquired) * 100} % of the costs`)
     }
   }

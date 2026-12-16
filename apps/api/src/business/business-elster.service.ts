@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { elsterLinesFor, ELSTER_FORMS, ELSTER_YEARS, euerProfit, euerTotals, type ElsterForm, type ElsterYear, type EuerKey, type Ledger } from '@steuereule/core'
+import { asCents, euroFromCents, elsterLinesFor, ELSTER_FORMS, ELSTER_YEARS, euerProfitCents, euerTotals, type ElsterForm, type ElsterYear, type EuerKey, type Ledger } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { NotFoundError } from '../common/domain-error.js'
 import { type BusinessRef, FIRST_BUSINESS, type BusinessProfileRecord } from './business.repository.js'
-import { deductibleByKeyInEuros } from './business-ledger.js'
+import { deductibleByKeyInCents } from './business-ledger.js'
 import { HebesatzDirectory } from './hebesatz.js'
 import { BusinessContext } from './business-context.js'
 import { LedgerService } from './ledger.service.js'
@@ -170,12 +170,12 @@ export class BusinessElsterService {
     switch (form) {
       case 'anlage-euer': {
         if (ledger.mode !== 'euer') return { byLine: () => null, unnumbered: [] }
-        const result = euerProfit(year, deductibleByKeyInEuros(euerTotals(ledger, year)))
+        const result = euerProfitCents(year, deductibleByKeyInCents(euerTotals(ledger, year)))
         const counted = new Map<EuerKey, number>()
         for (const line of result.lines) counted.set(line.key, (counted.get(line.key) ?? 0) + line.amountEur)
         return {
-          byLine: (_id, keys) => (keys.length === 0 ? null : keys.some((k) => counted.has(k)) ? round2(keys.reduce((sum, k) => sum + (counted.get(k) ?? 0), 0)) : null),
-          unnumbered: unnumbered([...counted.entries()].map(([key, amount]) => [`euer.${key}`, key, round2(amount)])),
+          byLine: (_id, keys) => (keys.length === 0 ? null : keys.some((k) => counted.has(k)) ? euroFromCents(asCents(keys.reduce((sum, k) => sum + (counted.get(k) ?? 0), 0))) : null),
+          unnumbered: unnumbered([...counted.entries()].map(([key, amount]) => [`euer.${key}`, key, euroFromCents(asCents(amount))])),
         }
       }
       case 'ust-2-a': {

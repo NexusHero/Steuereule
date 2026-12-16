@@ -2079,7 +2079,7 @@ model FixedAsset {
   category            String?  @map("anlagenart")
   usefulLifeYears     Int?     @map("nutzungsdauer")
   /// The Sonder-AfA (§ 7g Abs. 5) per year as JSON, and the cut of the cost (§ 7g Abs. 2).
-  specialDepreciation String?  @map("sonderAfa") /// @encrypted?mode=strict
+  specialDepreciation String?  @map("sonderAfa") /// @encrypted?mode=strict @money=asset
   /// Disposal as JSON: date and proceeds in cents.
   disposal            String?  @map("abgang") /// @encrypted?mode=strict
   /// A building's facts as JSON (§ 7 Abs. 4, 5a EStG): use, completion, Bauantrag, construction start, contract.

@@ -1,3 +1,4 @@
+import { readAssetFacts, storeAssetFacts } from '../prisma/asset-money.js'
 import { readPayroll, storePayroll } from '../prisma/payroll-money.js'
 import { minorStorageEnabled } from '../prisma/tax-money.js'
 import { createHash } from 'node:crypto'
@@ -129,7 +130,7 @@ function toAsset(row: {
     method: row.method,
     category: row.category,
     usefulLifeYears: row.usefulLifeYears,
-    specialDepreciation: row.specialDepreciation,
+    specialDepreciation: readAssetFacts(row.specialDepreciation),
     disposal: row.disposal,
     buildingFacts: row.buildingFacts,
     vatCorrection: row.vatCorrection,
@@ -298,7 +299,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
       })
     }
     if (append.assets?.length) {
-      await tx.fixedAsset.createMany({ data: append.assets.map((asset) => ({ userId, ...asset, acquisitionCost: String(asCents(asset.acquisitionCost)) })) })
+      await tx.fixedAsset.createMany({ data: append.assets.map((asset) => ({ userId, ...asset, specialDepreciation: storeAssetFacts(asset.specialDepreciation, minorStorageEnabled()), acquisitionCost: String(asCents(asset.acquisitionCost)) })) })
     }
     if (append.lockedThrough !== undefined) {
       await tx.ledger.update({ where: { id: ledgerId }, data: { lockedThrough: append.lockedThrough } })
@@ -311,12 +312,13 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   async createAsset(userId: string, asset: NewFixedAsset): Promise<FixedAssetRecord> {
-    const row = await this.prisma.fixedAsset.create({ data: { userId, ...asset, acquisitionCost: String(asCents(asset.acquisitionCost)) } })
+    const row = await this.prisma.fixedAsset.create({ data: { userId, ...asset, specialDepreciation: storeAssetFacts(asset.specialDepreciation, minorStorageEnabled()), acquisitionCost: String(asCents(asset.acquisitionCost)) } })
     return toAsset(row)
   }
 
   async setAssetFacts(userId: string, assetId: string, facts: { readonly specialDepreciation?: string | null; readonly vatCorrection?: string | null }): Promise<FixedAssetRecord | null> {
-    const { count } = await this.prisma.fixedAsset.updateMany({ where: { id: assetId, userId }, data: facts })
+    const data = facts.specialDepreciation === undefined ? facts : { ...facts, specialDepreciation: storeAssetFacts(facts.specialDepreciation, minorStorageEnabled()) }
+    const { count } = await this.prisma.fixedAsset.updateMany({ where: { id: assetId, userId }, data })
     if (count === 0) return null
     const row = await this.prisma.fixedAsset.findFirst({ where: { id: assetId, userId } })
     return row ? toAsset(row) : null

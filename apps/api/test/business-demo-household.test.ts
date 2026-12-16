@@ -34,7 +34,7 @@ describe('demo household of seed:selbststaendig', () => {
       expect((await business.getBook('u', year, { person, business: 1 })).integrity.ok, `${year} ${person}`).toBe(true)
     }
     const freelancer = await business.closing('u', 2025, A1)
-    expect(freelancer.euer?.profit.profitEur).toBeGreaterThan(40_000)
+    expect(freelancer.euer?.profit.profitEur).toBeGreaterThan(4_000_000)
     const trade = await business.tradeTax('u', 2025, B1)
     expect(trade).toMatchObject({ status: 'berechnet', multiplier: { percent: 460 } })
     expect(trade.status === 'berechnet' ? trade.result.tradeTaxEur : 0).toBeGreaterThan(0)

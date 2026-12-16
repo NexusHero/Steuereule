@@ -7,7 +7,7 @@ import {
   balanceSheet,
   carryBackLoss,
   closingBalances,
-  euerProfit,
+  euerProfitCents,
   euerTotals,
   incomeStatement,
   lossRules,
@@ -23,7 +23,7 @@ import {
 import { AuditService } from '../audit/audit.service.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import type { BusinessRef, BusinessProfileRecord } from './business.repository.js'
-import { bookIntegrity, deductibleByKeyInEuros } from './business-ledger.js'
+import { bookIntegrity, deductibleByKeyInCents } from './business-ledger.js'
 import { HebesatzDirectory, type HebesatzLookup } from './hebesatz.js'
 import { BusinessContext } from './business-context.js'
 import { LedgerService } from './ledger.service.js'
@@ -72,7 +72,7 @@ export class BusinessTaxService {
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
     if (ledger.mode === 'euer') {
       const totals = euerTotals(ledger, year)
-      const profit = euerProfit(year, deductibleByKeyInEuros(totals))
+      const profit = euerProfitCents(year, deductibleByKeyInCents(totals))
       return { mode: 'euer' as const, integrity, euer: { totals, profit }, bilanz: null }
     }
     const statement = incomeStatement(ledger, year)

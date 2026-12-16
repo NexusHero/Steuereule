@@ -14,7 +14,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export class BookingLineDto {
   @ApiProperty({ type: String, example: '4930', description: 'Account number in the book’s chart (SKR03/SKR04).' })
-  @IsString()
+  @IsString() @MaxLength(32)
   account!: string
 
   @ApiProperty({ enum: ['debit', 'credit'] })
@@ -26,7 +26,7 @@ export class BookingLineDto {
   amount!: Cents
 
   @ApiPropertyOptional({ type: String, example: 'vst19', description: 'Tax key (core BookingTaxKey); omitted = none.' })
-  @IsOptional() @IsString()
+  @IsOptional() @IsString() @MaxLength(32)
   taxKey?: string | undefined
 
   @ApiPropertyOptional({ enum: ['gross', 'net'] })
@@ -503,13 +503,13 @@ export class BuildingFactsDto {
 /** The § 7g EStG Sonder-AfA (Abs. 5) and cut of the cost (Abs. 2). */
 export class SpecialDepreciationDto {
   @ApiProperty({ ...moneyUnit('minor'), type: 'object', additionalProperties: { type: 'integer' }, description: 'Year → Sonder-AfA in cents, the acquisition year and the four after it.' }) @IsObject() @BoundedRecord({ maxKeys: 10, maxKeyLength: 4, maxValueLength: 0 }) byYear!: Record<string, number>
-  @ApiPropertyOptional({ ...moneyUnit('minor'), type: 'integer', description: 'Cut of the cost by the IAB added back, cents (§ 7g Abs. 2).' }) @IsOptional() @IsInt() @Min(0) costReduction?: number | undefined
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Profit of the business year before the acquisition, euros (§ 7g Abs. 6 Nr. 1: at most 200.000 €).' }) @IsOptional() @Min(-100_000_000) @Max(100_000_000) priorYearProfitEur?: number | undefined
+  @ApiPropertyOptional({ ...moneyUnit('minor'), type: 'integer', description: 'Cut of the cost by the IAB added back, cents (§ 7g Abs. 2).' }) @IsOptional() @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) costReduction?: number | undefined
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'Profit of the business year before the acquisition, euros (§ 7g Abs. 6 Nr. 1: at most 200.000 €).' }) @IsOptional() @IsInt() @Min(-10_000_000_000) @Max(10_000_000_000) priorYearProfitEur?: Cents | undefined
 }
 
 /** The Vorsteuerberichtigung of an asset (§ 15a UStG). */
 export class VatCorrectionDto {
-  @ApiProperty({ ...moneyUnit('minor'), type: 'integer', description: 'Input VAT on the acquisition cost, cents.' }) @IsInt() @Min(0) inputVatCents!: number
+  @ApiProperty({ ...moneyUnit('minor'), type: 'integer', description: 'Input VAT on the acquisition cost, cents.' }) @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) inputVatCents!: number
   @ApiProperty({ type: Number, description: 'Share originally deducted, 0–1.' }) @Min(0) @Max(1) originalShare!: number
   @ApiProperty({ type: 'object', additionalProperties: { type: 'number' }, description: 'Year → deductible share as it turned out, 0–1.' }) @IsObject() @BoundedRecord({ maxKeys: 10, maxKeyLength: 4, maxValueLength: 0 }) shareByYear!: Record<string, number>
   @ApiPropertyOptional({ type: Number, description: 'The share the sale or Entnahme allows (1 taxable, 0 tax-free); dated by the disposal.' }) @IsOptional() @Min(0) @Max(1) disposalShare?: number | undefined
@@ -524,7 +524,7 @@ export class FixedAssetInputDto {
   @ApiProperty({ type: String }) @IsString() @MaxLength(200) label!: string
   @ApiProperty({ type: String, example: '0420' }) @Matches(/^\d{4,8}$/) account!: string
   @ApiProperty({ type: String, example: '2025-03-14' }) @Matches(ISO_DATE) acquisitionDate!: string
-  @ApiProperty({ ...moneyUnit('minor'), type: 'integer', description: 'Net cost in cents.' }) @IsInt() @Min(1) acquisitionCostCents!: number
+  @ApiProperty({ ...moneyUnit('minor'), type: 'integer', description: 'Net cost in cents.' }) @IsInt() @Min(1) @Max(Number.MAX_SAFE_INTEGER) acquisitionCostCents!: number
   @ApiProperty({
     enum: ['linear', 'degressive', 'elektrofahrzeug', 'gwg', 'sofort', 'building', 'building_degressive'],
     description: "'elektrofahrzeug': § 7 Abs. 2a EStG, 75/10/5/5/3/2 % for an electric vehicle bought 1.7.2025–31.12.2027; 'building' and 'building_degressive' need `building`.",
@@ -542,7 +542,7 @@ export class FixedAssetInputDto {
 
 export class AssetDisposalDto {
   @ApiProperty({ type: String }) @Matches(ISO_DATE) date!: string
-  @ApiPropertyOptional({ ...moneyUnit('minor'), type: 'integer', description: 'Net proceeds in cents.' }) @IsOptional() @IsInt() @Min(0) proceedsCents?: number | undefined
+  @ApiPropertyOptional({ ...moneyUnit('minor'), type: 'integer', description: 'Net proceeds in cents.' }) @IsOptional() @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) proceedsCents?: number | undefined
 }
 
 

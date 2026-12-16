@@ -2,7 +2,9 @@
 // journal, EÜR amounts in euros, fixed assets as the core's two views of them.
 import {
   accountFor,
-  assetSchedule,
+  asCents,
+  type Cents,
+  assetScheduleCents,
   buildingRate,
   inputVatCorrection,
   type InputVatCorrectionYear,
@@ -46,24 +48,19 @@ export function bookIntegrity(ledger: Ledger, log: readonly LogRecord[]): BookIn
 export const eur = (cents: number): number => Math.round(cents) / 100
 export const cents = (euros: number): number => Math.round(euros * 100)
 
-/** The EÜR totals of the core in euros, for the tax rules which count in euros. */
-export function byKeyInEuros(byKey: Readonly<Partial<Record<EuerKey, number>>>): Partial<Record<EuerKey, number>> {
-  return Object.fromEntries(Object.entries(byKey).map(([key, value]) => [key, eur(value ?? 0)])) as Partial<Record<EuerKey, number>>
-}
-
 /**
- * The EÜR totals in euros with the non-deductible bookings of the restricted expenses taken out: an
+ * The EÜR totals in cents with the non-deductible bookings of the restricted expenses taken out: an
  * entry on „Geschenke über der Freigrenze“ or „Bewirtung (nicht abziehbarer Teil)“ is listed in the
  * book but must not lower the profit (§ 4 Abs. 5 EStG). The fully non-deductible keys (Gewerbesteuer,
  * § 4 Abs. 4a, fines) are counted 0 by `euerProfit` already and stay as they are.
  */
-export function deductibleByKeyInEuros(totals: { readonly byKey: Readonly<Partial<Record<EuerKey, number>>>; readonly nonDeductible: Readonly<Partial<Record<EuerKey, number>>> }): Partial<Record<EuerKey, number>> {
+export function deductibleByKeyInCents(totals: { readonly byKey: Readonly<Partial<Record<EuerKey, number>>>; readonly nonDeductible: Readonly<Partial<Record<EuerKey, number>>> }): Partial<Record<EuerKey, Cents>> {
   const out = { ...totals.byKey }
   for (const [key, amount] of Object.entries(totals.nonDeductible) as [EuerKey, number][]) {
     // Bewirtung: euerProfit takes 70 % of the whole amount, so a booking split 70/30 must stay whole here.
     if (key.startsWith('beschraenkt_') && key !== 'beschraenkt_bewirtung') out[key] = Math.max(0, (out[key] ?? 0) - amount)
   }
-  return byKeyInEuros(out)
+  return Object.fromEntries(Object.entries(out).map(([key, amount]) => [key, asCents(amount)]))
 }
 
 /** The first account of the chart that lands on an EÜR key: the target of a quick-path total. */
@@ -178,7 +175,7 @@ export function ecSalesListOf(entries: readonly JournalEntry[], period: { readon
 interface SpecialDepreciationFacts {
   readonly byYear?: Readonly<Record<string, number>>
   readonly costReduction?: number
-  readonly priorYearProfitEur?: number
+  readonly priorYearProfitEur?: Cents
 }
 
 interface BuildingFacts {
@@ -210,30 +207,31 @@ function parse<T>(value: string | null): T | null {
   }
 }
 
-/** The stored asset as the tax rules' depreciation takes it (euros). */
-export function depreciableOf(record: FixedAssetRecord): DepreciableAsset {
+/** The stored asset as the tax rules' depreciation takes it (cents). */
+export function depreciableOf(record: FixedAssetRecord): DepreciableAsset<Cents> {
   const special = parse<SpecialDepreciationFacts>(record.specialDepreciation)
+  if (special?.byYear && Object.keys(special.byYear).some(key => !/^\d{4}$/.test(key))) throw new RangeError('Jahr der Sonderabschreibung bitte vierstellig angeben.')
   const disposal = parse<DisposalFacts>(record.disposal)
   const method = (['linear', 'degressive', 'elektrofahrzeug', 'gwg', 'sofort', 'building', 'building_degressive'].includes(record.method) ? record.method : 'linear') as DepreciableAsset['method']
   const building = parse<BuildingFacts>(record.buildingFacts)
   return {
     id: record.id,
     acquired: record.acquisitionDate,
-    netCostEur: eur(record.acquisitionCost),
+    netCostEur: asCents(record.acquisitionCost),
     method,
     ...(record.usefulLifeYears !== null ? { usefulLifeYears: record.usefulLifeYears } : {}),
-    ...(special?.costReduction ? { iabCostReductionEur: eur(special.costReduction) } : {}),
+    ...(special?.costReduction ? { iabCostReductionEur: asCents(special.costReduction) } : {}),
     ...(special?.priorYearProfitEur !== undefined ? { priorYearProfitEur: special.priorYearProfitEur } : {}),
     // § 7 Abs. 4 EStG: the rate from the building's facts; Abs. 5a needs living use and the start or contract date.
     ...(building ? { buildingRate: buildingRate(building.use, building.completed, building.applicationFiled), buildingUse: building.use, constructionStarted: building.constructionStarted, contractSigned: building.contractSigned } : {}),
-    ...(special?.byYear ? { specialDepreciation: Object.entries(special.byYear).map(([year, amount]) => ({ year: Number(year), amountEur: eur(amount) })) } : {}),
-    ...(disposal ? { disposal: { date: disposal.date, proceedsEur: eur(disposal.proceedsCents ?? 0) } } : {}),
+    ...(special?.byYear ? { specialDepreciation: Object.entries(special.byYear).map(([year, amount]) => ({ year: Number(year), amountEur: asCents(amount) })) } : {}),
+    ...(disposal ? { disposal: { date: disposal.date, proceedsEur: asCents(disposal.proceedsCents ?? 0) } } : {}),
   }
 }
 
 /** The stored asset as the book's register takes it: cents and the yearly depreciation the rules computed. */
 export function registerAssetOf(record: FixedAssetRecord, throughYear: number): FixedAsset {
-  const schedule = assetSchedule(depreciableOf(record), throughYear)
+  const schedule = assetScheduleCents(depreciableOf(record), throughYear)
   const disposal = parse<DisposalFacts>(record.disposal)
   return {
     id: record.id,
@@ -241,7 +239,7 @@ export function registerAssetOf(record: FixedAssetRecord, throughYear: number): 
     account: record.account,
     acquisitionDate: record.acquisitionDate,
     acquisitionCost: record.acquisitionCost,
-    depreciationByYear: Object.fromEntries(schedule.map((row) => [row.year, cents(row.depreciationEur + row.specialDepreciationEur + row.costReductionEur)])),
+    depreciationByYear: Object.fromEntries(schedule.map((row) => [row.year, asCents(row.depreciationEur + row.specialDepreciationEur + row.costReductionEur)])),
     ...(disposal ? { disposal: { date: disposal.date, ...(disposal.proceedsCents ? { proceedsNet: disposal.proceedsCents } : {}) } } : {}),
   }
 }

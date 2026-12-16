@@ -125,7 +125,7 @@ describe('values the book already holds (ADR-0101 §22)', () => {
     await service.createAsset('u', 2025, A1, { label: 'Pkw', account: n('vehicles'), acquisitionDate: '2025-03-15', acquisitionCostCents: 4_000_000, method: 'linear', usefulLifeYears: 6 })
 
     const assets = await service.assets('u', 2025, A1)
-    expect(assets.priorYearProfitEur).toBe(30_000)
+    expect(assets.priorYearProfitEur).toBe(3_000_000)
     expect(assets.records[0]).toMatchObject({ acquisitionInputVatCents: 760_000 })
   })
 })
