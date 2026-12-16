@@ -242,7 +242,7 @@ function WorkdaysForm({
 
       <Text style={styles.sectionLabel}>{tr('arbeitstage.weg.titel')}</Text>
       <Feld label={tr('arbeitstage.weg.km')} {...unreadableError(unreadable.km, tr('arbeitstage.zahlUnlesbar'))}>
-        <Input type="numeric" mono value={km} onChange={setKm} placeholder="0" accessibilityLabel={tr('arbeitstage.weg.km')} testID="arbeitstage-km" onBlur={saveOnLeave} />
+        <Input type="numeric" mono value={km} onChange={setKm} placeholder="–" accessibilityLabel={tr('arbeitstage.weg.km')} testID="arbeitstage-km" onBlur={saveOnLeave} />
         <MaskLessonHint taxYear={taxYear} screen="commute" field="oneWayKm" person={lessonPerson} />
       </Feld>
       <ShortestRoute active={shortest} onToggle={() => setShortest(!shortest)} testID="arbeitstage-kuerzeste" />
@@ -289,7 +289,7 @@ function WorkdaysForm({
             </View>
           ) : null}
           <Feld label={tr('arbeitstage.weg.km')} {...unreadableError(unreadable.secondKm, tr('arbeitstage.zahlUnlesbar'))}>
-            <Input type="numeric" mono value={secondKm} onChange={setSecondKm} placeholder="0" accessibilityLabel={`${tr('arbeitstage.weg.wechsel.titel')}: ${tr('arbeitstage.weg.km')}`} testID="arbeitsweg-zweiter-km" onBlur={saveOnLeave} />
+            <Input type="numeric" mono value={secondKm} onChange={setSecondKm} placeholder="–" accessibilityLabel={`${tr('arbeitstage.weg.wechsel.titel')}: ${tr('arbeitstage.weg.km')}`} testID="arbeitsweg-zweiter-km" onBlur={saveOnLeave} />
           </Feld>
           <ShortestRoute active={secondShortest} onToggle={() => setSecondShortest(!secondShortest)} testID="arbeitsweg-zweiter-kuerzeste" />
           <Feld label={travel.second}>
@@ -324,14 +324,14 @@ function WorkdaysForm({
           <Text style={styles.sectionLabel}>{tr('arbeitstage.weitere.titel')}</Text>
           <Text style={styles.regionHint}>{tr('arbeitstage.weitere.hilfe')}</Text>
           <Feld label={tr('arbeitstage.weitere.arbeitsmittel')} {...unreadableError(unreadable.tools, tr('betrag.unlesbar'))}>
-            <Input type="numeric" mono value={tools} onChange={setTools} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittel')} testID="werbungskosten-arbeitsmittel" onBlur={saveOnLeave} />
+            <Input type="numeric" mono value={tools} onChange={setTools} placeholder="–" accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittel')} testID="werbungskosten-arbeitsmittel" onBlur={saveOnLeave} />
             <MaskLessonHint taxYear={taxYear} screen="commute" field="workEquipmentEur" person={lessonPerson} />
           </Feld>
           <Feld label={tr('arbeitstage.weitere.arbeitsmittelArt')}>
             <Input type="text" value={toolsNote} onChange={setToolsNote} placeholder={tr('arbeitstage.weitere.arbeitsmittelArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittelArt')} testID="werbungskosten-arbeitsmittel-art" onBlur={saveOnLeave} />
           </Feld>
           <Feld label={tr('arbeitstage.weitere.kontofuehrung')} {...unreadableError(unreadable.accountFees, tr('betrag.unlesbar'))}>
-            <Input type="numeric" mono value={accountFees} onChange={setAccountFees} placeholder={String(ACCOUNT_FEES_FLAT_RATE_EUR)} accessibilityLabel={tr('arbeitstage.weitere.kontofuehrung')} testID="werbungskosten-kontofuehrung" onBlur={saveOnLeave} />
+            <Input type="numeric" mono value={accountFees} onChange={setAccountFees} placeholder="–" accessibilityLabel={tr('arbeitstage.weitere.kontofuehrung')} testID="werbungskosten-kontofuehrung" onBlur={saveOnLeave} />
             {accountFees.trim() === '' ? (
               <Button
                 variant="leise"
@@ -346,13 +346,13 @@ function WorkdaysForm({
             ) : null}
           </Feld>
           <Feld label={tr('arbeitstage.weitere.verbaende')} {...unreadableError(unreadable.bodies, tr('betrag.unlesbar'))}>
-            <Input type="numeric" mono value={bodies} onChange={setBodies} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.verbaende')} testID="werbungskosten-verbaende" onBlur={saveOnLeave} />
+            <Input type="numeric" mono value={bodies} onChange={setBodies} placeholder="–" accessibilityLabel={tr('arbeitstage.weitere.verbaende')} testID="werbungskosten-verbaende" onBlur={saveOnLeave} />
           </Feld>
           <Feld label={tr('arbeitstage.weitere.verbaendeArt')}>
             <Input type="text" value={bodiesNote} onChange={setBodiesNote} placeholder={tr('arbeitstage.weitere.verbaendeArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.verbaendeArt')} testID="werbungskosten-verbaende-art" onBlur={saveOnLeave} />
           </Feld>
           <Feld label={tr('arbeitstage.weitere.sonstiges')} {...unreadableError(unreadable.other, tr('betrag.unlesbar'))}>
-            <Input type="numeric" mono value={other} onChange={setOther} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.sonstiges')} testID="werbungskosten-sonstiges" onBlur={saveOnLeave} />
+            <Input type="numeric" mono value={other} onChange={setOther} placeholder="–" accessibilityLabel={tr('arbeitstage.weitere.sonstiges')} testID="werbungskosten-sonstiges" onBlur={saveOnLeave} />
             <MaskLessonHint taxYear={taxYear} screen="commute" field="otherWorkExpensesEur" person={lessonPerson} />
           </Feld>
           <Feld label={tr('arbeitstage.weitere.sonstigesArt')}>

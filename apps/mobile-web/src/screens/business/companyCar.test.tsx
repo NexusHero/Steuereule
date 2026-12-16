@@ -116,6 +116,7 @@ describe('the company car', () => {
     renderBusiness('firmenwagen')
     fireEvent.click(await screen.findByTestId('kfz-berechnen'))
     expect(await screen.findByText(/Listenpreis und Anschaffungsdatum/)).toBeTruthy()
+    expect(screen.getByTestId('kfz-listPriceGrossEur').getAttribute('placeholder')).toBe('–')
   })
 
   it('retains cents from the register and manual input and requires another preview after editing', async () => {

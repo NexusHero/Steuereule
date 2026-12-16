@@ -102,7 +102,9 @@ describe('ArbeitstageScreen', () => {
 
   it('asks just for the missing fields after a chat distance, distinguishing blank days from zero', async () => {
     renderWorkdays(() => {}, 2025)
-    fireEvent.change(await screen.findByLabelText('Einfache Entfernung in km'), { target: { value: '24' } })
+    const distance = await screen.findByLabelText('Einfache Entfernung in km')
+    expect(distance.getAttribute('placeholder')).toBe('–')
+    fireEvent.change(distance, { target: { value: '24' } })
     const hint = () => screen.getByTestId('arbeitstage-offen').textContent
     expect(hint()).not.toContain('Entfernung')
     expect(hint()).toContain('Verkehrsmittel')
@@ -282,6 +284,8 @@ describe('ArbeitstageScreen', () => {
     const onDone = vi.fn()
     renderWorkdays(onDone, 2025)
     fireEvent.click(await screen.findByTestId('werbungskosten-weitere'))
+    const fees = await screen.findByTestId('werbungskosten-kontofuehrung')
+    expect(fees.getAttribute('placeholder')).toBe('–')
     fireEvent.click(await screen.findByTestId('werbungskosten-kontofuehrung-pauschale'))
     expect((screen.getByTestId('werbungskosten-kontofuehrung') as HTMLInputElement).value).toBe('16')
     expect(screen.queryByTestId('werbungskosten-kontofuehrung-pauschale')).toBeNull()

@@ -141,7 +141,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
             return months === null ? next : { ...next, monthsInBusiness: String(months) }
           })
         }}
-        placeholder={opts.placeholder ?? '0'}
+        placeholder={opts.placeholder || '–'}
         accessibilityLabel={tr(`business.kfz.feld.${key}`)}
         testID={`kfz-${key}`}
       />
@@ -177,7 +177,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
         {field('acquired', { placeholder: 'JJJJ-MM-TT' })}
         {drive === 'hybrid' ? [field('co2GPerKm'), field('electricRangeKm')] : null}
         {drive !== 'verbrenner' && acquiredBefore2023 ? field('batteryKwh') : null}
-        {field('monthsInBusiness', { placeholder: '12' })}
+        {field('monthsInBusiness')}
       </Section>
       <Section title={tr('business.kfz.methode')}>
         <View style={row}>
