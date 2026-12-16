@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: steuereule
           POSTGRES_PASSWORD: steuereule
@@ -96,6 +96,7 @@ jobs:
       - name: Build the API
         run: pnpm --filter @steuereule/api build
       # The receipt bucket the seed and the API store encrypted files in (ADR-0123), on the API's non-production defaults.
+      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
       - name: Seed the users (signed sessions, receipts, chat history)
         working-directory: apps/api

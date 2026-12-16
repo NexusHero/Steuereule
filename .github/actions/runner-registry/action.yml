@@ -1,0 +1,27 @@
+name: Docker Hub cache for CI
+description: Use the public Docker Hub cache for image pulls on ephemeral GitHub-hosted Linux runners.
+runs:
+  using: composite
+  steps:
+    - name: Configure the Docker Hub mirror on this runner
+      if: runner.environment == 'github-hosted' && runner.os == 'Linux'
+      shell: bash
+      run: |
+        set -euo pipefail
+        config=/etc/docker/daemon.json
+        candidate="$(mktemp)"
+        trap 'rm -f "$candidate"' EXIT
+        if sudo test -f "$config"; then sudo cat "$config"; else echo '{}'; fi |
+          jq '."registry-mirrors" = (["https://mirror.gcr.io"] + ((."registry-mirrors" // []) - ["https://mirror.gcr.io"]))' > "$candidate"
+        sudo dockerd --validate --config-file "$candidate"
+        sudo install -m 0600 "$candidate" "$config"
+        # Reload in place. Actions starts the PostgreSQL and Redis services before job steps.
+        sudo systemctl reload docker
+        for attempt in {1..15}; do
+          if docker info --format '{{json .RegistryConfig.Mirrors}}' | jq -e 'any(.[]; startswith("https://mirror.gcr.io/") or . == "https://mirror.gcr.io")' >/dev/null; then
+            exit 0
+          fi
+          sleep 1
+        done
+        echo '::error::The Docker daemon did not load the registry mirror.'
+        exit 1

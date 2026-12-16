@@ -422,7 +422,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: steuereule
           POSTGRES_PASSWORD: steuereule
@@ -436,7 +436,7 @@ jobs:
           --health-retries=10
       # The cluster runs the owl's run log on Redis (ADR-0064); one step below exercises that path.
       redis:
-        image: redis:7-alpine
+        image: mirror.gcr.io/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
@@ -471,6 +471,7 @@ jobs:
           DB_NAME: steuereule
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Receipt files live in object storage (ADR-0123): MinIO with the bucket, and the GCS emulator for the contract test.
+      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
         with:
           gcs-emulator: 'true'
@@ -542,7 +543,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: steuereule
           POSTGRES_PASSWORD: steuereule
@@ -567,6 +568,8 @@ jobs:
       - name: Seed the database (synthetic data only)
         run: pnpm --filter @steuereule/api exec prisma db seed
       - name: Back up, restore into an empty database, compare
+        env:
+          PG_IMAGE: mirror.gcr.io/library/postgres:16
         run: scripts/ci/restore-test.sh
 
   docs-consistency:
@@ -641,7 +644,7 @@ jobs:
           node scripts/checks/workflow-actions-check.mjs
       - name: pipeline-health self-test — the weekly report's arithmetic
         if: '!cancelled()'
-        run: node --test scripts/ci/pipeline-health.test.mjs
+        run: node --test scripts/ci/pipeline-health.test.mjs scripts/ci/registry.test.mjs
       - name: security-report self-test — statuses, scan parsing, and the CRA catalogue against workflows and files
         if: '!cancelled()'
         run: |

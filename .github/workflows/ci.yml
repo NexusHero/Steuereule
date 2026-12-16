@@ -47,6 +47,7 @@ jobs:
         run: |
           pnpm --filter @steuereule/mobile-web exec expo export --platform web
           node scripts/checks/bundle-security-check.mjs
+      - uses: ./.github/actions/runner-registry
       - name: Build production API Docker image (non-root USER node)
         run: docker build -f apps/api/Dockerfile -t steuereule-api:ci .
       - name: Build production Web Docker image (non-root USER node)
@@ -139,7 +140,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: steuereule
           POSTGRES_PASSWORD: steuereule
@@ -181,6 +182,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/prepare-database
       # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
+      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
       - name: Build the API
         run: pnpm --filter @steuereule/api build
@@ -424,7 +426,7 @@ jobs:
       matrix: ${{ fromJSON(needs.e2e-plan.outputs.matrix) }}
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: steuereule
           POSTGRES_PASSWORD: steuereule
@@ -475,6 +477,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/prepare-database
       # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
+      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
         if: matrix.stack
       - name: Download the build
@@ -505,7 +508,7 @@ jobs:
             -p 127.0.0.1:38679:1025 -p 127.0.0.1:38680:8025 \
             -v "$PWD/.local/mail-tls/server:/tls:ro" \
             -e MP_SMTP_TLS_CERT=/tls/server.pem -e MP_SMTP_TLS_KEY=/tls/server-key.pem \
-            -e MP_SMTP_REQUIRE_TLS=true axllent/mailpit:v1.27@sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68
+            -e MP_SMTP_REQUIRE_TLS=true mirror.gcr.io/axllent/mailpit:v1.27@sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68
           curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:38680/api/v1/messages >/dev/null
           {
             echo "EMAIL_DELIVERY=smtp"
@@ -623,7 +626,7 @@ jobs:
             title: 'navigation, dialogs & chat'
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: steuereule
           POSTGRES_PASSWORD: steuereule
@@ -659,6 +662,7 @@ jobs:
         with:
           drift: 'false'
       # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
+      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
       - name: Build the API
         run: pnpm --filter @steuereule/api build
@@ -715,7 +719,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: steuereule
           POSTGRES_PASSWORD: steuereule
@@ -760,6 +764,7 @@ jobs:
         with:
           drift: 'false'
       # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
+      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
       - name: Build the API
         run: pnpm --filter @steuereule/api build
@@ -841,6 +846,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/install-chromium
+      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/boot-prod-stack
       - name: Calibrate what the smoke run is allowed to CLAIM it ran against (ADR-0021 §3)
         # run.mjs's PASS lines used to hardcode the word "containerised" — a claim about the far
@@ -888,6 +894,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/boot-prod-stack
       - name: OWASP ZAP Baseline & OpenAPI DAST Pentest against production containers
         run: scripts/ci/zap-dast.sh
@@ -915,6 +922,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/boot-prod-stack
       - name: OWASP ZAP OpenAPI DAST signed in as a synthetic test account
         run: scripts/ci/zap-dast-authenticated.sh
