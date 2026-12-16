@@ -791,6 +791,9 @@ it('autosaves only after opting in and coalesces rapid edits', async () => {
   input('stammdaten-strasse', 'Haupt')
   input('stammdaten-strasse', 'Hauptweg')
   await screen.findByText('Gespeichert.', {}, { timeout: 3500 })
+  const status = screen.getByTestId('stammdaten-autosave-status')
+  expect(status.textContent).toBe('Gespeichert.')
+  expect(status.compareDocumentPosition(screen.getByTestId('stammdaten-strasse')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(sent).toEqual(['Hauptweg'])
 })
 
@@ -809,8 +812,10 @@ it('retains the draft after an offline autosave and allows a manual retry', asyn
   input('stammdaten-strasse', 'Parkweg')
   await screen.findByText('Speichern hat nicht geklappt. Prüf die Verbindung.', {}, { timeout: 3500 })
   expect(screen.queryByText('Gespeichert.')).toBeNull()
+  expect(screen.getByTestId('stammdaten-autosave-status').textContent).toMatch(/Verbindung/)
   fireEvent.click(screen.getByTestId('stammdaten-speichern'))
   await screen.findByText('Gespeichert.')
+  expect(screen.queryByTestId('stammdaten-autosave-status')).toBeNull()
   expect(writes).toEqual(['Parkweg', 'Parkweg'])
 })
 

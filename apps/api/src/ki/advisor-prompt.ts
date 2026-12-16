@@ -227,6 +227,9 @@ export function buildCaseBlock({ digest, records, notes, skill, task, assessment
     ...describeReceiptInboxForPrompt(digest.furtherFacts?.receiptInbox),
     ...describeUpcomingDates(digest.taxYear, today),
     ...describeYearFigures(digest.taxYear),
+    ...(digest.commuteAndWorkdays.claimHomeOffice === false
+      ? ['Die Homeoffice-Pauschale für Person A ist ausdrücklich abgewählt. Respektiere die Entscheidung. Keine erneute Empfehlung, Simulation, Auswahlfrage oder Aktivierung dazu, außer die Person bittet selbst darum. Die tatsächlichen Tage zählen weiterhin beim Arbeitsweg.']
+      : []),
     ...describeAdviceLead(digest),
     ...(skill ? ['', skillPrompt(skill)] : []),
     ...(skill === 'berater-interview' ? ['', describeInterviewStanding(interview)] : []),

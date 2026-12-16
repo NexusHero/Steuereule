@@ -50,10 +50,15 @@ const OFFICE = /home[- ]?office|tagespauschale|arbeitszimmer/i
 const TREATY = /grenzgänger|nichtrückkehr|Art\.? 15a/i
 const HOUSEHOLD = /stellplatz|parkplatz|garage|familienheimfahrt|doppelte haushalt|zweitwohnung|VI R 4\/23|VIII R 15\/24/i
 
+export function allowsAdvisorSuggestion(suggestion: string, message: string, digest: CaseDigest): boolean {
+  if (!OFFICE.test(suggestion)) return true
+  if (excludesOfficeAllowance(message)) return false
+  // The saved waiver is A's. It cannot settle an explicitly separate decision for B.
+  return digest.commuteAndWorkdays.claimHomeOffice !== false || /\bPerson B\b/i.test(suggestion)
+}
+
 export function advisorChoices(choices: readonly string[], message: string, digest: CaseDigest): readonly string[] {
-  return digest.commuteAndWorkdays.claimHomeOffice === false || excludesOfficeAllowance(message)
-    ? choices.filter(choice => !OFFICE.test(choice))
-    : choices
+  return choices.filter(choice => allowsAdvisorSuggestion(choice, message, digest))
 }
 
 function benefitQuestions(person: string, message: string) {

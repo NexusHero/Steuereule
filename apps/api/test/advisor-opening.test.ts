@@ -35,6 +35,28 @@ async function collect(stream: AsyncIterable<AdvisorStreamEvent>): Promise<Advis
 const UNBACKED = { kind: 'unbacked-amount' as const, text: 'nicht berechnet', amounts: [1_200] }
 
 describe('openingStream', () => {
+  it.each([
+    [678, 739, 'Erstattung von 678–739'],
+    [-739, -678, 'Nachzahlung von 678–739'],
+    [-10, 5, '10 € Nachzahlung bis 5 € Erstattung'],
+  ] as const)('opens from saved figures without reconsidering the waiver (%i to %i)', async (from, to, expected) => {
+    const engine = scriptedEngine()
+    const digest = { taxYear: 2025, commuteAndWorkdays: { claimHomeOffice: false } } as CaseDigest
+    const figures = [
+      { id: 'ergebnis-von', label: 'von', amountEur: from },
+      { id: 'ergebnis-bis', label: 'bis', amountEur: to },
+      { id: 'werbungskosten', label: 'Werbungskosten', amountEur: 1489 },
+    ]
+    const events = await collect(openingStream(engine, { ...REQUEST, digest }, { ...BRIEF, figures }))
+    expect(engine.requests).toHaveLength(0)
+    const done = events.find(e => e.event === 'done')?.data as AdvisorTurnResult
+    expect(done.mode).toBe('deterministic_fallback')
+    expect(done.replyText).toContain(expected)
+    expect(done.replyText).toContain('1.489')
+    expect(done.meta.questionRound).toBeUndefined()
+    expect(done.meta.choices?.join()).not.toContain('Homeoffice')
+  })
+
   it('runs the opening task with the brief, without a forced plan', async () => {
     const engine = scriptedEngine([{ event: 'done', data: result('Hallo') }])
     await collect(openingStream(engine, REQUEST, BRIEF))

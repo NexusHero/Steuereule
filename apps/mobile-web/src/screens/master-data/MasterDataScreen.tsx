@@ -57,6 +57,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
   if (query.isError && !editor) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
   if (!editor) return <LoadingState bp={bp} label={t('stammdaten.loading')} />
   const { conflict, status, message, leaveWarned, leaveOrWarn, submit, saving } = editor
+  const feedback = saveFeedback(editor, styles)
   const readerOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const
   const fields = formFields(editor, onlyMissing, t, theme)
   const { compact, show, sectionHeading, dateField, textField } = fields
@@ -72,6 +73,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
           <Button disabled={query.isFetching} onPress={() => void query.refetch()}>{t('stammdaten.refresh')}</Button>
         </View>
       ) : <SaveSettings editor={editor} />}
+      {feedback.top}
       {message && (conflict || message.kind === 'review') ? (
         <Text style={styles.hint} accessibilityLiveRegion="polite">{message.text}</Text>
       ) : null}
@@ -103,11 +105,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
 
       {!compact ? <EmployersMasterDataSection /> : null}
 
-      {message && !conflict && message.kind !== 'review' && !saving ? (
-        <Text style={message.kind === 'ok' ? styles.successNote : styles.errorNote} accessibilityLiveRegion="polite">
-          {message.text}
-        </Text>
-      ) : null}
+      {feedback.bottom}
       <View style={styles.buttonSpacer}>
         <Button onPress={submit} disabled={saving || conflict} testID="stammdaten-speichern">
           {t('stammdaten.speichern')}
@@ -208,6 +206,23 @@ function ConflictComparison({ editor, reloading }: { editor: Editor; reloading: 
       ) : null}
     </View>
   )
+}
+
+// Confirm next to the control that initiated this write, even if the
+// switch changed while the request was in flight. One live region only.
+function saveFeedback({ message, conflict, saving }: Editor, styles: ReturnType<typeof makePrivacyStyles>) {
+  if (!message || conflict || saving || message.kind === 'review') return { top: null, bottom: null }
+  const automatic = 'automatic' in message && message.automatic
+  const note = (
+    <Text
+      testID={automatic ? 'stammdaten-autosave-status' : 'stammdaten-save-status'}
+      style={message.kind === 'ok' ? styles.successNote : styles.errorNote}
+      accessibilityLiveRegion="polite"
+    >
+      {message.text}
+    </Text>
+  )
+  return automatic ? { top: note, bottom: null } : { top: null, bottom: note }
 }
 
 function SaveSettings({ editor }: { editor: Editor }) {
