@@ -54,6 +54,9 @@ export class ParseReceiptDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
+  // Parser metadata is a display name, never a path. Keep Unicode and ordinary punctuation.
+  @Matches(/^[^/\\\p{Cc}]+$/u)
+  @Matches(/[^.\s]/u)
   fileName!: string
 
   @ApiPropertyOptional({

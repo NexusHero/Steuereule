@@ -64,6 +64,24 @@ describe('Beleg lifecycle contract (ADR-0097)', () => {
     return new Map((res.json() as { items: Receipt[] }).items.map((r) => [r.id, r]))
   }
 
+  it('takes category hints only from the actual upload, independent of the supplied name', async () => {
+    const bill = await upload('rechnung.pdf', pdf('named'))
+    const res = await app.inject({
+      method: 'POST', url: '/v1/belege/parse', headers: COOKIE,
+      payload: { receiptId: bill.id, taxYear: YEAR, fileName: 'spende.pdf', rawText: 'Gesamt 152,98 EUR', stageDraft: false },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().parsed).toMatchObject({ vendorCategory: 'sonstiges', suggestedField: null })
+  })
+
+  it('rejects invalid file names before dispatch and permits ordinary local punctuation', async () => {
+    for (const fileName of [' ', '.', '..', 'ordner/rechnung.pdf', 'ordner\\rechnung.pdf', 'x\nbeleg.pdf', 'x\u0000y.pdf']) {
+      const bad = await app.inject({ method: 'POST', url: '/v1/belege/parse', headers: COOKIE, payload: { fileName, taxYear: YEAR, rawText: GROCERIES } })
+      expect(bad.statusCode).toBe(400)
+    }
+    await parse({ fileName: "Büro D'Angelo (2025) – März.pdf", rawText: GROCERIES, stageDraft: false })
+  })
+
   it('keeps receipt suggestions available when filing status cannot be read', async () => {
     const history = app.get<HistoryAnalysisReader>(HISTORY_ANALYSIS_READER)
     const read = vi.spyOn(history, 'filingState').mockRejectedValue(new Error('private history failure'))

@@ -85,7 +85,8 @@ export class ReceiptParseService implements OnModuleInit {
     // Only an upload that was read to a result holds drafts to stay with: a first upload whose „Für wen?“
     // never got an answer left nothing, and its copy was refused as a duplicate for good (real-data run).
     const original = owned !== null && dto.allowDuplicate !== true ? await this.originalOf(userId, owned.id) : null
-    const readDto = original !== null ? { ...dto, stageDraft: false } : dto
+    // Once uploaded, only the file name on the owned record may supply a category hint.
+    const readDto = { ...dto, fileName: owned?.fileName ?? dto.fileName, ...(original !== null ? { stageDraft: false } : {}) }
     let response: ParseReceiptResponseDto
     try {
       response = await this.read(userId, readDto, owned)
