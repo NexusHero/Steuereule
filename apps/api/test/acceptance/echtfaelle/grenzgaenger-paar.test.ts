@@ -51,12 +51,16 @@ describe('Echtfall: Grenzgänger-Ehepaar mit Kind, 2024 und 2025 (ADR-0094)', ()
     expect(meta?.actions?.some(a => a.field === 'steuerfreiesKrankentaggeldChf' || a.field === 'taggeldQuelle')).not.toBe(true)
     expect(drafts.length, `${doc.fileName}: no drafts staged`).toBeGreaterThan(0)
     const actions = [meta?.action, ...(meta?.actions ?? []), meta?.twoPaths?.safePath, meta?.twoPaths?.maxPath]
-    // The Swiss certificates flag these employer contributions. Require the exact review set
-    // so a newly uncertain field cannot silently acquire the fixture's approval.
+    // Require the exact review set so no new uncertain field silently acquires approval.
+    // Only A's 2025 statement carries a negative adjustment on line 7.
     const review = actions.filter(a => a?.confidenceStatus === 'pruefen' && drafts.includes(a.actionId))
     const expected = doc.kind === 'chLohnausweis'
       ? ['krankentaggeldArbeitgeberProzent', 'krankentaggeldArbeitgeberChf', 'nbuvArbeitgeberProzent', 'nbuvArbeitgeberChf']
       : []
+    if (doc.kind === 'chLohnausweis' && year === 2025 && doc.person === 'A') {
+      expected.push('andere-leistungen')
+      expect(review.find(a => a?.field === 'andere-leistungen')?.newValue).toBe('-118')
+    }
     expect(review.map(a => a?.field).sort()).toEqual(expected.sort())
     const individual = new Set(review.map(a => a!.actionId))
     const batch = drafts.filter(id => !individual.has(id))
