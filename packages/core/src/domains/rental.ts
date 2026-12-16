@@ -1,4 +1,4 @@
-import { asCents, centsFromEuro, euroFromCents, percentOfCents, WHOLE_EURO, type Cents } from '../common/cents'
+import { asCents, centsFromEuro, euroFromCents, percentOfCents, FULL_PERCENT, WHOLE_EURO, type Cents } from '../common/cents'
 import { calculate, type Item } from './calculation'
 import type { IncomeType } from './income-types'
 import { RESIDENTIAL_DEPRECIATION_STEPS, valueForYear } from '../math/tax-parameters'
@@ -339,9 +339,9 @@ export function depreciationReset(existing: DepreciationBasis, change: Depreciat
 /** @pure-helper Anlage V, line 86. Keep the form's whole-euro rounding, including negative ties.
  * The other spouse receives the remainder so no euro is lost between shares. */
 export function shareOfRental(surplus: Cents, percent: string | null | undefined): Cents {
-  const share = percent && /^\d+$/.test(percent) ? Math.min(100, Number(percent)) : 50
+  const share = percent && /^\d+$/.test(percent) ? Math.min(FULL_PERCENT, Number(percent)) : FULL_PERCENT / 2
   const unit = BigInt(WHOLE_EURO)
-  const divisor = 100n * unit
+  const divisor = BigInt(FULL_PERCENT) * unit
   const shifted = BigInt(surplus) * BigInt(share) + divisor / 2n
   const whole = shifted < 0n ? (shifted - divisor + 1n) / divisor : shifted / divisor
   return asCents(Number(whole * unit))

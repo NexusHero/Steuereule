@@ -197,6 +197,9 @@ describe('historyTimeline', () => {
     // A filed year: its estimate as the range, never a midpoint.
     expect(figure(item(2025), entry(2025), false)).toBe('Schätzung +1.066–1.196 €')
     expect(figure(item(2025), undefined, false)).toBeNull()
+    // A computed draft keeps the same estimate as its row and the cockpit.
+    expect(figure({ ...item(2025), kind: 'offen' }, entry(2025), false)).toBe('Schätzung +1.066–1.196 €')
+    expect(figure({ ...item(2024), kind: 'offen', assessedRefund: null }, entry(2024), false)).toBeNull()
     // A Bescheid without an Abgleich: refund or back payment, unsigned, in words.
     expect(figure(item(2021), entry(2021), false)).toBe('Erstattung 220 € laut Bescheid')
     expect(figure({ ...item(2021), assessedRefund: -340 }, entry(2021), false)).toBe('Nachzahlung 340 € laut Bescheid')
@@ -229,6 +232,8 @@ describe('historyTimeline', () => {
 
   it('names the change of the filing type for the year it happened', () => {
     expect(filingTypeChange(HISTORY_RESPONSE, 2023)).toBe('zusammen')
+    const gap = { ...HISTORY_RESPONSE, list: HISTORY_RESPONSE.list.map(i => i.year === 2022 ? { ...i, hasData: false } : i) }
+    expect(filingTypeChange(gap, 2023)).toBeNull()
     expect(filingTypeChange(HISTORY_RESPONSE, 2024)).toBeNull()
     expect(filingTypeChange(HISTORY_RESPONSE, 2021)).toBeNull()
   })

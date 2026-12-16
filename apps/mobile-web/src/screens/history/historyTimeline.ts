@@ -144,20 +144,22 @@ export function filingTypeChange(data: YearHistoryResponseDto, year: number): Ye
   const item = data.list.find((l) => l.year === year)
   const before = data.list.find((l) => l.year === year - 1)
   if (data.years.some((entry) => (entry.year === year || entry.year === before?.year) && entry.missing.includes('veranlagungsart'))) return null
-  return item && before && item.filingType !== before.filingType ? item.filingType : null
+  return item?.hasData && before?.hasData && item.filingType !== before.filingType ? item.filingType : null
 }
 
 /**
  * The year's own figure on its page, when the Abgleich below does not already show it: the estimate of a
- * filed year as its range, the refund or back payment of a Bescheid without an Abgleich. Never a figure
- * for an open year or one without data (no forecast, ADR-0098 §7).
+ * filed year or a calculated draft as its range, the refund or back payment of a Bescheid without an
+ * Abgleich. A missing estimate stays open, never forecast from a previous year (ADR-0098 §7).
  */
 export function yearFigure(item: YearListItemDto, entry: YearHistoryEntryDto | undefined, hasDiff: boolean, tr: TFunction): string | null {
   if (!item.hasData || hasDiff) return null
   if (item.assessedRefund !== null) {
     return tr(item.assessedRefund < 0 ? 'verlauf.jahr.betrag.nachzahlung' : 'verlauf.jahr.betrag.erstattung', { betrag: formatEuro(Math.abs(item.assessedRefund)) })
   }
-  if (item.kind !== 'eingereicht' || entry === undefined) return null
+  if (entry === undefined) return null
+  const draft = item.kind === 'offen' && entry.erstattung.amount.tier === 'schaetzung' && entry.erstattung.amount.range != null
+  if (item.kind !== 'eingereicht' && !draft) return null
   const range = signedFigureText(entry.erstattung.amount, '')
   return range === '' ? null : tr('verlauf.jahr.betrag.schaetzung', { betrag: range })
 }
