@@ -10,7 +10,7 @@ import { BusinessFrame, Figure, Note, ProblemNote, Section } from './BusinessFra
 import { Choice } from './Choice'
 import { personParams, plainEuro, type ApiProblem } from './businessKit'
 import { attempt, useRefreshBusiness, useSingleFlight } from './useBusiness'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount, parseGermanDecimal, wageInputText } from '../shared/germanNumber'
 import type { BusinessPageProps } from './BusinessScreen'
 
 const DRIVES = ['verbrenner', 'elektro', 'hybrid'] as const
@@ -22,7 +22,7 @@ type Method = (typeof METHODS)[number]
 function whole(raw: string | undefined): number | undefined | null {
   if (raw === undefined || raw.trim() === '') return undefined
   const n = parseGermanAmount(raw)
-  return n === null ? null : Math.round(n)
+  return Number.isSafeInteger(n) ? n : null
 }
 
 /**
@@ -42,10 +42,13 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
   const [values, setValues] = useState<Readonly<Record<string, string>>>({ monthsInBusiness: '12' })
   // The months follow the acquisition date until the user types them (a sale during the year).
   const [monthsTyped, setMonthsTyped] = useState(false)
-  const [result, setResult] = useState<CompanyCarResultDto | null>(null)
+  const [preview, setPreview] = useState<{ key: string; result: CompanyCarResultDto } | null>(null)
+  const keyOfInputs = JSON.stringify([taxYear, person, business, drive, method, over50, values])
+  const result = preview?.key === keyOfInputs ? preview.result : null
   const [problem, setProblem] = useState<ApiProblem | null>(null)
   const [invalid, setInvalid] = useState(false)
-  const [booked, setBooked] = useState(false)
+  const [bookedKey, setBookedKey] = useState<string | null>(null)
+  const booked = bookedKey === keyOfInputs
   const flight = useSingleFlight()
   // The book and the register already hold the car's costs (ADR-0101 §22): they fill the fields still empty.
   const bookFacts = useBusinessControllerCompanyCarBookFacts(taxYear, params).data?.data as CompanyCarBookFactsDto | undefined
@@ -55,7 +58,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
     const known: Record<string, string> = {}
     for (const key of ['totalCostsEur', 'depreciationEur', 'leasingEur', 'costsWithInputVatEur'] as const) {
       const value = bookFacts[key]
-      if (value !== null && value > 0) known[key] = String(Math.round(value))
+      if (value !== null && value > 0) known[key] = wageInputText(value)
     }
     if (bookFacts.acquired !== null) known.acquired = bookFacts.acquired
     if (Object.keys(known).length === 0) return
@@ -64,7 +67,13 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
   }, [bookFacts])
 
   function input(): CompanyCarInputDto | null {
-    const n = (key: string) => whole(values[key])
+    const n = (key: string) => {
+      const raw = values[key]?.trim()
+      if (!raw) return undefined
+      if (key.endsWith('Eur')) return parseGermanAmount(raw)
+      if (key === 'batteryKwh' || key === 'privatePercent') return parseGermanDecimal(raw)
+      return whole(raw)
+    }
     const numbers = ['listPriceGrossEur', 'monthsInBusiness', 'co2GPerKm', 'electricRangeKm', 'batteryKwh', 'totalCostsEur', 'depreciationEur', 'leasingEur', 'totalKm', 'costsWithInputVatEur', 'distanceKm', 'days', 'privatePercent', 'privateKm'].map((k) => [k, n(k)] as const)
     if (numbers.some(([, v]) => v === null)) return null
     const get = (k: string) => numbers.find(([key]) => key === k)?.[1] ?? undefined
@@ -75,6 +84,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
     const distance = get('distanceKm')
     const days = get('days')
     const percent = get('privatePercent')
+    if (percent !== undefined && percent > 100) return null
     const derivedShare = logbookPrivateShare(get('privateKm'), get('totalKm'))
     return {
       drive,
@@ -92,27 +102,27 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
       ...(method === 'fahrtenbuch' ? optional('leasingEur', get('leasingEur')) : {}),
       ...optional('totalKm', get('totalKm')),
       ...optional('costsWithInputVatEur', get('costsWithInputVatEur')),
-      ...(percent !== undefined ? { privateShare: Math.min(100, percent) / 100 } : derivedShare !== null && method === 'fahrtenbuch' ? { privateShare: derivedShare } : {}),
+      ...(percent !== undefined ? { privateShare: percent / 100 } : derivedShare !== null && method === 'fahrtenbuch' ? { privateShare: derivedShare } : {}),
       ...(distance !== undefined && days !== undefined ? { commute: { distanceKm: distance, days } } : {}),
     }
   }
 
   async function run(kind: 'compute' | 'book') {
     setProblem(null)
-    setBooked(false)
+    if (kind === 'book' && (booked || result?.kind !== 'berechnet')) return
     const data = input()
     if (data === null) return setInvalid(true)
     setInvalid(false)
     const args = { jahr: taxYear, data, ...(params ? { params } : {}) }
     if (kind === 'compute') {
       const outcome = await attempt(() => compute.mutateAsync(args))
-      if (outcome.ok) setResult(outcome.response.data as CompanyCarResultDto)
+      if (outcome.ok) setPreview({ key: keyOfInputs, result: outcome.response.data as CompanyCarResultDto })
       else setProblem(outcome.problem)
       return
     }
     const outcome = await attempt(() => book.mutateAsync(args))
     if (outcome.ok) {
-      setBooked(true)
+      setBookedKey(keyOfInputs)
       refresh()
     } else setProblem(outcome.problem)
   }
@@ -197,7 +207,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
         {tr('business.kfz.berechnen')}
       </Button>
       {result !== null ? <CarResult result={result} /> : null}
-      {result?.kind === 'berechnet' ? (
+      {result?.kind === 'berechnet' && !booked ? (
         <Button onPress={() => void flight.run(() => run('book'))} disabled={flight.busy} testID="kfz-buchen">
           {tr('business.kfz.buchen')}
         </Button>

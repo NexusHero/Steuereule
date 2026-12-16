@@ -109,6 +109,24 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(await upload('Übersetzung\nGesamt 1.234,01 EUR', true)).toMatchObject({ parsed: { amountEur: euro, originalAmount: euro }, stagedAction: expect.anything() })
   })
 
+  it('preserves the residual cent in a car logbook, including the private withdrawal, without rescaling v1', async () => {
+    const { cookie } = await selfEmployed('req034-car@example.com')
+    const url = baseUrl + '/v1/steuerjahre/' + YEAR + '/selbststaendig/firmenwagen'
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    const base = { drive: 'verbrenner', acquired: '2024-01-01', monthsInBusiness: 12, method: 'fahrtenbuch', businessShareOver50: false, privateShare: 0.5 }
+    const tagged = { ...base, listPriceGrossEur: { cent: 4500001 }, totalCostsEur: { cent: 246801 } }
+    const post = (body: unknown, path = '') => fetch(url + path, { method: 'POST', headers, body: JSON.stringify(body) })
+    expect(await (await post(tagged)).json()).toMatchObject({ privateUseEur: { cent: 123401 }, assessedListPriceEur: { cent: 4500000 } })
+    const legacy = await call(cookie, 'POST', '/firmenwagen', { ...base, listPriceGrossEur: 45000, totalCostsEur: 2468.01 })
+    expect(await legacy.json()).toMatchObject({ privateUseEur: 1234.01, assessedListPriceEur: 45000 })
+    for (const value of [246801, { cent: 2468.01 }, { rappen: 246801 }]) {
+      expect((await post({ ...tagged, totalCostsEur: value })).status).toBe(400)
+    }
+    const posted = await post(tagged, '/buchen')
+    expect(posted.status).toBe(201)
+    expect(await posted.json()).toMatchObject([{ lines: [{ amount: 123401 }, { amount: 123401 }] }])
+  })
+
   it('keeps payroll cents and employee counts separate across both stored formats', async () => {
     const { userId, cookie } = await selfEmployed('req034-payroll@example.com')
     const url = baseUrl + '/v1/steuerjahre/' + YEAR + '/selbststaendig/lohn'

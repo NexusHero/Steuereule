@@ -20,6 +20,6 @@ export function moneyTextCount(unit: MoneyUnit) {
 const legacyMoneyRoutes = new Set(['selbststaendig', 'verlauf'])
 export function usesIntegerMoney(path: readonly string[]): boolean {
   const route = path[0]
-  if (route === 'selbststaendig' && path[1] === 'lohn') return true
+  if (route === 'selbststaendig' && (path[1] === 'lohn' || path[1] === 'firmenwagen')) return true
   return !!route && !legacyMoneyRoutes.has(route)
 }

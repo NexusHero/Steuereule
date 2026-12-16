@@ -482,9 +482,9 @@ describe('BusinessService (ADR-0101)', () => {
     const { service } = setup()
     await service.quickEntry('u', 2025, A1, [{ key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 5_000_000 }, { key: 'ausgaben_kfz', amountCents: 1_400_000 }])
     const before = (await service.estimateInput('u', 2025, 'A'))!.business.selfEmployedEur ?? 0
-    const car = { drive: 'elektro', acquired: '2024-05-01', listPriceGrossEur: 52_000, businessShareOver50: true, monthsInBusiness: 12, method: 'pauschal', totalCostsEur: 14_000, commute: { distanceKm: 15, days: 200 } } as const
+    const car = { drive: 'elektro', acquired: '2024-05-01', listPriceGrossEur: centsFromEuro(52_000), businessShareOver50: true, monthsInBusiness: 12, method: 'pauschal', totalCostsEur: centsFromEuro(14_000), commute: { distanceKm: 15, days: 200 } } as const
     const computed = await service.companyCar('u', 2025, A1, car)
-    expect(computed).toMatchObject({ kind: 'berechnet', privateUseEur: 1_560, vat: { baseEur: 4_992, vatEur: 948.48 } })
+    expect(computed).toMatchObject({ kind: 'berechnet', privateUseEur: centsFromEuro(1_560), vat: { baseEur: centsFromEuro(4_992), vatEur: centsFromEuro(948.48) } })
     const entries = await service.bookCompanyCar('u', 2025, A1, car)
     expect(entries.map((e) => e.documentNumber)).toEqual(['Kfz-Privat-2025'])
     // 13.000 × 0,03 % × 15 × 12 = 702 € less 900 € Pauschale: nothing non-deductible, only the Entnahme posts.
@@ -499,7 +499,7 @@ describe('BusinessService (ADR-0101)', () => {
     const { service } = setup()
     await service.quickEntry('u', 2025, A1, [{ key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 5_000_000 }, { key: 'ausgaben_kfz', amountCents: 1_400_000 }])
     const before = (await service.estimateInput('u', 2025, 'A'))!.business.selfEmployedEur ?? 0
-    const car = { drive: 'verbrenner', acquired: '2023-04-01', listPriceGrossEur: 45_990, businessShareOver50: true, monthsInBusiness: 12, method: 'pauschal', totalCostsEur: 14_000, commute: { distanceKm: 15, days: 200 } } as const
+    const car = { drive: 'verbrenner', acquired: '2023-04-01', listPriceGrossEur: centsFromEuro(45_990), businessShareOver50: true, monthsInBusiness: 12, method: 'pauschal', totalCostsEur: centsFromEuro(14_000), commute: { distanceKm: 15, days: 200 } } as const
     const entries = await service.bookCompanyCar('u', 2025, A1, car)
     expect(entries.map((e) => e.documentNumber)).toEqual(['Kfz-Privat-2025', 'Kfz-Wege-2025'])
     const after = (await service.estimateInput('u', 2025, 'A'))!.business.selfEmployedEur ?? 0

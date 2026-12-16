@@ -1,9 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
   accountFor,
-  companyCarUse,
-  type CompanyCarInput,
-  type CompanyCarResult,
+  asCents,
   USEFUL_LIVES,
   type AssetCategory,
   anlagespiegel,
@@ -15,6 +13,7 @@ import {
   type BookingDraft,
   type JournalEntry,
 } from '@steuereule/core'
+import { companyCarUse, type CompanyCarInput, type CompanyCarResult } from '@steuereule/core/company-car'
 import { AuditService } from '../audit/audit.service.js'
 import { InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import { BUSINESS_REPOSITORY, type BusinessRef, type BusinessRepository, type FixedAssetRecord, type NewFixedAsset } from './business.repository.js'
@@ -63,13 +62,12 @@ export class AssetService {
     const facts = companyCarBookFacts({ ledger, year, register, ownEntryNumbers: own })
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
     if (facts === null) return { kind: 'mehrereFahrzeuge' as const, totalCostsEur: null, depreciationEur: null, leasingEur: null, costsWithInputVatEur: null, acquired: null }
-    const eur = (cents: number) => Math.round(cents) / 100
     return {
       kind: 'buch' as const,
-      totalCostsEur: eur(facts.totalCostsCents),
-      depreciationEur: facts.depreciationCents === null ? null : eur(facts.depreciationCents),
-      leasingEur: eur(facts.leasingCents),
-      costsWithInputVatEur: eur(facts.costsWithInputVatCents),
+      totalCostsEur: asCents(facts.totalCostsCents),
+      depreciationEur: facts.depreciationCents === null ? null : asCents(facts.depreciationCents),
+      leasingEur: asCents(facts.leasingCents),
+      costsWithInputVatEur: asCents(facts.costsWithInputVatCents),
       acquired: facts.acquired,
     }
   }
@@ -182,11 +180,10 @@ export class AssetService {
     if (result.kind !== 'berechnet') throw new InvalidInputError('CAR_NOT_COMPUTABLE', result.kind === 'offen' ? 'Für das Fahrtenbuch fehlen Gesamtkosten oder Privatanteil.' : 'Die 1-%-Regel gilt nur bei mehr als 50 % betrieblicher Nutzung.')
     const { chart, mode, profile } = await this.context.frame(userId, year, ref)
     const n = (concept: Parameters<typeof accountFor>[1]) => accountFor(chart, concept).number
-    const c = (eurAmount: number) => Math.round(eurAmount * 100)
     const drafts: { draft: BookingDraft; source: string }[] = []
-    const use = c(result.privateUseEur)
-    const base = c(result.vat?.baseEur ?? 0)
-    const vat = c(result.vat?.vatEur ?? 0)
+    const use = result.privateUseEur
+    const base = result.vat?.baseEur ?? 0
+    const vat = result.vat?.vatEur ?? 0
     if (use > 0 || base > 0) {
       const rest = use - base
       drafts.push({
@@ -204,7 +201,7 @@ export class AssetService {
         },
       })
     }
-    const commute = c(result.commute?.nonDeductibleEur ?? 0)
+    const commute = result.commute?.nonDeductibleEur ?? 0
     if (commute > 0) {
       drafts.push({
         source: 'kfz',

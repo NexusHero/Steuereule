@@ -1,4 +1,4 @@
-import { roundToCents } from '../../common/cents'
+import { asCents, centsFromEuro, euroFromCents, roundToCents, type Cents } from '../../common/cents'
 import { getTaxYearParameters, GIFT_LIMIT_STEPS, STUDY_DEDUCTION_STEPS, valueForYear } from '../../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../../math/tarif'
 import { EUER_KEYS, type EuerKey } from './euer-keys'
@@ -198,8 +198,12 @@ export function homeOfficeDeduction(year: number, office: HomeOffice): number {
  * (Steueränderungsgesetz 2025). The 4.500 € cap does not apply to trips by car, the case here.
  */
 export function commuteAllowance(year: number, distanceKm: number, days: number): number {
+  return euroFromCents(commuteAllowanceCents(year, distanceKm, days))
+}
+
+export function commuteAllowanceCents(year: number, distanceKm: number, days: number): Cents {
   const c = getTaxYearParameters(year).commute
   const km = Math.max(0, Math.floor(distanceKm))
-  const perDay = Math.min(km, c.firstKmThreshold) * c.rateFirstEur + Math.max(0, km - c.firstKmThreshold) * c.rateAdditionalEur
-  return roundToCents(Math.max(0, Math.floor(days)) * perDay)
+  const perDay = Math.min(km, c.firstKmThreshold) * centsFromEuro(c.rateFirstEur) + Math.max(0, km - c.firstKmThreshold) * centsFromEuro(c.rateAdditionalEur)
+  return asCents(Math.max(0, Math.floor(days)) * perDay)
 }

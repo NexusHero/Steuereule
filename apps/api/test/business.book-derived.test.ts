@@ -1,7 +1,7 @@
 // ADR-0101 §22 — what the self-employed's masks no longer ask because the book holds it: the car's
 // costs, the Gewerbesteuer financing items, the year before's Vortrag and profit, a purchase's input VAT.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { accountFor, type AccountConceptId, type BookingDraft, type BookingTaxKey } from '@steuereule/core'
+import { accountFor, centsFromEuro, type AccountConceptId, type BookingDraft, type BookingTaxKey } from '@steuereule/core'
 import { AuditService } from '../src/audit/audit.service.js'
 import { composeBusinessService } from '../src/business/business.composition.js'
 import { HebesatzDirectory } from '../src/business/hebesatz.js'
@@ -55,10 +55,10 @@ describe('values the book already holds (ADR-0101 §22)', () => {
     expect(await service.companyCarBookFacts('u', 2025, A1)).toEqual({
       kind: 'buch',
       // 900 insurance + 1.000 fuel + 500 leasing, net, + 6.000 AfA (36.000 € over six years).
-      totalCostsEur: 8_400,
-      depreciationEur: 6_000,
-      leasingEur: 500,
-      costsWithInputVatEur: 1_500,
+      totalCostsEur: centsFromEuro(8_400),
+      depreciationEur: centsFromEuro(6_000),
+      leasingEur: centsFromEuro(500),
+      costsWithInputVatEur: centsFromEuro(1_500),
       acquired: '2025-01-02',
     })
   })

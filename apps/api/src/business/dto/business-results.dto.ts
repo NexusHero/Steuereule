@@ -421,12 +421,14 @@ export class AssetsResponseDto {
   @ApiProperty({ ...EUR, nullable: true, description: 'The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.' }) priorYearProfitEur!: number | null
 }
 
+const CAR_CENTS = { ...moneyCount('cent'), description: 'Euros.' } as const
+
 export class CompanyCarBookFactsDto {
   @ApiProperty({ enum: ['buch', 'mehrereFahrzeuge'], description: 'mehrereFahrzeuge: the register holds more than one Personenwagen, the Kfz accounts mix them.' }) kind!: 'buch' | 'mehrereFahrzeuge'
-  @ApiProperty({ ...EUR, nullable: true, description: 'The car’s own costs with its AfA (R 8.1 Abs. 9 Nr. 2 LStR).' }) totalCostsEur!: number | null
-  @ApiProperty({ ...EUR, nullable: true, description: 'The AfA of the one Personenwagen; null without one (a leased car).' }) depreciationEur!: number | null
-  @ApiProperty({ ...EUR, nullable: true }) leasingEur!: number | null
-  @ApiProperty({ ...EUR, nullable: true, description: 'The costs with input VAT (§ 3 Abs. 9a Nr. 1 UStG).' }) costsWithInputVatEur!: number | null
+  @ApiProperty({ ...CAR_CENTS, nullable: true, description: 'The car’s own costs with its AfA (R 8.1 Abs. 9 Nr. 2 LStR).' }) totalCostsEur!: Cents | null
+  @ApiProperty({ ...CAR_CENTS, nullable: true, description: 'The AfA of the one Personenwagen; null without one (a leased car).' }) depreciationEur!: Cents | null
+  @ApiProperty({ ...CAR_CENTS, nullable: true }) leasingEur!: Cents | null
+  @ApiProperty({ ...CAR_CENTS, nullable: true, description: 'The costs with input VAT (§ 3 Abs. 9a Nr. 1 UStG).' }) costsWithInputVatEur!: Cents | null
   @ApiProperty({ type: String, nullable: true, description: 'Acquisition date of the one Personenwagen in the register.' }) acquired!: string | null
 }
 
@@ -435,23 +437,23 @@ export class CompanyCarBookFactsDto {
 // Firmenwagen (ADR-0101 §22)
 
 export class CarCommuteResultDto {
-  @ApiProperty(EUR) valueEur!: number
-  @ApiProperty(EUR) allowanceEur!: number
-  @ApiProperty(EUR) nonDeductibleEur!: number
+  @ApiProperty(CAR_CENTS) valueEur!: Cents
+  @ApiProperty(CAR_CENTS) allowanceEur!: Cents
+  @ApiProperty(CAR_CENTS) nonDeductibleEur!: Cents
 }
 
 export class CarVatResultDto {
-  @ApiProperty({ ...EUR, description: 'Net base of the Wertabgabe at 19 %.' }) baseEur!: number
-  @ApiProperty(EUR) vatEur!: number
-  @ApiProperty({ ...EUR, description: 'The part without VAT (20 % of the 1 % value).' }) freeOfVatEur!: number
+  @ApiProperty({ ...CAR_CENTS, description: 'Net base of the Wertabgabe at 19 %.' }) baseEur!: Cents
+  @ApiProperty(CAR_CENTS) vatEur!: Cents
+  @ApiProperty({ ...CAR_CENTS, description: 'The part without VAT (20 % of the 1 % value).' }) freeOfVatEur!: Cents
 }
 
 export class CompanyCarResultDto {
   @ApiProperty({ enum: ['berechnet', 'nicht_zulaessig', 'offen'] }) kind!: 'berechnet' | 'nicht_zulaessig' | 'offen'
   @ApiPropertyOptional({ enum: ['pauschal', 'fahrtenbuch'] }) method?: 'pauschal' | 'fahrtenbuch' | undefined
   @ApiPropertyOptional({ type: Number, description: 'Fraction of the list price (1, 0,5, 0,25).' }) factor?: number | undefined
-  @ApiPropertyOptional(EUR) assessedListPriceEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'The Entnahme of the year.' }) privateUseEur?: number | undefined
+  @ApiPropertyOptional(CAR_CENTS) assessedListPriceEur?: Cents | undefined
+  @ApiPropertyOptional({ ...CAR_CENTS, description: 'The Entnahme of the year.' }) privateUseEur?: Cents | undefined
   @ApiPropertyOptional({ type: CarCommuteResultDto, nullable: true }) commute?: CarCommuteResultDto | null | undefined
   @ApiPropertyOptional({ type: Boolean }) capped?: boolean | undefined
   @ApiPropertyOptional({ type: CarVatResultDto, nullable: true }) vat?: CarVatResultDto | null | undefined

@@ -5725,7 +5725,7 @@
         "distanceKm": "Distance home–business (km, one way)",
         "days": "Days with this trip"
       },
-      "ungueltig": "Please enter the list price and the acquisition date (YYYY-MM-DD) and use whole numbers only.",
+      "ungueltig": "Check the list price and purchase date (YYYY-MM-DD). Amounts can have up to two decimal places. Enter whole months, days and kilometres and a private share between 0 and 100%.",
       "berechnen": "Compute",
       "buchen": "Book it",
       "gebucht": "Booked on 31 Dec – see the book.",

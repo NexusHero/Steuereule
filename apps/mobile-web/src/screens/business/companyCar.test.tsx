@@ -32,6 +32,7 @@ describe('the company car', () => {
     fireEvent.click(screen.getByTestId('kfz-buchen'))
     await waitFor(() => expect(booked).toBe(1))
     expect(await screen.findByTestId('kfz-gebucht')).toBeTruthy()
+    expect(screen.queryByTestId('kfz-buchen')).toBeNull()
   })
 
   it('asks the battery of an electric car bought before 2023, the AfA for the cap, and by logbook the leasing', async () => {
@@ -109,6 +110,35 @@ describe('the company car', () => {
     renderBusiness('firmenwagen')
     fireEvent.click(await screen.findByTestId('kfz-berechnen'))
     expect(await screen.findByText(/Listenpreis und Anschaffungsdatum/)).toBeTruthy()
+  })
+
+  it('retains cents from the register and manual input and requires another preview after editing', async () => {
+    useBusinessDefaults()
+    const sent: unknown[] = []
+    server.use(
+      http.get(`${BASE_URL}/firmenwagen/buchwerte`, () => HttpResponse.json({ kind: 'buch', totalCostsEur: 2468.01, depreciationEur: 0, leasingEur: 0, costsWithInputVatEur: 0, acquired: '2025-01-02' })),
+      http.post(`${BASE_URL}/firmenwagen`, async ({ request }) => {
+        sent.push(await request.json())
+        return HttpResponse.json({ kind: 'berechnet', privateUseEur: 1234.01 })
+      }),
+    )
+    renderBusiness('firmenwagen')
+    await waitFor(() => expect((screen.getByTestId('kfz-totalCostsEur') as HTMLInputElement).value).toBe('2468,01'))
+    fireEvent.click(screen.getByTestId('kfz-methode-fahrtenbuch'))
+    const change = (key: string, value: string) => fireEvent.change(screen.getByTestId('kfz-' + key), { target: { value } })
+    change('listPriceGrossEur', '45.000,01')
+    change('privatePercent', '50')
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    expect((await screen.findByTestId('kfz-privatanteil')).textContent?.replace(/\s/g, ' ')).toContain('1.234,01 €')
+    expect(sent[0]).toMatchObject({ listPriceGrossEur: 45000.01, totalCostsEur: 2468.01, privateShare: 0.5 })
+    expect(screen.getByTestId('kfz-buchen')).toBeTruthy()
+    change('totalCostsEur', '2468,02')
+    expect(screen.queryByTestId('kfz-privatanteil')).toBeNull()
+    expect(screen.queryByTestId('kfz-buchen')).toBeNull()
+    change('monthsInBusiness', '3,5')
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    expect(await screen.findByText(/volle Monate/)).toBeTruthy()
+    expect(sent).toHaveLength(1)
   })
 
   it('says the 1 % rule needs more than half business use', async () => {

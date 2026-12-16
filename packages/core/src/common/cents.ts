@@ -25,7 +25,7 @@ function safeInteger(value: number): number {
 
 // Parse the decimal representation, including exponent notation. Multiplying
 // a binary fraction first loses half-cents such as 1.005.
-function ratio(value: number): [bigint, bigint] {
+export function decimalRatio(value: number): [bigint, bigint] {
   if (!Number.isFinite(value)) throw new RangeError('Expected a finite decimal')
   const [mantissa, exponent] = String(value).split('e')
   const [whole, fraction = ''] = mantissa!.split('.')
@@ -41,9 +41,14 @@ function divideHalfUp(numerator: bigint, denominator: bigint): number {
   return safeInteger(Number(numerator < 0n ? -units : units))
 }
 
+/** A fraction of a cent, rounded once at the final monetary result. */
+export function roundCentsRatio(numerator: bigint, denominator: bigint): Cents {
+  return asCents(divideHalfUp(numerator, denominator))
+}
+
 function minorUnits(value: number): number {
   if (Number.isInteger(value)) return safeInteger(value * 100)
-  const [n, d] = ratio(value)
+  const [n, d] = decimalRatio(value)
   return divideHalfUp(n * 100n, d)
 }
 
@@ -68,14 +73,14 @@ export function scaleCents(amount: Cents, numerator: number, denominator: number
 /** Apply an exact percentage, optionally prorated. Round only once, to the requested reporting unit. */
 export function percentOfCents(amount: Cents, percent: number, unitCents: number, parts = 1, total = 1): Cents {
   checkUnit(unitCents)
-  const [n, d] = ratio(percent)
+  const [n, d] = decimalRatio(percent)
   return asCents(divideHalfUp(BigInt(amount) * n * BigInt(parts), d * 100n * BigInt(unitCents) * BigInt(total)) * unitCents)
 }
 
 /** Discard fractional cents on a non-negative charge without a floating-point product. */
 export function floorRateCents(amount: Cents, rate: number): Cents {
   if (amount < 0 || rate < 0) throw new RangeError('Expected a non-negative amount and rate')
-  const [n, d] = ratio(rate)
+  const [n, d] = decimalRatio(rate)
   return asCents(Number(BigInt(amount) * n / d))
 }
 
@@ -84,7 +89,7 @@ export const FULL_PERCENT = 100
 /** Apply the exact decimal quote once, before rounding to cents or whole EUR. */
 export function convertRappen(rappen: Rappen, eurPerChf: number, unitCents = 1): Cents {
   checkUnit(unitCents)
-  const [n, d] = ratio(eurPerChf)
+  const [n, d] = decimalRatio(eurPerChf)
   return safeInteger(divideHalfUp(BigInt(rappen) * n, d * BigInt(unitCents)) * unitCents) as Cents
 }
 
@@ -101,7 +106,7 @@ export function wholeFrancShare(rappen: Rappen, numerator: number, denominator: 
 
 /** Recover the employer part from an employee part and an employer percentage, rounding once. */
 export function employerPremiumRappen(employee: Rappen, percent: number): Rappen {
-  const [n, d] = ratio(percent)
+  const [n, d] = decimalRatio(percent)
   return safeInteger(divideHalfUp(BigInt(employee) * n, (100n * d - n) * 100n) * 100) as Rappen
 }
 

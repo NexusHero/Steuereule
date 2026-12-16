@@ -5725,7 +5725,7 @@
         "distanceKm": "Entfernung Wohnung–Betrieb (km, einfach)",
         "days": "Tage mit dieser Fahrt"
       },
-      "ungueltig": "Bitte Listenpreis und Anschaffungsdatum (JJJJ-MM-TT) eintragen und nur ganze Zahlen verwenden.",
+      "ungueltig": "Bitte prüfe Listenpreis und Anschaffungsdatum (JJJJ-MM-TT). Geldbeträge dürfen bis zu zwei Nachkommastellen haben. Gib volle Monate, Tage und Kilometer sowie einen Privatanteil von 0 bis 100 % an.",
       "berechnen": "Berechnen",
       "buchen": "Als Buchung übernehmen",
       "gebucht": "Gebucht zum 31.12. – zu sehen im Buch.",
