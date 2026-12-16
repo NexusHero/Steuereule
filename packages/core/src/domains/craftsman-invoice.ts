@@ -131,10 +131,13 @@ function hasSettlement(line: string): boolean {
     // Limit negation to this payment. „kein Skonto“ or „ohne Abzug“ in
     // another clause says nothing about an advance already credited.
     const before = line.slice(Math.max(0, payment.index - 50), payment.index)
-    const after = line.slice(payment.index + payment[0].length, payment.index + payment[0].length + 85)
+    // Normalize spacing once so an omitted currency cannot leave two
+    // adjacent whitespace repetitions competing for the same characters.
+    const start = payment.index + payment[0].length
+    const after = line.slice(start, start + 85).trimStart().replace(/\s+/g, ' ')
     if (/\b(?:ohne|kein(?:e|en|er)?|nicht|optionale[nr]?)(?:\s+eine[nr]?)?\s*$/i.test(before)) continue
-    if (/^\s*(?:(?:wurden?|ist|sind|war|bisher|noch)\s+){0,3}nicht\s+(?:geleistet|erhalten|verrechnet|bezahlt|gezahlt|erforderlich|vereinbart)\b/i.test(after)) continue
-    if (/^\s*(?:von\s+)?(?:[\d.,]+\s*(?:EUR|€)?\s*)?(?:ist\s+)?(?:nach\s+Absprache\s+)?(?:möglich|optional)\b/i.test(after)) continue
+    if (/^(?:(?:wurden?|ist|sind|war|bisher|noch) ){0,3}nicht (?:geleistet|erhalten|verrechnet|bezahlt|gezahlt|erforderlich|vereinbart)\b/i.test(after)) continue
+    if (/^(?:von )?(?:[\d.,]+ ?(?:(?:EUR|€) ?)?)?(?:ist )?(?:nach Absprache )?(?:möglich|optional)\b/i.test(after)) continue
     hasAmount ??= lastAmount(line) !== null
     if (hasAmount || /\b(?:abzüglich|abzgl|geleistete[nr]?)\b/i.test(before) || /\b(?:geleistet|erhalten|verrechnet|bezahlt|gezahlt)\b/i.test(after)) return true
   }
