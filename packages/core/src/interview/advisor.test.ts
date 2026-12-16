@@ -90,10 +90,51 @@ describe('Advisor Engine ("Deine Eule")', () => {
     'Spende von 124,39 CHF', 'Spende 600 CHF', 'Beruflicher Umzug 800 CHF', 'Krankenkasse 1234,01 EUR',
     'Krankentaggeld 800 CHF', 'Krankentaggeldversicherung 122 CHF', 'Krankenkasse Zusatzversicherung 25 CHF',
     'Pendlerpauschale für 45 €', 'Arbeitsweg 1234 km', 'Arbeitsweg 24,5 km', 'Arbeitsweg 800 CHF', 'Arbeitsweg 24 km hin und zurück',
-    'Arbeitsweg 1 200 km', 'Arbeitsweg 12 km oder 18 km', 'KVG 4.200 CHF', 'Kurs 1.250 €', 'Spende 1.234 EUR',
+    'Arbeitsweg 1 200 km', 'Arbeitsweg 12 km oder 18 km', 'KVG 4.2000 CHF', 'Kurs 1.2500 €', 'Spende 1.2340 EUR',
     'Fortbildung 600 CHF', 'Kurs 600,49 €, Arbeitgeber erstattet 400 CHF steuerfrei',
   ])('does not silently change the unit or meaning in %s', message => {
     expect(evaluateAdvisorTurn({ message, digest: sampleDigest }).meta.action).toBeUndefined()
+  })
+
+  it.each([
+    ['Ich habe 1.250 € gespendet', '1250'], ['Ich habe 1.000 € gespendet', '1000'],
+    ['Mein Umzug hat 2.400 € gekostet', '2400'], ['Fortbildung 1.200 €', '1200'],
+    ['Fortbildung 1.200 Euro', '1200'], ['Meine Krankenkasse kostet 4.200 CHF', '4200'],
+    ['KVG 4.200,50 CHF', '4200.5'], ['Kurs 1.200 €, erstattet 1.000 € steuerfrei', '200'],
+  ])('recognizes grouped chat amounts in %s', (message, value) => {
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest }).meta.action?.newValue).toBe(value)
+  })
+
+  it.each([
+    'Ich habe 250 € an Unicef und 100 € an das DRK gespendet', 'Spende: 250 € Unicef, 100 € DRK',
+    'Spende 250 und 100 €', 'Spende 250 € und 100', 'Spende 1.2500 €', 'KVG 0.125 CHF',
+    'Umzug: Spedition 1200 €, Makler 300 €', 'Mein Umzug hat 900 € für die Spedition und 300 € für den Makler gekostet',
+    'Krankenkasse 4200 CHF, Prämienverbilligung 600 CHF', 'KVG 4200 CHF mit IPV', 'KVG 4200 CHF minus Zuschuss',
+    'KVG 4200 CHF dank Subvention', 'KVG 4200 CHF mit Zuschüssen', 'KVG 4200 CHF mit Verbilligung',
+    'Kurs 600 €, Arbeitgeber erstattet 400 € steuerfrei und 100 CHF',
+  ])('asks for clarification instead of drafting a partial amount for %s', message => {
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.meta.action).toBeUndefined()
+    expect(turn.replyText).toContain('?')
+  })
+
+  it('uses the same German currency format as the card, including cents and thousands', () => {
+    const formattedAnswer = (message: string) => {
+      const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+      return (turn.replyText + ' ' + turn.meta.action?.reason).replaceAll('\u00a0', ' ')
+    }
+    expect(formattedAnswer('Ich habe 125,50 € gespendet')).toContain('125,50 € auf 126 €')
+    expect(formattedAnswer('Spende 1.250,49 Euro')).toContain('1.250,49 € auf 1.251 €')
+    expect(formattedAnswer('KVG 1234,50 CHF')).toContain('1.234,50 CHF')
+    expect(formattedAnswer('Krankenkasse 4200 CHF')).toContain('4.200 CHF')
+    expect(formattedAnswer('Kurs 1.200,50 €, Zuschuss 400 € steuerfrei')).toContain('800,50 €')
+  })
+
+  it.each(['Meine Frau fährt 24 km zur Arbeit.', 'Person B fährt 24 km zur Arbeit, ich 12 km.'])('requests separate unambiguous distances for %s', message => {
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.meta.action).toBeUndefined()
+    expect(turn.replyText).toContain('Person B')
+    expect(turn.replyText).toContain('getrennt')
   })
 
   it('preserves a Swiss premium to one rappen and asks about the kind of daily benefit', () => {
@@ -108,7 +149,7 @@ describe('Advisor Engine ("Deine Eule")', () => {
     const draft = evaluateAdvisorTurn({ message: 'Kurs 600,49 €, Arbeitgeber erstattet 400,01 € steuerfrei', digest: sampleDigest }).meta.action
     expect(draft).toMatchObject({ field: 'fortbildung-kosten', newValue: '201' })
     expect(draft?.reason).toContain('200,48')
-    expect(draft?.reason).toContain('auf 201 € aufgerundet')
+    expect(draft?.reason).toMatch(/auf 201\s€ aufgerundet/)
     expect(draft?.reason).not.toContain('[estg-')
     expect(evaluateAdvisorTurn({ message: 'Spende 1.234,01 €', digest: sampleDigest }).meta.action?.newValue).toBe('1235')
     expect(evaluateAdvisorTurn({ message: 'Beruflicher Umzug 980,01 EUR', digest: sampleDigest }).meta.action?.newValue).toBe('981')

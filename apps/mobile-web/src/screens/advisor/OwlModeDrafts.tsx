@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme } from '@steuereule/ui'
 import { formatEuro, isWithinEmployeeAllowance } from '@steuereule/core'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { APP_NS } from '../../i18n/resources'
 import { formLineForField } from '../shared/formLineMapping'
 import type { makeStyles } from './OwlModeScreen.styles'
@@ -82,8 +83,11 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                       disabled={bridge?.batchApplying || !!bridge?.staleConflict}
                       onPress={() => toggleDraft(draft.actionId)}
                       testID={`draft-select-${draft.actionId}`}
-                      style={{ minHeight: 44, justifyContent: 'center' }}
+                      style={styles.draftSelection}
                     >
+                      <View style={[styles.draftCheckbox, selected && styles.draftChecked]} aria-hidden={true}>
+                        {selected ? <StrokeIcon name="check" size={16} strokeWidth={2.5} color={t.color.grund} /> : null}
+                      </View>
                       <Text style={styles.help}>{tr(selected ? 'eule.workspace.inSelection' : 'eule.workspace.notSelected')}</Text>
                     </Pressable>
                   ) : null}

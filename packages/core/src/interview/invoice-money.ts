@@ -4,6 +4,11 @@ type InvoiceMoney = { kind: 'none' | 'review' } | { kind: 'exact'; amount: WireM
 
 const TOTAL = /\b(?:rechnungsbetrag|gesamtbetrag|endbetrag|zu zahlen|gesamtsumme|summe|endsumme|gesamt|total|betrag der zuwendung)\b/i
 const CURRENCY = /€|(?<![\p{L}_])(?:eur(?:o)?|chf|sfr\.?|fr\.|franken)(?![\p{L}_])/giu
+/** Currency markers also protect the chat from silently taking one of several amounts. */
+export function currencyCount(text: string): number {
+  return text.match(CURRENCY)?.length ?? 0
+}
+
 export function hasNonEuroCurrency(text: string): boolean {
   return OTHER_CURRENCY.test(text) || /(?<![\p{L}_])(?:chf|sfr\.?|fr\.|franken)(?![\p{L}_])/iu.test(text)
 }

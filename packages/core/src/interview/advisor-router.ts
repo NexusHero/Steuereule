@@ -2,8 +2,9 @@
 // topic handlers tried in a fixed order. The first handler that recognises the message answers it,
 // with follow-up choices to tap or one draft whose refund effect the simulator computes; a message
 // no handler recognises gets the general answer.
+import { formatChf, formatEur } from '../common/format'
 import { centsFromEuro, majorText, type Cents } from '../common/cents'
-import { courseCosts, eurosNear, expenseText, hasCurrency, moneyNear, roundingNote } from './advisor-amounts'
+import { courseCosts, eurosNear, expenseText, hasCurrency, moneyNear, multipleAmounts, roundingNote } from './advisor-amounts'
 import { getTaxYearParameters, type TaxYearParameters } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { furtherWorkExpensesEur } from '../domains/work-expenses'
@@ -133,7 +134,7 @@ function donationDraft({ digest, makeActionId }: RoutedMessage, cents: Cents): A
   const amount = expenseText('spenden-betrag', cents)
   const sim = simulateAdvisorFieldDelta(digest, 'interview', 'spenden-betrag', amount)
   return {
-    replyText: `Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über ${amount} € vorbereitet:`,
+    replyText: `Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über ${formatEur(Number(amount))} vorbereitet:`,
     meta: {
       sources: ['estg-10b'],
       action: pendingDraft(makeActionId, {
@@ -155,11 +156,11 @@ function donationDraft({ digest, makeActionId }: RoutedMessage, cents: Cents): A
 function donationQuestion(digest: CaseDigest): AdvisorFallbackTurn {
   const priorYearDonations = digest.priorYearComparison.donationsEur
   return {
-    replyText: `${priorYearDonations !== null ? `Im Vorjahr hattest du ${priorYearDonations} € Spenden angesetzt. ` : ''}Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr ${digest.taxYear}?`,
+    replyText: `${priorYearDonations !== null ? `Im Vorjahr hattest du ${formatEur(priorYearDonations)} Spenden angesetzt. ` : ''}Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr ${digest.taxYear}?`,
     meta: {
       sources: ['estg-10b'],
       choices: [
-        ...(priorYearDonations !== null ? [`Spende wie im Vorjahr (${priorYearDonations} €) übernehmen`] : []),
+        ...(priorYearDonations !== null ? [`Spende wie im Vorjahr (${formatEur(priorYearDonations)}) übernehmen`] : []),
         '120 € Spenden eintragen',
         '300 € Spenden eintragen',
       ],
@@ -169,6 +170,7 @@ function donationQuestion(digest: CaseDigest): AdvisorFallbackTurn {
 
 const donationsTurn: TopicHandler = (routed) => {
   if (!includesAny(routed.lower, DONATION_KEYWORDS)) return null
+  if (multipleAmounts(routed.message)) return { replyText: 'Wie hoch ist die Summe deiner Spenden in Euro? Nenne die Summe bitte getrennt, etwa „Spende 350 €“.', meta: { sources: ['estg-10b'] } }
   const amount = donationAmount(routed)
   if (amount) return donationDraft(routed, amount)
   if (hasCurrency(routed.message)) {
@@ -402,7 +404,7 @@ function relocationDraft({ digest, makeActionId }: RoutedMessage, cents: Cents):
   const amount = expenseText('umzug-kosten', cents)
   const sim = simulateAdvisorFieldDelta(digest, 'interview', 'umzug-kosten', amount)
   return {
-    replyText: `Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über ${amount} € vorbereitet:`,
+    replyText: `Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über ${formatEur(Number(amount))} vorbereitet:`,
     meta: {
       sources: ['estg-9-1'],
       action: pendingDraft(makeActionId, {
@@ -423,6 +425,7 @@ function relocationDraft({ digest, makeActionId }: RoutedMessage, cents: Cents):
 
 const relocationTurn: TopicHandler = (routed) => {
   if (!routed.lower.includes('umzug')) return null
+  if (multipleAmounts(routed.message)) return { replyText: 'Wie hoch sind deine selbst bezahlten beruflichen Umzugskosten insgesamt in Euro? Schreib zum Beispiel „Umzug 1500 €“.', meta: { sources: ['estg-9-1'] } }
   const amount = eurosNear(routed.message, /umzug|umgezogen/i)
   if (amount) return relocationDraft(routed, amount)
   return hasCurrency(routed.message)
@@ -469,7 +472,7 @@ const CROSS_BORDER_KEYWORDS = ['schweiz', 'grenzgänger', 'lohnausweis', 'kranke
 function crossBorderDraft({ digest, makeActionId }: RoutedMessage, chfAmount: string): AdvisorFallbackTurn {
   const sim = simulateAdvisorFieldDelta(digest, 'chLohnausweis', 'krankenkasseChf', String(chfAmount))
   return {
-    replyText: 'Ich habe ' + chfAmount.replace('.', ',') + ' CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.',
+    replyText: 'Ich habe ' + formatChf(Number(chfAmount)) + ' für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.',
     meta: {
       sources: ['estg-10-1-3'],
       action: pendingDraft(makeActionId, {
@@ -504,8 +507,11 @@ const crossBorderTurn: TopicHandler = (routed) => {
   }
   const topic = /krankenkasse|krankenversicherung|\bkvg\b/i
   if (!topic.test(routed.message)) return crossBorderQuestion()
+  if (multipleAmounts(routed.message) || /verbillig|zusch[uü]ss|subvention|\bipv\b|erstatt|rückzahl/i.test(routed.message)) {
+    return { replyText: 'Wie viel hast du nach Abzug von Zuschüssen, Prämienverbilligungen und Erstattungen selbst für die Grundversicherung gezahlt? Bitte nenne den Eigenanteil in CHF, etwa „KVG 3600 CHF“.', meta: { sources: ['estg-10-1-3'] } }
+  }
   const amount = moneyNear(routed.message, topic)
-  if (amount && 'rappen' in amount && amount.rappen > 0 && !/zusatz|erstatt|rückzahl/i.test(routed.message)) {
+  if (amount && 'rappen' in amount && amount.rappen > 0 && !/zusatz/i.test(routed.message)) {
     return crossBorderDraft(routed, majorText(amount.rappen))
   }
   return {
@@ -590,7 +596,7 @@ function spouseCommute(message: string, household: AdvisorHousehold | undefined,
   if (!km) return null
   const previous = household.personB.figures?.commuteKm
   return {
-    replyText: 'Bitte prüfe, ob ' + km + ' km die einfache Strecke zur Arbeit für Person B sind. Bisher wurde nichts gespeichert.',
+    replyText: 'Bitte prüfe, ob ' + km + ' km die einfache Strecke zur Arbeit für Person B sind.',
     meta: {
       sources: ['estg-9-1'],
       action: pendingDraft(makeId, {
@@ -617,6 +623,12 @@ export function evaluateAdvisorTurn(input: {
   if (boundary) return boundary
   const commute = spouseCommute(input.message, input.household, input.actionIdFactory ?? (() => 'act-' + Date.now()))
   if (commute) return commute
+  if (/\b(?:km|kilometer|arbeitsweg)\b/i.test(input.message)) {
+    return {
+      replyText: 'Bitte gib die einfachen Arbeitswege getrennt an und nenne jeweils die Person. Schreib zum Beispiel „Person B fährt 24 km zur Arbeit.“ Ich habe keine Strecke eingetragen.',
+      meta: { sources: ['estg-9-1'] },
+    }
+  }
   const turn = evaluateOwnTurn(input)
   if (turn.meta.action === undefined && turn.meta.twoPaths === undefined) return turn
   return {

@@ -146,7 +146,7 @@ describe('DevMLOps Pillar 1 — Golden Dataset Evaluation (Grounding, Calculatio
     },
     {
       id: 'G09-umzug-beruflich-amount',
-      message: 'Beruflicher Umzug wegen Jobwechsel hat 1.800,00 € gekostet',
+      message: 'Beruflicher Umzug wegen Jobwechsel hat 1.800 € gekostet',
       expectedSources: ['estg-9-1'],
       expectsActionOn: { screen: 'interview', field: 'umzug-kosten', newValue: '1800' },
     },

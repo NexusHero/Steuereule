@@ -228,7 +228,7 @@ exports[`the fallback dialogue router (characterization) > donations: check the 
 {
   "meta": {
     "choices": [
-      "Spende wie im Vorjahr (200 €) übernehmen",
+      "Spende wie im Vorjahr (200 €) übernehmen",
       "120 € Spenden eintragen",
       "300 € Spenden eintragen",
     ],
@@ -236,7 +236,7 @@ exports[`the fallback dialogue router (characterization) > donations: check the 
       "estg-10b",
     ],
   },
-  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
 }
 `;
 
@@ -244,7 +244,7 @@ exports[`the fallback dialogue router (characterization) > donations: clarify th
 {
   "meta": {
     "choices": [
-      "Spende wie im Vorjahr (200 €) übernehmen",
+      "Spende wie im Vorjahr (200 €) übernehmen",
       "120 € Spenden eintragen",
       "300 € Spenden eintragen",
     ],
@@ -252,7 +252,7 @@ exports[`the fallback dialogue router (characterization) > donations: clarify th
       "estg-10b",
     ],
   },
-  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
 }
 `;
 
@@ -260,7 +260,7 @@ exports[`the fallback dialogue router (characterization) > donations: gemeinnüt
 {
   "meta": {
     "choices": [
-      "Spende wie im Vorjahr (200 €) übernehmen",
+      "Spende wie im Vorjahr (200 €) übernehmen",
       "120 € Spenden eintragen",
       "300 € Spenden eintragen",
     ],
@@ -268,7 +268,7 @@ exports[`the fallback dialogue router (characterization) > donations: gemeinnüt
       "estg-10b",
     ],
   },
-  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
 }
 `;
 
@@ -329,7 +329,7 @@ exports[`the fallback dialogue router (characterization) > donations: stated amo
       "estg-10b",
     ],
   },
-  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 400 € vorbereitet:",
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 400 € vorbereitet:",
 }
 `;
 
@@ -360,7 +360,7 @@ exports[`the fallback dialogue router (characterization) > donations: take over 
       "estg-10b",
     ],
   },
-  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 200 € vorbereitet:",
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 200 € vorbereitet:",
 }
 `;
 
@@ -391,7 +391,7 @@ exports[`the fallback dialogue router (characterization) > donations: wins over 
       "estg-10b",
     ],
   },
-  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 100 € vorbereitet:",
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 100 € vorbereitet:",
 }
 `;
 
@@ -747,7 +747,7 @@ exports[`the fallback dialogue router (characterization) > other person: a draft
       "estg-9-1",
     ],
   },
-  "replyText": "Die Angabe kann zu Person B oder einem Kind gehören. Damit sie nicht in deinen eigenen Feldern landet, habe ich nichts eingetragen. Öffne den passenden Bereich für die Person und prüfe dort die Angabe.",
+  "replyText": "Bitte gib die einfachen Arbeitswege getrennt an und nenne jeweils die Person. Schreib zum Beispiel „Person B fährt 24 km zur Arbeit.“ Ich habe keine Strecke eingetragen.",
 }
 `;
 
@@ -823,7 +823,7 @@ exports[`the fallback dialogue router (characterization) > relocation: stated am
       "estg-9-1",
     ],
   },
-  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1800 € vorbereitet:",
+  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1.800 € vorbereitet:",
 }
 `;
 
@@ -854,7 +854,7 @@ exports[`the fallback dialogue router (characterization) > relocation: wins over
       "estg-9-1",
     ],
   },
-  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 500 € vorbereitet:",
+  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 500 € vorbereitet:",
 }
 `;
 
@@ -1032,7 +1032,7 @@ exports[`the fallback dialogue router (characterization) > stored: Swiss health 
       "estg-10-1-3",
     ],
   },
-  "replyText": "Ich habe 4000 CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.",
+  "replyText": "Ich habe 4.000 CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.",
 }
 `;
 
@@ -1091,7 +1091,7 @@ exports[`the fallback dialogue router (characterization) > stored: donations nam
       "estg-10b",
     ],
   },
-  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 250 € vorbereitet:",
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 250 € vorbereitet:",
 }
 `;
 
@@ -1122,7 +1122,7 @@ exports[`the fallback dialogue router (characterization) > stored: relocation na
       "estg-9-1",
     ],
   },
-  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1100 € vorbereitet:",
+  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1.100 € vorbereitet:",
 }
 `;
 
@@ -1291,7 +1291,7 @@ exports[`the fallback dialogue router (characterization) > swiss: health insuran
       "estg-10-1-3",
     ],
   },
-  "replyText": "Ich habe 4500 CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.",
+  "replyText": "Ich habe 4.500 CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.",
 }
 `;
 

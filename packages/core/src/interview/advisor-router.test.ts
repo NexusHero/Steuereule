@@ -143,7 +143,7 @@ const CASES: Readonly<Record<string, RouterCase>> = {
   'training: more than 8 hours without an amount': { message: 'Mehr als 8 Std. unterwegs (ohne Übernachtung)' },
   'training: overnight stay': { message: 'Konferenz mit Übernachtung' },
   'training: online course with amount': { message: 'Online-Kurs von zu Hause (350 €)' },
-  'training: stated costs': { message: 'Das Zertifikat hat 1.250,00 € gekostet' },
+  'training: stated costs': { message: 'Das Zertifikat hat 1.250 € gekostet' },
   'training: business trip keyword asks': { message: 'Was ist mit meiner Dienstreise?' },
   'training: travel costs keyword asks': { message: 'Kann ich Fahrtkosten ansetzen?' },
   'training: wins over work tools': { message: 'Kurs zum Laptop, rein beruflich' },
@@ -156,7 +156,7 @@ const CASES: Readonly<Record<string, RouterCase>> = {
   'work tools: tools and work clothing ask': { message: 'Werkzeug und Berufskleidung' },
   'work tools: wins over relocation': { message: 'Hardware für 300 € nach dem Umzug für 900 €' },
   // 7. relocation
-  'relocation: stated amount': { message: 'Beruflicher Umzug wegen Jobwechsel hat 1.800,00 € gekostet' },
+  'relocation: stated amount': { message: 'Beruflicher Umzug wegen Jobwechsel hat 1.800 € gekostet' },
   'relocation: without an amount falls through to the default': { message: 'Ich bin beruflich umgezogen, der Umzug war teuer.' },
   'relocation: asks instead of taking the amount of another clause': { message: 'Umzug geplant. Spesen 300 €' },
   'relocation: wins over the commute': { message: 'Umzug für 500 € und 30 km Arbeitsweg' },
@@ -187,7 +187,7 @@ const CASES: Readonly<Record<string, RouterCase>> = {
   'stored: training without an amount over a noted training': { message: 'Mehr als 8 Std. unterwegs', digest: filledDigest },
   'stored: training costs over stored costs': { message: 'Fortbildung für 600 €', digest: filledDigest },
   'stored: work tools over a noted training': { message: 'Laptop rein beruflich', digest: filledDigest },
-  'stored: relocation names the previous amount': { message: 'Umzug für 1.100,00 €', digest: filledDigest },
+  'stored: relocation names the previous amount': { message: 'Umzug für 1.100 €', digest: filledDigest },
   'stored: commute without a stored distance': { message: 'Arbeitsweg 18 km', digest: noCommuteDigest },
   'stored: Swiss health insurance over a stored amount': { message: 'Krankenkasse 4000 CHF', digest: crossBorderDigest },
   // the other-person wrapper

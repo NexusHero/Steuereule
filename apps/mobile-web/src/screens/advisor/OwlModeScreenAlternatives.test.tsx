@@ -131,8 +131,12 @@ describe('the workbench never applies alternatives together (K1)', () => {
     const course = screen.getByTestId('draft-select-course')
     expect(course.getAttribute('role')).toBe('checkbox')
     expect(course.getAttribute('aria-checked')).toBe('true')
+    // The test SVG stub renders a View. The tick is decorative inside the labelled checkbox.
+    const mark = course.querySelector('[aria-hidden="true"]')
+    expect(mark?.childElementCount).toBe(1)
     fireEvent.click(course)
     expect(course.getAttribute('aria-checked')).toBe('false')
+    expect(mark?.childElementCount).toBe(0)
     fireEvent.click(screen.getByTestId('draft-select-other'))
     fireEvent.click(screen.getByTestId('eule-batch-apply-btn'))
     expect(apply).not.toHaveBeenCalled()

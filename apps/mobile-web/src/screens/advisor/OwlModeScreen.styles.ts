@@ -159,6 +159,12 @@ function workspaceStyles(t: UiTheme) {
       borderColor: t.color.linieWeich,
       gap: 4,
     } as ViewStyle,
+    draftSelection: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: t.space.s2 } as ViewStyle,
+    draftCheckbox: {
+      width: 20, height: 20, borderWidth: 2, borderRadius: 4, borderColor: t.color.tinte,
+      alignItems: 'center', justifyContent: 'center',
+    } as ViewStyle,
+    draftChecked: { backgroundColor: t.color.tinte } as ViewStyle,
     draftTopRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
