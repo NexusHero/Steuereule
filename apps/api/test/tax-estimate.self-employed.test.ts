@@ -108,6 +108,12 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     if (small.kind !== 'spanne' || large.kind !== 'spanne') throw new Error('expected ranges')
     expect(large.incomeTax.to).toBeGreaterThan(small.incomeTax.to)
     expect(small.result.to).toBeLessThan(0)
+    interview.seed('u', 2025, { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '181' })
+    const prepaid = await service.getState('u', 2025)
+    expect(prepaid).toMatchObject({
+      kind: 'spanne', prepayments: 18_100, incomeTax: large.incomeTax,
+      result: { from: large.result.from + 18_100, to: large.result.to + 18_100 },
+    })
   })
 
   it('a self-employed person with a Midijob: the business and the wage tax certificate together, the wage tax credited (ADR-0101 §22)', async () => {

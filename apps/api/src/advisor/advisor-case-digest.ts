@@ -37,23 +37,32 @@ export interface PrintoutGaps {
 
 /** The app's estimate as the owl reads it (`read_current_estimate`): the amounts, never a name or an id. */
 export function estimateReadingFrom(status: TaxEstimateStatus): AdvisorEstimateReading {
+  return projectEstimate(status, euroFromCents)
+}
+
+/** The MCP report keeps the counts and names the units at its wire boundary. */
+export function estimateReadingCents(status: TaxEstimateStatus): AdvisorEstimateReading<Cents> {
+  return projectEstimate(status, value => value)
+}
+
+function projectEstimate<M extends number>(status: TaxEstimateStatus, amount: (value: Cents) => M): AdvisorEstimateReading<M> {
   if (status.kind === 'offen') return { kind: 'open', missing: status.missing }
   if (status.kind === 'nicht-moeglich') return { kind: 'not-possible', reason: status.reason }
-  const range = (value: { readonly from: Cents; readonly to: Cents }) => ({ fromEur: euroFromCents(value.from), toEur: euroFromCents(value.to) })
+  const range = (value: { readonly from: Cents; readonly to: Cents }) => ({ fromEur: amount(value.from), toEur: amount(value.to) })
   return {
     kind: 'computed',
     result: range(status.result),
-    workExpensesEur: euroFromCents(status.werbungskosten),
+    workExpensesEur: amount(status.werbungskosten),
     provision: range(status.provision),
-    specialExpensesEur: euroFromCents(status.specialExpenses),
+    specialExpensesEur: amount(status.specialExpenses),
     taxableIncome: range(status.taxableIncome),
     incomeTax: range(status.incomeTax),
     solidaritySurcharge: range(status.solidaritaetszuschlag),
-    creditedTaxEur: euroFromCents(status.anrechnung),
-    prepaymentsEur: status.prepayments === undefined ? 0 : euroFromCents(status.prepayments),
+    creditedTaxEur: amount(status.anrechnung),
+    prepaymentsEur: amount(status.prepayments ?? asCents(0)),
     churchTaxOpen: status.churchTaxOpen,
     jointAssessment: status.jointAssessment === true,
-    breakdown: estimateLines(status),
+    breakdown: estimateLines(status, amount),
     rangeCauses: rangeCausesOf(status),
   }
 }
@@ -81,9 +90,9 @@ function rangeCausesOf(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): 
  * reduction off the income tax a second time). The figures are the estimate's, none is computed here;
  * a step the estimate does not name is left out.
  */
-function estimateLines(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): AdvisorEstimateLine[] {
-  const line = (label: string, value: Cents | { readonly from: Cents; readonly to: Cents }): AdvisorEstimateLine =>
-    typeof value === 'number' ? { label, amountEur: euroFromCents(value) } : value.from === value.to ? { label, amountEur: euroFromCents(value.from) } : { label, fromEur: euroFromCents(value.from), toEur: euroFromCents(value.to) }
+function estimateLines<M extends number>(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>, amount: (value: Cents) => M): AdvisorEstimateLine<M>[] {
+  const line = (label: string, value: Cents | { readonly from: Cents; readonly to: Cents }): AdvisorEstimateLine<M> =>
+    typeof value === 'number' ? { label, amountEur: amount(value) } : value.from === value.to ? { label, amountEur: amount(value.from) } : { label, fromEur: amount(value.from), toEur: amount(value.to) }
   const steps = status.breakdown
   const child = steps?.childAllowance
   const persons = steps?.persons ?? []

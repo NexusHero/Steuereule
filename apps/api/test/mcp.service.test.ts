@@ -228,6 +228,19 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     expect(JSON.parse(getText(read)).felder).toMatchObject([{ feld: 'lohnsteuer', wert: { cent: 12345 } }])
   })
 
+  it('rejects fractional euros and out-of-range counts before writing or simulating whole-euro fields', async () => {
+    const simulateEntries = vi.fn()
+    const client = await connectWith({ report: { simulateEntries } as never })
+    for (const [screen, field, cent] of [['interview', 'vorauszahlungen-betrag', 1], ['rente', 'jahresbetrag', -100], ['vorauszahlung', 'amount1', 10_000_000_100]] as const) {
+      for (const name of ['maske_eintragen', 'auswirkung_simulieren']) {
+        const result = await client.callTool({ name, arguments: { screen, field, taxYear: YEAR, value: { cent } } })
+        expect(result.isError, name + ' ' + field).toBe(true)
+        expect(getText(result)).toContain('INVALID_VALUE')
+      }
+    }
+    expect(simulateEntries).not.toHaveBeenCalled()
+  })
+
   it('retains a single rappen in salary, signed corrections and N-Gre, refusing cents for Swiss amounts', async () => {
     const client = await connectClient()
     const base = { screen: 'chLohnausweis', taxYear: YEAR }
@@ -254,7 +267,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const report = {
       report: async (_u: string, taxYear: number) => ({ taxYear, nextSteps: ['x'] }),
       openQuestions: async () => ({ openQuestions: 2, next: { id: 'job', kind: 'question', answers: ['Angestellt'] } }),
-      simulateEntries: async () => ({ ok: true, beforeRefundEur: 100, afterRefundEur: 250, deltaEur: 150 }),
+      simulateEntries: async () => ({ ok: true, beforeRefundCent: 10_000, afterRefundCent: 25_000, deltaCent: 15_000 }),
     }
     const client = await connectWith({ report: report as never })
 
@@ -274,12 +287,12 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   })
 
   it('szenario_simulieren hands every checked entry to one simulation, Person B’s in her data', async () => {
-    const report = { simulateEntries: vi.fn().mockResolvedValue({ ok: true, beforeRefundEur: 0, afterRefundEur: 10, deltaEur: 10 }) }
+    const report = { simulateEntries: vi.fn().mockResolvedValue({ ok: true, beforeRefundCent: 0, afterRefundCent: 1000, deltaCent: 1000 }) }
     const link = { spouseForAdvisor: async () => ({ spouseUserId: 'shadow-b', recordable: true, firstName: null, lastName: null }), dataUser: async () => 'shadow-b' }
     const client = await connectWith({ report: report as never, link: link as never })
     const eintraege = [{ screen: 'chLohnausweis', field: 'krankenkasseChf', value: { rappen: 359300 }, person: 'A' }, { screen: 'chLohnausweis', field: 'krankenkasseChf', value: { rappen: 359300 }, person: 'B' }]
     expect(JSON.parse(getText(await client.callTool({ name: 'szenario_simulieren', arguments: { taxYear: YEAR, eintraege } }))).deltaCent).toBe(1000)
-    expect(report.simulateEntries).toHaveBeenCalledWith(USER, YEAR, [expect.objectContaining({ field: 'krankenkasseChf', value: '3593', dataUserId: USER }), expect.objectContaining({ dataUserId: 'shadow-b' })])
+    expect(report.simulateEntries).toHaveBeenCalledWith(USER, YEAR, [expect.objectContaining({ field: 'krankenkasseChf', value: 359300, dataUserId: USER }), expect.objectContaining({ dataUserId: 'shadow-b' })])
     const bad = await client.callTool({ name: 'szenario_simulieren', arguments: { taxYear: YEAR, eintraege: [{ screen: 'lstb', field: 'gibtEsNicht', value: '1', person: 'A' }] } })
     expect(JSON.parse(getText(bad)).ok).toBe(false)
   })

@@ -59,7 +59,7 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
   it('computes the delta between the estimate before and after the entry', async () => {
     const estimate = { getState: vi.fn().mockResolvedValueOnce(computed(100, 100)).mockResolvedValueOnce(computed(250, 250)) }
     const result = await service({ estimate }).simulate('u', 2025, 'lstb', 'bruttoarbeitslohn', '50000')
-    expect(result).toEqual({ ok: true, beforeRefundEur: 100, afterRefundEur: 250, deltaEur: 150 })
+    expect(result).toEqual({ ok: true, beforeRefundCent: 10_000, afterRefundCent: 25_000, deltaCent: 15_000 })
   })
 
   it('says so when the church tax stays open after the scenario, so a delta of 0 is not read as "no effect"', async () => {
@@ -67,7 +67,7 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
     const open = { ...computed(100, 100), churchTaxOpen: true }
     const estimate = { getState: vi.fn().mockResolvedValue(open) }
     const result = await service({ estimate }).simulateEntries('u', 2025, [{ screen: 'stammdaten', field: 'kirchensteuerpflichtig', value: 'true' }])
-    expect(result).toMatchObject({ ok: true, deltaEur: 0, hinweis: expect.stringContaining('Kirchensteuer') })
+    expect(result).toMatchObject({ ok: true, deltaCent: 0, hinweis: expect.stringContaining('Kirchensteuer') })
     const closed = { getState: vi.fn().mockResolvedValueOnce(open).mockResolvedValueOnce(computed(40, 40)) }
     expect(await service({ estimate: closed }).simulateEntries('u', 2025, [{ screen: 'stammdaten', field: 'kirchensteuerpflichtig', value: 'true' }])).not.toHaveProperty('hinweis')
   })
@@ -179,6 +179,7 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
       breakdown: {
         persons: [{ incomeEur: centsFromEuro(90000), workExpensesEur: centsFromEuro(1230), creditedTaxEur: centsFromEuro(19770) }, { incomeEur: centsFromEuro(105000), workExpensesEur: centsFromEuro(2141), creditedTaxEur: centsFromEuro(4833) }],
         totalIncomeEur: centsFromEuro(195000),
+        provision: { totalEur: 2_702_900, pensionEur: 123_401 },
         extraordinaryBurdenEur: centsFromEuro(0),
         childAllowance: { allowanceEur: centsFromEuro(9540), childBenefitEur: centsFromEuro(3000), used: true },
         tariffTax: { from: centsFromEuro(51394), to: centsFromEuro(51394) },
@@ -191,7 +192,7 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
       const churchTax = { kind: 'spanne', due: { from: centsFromEuro(2754), to: centsFromEuro(2754.1) }, withheld: centsFromEuro(123.01), capOnApplication: false }
       const estimate = { getState: vi.fn().mockResolvedValue({ ...withBreakdown, churchTax }) }
       const result = await service({ estimate }).breakdown('u', 2024)
-      expect(reportAmounts(result)).toMatchObject({ solidaritaetszuschlagCent: 166749, ergebnisCent: -367749 })
+      expect(reportAmounts(result)).toMatchObject({ vorsorgeZeilen: { totalCent: 2_702_900, pensionCent: 123_401 }, solidaritaetszuschlagCent: 166749, ergebnisCent: -367749 })
       expect(result.kirchensteuer).toEqual({ kind: 'spanne', dueCent: { vonCent: 275400, bisCent: 275410 }, withheldCent: 12301, capOnApplication: false })
       expect(reportAmounts(result)).toMatchObject({ kirchensteuer: result.kirchensteuer })
     })
@@ -290,6 +291,7 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
       expect(rows.erstattung).toMatchObject({ erklaerungEur: -3677, bescheidEur: -4060, abweichungEur: -383 })
       expect(rows.erstattung).not.toHaveProperty('wirkungAufErstattungEur')
       expect(result.gesamtwirkungAufErstattungEur).toBe(-383)
+      expect(reportAmounts(result)).toMatchObject({ gesamtwirkungAufErstattungCent: -383, positionen: expect.arrayContaining([expect.objectContaining({ erklaerungCent: 27029, abweichungCent: -244 })]) })
       expect(result.wirkungenSummierenSichNicht).toBe(true)
     })
 

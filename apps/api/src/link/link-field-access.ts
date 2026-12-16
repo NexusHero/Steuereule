@@ -1,4 +1,4 @@
-import type { ScreenAccess } from '../common/screen-access.js'
+import { fieldText, type ScreenAccess } from '../common/screen-access.js'
 import type { PartnerCouplingRepository } from './link.repository.js'
 
 export const LINK_ACCESS_FIELDS = ['filingType', 'invitationCode'] as const
@@ -25,7 +25,8 @@ export function linkFieldAccess(link: PartnerCouplingRepository, setFilingType?:
         invitationCode: null,
       }
     },
-    async write(userId, taxYear, _instance, field, value) {
+    async write(userId, taxYear, _instance, field, input) {
+      const value = fieldText(input)
       if (field === 'filingType' && setFilingType) {
         await setFilingType(userId, taxYear, value === 'zusammen' ? 'zusammen' : 'einzel')
         return true

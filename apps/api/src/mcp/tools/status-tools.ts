@@ -128,7 +128,7 @@ export function registerReportTools(session: McpSession, deps: McpDeps): void {
     if (!target.ok) return { ok: false, error: target.error }
     const parsed = inputValue(entry.screen, entry.field, entry.value)
     if (!parsed.ok) return parsed
-    const checked = checkStageValue(entry.screen, entry.field, parsed.text)
+    const checked = typeof parsed.value === 'number' ? parsed : checkStageValue(entry.screen, entry.field, parsed.value)
     if (!checked.ok) return { ok: false, error: checked.error }
     const whose = await dataUserFor(deps.link, userId, taxYear, entry.screen, entry.field.trim(), entry.person)
     if (!whose.ok) return whose

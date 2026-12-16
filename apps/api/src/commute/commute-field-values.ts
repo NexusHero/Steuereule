@@ -1,4 +1,4 @@
-import { exactCentsFromText, fitsPrintBox, GERMAN_DATE_PATTERN, WORKPLACE_WIDTH_PT, type IsoWeekday } from '@steuereule/core'
+import { asCents, type MarkedValue, exactCentsFromText, fitsPrintBox, GERMAN_DATE_PATTERN, WORKPLACE_WIDTH_PT, type IsoWeekday } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import { MEANS_OF_TRANSPORT, WORK_EXPENSE_AMOUNT_FIELDS, WORK_EXPENSE_NOTE_FIELDS, type CommuteInputs, type MeansOfTransport } from './commute.repository.js'
 
@@ -113,9 +113,13 @@ const FIELD_PARSERS: ReadonlyMap<string, FieldParser> = new Map<string, FieldPar
 ])
 
 /** The inputs with one field replaced by the parsed value; `null` when the commute screen has no such field. */
-export function commuteInputsWith(current: CommuteInputs, field: string, value: string | null): CommuteInputs | null {
+export function commuteInputsWith(current: CommuteInputs, field: string, value: MarkedValue): CommuteInputs | null {
   const parse = FIELD_PARSERS.get(field)
   if (parse === undefined) return null
+  if (typeof value === 'number') {
+    if (parse !== workExpense || value < 0 || value > 100_000_000) throw new InvalidInputError('FIELD_VALUE_INVALID', 'Ungültiger Betrag für dieses Feld.')
+    return { ...current, [field]: asCents(value) }
+  }
   const parsed = parse(value, field)
   if (['sickDays', 'vacationDays', 'homeOfficeDays'].includes(field)) {
     return { ...current, [field]: parsed, [field + 'Known']: !!value?.trim() }

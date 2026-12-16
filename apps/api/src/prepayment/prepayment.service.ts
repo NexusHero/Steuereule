@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
-  asCents, euroFromCents, roundHalfUp, WHOLE_EURO, type Cents,
+  acceptsFieldCount, asCents, euroFromCents, roundHalfUp, WHOLE_EURO, type Cents,
   completedMonthsOf,
   nextPrepaymentDueDate,
   prepaymentAdjustment,
@@ -58,13 +58,12 @@ export interface PrepaymentState {
 }
 
 const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
-const MAX_AMOUNT_CENTS = 10_000_000_000
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] as const
 
 function validated(input: PrepaymentNoticeInput): PrepaymentNoticeInput {
   if (input.noticeDate !== null && !ISO_DAY.test(input.noticeDate)) throw new InvalidInputError('NOTICE_DATE_INVALID', 'bescheiddatum must be an ISO date yyyy-mm-dd')
-  for (const amount of input.amountsEur) {
-    if (amount !== null && (!Number.isSafeInteger(amount) || amount % WHOLE_EURO !== 0 || amount < 0 || amount > MAX_AMOUNT_CENTS)) {
+  for (const [index, amount] of input.amountsEur.entries()) {
+    if (amount !== null && !acceptsFieldCount('vorauszahlung', `amount${index + 1}`, amount)) {
       throw new InvalidInputError('PREPAYMENT_AMOUNT_INVALID', 'an amount of the notice is a whole number of euros from 0')
     }
   }

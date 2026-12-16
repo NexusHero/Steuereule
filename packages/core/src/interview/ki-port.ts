@@ -104,13 +104,13 @@ export interface AdvisorTurnRequest extends AgentTurnInput {
 }
 
 /** A range in euro; `from` equals `to` where the estimate is exact. */
-export interface AdvisorEuroRange {
-  readonly fromEur: number
-  readonly toEur: number
+export interface AdvisorEuroRange<M extends number = number> {
+  readonly fromEur: M
+  readonly toEur: M
 }
 
 /** One line of the estimate's calculation: a figure, or a range where the estimate is one. */
-export type AdvisorEstimateLine = { readonly label: string } & ({ readonly amountEur: number } | AdvisorEuroRange)
+export type AdvisorEstimateLine<M extends number = number> = { readonly label: string } & ({ readonly amountEur: M } | AdvisorEuroRange<M>)
 
 /** The app's current estimate for the year as the owl may read it: amounts only. */
 /** One person's figure of a Bescheid year in the owl's reading of the Verlauf. */
@@ -163,21 +163,21 @@ export interface AdvisorYearPreviewReading {
   readonly levers: readonly YearEndLever[]
 }
 
-export type AdvisorEstimateReading =
+export type AdvisorEstimateReading<M extends number = number> =
   | {
       readonly kind: 'computed'
       /** Positive = refund, negative = back payment; prepayments are already counted. */
-      readonly result: AdvisorEuroRange
-      readonly workExpensesEur: number
-      readonly provision: AdvisorEuroRange
-      readonly specialExpensesEur: number
-      readonly taxableIncome: AdvisorEuroRange
-      readonly incomeTax: AdvisorEuroRange
-      readonly solidaritySurcharge: AdvisorEuroRange
+      readonly result: AdvisorEuroRange<M>
+      readonly workExpensesEur: M
+      readonly provision: AdvisorEuroRange<M>
+      readonly specialExpensesEur: M
+      readonly taxableIncome: AdvisorEuroRange<M>
+      readonly incomeTax: AdvisorEuroRange<M>
+      readonly solidaritySurcharge: AdvisorEuroRange<M>
       /** Wage tax or creditable Swiss withholding tax already paid. */
-      readonly creditedTaxEur: number
+      readonly creditedTaxEur: M
       /** Income tax prepayments of the year (§ 37 EStG). */
-      readonly prepaymentsEur: number
+      readonly prepaymentsEur: M
       /** Church tax is not part of the result while its facts are open. */
       readonly churchTaxOpen: boolean
       readonly jointAssessment: boolean
@@ -185,7 +185,7 @@ export type AdvisorEstimateReading =
        * The way from the income to the result as finished lines, in order. A summary quotes these lines;
        * nothing in them is to be added up or subtracted again (a model took § 35a off twice).
        */
-      readonly breakdown?: readonly AdvisorEstimateLine[]
+      readonly breakdown?: readonly AdvisorEstimateLine<M>[]
       /**
        * Why the result is a range, in German, from the estimate's own figures; empty for a point value.
        * The owl names only these causes (real-data run: an invented reason).

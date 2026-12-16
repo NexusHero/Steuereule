@@ -1,4 +1,4 @@
-import type { ScreenAccess } from '../common/screen-access.js'
+import { fieldText, type ScreenAccess } from '../common/screen-access.js'
 import type { ProfileRepository } from './profile.repository.js'
 
 export const PROFILE_ACCESS_FIELDS = ['firstName', 'lastName', 'steuerId', 'steuernummer'] as const
@@ -18,7 +18,8 @@ export function profileFieldAccess(profile: ProfileRepository): ScreenAccess {
         steuernummer: p?.steuernummer ?? null,
       }
     },
-    async write(userId, _year, _instance, field, value) {
+    async write(userId, _year, _instance, field, input) {
+      const value = fieldText(input)
       const current = await profile.findByUserId(userId)
       await profile.upsert(userId, {
         firstName: current?.firstName ?? '',

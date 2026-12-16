@@ -1,6 +1,6 @@
 import { inputValue, unitInfo, type EntryValue } from '../money.js'
 import { Logger } from '@nestjs/common'
-import { describeFieldForPrompt, fieldsOfScreen, PERSON_B_SCREENS, provenanceKey, type Provenance, type Screen } from '@steuereule/core'
+import { describeFieldForPrompt, fieldsOfScreen, PERSON_B_SCREENS, provenanceKey, type MarkedValue, type Provenance, type Screen } from '@steuereule/core'
 import { z } from 'zod'
 import { DomainError } from '../../common/domain-error.js'
 import { isAiWritable } from '../../common/ai-write-policy.js'
@@ -48,11 +48,11 @@ export function registerEntryTools(session: McpSession, deps: McpDeps): void {
     const target = validateStageTarget(screen, entry.field, true)
     if (!target.ok) return { ok: false, error: target.error.startsWith('USE_BOOKING_TOOL') ? bookingRefusal : target.error }
     const field = entry.field.trim()
-    let cleanValue: string | null = null
+    let cleanValue: MarkedValue = null
     if (value !== null) {
       const parsed = inputValue(screen, field, value)
       if (!parsed.ok) return parsed
-      const checked = checkStageValue(screen, field, parsed.text)
+      const checked = typeof parsed.value === 'number' ? parsed : checkStageValue(screen, field, parsed.value)
       if (!checked.ok) return { ok: false, error: checked.error }
       cleanValue = checked.value
     }

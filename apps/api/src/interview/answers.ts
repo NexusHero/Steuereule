@@ -1,4 +1,4 @@
-import { asCents, type Cents, type ProgressionClauseInput, exactCentsFromText, fieldUnit, isValidAnswer, majorText, type Answers, type StepId } from '@steuereule/core'
+import { acceptsFieldCount, asCents, type Cents, type ProgressionClauseInput, exactCentsFromText, fieldUnit, isValidAnswer, majorText, type Answers, type StepId } from '@steuereule/core'
 import type { InterviewAnswerRecord, InterviewValue } from './interview-answer.repository.js'
 
 export const isAmountStep = (questionId: string) => fieldUnit('interview', questionId) === 'cent'
@@ -10,10 +10,9 @@ export function answerFromText(questionId: string, value: string): InterviewValu
 }
 
 export function acceptsAnswer(questionId: string, value: InterviewValue): boolean {
-  const numeric = typeof value === 'number'
-  if (numeric && !Number.isSafeInteger(value)) return false
-  if (numeric !== (isAmountStep(questionId) && value !== 'spaeter')) return false
-  return isValidAnswer(questionId as StepId, answerText(value))
+  if (typeof value === 'number') return acceptsFieldCount('interview', questionId, value)
+  if (isAmountStep(questionId) && value !== 'spaeter') return false
+  return isValidAnswer(questionId as StepId, value)
 }
 
 export function formAnswers(values: Readonly<Record<string, InterviewValue>>): Answers {

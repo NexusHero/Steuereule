@@ -1,4 +1,4 @@
-import type { ScreenAccess } from '../common/screen-access.js'
+import { fieldText, type ScreenAccess } from '../common/screen-access.js'
 import { MASTER_DATA_FIELDS, type MasterDataField, type MasterDataRepository } from './master-data.repository.js'
 
 /** The yes/no beside the master data's text fields (ADR-0052 amendment 3). */
@@ -34,7 +34,8 @@ export function masterDataFieldAccess(masterData: MasterDataRepository): ScreenA
       const liable = m?.kirchensteuerpflichtig
       return { ...Object.fromEntries(MASTER_DATA_FIELDS.map((f) => [f, m?.[f] ?? null])), [CHURCH_TAX_LIABLE]: liable === true || liable === false ? String(liable) : null }
     },
-    async write(userId, _year, _instance, field, value) {
+    async write(userId, _year, _instance, field, input) {
+      const value = fieldText(input)
       const current = (await masterData.findByUserId(userId)) ?? emptyMasterData()
       const changes =
         field === CHURCH_TAX_LIABLE

@@ -1,4 +1,4 @@
-import { taxWire, minorAmount, fieldSpec, fieldUnit, readWireAmount, toWireAmount, type WireMoney } from '@steuereule/core'
+import { taxWire, asCents, asRappen, fieldSpec, fieldUnit, acceptsFieldCount, readWireMinor, type MarkedValue, toWireAmount, type WireMoney } from '@steuereule/core'
 
 // The untrusted SDK input becomes a monetary value only after validation against the target field.
 export type EntryValue = string | { cent: number } | { rappen: number }
@@ -15,16 +15,16 @@ export function outputValue(screen: string | null, field: string, value: string 
   return unit ? toWireAmount(unit, value) : String(value)
 }
 
-export function inputValue(screen: string, field: string, value: EntryValue): { ok: true; text: string } | { ok: false; error: string } {
+export function inputValue(screen: string, field: string, value: EntryValue): { ok: true; value: NonNullable<MarkedValue> } | { ok: false; error: string } {
   const { einheit, schrittweite } = unitInfo(screen, field.trim())
   if (!einheit || value === 'spaeter' || value === 'unklar') {
-    return typeof value === 'string' ? { ok: true, text: value } : { ok: false, error: 'INVALID_VALUE: Dieses Feld erwartet Text.' }
+    return typeof value === 'string' ? { ok: true, value } : { ok: false, error: 'INVALID_VALUE: Dieses Feld erwartet Text.' }
   }
   try {
-    const text = readWireAmount(einheit, value)
-    // Reject before the legacy field normalizer could treat the dot as a thousands separator.
-    if (schrittweite === 100 && text.includes('.')) return { ok: false, error: 'INVALID_VALUE: Dieses Feld braucht ein Vielfaches von 100 ' + einheit + '.' }
-    return { ok: true, text }
+    const count = readWireMinor(einheit, value)
+    if (schrittweite === 100 && count % 100 !== 0) return { ok: false, error: 'INVALID_VALUE: Dieses Feld braucht ein Vielfaches von 100 ' + einheit + '.' }
+    if (!acceptsFieldCount(screen, field.trim(), count)) return { ok: false, error: 'INVALID_VALUE: Der Betrag liegt außerhalb des zulässigen Bereichs für dieses Feld.' }
+    return { ok: true, value: count }
   } catch {
     return { ok: false, error: 'INVALID_VALUE: Geld als Objekt mit ganzzahligem Feld „' + einheit + '“ übergeben.' }
   }
@@ -47,8 +47,8 @@ function present(data: unknown): unknown {
       if ('rappen' in value && typeof value.rappen === 'number') return [name.replace(/Chf$/, '') + 'Rappen', value.rappen]
     }
     const key = name.replace(/Eur$/, 'Cent').replace(/Chf$/, 'Rappen')
-    // MCP-only projections (e.g. splitting.advantageEur) use explicit unit suffixes.
-    if (key !== name && typeof value === 'number') return [key, minorAmount(value)]
+    // The report services supply counts. Only the name changes, including in nested provision lines.
+    if (key !== name && typeof value === 'number') return [key, key.endsWith('Cent') ? asCents(value) : asRappen(value)]
     return [key, present(value)]
   }))
 }

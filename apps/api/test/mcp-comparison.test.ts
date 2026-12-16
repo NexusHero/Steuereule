@@ -35,7 +35,7 @@ const estimateFor = (over: Record<string, unknown> = {}) => ({
 function service(options: { estimate?: (userId: string, year: number) => unknown; answers?: Record<string, string>; values?: (year: number, keys: readonly string[]) => Record<string, string | null> } = {}) {
   const estimate = { getState: vi.fn(async (u: string, y: number) => (options.estimate ?? (() => estimateFor()))(u, y)) }
   const interview = { getState: vi.fn().mockResolvedValue({ answers: options.answers ?? { lohnersatz: 'Nein' }, nextStep: { kind: 'done' }, openItems: 0 }) }
-  const confirmation = { readRawValues: vi.fn(async (_u: string, y: number, keys: readonly string[]) => (options.values ?? (() => ({})))(y, keys)) }
+  const confirmation = { readMarkedValues: vi.fn(async (_u: string, y: number, keys: readonly string[]) => (options.values ?? (() => ({})))(y, keys)) }
   return new McpReportService(estimate as never, {} as never, confirmation as never, interview as never, {} as never, passThroughTransactionRunner)
 }
 
@@ -100,12 +100,12 @@ describe('the comparison tools over MCP', () => {
 
   it('veranlagung_vergleichen and vorjahr_vergleichen read with the read scope, audit, and count records of both years', async () => {
     const audited: string[] = []
-    const report = { compareFilingTypes: vi.fn().mockResolvedValue({ ok: true, differenzEur: -900 }), compareYears: vi.fn().mockResolvedValue({ ok: true, vorjahr: 2024 }) }
+    const report = { compareFilingTypes: vi.fn().mockResolvedValue({ ok: true, differenzCent: -90001 }), compareYears: vi.fn().mockResolvedValue({ ok: true, vorjahr: 2024 }) }
     const rentals = { listForUserAndYear: vi.fn(async (_u: string, y: number) => (y === 2024 ? [{ id: 'r1' }, { id: 'r2' }] : [{ id: 'r3' }])) }
     const children = { list: vi.fn(async () => ({ kinder: [{ id: 'k1', firstName: 'Lio' }] })) }
     const client = await connect(['steuerdaten:read'], { report, rentals, children, audit: { append: async (e: { resource: string }) => void audited.push(e.resource) } })
 
-    expect(JSON.parse(text(await client.callTool({ name: 'veranlagung_vergleichen', arguments: { taxYear: 2025 } })))).toEqual({ ok: true, differenzCent: -90000 })
+    expect(JSON.parse(text(await client.callTool({ name: 'veranlagung_vergleichen', arguments: { taxYear: 2025 } })))).toEqual({ ok: true, differenzCent: -90001 })
     const years = JSON.parse(text(await client.callTool({ name: 'vorjahr_vergleichen', arguments: { taxYear: 2025 } })))
     expect(years).toMatchObject({ ok: true, vorjahr: 2024, datensaetze: { vermietungsobjekte: { vorjahr: 2, diesesJahr: 1 }, kinder: { vorjahr: 1, diesesJahr: 1 } } })
     expect(JSON.stringify(years)).not.toContain('Lio')

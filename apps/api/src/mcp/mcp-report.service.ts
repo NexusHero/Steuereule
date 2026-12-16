@@ -1,8 +1,8 @@
 import { recordedProgressionClause } from '../interview/answers.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { reportAmounts } from './money.js'
-import { asCents, type Cents, roundHalfUp, scaleCents, WHOLE_EURO, estimateMidpointCents, euroFromCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
-import { estimateReadingFrom } from '../advisor/advisor-case-digest.js'
+import { asCents, type Cents, type MarkedValue, roundHalfUp, scaleCents, WHOLE_EURO, estimateMidpointCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
+import { estimateReadingCents } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
 import { AssessmentService } from '../assessment/assessment.service.js'
@@ -19,7 +19,7 @@ class SimulationRollback extends Error {}
 
 export interface AssistantReport {
   readonly taxYear: number
-  readonly estimate: AdvisorEstimateReading | { readonly kind: 'unavailable' }
+  readonly estimate: AdvisorEstimateReading<Cents> | { readonly kind: 'unavailable' }
   /** `checked: false` when the pre-check could not run: then nothing is known to be ready. */
   readonly printout: { readonly checked: boolean; readonly ready: boolean; readonly gaps: readonly string[] }
   readonly unconfirmed: readonly { readonly annex: string; readonly count: number }[]
@@ -37,13 +37,13 @@ export interface AssistantQuestion {
 export interface SimulationEntry {
   readonly screen: Screen
   readonly field: string
-  readonly value: string
+  readonly value: NonNullable<MarkedValue>
   readonly instance?: string | undefined
   readonly dataUserId?: string | undefined
 }
 
 export type SimulationResult =
-  | { readonly ok: true; readonly beforeRefundEur: number; readonly afterRefundEur: number; readonly deltaEur: number; readonly hinweis?: string }
+  | { readonly ok: true; readonly beforeRefundCent: Cents; readonly afterRefundCent: Cents; readonly deltaCent: Cents; readonly hinweis?: string }
   | { readonly ok: false; readonly reason: string }
 
 /**
@@ -66,7 +66,7 @@ const YEARLY_KEYS: readonly { readonly screen: Screen; readonly field: string; r
     .filter((spec) => !spec.perInstance)
     .map((spec) => ({ screen, field: spec.field, key: provenanceKey(screen, spec.field) })),
 )
-const isFilled = (value: string | null | undefined): boolean => value !== null && value !== undefined && value.trim() !== ''
+const isFilled = (value: MarkedValue | undefined): boolean => typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')
 
 /** The figures of the breakdown compared year to year, when both years have them. */
 const COMPARED_FIGURES = ['summeDerEinkuenfteCent', 'vorsorgeAbzugCent', 'sonderausgabenCent', 'zuVersteuerndesEinkommenCent', 'einkommensteuerCent', 'angerechnetCent', 'ergebnisCent'] as const
@@ -93,7 +93,7 @@ export class McpReportService {
 
   async report(userId: string, taxYear: number): Promise<AssistantReport> {
     const [estimate, gaps, overview, interview] = await Promise.all([
-      this.estimate.getState(userId, taxYear).then(estimateReadingFrom, () => ({ kind: 'unavailable' as const })),
+      this.estimate.getState(userId, taxYear).then(estimateReadingCents, () => ({ kind: 'unavailable' as const })),
       this.printout.check(userId, taxYear).then((check) => check.missing, () => null),
       this.confirmation.overview(userId, taxYear),
       this.openQuestions(userId, taxYear),
@@ -238,8 +238,8 @@ export class McpReportService {
     const [now, before, valuesNow, valuesBefore] = await Promise.all([
       this.breakdown(userId, taxYear).catch(() => ({ ok: false })),
       this.breakdown(userId, prior).catch(() => ({ ok: false })),
-      this.confirmation.readRawValues(userId, taxYear, keys),
-      this.confirmation.readRawValues(userId, prior, keys),
+      this.confirmation.readMarkedValues(userId, taxYear, keys),
+      this.confirmation.readMarkedValues(userId, prior, keys),
     ])
     const filledBefore = YEARLY_KEYS.filter((entry) => isFilled(valuesBefore[entry.key]))
     if (before.ok !== true && filledBefore.length === 0) return { ok: false, grund: `Für ${prior} sind in diesem Konto keine Angaben erfasst; es gibt kein Vorjahr zum Vergleich.` }
@@ -368,9 +368,9 @@ export class McpReportService {
         }
         const after = await this.estimate.getState(userId, taxYear)
         if (before.kind === 'spanne' && after.kind === 'spanne') {
-          const beforeRefundEur = euroFromCents(estimateMidpointCents(before.result))
-          const afterRefundEur = euroFromCents(estimateMidpointCents(after.result))
-          result = { ok: true, beforeRefundEur, afterRefundEur, deltaEur: afterRefundEur - beforeRefundEur, ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
+          const beforeRefundCent = estimateMidpointCents(before.result)
+          const afterRefundCent = estimateMidpointCents(after.result)
+          result = { ok: true, beforeRefundCent, afterRefundCent, deltaCent: asCents(afterRefundCent - beforeRefundCent), ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
         } else if (after.kind === 'spanne') {
           result = { ok: false, reason: 'Mit dieser Angabe wird die Schätzung erstmals möglich; einen Unterschied zu vorher gibt es noch nicht.' }
         } else {

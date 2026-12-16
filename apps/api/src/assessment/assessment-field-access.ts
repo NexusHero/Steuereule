@@ -1,6 +1,6 @@
 import {
   ASSESSMENT_FIELD_IDS,
-  wageText, exactCentsFromText, matchesAssessmentStep, type Cents,
+  matchesAssessmentStep, type Cents, type MarkedValue,
   ASSESSMENT_NEW_POSITION_IDS,
   ISO_DATE_PATTERN,
   isAssessmentPositionId,
@@ -9,7 +9,7 @@ import {
   type AssessmentField,
 } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
-import type { ScreenAccess } from '../common/screen-access.js'
+import { fieldCents, fieldText, type ScreenAccess } from '../common/screen-access.js'
 import type { AssessmentRepository } from './assessment.repository.js'
 
 /** The five figures, the Besteuerungsgrundlagen beyond them, the date and the Erläuterungen (ADR-0098 §8). */
@@ -17,12 +17,11 @@ export const ASSESSMENT_ACCESS_FIELDS = [...ASSESSMENT_FIELD_IDS, ...ASSESSMENT_
 const MAX_EXPLANATIONS_LENGTH = 4_000
 
 /** A figure of the Bescheid as it is stored: cents within the field's range. `null` and „unklar“ pass as they are. */
-function storedAmount(field: string, value: string | null): Cents | 'unklar' | null {
+function storedAmount(field: string, value: MarkedValue): Cents | 'unklar' | null {
   if (value === null || value === 'unklar') return value
-  const trimmed = value.trim()
   let n: Cents
   try {
-    n = exactCentsFromText(trimmed)
+    n = fieldCents(typeof value === 'string' ? value.trim() : value)
   } catch {
     throw new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" requires an exact amount or "unklar".`)
   }
@@ -37,7 +36,7 @@ function storedAmount(field: string, value: string | null): Cents | 'unklar' | n
 /** The confirmation path's view of the screen `assessment` (ADR-0066, ADR-0098): the Bescheid of a year. */
 export function assessmentFieldAccess(assessment: AssessmentRepository): ScreenAccess {
   // Any Bescheid value taken over, from whichever entry point, may be the first of an Eckjahr (ADR-0098 §4).
-  const written = async (userId: string, taxYear: number, value: string | null) => {
+  const written = async (userId: string, taxYear: number, value: MarkedValue) => {
     if (value !== null) await assessment.recordExternalYear(userId, taxYear)
     return true
   }
@@ -47,18 +46,19 @@ export function assessmentFieldAccess(assessment: AssessmentRepository): ScreenA
     async read(userId, taxYear) {
       const r = await assessment.findForUserAndYear(userId, taxYear)
       return {
-        einnahmen: wageText(r?.fields.einnahmen),
-        vorsorgeaufwand: wageText(r?.fields.vorsorgeaufwand),
-        anrechnung: wageText(r?.fields.anrechnung),
-        festgesetzteSteuer: wageText(r?.fields.festgesetzteSteuer),
-        erstattung: wageText(r?.fields.erstattung),
-        ...Object.fromEntries(ASSESSMENT_NEW_POSITION_IDS.map((id) => [id, wageText(r?.positions?.[id])])),
+        einnahmen: r?.fields.einnahmen ?? null,
+        vorsorgeaufwand: r?.fields.vorsorgeaufwand ?? null,
+        anrechnung: r?.fields.anrechnung ?? null,
+        festgesetzteSteuer: r?.fields.festgesetzteSteuer ?? null,
+        erstattung: r?.fields.erstattung ?? null,
+        ...Object.fromEntries(ASSESSMENT_NEW_POSITION_IDS.map((id) => [id, r?.positions?.[id] ?? null])),
         assessmentDate: r?.assessmentDate ?? null,
         erlaeuterungen: r?.explanations ?? null,
       }
     },
-    async write(userId, taxYear, _instance, field, value) {
+    async write(userId, taxYear, _instance, field, input) {
       if (field === 'assessmentDate') {
+        const value = fieldText(input)
         if (value !== null && !ISO_DATE_PATTERN.test(value)) {
           throw new InvalidInputError('BESCHEIDDATUM_INVALID', 'assessmentDate must be an ISO yyyy-mm-dd date.')
         }
@@ -66,6 +66,7 @@ export function assessmentFieldAccess(assessment: AssessmentRepository): ScreenA
         return written(userId, taxYear, value)
       }
       if (field === 'erlaeuterungen') {
+        const value = fieldText(input)
         const text = value === null ? null : value.trim()
         if (text !== null && text.length > MAX_EXPLANATIONS_LENGTH) {
           throw new InvalidInputError('FIELD_VALUE_INVALID', `"erlaeuterungen" must be at most ${MAX_EXPLANATIONS_LENGTH} characters.`)
@@ -74,9 +75,9 @@ export function assessmentFieldAccess(assessment: AssessmentRepository): ScreenA
         return written(userId, taxYear, text === '' ? null : text)
       }
       if ((ASSESSMENT_FIELD_IDS as readonly string[]).includes(field) || isAssessmentPositionId(field)) {
-        const stored = storedAmount(field, value)
+        const stored = storedAmount(field, input)
         await assessment.setField(userId, taxYear, field as AssessmentField, stored)
-        return written(userId, taxYear, value)
+        return written(userId, taxYear, input)
       }
       return false
     },

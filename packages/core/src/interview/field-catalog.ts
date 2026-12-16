@@ -359,7 +359,7 @@ const DECLARED: Readonly<Record<Screen, { readonly routes?: readonly string[]; r
   vorauszahlung: {
     routes: ['vorauszahlungen'],
     perInstance: false,
-    fields: { noticeDate: date, ...fromList(PREPAYMENT_NOTICE_FIELDS.filter((f) => f !== 'noticeDate'), amount) },
+    fields: { noticeDate: date, ...fromList(PREPAYMENT_NOTICE_FIELDS.filter((f) => f !== 'noticeDate'), { kind: 'amount', max: 100_000_000 }) },
   },
 }
 
@@ -523,6 +523,16 @@ export function fieldUnit(screen: string, field: string): MoneyUnit | undefined 
   if (kind.kind === 'integer' && (screen === 'assessment' || field === 'depreciationStatement')) return 'cent'
   if (kind.kind === 'amount' || (kind.kind === 'decimal' && kind.money)) return screen === 'chLohnausweis' ? 'rappen' : 'cent'
   return undefined
+}
+
+/** Validate a monetary count against the same bounds and step as the form without parsing a display string. */
+export function acceptsFieldCount(screen: string, field: string, count: number): boolean {
+  if (!Number.isSafeInteger(count) || !fieldUnit(screen, field)) return false
+  const spec = fieldSpec(screen, field)!.value
+  const kind = spec.kind === 'interview' ? QUESTIONS[field as EntryStepId].form : spec
+  if (kind.kind !== 'decimal' && count % WHOLE_EURO !== 0) return false
+  if (kind.kind === 'amount') return (kind.signed || count >= 0) && Math.abs(count) <= kind.max * WHOLE_EURO
+  return (kind.kind === 'integer' || kind.kind === 'decimal') && count >= kind.min * WHOLE_EURO && count <= kind.max * WHOLE_EURO
 }
 
 /** The fields of a screen, in catalogue order. */

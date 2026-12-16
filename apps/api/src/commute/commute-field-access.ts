@@ -1,4 +1,4 @@
-import { majorText, calculateWorkdays, commuteCalendarByWay, effectivePublicHolidays, hasSecondWay, validCommutePeriod, weekdaysInPeriod, germanStateOfAddress, isHolidayRegion } from '@steuereule/core'
+import { type MarkedValue, calculateWorkdays, commuteCalendarByWay, effectivePublicHolidays, hasSecondWay, validCommutePeriod, weekdaysInPeriod, germanStateOfAddress, isHolidayRegion } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { ScreenAccess } from '../common/screen-access.js'
 import { commuteInputsWith } from './commute-field-values.js'
@@ -54,7 +54,7 @@ const emptyInputs = (): CommuteInputs => ({
 
 const text = (value: string | number | boolean | null | undefined): string | null => (value === null || value === undefined ? null : String(value))
 
-function fieldsOf(r: CommuteInputs): Record<string, string | null> {
+function fieldsOf(r: CommuteInputs): Record<string, MarkedValue> {
   return {
     workdays: r.workdays.join(','),
     vacationDays: r.vacationDaysKnown === false ? null : String(r.vacationDays),
@@ -67,7 +67,7 @@ function fieldsOf(r: CommuteInputs): Record<string, string | null> {
     transport: r.transport,
     publicHolidays: text(r.publicHolidays),
     publicHolidayRegion: r.publicHolidayRegion ?? null,
-    ...Object.fromEntries(WORK_EXPENSE_AMOUNT_FIELDS.map((f) => [f, r[f] == null ? null : majorText(r[f])])),
+    ...Object.fromEntries(WORK_EXPENSE_AMOUNT_FIELDS.map((f) => [f, r[f] ?? null])),
     ...Object.fromEntries(WORK_EXPENSE_NOTE_FIELDS.map((f) => [f, r[f] ?? null])),
     periodFrom: r.periodFrom ?? null,
     periodTo: r.periodTo ?? null,

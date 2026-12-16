@@ -1,3 +1,4 @@
+import { fieldText } from '../../common/screen-access.js'
 import { reportAmounts } from '../money.js'
 import { maritalStatusFor } from '../../master-data/household.js'
 import { z } from 'zod'
@@ -52,7 +53,7 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
       if (reader.specs.some((spec) => spec.perInstance) && instance === undefined) return refused('RECORD_REQUIRED: Diese Maske braucht `instance` (z. B. aus kinder_auflisten).')
 
       const keys = reader.specs.map((spec) => provenanceKey(screen, spec.field, instance))
-      const [values, markings] = await Promise.all([deps.confirmation.readRawValues(reader.dataUserId, taxYear, keys), deps.confirmation.list(reader.dataUserId, taxYear)])
+      const [values, markings] = await Promise.all([deps.confirmation.readMarkedValues(reader.dataUserId, taxYear, keys), deps.confirmation.list(reader.dataUserId, taxYear)])
       const felder = reader.specs.flatMap((spec, index) => {
         const key = keys[index]!
         const raw = values[key] ?? null
@@ -81,17 +82,17 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
     async ({ taxYear }) => {
 
       const person = async (dataUserId: string, label: 'A' | 'B') => {
-        const v = await deps.confirmation.readRawValues(dataUserId, taxYear, ['stammdaten.geburtsdatum', 'stammdaten.plz', 'stammdaten.familienstand', 'stammdaten.religion', 'stammdaten.kirchensteuerpflichtig', 'interview.beruf', 'lstb.bruttoarbeitslohn', 'chLohnausweis.bruttolohn-total'])
+        const v = await deps.confirmation.readMarkedValues(dataUserId, taxYear, ['stammdaten.geburtsdatum', 'stammdaten.plz', 'stammdaten.familienstand', 'stammdaten.religion', 'stammdaten.kirchensteuerpflichtig', 'interview.beruf', 'lstb.bruttoarbeitslohn', 'chLohnausweis.bruttolohn-total'])
         const liable = v['stammdaten.kirchensteuerpflichtig']
         return {
           person: label,
-          alterJahre: ageAtYearEnd(v['stammdaten.geburtsdatum'], taxYear),
-          bundesland: stateOfPostalCode(v['stammdaten.plz']),
-          familienstand: v['stammdaten.familienstand'] ?? null,
+          alterJahre: ageAtYearEnd(fieldText(v['stammdaten.geburtsdatum'] ?? null), taxYear),
+          bundesland: stateOfPostalCode(fieldText(v['stammdaten.plz'] ?? null)),
+          familienstand: fieldText(v['stammdaten.familienstand'] ?? null),
           berufsgruppe: v['interview.beruf'] ?? null,
           // The user's confession wins over the yes/no the assistant may set (amendment 3, 7).
-          kirchensteuerpflichtig: churchTaxLiableFrom(v['stammdaten.religion']) ?? (liable === 'true' ? true : liable === 'false' ? false : null),
-          lohnAus: [...(v['lstb.bruttoarbeitslohn'] ? ['Deutschland'] : []), ...(v['chLohnausweis.bruttolohn-total'] ? ['Schweiz'] : [])],
+          kirchensteuerpflichtig: churchTaxLiableFrom(fieldText(v['stammdaten.religion'] ?? null)) ?? (liable === 'true' ? true : liable === 'false' ? false : null),
+          lohnAus: [...(v['lstb.bruttoarbeitslohn'] != null ? ['Deutschland'] : []), ...(v['chLohnausweis.bruttolohn-total'] != null ? ['Schweiz'] : [])],
         }
       }
       const [summary, spouse, filing, kinder, marks] = await Promise.all([
