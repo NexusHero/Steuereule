@@ -73,7 +73,7 @@ export function useCockpit(
   const query = useCockpitControllerGetCockpitSummary(year)
   const selfEmployment = useSelfEmploymentCapability()
   const [pulling, setPulling] = useState(false)
-  const facts = useFilingFacts(year)
+  const facts = useFilingFacts(year, isSignedIn)
   const { interviewQuery, masterDataValue, answers, path } = facts
   const { isJointMarried, partnerName, tileFacts, maritalConflict } = useHouseholdTiles(year, isSignedIn, facts, tr)
   const plausibility = usePlausibility(year, { enabled: isSignedIn })
@@ -208,10 +208,11 @@ export function useCockpit(
   }
 }
 
-function useFilingFacts(year: number) {
+function useFilingFacts(year: number, isSignedIn: boolean) {
   const interviewQuery = useInterviewControllerGetInterview(year)
-  const masterDataQuery = useMasterDataControllerRead()
-  const masterDataValue = masterDataQuery.data?.data ?? null
+  const masterDataQuery = useMasterDataControllerRead({ query: { enabled: isSignedIn } })
+  // Disabled queries may still hold the previous account's cached result.
+  const masterDataValue = isSignedIn ? masterDataQuery.data?.data ?? null : null
   const interview = interviewQuery.data?.data ?? null
   const answers = (interview?.answers ?? {}) as Answers
   const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(interview.answers) : null
