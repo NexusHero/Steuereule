@@ -19559,6 +19559,10 @@
             "type": "number",
             "nullable": true
           },
+          "specialDepreciationNeedsReview": {
+            "type": "boolean",
+            "description": "Re-enter special depreciation before booking or exporting. This asset is excluded from register totals."
+          },
           "specialDepreciation": {
             "type": "string",
             "nullable": true,

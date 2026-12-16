@@ -89,6 +89,7 @@ export interface FixedAssetRecord {
   readonly usefulLifeYears: number | null
   /** JSON `{ byYear: { [year]: cents }, costReduction: cents }`. */
   readonly specialDepreciation: string | null
+  readonly specialDepreciationNeedsReview?: boolean
   /** JSON `{ date, proceedsCents }`. */
   readonly disposal: string | null
   /** JSON `{ use, completed, applicationFiled?, constructionStarted?, contractSigned? }` (§ 7 Abs. 4, 5a EStG). */
@@ -97,7 +98,7 @@ export interface FixedAssetRecord {
   readonly vatCorrection: string | null
 }
 
-export type NewFixedAsset = Omit<FixedAssetRecord, 'id'>
+export type NewFixedAsset = Omit<FixedAssetRecord, 'id' | 'specialDepreciationNeedsReview'>
 
 export interface BankTransactionRecord {
   readonly id: string

@@ -413,6 +413,7 @@ export class FixedAssetDto {
   @ApiProperty({ enum: ['linear', 'degressive', 'elektrofahrzeug', 'gwg', 'sofort', 'building', 'building_degressive'] }) method!: string
   @ApiProperty({ enum: ASSET_CATEGORIES, nullable: true }) category!: string | null
   @ApiProperty({ type: Number, nullable: true }) usefulLifeYears!: number | null
+  @ApiPropertyOptional({ type: Boolean, description: 'Re-enter special depreciation before booking or exporting. This asset is excluded from register totals.' }) specialDepreciationNeedsReview?: boolean
   @ApiProperty({ type: String, nullable: true, description: 'JSON: { byYear: { [year]: cents }, costReduction: cents }.' }) specialDepreciation!: string | null
   @ApiProperty({ type: String, nullable: true, description: 'JSON: { date, proceedsCents }.' }) disposal!: string | null
   @ApiProperty({ type: String, nullable: true, description: 'JSON: { use, completed, applicationFiled?, constructionStarted?, contractSigned? } (§ 7 Abs. 4, 5a EStG).' }) buildingFacts!: string | null

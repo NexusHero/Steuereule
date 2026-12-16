@@ -36,7 +36,7 @@ export class AssetService {
   async assets(userId: string, year: number, ref: BusinessRef) {
     await this.context.assertOpen(userId, year)
     const records = await this.repository.listAssets(userId, ref, year)
-    const register = assetRegister(records.map((r) => registerAssetOf(r, year)), year)
+    const register = assetRegister(records.filter(r => !r.specialDepreciationNeedsReview).map(r => registerAssetOf(r, year)), year)
     // The books the assets were bought in, for the input VAT of each purchase (§ 15a UStG starts from it).
     const years = [...new Set([...records.map((r) => Number(r.acquisitionDate.slice(0, 4))), year - 1])]
     const books = new Map(await Promise.all(years.map(async (y) => [y, await this.repository.loadBook(userId, y, ref)] as const)))
@@ -130,7 +130,7 @@ export class AssetService {
       ...(facts.specialDepreciation !== undefined ? { specialDepreciation: facts.specialDepreciation === null ? null : JSON.stringify(facts.specialDepreciation) } : {}),
       ...(facts.vatCorrection !== undefined ? { vatCorrection: facts.vatCorrection === null ? null : JSON.stringify(facts.vatCorrection) } : {}),
     }
-    const next = { ...current, ...patch }
+    const next = { ...current, ...patch, specialDepreciationNeedsReview: current.specialDepreciationNeedsReview === true && facts.specialDepreciation === undefined }
     ledgerCall(() => registerAssetOf(next, year))
     ledgerCall(() => vatCorrectionOf(next))
     const updated = await this.repository.setAssetFacts(userId, assetId, patch)

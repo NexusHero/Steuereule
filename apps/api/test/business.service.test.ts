@@ -662,7 +662,7 @@ describe('BusinessService (ADR-0101)', () => {
     const { service, repository } = setup()
     const base = { label: 'E-Transporter', account: '0350', acquisitionCostCents: 4_000_000, method: 'elektrofahrzeug' }
     await service.createAsset('u', 2025, A1, { ...base, acquisitionDate: '2025-08-01' })
-    await expect(service.createAsset('u', 2025, A1, { ...base, label: 'zu früh', acquisitionDate: '2025-06-30' })).rejects.toMatchObject({ code: 'BUSINESS_RULE', message: expect.stringContaining('75 % AfA') })
+    await expect(service.createAsset('u', 2025, A1, { ...base, label: 'zu früh', acquisitionDate: '2025-06-30' })).rejects.toMatchObject({ code: 'BUSINESS_RULE', message: expect.stringContaining('AfA von 75 %') })
     const stored = await repository.listAssets('u', A1, 2025)
     expect(stored.map((a) => a.label)).toEqual(['E-Transporter'])
   })

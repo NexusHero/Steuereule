@@ -180,9 +180,9 @@ describe('ELSTER fill-in help over the whole return (ADR-0101 §16)', () => {
     expect(forms.filter((f) => f.form === 'ust-2-a')).toHaveLength(1)
     const shop = await help.help(USER, 2025, A1, 'anlage-euer', 'betrieb-2')
     expect(shop.instance).toMatchObject({ kind: 'business', number: 2 })
-    expect(shop.lines.find((l) => l.kennzahlen.includes('112'))?.value).toBe(2000)
+    expect(shop.lines.find((l) => l.kennzahlen.includes('112'))?.value).toBe(200_000)
     const vat = await help.help(USER, 2025, A1, 'ust-2-a', undefined)
-    expect(vat.lines.find((l) => l.id === 'ust.umsatz-19')?.value).toBe(3000)
+    expect(vat.lines.find((l) => l.id === 'ust.umsatz-19')?.value).toBe(300_000)
   })
 
   it('Anlage S: the profit stands in its Zeile once lines read off Mein ELSTER are filed (ADR-0101 §22)', async () => {
@@ -193,7 +193,7 @@ describe('ELSTER fill-in help over the whole return (ADR-0101 §16)', () => {
     try {
       const s = await help.help(USER, 2025, A1, 'anlage-s', undefined)
       expect(s).toMatchObject({ status: 'published', lineNumbersAvailable: true })
-      expect(s.lines).toEqual([{ id: 'anlage-s.gewinn', zeile: '4', kennzahlen: ['100'], label: 'Gewinn', column: null, value: 1190 }])
+      expect(s.lines).toEqual([{ id: 'anlage-s.gewinn', zeile: '4', kennzahlen: ['100'], label: 'Gewinn', column: null, value: 119_000 }])
     } finally {
       clearSuppliedLines()
     }

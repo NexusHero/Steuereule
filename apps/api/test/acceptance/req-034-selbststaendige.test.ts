@@ -280,7 +280,9 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     const old = await prisma.bankTransaction.create({ data: { ledgerId, userId, taxYear: YEAR, fingerprint: 'zero', amount: '0', details } })
     const list = async () => (await (await call(cookie, 'GET', '/bank')).json()) as { id: string; status: string }[]
     expect(await list()).toMatchObject([{ transaction: { amount: 201 } }, { transaction: { amount: 0 } }])
-    expect((await call(cookie, 'POST', `/bank/${old.id}/buchen`, { account: '8400' })).status).toBe(400)
+    const refused = await call(cookie, 'POST', `/bank/${old.id}/buchen`, { account: '8400' })
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toMatchObject({ code: 'BANK_AMOUNT_ZERO' })
     expect((await call(cookie, 'POST', `/bank/${old.id}/ignorieren`, {})).status).toBe(204)
     expect((await list()).find(row => row.id === old.id)?.status).toBe('ignoriert')
   })
@@ -361,6 +363,39 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     })
     const period = await (await fetch(url + '/voranmeldungen', { headers })).json() as { periods: unknown[] }
     expect(period.periods[2]).toMatchObject({ kennzahlen: { '81': { cent: 100000 }, '83': { cent: 19000 } } })
+  })
+
+  it('isolates malformed legacy AfA, never posts a partial register, and accepts an explicit correction', async () => {
+    const { cookie, userId } = await selfEmployed('req034-old-assets@example.com')
+    const asset = { label: 'Drucker', account: '0440', acquisitionDate: '2025-01-03', acquisitionCostCents: 123401, method: 'linear', usefulLifeYears: 2 }
+    const byYear = { 2025: 100 }
+    const legacy = [
+      { byYear, priorYearProfitEur: null }, { byYear, priorYearProfitEur: 1234.567 }, { byYear, costReduction: null },
+      { byYear: { 2025: 100.5 } }, { byYear: { 2025: -100 } },
+    ]
+    const ids: string[] = []
+    for (const [index, facts] of legacy.entries()) {
+      const creation = await call(cookie, 'POST', '/anlagen', { ...asset, label: 'Drucker ' + index, specialDepreciation: { byYear, priorYearProfitEur: null, costReduction: null } })
+      expect(creation.status).toBe(201)
+      const { id } = await creation.json() as { id: string }
+      ids.push(id)
+      await prisma.fixedAsset.update({ where: { userId, id }, data: { specialDepreciation: JSON.stringify(facts) } })
+    }
+    const list = async () => (await (await call(cookie, 'GET', '/anlagen')).json()) as {
+      records: { id: string; specialDepreciation: string; specialDepreciationNeedsReview?: boolean }[]; register: { rows: { id: string }[] }
+    }
+    const result = await list()
+    expect(result.records).toHaveLength(5)
+    expect(result.register.rows.map(r => r.id).sort()).toEqual(ids.slice(0, 3).sort())
+    expect(JSON.parse(result.records.find(r => r.id === ids[1])!.specialDepreciation).priorYearProfitEur).toBe(1234.57)
+    expect(result.records.filter(r => r.specialDepreciationNeedsReview).map(r => r.id).sort()).toEqual(ids.slice(3).sort())
+    expect((await call(cookie, 'POST', '/anlagen/abschreibung', {})).status).toBe(400)
+    for (const id of ids.slice(3)) {
+      expect((await prisma.fixedAsset.findUniqueOrThrow({ where: { id } })).specialDepreciation).toBe(JSON.stringify(legacy[ids.indexOf(id)]))
+      const patch = { specialDepreciation: { byYear, priorYearProfitEur: null, costReduction: null } }
+      expect((await call(cookie, 'PUT', '/anlagen/' + id + '/angaben', patch)).status).toBe(200)
+    }
+    expect((await list()).register.rows).toHaveLength(5)
   })
 
   it('returns the closing profit and special depreciation inputs in the appropriate contract', async () => {
@@ -473,6 +508,11 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(help.status).toBe(200)
     const body = (await help.json()) as { status: string; lines: { id: string; value: unknown }[] }
     expect(body.status).toBe('published')
+    expect(body.lines).toContainEqual(expect.objectContaining({ value: 1000 }))
+    const tagged = await fetch(`${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig/elster/anlage-euer`, {
+      headers: { cookie, origin: ALLOWED_ORIGIN, 'x-tax-money': 'minor-v1' },
+    })
+    expect(await tagged.json()).toMatchObject({ lines: expect.arrayContaining([expect.objectContaining({ value: { cent: 100000 } })]) })
   })
 
   it('switch off: the path answers 403 and the interview stops at the Gewerbe-Gate again', async () => {

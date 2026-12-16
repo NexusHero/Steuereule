@@ -1,5 +1,5 @@
 import { businessMoneyColumns, readBusinessFacts, storeBusinessFacts } from '../prisma/business-money.js'
-import { readAssetFacts, storeAssetFacts } from '../prisma/asset-money.js'
+import { assetForRegister, storeAssetFacts } from '../prisma/asset-money.js'
 import { readPayroll, storePayroll } from '../prisma/payroll-money.js'
 import { minorStorageEnabled } from '../prisma/tax-money.js'
 import { createHash } from 'node:crypto'
@@ -131,7 +131,7 @@ function toAsset(row: {
     method: row.method,
     category: row.category,
     usefulLifeYears: row.usefulLifeYears,
-    specialDepreciation: readAssetFacts(row.specialDepreciation),
+    ...assetForRegister(row.specialDepreciation),
     disposal: row.disposal,
     buildingFacts: row.buildingFacts,
     vatCorrection: row.vatCorrection,

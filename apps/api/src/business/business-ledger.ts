@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../common/domain-error.js'
 // Pure helpers between the stored book and the core (no I/O): integrity, VAT figures from the
 // journal, EÜR amounts in euros, fixed assets as the core's two views of them.
 import {
@@ -206,8 +207,10 @@ function parse<T>(value: string | null): T | null {
 
 /** The stored asset as the tax rules' depreciation takes it (cents). */
 export function depreciableOf(record: FixedAssetRecord): DepreciableAsset<Cents> {
+  if (record.specialDepreciationNeedsReview) throw new InvalidInputError('ASSET_REVIEW_REQUIRED', 'Bitte korrigiere zuerst die markierte Sonderabschreibung unter Anlagen.')
   const special = parse<SpecialDepreciationFacts>(record.specialDepreciation)
   if (special?.byYear && Object.keys(special.byYear).some(key => !/^\d{4}$/.test(key))) throw new RangeError('Jahr der Sonderabschreibung bitte vierstellig angeben.')
+  if (special?.byYear && Object.values(special.byYear).some(v => !Number.isSafeInteger(v) || v < 0)) throw new RangeError('Bitte gib die Sonderabschreibung in ganzen Cent ohne Minuszeichen an.')
   const disposal = parse<DisposalFacts>(record.disposal)
   const method = (['linear', 'degressive', 'elektrofahrzeug', 'gwg', 'sofort', 'building', 'building_degressive'].includes(record.method) ? record.method : 'linear') as DepreciableAsset['method']
   const building = parse<BuildingFacts>(record.buildingFacts)
@@ -218,7 +221,7 @@ export function depreciableOf(record: FixedAssetRecord): DepreciableAsset<Cents>
     method,
     ...(record.usefulLifeYears !== null ? { usefulLifeYears: record.usefulLifeYears } : {}),
     ...(special?.costReduction ? { iabCostReductionEur: asCents(special.costReduction) } : {}),
-    ...(special?.priorYearProfitEur !== undefined ? { priorYearProfitEur: special.priorYearProfitEur } : {}),
+    ...(special?.priorYearProfitEur != null ? { priorYearProfitEur: special.priorYearProfitEur } : {}),
     // § 7 Abs. 4 EStG: the rate from the building's facts; Abs. 5a needs living use and the start or contract date.
     ...(building ? { buildingRate: buildingRate(building.use, building.completed, building.applicationFiled), buildingUse: building.use, constructionStarted: building.constructionStarted, contractSigned: building.contractSigned } : {}),
     ...(special?.byYear ? { specialDepreciation: Object.entries(special.byYear).map(([year, amount]) => ({ year: Number(year), amountEur: asCents(amount) })) } : {}),

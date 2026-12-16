@@ -92,6 +92,7 @@ export class BankImportService {
     if (!record) throw new NotFoundError('BANK_TRANSACTION_NOT_FOUND', 'Diesen Kontoumsatz gibt es nicht.')
     const item = bankItem(record, rules)
     if (item.status !== 'offen') throw new ConflictError('BANK_TRANSACTION_DONE', 'Dieser Kontoumsatz ist schon erledigt.')
+    if (item.transaction.amount === 0) throw new InvalidInputError('BANK_AMOUNT_ZERO', 'Dieser Umsatz hat den Betrag null. Bitte ignoriere die Zeile.')
     const cents = euroBookingAmount(item.transaction.currency, item.transaction.amount, input.eurPerChf)
     if (cents === null) throw new InvalidInputError('BANK_EXCHANGE_RATE_INVALID', 'Prüfe Währung und Betrag. Für CHF gib den Kurs in Euro je Franken ein.')
     const account = input.account ?? item.suggestion?.account

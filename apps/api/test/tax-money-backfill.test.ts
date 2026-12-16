@@ -55,6 +55,15 @@ describe('encrypted tax money backfill', () => {
     expect(row).toEqual(once)
   })
 
+  it('counts invalid depreciation data as a shape error without changing the encrypted row', async () => {
+    const row = { sonderAfa: seal('{"byYear":{"2025":-100}}') }
+    const before = row.sonderAfa
+    expect(await backfillTaxMoney(fixture('FixedAsset', [row]), keys, { apply: true })).toMatchObject({
+      unreadable: 1, changed: 0, failures: { 'FixedAsset.shape': 1 },
+    })
+    expect(row.sonderAfa).toBe(before)
+  })
+
   it('skips an entire row on a wrong unit, unknown key, invalid precision or concurrent edit', async () => {
     const rows = ['rp1:100', '999.001', 'plain'].map(v => ({ lohnsteuer: v === 'plain' ? v : seal(v), bruttoarbeitslohn: seal('20') }))
     const before = structuredClone(rows)

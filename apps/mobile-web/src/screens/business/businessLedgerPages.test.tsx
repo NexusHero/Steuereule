@@ -387,6 +387,24 @@ describe('the bank', () => {
 })
 
 describe('the assets', () => {
+  it('keeps valid assets visible and blocks booking until the marked special depreciation is corrected', async () => {
+    let patch: unknown
+    server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json({ ...REGISTER, records: patch ? [] : [
+      { id: 'a2', label: 'Drucker', acquisitionDate: '2024-12-01', specialDepreciationNeedsReview: true },
+    ] })))
+    server.use(http.put(`${BASE_URL}/anlagen/a2/angaben`, async ({ request }) => { patch = await request.json(); return HttpResponse.json({}) }))
+    renderBusiness('anlagen')
+    expect(await screen.findByTestId('anlage-a1')).toBeTruthy()
+    expect(screen.getByTestId('anlage-afa-buchen').getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(screen.getByTestId('anlage-korrektur-speichern'))
+    expect(patch).toBeUndefined()
+    fireEvent.change(screen.getByTestId('anlage-korrektur-prior'), { target: { value: '−123,45' } })
+    fireEvent.change(screen.getByTestId('anlage-korrektur-2024'), { target: { value: '1,01' } })
+    fireEvent.change(screen.getByTestId('anlage-korrektur-2025'), { target: { value: '2' } })
+    fireEvent.click(screen.getByTestId('anlage-korrektur-speichern'))
+    await waitFor(() => expect(patch).toEqual({ specialDepreciation: { byYear: { 2024: 101, 2025: 200 }, priorYearProfitEur: -123.45 } }))
+    await waitFor(() => expect(screen.queryByTestId('anlage-korrektur-speichern')).toBeNull())
+  })
   const REGISTER = { register: { rows: [{ id: 'a1', label: 'Laptop', acquisitionCost: 120000, closingBookValue: 80000 }], totals: {} }, records: [] }
   const fill = (over: Record<string, string> = {}) => {
     const v = { 'anlage-bezeichnung': 'Drucker', 'anlage-konto': '0670', 'anlage-datum': '15.02.2025', 'anlage-kosten': '500', ...over }

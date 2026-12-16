@@ -5403,6 +5403,10 @@
     },
     "anlagen": {
       "leer": "Noch keine Anlagegüter.",
+      "pruefen": "Bei „{{name}}“ ist die Sonderabschreibung unklar. Bis zur Korrektur fehlt diese Anlage im Buchwert und die Buchung ist gesperrt. Bitte gib alle bisherigen Beträge erneut ein. Leere Felder entfallen. Wenn keine Sonderabschreibung anfällt, trage im ersten Jahr 0 ein.",
+      "sonderJahr": "Sonderabschreibung {{jahr}} (€)",
+      "kuerzung": "Kürzung durch Investitionsabzugsbetrag (€, optional)",
+      "ersetzen": "Angaben zur Sonderabschreibung ersetzen",
       "anschaffung": "Anschaffung {{betrag}}",
       "summe": "Buchwert gesamt",
       "abgang": "Abgang",

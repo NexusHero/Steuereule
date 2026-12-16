@@ -1050,6 +1050,8 @@ export interface FixedAssetDto {
   category: FixedAssetDtoCategory;
   /** @nullable */
   usefulLifeYears: number | null;
+  /** Re-enter special depreciation before booking or exporting. This asset is excluded from register totals. */
+  specialDepreciationNeedsReview?: boolean;
   /**
      * JSON: { byYear: { [year]: cents }, costReduction: cents }.
      * @nullable

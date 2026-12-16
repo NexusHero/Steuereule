@@ -1,3 +1,4 @@
+import { ZodError } from 'zod'
 import { decryptStringSync, encryptStringSync, findKeyForMessage } from '@47ng/cloak'
 import { ownerOf } from '../common/person-ids.js'
 import { parsePerUserCiphertext, type PerUserFieldKeyRing } from '../keystore/per-user-field-encryption.js'
@@ -84,7 +85,7 @@ export async function backfillTaxMoney(store: RotationStore, keys: Keys, options
         try {
           changes = await convertRow(plan, row, keys, options)
         } catch (error) {
-          const bucket = target.model + (error instanceof RangeError ? '.amount' : error instanceof SyntaxError ? '.json' : '.keys')
+          const bucket = target.model + (error instanceof ZodError ? '.shape' : error instanceof RangeError ? '.amount' : error instanceof SyntaxError ? '.json' : '.keys')
           failures[bucket] = (failures[bucket] ?? 0) + 1
           counts.unreadable++
           continue

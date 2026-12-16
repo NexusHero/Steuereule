@@ -351,39 +351,39 @@ function validate(asset: DepreciableAsset<Cents>): void {
   if (asset.iabCostReductionEur !== undefined) asCents(asset.iabCostReductionEur)
   if (asset.priorYearProfitEur !== undefined) asCents(asset.priorYearProfitEur)
   if (asset.disposal) asCents(asset.disposal.proceedsEur)
-  if (!(asset.netCostEur > 0)) throw new RangeError('the costs must be positive')
+  if (!(asset.netCostEur > 0)) throw new RangeError('Bitte gib Anschaffungskosten über 0 € ein.')
   if ((asset.method === 'linear' || asset.method === 'degressive') && !((asset.usefulLifeYears ?? 0) > 0)) {
-    throw new RangeError('linear and degressive AfA need a useful life')
+    throw new RangeError('Gib für die lineare oder degressive AfA die Nutzungsdauer an.')
   }
-  if (asset.method === 'gwg' && asset.netCostEur > centsFromEuro(GWG_LIMIT_EUR)) throw new RangeError('a GWG costs at most 800 € net (§ 6 Abs. 2 EStG)')
-  if (asset.method === 'sofort' && asset.netCostEur > centsFromEuro(IMMEDIATE_EXPENSE_LIMIT_EUR)) throw new RangeError('only up to 250 € go to expense at once (§ 6 Abs. 2a Satz 4 EStG)')
+  if (asset.method === 'gwg' && asset.netCostEur > centsFromEuro(GWG_LIMIT_EUR)) throw new RangeError('Ein GWG darf höchstens 800 € netto kosten (§ 6 Abs. 2 EStG).')
+  if (asset.method === 'sofort' && asset.netCostEur > centsFromEuro(IMMEDIATE_EXPENSE_LIMIT_EUR)) throw new RangeError('Ein Sofortabzug ist nur bis 250 € möglich (§ 6 Abs. 2a Satz 4 EStG).')
   if (asset.method === 'degressive' && degressiveRate(asset.acquired, asset.usefulLifeYears ?? 0) === null) {
-    throw new RangeError(`no degressive AfA for an acquisition on ${asset.acquired} (§ 7 Abs. 2 EStG)`)
+    throw new RangeError(`Bei Anschaffung am ${asset.acquired} ist die degressive AfA nicht möglich (§ 7 Abs. 2 EStG).`)
   }
   if (asset.method === 'building_degressive' && !buildingDegressiveAllowed({ use: asset.buildingUse, constructionStarted: asset.constructionStarted, contractSigned: asset.contractSigned })) {
-    throw new RangeError('the 5 % building AfA needs a residential building begun or bought under a contract 1.10.2023–30.9.2029 (§ 7 Abs. 5a EStG)')
+    throw new RangeError('Für die Gebäude-AfA von 5 % muss bei einem Wohngebäude der Baubeginn oder Kaufvertrag zwischen dem 01.10.2023 und dem 30.09.2029 liegen (§ 7 Abs. 5a EStG).')
   }
   if (asset.method === 'elektrofahrzeug') {
-    if (!electricVehicleAllowed(asset.acquired)) throw new RangeError('the 75 % AfA needs an electric vehicle bought 1.7.2025–31.12.2027 (§ 7 Abs. 2a EStG)')
-    if ((asset.specialDepreciation ?? []).length > 0) throw new RangeError('the 75 % AfA excludes a Sonder-AfA (§ 7 Abs. 2a Satz 2 EStG)')
+    if (!electricVehicleAllowed(asset.acquired)) throw new RangeError('Die AfA von 75 % gilt für Elektrofahrzeuge mit Anschaffung vom 01.07.2025 bis zum 31.12.2027 (§ 7 Abs. 2a EStG).')
+    if ((asset.specialDepreciation ?? []).length > 0) throw new RangeError('Die AfA von 75 % schließt eine Sonderabschreibung aus (§ 7 Abs. 2a Satz 2 EStG).')
   }
   validateSpecialDepreciation(asset)
 }
 
 function validateSpecialDepreciation(asset: DepreciableAsset<Cents>): void {
   const reduction = asset.iabCostReductionEur ?? 0
-  if (reduction < 0 || reduction > asset.netCostEur - reduction) throw new RangeError('the § 7g cost reduction is at most 50 % of the costs')
+  if (reduction < 0 || reduction > asset.netCostEur - reduction) throw new RangeError('Die Kürzung nach § 7g darf höchstens 50 % der Kosten betragen.')
   const special = asset.specialDepreciation ?? []
   if (special.length > 0) {
-    if (asset.method !== 'linear' && asset.method !== 'degressive') throw new RangeError('the § 7g Sonder-AfA applies to movable assets with regular AfA only')
-    if ((asset.priorYearProfitEur ?? 0) > centsFromEuro(IAB_PROFIT_LIMIT_EUR)) throw new RangeError('the § 7g Sonder-AfA needs a profit of at most 200.000 € in the year before the acquisition (§ 7g Abs. 6 Nr. 1 EStG)')
+    if (asset.method !== 'linear' && asset.method !== 'degressive') throw new RangeError('Die § 7g Sonder-AfA ist nur für bewegliche Wirtschaftsgüter mit linearer oder degressiver AfA möglich.')
+    if ((asset.priorYearProfitEur ?? 0) > centsFromEuro(IAB_PROFIT_LIMIT_EUR)) throw new RangeError('Für die § 7g Sonder-AfA darf der Gewinn im Jahr vor der Anschaffung höchstens 200.000 € betragen (§ 7g Abs. 6 Nr. 1 EStG).')
     const start = yearOf(asset.acquired)
-    if (special.some((s) => s.year < start || s.year > start + 4)) throw new RangeError('the § 7g Sonder-AfA runs in the acquisition year and the four after it')
+    if (special.some((s) => s.year < start || s.year > start + 4)) throw new RangeError('Die § 7g Sonder-AfA gilt für das Anschaffungsjahr und die vier Folgejahre.')
     if (special.some(s => !Number.isInteger(s.year) || !Number.isSafeInteger(s.amountEur) || s.amountEur < 0)) throw new RangeError('Ungültiges Jahr oder Betrag der Sonderabschreibung.')
     if (new Set(special.map(s => s.year)).size !== special.length) throw new RangeError('Sonderabschreibung pro Jahr nur einmal angeben.')
     const total = special.reduce((sum, s) => sum + s.amountEur, 0)
     if (total > shareHalfUp(asCents(asset.netCostEur - reduction), specialDepreciationRate(asset.acquired))) {
-      throw new RangeError(`the § 7g Sonder-AfA is at most ${specialDepreciationRate(asset.acquired) * 100} % of the costs`)
+      throw new RangeError(`Die § 7g Sonder-AfA darf höchstens ${specialDepreciationRate(asset.acquired) * 100} % der Kosten betragen.`)
     }
   }
 }

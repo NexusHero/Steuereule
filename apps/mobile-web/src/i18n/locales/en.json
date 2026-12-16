@@ -5403,6 +5403,10 @@
     },
     "anlagen": {
       "leer": "No assets yet.",
+      "pruefen": "Check the special depreciation for “{{name}}”. It is excluded from the book value and posting is blocked until corrected. Re-enter all amounts. Blank fields will be cleared. If there is no special depreciation, enter 0 for the first year.",
+      "sonderJahr": "Special depreciation {{jahr}} (€)",
+      "kuerzung": "Investment deduction cost reduction (€, optional)",
+      "ersetzen": "Replace special depreciation details",
       "anschaffung": "Acquired for {{betrag}}",
       "summe": "Total book value",
       "abgang": "Disposal",
