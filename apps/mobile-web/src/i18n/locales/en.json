@@ -4130,6 +4130,7 @@
       "refundSimulation": "Refund (simulation):",
       "appliedBadge": "Applied & confirmed (SteuerEule)",
       "supersededBadge": "Superseded by newer draft",
+      "alternativeBadge": "You chose the other option.",
       "dismissedBadge": "Dismissed",
       "pauschbetragBadge": "Within lump sum",
       "inspectMask": "Inspect form →",

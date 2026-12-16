@@ -4130,6 +4130,7 @@
       "refundSimulation": "Erstattung (Simulation):",
       "appliedBadge": "Übernommen & bestätigt (SteuerEule)",
       "supersededBadge": "Ersetzt durch neueren Entwurf",
+      "alternativeBadge": "Du hast die andere Angabe gewählt.",
       "dismissedBadge": "Verworfen",
       "pauschbetragBadge": "Im Pauschbetrag",
       "inspectMask": "Maske ansehen →",

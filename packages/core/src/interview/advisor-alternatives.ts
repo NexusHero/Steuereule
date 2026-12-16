@@ -4,7 +4,10 @@
 // together would let the second silently overwrite the first, or count one fact twice.
 import type { AdvisorActionProposal } from './advisor-types'
 
-type DraftTarget = Pick<AdvisorActionProposal, 'screen' | 'field' | 'instance' | 'person' | 'alternativeGroup'> & Partial<Pick<AdvisorActionProposal, 'companionFields' | 'newValue'>>
+type DraftTarget = Pick<AdvisorActionProposal, 'screen' | 'field' | 'instance' | 'person' | 'alternativeGroup'> & {
+  readonly companionFields?: Readonly<Record<string, string | number>> | undefined
+  readonly newValue?: string | number | undefined
+}
 
 /** The key under which drafts exclude each other: the explicit group, or else the field they write. */
 export function alternativeKeyOf(draft: Omit<DraftTarget, 'companionFields' | 'newValue'>): string {
@@ -59,6 +62,25 @@ export function withoutAlternativesOf<T extends DraftTarget & Pick<AdvisorAction
   drafts: readonly T[],
   chosen: T,
 ): readonly T[] {
-  const key = alternativeKeyOf(chosen)
-  return drafts.filter((draft) => draft.actionId !== chosen.actionId && alternativeKeyOf(draft) !== key && !incompatibleWrites(chosen, draft))
+  return drafts.filter((draft) => draft.actionId !== chosen.actionId && !excludeEachOther(chosen, draft))
+}
+
+export function excludeEachOther(a: DraftTarget, b: DraftTarget): boolean {
+  return alternativeKeyOf(a) === alternativeKeyOf(b) || incompatibleWrites(a, b)
+}
+
+type Choice = Pick<AdvisorActionProposal, 'status' | 'supersededBy' | 'undoneAt'>
+
+/** A draft can conflict with several compatible choices. Keep all blockers until the last undo. */
+export function excludeByChoice<T extends Choice>(draft: T, ids: readonly string[]): T {
+  if (!ids.length || !(draft.status === 'pending' || draft.status === 'undone' || (draft.status === 'superseded' && draft.supersededBy?.length))) return draft
+  return { ...draft, status: 'superseded', supersededBy: [...new Set([...(draft.supersededBy ?? []), ...ids])] }
+}
+
+export function afterChoiceUndo<T extends Choice>(draft: T, id: string): T {
+  if (draft.status !== 'superseded' || !draft.supersededBy?.includes(id)) return draft
+  const remaining = draft.supersededBy.filter(blocker => blocker !== id)
+  if (remaining.length) return { ...draft, supersededBy: remaining }
+  const { supersededBy: _cleared, ...rest } = draft
+  return { ...rest, status: draft.undoneAt ? 'undone' : 'pending' } as T
 }

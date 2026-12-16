@@ -321,6 +321,10 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       const stored = session.messages.find((m) => m.id === message.id)
       expect(stored?.meta?.twoPaths?.safePath.status).toBe('applied')
       expect(stored?.meta?.twoPaths?.maxPath.status).toBe('superseded')
+      await advisorService.undoAction(USER, YEAR, 'two-safe')
+      const restored = await advisorService.getSession(USER, YEAR)
+      expect(restored.messages.find(m => m.id === message.id)?.meta?.twoPaths?.maxPath.status).toBe('pending')
+      await advisorService.applyAction(USER, YEAR, 'two-max')
     })
   })
 
@@ -462,9 +466,24 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
     expect(rows.find(x => x.questionId === 'fortbildung-kosten')).toBeUndefined()
     expect(rows.find(x => x.questionId === 'spenden')?.value).toBe(chosen === 'amount' ? 'Ja' : 'Nein')
+
+    expect(result.message.meta?.actions?.find(a => a.actionId === other)?.supersededBy).toEqual([chosen])
+    const undo = await advisorService.undoAction(USER, YEAR, chosen)
+    const reloaded = await advisorService.getSession(USER, YEAR)
+    for (const saved of [undo.message, reloaded.messages.find(m => m.id === message.id)]) {
+      const alternative = saved?.meta?.actions?.find(a => a.actionId === other)
+      expect(alternative?.status).toBe('pending')
+      expect(alternative?.supersededBy).toBeUndefined()
+    }
+    const switched = await advisorService.applyAction(USER, YEAR, other)
+    expect(switched.message.meta?.actions?.find(a => a.actionId === chosen)?.status).toBe('superseded')
+    expect((await interviewRepo.findAllForUserAndYear(USER, YEAR)).find(x => x.questionId === 'spenden')?.value)
+      .toBe(other === 'amount' ? 'Ja' : 'Nein')
+    await advisorService.undoAction(USER, YEAR, other)
+    await advisorService.applyAction(USER, YEAR, chosen)
   })
 
-  it('rejects contradictory companions and retires dependent drafts after a correction', async () => {
+  it.each(['manual', 'newer'])('keeps the original guards on an excluded choice after a %s change', async change => {
     const base = {
       status: 'pending', screen: 'interview', instance: null, label: 'Spende', previousValue: null,
       expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-9-1',
@@ -479,6 +498,15 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     await advisorService.applyAction(USER, YEAR, 'correction')
     const messages = await advisorRepo.listForUserAndYear(USER, YEAR)
     expect(messages.flatMap((m) => m.meta?.actions ?? []).find((d) => d.actionId === 'amount')?.status).toBe('superseded')
+    if (change === 'manual') {
+      await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(25001), openItems: 0 })
+    } else {
+      await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 400 € Spenden eintragen' })
+    }
+    await advisorService.undoAction(USER, YEAR, 'correction')
+    await expect(advisorService.applyAction(USER, YEAR, 'amount')).rejects.toMatchObject({
+      code: change === 'manual' ? 'ADVISOR_ACTION_STALE_CONFLICT' : 'ADVISOR_ACTION_SUPERSEDED',
+    })
   })
 
   it('captures raw expectedPreviousValue on drafts, rejects stale applies with 409 conflict, and marks older drafts superseded', async () => {

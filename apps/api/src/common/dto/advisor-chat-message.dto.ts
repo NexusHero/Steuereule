@@ -129,6 +129,9 @@ export class AdvisorActionProposalDto implements StoredDraft {
   @ApiPropertyOptional({ type: String, format: 'date-time', description: 'When the applied draft was last undone.' })
   undoneAt?: string | undefined
 
+  @ApiPropertyOptional({ type: [String], description: 'Applied alternatives that must be undone before this draft is available again.' })
+  supersededBy?: readonly string[] | undefined
+
   @ApiProperty({ type: String, example: 'Spenden & Zuwendungen (Sonderausgaben)' })
   label!: string
 

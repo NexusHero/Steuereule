@@ -112,6 +112,8 @@ export interface AdvisorActionProposal {
   readonly undoSnapshot?: readonly AdvisorUndoEntry[] | undefined
   /** ISO timestamps of the last apply / undo — the per-field trail of AI-applied changes. */
   readonly appliedAt?: string | undefined
+  /** Only a selection can be undone. A newer draft replaces this one permanently. */
+  readonly supersededBy?: readonly string[] | undefined
   readonly undoneAt?: string | undefined
   readonly label: string
   readonly previousValue: string | null

@@ -507,6 +507,8 @@ export interface AdvisorActionProposalDto {
   appliedAt?: string;
   /** When the applied draft was last undone. */
   undoneAt?: string;
+  /** Applied alternatives that must be undone before this draft is available again. */
+  supersededBy?: string[];
   label: string;
   /** @nullable */
   previousValue?: string | null;
@@ -694,6 +696,8 @@ export interface AdvisorMaxPathProposalDto {
   appliedAt?: string;
   /** When the applied draft was last undone. */
   undoneAt?: string;
+  /** Applied alternatives that must be undone before this draft is available again. */
+  supersededBy?: string[];
   label: string;
   /** @nullable */
   previousValue?: string | null;

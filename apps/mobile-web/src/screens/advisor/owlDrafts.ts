@@ -1,9 +1,8 @@
 // Drafts as the owl screen reads them out of the conversation and marks them after a click.
-import { PERSON_B_SCREENS, withTwoPathsGroup, type AdvisorActionProposal, type AdvisorChatMessageView } from '@steuereule/core'
+import { afterChoiceUndo, excludeByChoice, PERSON_B_SCREENS, withTwoPathsGroup, type AdvisorActionProposal, type AdvisorChatMessageView } from '@steuereule/core'
 
-function extractDraftsWithStatus(
+export function extractDrafts(
   messages: readonly AdvisorChatMessageView[],
-  status: AdvisorActionProposal['status'],
 ): readonly AdvisorActionProposal[] {
   const latest = new Map<string, AdvisorActionProposal>()
   for (const msg of messages) {
@@ -20,15 +19,15 @@ function extractDraftsWithStatus(
       latest.set(candidate.actionId, candidate)
     }
   }
-  return [...latest.values()].filter((item) => item.status === status)
+  return [...latest.values()]
 }
 
 export function extractPendingDrafts(messages: readonly AdvisorChatMessageView[]): readonly AdvisorActionProposal[] {
-  return extractDraftsWithStatus(messages, 'pending')
+  return extractDrafts(messages).filter(item => item.status === 'pending')
 }
 
 export function extractAppliedDrafts(messages: readonly AdvisorChatMessageView[]): readonly AdvisorActionProposal[] {
-  return extractDraftsWithStatus(messages, 'applied')
+  return extractDrafts(messages).filter(item => item.status === 'applied')
 }
 
 /** Whether the conversation shows a draft on a mask that exists once per spouse; only then are the owners' names needed. */
@@ -44,45 +43,26 @@ export function updateActionStatusInMessage(
   msg: AdvisorChatMessageView,
   actionId: string,
   status: AdvisorActionProposal['status'],
+  choice?: string,
 ): AdvisorChatMessageView {
   if (!msg.meta) return msg
-  if (msg.meta.action?.actionId === actionId) {
-    return {
-      ...msg,
-      meta: { ...msg.meta, action: { ...msg.meta.action, status } },
+  let changed = false
+  function update<T extends AdvisorActionProposal>(draft: T): T {
+    let next = draft
+    if (draft.actionId === actionId) {
+      next = choice ? excludeByChoice(draft, [choice]) : { ...draft, status }
+    } else if (status === 'undone') {
+      next = afterChoiceUndo(draft, actionId)
     }
+    if (next !== draft) changed = true
+    return next
   }
-  if (msg.meta.actions?.some((a) => a.actionId === actionId)) {
-    return {
-      ...msg,
-      meta: { ...msg.meta, actions: msg.meta.actions.map((a) => (a.actionId === actionId ? { ...a, status } : a)) },
-    }
+  const { action, actions, twoPaths } = msg.meta
+  const meta = {
+    ...msg.meta,
+    ...(action && { action: update(action) }),
+    ...(actions && { actions: actions.map(update) }),
+    ...(twoPaths && { twoPaths: { ...twoPaths, safePath: update(twoPaths.safePath), maxPath: update(twoPaths.maxPath) } }),
   }
-  if (msg.meta.twoPaths) {
-    if (msg.meta.twoPaths.safePath.actionId === actionId) {
-      return {
-        ...msg,
-        meta: {
-          ...msg.meta,
-          twoPaths: {
-            ...msg.meta.twoPaths,
-            safePath: { ...msg.meta.twoPaths.safePath, status },
-          },
-        },
-      }
-    }
-    if (msg.meta.twoPaths.maxPath.actionId === actionId) {
-      return {
-        ...msg,
-        meta: {
-          ...msg.meta,
-          twoPaths: {
-            ...msg.meta.twoPaths,
-            maxPath: { ...msg.meta.twoPaths.maxPath, status },
-          },
-        },
-      }
-    }
-  }
-  return msg
+  return changed ? { ...msg, meta } : msg
 }

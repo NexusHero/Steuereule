@@ -127,7 +127,7 @@ export function BookingDraftCard({
         {action.status === 'dismissed' ? (
           <Text style={styles.mutedStatusBadge}>{tr('advisor.chat.dismissedBadge')}</Text>
         ) : action.status === 'superseded' ? (
-          <Text style={styles.mutedStatusBadge}>{tr('advisor.chat.supersededBadge')}</Text>
+          <Text style={styles.mutedStatusBadge}>{tr(action.supersededBy?.length ? 'advisor.chat.alternativeBadge' : 'advisor.chat.supersededBadge')}</Text>
         ) : action.status === 'applied' ? (
           <View style={styles.appliedRow}>
             <Text style={styles.appliedBadge} testID={`${testIDPrefix}-gebucht`}>

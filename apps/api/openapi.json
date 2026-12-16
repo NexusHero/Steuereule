@@ -23330,6 +23330,13 @@
             "format": "date-time",
             "description": "When the applied draft was last undone."
           },
+          "supersededBy": {
+            "description": "Applied alternatives that must be undone before this draft is available again.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "label": {
             "type": "string",
             "example": "Spenden & Zuwendungen (Sonderausgaben)"
@@ -23607,6 +23614,13 @@
             "type": "string",
             "format": "date-time",
             "description": "When the applied draft was last undone."
+          },
+          "supersededBy": {
+            "description": "Applied alternatives that must be undone before this draft is available again.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "label": {
             "type": "string",

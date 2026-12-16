@@ -1,7 +1,7 @@
 import { displayDraft, storedUndo, type StoredDraft, type StoredMeta } from '../common/draft-money.js'
 import { markedText, markedValue } from '../marking/marking-value.js'
 import { orderAdvisorWrites } from './advisor-write-order.js'
-import { euerYearOf, parseBookingDraft, serializeBookingDraft, ADVISOR_LEGAL_SOURCES, alternativeKeyOf, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
+import { euerYearOf, parseBookingDraft, serializeBookingDraft, ADVISOR_LEGAL_SOURCES, alternativeKeyOf, excludeEachOther, excludeByChoice, afterChoiceUndo, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { AuditService } from '../audit/audit.service.js'
 import { LinkService } from '../link/link.service.js'
@@ -158,12 +158,24 @@ export class AdvisorDrafts {
     userId: string,
     taxYear: number,
     targetKeys: ReadonlyMap<string, ReadonlySet<string>>,
-    excludeActionIds: Set<string> = new Set(),
-    /** Alternative groups of the applied drafts: their other pending alternatives drop out too. */
-    alternativeKeys: Set<string> = new Set(),
-    confirmed: ReadonlyMap<string, StoredDraft['newValue']> = new Map(),
   ): Promise<AdvisorChatMessageRecord[]> {
-    if (targetKeys.size === 0 && alternativeKeys.size === 0) return []
+    if (!targetKeys.size) return []
+    return this.updateAlternatives(userId, taxYear, proposal => {
+      if (proposal.status !== 'pending' && proposal.status !== 'undone' && !proposal.supersededBy?.length) return proposal
+      const replaced = targetKeys.has(this.targetKeyOf(proposal)) ||
+        Object.entries(proposal.companionFields ?? {}).some(([field, value]) => {
+          const choices = targetKeys.get(this.targetKeyOf({ ...proposal, field }))
+          return choices !== undefined && !choices.has(markedText(value)!)
+        })
+      if (!replaced) return proposal
+      const { supersededBy: _obsolete, ...rest } = proposal
+      return { ...rest, status: 'superseded' }
+    })
+  }
+
+  private async updateAlternatives(
+    userId: string, taxYear: number, change: (proposal: StoredDraft) => StoredDraft,
+  ): Promise<AdvisorChatMessageRecord[]> {
     const changedMessages: AdvisorChatMessageRecord[] = []
     const history = await this.advisorRepo.listForUserAndYear(userId, taxYear)
     for (const msg of history) {
@@ -171,35 +183,23 @@ export class AdvisorDrafts {
       let changed = false
       let updatedMeta = msg.meta
 
-      const maybeSupersede = (proposal: StoredDraft): StoredDraft => {
-        if (
-          proposal.status === 'pending' &&
-          !excludeActionIds.has(proposal.actionId) &&
-          (targetKeys.has(this.targetKeyOf(proposal)) ||
-            alternativeKeys.has(alternativeKeyOf(proposal)) ||
-            this.contradictsConfirmation(proposal, confirmed) ||
-            Object.entries(proposal.companionFields ?? {}).some(([field, value]) => {
-              const choices = targetKeys.get(this.targetKeyOf({ ...proposal, field }))
-              return choices !== undefined && !choices.has(markedText(value)!)
-            }))
-        ) {
-          changed = true
-          return { ...proposal, status: 'superseded' }
-        }
-        return proposal
+      const update = (proposal: StoredDraft): StoredDraft => {
+        const next = change(proposal)
+        if (next !== proposal) changed = true
+        return next
       }
 
       if (updatedMeta.action) {
-        updatedMeta = { ...updatedMeta, action: maybeSupersede(updatedMeta.action) }
+        updatedMeta = { ...updatedMeta, action: update(updatedMeta.action) }
       }
       if (updatedMeta.actions) {
-        updatedMeta = { ...updatedMeta, actions: updatedMeta.actions.map(maybeSupersede) }
+        updatedMeta = { ...updatedMeta, actions: updatedMeta.actions.map(update) }
       }
       if (updatedMeta.twoPaths) {
         // A comparison stored before alternative groups existed still has its two paths exclude each other.
         const grouped = withTwoPathsGroup(updatedMeta.twoPaths)
-        const nextSafe = maybeSupersede(grouped.safePath)
-        const nextMax = maybeSupersede(grouped.maxPath)
+        const nextSafe = update(grouped.safePath)
+        const nextMax = update(grouped.maxPath)
         updatedMeta = {
           ...updatedMeta,
           twoPaths: {
@@ -218,16 +218,6 @@ export class AdvisorDrafts {
       }
     }
     return changedMessages
-  }
-
-  // A confirmed companion may contradict another draft's main field or its own
-  // companion. Preserve compatible siblings, including those sharing a yes/no gate.
-  private contradictsConfirmation(proposal: StoredDraft, confirmed: ReadonlyMap<string, StoredDraft['newValue']>): boolean {
-    if (!confirmed.size) return false
-    return Object.entries({ ...proposal.companionFields, [proposal.field]: proposal.newValue }).some(([field, value]) => {
-      const key = this.targetKeyOf({ ...proposal, field })
-      return confirmed.has(key) && confirmed.get(key) !== value
-    })
   }
 
   findActionInMeta(
@@ -287,7 +277,9 @@ export class AdvisorDrafts {
       throw new ConflictError('ADVISOR_ACTION_ALREADY_APPLIED', 'Dieser Vorschlag wurde bereits übernommen.')
     }
     if (action.status === 'superseded') {
-      throw new ConflictError('ADVISOR_ACTION_SUPERSEDED', 'Dieser Entwurf wurde durch einen neueren Vorschlag ersetzt.')
+      throw new ConflictError('ADVISOR_ACTION_SUPERSEDED', action.supersededBy?.length
+        ? 'Du hast die andere Angabe gewählt. Mache die Übernahme zuerst rückgängig.'
+        : 'Dieser Entwurf wurde durch einen neueren Vorschlag ersetzt.')
     }
     if (action.status === 'dismissed') {
       throw new ConflictError('ADVISOR_ACTION_DISMISSED', 'Dieser Entwurf wurde bereits verworfen.')
@@ -396,7 +388,6 @@ export class AdvisorDrafts {
         seen.set(key, value)
       }
     }
-    return seen
   }
 
   private reviewedDraft(draft: ResolvedDraft, entry: string | undefined, year: number, count: number): ResolvedDraft {
@@ -462,7 +453,7 @@ export class AdvisorDrafts {
     const effects = dto.drafts.some((item) => item.reviewedBooking !== undefined) ? [] : await this.previewConfirmedEffects(userId, taxYear, actionIds)
     return this.transactions.run(async () => {
       const drafts: ResolvedDraft[] = []
-      const targetKeys = new Map<string, Set<string>>()
+      const targetKeys = new Set<string>()
       const alternativeKeys = new Set<string>()
       for (const item of dto.drafts) {
         const draft = this.reviewedDraft(await this.resolveDraft(userId, taxYear, item.actionId), item.reviewedBooking, taxYear, dto.drafts.length)
@@ -471,7 +462,7 @@ export class AdvisorDrafts {
         if (targetKeys.has(targetKey)) {
           throw new ConflictError('ADVISOR_BATCH_TARGET_CONFLICT', `Mehrere Entwürfe im Batch zielen auf dasselbe Feld "${draft.key}".`)
         }
-        targetKeys.set(targetKey, new Set([markedText(draft.action.newValue)!]))
+        targetKeys.add(targetKey)
         if (draft.action.alternativeGroup !== undefined) {
           const alternativeKey = alternativeKeyOf(draft.action)
           if (alternativeKeys.has(alternativeKey)) {
@@ -482,13 +473,13 @@ export class AdvisorDrafts {
         drafts.push(draft)
       }
 
-      const proposedValues = this.checkWrites(drafts.map(draft => draft.action))
+      this.checkWrites(drafts.map(draft => draft.action))
 
       // Rows the owl prepared as new are created now, once per answer and placeholder (ADR-0091).
       const created = await this.createNewRecords(taxYear, drafts)
       const placed = drafts.map((draft) => this.placeOnCreatedRecord(draft, created))
       // After creation, pending siblings address the actual row instead of its placeholder.
-      const confirmed = created.size ? this.checkWrites(placed.map(draft => draft.action)) : proposedValues
+      if (created.size) this.checkWrites(placed.map(draft => draft.action))
       const plans = placed.map((draft, i) => ({
         draft,
         actionId: draft.action.actionId,
@@ -558,7 +549,11 @@ export class AdvisorDrafts {
       }
       await this.settleSiblings(userId, taxYear, siblings, created, updatedMessages)
 
-      const retired = await this.supersedePendingDraftsForSameTargets(userId, taxYear, targetKeys, new Set(actionIds), alternativeKeys, confirmed)
+      const retired = await this.updateAlternatives(userId, taxYear, proposal => {
+        const ids = appliedActions.filter(choice => choice.actionId !== proposal.actionId && excludeEachOther(choice, proposal))
+          .map(choice => choice.actionId)
+        return excludeByChoice(proposal, ids)
+      })
       for (const message of retired) {
         if (updatedMessages.has(message.id)) updatedMessages.set(message.id, message)
       }
@@ -661,7 +656,9 @@ export class AdvisorDrafts {
         }
         const draft: ResolvedDraft = { messageRecord: message, action, dataUserId, key: provenanceKey(action.screen, action.field, action.instance ?? undefined) }
         const before = new Map<string, string | null>()
-        for (const write of this.writePlan(draft, undefined)) {
+        // An excluded alternative becomes available only after undo restores the old values.
+        const blocked = batch.some(other => excludeEachOther(other.action, action))
+        for (const write of blocked ? [] : this.writePlan(draft, undefined)) {
           if (!touched.has(recordOf(dataUserId, write.key))) continue
           before.set(write.key, (await this.readBaseline(dataUserId, taxYear, write.key, null)) ?? null)
         }
@@ -743,7 +740,8 @@ export class AdvisorDrafts {
       })
       // The effect belongs to the confirmation: undone with it, recorded again by a re-apply.
       await this.effects?.forget(userId, actionId)
-      return { message: toMessageDto(updatedMessage), action: toPublicAction(undone) }
+      const restored = await this.updateAlternatives(userId, taxYear, proposal => afterChoiceUndo(proposal, actionId))
+      return { message: toMessageDto(restored.find(m => m.id === updatedMessage.id) ?? updatedMessage), action: toPublicAction(undone) }
     })
   }
 

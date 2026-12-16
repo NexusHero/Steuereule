@@ -5,7 +5,7 @@ import { conflictingAlternatives, evaluateAdvisorTurn, type AdvisorChatMessageVi
 import { readOwlPanelWidth, readOwlSidebarOpen } from '../../lib/owlSidebarPreference'
 import { useOptionalCopilotBridge, type OwlViewMode } from './CopilotBridgeProvider'
 import type { ChatSendOptions } from './AdvisorChatPanel'
-import { extractAppliedDrafts, extractPendingDrafts, updateActionStatusInMessage } from './owlDrafts'
+import { extractDrafts, extractAppliedDrafts, extractPendingDrafts, updateActionStatusInMessage } from './owlDrafts'
 import type { OwlModeScreenProps } from './OwlModeScreen'
 import { attentionGrew, localDigest, messagesBefore, supersededBy } from './OwlModeHelpers'
 
@@ -250,9 +250,9 @@ export function useOwlModeScreen({
       if (!ok) return
     }
     // Applying one alternative drops the others; the server marks them superseded the same way.
-    const dropped = supersededBy(pendingDrafts, actionId)
+    const dropped = supersededBy(extractDrafts(displayedMessages), actionId)
     setLocalMessages((prev) =>
-      prev.map((m) => dropped.reduce((msg, d) => updateActionStatusInMessage(msg, d.actionId, 'superseded'), updateActionStatusInMessage(m, actionId, 'applied'))),
+      prev.map((m) => dropped.reduce((msg, d) => updateActionStatusInMessage(msg, d.actionId, 'superseded', actionId), updateActionStatusInMessage(m, actionId, 'applied'))),
     )
   }
 
