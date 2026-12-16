@@ -19,6 +19,8 @@ import { TaxYearLinkSection, type PartnerArea } from '../shared/TaxYearLinkSecti
 
 export interface MasterDataScreenProps {
   readonly onBack: () => void
+  /** A correction from the submission check returns there after a successful manual save. */
+  readonly fromCheck?: boolean
   /** The Veranlagungsart and the partner belong to one tax year — the one the cockpit shows. */
   /** The tax year of the context (WEB-43): required, so no caller falls back to a default year. */
   readonly taxYear: number
@@ -48,7 +50,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
   const theme = useTheme()
   const styles = makePrivacyStyles(theme)
   const { t } = useTranslation(APP_NS)
-  const { query, editor } = useMasterDataEditor()
+  const { query, editor } = useMasterDataEditor(props.taxYear, props.fromCheck ? onBack : undefined)
   const [onlyMissing, setOnlyMissing] = useState(false)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   useEffect(() => {
@@ -59,7 +61,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
   const { conflict, status, message, leaveWarned, leaveOrWarn, submit, saving } = editor
   const feedback = saveFeedback(editor, styles)
   const readerOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const
-  const fields = formFields(editor, onlyMissing, t, theme)
+  const fields = formFields(editor, onlyMissing, t, theme, props.fromCheck)
   const { compact, show, sectionHeading, dateField, textField } = fields
   return (
     <ScrollView ref={scroll} contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
@@ -108,7 +110,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
       {feedback.bottom}
       <View style={styles.buttonSpacer}>
         <Button onPress={submit} disabled={saving || conflict} testID="stammdaten-speichern">
-          {t('stammdaten.speichern')}
+          {t(props.fromCheck ? 'stammdaten.zurueckZurPruefung' : 'stammdaten.speichern')}
         </Button>
       </View>
     </ScrollView>
@@ -267,12 +269,15 @@ function IbanHint({ iban }: { iban: string }) {
 type Translate = ReturnType<typeof useTranslation>['t']
 type Theme = ReturnType<typeof useTheme>
 
-function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: Theme) {
+function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: Theme, fromCheck = false) {
   const { form, status, set } = editor
   const styles = makePrivacyStyles(theme)
   // A needed detail that is neither saved nor typed yet: its field says „fehlt“, its section counts it.
   const compact = onlyMissing && status.missing.length > 0
   const show = (field: DetailField) => !compact || status.missing.includes(field)
+  const firstMissing = fromCheck
+    ? (['geburtsdatum', 'strasse', 'hausnummer', 'plz', 'wohnort', 'finanzamt'] as const).find(field => status.missing.includes(field))
+    : undefined
   const lacks = (field: DetailField) => status.missing.includes(field) && (form[field] ?? '') === ''
   const missingMark = (field: DetailField) => (lacks(field) ? { missing: t('stammdaten.fehlt') } : {})
   const sectionHeadingRow = { flexDirection: 'row', alignItems: 'center', gap: theme.space.s2, marginTop: theme.space.s5 } as const
@@ -295,6 +300,7 @@ function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: T
     <Feld label={t(`stammdaten.${field}`)} {...missingMark(field)}>
       <Input
         type={type}
+        autoFocus={firstMissing === field}
         value={form[field]}
         onChange={(value) => set({ [field]: value })}
         accessibilityLabel={t(`stammdaten.${field}`)}
@@ -308,6 +314,7 @@ function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: T
     <Feld label={t(`stammdaten.${field}`)} {...missingMark(field)}>
       <DateInput
         showFormatHint={false}
+        autoFocus={firstMissing === field}
         value={form[field]}
         onChange={(value) => set({ [field]: value })}
         calendarLabel={t('datum.kalender')}

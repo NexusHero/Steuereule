@@ -1491,6 +1491,7 @@
     "nichtVerfuegbar": "Die Adresssuche ist gerade nicht verfügbar. Trag die Adresse bitte unten ein."
   },
   "stammdaten": {
+    "zurueckZurPruefung": "Speichern und zur Prüfung zurück",
     "showAll": "Alle Angaben anzeigen",
     "showMissing": "Auf fehlende Angaben konzentrieren",
     "bankAusIban": "Bank: {{bank}} (aus der IBAN)",
@@ -2491,6 +2492,8 @@
     "riesterAusLstbGedeckelt": "Dein Lohn liegt über der Beitragsbemessungsgrenze. Nur der Betrag bis zur Grenze zählt."
   },
   "strom": {
+    "korrektur": "Formular {{year}} korrigieren",
+    "zurueckZumFormular": "Speichern und zum Formular zurück",
     "laden": "Einen Moment …",
     "weiter": "Weiter",
     "spaeter": "Später",

@@ -23,6 +23,7 @@ export interface FieldCopy {
 
 export interface StromFieldsProps {
   readonly steps: readonly EntryStepId[]
+  readonly focusAmount?: boolean
   readonly draft: Answers
   readonly onChange: (id: EntryStepId, value: string) => void
   readonly copy: FieldCopy
@@ -37,7 +38,7 @@ export interface StromFieldsProps {
 }
 
 /** One page, many fields: every question of a Strom page in order, with notices in place. */
-export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, missing, taxYear }: StromFieldsProps) {
+export function StromFields({ steps, focusAmount = false, draft, onChange, copy, idPrefix, prior, missing, taxYear }: StromFieldsProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const { selfEmployment } = useStromOptions()
@@ -90,7 +91,7 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
                 ))}
               </View>
             ) : (
-              <AmountField id={id} missing={isMissing} value={draft[id]} onChange={(v) => onChange(id, v)} label={copy.question(id)} idPrefix={idPrefix} prior={prior} />
+              <AmountField id={id} autoFocus={focusAmount && id === steps[0]} missing={isMissing} value={draft[id]} onChange={(v) => onChange(id, v)} label={copy.question(id)} idPrefix={idPrefix} prior={prior} />
             )}
             {/* The Strom's topic pages answer Person A's interview; B's answers come from the catalogue's chip. */}
             {id === 'riester-einnahmen-vorjahr' && taxYear !== undefined && draft[id] === undefined ? (
@@ -106,6 +107,7 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
 
 function AmountField({
   id,
+  autoFocus,
   missing,
   value,
   onChange,
@@ -114,6 +116,7 @@ function AmountField({
   prior,
 }: {
   readonly id: EntryStepId
+  readonly autoFocus: boolean
   readonly missing: boolean
   readonly value: string | undefined
   readonly onChange: (value: string) => void
@@ -140,7 +143,8 @@ function AmountField({
         </Button>
       ) : null}
       <Input
-        type={amount ? "decimal" : "numeric"}
+        autoFocus={autoFocus}
+        type={amount ? 'decimal' : 'numeric'}
         mono
         value={later ? '' : (typed ?? wageInputText(value))}
         onChange={(next) => {

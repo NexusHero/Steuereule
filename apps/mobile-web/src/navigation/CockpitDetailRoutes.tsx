@@ -112,6 +112,7 @@ export function CockpitMasterDataRoute({ navigation, route }: Props<'CockpitMast
     <RequiresAccount>
       <MasterDataScreen
         taxYear={year}
+        fromCheck={navigation.getState().routes.at(-2)?.name === 'Submission'}
         onBack={() => navigation.getState().routes.at(-2)?.name === 'Submission'
           ? navigation.goBack()
           : navigation.navigate('CockpitHome', undefined, { pop: true })}

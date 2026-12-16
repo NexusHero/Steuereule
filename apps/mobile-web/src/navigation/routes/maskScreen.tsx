@@ -13,6 +13,7 @@ import type { Mask } from '../masks'
 export interface MaskScreenOptions {
   /** Capital and rental continue to the next interview step after an explicit save. */
   readonly onDone?: () => void
+  readonly fromCheck?: boolean
   readonly partnerName?: string
   /** For `interview`: the question whose page opens; without it the interview starts at its minimal gate (#488). */
   readonly field?: string | undefined
@@ -28,7 +29,7 @@ export function maskScreenFor(mask: Mask, year: number, back: () => void, option
   const partner = options.partnerName === undefined ? {} : { partnerName: options.partnerName }
   switch (mask) {
     case 'stammdaten':
-      return <MasterDataScreen taxYear={year} onBack={back} />
+      return <MasterDataScreen taxYear={year} onBack={back} fromCheck={options.fromCheck === true} />
     case 'commute':
       return <WorkdaysScreen {...partner} taxYear={year} onDone={back} onBack={back} />
     case 'chLohnausweis':

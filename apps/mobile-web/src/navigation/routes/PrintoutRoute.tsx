@@ -14,7 +14,7 @@ import { usePrintoutGate } from './usePrintoutGate'
 const PrintoutScreen = deferredScreen('PrintoutScreen', async () => (await import('../../screens/printout/PrintoutScreen')).PrintoutScreen)
 
 export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<CockpitStackParamList, 'Printout'>) {
-  const [target, setTarget] = useState<{ mask: Mask; partner: boolean } | null>(null)
+  const [target, setTarget] = useState<{ mask: Mask; partner: boolean; field: string | undefined } | null>(null)
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
   const year = Number(route.params?.year)
@@ -23,14 +23,23 @@ export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<Cock
 
   if (gate === 'loading') return <LoadingState bp={bp} label={tr('abgabe.loading')} />
   if (gate !== 'open') return null
-  if (target !== null) return maskScreenFor(target.mask, year, () => setTarget(null), target.partner ? { partnerName: household.data?.data.personB?.firstName?.trim() || tr('stammdaten.kopplung.personB') } : {})
+  if (target !== null) return maskScreenFor(target.mask, year, () => setTarget(null), {
+    field: target.field, fromCheck: target.mask === 'stammdaten' && !target.field,
+    ...(target.partner ? { partnerName: household.data?.data.personB?.firstName?.trim() || tr('stammdaten.kopplung.personB') } : {}),
+  })
   const payment = paymentReturnOf(route.params)
   return (
     <PrintoutScreen
       year={year}
       {...(payment ? { payment } : {})}
       onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('CockpitHome'))}
-      onOpenMask={(mask, person) => setTarget({ mask, partner: person === 'B' })}
+      onOpenMask={(mask, person, field) => {
+        if (mask === 'interview' && !person && field === 'fortbildung-kosten') {
+          navigation.navigate('Strom', { year, step: 'fortbildung' })
+          return
+        }
+        setTarget({ mask, partner: person === 'B', field })
+      }}
       onConfirm={() => navigation.navigate('Confirmation', { year: String(year) })}
     />
   )

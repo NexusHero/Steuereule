@@ -54,6 +54,7 @@ export interface StromScreenProps {
   readonly taxYear: number
   /** The step's address segment; an unknown one leads to the next open step. */
   readonly slug: string | undefined
+  readonly correctingForm?: boolean
   readonly isSignedIn: boolean
   readonly onGo: (step: StromStep) => void
   readonly onExit: () => void
@@ -76,7 +77,7 @@ export function StromScreen(props: StromScreenProps) {
   )
 }
 
-function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmission, onOpenIncome, initialGuestTopics, onGuestBasisDone, onAnswerTaxClasses }: StromScreenProps) {
+function StromScreenBody({ taxYear, slug, correctingForm = false, isSignedIn, onGo, onExit, onOpenSubmission, onOpenIncome, initialGuestTopics, onGuestBasisDone, onAnswerTaxClasses }: StromScreenProps) {
   const bp = useBreakpoint()
   const t = useTheme()
   const styles = makeStyles(t)
@@ -162,6 +163,16 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
   const previous = stepBefore(step, answers, facts, options)
   const goBack = () => (previous === null ? onExit() : onGo(previous))
 
+  const renderHeader = () => {
+    return (
+      <View style={styles.header}>
+        {step.kind === 'fertig' ? <BackButtonSpacer /> : <BackButton accessibilityLabel={tr('strom.zurueck')} onPress={goBack} testID="strom-zurueck" />}
+        {correctingForm ? <Text style={styles.rowText}>{tr('strom.korrektur', { year: taxYear })}</Text> : <StepCount step={step} answers={answers} facts={facts} />}
+        {correctingForm ? <BackButtonSpacer /> : <PauseLink onPress={onExit} />}
+      </View>
+    )
+  }
+
   // A mask is the mask itself, with its own back button and title; the Strom only decides where it leads.
   if (step.kind === 'maske') {
     return (
@@ -181,11 +192,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
 
   return (
     <ScrollView contentContainerStyle={bp === 's' ? t.layout.flow.narrow : [t.layout.flow.wide, { alignSelf: 'center', marginLeft: 0 }]} testID="screen-container">
-      <View style={styles.header}>
-        {step.kind === 'fertig' ? <BackButtonSpacer /> : <BackButton accessibilityLabel={tr('strom.zurueck')} onPress={goBack} testID="strom-zurueck" />}
-        <StepCount step={step} answers={answers} facts={facts} />
-        <PauseLink onPress={onExit} />
-      </View>
+      {renderHeader()}
       <View testID={`strom-schritt-${slugOf(step)}`}>
         {step.kind === 'basis' ? (
           <BasisPage
@@ -212,6 +219,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
             prior={prior}
             topic={step.kind === 'thema' ? step.id : 'alleinerziehend'}
             slug={slugOf(step)}
+            correctingForm={correctingForm}
             onSaved={() => goNext()}
           />
         ) : (

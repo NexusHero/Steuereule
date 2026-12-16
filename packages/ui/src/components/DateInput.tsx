@@ -7,6 +7,7 @@ import { Input } from './Input'
 import { isGermanDate, isIsoDate, toGermanDate, toIsoDate } from '@steuereule/core/common'
 
 export interface DateInputProps {
+  readonly autoFocus?: boolean
   /** The date as the user reads it: `TT.MM.JJJJ`, possibly still incomplete. */
   readonly value: string
   readonly onChange: (value: string) => void
@@ -118,7 +119,7 @@ function formatIsoDay(year: number, month: number, day: number): string {
  * A date field that can be typed (the dots set themselves) or picked: on the web a button opens the
  * SteuerEule calendar dialog in the Funke design system. Native platforms get the typed field only.
  */
-export function DateInput({ value, onChange, calendarLabel, accessibilityLabel, showFormatHint = true, testID, min, max, autoComplete, onBlur, onSubmit }: DateInputProps) {
+export function DateInput({ autoFocus = false, value, onChange, calendarLabel, accessibilityLabel, showFormatHint = true, testID, min, max, autoComplete, onBlur, onSubmit }: DateInputProps) {
   const t = useTheme()
   const calendar = useRef<HTMLInputElement | null>(null)
   const currentIso = germanDateToIso(value)
@@ -255,6 +256,7 @@ export function DateInput({ value, onChange, calendarLabel, accessibilityLabel, 
       <View style={row}>
         <View style={{ flex: 1 }}>
           <Input
+            autoFocus={autoFocus}
             type="numeric"
             value={value}
             onChange={(next) => onChange(maskGermanDate(next, value))}

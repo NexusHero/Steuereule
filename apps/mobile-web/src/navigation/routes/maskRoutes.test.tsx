@@ -113,12 +113,12 @@ describe('the printout opens the mask a value lives on', () => {
     }
   })
 
-  it('an interview value opens the Sonderausgaben questions, whatever the field', async () => {
+  it('opens the right entry for an interview value in the printout', async () => {
     renderRoute('Printout')
     await screen.findByTestId('stub-preview')
     press('preview', 'onInspectField', 'interview', 'dhf-miete')
     await screen.findByTestId('stub-catalog')
-    expect(propsOf('catalog')).toEqual({ entry: 'sonderausgaben', taxYear: YEAR, revisit: true })
+    expect(propsOf('catalog')).toEqual({ entry: 'lebenslagen', focusStep: 'dhf', taxYear: YEAR, revisit: true })
   })
 
   it.each([

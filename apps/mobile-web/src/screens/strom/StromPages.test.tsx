@@ -150,6 +150,14 @@ describe('the selection page', () => {
 })
 
 describe('a topic page', () => {
+  it('focuses the stored amount and labels the return to the official form', async () => {
+    wrap(<TopicPage taxYear={YEAR} topic="fortbildung" slug="fortbildung" stored={{ fortbildung: 'Ja', 'fortbildung-kosten': '595' }} prior={{}} onSaved={vi.fn()} correctingForm />)
+    const amount = await screen.findByTestId('katalog-input-fortbildung-kosten')
+    expect(document.activeElement === amount).toBe(true)
+    expect(screen.getByTestId('strom-weiter').textContent).toBe('Speichern und zum Formular zurück')
+    expect(screen.queryByTestId('strom-spaeter')).toBeNull()
+  })
+
   function estimateOf(from: number) {
     return HttpResponse.json({ kind: 'spanne', result: { from, to: from } }, { status: 200 })
   }

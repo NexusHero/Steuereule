@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { LinkResponseDto, MasterDataResponseDto } from '@steuereule/api-client'
@@ -47,6 +47,21 @@ function input(testId: string, value: string) {
 afterEach(() => server.resetHandlers())
 
 describe('StammdatenScreen (ADR-0050)', () => {
+  it.each(['geburtsdatum', 'strasse'] as const)('opens the first missing %s and returns only on a successful explicit save', async field => {
+    const back = vi.fn()
+    server.use(
+      http.get('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, missing: [field] })),
+      http.put('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, missing: [] })),
+    )
+    renderWithQuery(<MasterDataScreen taxYear={2025} onBack={back} fromCheck />)
+    const target = await screen.findByTestId('stammdaten-' + field)
+    await waitFor(() => expect(document.activeElement === target).toBe(true))
+    input('stammdaten-' + field, field === 'strasse' ? 'Wiesenweg' : '14.03.1980')
+    expect(back).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1))
+  })
+
   it('names how many details the printout still needs', async () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
     renderScreen()

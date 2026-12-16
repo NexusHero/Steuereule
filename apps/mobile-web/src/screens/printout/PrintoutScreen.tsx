@@ -34,7 +34,7 @@ export interface PrintoutScreenProps {
   readonly payment?: 'erfolg' | 'abbruch'
   readonly onBack: () => void
   /** Opens the mask a missing or inspected value lives on; the host shows it and comes back here. */
-  readonly onOpenMask: (mask: Mask, person?: 'B') => void
+  readonly onOpenMask: (mask: Mask, person?: 'B', field?: string) => void
   readonly onConfirm: () => void
   readonly openCheckout?: (url: string) => void
 }
@@ -281,7 +281,7 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
       </View>
       <Text style={styles.sectionBody}>{t('ausdruck.intro')}</Text>
 
-      <GlassFormPreview year={year} onInspectField={(screen) => onOpenMask(printoutMaskFor(screen))} />
+      <GlassFormPreview year={year} onInspectField={(screen, field, person) => onOpenMask(printoutMaskFor(screen, field), person === 'B' ? 'B' : undefined, field)} />
 
       {personAPrints ? (
         <Card style={{ marginBottom: theme.space.s4 }} testID="ausdruck-person-a-druckt">

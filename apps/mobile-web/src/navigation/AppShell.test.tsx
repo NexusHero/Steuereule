@@ -398,6 +398,14 @@ describe('the full-screen routes', () => {
       await at(route)
     })
 
+    it('returns to the selected official form after correcting training costs', async () => {
+      await open('/app/steuerjahr/2025/formular/anlage-n')
+      press('form', 'onInspectField', 'interview', 'fortbildung-kosten', 'A')
+      await at('Strom', { step: 'fortbildung' })
+      press('strom', 'onGo', { kind: 'fertig' })
+      await at('OfficialForm', { form: 'anlage-n', year: YEAR })
+    })
+
     it('opens a mask for person A when the form names no person', async () => {
       await open('/app/steuerjahr/2025/formular/anlage-n')
       press('form', 'onInspectField', 'lstb', 'feld')

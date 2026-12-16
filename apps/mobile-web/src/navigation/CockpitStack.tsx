@@ -128,14 +128,17 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
   const { setFunnelPath, setPendingPath, guestTopics, setGuestTopics } = useShellState()
   const { state: sessionState } = useAccountSession()
   if (year === null || sessionState.status === 'loading') return null
+  const previous = navigation.getState().routes.at(-2)?.name
+  const correctingForm = route.params?.step === 'fortbildung' && (previous === 'OfficialForm' || previous === 'Printout')
   const screen = (
     <StromScreen
       key={year}
       taxYear={year}
+      correctingForm={correctingForm}
       slug={route.params?.step}
       isSignedIn={sessionState.status === 'signed-in'}
-      onGo={(step) => navigation.navigate('Strom', { year, step: slugOf(step) })}
-      onExit={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
+      onGo={(step) => correctingForm ? navigation.goBack() : navigation.navigate('Strom', { year, step: slugOf(step) })}
+      onExit={() => correctingForm ? navigation.goBack() : navigation.navigate('CockpitHome', undefined, { pop: true })}
       onOpenSubmission={() => navigation.navigate('Submission', { year })}
       onAnswerTaxClasses={() => navigation.navigate('Catalog', { year, entry: 'steuerklassen' })}
       onOpenIncome={topic => {

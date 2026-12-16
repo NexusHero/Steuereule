@@ -22,10 +22,9 @@ export type Mask =
   | 'vorauszahlung'
 
 /**
- * The mask the printout opens for a value of its preview. The printout sends every interview value to the
- * Sonderausgaben questions, and a value of a mask it has no screen for to the master data.
+ * An interview field carries its own question. Keep the general page for references without a field.
  */
-export function printoutMaskFor(screen: Screen): Mask {
+export function printoutMaskFor(screen: Screen, field?: string): Mask {
   switch (screen) {
     case 'lstb':
     case 'commute':
@@ -36,7 +35,7 @@ export function printoutMaskFor(screen: Screen): Mask {
     case 'kind':
       return screen
     case 'interview':
-      return 'sonderausgaben'
+      return field ? 'interview' : 'sonderausgaben'
     default:
       return 'stammdaten'
   }

@@ -276,10 +276,11 @@ export interface TopicPageProps {
   /** A Strom topic, or the order-free Alleinerziehend entry. */
   readonly topic: StromTopicId | 'alleinerziehend'
   readonly slug: string
+  readonly correctingForm?: boolean
   readonly onSaved: () => void
 }
 
-export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: TopicPageProps) {
+export function TopicPage({ taxYear, stored, prior, topic, slug, correctingForm = false, onSaved }: TopicPageProps) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -353,6 +354,7 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
       ) : null}
       <StromFields
         steps={steps}
+        focusAmount={correctingForm}
         draft={draft}
         onChange={(id, value) => setDraft((d) => ({ ...d, [id]: value }))}
         copy={katalog}
@@ -366,11 +368,11 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
         <Text style={styles.formLineText}>{tr(`strom.formular.${topic}`)}</Text>
       </View>
       <Button onPress={() => void send(draft)} disabled={saving} testID="strom-weiter">
-        {tr('strom.weiter')}
+        {tr(correctingForm ? 'strom.zurueckZumFormular' : 'strom.weiter')}
       </Button>
-      <Button variant="leise" onPress={later} disabled={saving} style={styles.more} testID="strom-spaeter">
+      {!correctingForm ? <Button variant="leise" onPress={later} disabled={saving} style={styles.more} testID="strom-spaeter">
         {tr('strom.spaeter')}
-      </Button>
+      </Button> : null}
     </View>
   )
 }

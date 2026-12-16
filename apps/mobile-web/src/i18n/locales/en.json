@@ -1491,6 +1491,7 @@
     "nichtVerfuegbar": "The address search is not available right now. Please enter the address below."
   },
   "stammdaten": {
+    "zurueckZurPruefung": "Save and return to the check",
     "showAll": "Show all details",
     "showMissing": "Focus on missing details",
     "bankAusIban": "Bank: {{bank}} (from the IBAN)",
@@ -2491,6 +2492,8 @@
     "riesterAusLstbGedeckelt": "Your pay exceeds the contribution ceiling. Only the amount up to the ceiling counts."
   },
   "strom": {
+    "korrektur": "Edit the {{year}} form",
+    "zurueckZumFormular": "Save and return to the form",
     "laden": "One moment …",
     "weiter": "Continue",
     "spaeter": "Later",

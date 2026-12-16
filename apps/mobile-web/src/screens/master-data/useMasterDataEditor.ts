@@ -2,7 +2,7 @@ import { checkIban, toIsoDate } from '@steuereule/core'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { isApiError, useMasterDataControllerRead, useMasterDataControllerSave } from '@steuereule/api-client'
+import { getPrintoutControllerCheckQueryKey, getPrintoutControllerLiveValuesQueryKey, getTaxEstimateControllerGetQueryKey, isApiError, useMasterDataControllerRead, useMasterDataControllerSave } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
@@ -21,7 +21,7 @@ function autosaveIssue(draft: MasterDataDraft) {
   return null
 }
 
-export function useMasterDataEditor() {
+export function useMasterDataEditor(taxYear: number, returnToCheck?: () => void) {
   const { t } = useTranslation(APP_NS)
   const revision = useRef(0)
   const queryClient = useQueryClient()
@@ -115,7 +115,12 @@ export function useMasterDataEditor() {
           }
           setDraft(religionWaits ? { ...toDraft(response.data), religion: form.religion, religionConsent: false } : null)
           setLeaveWarned(false)
+          // The PUT already returned the current master data. Only refresh its projections.
+          for (const key of [getPrintoutControllerCheckQueryKey, getPrintoutControllerLiveValuesQueryKey, getTaxEstimateControllerGetQueryKey]) {
+            void queryClient.invalidateQueries({ queryKey: key(taxYear) })
+          }
           if (religionWaits) triggerSaveErrorHaptic()
+          else if (!automatic && returnToCheck) returnToCheck()
           setMessage(religionWaits ? { kind: 'fehler', automatic, text: t('stammdaten.ohneReligion') } : { kind: 'ok', automatic, text: t('stammdaten.gespeichert') })
         },
         onError: (error) => {
