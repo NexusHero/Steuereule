@@ -109,6 +109,43 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(await upload('Übersetzung\nGesamt 1.234,01 EUR', true)).toMatchObject({ parsed: { amountEur: euro, originalAmount: euro }, stagedAction: expect.anything() })
   })
 
+  it('posts the same unrounded kilometre fraction that the car logbook previews', async () => {
+    const { cookie } = await selfEmployed('req034-logbook@example.com')
+    const url = baseUrl + '/v1/steuerjahre/' + YEAR + '/selbststaendig/firmenwagen'
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    const base = { drive: 'verbrenner', acquired: '2024-01-01', monthsInBusiness: 12, method: 'fahrtenbuch', businessShareOver50: true, privateKm: 1234, totalKm: 31234 }
+    const tagged = { ...base, listPriceGrossEur: { cent: 4500001 }, totalCostsEur: { cent: 1234567 }, costsWithInputVatEur: { cent: 900000 } }
+    const post = (body: unknown, path = '') => fetch(url + path, { method: 'POST', headers, body: JSON.stringify(body) })
+    const preview = await post(tagged)
+    expect(preview.status).toBe(200)
+    expect(await preview.json()).toMatchObject({ privateUseEur: { cent: 48776 }, vat: { baseEur: { cent: 35557 }, vatEur: { cent: 6756 } } })
+    const legacy = await call(cookie, 'POST', '/firmenwagen', { ...base, listPriceGrossEur: 45000.01, totalCostsEur: 12345.67, costsWithInputVatEur: 9000 })
+    expect(await legacy.json()).toMatchObject({ privateUseEur: 487.76, vat: { baseEur: 355.57, vatEur: 67.56 } })
+    for (const invalid of [{ totalKm: 0 }, { privateKm: 31235 }, { privateKm: -1 }, { privateKm: 0.1 }, { privateShare: 0.04 }]) {
+      expect((await post({ ...tagged, ...invalid }, '/buchen')).status).toBe(400)
+    }
+    const posted = await post(tagged, '/buchen')
+    expect(posted.status).toBe(201)
+    expect(await posted.json()).toMatchObject([{ lines: expect.arrayContaining([
+      expect.objectContaining({ amount: 55532 }), expect.objectContaining({ amount: 35557 }),
+      expect.objectContaining({ amount: 6756 }), expect.objectContaining({ amount: 13219 }),
+    ]) }])
+  })
+
+  it('balances a half-cent net VAT basis in the car logbook', async () => {
+    const { cookie } = await selfEmployed('req034-net-vat@example.com')
+    const data = {
+      drive: 'verbrenner', acquired: '2024-01-01', monthsInBusiness: 12, method: 'fahrtenbuch', businessShareOver50: false,
+      privateKm: 10000, totalKm: 20000, listPriceGrossEur: 45000, totalCostsEur: 2468.01, costsWithInputVatEur: 200.05,
+    }
+    const posted = await call(cookie, 'POST', '/firmenwagen/buchen', data)
+    expect(posted.status).toBe(201)
+    expect(await posted.json()).toMatchObject([{ lines: expect.arrayContaining([
+      expect.objectContaining({ amount: 125302 }), expect.objectContaining({ amount: 10003 }),
+      expect.objectContaining({ amount: 1901 }), expect.objectContaining({ amount: 113398 }),
+    ]) }])
+  })
+
   it('preserves the residual cent in a car logbook, including the private withdrawal, without rescaling v1', async () => {
     const { cookie } = await selfEmployed('req034-car@example.com')
     const url = baseUrl + '/v1/steuerjahre/' + YEAR + '/selbststaendig/firmenwagen'

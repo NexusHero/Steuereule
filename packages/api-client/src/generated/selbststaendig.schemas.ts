@@ -1496,6 +1496,8 @@ export interface CompanyCarInputDto {
   leasingEur?: number;
   /** Logbook: private share of the km, 0–1. */
   privateShare?: number;
+  /** Private kilometres from the logbook. Provide with positive totalKm instead of privateShare. */
+  privateKm?: number;
   /** Logbook: km of the year. */
   totalKm?: number;
   /** Logbook: costs that carried input VAT, euros. */

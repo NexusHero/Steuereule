@@ -5710,7 +5710,9 @@
         "ja": "More than 50 % business",
         "nein": "50 % or less"
       },
-      "privatanteilBerechnet": "Private share per logbook: {{prozent}} %, worked out from the km",
+      "monatePruefen": "Enter 1 to 12 months. Include the month of purchase.",
+      "privatanteilBerechnet": "Private share per logbook: {{prozent}} %. We calculate using the exact distances.",
+      "kilometerPruefen": "Enter private and total kilometres or a percentage. Private kilometres cannot exceed the total.",
       "feld": {
         "listPriceGrossEur": "Gross list price with extras (€)",
         "acquired": "Acquired on",

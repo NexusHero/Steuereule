@@ -75,7 +75,9 @@ export interface CompanyCarInput extends CarFacts {
   readonly depreciationEur?: Cents | undefined
   /** Leasing rates inside `totalCostsEur`: by logbook an electric or hybrid car counts them at its fraction (Satz 3 Nr. 2–5). */
   readonly leasingEur?: Cents | undefined
-  /** By logbook: the private share of the kilometres (0–1). */
+  /** Exact logbook numerator. Supply with totalKm, never with privateShare. */
+  readonly privateKm?: number | undefined
+  /** Manually entered private share (0–1), also used by earlier clients. */
   readonly privateShare?: number | undefined
   /** By logbook: the kilometres of the year, for the actual cost of the trips home–business. */
   readonly totalKm?: number | undefined
@@ -121,6 +123,13 @@ function apportionedCosts(input: CompanyCarInput, battery: Cents, quarters: numb
   }
 }
 
+function logbookFraction({ privateKm, totalKm, privateShare }: CompanyCarInput): [bigint, bigint] | null {
+  if (privateKm == null) return privateShare == null ? null : decimalRatio(Math.min(1, Math.max(0, privateShare)))
+  if (privateShare != null || totalKm == null || !Number.isSafeInteger(totalKm) || totalKm <= 0 ||
+      !Number.isSafeInteger(privateKm) || privateKm < 0 || privateKm > totalKm) return null
+  return [BigInt(privateKm), BigInt(totalKm)]
+}
+
 export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
   const months = Math.min(12, Math.max(0, Math.floor(input.monthsInBusiness)))
   const factor = listPriceFactor(input)
@@ -147,17 +156,20 @@ export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
     return { kind: 'berechnet', method: 'pauschal', factor, assessedListPriceEur, privateUseEur, commute, capped, vat }
   }
 
-  const missing = [...(input.totalCostsEur == null ? (['gesamtkosten'] as const) : []), ...(input.privateShare == null ? (['privatanteil'] as const) : [])]
-  if (missing.length > 0) return { kind: 'offen', missing }
-  const [n, d] = decimalRatio(Math.min(1, Math.max(0, input.privateShare!)))
+  const fraction = logbookFraction(input)
+  const missing = [...(input.totalCostsEur == null ? (['gesamtkosten'] as const) : []), ...(fraction === null ? (['privatanteil'] as const) : [])]
+  if (missing.length > 0 || fraction === null) return { kind: 'offen', missing }
+  const [n, d] = fraction
   const privateUseEur = costs.share(n, d)
   const commute = trips ? commuteOf(input.year, input.totalKm && input.totalKm > 0
     ? costs.share(BigInt(trips.distanceKm * 2 * trips.days), BigInt(input.totalKm))
     : asCents(0), trips) : null
-  const taxable = BigInt(input.costsWithInputVatEur ?? 0) * n
+  // The journal applies ust19 to its posted net amount, which is an integer
+  // number of cents. Calculate the preview on that same base so the entry balances.
+  const baseEur = roundCentsRatio(BigInt(input.costsWithInputVatEur ?? 0) * n, d)
   const vat = input.vatDeductible === false ? null : {
-    baseEur: roundCentsRatio(taxable, d),
-    vatEur: roundCentsRatio(taxable * 19n, d * BigInt(FULL_PERCENT)),
+    baseEur,
+    vatEur: scaleCents(baseEur, 19, FULL_PERCENT),
     freeOfVatEur: asCents(0),
   }
   return { kind: 'berechnet', method: 'fahrtenbuch', factor, assessedListPriceEur, privateUseEur, commute, capped: false, vat }

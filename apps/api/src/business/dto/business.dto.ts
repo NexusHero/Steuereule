@@ -156,6 +156,7 @@ export class CompanyCarInputDto {
   @ApiPropertyOptional({ ...moneyCount('cent'), description: 'The AfA inside the total costs, euros; an electric or hybrid car counts it at its fraction.' }) @IsOptional() @IsInt() @Min(0) depreciationEur?: Cents | undefined
   @ApiPropertyOptional({ ...moneyCount('cent'), description: 'Logbook: leasing rates inside the total costs, euros; an electric or hybrid car counts them at its fraction.' }) @IsOptional() @IsInt() @Min(0) leasingEur?: Cents | undefined
   @ApiPropertyOptional({ type: Number, description: 'Logbook: private share of the km, 0–1.' }) @IsOptional() @Min(0) @Max(1) privateShare?: number | undefined
+  @ApiPropertyOptional({ type: 'integer', description: 'Private kilometres from the logbook. Provide with positive totalKm instead of privateShare.' }) @IsOptional() @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) privateKm?: number | undefined
   @ApiPropertyOptional({ type: Number, description: 'Logbook: km of the year.' }) @IsOptional() @IsInt() @Min(0) totalKm?: number | undefined
   @ApiPropertyOptional({ ...moneyCount('cent'), description: 'Logbook: costs that carried input VAT, euros.' }) @IsOptional() @IsInt() @Min(0) costsWithInputVatEur?: Cents | undefined
   @ApiPropertyOptional({ type: CarCommuteDto }) @IsOptional() @ValidateNested() @Type(() => CarCommuteDto) commute?: CarCommuteDto | undefined

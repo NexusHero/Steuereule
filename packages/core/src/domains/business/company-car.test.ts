@@ -154,6 +154,27 @@ describe('private use of a business car (1 %-Regel, Fahrtenbuch, Kostendeckelung
 })
 
 describe('company car amounts retain the final cent', () => {
+  it('uses the kilometre fraction before rounding the withdrawal, VAT base or VAT', () => {
+    const input = {
+      ...PETROL, method: 'fahrtenbuch' as const, privateKm: 1234, totalKm: 31234,
+      totalCostsEur: asCents(1234567), costsWithInputVatEur: asCents(900000),
+    }
+    expect(companyCarUse(input)).toMatchObject({ kind: 'berechnet', privateUseEur: 48776, vat: { baseEur: 35557, vatEur: 6756 } })
+    expect(companyCarUse({ ...input, privateKm: 0 })).toMatchObject({ privateUseEur: 0 })
+    expect(companyCarUse({ ...input, privateKm: 31234 })).toMatchObject({ privateUseEur: 1234567 })
+    for (const invalid of [{ totalKm: 0 }, { privateKm: 31235 }, { privateKm: -1 }, { privateKm: 0.1 }, { privateShare: 0.04 }]) {
+      expect(companyCarUse({ ...input, ...invalid })).toMatchObject({ kind: 'offen', missing: ['privatanteil'] })
+    }
+  })
+
+  it('computes VAT on the very cent base posted to the journal', () => {
+    const input = {
+      ...PETROL, method: 'fahrtenbuch' as const, privateKm: 10000, totalKm: 20000,
+      totalCostsEur: asCents(246801), costsWithInputVatEur: asCents(20005),
+    }
+    expect(companyCarUse(input)).toMatchObject({ privateUseEur: 123401, vat: { baseEur: 10003, vatEur: 1901 } })
+  })
+
   it('uses the exact half-cent on logbook costs and only rounds at the end of the share', () => {
     const input = { ...PETROL, method: 'fahrtenbuch' as const, privateShare: 0.5, totalCostsEur: asCents(246801) }
     expect(companyCarUse(input)).toMatchObject({ privateUseEur: 123401 })

@@ -20391,6 +20391,10 @@
             "type": "number",
             "description": "Logbook: private share of the km, 0–1."
           },
+          "privateKm": {
+            "type": "integer",
+            "description": "Private kilometres from the logbook. Provide with positive totalKm instead of privateShare."
+          },
           "totalKm": {
             "type": "number",
             "description": "Logbook: km of the year."

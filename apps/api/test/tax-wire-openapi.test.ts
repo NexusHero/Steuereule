@@ -129,7 +129,7 @@ const unchanged: Record<string, string> = {
   BusinessProfileDto: 'business multiplierOverride',
   BusinessProfileInputDto: 'multiplierOverride',
   CarCommuteDto: 'days distanceKm',
-  CompanyCarInputDto: 'batteryKwh co2GPerKm electricRangeKm monthsInBusiness privateShare totalKm',
+  CompanyCarInputDto: 'batteryKwh co2GPerKm electricRangeKm monthsInBusiness privateKm privateShare totalKm',
   CompanyCarResultDto: 'factor',
   CsvColumnDto: 'index nth',
   DeadlinesResponseDto: 'remainingDays',

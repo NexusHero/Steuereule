@@ -595,16 +595,39 @@ export async function runScenario09b(browser, webOrigin, sql) {
   if (!(await byId('kfz-privatanteil').innerText()).includes('1.234,01')) fail('[09b] half of 2468,01 must round to 1234,01')
   await byId('kfz-totalCostsEur').fill('2468,02')
   await gone('kfz-buchen')
+  await byId('kfz-antrieb-verbrenner').click()
+  await byId('kfz-totalCostsEur').fill('12345,67')
+  await byId('kfz-totalKm').fill('31234')
+  await byId('kfz-privateKm').fill('1234')
+  await byId('kfz-costsWithInputVatEur').fill('9000')
+  await byId('kfz-berechnen').click()
+  await see('kfz-privatanteil')
+  if (!(await byId('kfz-privatanteil').innerText()).includes('487,76')) fail('[09b] use the full fraction 1234/31234 for private use')
+  if (!(await byId('kfz-ust').innerText()).includes('67,56')) fail('[09b] VAT must use the same fraction as private use')
   console.log('[09b] PASS: company car computed, booked, refused below 50 %, logbook asks for its facts and derives its share')
 
   // The book holds the car's costs: an empty form is filled from it. With two cars in the register it refuses to guess.
-  const bookFacts = (kind) => ({ kind, totalCostsEur: kind === 'buch' ? 9000.01 : null, depreciationEur: kind === 'buch' ? 6000 : null, leasingEur: 0, costsWithInputVatEur: kind === 'buch' ? 2500 : null, acquired: kind === 'buch' ? '2024-05-01' : null })
-  await page.route(`${API}/firmenwagen/buchwerte`, (route) => route.fulfill(json(bookFacts('buch'))))
+  // Decorate the actual read to keep the current case revision for the following calculation.
+  await page.route(`${API}/firmenwagen/buchwerte`, route => withFacts(route, {
+    kind: 'buch', totalCostsEur: { cent: 900001 }, depreciationEur: { cent: 600000 }, leasingEur: { cent: 0 },
+    costsWithInputVatEur: { cent: 250000 }, acquired: `${YEAR}-05-01`,
+  }))
   await go('firmenwagen')
   await see('kfz-aus-dem-buch')
   if ((await byId('kfz-totalCostsEur').inputValue()) !== '9000,01') fail('[09b] the car costs should come from the book: 9000,01')
+  if ((await byId('kfz-monthsInBusiness').inputValue()) !== '8') fail('[09b] a purchase in May must include May through December')
+  await byId('kfz-listPriceGrossEur').fill('40000')
+  await byId('kfz-berechnen').click()
+  await see('kfz-privatanteil')
+  if (!(await byId('kfz-privatanteil').innerText()).includes('3.200,00')) fail('[09b] the 1% method must use eight months')
+  await byId('kfz-monthsInBusiness').fill('')
+  await byId('kfz-berechnen').click()
+  await see('kfz-monate-pruefen')
+  await gone('kfz-buchen')
   await page.unroute(`${API}/firmenwagen/buchwerte`)
-  await page.route(`${API}/firmenwagen/buchwerte`, (route) => route.fulfill(json(bookFacts('mehrereFahrzeuge'))))
+  await page.route(`${API}/firmenwagen/buchwerte`, route => withFacts(route, {
+    kind: 'mehrereFahrzeuge', totalCostsEur: null, depreciationEur: null, leasingEur: null, costsWithInputVatEur: null, acquired: null,
+  }))
   await go('firmenwagen')
   await see('kfz-mehrere-fahrzeuge')
   await gone('kfz-aus-dem-buch')

@@ -5710,7 +5710,9 @@
         "ja": "Mehr als 50 % betrieblich",
         "nein": "50 % oder weniger"
       },
-      "privatanteilBerechnet": "Privatanteil laut Fahrtenbuch: {{prozent}} %, aus den km berechnet",
+      "monatePruefen": "Gib 1 bis 12 Monate an. Der Anschaffungsmonat zählt mit.",
+      "privatanteilBerechnet": "Privatanteil laut Fahrtenbuch: {{prozent}} %. Wir rechnen mit den genauen Kilometern.",
+      "kilometerPruefen": "Entweder private Kilometer und Gesamtkilometer oder einen Prozentsatz eingeben. Die privaten Kilometer dürfen die Gesamtstrecke nicht überschreiten.",
       "feld": {
         "listPriceGrossEur": "Bruttolistenpreis mit Sonderausstattung (€)",
         "acquired": "Angeschafft am",

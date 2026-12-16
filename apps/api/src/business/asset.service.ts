@@ -167,7 +167,11 @@ export class AssetService {
   async companyCar(userId: string, year: number, ref: BusinessRef, input: Omit<CompanyCarInput, 'year' | 'vatDeductible'>): Promise<CompanyCarResult> {
     await this.context.assertOpen(userId, year)
     const profile = await this.context.personRecord(userId, year, ref)
-    return companyCarUse({ ...input, year, vatDeductible: !(profile?.smallBusiness ?? false) })
+    const result = companyCarUse({ ...input, year, vatDeductible: !(profile?.smallBusiness ?? false) })
+    if (input.privateKm != null && (input.method !== 'fahrtenbuch' || (result.kind === 'offen' && result.missing.includes('privatanteil')))) {
+      throw new InvalidInputError('CAR_LOGBOOK_DISTANCE', 'Gib private Kilometer mit den gesamten Kilometern oder den Privatanteil in Prozent an. Die privaten Kilometer dürfen die Gesamtstrecke nicht überschreiten.')
+    }
+    return result
   }
 
   /**
