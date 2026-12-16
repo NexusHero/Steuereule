@@ -9,7 +9,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import * as core from './index'
-import { looksLikeEInvoice, readEInvoice } from './interview/invoices'
+import { hasNonEuroCurrency, invoiceMoney, looksLikeEInvoice, readBusinessReceipt, readEInvoice } from './interview/invoices'
 
 const SETTINGS = { seed: 20261201, numRuns: 400 } as const
 
@@ -67,6 +67,9 @@ const TEXT_READERS: Record<string, (text: string) => unknown> = {
   childcarePeriod: (text) => core.childcarePeriod(text, 2025),
   childcarePaidInYear: (text) => core.childcarePaidInYear(text, 2025),
   looksLikeEInvoice,
+  invoiceMoney,
+  hasNonEuroCurrency,
+  readBusinessReceipt,
 }
 
 describe('text readers — random and document-like input', () => {
