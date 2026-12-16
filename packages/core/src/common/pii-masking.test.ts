@@ -99,6 +99,20 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
   })
 
   describe('scrubUserMessagePii', () => {
+    it('keeps four labelled German and Swiss wages and care expenses while removing every identifier', () => {
+      const withheld = 'Telefon 07621 123456, Steuer-ID 12 345 678 901, Steuernummer 09/123/45678, IBAN DE89 3704 0044 0532 0130 00.'
+      const wages = [
+        'Person A Bruttoarbeitslohn 52.000,01 EUR, Lohnsteuer 9.810,39 EUR',
+        'Person A Lohnausweis Bruttolohn 85’000.01 CHF, Quellensteuer 3’500.01 CHF',
+        'Person B Lohnsteuerbescheinigung Bruttolohn 28.258,37 EUR, Lohnsteuer 1.601,03 EUR',
+        'Person B Lohnausweis Brutto 104 800.15 CHF, AHV 5 400.84 CHF, Netto 92 000.09 CHF',
+        'Kinderbetreuung 2.337,29 EUR',
+      ]
+      const [masked, ...remaining] = scrubUserMessagePii([withheld, ...wages].join('\n')).split('\n')
+      expect(remaining).toEqual(wages)
+      expect(masked).toBe('Telefon [KONTAKT-GESCHÜTZT], Steuer-ID [STEUER-ID-GESCHÜTZT], Steuernummer [STEUERNR-GESCHÜTZT], IBAN [IBAN-GESCHÜTZT].')
+    })
+
     it('replaces known profile names, tax IDs, IBANs, tax numbers, emails, and phones while preserving euro amounts', () => {
       const input =
         'Hallo, ich bin Markus Brenner (Steuer-ID 12 345 678 901, Steuernr 09/123/45678, IBAN DE89 3704 0044 0532 0130 00, Mail markus@example.com, Tel +49 170 1234567) und habe 1.250 € Fortbildung bezahlt.'

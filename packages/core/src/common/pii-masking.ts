@@ -116,7 +116,14 @@ export function scrubUserMessagePii(
   // 1. Replace structured PII patterns first (so emails like markus.brenner@firma.ch are
   // scrubbed as a complete [KONTAKT-GESCHÜTZT] unit rather than split by name replacement).
   scrubbed = scrubbed.replace(IBAN_TEXT_REGEX, '[IBAN-GESCHÜTZT]')
-  scrubbed = scrubbed.replace(STEUER_ID_TEXT_REGEX, '[STEUER-ID-GESCHÜTZT]')
+  // An explicitly labelled phone number may have exactly the grouping of a tax ID.
+  // Keep the entire match redacted in either case, even if a shorter phone pattern also matches.
+  scrubbed = scrubbed.replace(STEUER_ID_TEXT_REGEX, (_value: string, offset: number, source: string) => {
+    const prefix = source.slice(Math.max(0, offset - 40), offset)
+    return /\b(?:telefon(?:nummer)?|tel\.?|handy|mobil(?:nummer)?)\s{0,8}:?\s{0,8}$/i.test(prefix)
+      ? '[KONTAKT-GESCHÜTZT]'
+      : '[STEUER-ID-GESCHÜTZT]'
+  })
   scrubbed = scrubbed.replace(STEUERNR_TEXT_REGEX, '[STEUERNR-GESCHÜTZT]')
   scrubbed = scrubbed.replace(EMAIL_TEXT_REGEX, '[KONTAKT-GESCHÜTZT]')
   scrubbed = scrubbed.replace(PHONE_TEXT_REGEX, '[KONTAKT-GESCHÜTZT]')
