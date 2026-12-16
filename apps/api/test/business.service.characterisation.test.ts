@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0101: the public methods of the self-employment path that business.service.test.ts does not call
 // directly, pinned as they behave today so that splitting the service cannot change them unnoticed.
 import { readFileSync } from 'node:fs'
@@ -220,34 +221,34 @@ describe('BusinessService, methods without a direct test (characterisation)', ()
     const profit = await service.losses('u', YEAR, A1)
     expect({ facts: profit.facts, businessProfitEur: profit.businessProfitEur, year: profit.year, carryBack: profit.carryBack }).toMatchInlineSnapshot(`
       {
-        "businessProfitEur": 10000,
+        "businessProfitEur": 1000000,
         "carryBack": null,
         "facts": {},
         "year": {
           "carryBackDeductedEur": 0,
           "carryForwardDeductedEur": 0,
-          "gdeAfterLossesEur": 10000,
+          "gdeAfterLossesEur": 1000000,
           "newLossEur": 0,
           "remainingCarryForwardEur": 0,
         },
       }
     `)
 
-    await service.saveProfile('u', 2026, A1, { lossFacts: { carriedForwardEur: 3_000, roomEur: [20_000, 0] } })
+    await service.saveProfile('u', 2026, A1, { lossFacts: { carriedForwardEur: centsFromEuro(3_000), roomEur: [centsFromEuro(20_000), centsFromEuro(0)] } })
     await service.post('u', 2026, A1, { date: '2026-02-01', documentNumber: 'Q-1', text: 'Miete', lines: [{ account: '4210', side: 'debit', amount: 5_000_000 }, { account: '1200', side: 'credit', amount: 5_000_000 }] })
     const loss = await service.losses('u', 2026, A1)
     expect({ facts: loss.facts, businessProfitEur: loss.businessProfitEur, year: loss.year, carryBack: loss.carryBack }).toMatchInlineSnapshot(`
       {
-        "businessProfitEur": -50000,
+        "businessProfitEur": -5000000,
         "carryBack": {
           "intoSecondYearBeforeEur": 0,
-          "intoYearBeforeEur": 20000,
-          "remainingEur": 30000,
+          "intoYearBeforeEur": 2000000,
+          "remainingEur": 3000000,
         },
         "facts": {
-          "carriedForwardEur": 3000,
+          "carriedForwardEur": 300000,
           "roomEur": [
-            20000,
+            2000000,
             0,
           ],
         },
@@ -255,8 +256,8 @@ describe('BusinessService, methods without a direct test (characterisation)', ()
           "carryBackDeductedEur": 0,
           "carryForwardDeductedEur": 0,
           "gdeAfterLossesEur": 0,
-          "newLossEur": 50000,
-          "remainingCarryForwardEur": 33000,
+          "newLossEur": 5000000,
+          "remainingCarryForwardEur": 3300000,
         },
       }
     `)

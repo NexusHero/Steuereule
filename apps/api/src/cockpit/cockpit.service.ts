@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
-  asCents, centsFromEuro, certificateInCents, employeeIncomeCents, type Cents,
+  asCents, certificateInCents, employeeIncomeCents, type Cents,
   convertRappen,
   GERMAN_JOB_TOO,
   type WageTaxCertificateData,
@@ -106,7 +106,7 @@ export class CockpitService {
   /** The year's Gewinneinkünfte of one person from the book (Anlage S plus G), 0 without one or with the switch off. */
   private async businessProfit(userId: string, taxYear: number, person: 'A' | 'B'): Promise<Cents> {
     const input = this.business ? await this.business.estimateInput(userId, taxYear, person) : null
-    return asCents(centsFromEuro(input?.business.selfEmployedEur ?? 0) + centsFromEuro(input?.business.tradeEur ?? 0))
+    return asCents((input?.business.selfEmployedEur ?? 0) + (input?.business.tradeEur ?? 0))
   }
 
   /** Wages and pension of one person, from their own records (a Grenzgänger's Lohnausweis, the LStB, the pension). */

@@ -568,7 +568,7 @@ export class ElsterLineDto {
   @ApiProperty({ type: String }) label!: string
   @ApiProperty({ type: String, nullable: true, description: 'Column heading where one Zeile holds several boxes (vom / bis, CHF / EUR); null otherwise.' }) column!: string | null
   // A raw schema: the union of number and word has no class for Nest's reflection to follow.
-  @ApiProperty({ ...moneyUnit('euroOrText'), type: 'object', oneOf: [{ type: 'number' }, { type: 'string' }], nullable: true, description: 'Euros as a number (two decimals at most); a word („Ja“) where the field takes one; null = nothing to enter.' } as never) value!: number | string | null
+  @ApiProperty({ ...moneyUnit('euroOrText'), type: 'object', oneOf: [{ type: 'integer' }, { type: 'string' }], nullable: true, description: 'Euros as a number (two decimals at most); a word („Ja“) where the field takes one; null = nothing to enter.' } as never) value!: Cents | string | null
 }
 
 export class ElsterInstanceDto {

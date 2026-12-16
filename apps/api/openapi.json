@@ -18204,13 +18204,13 @@
             "description": "§ 10d Abs. 1 Satz 5: waive the Rücktrag (as a whole)."
           },
           "roomEur": {
-            "x-money-unit": "cent",
-            "nullable": true,
-            "description": "What the GdE of the year before and the second year before still offers, euros: [y−1, y−2].",
             "type": "array",
+            "x-money-unit": "cent",
             "items": {
               "type": "number"
-            }
+            },
+            "nullable": true,
+            "description": "What the GdE of the year before and the second year before still offers, euros: [y−1, y−2]."
           },
           "carriedBackEur": {
             "type": "number",

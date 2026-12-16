@@ -41,6 +41,7 @@ function registryDocument(): ExportDocument {
       expect(unit, model.name + '.' + field.name).toBeDefined()
       let value = unit === 'rappen' ? '1234.01' : '52000.5'
       if (unit === 'repairs') value = '[{"betrag":10,"datum":"2024-01-02"}]'
+      if (unit === 'business') value = '{"financing":{"debtChargesEur":101.13},"roomEur":[12.01,0]}'
       if (unit === 'asset') value = '{"byYear":{"2025":1},"costReduction":7,"priorYearProfitEur":1234.01}'
       if (unit === 'payroll') value = JSON.stringify({
         kind: 'regulaer', church: null, grossEur: 2222.33, wageTaxEur: 222.32, soliEur: 0,

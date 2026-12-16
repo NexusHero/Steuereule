@@ -1941,17 +1941,17 @@ model BusinessProfile {
   /// Umsatzsteuer prepayments of the year as one sum in cents (ADR-0101 §8).
   vatPrepayments     String?  @map("ustVorauszahlungen") /// @encrypted?mode=strict
   /// The Voranmeldung facts as JSON (ADR-0101 §22): period chosen or set by the office, Dauerfristverlängerung, Sondervorauszahlung.
-  vatPeriodFacts     String?  @map("ustVaAngaben") /// @encrypted?mode=strict
+  vatPeriodFacts     String?  @map("ustVaAngaben") /// @encrypted?mode=strict @money=business
   /// Sale or giving up of the business as JSON (§ 16, § 34 EStG; ADR-0101 §22).
-  disposalFacts      String?  @map("veraeusserung") /// @encrypted?mode=strict
+  disposalFacts      String?  @map("veraeusserung") /// @encrypted?mode=strict @money=business
   /// The Thesaurierung of a Bilanzierer as JSON (§ 34a EStG; ADR-0101 §22).
-  retainedFacts      String?  @map("thesaurierung") /// @encrypted?mode=strict
+  retainedFacts      String?  @map("thesaurierung") /// @encrypted?mode=strict @money=business
   /// Gewerbesteuer inputs as JSON: § 8 Nr. 1 components, § 9 Nr. 1, other additions and deductions, Gewerbeverlust.
-  tradeTaxInputs     String?  @map("gewstAngaben") /// @encrypted?mode=strict
+  tradeTaxInputs     String?  @map("gewstAngaben") /// @encrypted?mode=strict @money=business
   /// Loss facts as JSON: Verlustvortrag from the last Feststellungsbescheid, the Rücktrag waiver.
-  lossFacts          String?  @map("verlustAngaben") /// @encrypted?mode=strict
+  lossFacts          String?  @map("verlustAngaben") /// @encrypted?mode=strict @money=business
   /// Shares from partnerships as JSON (amounts of their Feststellungsbescheid, ADR-0101 §3).
-  partnershipShares  String?  @map("beteiligungen") /// @encrypted?mode=strict
+  partnershipShares  String?  @map("beteiligungen") /// @encrypted?mode=strict @money=business
   /// The values of the Verfahrensdokumentation as JSON.
   procedureDoc       String?  @map("verfahrensdoku") /// @encrypted?mode=strict
   createdAt          DateTime @default(now())

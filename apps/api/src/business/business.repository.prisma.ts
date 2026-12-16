@@ -1,3 +1,4 @@
+import { businessMoneyColumns, readBusinessFacts, storeBusinessFacts } from '../prisma/business-money.js'
 import { readAssetFacts, storeAssetFacts } from '../prisma/asset-money.js'
 import { readPayroll, storePayroll } from '../prisma/payroll-money.js'
 import { minorStorageEnabled } from '../prisma/tax-money.js'
@@ -87,12 +88,12 @@ function toProfile(row: {
     multiplierOverride: row.multiplierOverride,
     startDate: row.startDate,
     vatPrepayments: row.vatPrepayments,
-    vatPeriodFacts: row.vatPeriodFacts,
-    disposalFacts: row.disposalFacts,
-    retainedFacts: row.retainedFacts,
-    tradeTaxInputs: row.tradeTaxInputs,
-    lossFacts: row.lossFacts,
-    partnershipShares: row.partnershipShares,
+    vatPeriodFacts: readBusinessFacts(row.vatPeriodFacts),
+    disposalFacts: readBusinessFacts(row.disposalFacts),
+    retainedFacts: readBusinessFacts(row.retainedFacts),
+    tradeTaxInputs: readBusinessFacts(row.tradeTaxInputs),
+    lossFacts: readBusinessFacts(row.lossFacts),
+    partnershipShares: readBusinessFacts(row.partnershipShares),
     procedureDoc: row.procedureDoc,
   }
 }
@@ -189,7 +190,9 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   async saveProfile(userId: string, taxYear: number, ref: BusinessRef, patch: BusinessProfilePatch): Promise<BusinessProfileRecord> {
-    const data = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined))
+    const data = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined).map(([key, value]) => [
+      key, businessMoneyColumns.has(key) && typeof value === 'string' ? storeBusinessFacts(value, minorStorageEnabled()) : value,
+    ]))
     const row = await this.prisma.businessProfile.upsert({
       where: { userId_taxYear_person_business: { userId, taxYear, ...ref } },
       create: { userId, taxYear, ...ref, ...data },

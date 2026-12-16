@@ -1,4 +1,3 @@
-import { usesIntegerMoney } from './money-unit.js'
 import { taxWire } from '@steuereule/core'
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus, Logger } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
@@ -32,7 +31,7 @@ export interface ErrorResponseBody {
 // Errors bypass response interceptors. Their recoverable amounts use the same contract as a successful read.
 function errorDetails(error: DomainError, request: FastifyRequest) {
   const { details } = error
-  if (!details || !request?.url || !taxWire.applies(request.url) || !usesIntegerMoney(taxWire.path(request.url))) return details
+  if (!details || !request?.url || !taxWire.applies(request.url)) return details
   const tagged = request.headers?.[taxWire.header] === taxWire.version
   const result = taxWire.toResponse(request.url, details, tagged) as Readonly<Record<string, unknown>>
   // The existing draft in a conflict follows the top-level mask schema.

@@ -1,3 +1,5 @@
+import { centsFromEuro } from '@steuereule/core'
+import { businessForEstimate } from '../src/tax-estimate/tax-estimate.service.js'
 // A full business year with volume through the real BusinessService (ADR-0101), in memory: 480 invoices
 // to 120 customers in four VAT treatments, a bank statement of 797 lines imported and booked line by
 // line, five fixed assets with their depreciation. The totals the ledger derives (revenue, VAT per month
@@ -19,7 +21,8 @@ import { FakeInterviewAnswerRepository } from './fakes/fake-interview-answer.rep
 
 const USER = 'u'
 const A1 = OWN_FIRST_BUSINESS
-const cents = (eur: number): number => Math.round(eur * 100)
+const cents = centsFromEuro
+const tradeTaxCounts = { baseAmountEur: cents(EXPECTED.tradeTax.baseAmountEur), tradeTaxEur: cents(EXPECTED.tradeTax.tradeTaxEur) }
 
 describe('a full business year with volume', () => {
   const previous = process.env.SELBSTSTAENDIGE_ENABLED
@@ -59,7 +62,7 @@ describe('a full business year with volume', () => {
       startDate: '2019-04-01',
       vatPeriodFacts: { period: 'monat' },
       // § 8 Nr. 1 Buchst. e GewStG: half of the warehouse rent of 34.800 €, far below the allowance of 200.000 €.
-      tradeTaxInputs: { financing: { rentImmovableEur: 34_800 } },
+      tradeTaxInputs: { financing: { rentImmovableEur: cents(34_800) } },
     })
 
     for (const invoice of INVOICES) await business.post(USER, YEAR, A1, invoiceDraft(invoice))
@@ -219,16 +222,16 @@ describe('a full business year with volume', () => {
     const trade = await business.tradeTax(USER, YEAR, A1)
     expect(trade).toMatchObject({
       status: 'berechnet',
-      profitEur: EXPECTED.taxProfitEur,
+      profitEur: cents(EXPECTED.taxProfitEur),
       multiplier: { percent: HEBESATZ_PERCENT, source: 'korrektur' },
-      result: { additionsEur: 0, roundedTradeIncomeEur: 152_100, allowanceEur: 24_500, ...EXPECTED.tradeTax },
+      result: { additionsEur: 0, roundedTradeIncomeEur: cents(152_100), allowanceEur: cents(24_500), ...tradeTaxCounts },
     })
   })
 
   it('carries the book profit into the household estimate: book → profit → household tax', async () => {
     const fromBook = await business.estimateInput(USER, YEAR, 'A')
     expect(fromBook).toEqual({
-      business: { selfEmployedEur: 0, tradeEur: EXPECTED.taxProfitEur, tradeTax: [EXPECTED.tradeTax] },
+      business: { selfEmployedEur: 0, tradeEur: cents(EXPECTED.taxProfitEur), tradeTax: [tradeTaxCounts] },
       losses: { carriedForwardEur: 0 },
     })
 
@@ -240,8 +243,8 @@ describe('a full business year with volume', () => {
       year: YEAR,
       a: { kind: 'selfEmployed', provision: provisionA },
       b: { kind: 'employee', grossWage: 18_000, wageTax: 1_104, soliWithheldEur: 0, socialSecurity: 3_771, commuteAllowance: 1_512, selfPaidHealthCare: 0, provision: provisionB },
-      business: { a: fromBook!.business, b: { selfEmployedEur: 58_400 } },
-      losses: fromBook!.losses,
+      business: { a: businessForEstimate(fromBook!).business, b: { selfEmployedEur: 58_400 } },
+      losses: businessForEstimate(fromBook!).losses,
       children: 3,
       childAllowanceEur: 25_600,
       childBenefit: 8_160,

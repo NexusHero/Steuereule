@@ -21,7 +21,7 @@ import {
 } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { BusinessProfilePatch, BusinessProfileRecord } from './business.repository.js'
-import { deductibleByKeyInCents, eur, type VatFigures } from './business-ledger.js'
+import { deductibleByKeyInCents, type VatFigures } from './business-ledger.js'
 import type { SmallBusinessCheck } from './views.js'
 
 export const parseJson = <T>(value: string | null, fallback: T): T => {
@@ -54,10 +54,6 @@ export const isoNow =(): string => new Date().toISOString()
 /** The four yes/no profession questions: one not answered yet counts as „Nein“. */
 export function withDefaultAnswers(answers: Partial<ProfessionAnswers>): ProfessionAnswers {
   return { ...answers, ownExpertWork: answers.ownExpertWork ?? false, employsQualifiedStaff: answers.employsQualifiedStaff ?? false, leadsPersonally: answers.leadsPersonally ?? false, tradesGoods: answers.tradesGoods ?? false }
-}
-
-export function round2(value: number): number {
-  return Math.round(value * 100) / 100
 }
 
 export function emptyTransaction(): Omit<BankTransaction, 'amount'> {
@@ -128,44 +124,40 @@ export function withoutPersonWide(patch: BusinessProfilePatch): BusinessProfileP
 export const PERSON_FORMS: ReadonlySet<ElsterForm> = new Set<ElsterForm>(['ust-2-a', 'est-1-a', 'anlage-sonstiges'])
 
 /** Net debit of the private accounts in the year, euros: positive = more withdrawn than deposited. */
-export function privateBalanceEur(ledger: Ledger, year: number): number {
+export function privateBalanceCents(ledger: Ledger, year: number): Cents {
   const privateAccounts = new Set(chartAccounts(ledger.chart).filter((a) => a.kind === 'private').map((a) => a.number))
   let cents = 0
   for (const entry of ledger.entries) {
     if (Number(entry.date.slice(0, 4)) !== year) continue
     for (const line of entry.lines) if (privateAccounts.has(line.account)) cents += line.side === 'debit' ? line.amount : -line.amount
   }
-  return eur(cents)
+  return asCents(cents)
 }
 
 /**
  * § 34 Abs. 3 Satz 4 EStG: the reduced rate for one gain only (the largest that asks for it); every other
  * gain with § 34 takes the Fünftelregelung (ADR-0101 §22).
  */
-export function extraordinaryOf(gains: readonly { gainEur: number; method: 'fuenftel' | 'ermaessigt' }[]): { gainEur: number; method: 'fuenftel' | 'ermaessigt'; fifthGainEur?: number } {
+export function extraordinaryOf(gains: readonly { gainEur: Cents; method: 'fuenftel' | 'ermaessigt' }[]): { gainEur: Cents; method: 'fuenftel' | 'ermaessigt'; fifthGainEur?: Cents } {
   const reduced = gains.filter((g) => g.method === 'ermaessigt').sort((a, b) => b.gainEur - a.gainEur)[0]
-  const total = round2(gains.reduce((s, g) => s + g.gainEur, 0))
+  const total = asCents(gains.reduce((s, g) => s + g.gainEur, 0))
   if (!reduced) return { gainEur: total, method: 'fuenftel' }
-  const rest = round2(total - reduced.gainEur)
+  const rest = asCents(total - reduced.gainEur)
   return { gainEur: reduced.gainEur, method: 'ermaessigt', ...(rest > 0 ? { fifthGainEur: rest } : {}) }
 }
 
 /**
- * The profit the taxes start from, in euros (§ 4 Abs. 1, 3 EStG): for the EÜR the tax rules count the
+ * The profit the taxes start from, in cents (§ 4 Abs. 1, 3 EStG): for the EÜR the tax rules count the
  * restricted expenses; for a Bilanz the GuV holds them in full, so they are added back outside the Bilanz.
  */
-export function profitOf(ledger: Ledger, year: number): number {
-  return eur(profitInCents(ledger, year))
-}
-
 export function profitInCents(ledger: Ledger, year: number): Cents {
   if (ledger.mode === 'euer') return euerProfitCents(year, deductibleByKeyInCents(euerTotals(ledger, year))).profitEur
   return asCents(incomeStatement(ledger, year).profit + nonDeductibleExpensesOf(ledger, year))
 }
 
-/** The Jahresüberschuss of a Bilanz book as its GuV shows it, in euros: the profit § 34a EStG starts from. */
-export function balanceSheetProfitOf(ledger: Ledger, year: number): number {
-  return eur(incomeStatement(ledger, year).profit)
+/** The Jahresüberschuss of a Bilanz book as its GuV shows it, in cents: the profit § 34a EStG starts from. */
+export function balanceSheetProfitOf(ledger: Ledger, year: number): Cents {
+  return asCents(incomeStatement(ledger, year).profit)
 }
 
 /**

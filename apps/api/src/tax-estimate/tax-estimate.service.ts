@@ -131,7 +131,9 @@ export class TaxEstimateService {
    */
   private async businessOf(userId: string, year: number, person: 'A' | 'B' = 'A'): Promise<{ business: BusinessIncome; losses: LossCarry } | null> {
     if (!this.business || !selfEmploymentEnabled()) return null
-    return this.business.estimateInput(userId, year, person)
+    const source = await this.business.estimateInput(userId, year, person)
+    if (source === null) return null
+    return businessForEstimate(source)
   }
 
   async getState(userId: string, year: number): Promise<TaxEstimateStatus> {
@@ -899,3 +901,30 @@ type IndividualIncome =
     | { kind: 'offen'; missing: string[] }
     | { kind: 'none'; laterCount: number; answers: Answers }
     | { kind: 'exempt' }
+
+/** Decimal engine boundary for existing estimate callers. */
+export function businessForEstimate(source: NonNullable<Awaited<ReturnType<BusinessEstimateSource['estimateInput']>>>): { business: BusinessIncome; losses: LossCarry } {
+  const { business, losses } = source
+  const { extraordinary, retained } = business.special ?? {}
+  return {
+    business: {
+      selfEmployedEur: euroFromCents(business.selfEmployedEur ?? asCents(0)),
+      tradeEur: euroFromCents(business.tradeEur ?? asCents(0)),
+      tradeWithoutTradeTaxEur: business.tradeWithoutTradeTaxEur === undefined ? undefined : euroFromCents(business.tradeWithoutTradeTaxEur),
+      tradeTax: business.tradeTax?.map(t => ({ baseAmountEur: euroFromCents(t.baseAmountEur), tradeTaxEur: euroFromCents(t.tradeTaxEur) })),
+      special: business.special && {
+        extraordinary: extraordinary && {
+          method: extraordinary.method, gainEur: euroFromCents(extraordinary.gainEur),
+          fifthGainEur: extraordinary.fifthGainEur === undefined ? undefined : euroFromCents(extraordinary.fifthGainEur),
+        },
+        retained: retained && {
+          favouredEur: euroFromCents(retained.favouredEur), taxEur: euroFromCents(retained.taxEur), recaptureEur: euroFromCents(retained.recaptureEur),
+        },
+      },
+    },
+    losses: {
+      carriedForwardEur: euroFromCents(losses.carriedForwardEur),
+      carriedBackEur: losses.carriedBackEur === undefined ? undefined : euroFromCents(losses.carriedBackEur),
+    },
+  }
+}

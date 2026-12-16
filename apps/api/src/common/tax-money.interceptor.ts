@@ -1,4 +1,3 @@
-import { usesIntegerMoney } from './money-unit.js'
 import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
 import { validationExceptionFactory } from './validation-exception-factory.js'
 import { moneyQuery, TaxMoneyFieldError, taxWire } from '@steuereule/core'
@@ -33,17 +32,14 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     const version = request.headers[taxWire.header]
     decodeMoneyQuery(request, version)
     const url = request.url
-    const path = taxWire.path(url)
-    const canonical = usesIntegerMoney(path)
     const tagged = version === taxWire.version
-    if (version === undefined && !canonical) return next.handle()
     if (version !== undefined && !tagged) {
       throw new InvalidInputError('MONEY_VERSION_INVALID', 'Dieses Betragsformat wird hier nicht unterstützt.')
     }
     // Cached clients may still negotiate a tax route whose last amount was removed (ADR-0055).
     if (!taxWire.applies(url)) return next.handle()
     try {
-      if (request.body != null) request.body = canonical ? taxWire.fromRequest(url, request.body, tagged) : taxWire.decode(url, request.body)
+      if (request.body != null) request.body = taxWire.fromRequest(url, request.body, tagged)
     } catch (error) {
       const field = error instanceof TaxMoneyFieldError ? error.field : 'value'
       if (!tagged) {
@@ -57,6 +53,6 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     }
     const reply = http.getResponse<FastifyReply>()
     if (tagged) reply.header(taxWire.header, taxWire.version)
-    return next.handle().pipe(map(data => canonical ? taxWire.toResponse(url, data, tagged) : taxWire.encode(url, data)))
+    return next.handle().pipe(map(data => taxWire.toResponse(url, data, tagged)))
   }
 }

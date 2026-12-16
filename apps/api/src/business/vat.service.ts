@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
-  asCents, centsFromEuro, scaleCents, type Cents,
+  asCents, scaleCents, type Cents,
   ecSalesListInQuarterCents,
   specialPrepaymentCents,
   vatFilingPeriodCents,
@@ -100,7 +100,7 @@ export class VatService {
     const specialPrepaymentBasis = await priorPrepaymentBasis()
     // § 47 Abs. 1 UStDV: 1/11 of the sum of last year's Vorauszahlungen: as entered for that year, else its Voranmeldungen.
     const priorPrepaymentsEur = specialPrepaymentBasis ?? asCents(Math.max(0, priorVat ?? 0))
-    const specialPrepaymentEur = period === 'monat' && extension ? (facts.specialPrepaymentEur !== undefined ? centsFromEuro(facts.specialPrepaymentEur) : specialPrepaymentCents({ priorYearPrepaymentsEur: priorPrepaymentsEur, priorYearMonthsActive: priorMonths })) : null
+    const specialPrepaymentEur = period === 'monat' && extension ? (facts.specialPrepaymentEur !== undefined ? facts.specialPrepaymentEur : specialPrepaymentCents({ priorYearPrepaymentsEur: priorPrepaymentsEur, priorYearMonthsActive: priorMonths })) : null
     const list = vatPeriodsOf(year, period, extension)
     const periods = list.map((p, index) => {
       const figures = vatFiguresOf(entries, year, p)

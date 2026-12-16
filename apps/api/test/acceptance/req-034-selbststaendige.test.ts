@@ -310,6 +310,37 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(await list()).toMatchObject([{ status: 'gebucht', transaction: { currency: 'CHF', amount: 10001 } }])
   })
 
+  it('round-trips the business profile including loss arrays, partnerships and special tariffs across contracts', async () => {
+    const { cookie } = await selfEmployed('req034-profile@example.com')
+    const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig`
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    const input = {
+      confirmedKind: 'gewerbe', multiplierOverride: 400,
+      vatPeriodFacts: { period: 'monat', extension: true, specialPrepaymentEur: 1.01 },
+      tradeTaxInputs: { financing: { debtChargesEur: 11.11 }, lossCarriedForwardEur: 0.01 },
+      lossFacts: { carriedForwardEur: 10.01, roomEur: [0.01, 123.45] },
+      partnershipShares: [{ name: 'GbR', kind: 'gewerbe', profitEur: -1.23, baseAmountEur: 2.01, tradeTaxEur: 8.04 }],
+      disposalFacts: { kind: 'aufgabe', date: '2025-11-03', priceEur: 10.02, costsEur: 0.01, capitalAccountEur: 1, allowance: false, method: 'fuenftel' },
+      retainedFacts: { requestedEur: 2.01 },
+    }
+    expect((await call(cookie, 'PUT', '', input)).status).toBe(200)
+    const get = async (path: string) => (await fetch(url + path, { headers })).json()
+    expect(await get('')).toMatchObject({
+      vatPeriodFacts: { specialPrepaymentEur: { cent: 101 } },
+      tradeTaxInputs: { financing: { debtChargesEur: { cent: 1111 } } },
+      lossFacts: { carriedForwardEur: { cent: 1001 }, roomEur: [{ cent: 1 }, { cent: 12345 }] },
+      partnershipShares: [{ profitEur: { cent: -123 } }], retainedFacts: { requestedEur: { cent: 201 } },
+    })
+    expect(await get('/sondertarife')).toMatchObject({ disposal: { taxableGainEur: { cent: 901 } } })
+    expect(await get('/gewerbesteuer')).toMatchObject({ result: { lossRemainingEur: { cent: 1 } } })
+    const put = (amount: unknown) => fetch(url, { method: 'PUT', headers, body: JSON.stringify({ lossFacts: { roomEur: [amount, { cent: 5 }] } }) })
+    for (const bad of [12, { cent: 0.5 }, { rappen: 1 }]) expect((await put(bad)).status).toBe(400)
+    expect((await put({ cent: 99 })).status).toBe(200)
+    expect(await (await call(cookie, 'GET', '')).json()).toMatchObject({
+      lossFacts: { carriedForwardEur: 10.01, roomEur: [0.99, 0.05] }, partnershipShares: input.partnershipShares, disposalFacts: input.disposalFacts,
+    })
+  })
+
   it('keeps the cent in VAT turnover, rounds the period basis only, and tags every monetary figure', async () => {
     const { cookie } = await selfEmployed('req034-vat@example.com')
     const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig/umsatzsteuer`

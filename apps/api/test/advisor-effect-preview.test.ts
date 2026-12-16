@@ -1,5 +1,4 @@
 import { taxWire } from '@steuereule/core'
-import { usesIntegerMoney } from '../src/common/money-unit.js'
 // ADR-0066: what the draft card says about the refund, from the two estimates of a preview.
 import { describe, expect, it } from 'vitest'
 import { effectFromEstimates, effectRangeFromEstimates } from '../src/advisor/advisor-effect-previewer.js'
@@ -54,7 +53,7 @@ describe('effectRangeFromEstimates', () => {
     const delta = effectRangeFromEstimates({ before: range(1234.01, 1300), after: range(1234, 1300.01) })
     expect(delta).toEqual({ kind: 'computed', from: -1, to: 1 })
     const url = '/v1/steuerjahre/2025/advisor/actions/preview-batch'
-    expect(usesIntegerMoney(taxWire.path(url))).toBe(true)
+    expect(taxWire.applies(url)).toBe(true)
     expect(taxWire.toResponse(url, delta, true)).toEqual({ kind: 'computed', from: { cent: -1 }, to: { cent: 1 } })
     expect(taxWire.toResponse(url, delta, false)).toEqual({ kind: 'computed', from: -0.01, to: 0.01 })
   })

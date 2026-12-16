@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { asCents, type Cents, projectToYearEnd, type BusinessIncome, type BookkeepingMode } from '@steuereule/core'
+import { asCents, type Cents, scaleCents, type BusinessIncome, type BookkeepingMode } from '@steuereule/core'
 import { selfEmploymentEnabled } from '../config/self-employment.js'
 import { BUSINESS_REPOSITORY, type BusinessPerson, type BusinessRef, FIRST_BUSINESS, type BusinessRepository } from './business.repository.js'
 import { BusinessContext } from './business-context.js'
 import { BusinessTaxService } from './business-tax.service.js'
 import { VatService } from './vat.service.js'
-import { extraordinaryOf, parseJson, profitInCents, profitOf, round2 } from './business-helpers.js'
+import { extraordinaryOf, parseJson, profitInCents } from './business-helpers.js'
 import type { LossFacts, PartnershipShare } from './views.js'
 
 /** The months of the year that are over (1–12): the book is projected from them to twelve (ADR-0119). */
@@ -33,25 +33,25 @@ export class BusinessSummaryService {
    * twelve months (ADR-0119, for the prepayments of the running year); one-off gains and the partnership
    * shares, which are entered for the whole year, stay as they are.
    */
-  async estimateInput(userId: string, year: number, person: BusinessPerson, projection?: BookProjection): Promise<{ business: BusinessIncome; losses: { carriedForwardEur: number; carriedBackEur?: number } } | null> {
+  async estimateInput(userId: string, year: number, person: BusinessPerson, projection?: BookProjection): Promise<{ business: BusinessIncome<Cents>; losses: { carriedForwardEur: Cents; carriedBackEur?: Cents } } | null> {
     if (!selfEmploymentEnabled()) return null
     const businesses = await this.context.businessesOf(userId, year, person)
     if (businesses.length === 0) return null
     let selfEmployedEur = 0
     let tradeEur = 0
-    const tradeTax: { baseAmountEur: number; tradeTaxEur: number }[] = []
+    const tradeTax: { baseAmountEur: Cents; tradeTaxEur: Cents }[] = []
     let tradeWithoutTradeTaxEur = 0
-    const gains: { gainEur: number; method: 'fuenftel' | 'ermaessigt' }[] = []
-    const retained: { favouredEur: number; taxEur: number; recaptureEur: number }[] = []
-    const projected = (eur: number): number => (projection === undefined || projection.completedMonths >= 12 ? eur : projectToYearEnd(eur, projection.completedMonths))
+    const gains: { gainEur: Cents; method: 'fuenftel' | 'ermaessigt' }[] = []
+    const retained: { favouredEur: Cents; taxEur: Cents; recaptureEur: Cents }[] = []
+    const projected = (amount: Cents): Cents => projection === undefined || projection.completedMonths >= 12 ? amount : scaleCents(amount, 12, projection.completedMonths)
     for (const { book, ledger, profile } of businesses) {
-      const own = book === null ? 0 : projected(profitOf(ledger, year))
+      const own = book === null ? 0 : projected(profitInCents(ledger, year))
       if (profile?.kind === 'gewerbe') tradeEur += own
       else selfEmployedEur += own
       const trade = this.tax.tradeTaxOf(ledger, profile, year)
       if (trade.status === 'berechnet') tradeTax.push({ baseAmountEur: projected(trade.result.baseAmountEur), tradeTaxEur: projected(trade.result.tradeTaxEur) })
       // § 16: the gain beside the current profit; a sole trader's bears no trade tax (§ 7 Satz 2 GewStG e contrario, R 7.1 Abs. 3 GewStR).
-      const special = this.tax.specialOf(ledger, profile, year, trade.status === 'berechnet' ? trade.result.tradeTaxEur : 0)
+      const special = this.tax.specialOf(ledger, profile, year, trade.status === 'berechnet' ? trade.result.tradeTaxEur : asCents(0))
       if (special.disposal !== null && special.disposal.taxableGainEur > 0) {
         if (profile?.kind === 'gewerbe') {
           tradeEur += special.disposal.taxableGainEur
@@ -65,21 +65,21 @@ export class BusinessSummaryService {
     const shares = parseJson<PartnershipShare[]>(first?.partnershipShares ?? null, [])
     selfEmployedEur += shares.filter((s) => s.kind === 'freiberuf').reduce((sum, s) => sum + s.profitEur, 0)
     tradeEur += shares.filter((s) => s.kind === 'gewerbe').reduce((sum, s) => sum + s.profitEur, 0)
-    tradeTax.push(...shares.filter((s) => s.kind === 'gewerbe' && s.baseAmountEur !== undefined).map((s) => ({ baseAmountEur: s.baseAmountEur!, tradeTaxEur: s.tradeTaxEur ?? 0 })))
+    tradeTax.push(...shares.filter((s) => s.kind === 'gewerbe' && s.baseAmountEur !== undefined).map((s) => ({ baseAmountEur: s.baseAmountEur!, tradeTaxEur: s.tradeTaxEur ?? asCents(0) })))
     const facts = parseJson<LossFacts>(first?.lossFacts ?? null, {})
     const specialFacts = {
       ...(gains.length > 0 ? { extraordinary: extraordinaryOf(gains) } : {}),
-      ...(retained.length > 0 ? { retained: { favouredEur: round2(retained.reduce((s, r) => s + r.favouredEur, 0)), taxEur: round2(retained.reduce((s, r) => s + r.taxEur, 0)), recaptureEur: round2(retained.reduce((s, r) => s + r.recaptureEur, 0)) } } : {}),
+      ...(retained.length > 0 ? { retained: { favouredEur: asCents(retained.reduce((s, r) => s + r.favouredEur, 0)), taxEur: asCents(retained.reduce((s, r) => s + r.taxEur, 0)), recaptureEur: asCents(retained.reduce((s, r) => s + r.recaptureEur, 0)) } } : {}),
     }
     return {
       business: {
-        selfEmployedEur: round2(selfEmployedEur),
-        tradeEur: round2(tradeEur),
+        selfEmployedEur: asCents(selfEmployedEur),
+        tradeEur: asCents(tradeEur),
         tradeTax,
-        ...(tradeWithoutTradeTaxEur > 0 ? { tradeWithoutTradeTaxEur: round2(tradeWithoutTradeTaxEur) } : {}),
+        ...(tradeWithoutTradeTaxEur > 0 ? { tradeWithoutTradeTaxEur: asCents(tradeWithoutTradeTaxEur) } : {}),
         ...(Object.keys(specialFacts).length > 0 ? { special: specialFacts } : {}),
       },
-      losses: { carriedForwardEur: facts.carriedForwardEur ?? 0, ...(facts.carriedBackEur !== undefined ? { carriedBackEur: facts.carriedBackEur } : {}) },
+      losses: { carriedForwardEur: facts.carriedForwardEur ?? asCents(0), ...(facts.carriedBackEur !== undefined ? { carriedBackEur: facts.carriedBackEur } : {}) },
     }
   }
 

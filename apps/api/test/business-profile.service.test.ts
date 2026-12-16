@@ -147,8 +147,8 @@ describe('BusinessProfileService (ADR-0101 §3)', () => {
     const { service } = setup()
     await service.addBusiness('u', YEAR, 'A', 'Zweitbetrieb')
     const A2 = { person: 'A', business: 2 } as const
-    await service.saveProfile('u', YEAR, A2, { lossFacts: { carriedForwardEur: 4_000 }, name: 'Laden' })
-    expect((await service.getProfile('u', YEAR, A1)).lossFacts).toEqual({ carriedForwardEur: 4_000 })
+    await service.saveProfile('u', YEAR, A2, { lossFacts: { carriedForwardEur: centsFromEuro(4_000) }, name: 'Laden' })
+    expect((await service.getProfile('u', YEAR, A1)).lossFacts).toEqual({ carriedForwardEur: centsFromEuro(4_000) })
     expect((await service.getProfile('u', YEAR, A2)).name).toBe('Laden')
     expect((await service.getProfile('u', YEAR, A1)).name).toBeNull()
   })

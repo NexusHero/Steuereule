@@ -1,4 +1,3 @@
-import { usesIntegerMoney } from './money-unit.js'
 import type { OpenAPIObject } from '@nestjs/swagger'
 import { taxWire } from '@steuereule/core'
 
@@ -22,8 +21,8 @@ class Fields extends Map<string, string> {
 }
 
 function checkIntegerSchema(key: string, marker: string, schema: Schema) {
-  if (marker === 'payrollMap' && schema.additionalProperties?.type !== 'integer') {
-    throw new Error('Expected integer payroll entries at ' + key)
+  if (marker === 'euroOrText' && (!schema.oneOf?.some(v => v.type === 'integer') || schema.oneOf.some(v => v.type === 'number'))) {
+    throw new Error('Expected integer or text at ' + key)
   }
   const type = schema.type === 'array' ? schema.items?.type : schema.type
   if ((marker === 'payrollMap' || marker === 'centMap') && schema.additionalProperties?.type !== 'integer') {
@@ -77,7 +76,7 @@ function collect(paths: Record<string, Record<string, Operation>>, definitions: 
   for (const [template, methods] of Object.entries(paths)) {
     const path = taxWire.path(template.replace('{jahr}', '2025'))
     const route = path[0]
-    const fields = (!canonical && route && routes.get(route)) || new Fields(canonical && usesIntegerMoney(path))
+    const fields = (!canonical && route && routes.get(route)) || new Fields(canonical)
     const seen = new Set<string>()
     for (const op of Object.values(methods)) {
       for (const body of [op.requestBody, ...Object.values(op.responses ?? {})]) {
@@ -93,6 +92,9 @@ function collect(paths: Record<string, Record<string, Operation>>, definitions: 
 function projectLegacyAmount(field: Schema, unit: string | undefined) {
   if ((unit === 'payrollMap' || unit === 'centMap') && field.additionalProperties?.type === 'integer') {
     field.additionalProperties = { ...field.additionalProperties, type: 'number' }
+  }
+  if (unit === 'euroOrText' && field.oneOf) {
+    field.oneOf = field.oneOf.map(v => v.type === 'integer' ? { ...v, type: 'number' } : v)
   }
   if (unit !== 'cent' && unit !== 'rappen' && unit !== 'field' && unit !== 'minor') return
   const numeric = field.type === 'array' ? field.items : field

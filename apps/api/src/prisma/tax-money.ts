@@ -1,3 +1,4 @@
+import { readBusinessFacts, storeBusinessFacts } from './business-money.js'
 import { readAssetFacts, storeAssetFacts } from './asset-money.js'
 import { readPayroll, storePayroll } from './payroll-money.js'
 import { readReport, storeReport } from './prefill-money.js'
@@ -41,7 +42,7 @@ export function loadCents(value: string | null | undefined): Cents | null {
   return asCents(count)
 }
 
-type StoredUnit = MoneyUnit | 'advisor' | 'repairs' | 'prefill' | 'payroll' | 'asset' | undefined
+type StoredUnit = MoneyUnit | 'advisor' | 'repairs' | 'prefill' | 'payroll' | 'asset' | 'business' | undefined
 type Column = Exclude<StoredUnit, undefined> | 'questionId' | 'itemKey'
 
 function storageColumns() {
@@ -52,7 +53,7 @@ function storageColumns() {
       if (!match) continue
       const unit = match[1]
       if (!field.documentation?.includes('@encrypted') ||
-          !(unit === 'cent' || unit === 'rappen' || unit === 'advisor' || unit === 'prefill' || unit === 'payroll' || unit === 'asset' || unit === 'repairs' || unit === 'questionId' || unit === 'itemKey')) {
+          !(unit === 'cent' || unit === 'rappen' || unit === 'advisor' || unit === 'prefill' || unit === 'payroll' || unit === 'asset' || unit === 'business' || unit === 'repairs' || unit === 'questionId' || unit === 'itemKey')) {
         throw new Error('Invalid encrypted money annotation on ' + model.name + '.' + field.name)
       }
       columns.set(model.name + '.' + field.name, unit)
@@ -87,6 +88,7 @@ export function encodeStored(unit: StoredUnit, value: string | Cents | Rappen): 
   if (!unit || value === 'unklar' || value === 'spaeter') return value
   if (unit === 'payroll') return storePayroll(readPayroll(value), true)
   if (unit === 'asset') return storeAssetFacts(readAssetFacts(value), true)!
+  if (unit === 'business') return storeBusinessFacts(readBusinessFacts(value), true)!
   if (unit === 'prefill') return storeReport(readReport(value), true)
   if (unit === 'advisor') {
     const meta: unknown = JSON.parse(value)
@@ -109,6 +111,7 @@ export function decodeStored(unit: StoredUnit, value: string): string | Cents | 
   if (!unit || value === 'unklar' || value === 'spaeter') return value
   if (unit === 'payroll') return storePayroll(readPayroll(value), false)
   if (unit === 'asset') return storeAssetFacts(readAssetFacts(value), false)!
+  if (unit === 'business') return storeBusinessFacts(readBusinessFacts(value), false)!
   if (unit === 'prefill') return storeReport(readReport(value), false)
   if (unit === 'advisor') return value.startsWith('ad1:') ? JSON.stringify(taxWire.advisorMeta(JSON.parse(value.slice(4)), false)) : value
   if (unit === 'repairs') return convertRepairs(value, false)

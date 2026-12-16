@@ -45,9 +45,6 @@ export function bookIntegrity(ledger: Ledger, log: readonly LogRecord[]): BookIn
   return { ok: true, entries: ledger.entries.length, headHash: chain.count === 0 ? null : chain.headHash }
 }
 
-export const eur = (cents: number): number => Math.round(cents) / 100
-export const cents = (euros: number): number => Math.round(euros * 100)
-
 /**
  * The EÜR totals in cents with the non-deductible bookings of the restricted expenses taken out: an
  * entry on „Geschenke über der Freigrenze“ or „Bewirtung (nicht abziehbarer Teil)“ is listed in the
