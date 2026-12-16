@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { Text, View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
@@ -15,7 +15,8 @@ interface HistoryValuesProps {
 export function HistoryValues({ title, heads, rows, testID }: HistoryValuesProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const [width, setWidth] = useState(0)
+  const viewport = useWindowDimensions()
+  const [width, setWidth] = useState(viewport.width)
   const narrow = width > 0 && width < heads.length * 112
   const line: ViewStyle = { borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }
   const row: ViewStyle = { ...line, flexDirection: 'row' }
@@ -24,7 +25,7 @@ export function HistoryValues({ title, heads, rows, testID }: HistoryValuesProps
   const heading: TextStyle = { ...t.type.meta, color: t.color.tinte2, fontWeight: t.weight.schwer }
   return (
     <View role="table" accessibilityLabel={tr('verlauf.datentabelle.a11y', { titel: title })} testID={testID}
-      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
+      onLayout={({ nativeEvent }) => { if (nativeEvent.layout.width > 0) setWidth(nativeEvent.layout.width) }}>
       {!narrow && (
         <View role="row" style={row}>
           {heads.map((h) => <Text key={h} role="columnheader" style={[cell, heading]}>{h}</Text>)}

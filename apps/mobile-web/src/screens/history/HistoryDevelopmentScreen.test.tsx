@@ -9,6 +9,7 @@ import { renderWithQuery } from '../../../test/test-render'
 import { rowsOf } from '../../../test/test-rows'
 import { server } from '../../../test/test-msw-server'
 import { EMPTY_HISTORY_RESPONSE, HISTORY_ALL_GROUPS_RESPONSE, HISTORY_NO_FIGURES_RESPONSE, HISTORY_RESPONSE } from '../../../test/test-history-fixture'
+import { HistoryValues } from './HistoryValues'
 import { HistoryDevelopmentScreen } from './HistoryDevelopmentScreen'
 
 const text = (id: string) => (screen.getByTestId(id).textContent ?? '').replace(/ /g, ' ')
@@ -305,4 +306,12 @@ describe('HistoryDevelopmentScreen — the order on a phone', () => {
     // the same element, not a rebuilt one: the focus stays where the tap was
     expect(screen.getByTestId('verlauf-kennzahl-netto')).toBe(chip)
   })
+})
+
+it('starts with labelled values on a phone even before onLayout measures the card', () => {
+  setViewportWidth(360)
+  renderWithQuery(<HistoryValues testID="first-frame" title="Beträge" heads={['Jahr', 'Eins', 'Zwei', 'Drei']} rows={[['2025', '20', '30', '40']]} />)
+  const table = within(screen.getByTestId('first-frame'))
+  expect(table.queryAllByRole('columnheader')).toHaveLength(0)
+  expect(table.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['Eins20', 'Zwei30', 'Drei40'])
 })
