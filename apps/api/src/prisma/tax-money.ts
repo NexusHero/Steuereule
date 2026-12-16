@@ -1,5 +1,5 @@
 import { readReport, storeReport } from './prefill-money.js'
-import { type StoredRentalRepair, WHOLE_EURO, isIsoDate, asCents, asRappen, type Cents, type Rappen, decomposeProvenanceKey, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit } from '@steuereule/core'
+import { type StoredRentalRepair, WHOLE_EURO, isIsoDate, asCents, asRappen, type Cents, type Rappen, markedUnit, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit } from '@steuereule/core'
 
 import { SCHEMA_MODEL } from './schema-model.js'
 
@@ -68,8 +68,7 @@ export function storageUnit(model: string, field: string, row: Record<string, un
   if (unit === 'questionId') return typeof row.questionId === 'string' ? fieldUnit('interview', row.questionId) : undefined
   if (unit === 'itemKey') {
     if (typeof row.itemKey !== 'string') return undefined
-    const { screen, field: name } = decomposeProvenanceKey(row.itemKey)
-    return fieldUnit(screen, name)
+    return markedUnit(row.itemKey)
   }
   return unit
 }

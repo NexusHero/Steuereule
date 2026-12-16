@@ -1,12 +1,7 @@
 import {
-  decomposeProvenanceKey, fieldUnit, exactCentsFromText, exactRappenFromText, majorText,
+  markedUnit, exactCentsFromText, exactRappenFromText, majorText,
   type MarkedValue, type Marking,
 } from '@steuereule/core'
-
-export function markedUnit(key: string) {
-  const { screen, field } = decomposeProvenanceKey(key)
-  return fieldUnit(screen, field)
-}
 
 /** A form or an older undo snapshot carries field text. Never infer a currency from the text. */
 export function markedValue(key: string, value: MarkedValue): MarkedValue {

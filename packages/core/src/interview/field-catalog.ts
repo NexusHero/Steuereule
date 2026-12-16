@@ -17,7 +17,7 @@ import { ASSESSMENT_FIELDS, ASSESSMENT_POSITIONS, assessmentHasCents } from '../
 import { PREPAYMENT_NOTICE_FIELDS } from '../domains/prepayment-notice'
 import { QUESTIONS, isValidAnswer } from './interview'
 import { AMOUNT_LATER, type EntryStepId } from '../domains/answers'
-import { SCREENS, type Screen } from './marking'
+import { decomposeProvenanceKey, SCREENS, type Screen } from './marking'
 import { parseBookingDraft, serializeBookingDraft } from './booking-draft'
 
 /** What a value has to look like. Stored values are strings; `kind` says which strings. */
@@ -482,6 +482,12 @@ const BY_KEY: ReadonlyMap<string, FieldSpec> = new Map(FIELD_CATALOG.map((spec) 
 
 export function fieldSpec(screen: string, field: string): FieldSpec | undefined {
   return BY_KEY.get(`${screen}.${field}`)
+}
+
+/** Stored proposals and tax-office comparisons identify the field by its provenance key. */
+export function markedUnit(key: string) {
+  const { screen, field } = decomposeProvenanceKey(key)
+  return fieldUnit(screen, field)
 }
 
 /** One unit for each monetary field across storage, HTTP and MCP. A currency suffix alone proves nothing. */
