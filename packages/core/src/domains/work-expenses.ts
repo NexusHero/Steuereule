@@ -1,4 +1,4 @@
-import { type Cents, asCents, WHOLE_EURO, centsFromEuro, euroFromCents, roundHalfUp } from '../common/cents'
+import { type Cents, asCents, WHOLE_EURO, centsFromEuro, euroFromCents, ceilToUnit } from '../common/cents'
 
 /**
  * Werbungskosten beyond the commute and the home office (ADR-0076), per person: professional bodies
@@ -13,9 +13,10 @@ export interface WorkExpenseAmounts<Amount extends number = number> {
   readonly otherWorkExpensesEur?: Amount | null | undefined
 }
 
-/** @pure-helper Keep receipts exact until the completed line is rounded for assessment or print. */
+/** § 9 EStG expenses. ESt 1 A instructions for 2025, p. 5, require rounding in the filer's favour
+ * in whole-euro boxes. Only round completed lines. See the 2024 and 2025 instructions in TAX-MONEY.md. */
 export function workExpenseCents(value: Cents | null | undefined): Cents {
-  return roundHalfUp(value ?? asCents(0), WHOLE_EURO)
+  return ceilToUnit(value ?? asCents(0), WHOLE_EURO)
 }
 
 /** @pure-helper The same four completed expense lines as the printed tax return. */

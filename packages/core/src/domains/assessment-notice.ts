@@ -21,6 +21,8 @@ export interface AssessmentNoticeRead {
   /** The printed notice date (ISO). Service and the objection period are separate facts. */
   readonly assessmentDate: string | null
   readonly positions: Partial<Record<AssessmentPositionId, Cents>>
+  /** Unexpected fractions are evidence to review, never instructions to change the printed amount. */
+  readonly review?: readonly { readonly field: AssessmentPositionId; readonly amount: Cents }[]
   /** The Finanzamt's explanations as printed, one per paragraph. */
   readonly explanations: readonly string[]
 }
@@ -106,8 +108,11 @@ export function parseAssessmentNotice(text: string): AssessmentNoticeRead {
   const head = lines.findIndex((l) => EXPLANATIONS_HEAD.test(l))
   const body = head === -1 ? lines : lines.slice(0, head)
   const positions: Partial<Record<AssessmentPositionId, Cents>> = {}
+  const review = new Map<AssessmentPositionId, Cents>()
   const take = (id: AssessmentPositionId, value: Cents | undefined) => {
-    if (value !== undefined && matchesAssessmentStep(id, value) && positions[id] === undefined) positions[id] = value
+    if (value === undefined || positions[id] !== undefined || review.has(id)) return
+    if (matchesAssessmentStep(id, value)) positions[id] = value
+    else review.set(id, value)
   }
 
   let thirdColumnIsTotal = false
@@ -156,6 +161,7 @@ export function parseAssessmentNotice(text: string): AssessmentNoticeRead {
     taxYear: year == null ? null : Number(year),
     assessmentDate: date ? `${date[3]}-${date[2]}-${date[1]}` : null,
     positions,
+    ...(review.size ? { review: Array.from(review, ([field, amount]) => ({ field, amount })) } : {}),
     explanations: head === -1 ? [] : paragraphs(lines.slice(head + 1)),
   }
 }

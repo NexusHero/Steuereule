@@ -109,3 +109,12 @@ describe('the Steuerbescheid reader', () => {
     expect((res.assistantMessage?.meta?.actions ?? []).every((d) => d.confidenceStatus === 'pruefen')).toBe(true)
   })
 })
+
+it('flags unexpected fractions on whole-euro lines in the review instead of dropping or silently changing them', async () => {
+  const { parse } = setUp()
+  const res = await parse(notice(2025).replace('1.850', '1.850,20'))
+  expect(res.assistantMessage?.content).toContain('1.850,20')
+  expect(res.parsed.summary).toContain('1.850,20')
+  expect(res.assessmentNotice?.notRead).toContain('werbungskostenA')
+  expect(res.assistantMessage?.meta?.actions?.some(item => item.field === 'werbungskostenA')).toBe(false)
+})

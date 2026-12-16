@@ -1,4 +1,4 @@
-import { asCents, centsFromEuro, euroFromCents, floorToUnit, roundHalfUp, FULL_PERCENT, WHOLE_EURO, sumEuroAmounts, type Cents } from '../common/cents'
+import { asCents, centsFromEuro, euroFromCents, ceilToUnit, floorToUnit, roundHalfUp, FULL_PERCENT, WHOLE_EURO, sumEuroAmounts, type Cents } from '../common/cents'
 import type { CalculationStatus } from './calculation'
 import type { EmployeeFacts } from './employee'
 import { GERMAN_STATES, publicHolidays, type HolidayRegion } from '../common/public-holidays'
@@ -53,6 +53,14 @@ function onNotice(field: string, value: Cents): Cents {
   if (assessmentHasCents(field)) return value
   if (field === 'einnahmen' || field === 'bruttoarbeitslohnA' || field === 'bruttoarbeitslohnB' || field === 'zuVersteuerndesEinkommen') {
     return floorToUnit(value, WHOLE_EURO)
+  }
+  // ESt 1 A instructions: round completed expense lines in the filer's favour, never the scanned notice.
+  if (isAssessmentPositionId(field)) {
+    const group = assessmentPosition(field).group
+    if (group === 'werbungskostenA' || group === 'werbungskostenB' ||
+        field === 'vorsorgeaufwand' || field === 'sonderausgaben' || field === 'aussergewoehnlicheBelastungen') {
+      return ceilToUnit(value, WHOLE_EURO)
+    }
   }
   return roundHalfUp(value, WHOLE_EURO)
 }
@@ -388,7 +396,7 @@ export function assessmentPosition(id: AssessmentPositionId): AssessmentPosition
   return POSITION_BY_ID.get(id)!
 }
 
-/** A whole-euro amount for a position; only the Abschlusszahlung may be negative. */
+/** An integer amount for a position; only the Abschlusszahlung may be negative. */
 export function isValidAssessmentPositionAmount(position: AssessmentPositionId, value: number): boolean {
   if (!Number.isInteger(value)) return false
   return assessmentPosition(position).signed ? Number.isFinite(value) : value >= 0

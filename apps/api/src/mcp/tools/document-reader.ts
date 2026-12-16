@@ -55,7 +55,12 @@ export function readDocument(rawText: string, taxYear: number) {
     }
     case 'steuerbescheid': {
       const read = parseAssessmentNotice(rawText)
-      return result('assessment', read.taxYear, documentFields('assessment', { ...read.positions, assessmentDate: read.assessmentDate }))
+      const notice = result('assessment', read.taxYear, documentFields('assessment', { ...read.positions, assessmentDate: read.assessmentDate }))
+      if (!read.review) return notice
+      const pruefen = read.review.map(({ field, amount }) => ({
+        feld: field, wert: { cent: amount }, grund: 'Centangabe in einer Zeile für volle Euro. Am Original prüfen.',
+      }))
+      return { ...notice, pruefen, hinweis: notice.hinweis + ' Die Zeilen unter „pruefen“ nicht automatisch übernehmen.' }
     }
     case 'chLohnausweis': {
       const read = parseChSalaryCertificateText(rawText)

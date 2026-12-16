@@ -123,6 +123,11 @@ export function floorToUnit(cents: Cents, unitCents: number): Cents {
   return (Math.floor(cents / unitCents) * unitCents + 0) as Cents
 }
 
+/** @pure-helper Round up a completed line to the next unit. Exact multiples stay unchanged. */
+export function ceilToUnit(cents: Cents, unitCents: number): Cents {
+  return asCents(0 - floorToUnit(asCents(-cents), unitCents))
+}
+
 /**
  * `numerator / denominator` of the amount, rounded down to a multiple of the unit, in integer arithmetic:
  * 3,5 % of 55.500 € is 1.942,50 € and not a float just above or below it.

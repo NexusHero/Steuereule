@@ -90,3 +90,14 @@ describe('beleg_auslesen', () => {
     }
   })
 })
+
+it('keeps printed cents in review when a notice line expects whole euros', () => {
+  const result = reader.readDocument('Bescheid für 2025 über Einkommensteuer\nfestgesetzt werden 10.000,00\nBruttoarbeitslohn 54.900,55\nEntfernungspauschale 1.320,90', 2025)
+  expect(result).toMatchObject({
+    pruefen: [
+      { feld: 'bruttoarbeitslohnA', wert: { cent: 5490055 } },
+      { feld: 'fahrtwegA', wert: { cent: 132090 } },
+    ],
+    felder: [{ feld: 'festgesetzteSteuer', wert: { cent: 1000000 } }],
+  })
+})

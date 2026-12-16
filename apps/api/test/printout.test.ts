@@ -235,6 +235,19 @@ describe('ausdruckWerte', () => {
       })
     })
 
+    it('rounds each completed expense line up once and prints the sum of those lines', () => {
+      const workExpenses = {
+        ...WORK_EXPENSES, workEquipmentEur: centsFromEuro(1230.20), professionalBodiesEur: centsFromEuro(120.01),
+        accountFeesEur: centsFromEuro(16.01), otherWorkExpensesEur: centsFromEuro(40.20),
+      }
+      const { values } = printoutValues({ ...FACTS, commute: { ...COMMUTE, workExpenses } })
+      expect(values).toMatchObject({
+        'anlN.kz310': '121', 'anlN.kz320': '1231', 'anlN.z54Eur': '1231',
+        'anlN.z62Eur': '17', 'anlN.z63Eur': '41', 'anlN.kz380': '58',
+      })
+      expect(workExpenses.workEquipmentEur).toBe(123020)
+    })
+
     it('prints the further Werbungskosten also while the distance is unknown', () => {
       const { values } = printoutValues({ ...FACTS, commute: { ...COMMUTE, oneWayKm: null, workExpenses: { ...WORK_EXPENSES, professionalBodiesEur: null, otherWorkExpensesEur: null } } })
       expect(values['anlN.kz320']).toBe('110')

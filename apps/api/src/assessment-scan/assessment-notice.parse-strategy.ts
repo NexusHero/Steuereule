@@ -2,7 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import {
   ASSESSMENT_POSITION_IDS,
   assessmentPosition,
-  parseAssessmentNotice, majorText, euroFromCents,
+  parseAssessmentNotice, majorText, euroFromCents, formatEuroCents,
   receiptFilingYear,
   scrubDocumentTextPii,
   type AssessmentPositionId,
@@ -54,7 +54,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
 
     const staged =
       (dto.stageDraft ?? true) && filingYear !== null && fields.length > 0
-        ? await this.stageDrafts(userId, dto, filingYear, { fields, fromScan: status === 'pruefen', createsEckjahr })
+        ? await this.stageDrafts(userId, dto, filingYear, { fields, fromScan: status === 'pruefen', createsEckjahr, warning: reviewNote(read) })
         : NOTHING_STAGED
 
     const assessmentNotice: ParsedAssessmentNoticeResponseDto = {
@@ -80,7 +80,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
   }
 
   /** Each read position as an owl draft for the year the Bescheid is for (Zero-Write). */
-  private async stageDrafts(userId: string, dto: ParseReceiptDto, filingYear: number, input: { fields: AssessmentDraftField[]; fromScan: boolean; createsEckjahr: boolean }): Promise<StagedDrafts> {
+  private async stageDrafts(userId: string, dto: ParseReceiptDto, filingYear: number, input: { fields: AssessmentDraftField[]; fromScan: boolean; createsEckjahr: boolean; warning: string }): Promise<StagedDrafts> {
     const staged = await this.staging.stageDocumentDrafts(userId, filingYear, {
       screen: 'assessment',
       person: 'A',
@@ -90,6 +90,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
       summaryText: [
         `Ich habe den Steuerbescheid für ${filingYear} gelesen.`,
         ...(filingYear !== dto.taxYear ? [`Geöffnet ist ${dto.taxYear}. Bitte prüfe vor der Übernahme das Jahr auf dem Bescheid. Diese Vorschläge gehören zu ${filingYear}.`] : []),
+        ...(input.warning ? [input.warning] : []),
         ...(input.fromScan ? [SCAN_CHECK_NOTE] : []),
         ...(input.createsEckjahr ? [`Für ${filingYear} gibt es in der App keine Erklärung: Übernimmst du die Werte, steht ${filingYear} im Verlauf als extern erledigt.`] : []),
       ].join('\n'),
@@ -123,6 +124,12 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
 
 type AssessmentRead = ReturnType<typeof parseAssessmentNotice>
 
+function reviewNote(read: AssessmentRead): string {
+  if (!read.review?.length) return ''
+  const lines = read.review.map(({ field, amount }) => assessmentPosition(field).label + ' ' + formatEuroCents(euroFromCents(amount)))
+  return 'Bitte am Bescheid prüfen. Diese Zeilen enthalten unerwartet Cent und wurden nicht übernommen. ' + lines.join(' · ')
+}
+
 export interface AssessmentDraftField {
   readonly field: string
   readonly label: string
@@ -155,7 +162,7 @@ function assessmentSummary(read: AssessmentRead, readIds: readonly AssessmentPos
     suggestedScreen: 'assessment',
     suggestedField: first ?? null,
     suggestedValue: first === undefined ? null : majorText(read.positions[first]!),
-    summary: read.taxYear == null ? 'Das Steuerjahr auf dem Bescheid ist nicht eindeutig. Bitte einzeln prüfen.' : `Steuerbescheid ${read.taxYear} gelesen.`,
+    summary: [read.taxYear == null ? 'Das Steuerjahr auf dem Bescheid ist nicht eindeutig. Bitte einzeln prüfen.' : `Steuerbescheid ${read.taxYear} gelesen.`, reviewNote(read)].filter(Boolean).join(' '),
     taxYear: read.taxYear ?? activeYear,
   }
 }

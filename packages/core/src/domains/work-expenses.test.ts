@@ -10,7 +10,10 @@ describe('further Werbungskosten', () => {
 
   it('rounds each completed line once for printout and estimation', () => {
     expect(furtherWorkExpensesEur({ workEquipmentEur: 1234.56 })).toBe(1235)
-    expect(furtherWorkExpensesEur({ workEquipmentEur: 1234.49 })).toBe(1234)
+    expect(furtherWorkExpensesEur({ workEquipmentEur: 1234.49 })).toBe(1235)
+    expect(furtherWorkExpensesEur({ workEquipmentEur: 1234.01 })).toBe(1235)
+    expect(furtherWorkExpensesEur({ workEquipmentEur: 1234 })).toBe(1234)
+    expect(furtherWorkExpensesKz380({ accountFeesEur: 16.01, otherWorkExpensesEur: 40.2 })).toBe(58)
     expect(furtherWorkExpensesEur({ workEquipmentEur: 0.50 })).toBe(1)
   })
 
