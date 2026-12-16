@@ -1,8 +1,9 @@
+import { createAssistantToken } from '../support/assistant-token.js'
 import { readMeta } from '../../src/common/draft-money.js'
 import { asCents } from '@steuereule/core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { app, baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
 import { confirmAnnexOverHttp } from '../support/confirm-annex-over-http.js'
@@ -139,41 +140,6 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
       await prisma.taxYear.deleteMany({ where })
     }
   }, 90_000)
-
-  async function createAssistantToken(
-    userId: string,
-    clientName = 'Claude Agent',
-    scopes = ['openid', 'steuerdaten:read', 'steuerdaten:write', 'belege:write', 'zahllink:read'],
-  ): Promise<{ rawToken: string; tokenHash: string; clientId: string }> {
-    const rawToken = `test-bearer-${Math.random().toString(36).slice(2)}`
-    const tokenHash = createHash('sha256').update(rawToken).digest('base64url')
-    const clientId = `client-${Math.random().toString(36).slice(2)}`
-
-    await prisma.oauthClient.create({
-      data: {
-        clientId,
-        name: clientName,
-        userId,
-        scopes,
-        redirectUris: ['http://localhost:8081/callback'],
-      },
-    })
-
-    // The user consented to the assistant: every bearer request re-checks that the consent still exists (ADR-0052 §10).
-    await prisma.oauthConsent.create({ data: { clientId, userId, scopes, resources: [], requestedUserInfoClaims: [] } })
-
-    await prisma.oauthAccessToken.create({
-      data: {
-        token: tokenHash,
-        clientId,
-        userId,
-        scopes,
-        expiresAt: new Date(Date.now() + 3600_000),
-      },
-    })
-
-    return { rawToken, tokenHash, clientId }
-  }
 
   it('checks a return and reads a receipt over Streamable HTTP', async () => {
     const { userId } = await signUp('mcp-http@example.com')

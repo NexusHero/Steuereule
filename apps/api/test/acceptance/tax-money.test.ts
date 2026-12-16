@@ -1,3 +1,6 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { createAssistantToken } from '../support/assistant-token.js'
 import { certificate } from '../fixtures/swiss-certificate.js'
 import * as deadlines from '../../src/deadlines/deadlines.service.js'
 import { taxWire } from '@steuereule/core'
@@ -21,6 +24,24 @@ import { prismaRotationStore, rotationKeys } from '../../src/prisma/field-key-ro
 import { backfillTaxMoney } from '../../src/prisma/tax-money-backfill.js'
 import { describe, expect, it, vi } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
+
+/** Read the same account over Streamable HTTP, with no direct calls to the assistant service. */
+async function checkMcp(userId: string, screen: string, expected: Record<string, { cent: number } | { rappen: number }>, instance?: string) {
+  const { rawToken } = await createAssistantToken(userId, 'Money round trip', ['openid', 'steuerdaten:read'])
+  const client = new Client({ name: 'money-readback', version: '1' })
+  try {
+    await client.connect(new StreamableHTTPClientTransport(new URL(baseUrl + '/mcp'), {
+      requestInit: { headers: { Authorization: 'Bearer ' + rawToken } },
+    }))
+    const result = await client.callTool({ name: 'maske_lesen', arguments: { screen, taxYear: 2025, nurGefuellte: true, instance } })
+    expect(result.isError, screen).not.toBe(true)
+    const { felder } = JSON.parse((result.content as { text: string }[])[0]!.text) as { felder: { feld: string; wert: unknown }[] }
+    const fields = new Map(felder.map(({ feld, wert }) => [feld, wert]))
+    for (const [field, value] of Object.entries(expected)) expect(fields.get(field), screen + '.' + field).toEqual(value)
+  } finally {
+    await client.close()
+  }
+}
 
 describe('minor-v1, real HTTP and encrypted Postgres', () => {
   useAcceptanceServer({
@@ -298,6 +319,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect((await post('spenden-betrag', { cent: 0 })).status).toBe(200)
     expect(await (await fetch(root, { headers: tagged })).json()).toMatchObject({ answers: { 'spenden-betrag': { cent: 0 } } })
     expect((await post('spenden-betrag', { cent: 32100 })).status).toBe(200)
+    await checkMcp(userId, 'interview', { 'spenden-betrag': { cent: 32100 } })
     expect((await post('ch-wohnsitz', 'Deutschland')).status).toBe(200)
     expect((await post('ch-nichtrueckkehrtage', 12)).status).toBe(400)
     expect((await post('ch-nichtrueckkehrtage', '12')).status).toBe(200)
@@ -349,6 +371,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect(await assessment.findForUserAndYear(userId, 2025)).toMatchObject({ fields: { erstattung: -123401 } })
     expect((await put('bescheid/feld/einnahmen', { cent: 5000000 })).status).toBe(200)
     expect((await put('bescheid/feld/sonderausgaben', { cent: 31000 })).status).toBe(200)
+    await checkMcp(userId, 'assessment', { erstattung: { cent: -123401 }, einnahmen: { cent: 5000000 } })
     expect((await put('bescheid/feld/erstattung', { rappen: 100 })).status).toBe(400)
     expect((await put('bescheid/feld/sonderausgaben', { cent: 1 })).status).toBe(400)
     expect(await assessment.findForUserAndYear(userId, 2025)).toMatchObject({
@@ -393,6 +416,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+    await checkMcp(userId, 'vermietung', { mieteinnahmen: { cent: 1200100 }, werbungskosten: { cent: 150000 } }, id)
     expect((await put('mieteinnahmen', { cent: 1 })).status).toBe(400)
     expect((await put('adresse', { umlagen: { rappen: 1600 } })).status).toBe(400)
     expect(await rental.listForUserAndYear(userId, 2025)).toMatchObject([{
@@ -446,6 +470,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       expect((await put('lstb/' + field, { cent })).status).toBe(200)
     }
     const read = async (headers: typeof legacy) => (await fetch(root + '/guenstigerpruefung', { headers })).json()
+    await checkMcp(userId, 'kapital', { kirchensteuer: { cent: 1 }, kapitalertragsteuer: { cent: 30864 } })
     expect(await read(tagged)).toMatchObject({ flatRateTax: { cent: 501125 }, provenance: { kapitalertraege: { cent: 2000000 } } })
     expect(await read(legacy)).toMatchObject({ flatRateTax: 5011.25, provenance: { kapitalertraege: 20000 } })
   })
@@ -540,6 +565,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect(await read(legacy)).toMatchObject({
       jahresbetrag: { value: 20002 }, rentenfreibetrag: { value: 4000 }, rentenbeginnJahr: { value: 2020 }, status: { einnahmen: 16002 },
     })
+    await checkMcp(userId, 'rente', { jahresbetrag: { cent: 2000200 }, rentenfreibetrag: { cent: 400000 } })
     expect((await put('jahresbetrag', { rappen: 123400 })).status).toBe(400)
     expect((await put('jahresbetrag', { cent: 123401 })).status).toBe(400)
   })
@@ -569,6 +595,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       kinder: [{ childcareEur: '1500', careEur: '0', differentialChildBenefitEur: '1060' }],
       childBenefitSum: 3060, swissFamilyAllowanceSum: 2000,
     })
+    await checkMcp(userId, 'kind', { childcareEur: { cent: 150000 }, childBenefitClaimEur: { cent: 306000 } }, child!.id)
     expect((await edit({ careEur: { rappen: 12500 } })).status).toBe(400)
     expect((await edit({ childcareEur: { cent: 150001 } })).status).toBe(400)
   })
@@ -606,6 +633,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+    await checkMcp(userId, 'commute', { workEquipmentEur: { cent: 123401 } })
     expect((await put({ rappen: 123401 }, tagged)).status).toBe(400)
     expect((await put({ cent: 100000001 }, tagged)).status).toBe(400)
     expect((await put(0.001, legacy)).status).toBe(400)
@@ -629,6 +657,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect((await put('bruttolohn-total', { kind: 'erfasst', value: 1234.01 }, false)).status).toBe(200)
     expect((await put('andere-leistungen', { kind: 'erfasst', value: { rappen: -1 } })).status).toBe(200)
     expect((await put('n-gre', { familienzulagenChf: { rappen: 12001 }, agreedDays: 220, nbuvArbeitgeberProzent: 50 })).status).toBe(200)
+    await checkMcp(userId, 'chLohnausweis', { 'bruttolohn-total': { rappen: 123401 }, 'andere-leistungen': { rappen: -1 }, familienzulagenChf: { rappen: 12001 } })
     for (const value of [{ cent: 123401 }, { rappen: 1234.01 }, 123401, { rappen: -1 }]) {
       expect((await put('bruttolohn-total', { kind: 'erfasst', value })).status).toBe(400)
     }
@@ -700,6 +729,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       lohnsteuer: { value: { cent: 150001 } }, bruttoarbeitslohn: { value: { cent: 5000000 } },
     })
     expect(await (await fetch(root + 'lstb', { headers: { cookie } })).json()).toMatchObject({ lohnsteuer: { value: 1500.01 } })
+    await checkMcp(userId, 'lstb', { lohnsteuer: { cent: 150001 } })
     const setGross = (cent: number) => send('lstb/bruttoarbeitslohn', { kind: 'erfasst', value: { cent } })
     expect((await setGross(5200050)).status).toBe(200)
     expect(await (await fetch(root + 'lstb', { headers })).json()).toMatchObject({ bruttoarbeitslohn: { value: { cent: 5200050 } } })
@@ -773,6 +803,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect(legacyNotice.status).toBe(200)
     expect(await payments.find(userId, 2025)).toMatchObject({ amountsEur: stored })
     expect((await pay(quarters)).status).toBe(200)
+    await checkMcp(userId, 'vorauszahlung', { amount1: { cent: 250100 }, amount3: { cent: 0 }, amount4: { cent: 249900 } })
     expect(await payments.find(userId, 2025)).toMatchObject({ amountsEur: stored })
     expect(await (await fetch(root + 'vorauszahlungen', { headers: { cookie } })).json()).toMatchObject({ notice: { amountsEur: legacyQuarters } })
     expect(await (await fetch(root + 'vorauszahlungen', { headers })).json()).toMatchObject({ notice: { amountsEur: quarters } })
