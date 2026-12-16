@@ -83,6 +83,20 @@ describe('one Voranmeldung (USt 1 A)', () => {
     expect(r.vatDueEur).toBe(670)
   })
 
+  it.each([1, -1])('truncates the combined § 13b line but calculates tax by rate (sign %i)', sign => {
+    // 274.30 at 19 % and 61.77 at 7 %. Only the single net field sees 336.07.
+    const mixed = {
+      ...figures,
+      reverseChargeEuServicesNetEur: sign * 336.07, reverseChargeEuServicesReducedNetEur: sign * 61.77,
+      reverseChargeOtherNetEur: sign * 336.07, reverseChargeOtherReducedNetEur: sign * 61.77,
+    }
+    const result = vatPeriodReturn({ figures: mixed, regime: 'regel' })
+    expect(result.kennzahlen).toMatchObject({
+      '46': sign * 336, '47': sign * 56.33, '84': sign * 336, '85': sign * 56.33, '67': sign * 112.66,
+    })
+    expect(result.vatDueEur).toBe(1_070)
+  })
+
   it('taxes the 7 % part of a § 13b base at 7 % and deducts it again', () => {
     const r = vatPeriodReturn({ figures: { ...figures, reverseChargeOtherNetEur: 1_000, reverseChargeOtherReducedNetEur: 400 }, regime: 'regel' })
     // 600 × 19 % + 400 × 7 % = 142 €.

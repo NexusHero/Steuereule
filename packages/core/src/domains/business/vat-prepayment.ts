@@ -156,14 +156,15 @@ export function vatPeriodReturn(input: { readonly figures: PeriodFigures; readon
   return { kennzahlen: Object.fromEntries(Object.entries(result.kennzahlen).map(([k, v]) => [k, euroFromCents(v)])), vatDueEur: euroFromCents(result.vatDueEur) }
 }
 
-/** § 18 Abs. 1, 3 UStG: both declarations use whole euros per category and rate.
+/** § 18 Abs. 1, 3 UStG, USt 1 A 2025 lines 30 and 32. Each § 13b line has a single
+ * whole-euro net field, while the tax is calculated from the separate bases per rate.
  * Keep raw ledger totals outside this projection for turnover tests and reconciliations.
  */
 export function declaredVatFigures(raw: PeriodFigures<Cents>) {
   const split = (total: Cents, low = asCents(0)) => {
     const regular = whole(asCents(total - low))
     const reduced = whole(low)
-    return { standard: regular, reduced, total: asCents(regular + reduced) }
+    return { standard: regular, reduced }
   }
   const eu = split(raw.reverseChargeEuServicesNetEur, raw.reverseChargeEuServicesReducedNetEur)
   const other = split(raw.reverseChargeOtherNetEur, raw.reverseChargeOtherReducedNetEur)
@@ -171,10 +172,9 @@ export function declaredVatFigures(raw: PeriodFigures<Cents>) {
   return {
     taxableNetEur: { standard: whole(raw.taxableNetEur.standard), reduced: whole(raw.taxableNetEur.reduced), zero: whole(raw.taxableNetEur.zero) },
     intraEuAcquisitionNetEur: acquisition,
-    reverseChargeEuServicesNetEur: eu.total,
-    reverseChargeOtherNetEur: other.total,
-    reverseChargeEuServicesReducedNetEur: eu.reduced,
-    reverseChargeOtherReducedNetEur: other.reduced,
+    reverseChargeEuServicesNetEur: whole(raw.reverseChargeEuServicesNetEur),
+    reverseChargeOtherNetEur: whole(raw.reverseChargeOtherNetEur),
+    reverseChargeByRate: { eu, other },
     reverseChargeNetEur: {
       standard: asCents(acquisition.standard + eu.standard + other.standard),
       reduced: asCents(acquisition.reduced + eu.reduced + other.reduced),
@@ -198,9 +198,9 @@ export function vatPeriodReturnCents(input: { readonly figures: PeriodFigures<Ce
   const out7 = small ? 0 : reducedRate(f.taxableNetEur.reduced ?? 0)
   const ig19 = standard(f.intraEuAcquisitionNetEur.standard ?? 0)
   const ig7 = reducedRate(f.intraEuAcquisitionNetEur.reduced ?? 0)
-  const rcTax = (base: number, reduced: number) => standard(base - reduced) + reducedRate(reduced)
-  const rcEu = rcTax(f.reverseChargeEuServicesNetEur, f.reverseChargeEuServicesReducedNetEur ?? 0)
-  const rcOther = rcTax(f.reverseChargeOtherNetEur, f.reverseChargeOtherReducedNetEur ?? 0)
+  const rcTax = (base: { standard: Cents; reduced: Cents }) => standard(base.standard) + reducedRate(base.reduced)
+  const rcEu = rcTax(f.reverseChargeByRate.eu)
+  const rcOther = rcTax(f.reverseChargeByRate.other)
   if (!small) {
     put('81', f.taxableNetEur.standard ?? 0)
     put('86', f.taxableNetEur.reduced ?? 0)
