@@ -1,4 +1,4 @@
-import { asCents, centsFromEuro, euroFromCents, floorShare, floorToUnit, WHOLE_EURO, type Cents } from '../common/cents'
+import { asCents, centsFromEuro, euroFromCents, floorShare, floorToUnit, FULL_PERCENT, WHOLE_EURO, type Cents } from '../common/cents'
 import {
   incomeTax,
   isSupportedIncomeTaxYear,
@@ -72,7 +72,7 @@ function limitInCents(pv: ProgressionClauseInput<Cents>): Uncertainty<Cents> {
     case 'keine':
       return { kind: 'bestimmt', upperLimit: asCents(0) }
     case 'lohnersatzleistungen': {
-      const bound = floorShare(asCents(-Math.abs(pv.amount)), 45, 100, WHOLE_EURO)
+      const bound = floorShare(asCents(-Math.abs(pv.amount)), 45, FULL_PERCENT, WHOLE_EURO)
       return { kind: 'bestimmt', upperLimit: asCents(0 - bound) }
     }
     case 'nicht-angegeben':
@@ -107,7 +107,7 @@ export function filingTypeComparisonInCents(input: FilingTypeComparisonInput<Cen
   const taxJoint = 2 * incomeTax(half / WHOLE_EURO, year)
 
   // § 4 SolZG: retain the surcharge in cents. Church tax follows the existing whole-euro tariff.
-  const church = (tax: number) => floorShare(centsFromEuro(tax), factor * 100, 100, WHOLE_EURO)
+  const church = (tax: number) => floorShare(centsFromEuro(tax), factor * FULL_PERCENT, FULL_PERCENT, WHOLE_EURO)
   const total = (tax: number, limit: number) => asCents(centsFromEuro(tax) + solidaritaetszuschlagInCents(tax, limit) + church(tax))
   const single = asCents(total(taxA, limits.single) + total(taxB, limits.single))
   const joint = total(taxJoint, limits.joint)
