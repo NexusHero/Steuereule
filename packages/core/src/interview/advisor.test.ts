@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   ADVISOR_LEGAL_SOURCES,
@@ -64,7 +65,7 @@ const sampleDigest: CaseDigest = {
       title: 'Spenden wie im Vorjahr?',
       message: 'Im Vorjahr hattest du 200 € Spenden abgesetzt.',
       sourceId: 'estg-10b',
-      amountEur: 60,
+      amountCent: asCents(6000),
     },
   ],
   printoutMissingFields: ['stammdaten.iban'],

@@ -248,10 +248,19 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect((await fetch(baseUrl + '/v1/eulen-modus/einstellung', {
       method: 'PUT', headers: legacy, body: JSON.stringify({ enabled: true }),
     })).status).toBe(200)
+    // Older interviews recorded these two answers. The current interview writes the commute mask instead.
+    await answers.write({ userId, taxYear: 2026, questionId: 'homeoffice', value: 'Fast immer', openItems: 0 })
+    await answers.write({ userId, taxYear: 2026, questionId: 'tage', value: '210', openItems: 0 })
     for (const [headers, expected, minimum] of [[tagged, { cent: 9600 }, { cent: 2500 }], [legacy, 96, 25]] as const) {
-      expect(await (await fetch(nextYear + 'eulen-karten', { headers })).json()).toMatchObject({
-        cards: expect.arrayContaining([expect.objectContaining({ amountEur: expected, message: expect.stringContaining('321 €') })]),
+      const cards = await (await fetch(nextYear + 'eulen-karten', { headers })).json() as { cards: unknown[] }
+      expect(cards).toMatchObject({
+        cards: expect.arrayContaining([
+          expect.objectContaining({ amountEur: expected, message: expect.stringContaining('321 €') }),
+          expect.objectContaining({ paths: expect.arrayContaining([expect.objectContaining({ amountEur: headers === tagged ? { cent: 126000 } : 1260 })]) }),
+        ]),
       })
+      const session = await (await fetch(nextYear + 'advisor/session', { headers })).json()
+      expect(session).toMatchObject({ openCards: cards.cards })
       expect(await (await fetch(nextYear + 'fristen', { headers })).json()).toMatchObject({
         lateFilingSurcharge: { minimumRateEur: minimum, percentPerMonth: 0.25 },
       })

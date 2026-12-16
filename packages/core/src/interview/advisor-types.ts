@@ -347,7 +347,7 @@ export interface CaseDigest {
     readonly title: string
     readonly message: string
     readonly sourceId: OwlSourceId
-    readonly amountEur: number | null
+    readonly amountCent: Cents | null
   }[]
   readonly printoutMissingFields: readonly string[]
   readonly estimatedRefundEur: number | null

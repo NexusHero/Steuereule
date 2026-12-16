@@ -216,6 +216,7 @@ export function buildCaseBlock({ digest, records, notes, skill, task, assessment
   return [
     describeSituationForPrompt(digest, situation),
     '',
+    ...(digest.openOwlHints.length ? ['Hinweisbeträge in openOwlHints.amountCent stehen in ganzen Cent. Gib sie in Euro aus (100 Cent = 1 Euro).'] : []),
     'PII-freier Fall-Überblick (CaseDigest):',
     JSON.stringify(withoutPrintoutPlan(digest)),
     'Angelegte Einträge (für `instance`):',

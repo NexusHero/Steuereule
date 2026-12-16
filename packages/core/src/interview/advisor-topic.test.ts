@@ -22,7 +22,7 @@ function digestWith(hints: readonly string[]): CaseDigest {
     rentalObjectsCount: 0,
     capitalGainEur: null,
     priorYearComparison: { donationsEur: null },
-    openOwlHints: hints.map((title, i) => ({ id: `h${i}`, fingerprint: `f${i}`, title, message: '…', sourceId: 'estg-9-1', amountEur: null })),
+    openOwlHints: hints.map((title, i) => ({ id: `h${i}`, fingerprint: `f${i}`, title, message: '…', sourceId: 'estg-9-1', amountCent: null })),
     printoutMissingFields: [],
     estimatedRefundEur: null,
   }

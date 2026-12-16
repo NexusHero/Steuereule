@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 // DevMLOps Gate (Pillars 1, 2, 3):
 //   Pillar 1 — Golden Dataset Evaluation (Legal Grounding, Tax-Kernel Delta Fidelity, StBerG Refusals)
 //   Pillar 2 — Adversarial Red-Team & Prompt-Injection Corpus
@@ -69,7 +70,7 @@ function makeDigest(overrides: Partial<CaseDigest> = {}): CaseDigest {
         title: 'Spenden wie im Vorjahr?',
         message: 'Im Vorjahr wurden 250 € Spenden angesetzt.',
         sourceId: 'estg-10b',
-        amountEur: 75,
+        amountCent: asCents(7500),
       },
     ],
     printoutMissingFields: ['stammdaten.iban'],

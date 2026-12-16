@@ -23,6 +23,16 @@ function decodeMoneyQuery(request: FastifyRequest, version: unknown) {
   }
 }
 
+// Session cards are already cents, while historical message DTOs still use the v1 presentation.
+// Convert the two subtrees independently so neither can pass through the other one's adapter.
+function sessionResponse(url: string, data: unknown, tagged: boolean) {
+  if (!data || typeof data !== 'object' || !('openCards' in data)) return data
+  const { openCards, ...rest } = data
+  const cards = taxWire.toResponse(url, { openCards }, tagged)
+  const session = tagged ? taxWire.encode(url, rest) : rest
+  return Object.assign({}, session, cards)
+}
+
 /** Negotiate before validation. Only legacy callers omit the header. Never reinterpret a bare integer. */
 @Injectable()
 export class TaxMoneyInterceptor implements NestInterceptor {
@@ -33,9 +43,11 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     const version = request.headers[taxWire.header]
     decodeMoneyQuery(request, version)
     const url = request.url
-    const canonical = usesIntegerMoney(taxWire.path(url))
+    const path = taxWire.path(url)
+    const canonical = usesIntegerMoney(path)
+    const session = path.join('/') === 'advisor/session' && request.method === 'GET'
     const tagged = version === taxWire.version
-    if (version === undefined && !canonical) return next.handle()
+    if (version === undefined && !canonical && !session) return next.handle()
     if (version !== undefined && !tagged) {
       throw new InvalidInputError('MONEY_VERSION_INVALID', 'Dieses Betragsformat wird hier nicht unterstützt.')
     }
@@ -56,6 +68,7 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     }
     const reply = http.getResponse<FastifyReply>()
     if (tagged) reply.header(taxWire.header, taxWire.version)
+    if (session) return next.handle().pipe(map(data => sessionResponse(url, data, tagged)))
     return next.handle().pipe(map(data => canonical ? taxWire.toResponse(url, data, tagged) : taxWire.encode(url, data)))
   }
 }

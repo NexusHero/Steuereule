@@ -218,7 +218,7 @@ export class AdvisorCaseFacts {
         title: c.title,
         message: c.message,
         sourceId: 'estg-9-1',
-        amountEur: c.amountEur,
+        amountCent: c.amountEur,
       })),
       printoutMissingFields: missingConfirmationsList,
       estimatedRefundEur: null,

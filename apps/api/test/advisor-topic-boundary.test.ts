@@ -34,7 +34,7 @@ const DIGEST: CaseDigest = {
   rentalObjectsCount: 0,
   capitalGainEur: null,
   priorYearComparison: { donationsEur: 200 },
-  openOwlHints: [{ id: 'h1', fingerprint: 'f1', title: 'Homeoffice-Pauschale', message: '…', sourceId: 'estg-9-1', amountEur: null }],
+  openOwlHints: [{ id: 'h1', fingerprint: 'f1', title: 'Homeoffice-Pauschale', message: '…', sourceId: 'estg-9-1', amountCent: null }],
   printoutMissingFields: [],
   estimatedRefundEur: null,
 }

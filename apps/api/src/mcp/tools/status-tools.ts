@@ -48,6 +48,11 @@ export function registerStatusTools(session: McpSession, deps: McpDeps): void {
       const cards = await deps.owlMode.getCards(userId, taxYear)
       return json({
         ...cards,
+        cards: cards.cards.map(({ amountEur, paths, ...card }) => ({
+          ...card,
+          amountCent: amountEur,
+          ...(paths && { paths: paths.map(({ amountEur: amountCent, ...path }) => ({ ...path, amountCent })) }),
+        })),
         eulenModusAn: cards.enabled,
         ...(cards.enabled ? {} : { hinweis: 'Der Eulen-Modus ist aus: Der Nutzer kann ihn in der App einschalten. Bis dahin gibt es hier keine Hinweise.' }),
       })

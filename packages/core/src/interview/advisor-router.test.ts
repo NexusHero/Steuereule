@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { evaluateAdvisorTurn, type CaseDigest } from './advisor'
 import type { Screen } from './marking'
@@ -43,7 +44,7 @@ const baseDigest: CaseDigest = {
       title: 'Spenden wie im Vorjahr?',
       message: 'Im Vorjahr hattest du 200 € Spenden abgesetzt.',
       sourceId: 'estg-10b',
-      amountEur: 60,
+      amountCent: asCents(6000),
     },
   ],
   printoutMissingFields: ['stammdaten.iban', 'stammdaten.steuernummer', 'kind.1.name', 'vorsorge.kv'],
