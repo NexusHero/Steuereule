@@ -41,7 +41,7 @@ function serveFullReturn() {
         answers:
           person(request) === 'B'
             ? { 'lohnersatz-betrag': '1200' }
-            : { 'lohnersatz-betrag': '2000', 'vorauszahlungen-betrag': '800', 'fortbildung-kosten': '300', 'umzug-kosten': '900', 'dhf-miete': '650', 'kv-pv-betrag': '1500', 'spenden-betrag': '350', 'riester-betrag': '2100', 'haushalt-handwerker-betrag': '1200', 'haushalt-dienstleistung-betrag': '400', 'haushalt-minijob-betrag': '300', 'gesundheit-betrag': '800' },
+            : { 'lohnersatz-betrag': '2000', 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '800', 'fortbildung-kosten': '300', 'umzug-kosten': '900', 'dhf-miete': '650', 'kv-pv-betrag': '1500', 'spenden-betrag': '350', 'riester-betrag': '2100', 'haushalt-handwerker-betrag': '1200', 'haushalt-dienstleistung-betrag': '400', 'haushalt-minijob-betrag': '300', 'gesundheit-betrag': '800' },
         nextStep: { kind: 'done' },
         openItems: 0,
       }),

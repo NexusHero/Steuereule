@@ -11,7 +11,7 @@ export interface PrepaymentNoticeDto {
      * @nullable
      */
   noticeDate: string | null;
-  /** Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered. */
+  /** Payments per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered. */
   amountsEur: (number | null)[];
 }
 
@@ -52,9 +52,9 @@ export interface RangeDto {
 
 export interface PrepaymentDateDto {
   date: string;
-  /** Set by the notice, whole euros. */
+  /** Set by the notice. */
   fixedEur: number;
-  /** After the proposed adjustment, whole euros. */
+  /** After the proposed adjustment. */
   proposedEur: number;
   /** False for a due date that has come: its amount stays as set. */
   open: boolean;
@@ -65,11 +65,11 @@ export interface PrepaymentProposalDto {
   kind: PrepaymentProposalDtoKind;
   /** Why there is no proposal (kinds open and none). */
   reason?: PrepaymentProposalDtoReason;
-  /** The prepayments of the year as set, whole euros. */
+  /** The prepayments of the year as set. */
   fixedEur?: number;
   /** The tax the prepayments should cover, by the estimate (income tax, Soli, church tax after the withheld taxes). */
   expectedTax?: RangeDto;
-  /** The prepayments of the year after the adjustment, whole euros. */
+  /** The prepayments of the year after the adjustment. */
   targetEur?: number;
   /** targetEur − fixedEur; negative for a reduction. */
   differenceEur?: number;
@@ -117,7 +117,7 @@ export interface PutPrepaymentNoticeDto {
      */
   noticeDate: string | null;
   /**
-     * Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.
+     * Payments per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.
      * @minItems 4
      * @maxItems 4
      */

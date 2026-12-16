@@ -79,8 +79,16 @@ describe('GET/PUT /v1/steuerjahre/:jahr/vorauszahlungen', () => {
     expect((tooHigh.json() as { letter: string }).letter).toContain('Antrag auf Herabsetzung der Einkommensteuer-Vorauszahlungen 2026')
   })
 
-  it('rejects an amount that is not a whole number of euros', async () => {
-    const response = await app.inject({ method: 'PUT', url: URL, headers: ACCOUNT, payload: { noticeDate: null, amountsEur: [100.5, 0, 0, 0] } })
+  it('preserves the exact amount in the notice and the estimated balance', async () => {
+    const payload = { noticeDate: null, amountsEur: [1234.56, 0, 0, 0] }
+    const saved = await app.inject({ method: 'PUT', url: URL, headers: ACCOUNT, payload })
+    expect(saved.statusCode).toBe(200)
+    expect(saved.json()).toMatchObject({ notice: payload })
+    expect((await app.inject({ method: 'GET', url: '/v1/steuerjahre/2026/steuerschaetzung', headers: ACCOUNT })).json()).toMatchObject({ prepayments: 1234.56 })
+  })
+
+  it('rejects fractional cents', async () => {
+    const response = await app.inject({ method: 'PUT', url: URL, headers: ACCOUNT, payload: { noticeDate: null, amountsEur: [100.555, 0, 0, 0] } })
     expect(response.statusCode).toBe(400)
   })
 })

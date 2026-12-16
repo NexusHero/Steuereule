@@ -6,6 +6,7 @@ import { Button, Chip, Input, Option, useTheme, useBreakpoint, type UiTheme } fr
 import {
   formatEuro,
   AMOUNT_LATER,
+  isValidAnswer,
   ENTRIES,
   entryForStep,
   LATER_ALLOWED_STEPS,
@@ -25,6 +26,7 @@ import {
   getTaxEstimateControllerGetQueryKey,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
+import { wageInputText } from '../shared/germanNumber'
 import { interviewNumber, roundedInterviewAmount } from '../shared/interviewNumber'
 import { usePendingMutations } from '../shared/usePendingMutations'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
@@ -282,10 +284,10 @@ function CatalogFlow({
           key={step}
           step={step}
           whole={!decl.form.money}
-          storedValue={storedAmount(storedAnswers[step])}
+          storedValue={storedAmount(step, storedAnswers[step])}
           onAnswer={(value) => answer(step, value)}
           priorYear={taxYear - 1}
-          priorValue={PRIOR_YEAR_STEPS.has(step) ? priorAmount(priorAnswers[step]) : null}
+          priorValue={PRIOR_YEAR_STEPS.has(step) ? priorAmount(step, priorAnswers[step]) : null}
           {...(step === 'riester-einnahmen-vorjahr' ? { suggestion: (take: (value: number) => void) => <RiesterIncomeSuggestion wageYear={taxYear - 1} person={person} onTake={take} /> } : {})}
         />
       )
@@ -336,14 +338,13 @@ function CatalogFlow({
 const PRIOR_YEAR_STEPS: ReadonlySet<EntryStepId> = new Set<EntryStepId>(['spenden-betrag', 'riester-betrag'])
 
 /** The stored answer of an amount question, shown when the page is revisited (NM-16). */
-function storedAmount(raw: string | undefined): string {
-  return raw === undefined || raw === AMOUNT_LATER || !/^\d+$/.test(raw) ? '' : raw
+function storedAmount(step: EntryStepId, raw: string | undefined): string {
+  return raw === undefined || raw === AMOUNT_LATER || !isValidAnswer(step, raw) ? '' : raw
 }
 
-function priorAmount(raw: string | undefined): number | null {
-  if (raw === undefined || raw === AMOUNT_LATER) return null
-  const value = Number(raw)
-  return Number.isInteger(value) && value > 0 ? value : null
+function priorAmount(step: EntryStepId, raw: string | undefined): number | null {
+  const value = Number(storedAmount(step, raw))
+  return value > 0 ? value : null
 }
 
 function IntegerFollowUp({
@@ -368,7 +369,7 @@ function IntegerFollowUp({
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
-  const [text, setText] = useState(storedValue)
+  const [text, setText] = useState(wageInputText(storedValue))
   const [takenOver, setTakenOver] = useState(false)
   const [unreadable, setUnreadable] = useState(false)
   const parsed = interviewNumber(step, text)
@@ -396,7 +397,7 @@ function IntegerFollowUp({
         <Button
           variant="leise"
           onPress={() => {
-            setText(String(priorValue))
+            setText(wageInputText(priorValue))
             setTakenOver(true)
           }}
           style={styles.later}
@@ -415,7 +416,7 @@ function IntegerFollowUp({
         </Text>
       ) : null}
       <Input
-        type="numeric"
+        type={whole ? "numeric" : "decimal"}
         mono
         value={text}
         onChange={(next) => {

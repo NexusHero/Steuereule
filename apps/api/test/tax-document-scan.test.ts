@@ -139,11 +139,11 @@ it('rounds income and used exemptions down, the exempt part of a pension up, and
   expect(taxDocumentValue('kapital', 'kapitalertragsteuer', 1234599)).toEqual({ cent: 1234599 })
 })
 
-it('keeps fractional notice payments out of whole-euro drafts and identifies the original amount', async () => {
-  const { parse } = setUp()
-  const { drafts, res } = await parse('prepayment', PREPAYMENT.replace('1.250,00', '1.250,01'))
-  expect(drafts.map(draft => draft.field)).toEqual(['noticeDate', 'amount2', 'amount3', 'amount4'])
-  expect(res.taxDocument?.notRead).toEqual(['amount1'])
-  expect(res.parsed.summary).toContain('1.250,01')
-  expect(res.assistantMessage?.content).toContain('1.250,01')
+it('retains the exact amount in the proposal and after confirmation', async () => {
+  const { kit, parse } = setUp()
+  const { drafts } = await parse('prepayment', PREPAYMENT.replace('1.250,00', '1.250,01'))
+  expect(drafts).toHaveLength(5)
+  expect(drafts[1]).toMatchObject({ field: 'amount1', newValue: 125001 })
+  await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map(({ actionId }) => ({ actionId })) })
+  expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toMatchObject({ amountsEur: [125001, 125000, 130000, 130000] })
 })

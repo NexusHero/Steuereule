@@ -76,6 +76,7 @@ export function laterAmountSteps(answers: Answers): readonly EntryStepId[] {
 export type ValueForm =
   | { readonly kind: 'enum'; readonly values: readonly string[] }
   | { readonly kind: 'integer'; readonly money: boolean; readonly min: number; readonly max: number }
+  | { readonly kind: 'decimal'; readonly money: true; readonly min: number; readonly max: number }
 
 export type FollowUpTarget = EntryStepId | { readonly step: EntryStepId; readonly terminal: true }
 
@@ -304,7 +305,7 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
     form: { kind: 'enum', values: YES_NO_VALUES },
     followUps: { Ja: ['vorauszahlungen-betrag'] },
   },
-  'vorauszahlungen-betrag': { id: 'vorauszahlungen-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 10000000 } },
+  'vorauszahlungen-betrag': { id: 'vorauszahlungen-betrag', kind: 'question', form: { kind: 'decimal', money: true, min: 0, max: 10000000 } },
   'riester-einnahmen-vorjahr': { id: 'riester-einnahmen-vorjahr', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
 
   'ch-wohnsitz': { id: 'ch-wohnsitz', kind: 'question', form: { kind: 'enum', values: CH_RESIDENCE_VALUES } },
@@ -579,7 +580,7 @@ export function isReachable(answers: Answers, target: StepId, options: Interview
 
 function isAccepted(form: ValueForm, value: string): boolean {
   if (form.kind === 'enum') return form.values.includes(value)
-  if (!/^(0|-?[1-9]\d*)$/.test(value)) return false
+  if (form.kind === 'decimal' ? !/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(value) : !/^(0|-?[1-9]\d*)$/.test(value)) return false
   const n = Number(value)
   return n >= form.min && n <= form.max
 }

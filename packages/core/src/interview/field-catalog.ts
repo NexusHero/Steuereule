@@ -359,7 +359,7 @@ const DECLARED: Readonly<Record<Screen, { readonly routes?: readonly string[]; r
   vorauszahlung: {
     routes: ['vorauszahlungen'],
     perInstance: false,
-    fields: { noticeDate: date, ...fromList(PREPAYMENT_NOTICE_FIELDS.filter((f) => f !== 'noticeDate'), { kind: 'amount', max: 100_000_000 }) },
+    fields: { noticeDate: date, ...fromList(PREPAYMENT_NOTICE_FIELDS.filter((f) => f !== 'noticeDate'), { kind: 'decimal', money: true, min: 0, max: 100_000_000 }) },
   },
 }
 
@@ -373,7 +373,7 @@ const HINTS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>>
   interview: {
     einkuenfte: 'Pflichtfrage: Kapitalerträge (Zinsen, Dividenden, ein Depot; auch wenn ein Freistellungsauftrag sie abdeckt oder ohne deutschen Steuerabzug, z. B. ausländische Bank) = „Kapitalerträge“, dann nach der Höhe fragen; Mieteinnahmen = „Vermietung“; beides = „Beides“; „Nein“ nur, wenn der Nutzer sagt, dass es weder Kapitalerträge noch Mieten gab',
     'vorauszahlungen-gate': '„Ja“, wenn das Finanzamt für das Jahr Einkommensteuer-Vorauszahlungen festgesetzt hat',
-    'vorauszahlungen-betrag': 'Summe aller für das Jahr gezahlten Vorauszahlungen in ganzen Euro: Einkommensteuer plus Solidaritätszuschlag plus Kirchensteuer zusammen, es gibt kein eigenes Soli-Feld (z. B. „26.004 Euro Einkommensteuer und 747 Euro Soli“ → 26751); die App setzt vorauszahlungen-gate dazu selbst auf „Ja“',
+    'vorauszahlungen-betrag': 'Summe aller für das Jahr gezahlten Vorauszahlungen in Euro und Cent einschließlich Solidaritätszuschlag und Kirchensteuer. Die App setzt vorauszahlungen-gate dazu selbst auf „Ja“',
   },
   stammdaten: {
     kirchensteuerpflichtig: '„true“ = kirchensteuerpflichtig, „false“ = nicht; ohne die Konfession, die der Nutzer selbst einträgt. Eine eingetragene Konfession geht vor',
@@ -489,7 +489,8 @@ export function fieldSpec(screen: string, field: string): FieldSpec | undefined 
 export function documentFieldCents(screen: Screen, field: string, value: Cents): Cents {
   if (fieldUnit(screen, field) !== 'cent') throw new RangeError('Expected a euro field')
   const cents = asCents(value)
-  if (fieldSpec(screen, field)?.value.kind === 'decimal' || cents % WHOLE_EURO === 0) return cents
+  const spec = fieldSpec(screen, field)?.value
+  if (spec?.kind === 'decimal' || (spec?.kind === 'interview' && QUESTIONS[field as EntryStepId].form.kind === 'decimal') || cents % WHOLE_EURO === 0) return cents
   const round = proposalRounding(screen, field)
   if (round) return round(cents, WHOLE_EURO)
   throw new RangeError('Missing whole-euro policy for document field ' + screen + '.' + field)
@@ -499,6 +500,7 @@ export function documentFieldCents(screen: Screen, field: string, value: Cents):
  * For other whole-euro interview lines keep the existing nearest-euro rule. */
 export function interviewEurosFromCents(id: EntryStepId, input: Cents): number {
   const form = QUESTIONS[id].form
+  if (form.kind === 'decimal') return euroFromCents(input)
   if (form.kind !== 'integer' || !form.money) throw new RangeError('Expected an interview amount')
   const round = proposalRounding('interview', id) ?? roundHalfUp
   return euroFromCents(round(input, WHOLE_EURO))
@@ -533,7 +535,7 @@ export function fieldUnit(screen: string, field: string): MoneyUnit | undefined 
   const kind = spec.value
   if (kind.kind === 'interview') {
     const form = QUESTIONS[spec.field as EntryStepId].form
-    return form.kind === 'integer' && form.money ? 'cent' : undefined
+    return form.kind !== 'enum' && form.money ? 'cent' : undefined
   }
   if (kind.kind === 'integer' && (screen === 'assessment' || field === 'depreciationStatement')) return 'cent'
   if (kind.kind === 'amount' || (kind.kind === 'decimal' && kind.money)) return screen === 'chLohnausweis' ? 'rappen' : 'cent'
@@ -612,6 +614,18 @@ function canonical(values: readonly string[], raw: string): string | null {
 const TRUE_WORDS = new Set(['true', 'ja', 'yes', 'wahr'])
 const FALSE_WORDS = new Set(['false', 'nein', 'no', 'falsch'])
 
+function checkInterviewAnswer(step: EntryStepId, raw: string): FieldValueCheck {
+  const form = QUESTIONS[step].form
+  if (form.kind === 'decimal' && raw !== AMOUNT_LATER) return checkNumericField(form, raw)
+  const tidy = raw === AMOUNT_LATER ? raw : form.kind === 'enum' ? (canonical(form.values, raw) ?? raw) : (tidyAmount(raw) ?? raw)
+  if (isValidAnswer(step, tidy)) return valid(tidy)
+  return invalid(
+    form.kind === 'enum'
+      ? `Erlaubt ist genau einer dieser Werte: ${form.values.join(', ')}.`
+      : `Erlaubt ist eine ganze Zahl von ${form.min} bis ${form.max}.`,
+  )
+}
+
 function checkKind(kind: FieldValueKind, field: string, raw: string): FieldValueCheck {
   switch (kind.kind) {
     case 'amount':
@@ -637,17 +651,8 @@ function checkKind(kind: FieldValueKind, field: string, raw: string): FieldValue
     }
     case 'text':
       return raw.length <= kind.maxLength ? valid(raw) : invalid(`Höchstens ${kind.maxLength} Zeichen.`)
-    case 'interview': {
-      const step = field as EntryStepId
-      const form = QUESTIONS[step].form
-      const tidy = raw === AMOUNT_LATER ? raw : form.kind === 'enum' ? (canonical(form.values, raw) ?? raw) : (tidyAmount(raw) ?? raw)
-      if (isValidAnswer(step, tidy)) return valid(tidy)
-      return invalid(
-        form.kind === 'enum'
-          ? `Erlaubt ist genau einer dieser Werte: ${form.values.join(', ')}.`
-          : `Erlaubt ist eine ganze Zahl von ${form.min} bis ${form.max}.`,
-      )
-    }
+    case 'interview':
+      return checkInterviewAnswer(field as EntryStepId, raw)
     case 'bookingDraft': {
       const parsed = parseBookingDraft(raw)
       return parsed.ok ? valid(serializeBookingDraft(parsed.draft)) : invalid(parsed.reason)
@@ -717,6 +722,7 @@ function describeShape(spec: FieldSpec): string {
       return `${spec.field} (Buchungsentwurf als JSON)`
     case 'interview': {
       const form = QUESTIONS[spec.field as EntryStepId].form
+      if (form.kind === 'decimal') return `${spec.field} (Euro und Cent, ${form.min}–${form.max})`
       return form.kind === 'enum'
         ? `${spec.field} (${form.values.map((v) => `„${v}“`).join(' | ')})`
         : `${spec.field} (ganze Zahl ${form.min}–${form.max})`

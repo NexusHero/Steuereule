@@ -1,10 +1,10 @@
-import { type Cents, WHOLE_EURO } from '@steuereule/core'
+import type { Cents } from '@steuereule/core'
 import { moneyUnit, moneyCount } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, Min, IsOptional, Matches, ValidateBy } from 'class-validator'
 import { RangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
 
-const AMOUNTS = 'Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.'
+const AMOUNTS = 'Payments per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.'
 
 /** The PUT body: the notice on prepayments of the year as the user transcribed it (ADR-0119). */
 export class PutPrepaymentNoticeDto {
@@ -26,8 +26,8 @@ export class PutPrepaymentNoticeDto {
   @ValidateBy({
     name: 'quarterlyPayment',
     validator: {
-      validate: (value: unknown) => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value % WHOLE_EURO === 0 && value >= 0 && value <= 10_000_000_000),
-      defaultMessage: () => 'Each quarter must be null or 0 to 100,000,000 whole EUR (0 to 10,000,000,000 cents in steps of 100).',
+      validate: (value: unknown) => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 10_000_000_000),
+      defaultMessage: () => 'Each quarter must be null or 0 to 10,000,000,000 cents.',
     },
   }, { each: true })
   amountsEur!: (Cents | null)[]
@@ -45,10 +45,10 @@ export class PrepaymentDateDto {
   @ApiProperty({ type: String, example: '2026-06-10' })
   date!: string
 
-  @ApiProperty({ ...moneyCount('cent'), description: 'Set by the notice, whole euros.' })
+  @ApiProperty({ ...moneyCount('cent'), description: 'Set by the notice.' })
   fixedEur!: Cents
 
-  @ApiProperty({ ...moneyCount('cent'), description: 'After the proposed adjustment, whole euros.' })
+  @ApiProperty({ ...moneyCount('cent'), description: 'After the proposed adjustment.' })
   proposedEur!: Cents
 
   @ApiProperty({ type: Boolean, description: 'False for a due date that has come: its amount stays as set.' })
@@ -69,13 +69,13 @@ export class PrepaymentProposalDto {
   })
   reason?: 'no-notice' | 'amounts-missing' | 'estimate-open' | 'church-tax-open' | 'year-just-started' | 'range-covers' | 'below-threshold' | 'no-date-left'
 
-  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'The prepayments of the year as set, whole euros.' })
+  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'The prepayments of the year as set.' })
   fixedEur?: Cents
 
   @ApiProperty({ type: () => RangeDto, required: false, description: 'The tax the prepayments should cover, by the estimate (income tax, Soli, church tax after the withheld taxes).' })
   expectedTax?: RangeDto
 
-  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'The prepayments of the year after the adjustment, whole euros.' })
+  @ApiProperty({ ...moneyCount('cent'), required: false, description: 'The prepayments of the year after the adjustment.' })
   targetEur?: Cents
 
   @ApiProperty({ ...moneyCount('cent'), required: false, description: 'targetEur − fixedEur; negative for a reduction.' })

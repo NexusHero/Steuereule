@@ -4,7 +4,7 @@ import { fieldCents, fieldText, type ScreenAccess } from '../common/screen-acces
 import type { PrepaymentAmounts, PrepaymentNoticeRepository } from './prepayment-notice.repository.js'
 
 export const PREPAYMENT_ACCESS_FIELDS = PREPAYMENT_NOTICE_FIELDS
-const WHOLE_EUROS = /^\d+$/
+const EURO_AMOUNT = /^\d{1,9}(?:\.\d{1,2})?$/
 const AMOUNT_INDEX: Readonly<Record<string, number>> = { amount1: 0, amount2: 1, amount3: 2, amount4: 3 }
 
 /**
@@ -34,8 +34,8 @@ export function prepaymentFieldAccess(notices: PrepaymentNoticeRepository): Scre
       const index = AMOUNT_INDEX[field]
       if (index === undefined) return false
       const amount = typeof input === 'string' ? input.trim() : input
-      const invalid = () => new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" requires whole euros.`)
-      if (typeof amount === 'string' && (!WHOLE_EUROS.test(amount) || amount.length > 9)) throw invalid()
+      const invalid = () => new InvalidInputError('FIELD_VALUE_INVALID', `"${field}" requires a non-negative euro amount with at most two decimal places.`)
+      if (typeof amount === 'string' && !EURO_AMOUNT.test(amount)) throw invalid()
       const value = amount === null ? null : fieldCents(amount)
       if (value !== null && !acceptsFieldCount('vorauszahlung', field, value)) throw invalid()
       const amounts: [...PrepaymentAmounts] = [...current.amountsEur]

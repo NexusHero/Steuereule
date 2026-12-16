@@ -29,12 +29,12 @@ export class PrepaymentNoticeParseStrategy implements DocumentParseStrategy, OnM
   async parse(userId: string, dto: ParseReceiptDto): Promise<ParseReceiptResponseDto> {
     const read = parsePrepaymentNotice(dto.rawText ?? '')
     await this.auditService.append({ userId, action: 'READ', resource: 'beleg_analyse' })
-    const { fields, review } = paymentFields(read.amountsCent)
+    const fields = paymentFields(read.amountsCent)
     return stageTaxDocument(
       this.staging,
       userId,
       dto,
-      { kind: this.kind, taxYear: read.taxYear, fields: [{ field: 'noticeDate', value: read.noticeDate ?? undefined }, ...fields], review },
+      { kind: this.kind, taxYear: read.taxYear, fields: [{ field: 'noticeDate', value: read.noticeDate ?? undefined }, ...fields] },
       { screen: 'vorauszahlung', sourceId: 'estg-37', title: 'den Vorauszahlungsbescheid', person: 'A', dataUser: userId },
     )
   }

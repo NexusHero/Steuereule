@@ -22405,7 +22405,7 @@
               "type": "number",
               "nullable": true
             },
-            "description": "Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered."
+            "description": "Payments per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered."
           }
         },
         "required": [
@@ -22440,12 +22440,12 @@
           "fixedEur": {
             "type": "number",
             "x-money-unit": "cent",
-            "description": "Set by the notice, whole euros."
+            "description": "Set by the notice."
           },
           "proposedEur": {
             "type": "number",
             "x-money-unit": "cent",
-            "description": "After the proposed adjustment, whole euros."
+            "description": "After the proposed adjustment."
           },
           "open": {
             "type": "boolean",
@@ -22489,7 +22489,7 @@
           "fixedEur": {
             "type": "number",
             "x-money-unit": "cent",
-            "description": "The prepayments of the year as set, whole euros."
+            "description": "The prepayments of the year as set."
           },
           "expectedTax": {
             "description": "The tax the prepayments should cover, by the estimate (income tax, Soli, church tax after the withheld taxes).",
@@ -22502,7 +22502,7 @@
           "targetEur": {
             "type": "number",
             "x-money-unit": "cent",
-            "description": "The prepayments of the year after the adjustment, whole euros."
+            "description": "The prepayments of the year after the adjustment."
           },
           "differenceEur": {
             "type": "number",
@@ -22631,7 +22631,7 @@
               2500,
               2500
             ],
-            "description": "Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered."
+            "description": "Payments per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered."
           }
         },
         "required": [

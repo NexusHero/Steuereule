@@ -111,9 +111,9 @@ describe('PrepaymentService', () => {
     expect((await service.save(USER, YEAR, { noticeDate: null, amountsEur: [centsFromEuro(2500), null, centsFromEuro(2500), centsFromEuro(2500)] })).proposal).toEqual({ kind: 'open', reason: 'amounts-missing' })
   })
 
-  it('rejects amounts that are not whole euros and dates that are not ISO days', async () => {
+  it('rejects fractional cents and dates that are not ISO days', async () => {
     await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [centsFromEuro(2500), centsFromEuro(-1), centsFromEuro(0), centsFromEuro(0)] })).rejects.toBeInstanceOf(InvalidInputError)
-    await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [centsFromEuro(2500.5), centsFromEuro(0), centsFromEuro(0), centsFromEuro(0)] })).rejects.toBeInstanceOf(InvalidInputError)
+    await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [0.1 as ReturnType<typeof centsFromEuro>, centsFromEuro(0), centsFromEuro(0), centsFromEuro(0)] })).rejects.toBeInstanceOf(InvalidInputError)
     await expect(service.save(USER, YEAR, { noticeDate: '14.11.2025', amountsEur: [centsFromEuro(0), centsFromEuro(0), centsFromEuro(0), centsFromEuro(0)] })).rejects.toBeInstanceOf(InvalidInputError)
   })
 

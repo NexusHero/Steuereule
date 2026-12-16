@@ -66,7 +66,7 @@ function validated(input: PrepaymentNoticeInput): PrepaymentNoticeInput {
   if (input.noticeDate !== null && !ISO_DAY.test(input.noticeDate)) throw new InvalidInputError('NOTICE_DATE_INVALID', 'bescheiddatum must be an ISO date yyyy-mm-dd')
   for (const [index, amount] of input.amountsEur.entries()) {
     if (amount !== null && !acceptsFieldCount('vorauszahlung', `amount${index + 1}`, amount)) {
-      throw new InvalidInputError('PREPAYMENT_AMOUNT_INVALID', 'an amount of the notice is a whole number of euros from 0')
+      throw new InvalidInputError('PREPAYMENT_AMOUNT_INVALID', 'each payment must be 0 to 10,000,000,000 cents')
     }
   }
   return input

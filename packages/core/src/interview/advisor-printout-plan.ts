@@ -11,7 +11,7 @@ import { lstbSubsidyQuestionOpen } from '../domains/lstb'
 import { ahvContributionHintRappen, dailyBenefitAmountField, isDailyBenefitSource, needsClaimClarification, sicknessClaimOpen } from '../domains/daily-benefit'
 import { benefitEnquiry } from './advisor-request'
 import { DAILY_BENEFIT_GAP_QUESTION } from './entry-rules'
-import { AMOUNT_LATER } from '../domains/answers'
+import { isValidAnswer } from './interview'
 import { PERSON_B_HANDLE, PERSON_B_SCREENS, PERSON_B_INTERVIEW_FIELDS, type AdvisorPerson } from './advisor-household'
 import { isAiWritableField } from './field-catalog'
 import type { MarkedValue, Screen } from './marking'
@@ -379,7 +379,7 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => GapValu
     const gate = read('interview', 'vorauszahlungen-gate')
     const paid = read('interview', 'vorauszahlungen-betrag')
     if (gate !== 'Ja' && gate !== 'Nein') out.push(['interview', 'vorauszahlungen-gate'])
-    else if (gate === 'Ja' && !isInteger(paid) && paid !== AMOUNT_LATER) out.push(['interview', 'vorauszahlungen-betrag'])
+    else if (gate === 'Ja' && !(typeof paid === 'number' ? isInteger(paid) : typeof paid === 'string' && isValidAnswer('vorauszahlungen-betrag', paid))) out.push(['interview', 'vorauszahlungen-betrag'])
   }
   return out
 

@@ -7,7 +7,7 @@ import type { CommittedAmount } from './amountField'
 export function interviewNumber(id: EntryStepId, text: string): CommittedAmount {
   if (!text.trim()) return null
   const form = QUESTIONS[id].form
-  if (form.kind !== 'integer') return 'unreadable'
+  if (form.kind === 'enum') return 'unreadable'
   const value = form.money ? parseGermanCents(text) : integerFrom(text)
   if (value === null || !Number.isSafeInteger(value) || value > form.max * (form.money ? 100 : 1)) return 'unreadable'
   const result = form.money ? interviewEurosFromCents(id, asCents(value)) : value
@@ -16,7 +16,7 @@ export function interviewNumber(id: EntryStepId, text: string): CommittedAmount 
 
 /** Preview the whole-euro line while the user can still check the original amount. */
 export function roundedInterviewAmount(text: string, value: CommittedAmount): number | null {
-  if (typeof value !== 'number') return null
+  if (typeof value !== 'number' || !Number.isInteger(value)) return null
   const cents = parseGermanCents(text)
   return cents !== null && cents % 100 !== 0 ? value : null
 }

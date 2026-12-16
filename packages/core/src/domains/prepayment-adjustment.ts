@@ -18,7 +18,7 @@ export function prepaymentMinimums(year: number): { readonly perYearEur: number;
   return valueForYear(PREPAYMENT_MINIMUM_STEPS, year)
 }
 
-/** Whole euros, rounded down / up (§ 37 Abs. 3 EStG asks for no particular rounding; the notice is in whole euros). */
+/** Only the proposed annual target is rounded to whole euros. Paid amounts retain cents. */
 const floorEuro = (amount: Cents): Cents => floorToUnit(amount, WHOLE_EURO)
 const ceilEuro = (amount: Cents): Cents => asCents(-floorEuro(asCents(-amount)))
 
@@ -63,7 +63,7 @@ export interface PrepaymentNotice {
   /** The date printed on the notice, ISO yyyy-mm-dd; null when not entered. */
   readonly noticeDate: string | null
   /**
-   * Cents in whole-euro steps per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax, as the
+   * Cents per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax, as the
    * prepayments are credited in the estimate (ADR-0081).
    */
   readonly amountsEur: readonly [Cents, Cents, Cents, Cents]
@@ -116,8 +116,8 @@ export type PrepaymentAdjustment =
       readonly dates: readonly PrepaymentDate[]
     }
 
-function assertWholeEuros(amount: number): void {
-  if (!Number.isSafeInteger(amount) || amount % WHOLE_EURO !== 0 || amount < 0) throw new Error(`prepaymentAdjustment: an amount of the notice is whole non-negative euros, got ${amount}.`)
+function assertPaidCents(amount: number): void {
+  if (!Number.isSafeInteger(amount) || amount < 0) throw new Error(`prepaymentAdjustment: an amount of the notice must be non-negative integer cents, got ${amount}.`)
 }
 
 /** Spreads what the open dates still have to bring evenly over them; the remainder goes onto the last. */
@@ -130,7 +130,7 @@ function spread(total: Cents, count: number): Cents[] {
 export function prepaymentAdjustment(input: PrepaymentAdjustmentInput): PrepaymentAdjustment {
   const minimum = centsFromEuro(prepaymentMinimums(input.notice.year).perYearEur)
   const { notice, today } = input
-  notice.amountsEur.forEach(assertWholeEuros)
+  notice.amountsEur.forEach(assertPaidCents)
   if (input.expectedTax.from > input.expectedTax.to) throw new Error('prepaymentAdjustment: the range of the expected tax runs from low to high.')
   const expectedTax = { from: asCents(Math.max(0, input.expectedTax.from)), to: asCents(Math.max(0, input.expectedTax.to)) }
   const fixedEur = asCents(notice.amountsEur.reduce<number>((sum, amount) => sum + amount, 0))

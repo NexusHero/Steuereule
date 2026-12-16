@@ -197,17 +197,32 @@ async function main() {
     await visible(page, 'katalog-option-vorauszahlungen-gate-Ja', 'Row D')
     await page.locator(tid('katalog-option-vorauszahlungen-gate-Ja')).click()
     await visible(page, 'katalog-input-vorauszahlungen-betrag', 'Row D')
-    await page.locator(tid('katalog-input-vorauszahlungen-betrag')).fill('4800')
+    await page.locator(tid('katalog-input-vorauszahlungen-betrag')).fill('1.234,56')
     await page.locator(tid('katalog-submit-vorauszahlungen-betrag')).click()
     await until(
       async () => {
         const state = await call(api, 'GET', `/v1/steuerjahre/${YEAR}/interview?eintrag=vorauszahlungen`)
-        return JSON.stringify(state).includes('4800')
+        return state.answers['vorauszahlungen-betrag'] === '1234.56'
       },
       true,
       'Row D: the prepayments should be stored',
       15_000,
     )
+    // A notice can differ from what has actually been paid. Confirm the replacement explicitly.
+    await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/vorauszahlungen`, { waitUntil: 'networkidle' })
+    for (const i of [1, 2, 3, 4]) await page.locator(tid(`vorauszahlungen-betrag-${i}`)).fill('310,01')
+    await page.locator(tid('vorauszahlungen-speichern')).click()
+    await visible(page, 'vorauszahlungen-abweichung', 'Row D')
+    const discrepancy = await page.locator(tid('vorauszahlungen-abweichung')).innerText()
+    if (!discrepancy.includes('1.234,56') || !discrepancy.includes('1.240,04')) fail('Row D: show both exact totals before replacing the paid amount')
+    const readPaid = async () => (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/interview`)).answers['vorauszahlungen-betrag']
+    if (await readPaid() !== '1234.56') fail('Row D: saving the notice overwrote the manual amount')
+    await page.locator(tid('vorauszahlungen-uebernehmen')).click()
+    await until(readPaid, '1240.04', 'Row D: adopt the confirmed total including cents', 15_000)
+    await page.reload({ waitUntil: 'networkidle' })
+    await visible(page, 'vorauszahlungen-speichern', 'Row D')
+    if (await page.locator(tid('vorauszahlungen-abweichung')).count()) fail('Row D: the warning should clear after confirmation')
+    if (await page.locator(tid('vorauszahlungen-betrag-1')).inputValue() !== '310,01') fail('Row D: display stored instalment cents')
     // „Nein“ through the API, in another year: an answer the entry must take as well.
     await answer(api, 2024, [['vorauszahlungen-gate', 'Nein']])
     console.log(`[${TAG}] ✅ Row D — prepayments: „Ja“ with the amount in the mask, „Nein“ through the API`)

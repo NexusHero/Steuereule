@@ -110,7 +110,7 @@ async function main() {
     await see('cockpit-fortschritt')
     const progress = await byId('cockpit-fortschritt-text').innerText()
     // Bounded digits: the count is small, and an open-ended \d+ on both sides can backtrack.
-    if (!/^\d{1,3} von \d{1,3} Schritt(?:en)? erledigt$/.test(progress.trim())) fail(`the progress line should count the steps, it says "${progress}"`)
+    if (!/^Interview · \d{1,3} von \d{1,3} Schritt(?:en)? erledigt$/.test(progress.trim())) fail(`the progress line should count the steps, it says "${progress}"`)
     await see('cockpit-bereich-pflicht')
     await see('cockpit-bereich-erledigt')
     if ((await page.locator('[data-testid$="-status"][aria-label="Erledigt"]').count()) !== 1) fail('exactly the way to work is done and belongs under „Erledigt“')

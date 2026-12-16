@@ -232,7 +232,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   it('rejects fractional euros and out-of-range counts before writing or simulating whole-euro fields', async () => {
     const simulateEntries = vi.fn()
     const client = await connectWith({ report: { simulateEntries } as never })
-    for (const [screen, field, cent] of [['interview', 'vorauszahlungen-betrag', 1], ['rente', 'jahresbetrag', -100], ['vorauszahlung', 'amount1', 10_000_000_100]] as const) {
+    for (const [screen, field, cent] of [['interview', 'spenden-betrag', 1], ['rente', 'jahresbetrag', -100], ['vorauszahlung', 'amount1', 10_000_000_100]] as const) {
       for (const name of ['maske_eintragen', 'auswirkung_simulieren']) {
         const result = await client.callTool({ name, arguments: { screen, field, taxYear: YEAR, value: { cent } } })
         expect(result.isError, name + ' ' + field).toBe(true)

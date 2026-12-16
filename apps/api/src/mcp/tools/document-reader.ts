@@ -55,9 +55,9 @@ export function readDocument(rawText: string, taxYear: number) {
     }
     case 'vorauszahlungsbescheid': {
       const read = parsePrepaymentNotice(rawText)
-      const { fields, review } = paymentFields(read.amountsCent)
+      const fields = paymentFields(read.amountsCent)
       const values = { noticeDate: read.noticeDate, ...Object.fromEntries(fields.map(({ field, value }) => [field, value])) }
-      return withReview(result('vorauszahlung', read.taxYear, documentFields('vorauszahlung', values)), review)
+      return result('vorauszahlung', read.taxYear, documentFields('vorauszahlung', values))
     }
     case 'steuerbescheid': {
       const read = parseAssessmentNotice(rawText)

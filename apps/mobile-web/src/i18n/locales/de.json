@@ -6271,12 +6271,12 @@
       "termin": "Fällig am {{datum}}",
       "abweichung": "Für die Schätzung zählt weiterhin deine Angabe von {{bezahlt}}. Im Bescheid stehen insgesamt {{summe}}. Übernimm die Summe nur, wenn du sie tatsächlich gezahlt hast und sie im anderen Konto noch nicht erfasst ist.",
       "uebernehmen": "{{summe}} als gezahlt übernehmen",
-      "betragHinweis": "Je Termin der Betrag aus dem Bescheid: Einkommensteuer mit Solidaritätszuschlag und Kirchensteuer, in ganzen Euro.",
+      "betragHinweis": "Trage je Termin die Summe aus Einkommensteuer, Soli und Kirchensteuer in Euro und Cent ein. Der Import liest nur die erste Betragsspalte. Prüfe, ob du Soli oder Kirchensteuer dazurechnen musst.",
       "platzhalter": "Betrag in €",
       "speichern": "Speichern",
       "gespeichert": "Gespeichert",
       "speicherFehler": "Speichern hat nicht geklappt. Versuch es noch einmal.",
-      "ungueltig": "Bitte jeden Betrag in ganzen Euro eintragen, auch 0 €."
+      "ungueltig": "Bitte gib jeden Betrag mit höchstens zwei Nachkommastellen ein, zum Beispiel 1.234,56 €."
     },
     "naechsterTermin": "Nächster Termin: {{datum}}",
     "kalender": {

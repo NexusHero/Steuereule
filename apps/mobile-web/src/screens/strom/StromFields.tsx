@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { Button, Input, Option, useTheme, type UiTheme } from '@steuereule/ui'
 import { useStromOptions } from './stromOptions'
 import { interviewOptionIcon } from '../interview/optionIcons'
-import { QUESTIONS, formatEuro, isBusinessJob, type Answers, type EntryStepId } from '@steuereule/core'
+import { QUESTIONS, isValidAnswer, formatEuro, isBusinessJob, type Answers, type EntryStepId } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { GlossaryHint } from '../shared/GlossaryHint'
+import { wageInputText } from '../shared/germanNumber'
 import { interviewNumber, roundedInterviewAmount } from '../shared/interviewNumber'
 import { RiesterIncomeSuggestion } from '../shared/RiesterIncomeSuggestion'
 import { MaskLessonHint } from '../shared/MaskLessonHint'
@@ -127,10 +128,10 @@ function AmountField({
   const [typed, setTyped] = useState<string | null>(null)
   const [rounded, setRounded] = useState<number | null>(null)
   const form = QUESTIONS[id].form
-  const amount = form.kind === 'integer' && form.money
+  const amount = form.kind !== 'enum' && form.money
   const [invalid, setInvalid] = useState(false)
   const priorRaw = prior?.steps.has(id) === true ? prior.answers[id] : undefined
-  const priorValue = priorRaw !== undefined && /^\d+$/.test(priorRaw) && Number(priorRaw) > 0 ? Number(priorRaw) : null
+  const priorValue = priorRaw !== undefined && isValidAnswer(id, priorRaw) && Number(priorRaw) > 0 ? Number(priorRaw) : null
   return (
     <View>
       {priorValue !== null && prior !== undefined && value === undefined ? (
@@ -139,11 +140,11 @@ function AmountField({
         </Button>
       ) : null}
       <Input
-        type="numeric"
+        type={amount ? "decimal" : "numeric"}
         mono
-        value={later ? '' : (typed ?? value ?? '')}
+        value={later ? '' : (typed ?? wageInputText(value))}
         onChange={(next) => {
-          // What is typed stays visible („2938,17“); what is kept is the whole amount, rounded.
+          // Keep the typed text until blur. Only whole-euro fields show a rounding hint.
           setTyped(next)
           setInvalid(false)
           const parsed = interviewNumber(id, next)

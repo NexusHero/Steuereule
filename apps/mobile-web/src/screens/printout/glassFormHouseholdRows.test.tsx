@@ -27,7 +27,7 @@ describe('est1aSection', () => {
   it('names the address, the joint filing, the IBAN and the amounts of both persons', () => {
     const md = { strasse: 'Rheinweg', hausnummer: '4', plz: '79539', wohnort: 'Lörrach', familienstand: 'verheiratet', iban: 'DE89' } as unknown as MasterDataResponseDto
     const link = { filingType: 'zusammen', personB: { firstName: 'Jonas', lastName: 'Brenner', beruf: null } } as unknown as LinkResponseDto
-    const answers: Answers = { 'lohnersatz-betrag': '1200', 'vorauszahlungen-betrag': '300' }
+    const answers: Answers = { 'lohnersatz-betrag': '1200', 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '1234.56' }
     const section = est1aSection(md, link, answers, { 'lohnersatz-betrag': '500' }, ctx(true))
     expect(ids(section)).toEqual([
       'est1a-adresse',
@@ -38,6 +38,9 @@ describe('est1aSection', () => {
       'est1a-lohnersatz-b',
       'est1a-vorauszahlungen',
     ])
+    expect(section?.rows.at(-1)?.value).toMatch(/^1\.234,56\s€$/)
+    const cleared = est1aSection(md, link, { ...answers, 'vorauszahlungen-gate': 'Nein' }, {}, ctx(true))
+    expect(ids(cleared)).not.toContain('est1a-vorauszahlungen')
     expect(section?.rows[0]?.value).toBe('Rheinweg 4 79539 Lörrach')
     expect(section?.rows[1]).toMatchObject({ value: 'Verheiratet', person: 'gemeinsam', provenanceLabel: 'stammdaten.familienstand' })
     expect(section?.rows[2]).toMatchObject({ label: 'Zusammenveranlagung mit Jonas', value: 'Jonas · Brenner' })

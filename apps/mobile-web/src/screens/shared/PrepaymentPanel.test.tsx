@@ -136,14 +136,29 @@ describe('PrepaymentPanel', () => {
     expect((screen.getByTestId('vorauszahlungen-betrag-1') as HTMLInputElement).value).toBe('2500')
   })
 
-  it('refuses an amount that is not whole euros and sends nothing', async () => {
+  it('displays stored cents and accepts grouped input without rounding', async () => {
+    serve({ ...REDUCE, notice: { noticeDate: null, amountsEur: [2500.01, null, null, null] } })
+    const seen = vi.fn()
+    server.use(http.put(ROUTE, async ({ request }) => {
+      seen(await request.json())
+      return HttpResponse.json(REDUCE)
+    }))
+    renderWithQuery(<PrepaymentPanel taxYear={2026} />)
+    const field = await screen.findByTestId('vorauszahlungen-betrag-1') as HTMLInputElement
+    expect(field.value).toBe('2500,01')
+    fireEvent.change(field, { target: { value: '2.500,02' } })
+    fireEvent.click(screen.getByTestId('vorauszahlungen-speichern'))
+    await waitFor(() => expect(seen).toHaveBeenCalledWith({ noticeDate: null, amountsEur: [2500.02, null, null, null] }))
+  })
+
+  it.each(['viel', '12,345', '100.000.000,01'])('refuses invalid amount %s and sends nothing', async (value) => {
     serve(noPrepaymentNotice(2026))
     const put = vi.fn()
     server.use(http.put(ROUTE, () => (put(), HttpResponse.json(REDUCE))))
     renderWithQuery(<PrepaymentPanel taxYear={2026} />)
-    fireEvent.change(await screen.findByTestId('vorauszahlungen-betrag-1'), { target: { value: 'viel' } })
+    fireEvent.change(await screen.findByTestId('vorauszahlungen-betrag-1'), { target: { value } })
     fireEvent.click(screen.getByTestId('vorauszahlungen-speichern'))
-    expect((await screen.findByTestId('vorauszahlungen-rueckmeldung')).textContent).toBe('Bitte jeden Betrag in ganzen Euro eintragen, auch 0 €.')
+    expect((await screen.findByTestId('vorauszahlungen-rueckmeldung')).textContent).toBe('Bitte gib jeden Betrag mit höchstens zwei Nachkommastellen ein, zum Beispiel 1.234,56 €.')
     expect(put).not.toHaveBeenCalled()
   })
 })

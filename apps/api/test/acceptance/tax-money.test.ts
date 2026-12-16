@@ -329,7 +329,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       vi.stubEnv('TAX_MONEY_STORAGE', mode)
       await incomeForEstimate(cookie)
       const before = await savedEstimate(userId)
-      for (const [headers, quarter, total] of [[legacy, 2500, 1000000], [tagged, { cent: 250100 }, 1000400]] as const) {
+      for (const [headers, quarter, total] of [[legacy, 1234.56, 493824], [tagged, { cent: 125001 }, 500004]] as const) {
         const response = await fetch(year + 'vorauszahlungen', {
           method: 'PUT', headers, body: JSON.stringify({ amountsEur: Array(4).fill(quarter), noticeDate: '2024-11-14' }),
         })
@@ -894,7 +894,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect(await payments.find(userId, 2025)).toMatchObject({ amountsEur: stored })
     expect(await (await fetch(root + 'vorauszahlungen', { headers: { cookie } })).json()).toMatchObject({ notice: { amountsEur: legacyQuarters } })
     expect(await (await fetch(root + 'vorauszahlungen', { headers })).json()).toMatchObject({ notice: { amountsEur: quarters } })
-    for (const bad of [null, [], [null, null], ...[-100, 1, 10000000100].map(cent => [null, null, null, { cent }])]) {
+    for (const bad of [null, [], [null, null], ...[-100, 0.1, 10000000100].map(cent => [null, null, null, { cent }])]) {
       expect((await pay(bad)).status).toBe(400)
     }
     const tools = await send('arbeitsweg', {

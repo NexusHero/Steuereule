@@ -6271,12 +6271,12 @@
       "termin": "Due on {{datum}}",
       "abweichung": "The estimate still uses your entry of {{bezahlt}}. The notice totals {{summe}}. Only use this total if you actually paid it and it has not already been entered in the other account.",
       "uebernehmen": "Use {{summe}} as the amount paid",
-      "betragHinweis": "For each due date the amount from the notice: income tax with solidarity surcharge and church tax, in whole euros.",
+      "betragHinweis": "Enter the total of income tax, solidarity surcharge and church tax for each date in euros and cents. The import reads only the first amount column. Check whether you need to add the surcharge or church tax.",
       "platzhalter": "Amount in €",
       "speichern": "Save",
       "gespeichert": "Saved",
       "speicherFehler": "Saving did not work. Please try again.",
-      "ungueltig": "Please enter every amount in whole euros, 0 € included."
+      "ungueltig": "Enter each amount with up to two decimal places, for example 1.234,56 €."
     },
     "naechsterTermin": "Next due date: {{datum}}",
     "kalender": {

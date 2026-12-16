@@ -110,10 +110,10 @@ it('keeps printed cents in review when a notice line expects whole euros', () =>
   })
 })
 
-it('preserves fractional instalments for review without inventing a rounded payment', () => {
-  const result = reader.readDocument('Bescheid über Vorauszahlungen zur Einkommensteuer für 2025\n10.03.2025 1.250,01 € 0,00 € 100,00 €', 2025)
-  expect(result).toMatchObject({ pruefen: [{ feld: 'amount1', wert: { cent: 125001 } }] })
-  expect(result.felder.some(item => item.feld === 'amount1')).toBe(false)
+it('returns the exact instalment for the prepayment mask', () => {
+  const result = reader.readDocument('Bescheid über Vorauszahlungen zur Einkommensteuer für 2025\n10.03.2025 1.250,01 €', 2025)
+  expect(result).toMatchObject({ felder: [{ feld: 'amount1', wert: { cent: 125001 } }] })
+  expect(result).not.toHaveProperty('pruefen')
 })
 
 it('flags negative line 7 for review in signed rappen without proposing it as an ordinary wage', () => {

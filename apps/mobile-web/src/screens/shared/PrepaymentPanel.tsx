@@ -10,12 +10,12 @@ import {
   type PrepaymentProposalDto,
   type PrepaymentStateDto,
 } from '@steuereule/api-client'
-import { formatEuro, formatEuroRange, prepaymentDueDates } from '@steuereule/core'
+import { asCents, euroFromCents, formatEuro, formatEuroRange, prepaymentDueDates } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { CalendarEntryButton } from './CalendarEntryButton'
 import { InlineLoadFailure } from './InlineLoadFailure'
 import { LetterDraftCard } from './LetterDraftCard'
-import { wholeEurosFrom } from './wholeEuros'
+import { parseGermanCents, wageInputText } from './germanNumber'
 
 const dateDe = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
 
@@ -75,13 +75,16 @@ function NoticeForm({ taxYear, state, testID }: { readonly taxYear: number; read
   const queryClient = useQueryClient()
   const put = usePrepaymentControllerPut()
   const [dateText, setDateText] = useState(isoDateToGerman(state.notice?.noticeDate ?? ''))
-  const [amounts, setAmounts] = useState<string[]>(() => [0, 1, 2, 3].map((i) => (state.notice?.amountsEur[i] ?? null)?.toString() ?? ''))
+  const [amounts, setAmounts] = useState<string[]>(() => [0, 1, 2, 3].map((i) => wageInputText(state.notice?.amountsEur[i])))
   const [feedback, setFeedback] = useState<'gespeichert' | 'ungueltig' | 'speicherFehler' | null>(null)
   const dates = prepaymentDueDates(taxYear)
 
   const paid = state.paidInInterviewEur
   const total = state.noticeTotalEur
-  const parsed = amounts.map((text) => (text.trim() === '' ? null : wholeEurosFrom(text)))
+  const parsed = amounts.map((text) => {
+    const cents = parseGermanCents(text)
+    return cents !== null && Number.isSafeInteger(cents) && cents <= 10_000_000_000 ? euroFromCents(asCents(cents)) : null
+  })
   const noticeDate = dateText.trim() === '' ? null : germanDateToIso(dateText)
   const unchanged = noticeDate === state.notice?.noticeDate && (noticeDate !== null || dateText.trim() === '') &&
     parsed.every((value, i) => value !== null && value === state.notice?.amountsEur[i])
@@ -113,7 +116,7 @@ function NoticeForm({ taxYear, state, testID }: { readonly taxYear: number; read
       {dates.map((date, i) => (
         <Feld key={date} label={tr('vorauszahlungen.bescheid.termin', { datum: dateDe(date) })}>
           <Input
-            type="numeric"
+            type="decimal"
             mono
             value={amounts[i]!}
             onChange={(text) => { setFeedback(null); setAmounts((current) => current.map((old, j) => (j === i ? text : old))) }}

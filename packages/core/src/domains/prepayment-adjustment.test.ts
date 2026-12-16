@@ -104,7 +104,17 @@ describe('whether the app proposes to adjust the prepayments (§ 37 Abs. 3 EStG)
     expect(result).toMatchObject({ kind: 'reduce', expectedTax: { to: 410001 }, targetEur: 410100 })
   })
 
-  it('rejects amounts that are not whole non-negative euros', () => {
+  it('preserves paid cents, including the remainder when proposing future instalments', () => {
+    const quarter = centsFromEuro(1250.01)
+    const result = prepaymentAdjustment({ notice: { ...NOTICE, amountsEur: [quarter, quarter, quarter, quarter] },
+      expectedTax: { from: centsFromEuro(3999), to: centsFromEuro(4000) }, today: '2026-04-01' })
+    expect(result).toMatchObject({ kind: 'reduce', fixedEur: 500004, differenceEur: -100004 })
+    if (result.kind !== 'reduce') throw new Error('Expected reduction')
+    expect(result.dates[0]?.proposedEur).toBe(125001)
+    expect(result.dates.reduce((sum, date) => sum + date.proposedEur, 0)).toBe(400000)
+  })
+
+  it('rejects negative amounts and invalid ranges', () => {
     expect(() => prepaymentAdjustment({ notice: { ...NOTICE, amountsEur: [centsFromEuro(2500), centsFromEuro(-1), centsFromEuro(2500), centsFromEuro(2500)] }, expectedTax: { from: centsFromEuro(0), to: centsFromEuro(1) }, today: '2026-02-01' })).toThrow()
     expect(() => prepaymentAdjustment({ notice: NOTICE, expectedTax: { from: centsFromEuro(5), to: centsFromEuro(1) }, today: '2026-02-01' })).toThrow()
   })
