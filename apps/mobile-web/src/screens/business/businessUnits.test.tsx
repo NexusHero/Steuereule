@@ -10,7 +10,7 @@ import { createAppI18n } from '../../i18n/app-i18n'
 import { server } from '../../../test/test-msw-server'
 import { downloadBusinessFile } from './businessDownload'
 import { ApiError, NetworkError } from '@steuereule/api-client'
-import { eurosToCents, germanDay, localProblem, numberAt, personParams, plainEuro, problemOf, problemText, recordAt, signedCents, reversalDate, signedEuro, stringAt } from './businessKit'
+import { eurosToCents, germanDay, localProblem, numberAt, personParams, plainEuro, problemOf, problemText, recordAt, signedBankAmount, signedCents, reversalDate, signedEuro, stringAt } from './businessKit'
 import { buildMapping, EMPTY_MAPPING, MappingForm, type MappingState } from './BankMapping'
 import { attempt, queryProblem } from './useBusiness'
 import { declaresSelfEmployment, useSelfEmploymentCapability } from '../../config/useSelfEmployment'
@@ -20,6 +20,8 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('the figures and answers of the area', () => {
   it('writes a result with its sign, and a plain amount without', () => {
+    expect(signedBankAmount(Number.MAX_SAFE_INTEGER, 'CHF', 'de')).toBe('+90.071.992.547.409,91 CHF')
+    expect(signedBankAmount(-123401, 'CHF', 'en')).toBe('−1,234.01 CHF')
     expect(signedCents(123450)).toBe('+1.234,50 €')
     expect(signedCents(-8000)).toBe('−80,00 €')
     expect(signedCents(0)).toBe('0,00 €')

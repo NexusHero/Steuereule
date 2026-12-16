@@ -15,7 +15,7 @@ import { euroBookingAmount } from '@steuereule/core'
 import { Choice } from './Choice'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
-import { germanDay, localProblem, personParams, signedCents, signedBankAmount, type ApiProblem } from './businessKit'
+import { germanDay, localProblem, personParams, signedBankAmount, type ApiProblem } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { buildMapping, EMPTY_MAPPING, MappingForm, type MappingState } from './BankMapping'
@@ -146,14 +146,14 @@ export function BankPage({ taxYear, person, business = 1, onBack }: BusinessPage
 
 function BankRow({ row, busy, onTake, onSkip }: { readonly row: BankTransactionDto; readonly busy: boolean; readonly onTake: (data: { account?: string; taxKey?: string; remember?: boolean; eurPerChf?: string }) => void; readonly onSkip: () => void }) {
   const t = useTheme()
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const [account, setAccount] = useState('')
   const [remember, setRemember] = useState(false)
   const [quote, setQuote] = useState('')
   const { amount, currency } = row.transaction
   const eurPerChf = currency === 'CHF' ? quote.trim().replace(',', '.') : undefined
   const euro = euroBookingAmount(currency, amount, eurPerChf)
-  const original = signedBankAmount(amount, currency)
+  const original = signedBankAmount(amount, currency, i18n.language)
   const who = row.transaction.counterpartyName ?? row.transaction.reference
   const suggestion = row.suggestion
   if (amount === 0) return (
@@ -174,7 +174,7 @@ function BankRow({ row, busy, onTake, onSkip }: { readonly row: BankTransactionD
         <Feld label={tr('business.bank.kurs')}>
           <Input type="numeric" mono value={quote} onChange={setQuote} accessibilityLabel={tr('business.bank.kurs')} testID={`bank-kurs-${row.id}`} />
           <Text style={{ ...t.type.small, color: t.color.tinte2 }}>
-            {euro === null ? tr('business.bank.kursHinweis') : tr('business.bank.gegenwert', { betrag: signedCents(euro) })}
+            {euro === null ? tr('business.bank.kursHinweis') : tr('business.bank.gegenwert', { betrag: signedBankAmount(euro, 'EUR', i18n.language) })}
           </Text>
         </Feld>
       ) : euro === null ? <Text style={{ ...t.type.small, color: t.color.tinte }}>{tr('business.bank.waehrungFehlt')}</Text> : null}

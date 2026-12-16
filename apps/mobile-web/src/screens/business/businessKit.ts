@@ -1,6 +1,7 @@
 import { formatEuroCents, majorText, toGermanDate, todayIso } from '@steuereule/core'
 import { useTranslation } from 'react-i18next'
 import { isApiError } from '@steuereule/api-client'
+import { formatMinorIn, GERMAN } from '../../i18n/localeFormat'
 import { APP_NS } from '../../i18n/resources'
 import { apiFailureMessage, classifyApiFailure, type AnyTranslate, type ApiFailureKind } from '../../net/apiFailure'
 import { parseGermanCents } from '../shared/germanNumber'
@@ -19,10 +20,10 @@ export function signedCents(cents: number): string {
 }
 
 /** Format the integral part separately so even the largest safe counts keep both fractional digits. */
-export function signedBankAmount(units: number, currency: string): string {
+export function signedBankAmount(units: number, currency: string, language = GERMAN): string {
   const sign = units > 0 ? '+' : units < 0 ? '−' : ''
   const [whole, fraction = ''] = majorText(Math.abs(units)).split('.')
-  return `${sign}${Number(whole).toLocaleString('de-DE')},${fraction.padEnd(2, '0')}\u00a0${currency === 'EUR' ? '€' : currency}`
+  return `${sign}${formatMinorIn(language, Number(whole), fraction)}\u00a0${currency === 'EUR' ? '€' : currency}`
 }
 
 export function plainCents(cents: number): string {

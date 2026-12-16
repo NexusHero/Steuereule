@@ -275,6 +275,19 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('bank-map-bookingDate').fill('Buchungstag')
   await byId('bank-map-amount').fill('Betrag')
   await byId('bank-map-reference').fill('Verwendungszweck')
+  await byId('bank-map-waehrung-CHF').click()
+  const statement = 'Buchungstag;Betrag;Verwendungszweck\n04.04.25;-100,01;Kursprobe'
+  await page.setInputFiles('[data-testid="bank-datei-input"]', { name: 'franken.csv', mimeType: 'text/csv', buffer: Buffer.from(statement, 'utf8') })
+  const swiss = byPrefix('bank-zeile-').filter({ hasText: 'Kursprobe' })
+  await swiss.getByText(/−100,01\sCHF/).waitFor({ state: 'visible' })
+  const rate = swiss.locator('[data-testid^="bank-kurs-"]')
+  await rate.fill('1,065')
+  await swiss.getByText(/−106,51\s€/).waitFor({ state: 'visible' })
+  // Keep the following closing example in EUR with its original two transactions.
+  await swiss.locator('[data-testid^="bank-ignorieren-"]').click()
+  await byId('rueckfrage-bankIgnore-confirm').click()
+  await swiss.waitFor({ state: 'detached' })
+  await byId('bank-map-waehrung-EUR').click()
   await byId('bank-quelle-sparkasse').click()
   await page.locator('[data-testid^="bank-zeile-"]').first().waitFor({ state: 'visible', timeout: 10_000 })
   // A row with a suggestion shows it; one without asks for an account first.
@@ -298,12 +311,14 @@ export async function runScenario09b(browser, webOrigin, sql) {
   // --- Assets ------------------------------------------------------------------------------------------------------------------
   // The register read carries last year's profit and each asset's input VAT from its purchase booking (mocked onto the real read).
   // A read still out when the page navigates is handled by Playwright already; its late answer is dropped, not thrown.
+  // Simulate the marker from an old asset on the first read. Save the correction through the real API.
+  let needsReview = true
   await page.route(`${API}/anlagen`, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     try {
       const response = await route.fetch()
       const body = await response.json()
-      await route.fulfill({ response, json: { ...body, priorYearProfitEur: { cent: 4800000 }, records: (body.records ?? []).map((a) => ({ ...a, acquisitionInputVatCents: 28500 })) } })
+      await route.fulfill({ response, json: { ...body, priorYearProfitEur: { cent: 4800000 }, records: (body.records ?? []).map((a) => ({ ...a, acquisitionInputVatCents: 28500, specialDepreciationNeedsReview: needsReview || a.specialDepreciationNeedsReview })) } })
     } catch (error) {
       if (!/already handled|closed|disposed/i.test(String(error))) throw error
     }
@@ -326,6 +341,17 @@ export async function runScenario09b(browser, webOrigin, sql) {
     byId('anlage-speichern').click(),
   ])
   if (!assetSaved.ok()) fail(`[09b] the asset should be stored, the server answered ${assetSaved.status()}: ${(await assetSaved.text()).slice(0, 300)}`)
+  await see('anlage-korrektur-speichern')
+  if (await byId('anlage-afa-buchen').isEnabled()) fail('[09b] depreciation must wait for the correction')
+  await byId('anlage-korrektur-2025').fill('0')
+  await byId('anlage-korrektur-prior').fill('48.000,01')
+  needsReview = false
+  const [repaired] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === 'PUT' && new URL(r.url()).pathname.endsWith('/angaben')),
+    byId('anlage-korrektur-speichern').click(),
+  ])
+  if (!repaired.ok()) fail(`[09b] correcting special depreciation returned ${repaired.status()}`)
+  await byId('anlage-korrektur-speichern').waitFor({ state: 'detached' })
   await byPrefix('anlage-abgang-').first().waitFor({ state: 'visible', timeout: 10_000 })
   await byId('anlage-afa-buchen').click()
   // WEB-37/WEB-38: the action asks first; confirm it. The booking is checked where it happens: a refusal is named
