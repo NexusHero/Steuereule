@@ -137,7 +137,7 @@ const CROSS_AREA_BASELINE = JSON.parse(fs.readFileSync(path.join(SRC, 'architect
  * leaves the circle is struck from here, and no area may join it. The advisor shows the masks inline
  * (OwlInlineMask), the cockpit shows the advisor's card, and the strom plan and the cockpit tiles read each other.
  */
-const AREAS_ON_A_CYCLE: readonly string[] = ['advisor', 'assessment', 'capital', 'cockpit', 'history', 'strom']
+const AREAS_ON_A_CYCLE: readonly string[] = ['advisor', 'capital', 'cockpit', 'strom']
 
 function baselineDiff(actual: readonly string[], baseline: readonly string[]): { added: string[]; removed: string[] } {
   return { added: actual.filter((entry) => !baseline.includes(entry)), removed: baseline.filter((entry) => !actual.includes(entry)) }

@@ -36,7 +36,6 @@ checks the exact edges and cycles.
 - advisor/AdvisorChatPanel.styles → makeStyles
 - advisor/CopilotBridgeProvider → useOptionalCopilotBridge
 - advisor/chat/BookingDraftCard → BookingDraftCard
-- assessment/AssessmentScreen → AssessmentScreen
 - business/BusinessReceiptUpload → BusinessReceiptUpload
 - capital/CapitalScreen → CapitalScreen
 - catalog/CatalogScreen → CatalogScreen, CatalogScreenEntry
@@ -69,7 +68,6 @@ checks the exact edges and cycles.
 - printout/GlassFormPreview → GlassFormPreview
 - printout/OfficialFormLink → OfficialFormLink
 - privacy/styles → makePrivacyStyles
-- rental/RentalScreen → RentalScreen
 - strom/stromPlan → nextOpenStep, stromProgress, StromStep
 - strom/stromTitles → stromStepTitle
 - workdays/WorkdaysScreen → WorkdaysScreen
