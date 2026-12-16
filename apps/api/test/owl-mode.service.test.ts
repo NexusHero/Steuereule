@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { OwlModeService } from '../src/owl-mode/owl-mode.service.js'
 import { RagKiAdapter } from '../src/ki/ki.adapter.js'
@@ -58,7 +59,7 @@ describe('EulenModusService', () => {
     await interviewRepo.write({ userId, taxYear: year, questionId: 'homeoffice', value: 'Fast immer', openItems: 0 })
     await interviewRepo.write({ userId, taxYear: year, questionId: 'tage', value: '200', openItems: 0 })
     await interviewRepo.write({ userId, taxYear: year, questionId: 'fortbildung', value: 'Ja', openItems: 0 })
-    await interviewRepo.write({ userId, taxYear: year - 1, questionId: 'spenden-betrag', value: '300', openItems: 0 })
+    await interviewRepo.write({ userId, taxYear: year - 1, questionId: 'spenden-betrag', value: asCents(30000), openItems: 0 })
     await interviewRepo.write({ userId, taxYear: year - 1, questionId: 'homeoffice', value: '1–2 Tage pro Woche', openItems: 0 })
     await assessmentRepo.setDate(userId, year - 1, '2025-10-15')
 
@@ -72,10 +73,10 @@ describe('EulenModusService', () => {
     expect(res.cards.map((k) => k.category)).toEqual(['cockpit_proaktiv', 'archiv_einspruch', 'abruf_frage', 'abruf_frage'])
 
     const firstCard = res.cards[0]!
-    expect(firstCard.amountEur).toBe(1200)
+    expect(firstCard.amountEur).toBe(120000)
     expect(firstCard.sourceTranslated).toContain('§ 4 Abs. 5 Satz 1 Nr. 6c EStG, Rechtsstand 01.01.2025')
     expect(res.cards[1]!.appealDeadline).toBe('20.11.2025')
-    expect(res.cards[1]!.amountEur).toBe(396)
+    expect(res.cards[1]!.amountEur).toBe(39600)
 
     expect((await service.getCards(userId, year, '2025-11-21')).cards.map((k) => k.category)).not.toContain(
       'archiv_einspruch',
@@ -128,9 +129,14 @@ describe('EulenModusService', () => {
     const resPriorLater = await service.getCards('user-1', 2025, '2025-11-01')
     expect(resPriorLater.cards.some((c) => c.trigger === 'vorjahresvergleich')).toBe(false)
 
-    await interviewRepo.write({ userId: 'user-1', taxYear: 2024, questionId: 'spenden-betrag', value: '300', openItems: 0 })
+    await interviewRepo.write({ userId: 'user-1', taxYear: 2024, questionId: 'spenden-betrag', value: asCents(30000), openItems: 0 })
     await interviewRepo.write({ userId: 'user-1', taxYear: 2025, questionId: 'spenden-betrag', value: 'spaeter', openItems: 0 })
     const resCurrentLater = await service.getCards('user-1', 2025, '2025-11-01')
-    expect(resCurrentLater.cards.some((c) => c.trigger === 'vorjahresvergleich')).toBe(true)
+    expect(resCurrentLater.cards.find(c => c.trigger === 'vorjahresvergleich')).toMatchObject({
+      amountEur: 9000,
+      message: expect.stringContaining('300 €'),
+    })
+    await interviewRepo.write({ userId: 'user-1', taxYear: 2025, questionId: 'spenden-betrag', value: asCents(0), openItems: 0 })
+    expect((await service.getCards('user-1', 2025)).cards.some(c => c.trigger === 'vorjahresvergleich')).toBe(false)
   })
 })

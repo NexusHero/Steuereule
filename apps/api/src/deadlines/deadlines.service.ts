@@ -3,6 +3,7 @@ import { InvalidInputError } from '../common/domain-error.js'
 import {
   LATE_FILING_FEE_MINIMUM_EUR,
   LATE_FILING_FEE_PERCENT_PER_MONTH,
+  centsFromEuro,
   deadlineWarning,
   getTaxYearParameters,
   isSupportedIncomeTaxYear,
@@ -48,10 +49,10 @@ export class DeadlinesService {
       remainingDays: warning.remainingDays,
       lateFilingSurcharge: isSupportedIncomeTaxYear(taxYear)
         ? {
-            minimumRateEur: getTaxYearParameters(taxYear).deadlines.lateFilingMinEur,
+            minimumRateEur: centsFromEuro(getTaxYearParameters(taxYear).deadlines.lateFilingMinEur),
             percentPerMonth: getTaxYearParameters(taxYear).deadlines.lateFilingPercentPerMonth,
           }
-        : { minimumRateEur: LATE_FILING_FEE_MINIMUM_EUR, percentPerMonth: LATE_FILING_FEE_PERCENT_PER_MONTH },
+        : { minimumRateEur: centsFromEuro(LATE_FILING_FEE_MINIMUM_EUR), percentPerMonth: LATE_FILING_FEE_PERCENT_PER_MONTH },
     }
   }
 }

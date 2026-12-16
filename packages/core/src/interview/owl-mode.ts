@@ -1,3 +1,4 @@
+import { asCents, centsFromEuro, majorText, scaleCents, WHOLE_EURO, type Cents } from '../common/cents'
 import { createHash } from 'node:crypto'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters, appliesFrom } from '../math/tax-parameters'
@@ -27,7 +28,7 @@ export type OwlSourceId =
 
 export interface OwlRecommendationPath {
   readonly name: string
-  readonly amountEur: number
+  readonly amountEur: Cents
   readonly description: string
   readonly risk: 'sicher' | 'risiko'
 }
@@ -40,7 +41,7 @@ export interface OwlCard {
   readonly title: string
   readonly message: string
   readonly reason: string
-  readonly amountEur: number | null
+  readonly amountEur: Cents | null
   readonly legalStatusDate: string
   readonly sourceId: OwlSourceId
   readonly sourceTranslated: string
@@ -64,7 +65,7 @@ export interface OwlInputFacts {
   /** The occupation group from the interview (`beruf`) — drives the profession tips. */
   readonly profession?: Profession | undefined
   readonly homeOfficeDays?: number | null
-  readonly lastYearFacts?: { readonly donationsEur?: number | null } | null
+  readonly lastYearFacts?: { readonly donationsCent?: Cents | null } | null
   readonly childrenPerInterview?: boolean
   readonly hasChildrenRecorded?: boolean
   readonly archiveYears?: readonly OwlArchiveYear[]
@@ -97,14 +98,14 @@ export function homeOfficeDaysFromInterview(answers: Readonly<Record<string, str
   return Math.min(Math.round(workdays * share), HOME_OFFICE_MAX_DAYS)
 }
 
-function homeOfficeAllowanceEur(days: number, taxYear?: number): number {
+function homeOfficeAllowanceCent(days: number, taxYear?: number): Cents {
   const params =
     taxYear !== undefined && isSupportedIncomeTaxYear(taxYear)
       ? getTaxYearParameters(taxYear).homeOffice
       : null
   const maxDays = params ? params.maxDays : HOME_OFFICE_MAX_DAYS
   const rate = params ? params.dailyRateEur : HOME_OFFICE_DAILY_RATE_EUR
-  return Math.min(days, maxDays) * rate
+  return asCents(Math.min(days, maxDays) * centsFromEuro(rate))
 }
 
 export function generateOwlCards(facts: OwlInputFacts): readonly OwlCard[] {
@@ -152,8 +153,8 @@ export function generateOwlCards(facts: OwlInputFacts): readonly OwlCard[] {
   }
 
   if (
-    facts.lastYearFacts?.donationsEur &&
-    facts.lastYearFacts.donationsEur > 0
+    facts.lastYearFacts?.donationsCent &&
+    facts.lastYearFacts.donationsCent > 0
   ) {
     const fp = calculateOwlCardFingerprint('vorjahresvergleich', `spenden_vorjahr_${facts.taxYear}`)
     if (!dismissed.has(fp)) {
@@ -163,9 +164,9 @@ export function generateOwlCards(facts: OwlInputFacts): readonly OwlCard[] {
         trigger: 'vorjahresvergleich',
         category: 'abruf_frage',
         title: 'Spenden wie im Vorjahr?',
-        message: `Im Vorjahr hattest du ${facts.lastYearFacts.donationsEur} € Spenden abgesetzt. Gab es dieses Jahr auch Zuwendungen?`,
+        message: `Im Vorjahr hattest du ${majorText(facts.lastYearFacts.donationsCent)} € Spenden abgesetzt. Gab es dieses Jahr auch Zuwendungen?`,
         reason: 'weil regelmäßige Spenden an gemeinnützige Organisationen jedes Jahr das zu versteuernde Einkommen mindern.',
-        amountEur: Math.round(facts.lastYearFacts.donationsEur * 0.3),
+        amountEur: scaleCents(facts.lastYearFacts.donationsCent, 30, 100, WHOLE_EURO),
         legalStatusDate: LEGAL_STATUS_DATE,
         sourceId: 'estg-10b',
         sourceTranslated: 'Sonderausgabenabzug für Zuwendungen nach § 10b EStG.',
@@ -175,11 +176,12 @@ export function generateOwlCards(facts: OwlInputFacts): readonly OwlCard[] {
   }
 
   if (facts.homeOfficeDays && facts.homeOfficeDays >= 10) {
-    const amount = homeOfficeAllowanceEur(facts.homeOfficeDays, facts.taxYear)
+    const amount = homeOfficeAllowanceCent(facts.homeOfficeDays, facts.taxYear)
     const hoParams = isSupportedIncomeTaxYear(facts.taxYear) ? getTaxYearParameters(facts.taxYear).homeOffice : null
     const hoAnnualMax = hoParams ? hoParams.maxAnnualEur : 1260
-    if (amount >= 50) {
-      const fp = calculateOwlCardFingerprint('rechtsaenderung', `homeoffice_pauschale_${facts.taxYear}_${amount}`)
+    if (amount >= centsFromEuro(50)) {
+      // The persisted dismissal key predates the change to cents.
+      const fp = calculateOwlCardFingerprint('rechtsaenderung', `homeoffice_pauschale_${facts.taxYear}_${majorText(amount)}`)
       if (!dismissed.has(fp)) {
         cards.push({
           id: `eule-ra-homeoffice-${facts.taxYear}`,
@@ -203,7 +205,7 @@ export function generateOwlCards(facts: OwlInputFacts): readonly OwlCard[] {
             },
             {
               name: 'Häusliches Arbeitszimmer prüfen',
-              amountEur: hoAnnualMax,
+              amountEur: centsFromEuro(hoAnnualMax),
               description: 'Höherer Abzug möglich, wenn das Arbeitszimmer der Mittelpunkt der gesamten Tätigkeit ist',
               risk: 'risiko',
             },
@@ -247,7 +249,7 @@ export function generateOwlCards(facts: OwlInputFacts): readonly OwlCard[] {
             title: `Einspruchsfrist Steuerjahr ${archive.taxYear}`,
             message: `Für deinen Steuerbescheid ${archive.taxYear} läuft die Einspruchsfrist bis ${archive.appealPossibleUntil}. Prüf, ob die Homeoffice-Pauschale darin steckt.`,
             reason: 'weil du für dieses Jahr Homeoffice-Tage angegeben hast — fehlt die Pauschale im Bescheid, kannst du bis Fristende Einspruch einlegen.',
-            amountEur: homeOfficeAllowanceEur(archive.homeOfficeDays),
+            amountEur: homeOfficeAllowanceCent(archive.homeOfficeDays),
             legalStatusDate: LEGAL_STATUS_DATE,
             sourceId: 'ao-355',
             sourceTranslated: 'Einspruchsfrist von einem Monat (§ 355 Abs. 1 AO).',

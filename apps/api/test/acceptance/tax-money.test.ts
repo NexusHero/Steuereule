@@ -243,6 +243,18 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
         answers: { spenden: 'Ja', 'spenden-betrag': expected, 'ch-nichtrueckkehrtage': '12' },
       })
     }
+    const nextYear = baseUrl + '/v1/steuerjahre/2026/'
+    expect((await fetch(baseUrl + '/v1/eulen-modus/einstellung', {
+      method: 'PUT', headers: legacy, body: JSON.stringify({ enabled: true }),
+    })).status).toBe(200)
+    for (const [headers, expected, minimum] of [[tagged, { cent: 9600 }, { cent: 2500 }], [legacy, 96, 25]] as const) {
+      expect(await (await fetch(nextYear + 'eulen-karten', { headers })).json()).toMatchObject({
+        cards: expect.arrayContaining([expect.objectContaining({ amountEur: expected, message: expect.stringContaining('321 €') })]),
+      })
+      expect(await (await fetch(nextYear + 'fristen', { headers })).json()).toMatchObject({
+        lateFilingSurcharge: { minimumRateEur: minimum, percentPerMonth: 0.25 },
+      })
+    }
     expect((await post('spenden-betrag', 'spaeter')).status).toBe(200)
     expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'spenden-betrag', value: 'spaeter' })
   })

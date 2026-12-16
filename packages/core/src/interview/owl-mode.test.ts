@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   generateOwlCards,
@@ -22,12 +23,14 @@ describe('eulen-modus', () => {
   it('triggers vorjahresvergleich when previous year had donations but current year has none', () => {
     const facts: OwlInputFacts = {
       taxYear: 2025,
-      lastYearFacts: { donationsEur: 350 },
+      lastYearFacts: { donationsCent: asCents(35000) },
     }
     const cards = generateOwlCards(facts)
     expect(cards).toHaveLength(1)
     expect(cards[0]!.trigger).toBe('vorjahresvergleich')
     expect(cards[0]!.title).toContain('Spenden wie im Vorjahr?')
+    expect(cards[0]!.message).toContain('350 €')
+    expect(cards[0]!.amountEur).toBe(10500)
   })
 
   it('triggers rechtsaenderung for homeoffice >= 50 EUR directly into Cockpit with safe vs risky path', () => {
@@ -39,7 +42,7 @@ describe('eulen-modus', () => {
     expect(cards).toHaveLength(1)
     expect(cards[0]!.trigger).toBe('rechtsaenderung')
     expect(cards[0]!.category).toBe('cockpit_proaktiv')
-    expect(cards[0]!.amountEur).toBe(300)
+    expect(cards[0]!.amountEur).toBe(30000)
     expect(cards[0]!.paths).toBeDefined()
     expect(cards[0]!.paths![0]!.risk).toBe('sicher')
     expect(cards[0]!.paths![1]!.risk).toBe('risiko')
@@ -47,7 +50,7 @@ describe('eulen-modus', () => {
   })
 
   it('caps the homeoffice amount at 210 days', () => {
-    expect(generateOwlCards({ taxYear: 2025, homeOfficeDays: 300 })[0]!.amountEur).toBe(1260)
+    expect(generateOwlCards({ taxYear: 2025, homeOfficeDays: 300 })[0]!.amountEur).toBe(126000)
   })
 
   it('triggers lebenslage_hinweis when the interview names children that are not recorded yet', () => {
@@ -82,7 +85,7 @@ describe('eulen-modus', () => {
     expect(cards).toHaveLength(1)
     expect(cards[0]!.category).toBe('archiv_einspruch')
     expect(cards[0]!.appealDeadline).toBe('01.10.2025')
-    expect(cards[0]!.amountEur).toBe(396)
+    expect(cards[0]!.amountEur).toBe(39600)
     expect(cards[0]!.sourceId).toBe('ao-355')
   })
 

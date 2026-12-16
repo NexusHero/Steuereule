@@ -1,9 +1,9 @@
-import { answersFrom } from '../interview/answers.js'
+import { incomeAnswers } from '../interview/answers.js'
 import { Inject, Injectable } from '@nestjs/common'
 import {
   formatGermanDate,
   appealDeadlineEnd,
-  amountFromAnswer,
+  type Answers,
   generateOwlCards,
   homeOfficeDaysFromInterview,
   PROFESSION_VALUES,
@@ -36,7 +36,7 @@ function professionFrom(value: string | undefined): Profession | undefined {
 
 function archiveYear(
   assessment: AssessmentRecord | null,
-  answers: Record<string, string>,
+  answers: Answers,
   today: string,
 ): OwlArchiveYear | null {
   if (!assessment?.assessmentDate || assessment.status === 'einspruch-eingelegt') return null
@@ -99,10 +99,9 @@ export class OwlModeService {
       this.assessmentRepo.findForUserAndYear(userId, taxYear - 1),
     ])
 
-    const answers = answersFrom(interviewRows)
-    const lastYearAnswers = answersFrom(lastYearInterviewRows)
-    const lastYearDonationsEur =
-      amountFromAnswer(answers['spenden-betrag']) !== null ? null : amountFromAnswer(lastYearAnswers['spenden-betrag'])
+    const { answers, values } = incomeAnswers(interviewRows)
+    const { answers: lastYearAnswers, values: previous } = incomeAnswers(lastYearInterviewRows)
+    const donationsCent = previous['spenden-betrag']
     const archive = archiveYear(lastYearAssessment, lastYearAnswers, today)
 
     const input: OwlInputFacts = {
@@ -110,7 +109,7 @@ export class OwlModeService {
       hasTraining: answers['fortbildung'] === 'Ja',
       profession: professionFrom(answers['beruf']),
       homeOfficeDays: homeOfficeDaysFromInterview(answers),
-      lastYearFacts: lastYearDonationsEur !== null ? { donationsEur: lastYearDonationsEur } : null,
+      lastYearFacts: typeof values['spenden-betrag'] !== 'number' && typeof donationsCent === 'number' ? { donationsCent } : null,
       childrenPerInterview: answers['kinder'] !== undefined && answers['kinder'] !== 'Nein',
       hasChildrenRecorded: kinder.length > 0,
       archiveYears: archive ? [archive] : [],

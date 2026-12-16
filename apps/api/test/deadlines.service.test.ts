@@ -40,7 +40,7 @@ describe('FristenService', () => {
       return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86_400_000
     }
     expect(dto.remainingDays).toBe(days(dto.filingDeadline) - days(dto.today))
-    expect(dto.lateFilingSurcharge).toEqual({ minimumRateEur: 25, percentPerMonth: 0.25 })
+    expect(dto.lateFilingSurcharge).toEqual({ minimumRateEur: 2500, percentPerMonth: 0.25 })
   })
 
   it('maps an unsupported year to an honest 400 — never a neighbour year\'s frist', async () => {
