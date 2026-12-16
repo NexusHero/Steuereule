@@ -48,6 +48,14 @@ describe('beleg_auslesen', () => {
     expect(result).toMatchObject({ pruefen: expect.arrayContaining([expect.objectContaining({ feld: 'nettolohn' })]) })
   })
 
+  it('reports the exact invoice and labour separately from the whole-euro mask value', () => {
+    const rows = 'Rechnung vom 12.06.2025\nArbeitslohn inkl. MwSt. 300,49 EUR\nAnfahrt inkl. MwSt. 50,02 EUR\nEndsumme in EUR 940,01 EUR'
+    expect(reader.readDocument(rows, 2025)).toMatchObject({
+      kategorie: 'handwerker', originalAmount: { cent: 94001 }, arbeitskosten: { cent: 35051 },
+      felder: [{ feld: 'haushalt-handwerker-betrag', wert: { cent: 35100 } }],
+    })
+  })
+
   it('uses the invoice labour and travel lines even when the bill names computer hardware', () => {
     const rows = 'Hardware für Wallbox\nArbeitslohn inkl. MwSt. 300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR\nEndsumme in EUR 940,00 EUR'
     const result = reader.readDocument('Rechnung vom 12.06.2025\n' + rows, 2025)

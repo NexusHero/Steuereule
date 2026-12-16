@@ -1,7 +1,7 @@
 import { paymentFields, taxDocumentValue } from '../../common/tax-document-value.js'
 import { outputValue } from '../money.js'
 import {
-  asCents, asRappen, fieldUnit, minorAmount, looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
+  asCents, asRappen, fieldUnit, looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
   parseChPremiumLetter, parseChSalaryCertificateText, readLstbBundle,
   parsePensionNotice, parsePrepaymentNotice, type Cents, type Screen, type WireMoney,
 } from '@steuereule/core'
@@ -115,7 +115,7 @@ export function readDocument(rawText: string, taxYear: number) {
       return {
         ...result(read.suggestedScreen, read.receiptDate ? read.taxYear : null, read.suggestedField ? { [read.suggestedField]: suggested } : {}),
         ...(invoice ? {
-          arbeitskosten: invoice.notAnInvoice || invoice.labourEur == null ? null : { cent: minorAmount(invoice.labourEur) },
+          arbeitskosten: invoice.notAnInvoice || invoice.labourCents == null ? null : { cent: invoice.labourCents },
           klaeren: invoice.notAnInvoice ? ['Rechnung und Überweisungsbeleg'] : ['Eigener Haushalt', 'Zahlung und Zahlungsjahr', 'Förderung', 'Abschläge'],
         } : {}),
         kategorie: read.vendorCategory, originalAmount: read.originalAmount, belegdatum: read.receiptDate,

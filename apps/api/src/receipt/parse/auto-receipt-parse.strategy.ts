@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
-  asCents, centsFromEuro, euroFromCents, majorText, roundHalfUp, WHOLE_EURO,
+  asCents, euroFromCents, majorText, roundHalfUp, WHOLE_EURO,
   looksLikeCraftsmanInvoice,
   looksLikeDonationReceipt,
   looksLikeMedicalInvoice,
@@ -159,7 +159,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
       parsed: {
         ...parsed,
         vendorCategory: 'spende',
-        amountEur: donation.totalEur === null ? parsed.amountEur : asCents(donation.items.reduce((sum, item) => sum + item.amountCents, 0)),
+        amountEur: donation.totalCents ?? parsed.amountEur,
         taxYear: year,
         suggestedScreen: freshCents > 0 ? 'interview' : null,
         suggestedField: freshCents > 0 ? 'spenden-betrag' : null,
@@ -184,9 +184,9 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     const { parsed } = reading
     if (medical?.cosmetic) {
       const blank = { suggestedScreen: null, suggestedField: null, suggestedValue: null }
-      return { ...reading, noValuesReason: 'nicht_absetzbar', parsed: { ...parsed, ...blank, vendorCategory: 'krankheitskosten', amountEur: medical.totalEur === null ? parsed.amountEur : centsFromEuro(medical.totalEur), summary: COSMETIC_TREATMENT_SUMMARY } }
+      return { ...reading, noValuesReason: 'nicht_absetzbar', parsed: { ...parsed, ...blank, vendorCategory: 'krankheitskosten', amountEur: medical.totalCents ?? parsed.amountEur, summary: COSMETIC_TREATMENT_SUMMARY } }
     }
-    if (!medical || medical.totalEur === null || medical.totalEur <= 0) return reading
+    if (!medical || medical.totalCents === null || medical.totalCents <= 0) return reading
     const year = medical.taxYear ?? parsed.taxYear ?? dto.taxYear
     const hashed = hashMedical(medical.ref)
     const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'gesundheit-betrag' })
@@ -196,11 +196,11 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
       parsed: {
         ...parsed,
         vendorCategory: 'krankheitskosten',
-        amountEur: centsFromEuro(medical.totalEur),
+        amountEur: medical.totalCents,
         taxYear: year,
         suggestedScreen: repeated ? null : 'interview',
         suggestedField: repeated ? null : 'gesundheit-betrag',
-        suggestedValue: repeated ? null : centsFromEuro(medical.totalEur),
+        suggestedValue: repeated ? null : roundHalfUp(medical.totalCents, WHOLE_EURO),
         summary: repeated ? 'Diese Rechnung ist schon bei den Krankheitskosten gezählt; sie kommt nicht noch einmal dazu.' : parsed.summary,
       },
       ...(repeated ? { noValuesReason: 'schon_gezaehlt' as const } : { countedItems: [{ ref: hashed, amountKey: hashed }] }),
@@ -281,7 +281,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
       const noValuesReason = targetTaxYear === null && parsed.suggestedValue !== null ? 'kein_steuerjahr' : reading.noValuesReason
       return { mode, securityBlocked, parsed, stagedAction: null, assistantMessage: null, draftsTaxYear: null, noValuesReason }
     }
-    const proposalMeta = invoice?.labourEur ? craftsmanProposal(invoice) : proposalDetailsFor(parsed, reading.donationUndated)
+    const proposalMeta = invoice?.labourCents ? craftsmanProposal(invoice) : proposalDetailsFor(parsed, reading.donationUndated)
     const staged = await this.staging.stageReceiptProposal(userId, targetTaxYear, {
       screen: parsed.suggestedScreen,
       field: parsed.suggestedField,

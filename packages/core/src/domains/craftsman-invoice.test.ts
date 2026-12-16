@@ -38,17 +38,21 @@ const PV = [
 
 describe('parseCraftsmanInvoice', () => {
   it('takes the labour share the invoice states', () => {
-    expect(parseCraftsmanInvoice(STATED)).toMatchObject({ labourEur: 207, invoiceTotalEur: 231, source: 'stated', taxYear: 2024 })
+    expect(parseCraftsmanInvoice(STATED)).toMatchObject({ labourCents: 20706, invoiceTotalCents: 23086, source: 'stated', taxYear: 2024 })
   })
 
   it('adds up labour positions (hours, assembly, travel) with the invoice’s VAT, never material', () => {
     const read = parseCraftsmanInvoice(HOURS)
-    expect(read).toMatchObject({ labourEur: 875, invoiceTotalEur: 982, source: 'positions', vatRate: 0.19 })
+    expect(read).toMatchObject({ labourCents: 87465, invoiceTotalCents: 98175, source: 'positions', vatRate: 0.19 })
     expect(read.labourPositions).toHaveLength(1)
   })
 
+  it('retains the fractional part of a discount before adding tax and rounding once', () => {
+    expect(parseCraftsmanInvoice(HOURS + '\n2,50 % Rabatt').labourCents).toBe(85278)
+  })
+
   it('uses 0 % where the invoice charges none (photovoltaics)', () => {
-    expect(parseCraftsmanInvoice(PV)).toMatchObject({ labourEur: 4700, invoiceTotalEur: 6860, vatRate: 0 })
+    expect(parseCraftsmanInvoice(PV)).toMatchObject({ labourCents: 470000, invoiceTotalCents: 686000, vatRate: 0 })
   })
 
   it('warns about public subsidies and order confirmations', () => {
@@ -57,7 +61,7 @@ describe('parseCraftsmanInvoice', () => {
   })
 
   it('finds nothing in a receipt without labour', () => {
-    expect(parseCraftsmanInvoice('Baumarkt Kassenbon\nSchrauben 4,99\nSumme 4,99').labourEur).toBeNull()
+    expect(parseCraftsmanInvoice('Baumarkt Kassenbon\nSchrauben 4,99\nSumme 4,99').labourCents).toBeNull()
   })
 })
 
@@ -71,7 +75,7 @@ describe('looksLikeCraftsmanInvoice', () => {
 
 it('combines separate gross labour and travel exactly once without materials', () => {
   const rows = 'Arbeitslohn inkl. MwSt.\n\n300,00 EUR\n\nAnfahrt inkl. MwSt.\n\n50,00 EUR\nMaterial inkl. MwSt. 250,00 EUR'
-  expect(parseCraftsmanInvoice(rows).labourEur).toBe(350)
-  expect(parseCraftsmanInvoice('Arbeitslohn inkl. MwSt. 1.300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR').labourEur).toBe(1350)
-  expect(parseCraftsmanInvoice(rows.replace('Anfahrt', 'davon Anfahrt')).labourEur).toBe(300)
+  expect(parseCraftsmanInvoice(rows).labourCents).toBe(35000)
+  expect(parseCraftsmanInvoice('Arbeitslohn inkl. MwSt. 1.300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR').labourCents).toBe(135000)
+  expect(parseCraftsmanInvoice(rows.replace('Anfahrt', 'davon Anfahrt')).labourCents).toBe(30000)
 })

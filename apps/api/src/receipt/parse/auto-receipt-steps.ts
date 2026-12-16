@@ -2,8 +2,8 @@ import { invoiceMoney, hasNonEuroCurrency } from './invoice-money.js'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
 import {
-  asCents, centsFromEuro, euroFromCents, chfFromRappen, exactCentsFromText, roundHalfUp, WHOLE_EURO, type Cents,
-  formatEur, formatChf, fieldUnit, fieldSpec, minorAmount,
+  asCents, euroFromCents, chfFromRappen, exactCentsFromText, roundHalfUp, WHOLE_EURO, type Cents,
+  formatEur, formatChf, majorText, fieldUnit, fieldSpec, minorAmount,
   ISO_DATE_PATTERN,
   toGermanDate,
   scrubUserMessagePii,
@@ -173,14 +173,14 @@ export function craftsmanProposal(invoice: CraftsmanInvoiceRead) {
   ]
   return {
     label: 'Handwerkerleistung: Lohnanteil (Summe im Jahr)',
-    reason: `Arbeitskosten ${formatEur(invoice.labourEur ?? 0)} ${how}; Material zählt nicht (§ 35a Abs. 3 EStG). ${warnings.join(' ')}`,
+    reason: `Arbeitskosten ${formatEur(euroFromCents(invoice.labourCents ?? asCents(0)))} ${how}; Material zählt nicht (§ 35a Abs. 3 EStG). ${warnings.join(' ')}`,
     sourceId: 'estg-35a' as OwlSourceId,
     companionFields: {
       'haushalt-gate': 'Ja',
-      ...(invoice.invoiceTotalEur ? { 'haushalt-handwerker-rechnungsbetrag': String(invoice.invoiceTotalEur) } : {}),
+      ...(invoice.invoiceTotalCents ? { 'haushalt-handwerker-rechnungsbetrag': majorText(wholeEuroDraft(invoice.invoiceTotalCents)) } : {}),
     },
     // The invoice says none of the three conditions of § 35a: asked here, by the app (real-data run: never asked).
-    summaryText: `Handwerkerrechnung über ${invoice.invoiceTotalEur ? formatEur(invoice.invoiceTotalEur) : '? €'} erkannt, davon Arbeitskosten ${formatEur(invoice.labourEur ?? 0)} (${how}). Nach [estg-35a] ermäßigt das die Steuer um 20 % der Arbeitskosten. ${warnings.join(' ')} Drei Fragen dazu, die die Rechnung nicht beantwortet: Habt ihr per Überweisung bezahlt (nicht bar)? War die Arbeit in eurem eigenen Haushalt (selbst bewohnt)? Gab es dafür eine öffentliche Förderung (KfW, BAFA, Zuschuss)? Bitte prüfe auch den Lohnanteil:`,
+    summaryText: `Handwerkerrechnung über ${invoice.invoiceTotalCents ? formatEur(euroFromCents(invoice.invoiceTotalCents)) : '? €'} erkannt, davon Arbeitskosten ${formatEur(euroFromCents(invoice.labourCents ?? asCents(0)))} (${how}). Nach [estg-35a] ermäßigt das die Steuer um 20 % der Arbeitskosten. ${warnings.join(' ')} Drei Fragen dazu, die die Rechnung nicht beantwortet: Habt ihr per Überweisung bezahlt (nicht bar)? War die Arbeit in eurem eigenen Haushalt (selbst bewohnt)? Gab es dafür eine öffentliche Förderung (KfW, BAFA, Zuschuss)? Bitte prüfe auch den Lohnanteil:`,
   }
 }
 
@@ -318,14 +318,14 @@ export function hashDonation(item: DonationItem): DonationItem {
  * field the model chose. An order confirmation or a quote gets no draft.
  */
 export function applyCraftsmanInvoice(parsed: ParsedReceiptDataDto, invoice: CraftsmanInvoiceRead): ParsedReceiptDataDto {
-  const labour = invoice.notAnInvoice ? null : invoice.labourEur
+  const labour = invoice.notAnInvoice ? null : invoice.labourCents
   return {
     ...parsed,
     vendorCategory: 'handwerker',
-    amountEur: invoice.invoiceTotalEur == null ? parsed.amountEur : centsFromEuro(invoice.invoiceTotalEur),
+    amountEur: invoice.invoiceTotalCents ?? parsed.amountEur,
     suggestedScreen: labour ? 'interview' : null,
     suggestedField: labour ? 'haushalt-handwerker-betrag' : null,
-    suggestedValue: labour ? centsFromEuro(labour) : null,
+    suggestedValue: labour ? wholeEuroDraft(labour) : null,
     taxYear: invoice.taxYear ?? parsed.taxYear,
     summary: invoice.notAnInvoice
       ? 'Auftragsbestätigung oder Angebot eines Handwerkers: Für die Steuerermäßigung zählt erst die Rechnung, bezahlt per Überweisung. Lade bitte die Rechnung hoch.'

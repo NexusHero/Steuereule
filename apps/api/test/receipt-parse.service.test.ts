@@ -721,6 +721,7 @@ describe('craftsmen’s invoices (§ 35a, ADR-0078)', () => {
   it('drafts the labour share with the invoice total and the gate', async () => {
     const h = buildTestHarness([], false)
     const res = await h.parseService.parseReceipt('user-h1', { taxYear: 2025, fileName: 'zimmerei.pdf', rawText: stated })
+    expect(res.parsed.amountEur).toBe(23086)
     expect(res.stagedAction).toMatchObject({ screen: 'interview', field: 'haushalt-handwerker-betrag', newValue: 20700, sourceId: 'estg-35a' })
     expect(res.stagedAction?.companionFields).toEqual({ 'haushalt-gate': 'Ja', 'haushalt-handwerker-rechnungsbetrag': 23100 })
   })

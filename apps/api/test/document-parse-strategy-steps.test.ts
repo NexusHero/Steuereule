@@ -70,8 +70,8 @@ describe('auto receipt: sanitising the model reading', () => {
 describe('auto receipt: fixed rules', () => {
   const base: ParsedReceiptDataDto = { vendorCategory: 'sonstiges', receiptDate: null, amountEur: asCents(1000), suggestedScreen: null, suggestedField: null, suggestedValue: null, summary: 'Beleg.', taxYear: 2025 }
   const invoice = (overrides: Partial<CraftsmanInvoiceRead>): CraftsmanInvoiceRead => ({
-    labourEur: 400,
-    invoiceTotalEur: 1000,
+    labourCents: asCents(40000),
+    invoiceTotalCents: asCents(100000),
     source: 'stated',
     vatRate: 0.19,
     labourPositions: [],
