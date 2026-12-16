@@ -2603,6 +2603,7 @@
       "erstattung": "Voraussichtliche Erstattung",
       "nachzahlung": "Voraussichtliche Nachzahlung",
       "ergebnis": "Voraussichtliches Ergebnis",
+      "unveraendert": "Schätzung unverändert",
       "keinEinzeleffekt": "Wirkung nicht einzeln ermittelt",
       "vorZahlungen": "Vor den Vorauszahlungen",
       "angerechnet": "Bereits angerechnete Vorauszahlungen für dieses Jahr · {{betrag}}",

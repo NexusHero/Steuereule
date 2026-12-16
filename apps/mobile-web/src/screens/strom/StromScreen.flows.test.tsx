@@ -185,6 +185,17 @@ describe('StromScreen pages', () => {
 })
 
 describe('StromScreen summary', () => {
+  it.each([
+    ['Kapitalerträge', { 'kap-depot': 'Deutscher Broker' }],
+    ['Vermietung', { 'vermietung-art': 'Einfach' }],
+    ['Beides', { 'kap-depot': 'Deutscher Broker', 'vermietung-art': 'Einfach' }],
+  ] as const)('does not present the choice of %s as a second financial effect', async (einkuenfte, extra) => {
+    serve({ ...PENSIONER, einkuenfte, ...extra })
+    renderStrom('fertig')
+    await screen.findByTestId('strom-uebernommen-rente')
+    expect(screen.queryByTestId('strom-uebernommen-einkuenfte')).toBeNull()
+  })
+
   it('shows the credited payment even after revisiting the same topic with zero change', async () => {
     serve({ ...PENSIONER, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '2000' })
     rememberEffect(YEAR, 'vorauszahlungen', 100, 100)

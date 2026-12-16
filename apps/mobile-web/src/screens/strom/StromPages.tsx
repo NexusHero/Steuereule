@@ -318,11 +318,12 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
       return
     }
     setMissing(new Set())
-    const before = await estimateNow()
+    const measure = topic !== 'einkuenfte'
+    const before = measure ? await estimateNow() : null
     const saved = await save(plan.posts)
     setResult(saved)
     if (saved !== 'ok') return
-    rememberEffect(taxYear, slug, before, await estimateNow())
+    if (measure) rememberEffect(taxYear, slug, before, await estimateNow())
     onSaved()
   }
 

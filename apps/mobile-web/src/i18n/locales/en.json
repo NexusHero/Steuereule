@@ -2603,6 +2603,7 @@
       "erstattung": "Expected refund",
       "nachzahlung": "Expected back payment",
       "ergebnis": "Expected result",
+      "unveraendert": "Estimate unchanged",
       "keinEinzeleffekt": "Individual impact unavailable",
       "vorZahlungen": "Before prepayments",
       "angerechnet": "Prepayments already credited for this year · {{betrag}}",

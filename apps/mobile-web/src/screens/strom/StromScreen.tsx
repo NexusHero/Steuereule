@@ -388,7 +388,9 @@ function Summary({
   const open = facts === null ? [] : steps.filter(s => !correctionFor(s) && isStepOpen(s, answers, facts, options))
   const awaitingIncome = open.some(step => step.kind === 'maske' && ['kapital', 'vermietung', 'rente', 'lstb', 'ch'].includes(step.id))
   const refund = awaitingIncome || estimateQuery.isError || estimateQuery.isFetching ? null : refundLine(estimate, tr)
-  const taken = steps.filter((s) => !open.includes(s) && !correctionFor(s))
+  // The broker/property choice routes to the actual masks. Keep it actionable while open,
+  // but list only the capital and rental records as financial results.
+  const taken = steps.filter((s) => !open.includes(s) && !correctionFor(s) && !(s.kind === 'thema' && s.id === 'einkuenfte'))
   const titleOf = (s: StromStep) => stromStepTitle(s, tr, partnerNameOf(facts, tr))
   // #651: with both spouses earning wages the classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG).
   const asksTaxClasses = onAnswerTaxClasses !== undefined && asksForGermanTaxClasses(answers) && answers.steuerklassen === undefined
@@ -442,7 +444,7 @@ function Summary({
               <View key={slugOf(s)} style={styles.row} testID={`strom-uebernommen-${slugOf(s)}`}>
                 <Text style={styles.rowText}>{titleOf(s)}</Text>
                 {paid != null ? <Text style={styles.effect}>{formatEuro(paid)}</Text> : effect === null ? <Text style={styles.rowText}>{tr('strom.fertig.keinEinzeleffekt')}</Text> : null}
-                {effect === 0 ? <Text style={styles.rowText}>{formatEuro(0)}</Text> : null}
+                {effect === 0 ? <Text style={styles.rowText}>{tr('strom.fertig.unveraendert')}</Text> : null}
                 {effect !== null && effect !== 0 ? <Text style={styles.effect}>{`${effect > 0 ? '+' : '−'}${formatEuro(Math.abs(effect))}`}</Text> : null}
               </View>
             )
