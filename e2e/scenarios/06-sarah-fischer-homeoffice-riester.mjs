@@ -41,7 +41,7 @@ export async function runScenario06(browser, webOrigin) {
   await fillTopic(page, 'riester', { 'riester-betrag': 1200, 'riester-art': 'Unmittelbar', 'riester-einnahmen-vorjahr': 60000 })
 
   await waitForStromStep(page, 'fertig')
-  await page.getByTestId('strom-druck-zugang').filter({ hasText: /PDF|Druck|freigeschaltet/i }).waitFor({ state: 'visible' })
+  await page.getByTestId('strom-druck-zugang').filter({ hasText: /PDF-Download.*Druckprüfung ist kostenlos/ }).waitFor({ state: 'visible' })
   await page.locator('[data-testid="strom-offen-umzug"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="strom-uebernommen-riester"]').waitFor({ state: 'visible', timeout: 10_000 })
   // The open entry leads straight to its page; pausing there leaves the amount open.

@@ -193,3 +193,14 @@ describe('tasks of the owl (#501)', () => {
     expect(buildCaseBlock({ digest: DIGEST })).not.toContain('Aufgabe für diese Antwort')
   })
 })
+
+it('refreshes current interview values after chat history when users change a field by hand', () => {
+  const context = describeTurnContext({ request: {
+    digest: { ...DIGEST, catalogExpenses: { ...DIGEST.catalogExpenses, donationsEur: 185.09 }, interviewChoices: { einkuenfte: 'Beides' } },
+    message: 'Wie ist der aktuelle Stand?',
+    history: [{ role: 'assistant', content: 'Es sind 180 € erfasst.' }],
+  } })
+  expect(context).toContain('"donationsEur":185.09')
+  expect(context).toContain('"einkuenfte":"Beides"')
+  expect(context).not.toContain('180 €')
+})

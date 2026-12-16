@@ -334,7 +334,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
           method: 'PUT', headers, body: JSON.stringify({ amountsEur: Array(4).fill(quarter), noticeDate: '2024-11-14' }),
         })
         expect(response.status).toBe(200)
-        expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'vorauszahlungen-betrag', value: total })
+        expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'vorauszahlungen-betrag', value: total, updatedAt: expect.any(Date) })
         expect(await savedEstimate(userId)).toMatchObject({
           prepayments: total, result: { from: before.result.from + total, to: before.result.to + total },
         })
@@ -364,7 +364,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     })
     expect((await post('spenden', 'Ja')).status).toBe(200)
     expect((await post('spenden-betrag', '1234', legacy)).status).toBe(200)
-    expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'spenden-betrag', value: 123400 })
+    expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'spenden-betrag', value: 123400, updatedAt: expect.any(Date) })
     expect((await post('spenden-betrag', { rappen: 123400 })).status).toBe(400)
     expect((await post('spenden-betrag', { cent: 123401 })).status).toBe(400)
     expect((await post('spenden-betrag', { cent: 0 })).status).toBe(200)
@@ -403,7 +403,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       })
     }
     expect((await post('spenden-betrag', 'spaeter')).status).toBe(200)
-    expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'spenden-betrag', value: 'spaeter' })
+    expect(await answers.findAllForUserAndYear(userId, 2025)).toContainEqual({ questionId: 'spenden-betrag', value: 'spaeter', updatedAt: expect.any(Date) })
   })
 
   it('uses cents for the signed assessment and its reconciliation with the exact wage from a different mask', async () => {

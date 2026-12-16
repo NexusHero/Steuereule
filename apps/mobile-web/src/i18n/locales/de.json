@@ -2626,6 +2626,7 @@
       "druckpruefung": "Druckprüfung öffnen",
       "downloadKosten": "Der PDF-Download kostet einmalig {{preis}} für {{year}}. Die Druckprüfung ist kostenlos.",
       "downloadOhnePreis": "Für den PDF-Download brauchst du eine Freischaltung. Du siehst den Preis vor der Zahlung. Die Druckprüfung ist kostenlos.",
+      "downloadNichtVerfuegbar": "Der PDF-Download ist gerade nicht verfügbar. Die Druckprüfung ist kostenlos.",
       "downloadStatus": "Die Freischaltung für den PDF-Download lässt sich gerade nicht prüfen. Öffne die Druckprüfung für den aktuellen Stand.",
       "ohneSchaetzung": "Die Schätzung ist noch offen. Prüfe die ausstehenden Angaben.",
       "fahrtenFehlen": "Person {{person}} · Tatsächliche Fahrtage ergänzen",
@@ -4086,6 +4087,8 @@
       },
       "round": {
         "recommended": "Empfohlen",
+        "showHistory": "Frühere Fragen anzeigen",
+        "hideHistory": "Frühere Fragen ausblenden",
         "takeRecommended": "Empfehlungen übernehmen",
         "multiple": "Mehrere Antworten möglich",
         "submit": "Antworten senden"

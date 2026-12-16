@@ -192,6 +192,7 @@ describe('REQ-006 — guest -> account upgrade, against the real server', () => 
       expect(state.status).toBe(200)
       expect(await state.json()).toEqual({
         answers: { job: 'Angestellt', ausland: 'Nein', kinder: '1 Kind', familienstand: 'Ledig' },
+        lastQuestionId: 'familienstand',
         nextStep: { kind: 'done' },
         openItems: 0,
       })

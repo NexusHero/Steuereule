@@ -371,7 +371,7 @@ describe('download access on the interview summary', () => {
     ['offen', { amountCents: 3499, currency: 'eur' }, 'einmalig 34,99 € für 2025'],
     ['offen', null, 'Preis vor der Zahlung'],
     ['freigeschaltet', null, '2025 ist schon freigeschaltet'],
-    ['nicht-verfuegbar', null, 'Bezahlung ist gerade nicht möglich'],
+    ['nicht-verfuegbar', null, 'Der PDF-Download ist gerade nicht verfügbar. Die Druckprüfung ist kostenlos.'],
   ] as const)('shows %s access before opening the print review', async (status, price, message) => {
     serve(PENSIONER)
     const onOpenSubmission = vi.fn()

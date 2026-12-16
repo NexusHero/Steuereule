@@ -537,7 +537,7 @@ function PrintAccess({ year, style }: { year: number; style: TextStyle }) {
   function message() {
     if (status.isError || !access) return tr('strom.fertig.downloadStatus')
     if (access.status === 'freigeschaltet') return tr('zahlung.schonBezahlt', { year })
-    if (access.status === 'nicht-verfuegbar' && !isNativeApp()) return tr('ausdruck.nichtVerfuegbar')
+    if (access.status === 'nicht-verfuegbar' && !isNativeApp()) return tr('strom.fertig.downloadNichtVerfuegbar')
     const preis = isNativeApp() ? null : priceText(access.price, i18n.language)
     return preis ? tr('strom.fertig.downloadKosten', { preis, year }) : tr('strom.fertig.downloadOhnePreis')
   }

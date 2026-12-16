@@ -110,6 +110,12 @@ describe('question round (#495)', () => {
   it('is history once the conversation has moved on: no buttons to send', () => {
     renderAdvisorChatPanel([...ASKED, { id: 'u2', role: 'user', content: '1: Ja\n2: Nein', meta: null, createdAt: '2026-11-12T10:01:00Z' }])
     expect(screen.queryByTestId('advisor-question-submit')).toBeNull()
+    expect(screen.queryByTestId('advisor-question-option')).toBeNull()
+    fireEvent.click(screen.getByText('Frühere Fragen anzeigen'))
+    expect(screen.getByText(/Gab es einen Umzug/)).toBeTruthy()
+    expect(screen.queryByTestId('advisor-question-submit')).toBeNull()
+    fireEvent.click(screen.getByText('Frühere Fragen ausblenden'))
+    expect(screen.queryByText(/Gab es einen Umzug/)).toBeNull()
   })
 
   it('shows why the owl recommends a decision', () => {

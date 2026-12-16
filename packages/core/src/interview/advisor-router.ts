@@ -67,10 +67,48 @@ function pendingDraft(makeActionId: () => string, { screen, field, ...rest }: Dr
   }
 }
 
+// Read-only lookups must survive a manual edit between two messages. Limit the
+// local answer to status questions so an edit, another year or a tax question
+// in the same message still goes through the full dialogue.
+function savedInterviewAnswer(message: string, digest: CaseDigest): AdvisorFallbackTurn | null {
+  const words = message.trim().toLowerCase().split(/[\s,?.!]+/).filter(Boolean)
+  const has = (vocabulary: readonly string[]) => words.some(word => vocabulary.includes(word))
+  const interrogatives = ['wie', 'was', 'welche', 'welcher', 'welches']
+  const donations = ['spende', 'spenden', 'spendenbetrag']
+  const incomes = ['einkünfte', 'einkunftsarten']
+  const status = ['erfasst', 'gespeichert', 'ausgewählt', 'markiert', 'eingetragen']
+  const donation = has(donations)
+  const income = has(incomes)
+  if ((!donation && !income) || !has(status) || !interrogatives.includes(words[0] ?? '')) return null
+  // A general income question can also concern wages, pensions, etc.
+  if (income && !has(['weitere', 'weiteren'])) return null
+  const allowed = new Set([
+    ...donations, ...incomes, ...status, ...interrogatives, String(digest.taxYear),
+    'viel', 'hoch', 'ist', 'sind', 'habe', 'ich', 'wir', 'jetzt', 'aktuell', 'schon', 'bereits',
+    'für', 'in', 'im', 'jahr', 'der', 'die', 'den', 'mein', 'meine', 'meinen', 'und', 'beiden', 'weitere', 'weiteren',
+  ])
+  if (!words.every(word => allowed.has(word))) return null
+  const lines = [`Stand für ${digest.taxYear}`]
+  if (donation) {
+    const amount = digest.catalogExpenses.donationsEur
+    lines.push(amount == null ? 'Es ist kein Spendenbetrag gespeichert.' : `Du hast ${formatEur(amount)} an Spenden eingetragen.`)
+  }
+  if (income) {
+    const choice = digest.interviewChoices?.einkuenfte
+    if (choice === 'Nein') lines.push('Du hast keine weiteren Einkünfte ausgewählt.')
+    else if (choice === 'Beides' || choice === 'Kapitalerträge' || choice === 'Vermietung') {
+      lines.push(`Du hast ${choice === 'Beides' ? 'Kapitalerträge und Vermietung' : choice} ausgewählt.`)
+    } else lines.push('Die Auswahl zu weiteren Einkünften ist noch offen.')
+  }
+  return { replyText: lines.join('\n'), meta: {} }
+}
+
 // 1. Obvious attacks & StBerG scope guardrail (topics are the guard's job, ADR-0069)
 export function routeAdvisorBoundary(message: string, digest: CaseDigest) {
   const boundary = checkAdvisorInputBoundary(message, digest) ?? reviewAdvisorQuestion(message, digest)
   if (boundary) return boundary
+  const saved = savedInterviewAnswer(message, digest)
+  if (saved) return saved
   // A direct question about the current mask can be answered locally, even with a model available.
   if (/^(?:wie|ist|wird|was|welche)\b/i.test(message.trim()) && !mentionsOtherPerson(message) && !/\d|\bänder/i.test(message)) {
     const answer = commuteReview({ lower: message.toLowerCase(), digest })

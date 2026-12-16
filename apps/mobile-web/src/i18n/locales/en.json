@@ -2626,6 +2626,7 @@
       "druckpruefung": "Review print requirements",
       "downloadKosten": "The PDF download costs {{preis}} once for {{year}}. Reviewing print requirements is free.",
       "downloadOhnePreis": "You'll need to unlock the PDF download. You'll see the price before payment. Reviewing print requirements is free.",
+      "downloadNichtVerfuegbar": "PDF download is currently unavailable. The print review is free.",
       "downloadStatus": "We couldn't check PDF download access. Open the print review for the current status.",
       "ohneSchaetzung": "The estimate is pending. Review the outstanding entries.",
       "fahrtenFehlen": "Person {{person}} · Enter actual commuting days",
@@ -4086,6 +4087,8 @@
       },
       "round": {
         "recommended": "Recommended",
+        "showHistory": "Show earlier questions",
+        "hideHistory": "Hide earlier questions",
         "takeRecommended": "Take the recommendations",
         "multiple": "You can pick more than one",
         "submit": "Send answers"

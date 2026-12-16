@@ -203,6 +203,12 @@ export function describeTurnContext({ request, activeScreen, planFirst = false, 
     ...(planFirst ? ['Für diese Anfrage gilt: Rufe als Erstes `plan_steps` auf, bevor du irgendetwas anderes tust.'] : []),
     ...(grayZone ? [GRAY_ZONE_HINT] : []),
     ...(spoken ? [SPOKEN_HINT] : []),
+    // The case block precedes the dialogue. Repeat the small, structured
+    // interview snapshot after old replies, which can predate manual edits.
+    ...(request?.history?.length ? [
+      'Bei Fragen zum gespeicherten Stand gilt der aktuelle CaseDigest. Frühere Antworten und Entwürfe können durch Änderungen in der Maske überholt sein.',
+      JSON.stringify({ taxYear: request.digest.taxYear, interviewChoices: request.digest.interviewChoices, catalogExpenses: request.digest.catalogExpenses }),
+    ] : []),
     ...(request ? describeReviewedEvidence(request.message, request.digest.taxYear,
       request.history?.filter(entry => entry.role === 'user').slice(-3).map(entry => entry.content)) : []),
   ].join('\n')

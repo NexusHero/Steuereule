@@ -1,3 +1,4 @@
+import { routeAdvisorBoundary } from './advisor-router'
 import { asCents } from '../common/cents'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { evaluateAdvisorTurn, type CaseDigest } from './advisor'
@@ -266,5 +267,26 @@ describe('reading the saved commute in the estimate', () => {
     for (const other of ['meiner Frau', 'meines Mannes', 'meines Partners', 'für 2024']) {
       expect(ask(saved, `Wie ist der Arbeitsweg ${other} in der Schätzung berücksichtigt?`).replyText).not.toContain('1.343')
     }
+  })
+})
+
+describe('current interview state after a manual edit', () => {
+  const request = 'Welcher Spendenbetrag ist jetzt für 2025 gespeichert und welche beiden weiteren Einkunftsarten sind markiert?'
+  const saved = { ...baseDigest, interviewChoices: { einkuenfte: 'Beides' }, catalogExpenses: { ...baseDigest.catalogExpenses, donationsEur: 185.09 } }
+  it('reads the new amount including cents and the two choices, without making a draft', () => {
+    expect(routeAdvisorBoundary(request, saved)).toEqual({ replyText: expect.stringMatching(/2025.*185,09.*Kapitalerträge und Vermietung/s), meta: {} })
+    expect(routeAdvisorBoundary('Welche Spenden sind erfasst?', baseDigest)?.replyText).toMatch(/kein Spendenbetrag/)
+  })
+  it.each([
+    ['Kapitalerträge', 'Kapitalerträge ausgewählt'],
+    ['Vermietung', 'Vermietung ausgewählt'],
+    ['Nein', 'keine weiteren Einkünfte'],
+    [undefined, 'noch offen'],
+  ])('names the specific income choice %s', (choice, expected) => {
+    const digest = { ...baseDigest, interviewChoices: choice ? { einkuenfte: choice } : {} }
+    expect(routeAdvisorBoundary('Welche weiteren Einkünfte habe ich schon ausgewählt?', digest)?.replyText).toContain(expected)
+  })
+  it.each(['Welche Einkünfte sind gespeichert?', 'Wie viel Spende ist gespeichert und ändere sie auf 120 €?', 'Welche Spenden sind 2024 gespeichert?', 'Welcher Spendenbetrag ist gespeichert und was kann ich absetzen?', 'Welche Spenden sind für meine Frau erfasst?'])('leaves mixed or other requests alone: %s', message => {
+    expect(routeAdvisorBoundary(message, saved)).toBeNull()
   })
 })
