@@ -201,6 +201,7 @@ export function commuteAllowance(year: number, distanceKm: number, days: number)
   return euroFromCents(commuteAllowanceCents(year, distanceKm, days))
 }
 
+/** § 4 Abs. 5 Satz 1 Nr. 6 i.V.m. § 9 Abs. 1 Satz 3 Nr. 4 EStG. Trips by car, in cents. */
 export function commuteAllowanceCents(year: number, distanceKm: number, days: number): Cents {
   const c = getTaxYearParameters(year).commute
   const km = Math.max(0, Math.floor(distanceKm))

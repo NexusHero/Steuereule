@@ -218,7 +218,6 @@ const GENERATED_FILE = /\.(generated|data)\.ts$/
 const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/assessment.ts': 7,
   'domains/business-taxes.ts': 6,
-  'domains/business/company-car.ts': 7,
   'domains/business/depreciation.ts': 9,
   'domains/business/elster-lines/catalogue.ts': 42,
   'domains/business/elster-lines/types.ts': 5,

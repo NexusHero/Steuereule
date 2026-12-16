@@ -1,4 +1,5 @@
-import { asCents, decimalRatio, floorShare, floorToUnit, HUNDRED_EUROS, roundCentsRatio, scaleCents, type Cents } from '../../common/cents'
+import { CAR_BATTERY_DEDUCTION, electricCarCapCents } from '../../math/tax-parameters'
+import { asCents, BASIS_POINTS_PER_UNIT, FULL_PERCENT, decimalRatio, floorShare, floorToUnit, HUNDRED_EUROS, roundCentsRatio, scaleCents, type Cents } from '../../common/cents'
 import { commuteAllowanceCents } from './profit'
 
 /**
@@ -32,18 +33,12 @@ export interface CarFacts {
 export function batteryDeductionCents(car: CarFacts): Cents {
   if (car.drive === 'verbrenner' || car.acquired >= '2023-01-01' || !(car.batteryKwh && car.batteryKwh > 0)) return asCents(0)
   if (listPriceFactor(car) !== 1) return asCents(0)
-  const later = Math.max(0, Number(car.acquired.slice(0, 4)) - 2013)
-  const perKwh = Math.max(0, 50_000 - 5_000 * later)
-  const cap = Math.max(0, 1_000_000 - 50_000 * later)
+  const rule = CAR_BATTERY_DEDUCTION
+  const later = Math.max(0, Number(car.acquired.slice(0, 4)) - rule.baseYear)
+  const perKwh = Math.max(0, rule.perKwhCents - rule.annualKwhDecreaseCents * later)
+  const cap = Math.max(0, rule.capCents - rule.annualCapDecreaseCents * later)
   const [n, d] = decimalRatio(car.batteryKwh)
   return asCents(Math.min(cap, roundCentsRatio(BigInt(perKwh) * n, d), car.listPriceGrossEur))
-}
-
-/** The electric car's list-price cap by acquisition date (§ 6 Abs. 1 Nr. 4 Satz 2 Nr. 3, § 52 Abs. 12 Satz 5, 6 EStG). */
-function electricCapCents(acquired: string): Cents {
-  if (acquired <= '2023-12-31') return asCents(6_000_000)
-  if (acquired <= '2025-06-30') return asCents(7_000_000)
-  return asCents(10_000_000)
 }
 
 /** The minimal electric range of a plug-in hybrid by acquisition date (Satz 2 Nr. 2, 4, 5). */
@@ -59,7 +54,7 @@ function hybridRangeKm(acquired: string): number {
  */
 export function listPriceFactor(car: CarFacts): number {
   if (car.acquired < '2019-01-01' || car.acquired > '2030-12-31') return 1
-  if (car.drive === 'elektro') return car.listPriceGrossEur <= electricCapCents(car.acquired) ? 0.25 : 0.5
+  if (car.drive === 'elektro') return car.listPriceGrossEur <= electricCarCapCents(car.acquired) ? 0.25 : 0.5
   if (car.drive === 'hybrid') {
     const clean = (car.co2GPerKm !== undefined && car.co2GPerKm <= 50) || (car.electricRangeKm !== undefined && car.electricRangeKm >= hybridRangeKm(car.acquired))
     return clean ? 0.5 : 1
@@ -137,8 +132,8 @@ export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
 
   if (input.method === 'pauschal') {
     if (!input.businessShareOver50) return { kind: 'nicht_zulaessig', reason: 'betriebliche_nutzung_bis_50' }
-    let privateUseEur = scaleCents(assessedListPriceEur, months, 100)
-    let commute = trips ? commuteOf(input.year, scaleCents(assessedListPriceEur, 3 * trips.distanceKm * months, 10_000), trips) : null
+    let privateUseEur = scaleCents(assessedListPriceEur, months, FULL_PERCENT)
+    let commute = trips ? commuteOf(input.year, scaleCents(assessedListPriceEur, 3 * trips.distanceKm * months, BASIS_POINTS_PER_UNIT), trips) : null
     const capped = input.totalCostsEur != null && costs.below(privateUseEur + (commute?.nonDeductibleEur ?? 0))
     if (capped) {
       const total = costs.share(1n, 1n)
@@ -147,7 +142,7 @@ export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
       privateUseEur = asCents(total - commuteNon)
     }
     // The VAT base uses the full price and unreduced costs.
-    const fullValue = scaleCents(floorToUnit(input.listPriceGrossEur, HUNDRED_EUROS), months, 100)
+    const fullValue = scaleCents(floorToUnit(input.listPriceGrossEur, HUNDRED_EUROS), months, FULL_PERCENT)
     const vat = input.vatDeductible === false ? null : wertabgabe(asCents(Math.min(fullValue, Math.max(0, input.totalCostsEur ?? fullValue))))
     return { kind: 'berechnet', method: 'pauschal', factor, assessedListPriceEur, privateUseEur, commute, capped, vat }
   }
@@ -162,7 +157,7 @@ export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
   const taxable = BigInt(input.costsWithInputVatEur ?? 0) * n
   const vat = input.vatDeductible === false ? null : {
     baseEur: roundCentsRatio(taxable, d),
-    vatEur: roundCentsRatio(taxable * 19n, d * 100n),
+    vatEur: roundCentsRatio(taxable * 19n, d * BigInt(FULL_PERCENT)),
     freeOfVatEur: asCents(0),
   }
   return { kind: 'berechnet', method: 'fahrtenbuch', factor, assessedListPriceEur, privateUseEur, commute, capped: false, vat }
@@ -174,6 +169,6 @@ function commuteOf(year: number, valueEur: Cents, trips: { readonly distanceKm: 
 }
 
 function wertabgabe(valueEur: Cents) {
-  const baseEur = scaleCents(valueEur, 80, 100)
-  return { baseEur, vatEur: scaleCents(baseEur, 19, 100), freeOfVatEur: asCents(valueEur - baseEur) }
+  const baseEur = scaleCents(valueEur, 80, FULL_PERCENT)
+  return { baseEur, vatEur: scaleCents(baseEur, 19, FULL_PERCENT), freeOfVatEur: asCents(valueEur - baseEur) }
 }

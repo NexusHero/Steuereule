@@ -8,6 +8,19 @@ import {
   type WageTaxYear,
 } from './tarif'
 
+/** § 6 Abs. 1 Nr. 4 Satz 2 Nr. 1 EStG. Battery deduction by acquisition year, in cents. */
+export const CAR_BATTERY_DEDUCTION = {
+  baseYear: 2013, perKwhCents: 50_000, annualKwhDecreaseCents: 5_000,
+  capCents: 1_000_000, annualCapDecreaseCents: 50_000,
+} as const
+
+/** § 6 Abs. 1 Nr. 4 Satz 2 Nr. 3, § 52 Abs. 12 Satz 5, 6 EStG. Acquisition date governs the cap. */
+export function electricCarCapCents(acquired: string): number {
+  if (acquired <= '2023-12-31') return 6_000_000
+  if (acquired <= '2025-06-30') return 7_000_000
+  return 10_000_000
+}
+
 /** § 9 Abs. 1 Satz 3 Nr. 4 EStG: Entfernungspauschale je Arbeitstag. */
 export interface CommuteParameters {
   readonly firstKmThreshold: number
