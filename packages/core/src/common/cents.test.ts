@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { sumChfAmounts, scaleCents, convertRappen, rappenFromChf, sumEuroAmounts, centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, shareHalfUp, type Cents } from './cents'
+import { cappedRappenShare, sumChfAmounts, scaleCents, convertRappen, rappenFromChf, sumEuroAmounts, centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, shareHalfUp, type Cents } from './cents'
+
+describe('cappedRappenShare', () => {
+  it('respects fractional franc ceilings up to the last rappen', () => {
+    expect(cappedRappenShare(rappenFromChf(19900), 450, 10000)).toBe(89550)
+    expect(cappedRappenShare(rappenFromChf(19900.01), 450, 10000)).toBe(89550)
+    expect(cappedRappenShare(rappenFromChf(0), 450, 10000)).toBe(0)
+    for (const [base, numerator, denominator] of [[-1, 1, 1], [1, -1, 1], [1, 0.1, 1], [1, 1, 0], [1, 1, 0.1]] as const) {
+      expect(() => cappedRappenShare(rappenFromChf(base), numerator, denominator)).toThrow(RangeError)
+    }
+  })
+})
 
 describe('roundToCents', () => {
   it('drops the float noise of a sum', () => {

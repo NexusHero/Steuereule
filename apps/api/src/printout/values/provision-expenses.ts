@@ -1,5 +1,5 @@
 // Anlage Vorsorgeaufwand: self-paid health and care insurance of both spouses.
-import type { HealthInsurance } from '@steuereule/core'
+import { asCents, ceilToUnit, centsFromEuro, majorText, WHOLE_EURO, type Cents, type HealthInsurance } from '@steuereule/core'
 import type { PrintoutFacts } from './facts.js'
 import { formHeader, jointPersonB, type Section } from './section.js'
 
@@ -9,8 +9,8 @@ import { formHeader, jointPersonB, type Section } from './section.js'
  * are e-data (Z. 11–13) and Swiss ones via the employer are in the Anlage N-Gre — neither is repeated here.
  */
 export function provisionExpensesValues(insurances: readonly HealthInsurance[] | null | undefined, role: 'A' | 'B' = 'A'): Record<string, string> {
-  const sums = new Map<string, number>()
-  const add = (kz: string, amount: number) => sums.set(kz, (sums.get(kz) ?? 0) + amount)
+  const sums = new Map<string, Cents>()
+  const add = (kz: string, amount: number) => sums.set(kz, asCents((sums.get(kz) ?? 0) + centsFromEuro(amount)))
   for (const kv of insurances ?? []) {
     if (kv.kind === 'gesetzlich') {
       add('326', kv.basicHealthAmount)
@@ -29,8 +29,9 @@ export function provisionExpensesValues(insurances: readonly HealthInsurance[] |
     }
   }
   const values: Record<string, string> = {}
+  // Whole-euro expense boxes round up once, after summing all policies for the same box.
   // Person B's column carries the same Kennzahlen with a leading 4 instead of 3.
-  for (const [kz, rawAmount] of sums) if (rawAmount > 0) values[`anlVor.kz${role === 'A' ? kz : `4${kz.slice(1)}`}`] = String(rawAmount)
+  for (const [kz, rawAmount] of sums) if (rawAmount > 0) values[`anlVor.kz${role === 'A' ? kz : `4${kz.slice(1)}`}`] = majorText(ceilToUnit(rawAmount, WHOLE_EURO))
   return values
 }
 

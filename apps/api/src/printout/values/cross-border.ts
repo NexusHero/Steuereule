@@ -1,5 +1,5 @@
 // Anlage N-Gre: the Swiss wage of a Grenzgänger from the Lohnausweis, one form per commuting spouse.
-import { annexNGreMinor, asRappen, convertRappen, exactRappenFromText, euroFromCents, majorText, wholeFrancShare, type Rappen, sicknessClaimOpen, swissContributionConflict, swissPremiumMissing, isDailyBenefitSource, type DailyBenefitSource, type NGreRow } from '@steuereule/core'
+import { annexNGreMinor, asRappen, exactRappenFromText, euroFromCents, majorText, wholeFrancShare, type Rappen, sicknessClaimOpen, swissContributionConflict, swissPremiumMissing, isDailyBenefitSource, type DailyBenefitSource, type NGreRow } from '@steuereule/core'
 import type { ChSalaryCertificateFacts, CommuteFacts, PrintoutFacts } from './facts.js'
 import { addLifeSituationWorkExpenses } from './life-situations.js'
 import { germanWages, integer, jointPersonB, optionalNumber, type Fields, type Section } from './section.js'
@@ -138,11 +138,7 @@ export function nGreValues(
     // Z. 9, 10 and 18–20 only apply when there is such an amount; an empty line stays empty.
     if ((row === 'z9' || row === 'z10' || row === 'z18' || row === 'z19' || row === 'z20') && chf[row] === 0) continue
     values[`anlNGre.${row}Chf`] = row === 'z25' ? hundredths(chf[row]) : wholeFrancs(chf[row])
-    // Kz 135 has a cents box. Convert the capped CHF amount once, before
-    // rounding the tax credit for the estimate, which is a separate step.
-    if (row === 'z25') {
-      values['anlNGre.z25Eur'] = hundredths(convertRappen(chf[row], ch.rate!))
-    } else values[`anlNGre.${row}Eur`] = majorText(eur[row])
+    values[`anlNGre.${row}Eur`] = row === 'z25' ? hundredths(eur[row]) : majorText(eur[row])
   }
   for (const [rows, teil] of [
     [['z95', 'z96'], split.dailySicknessAllowance],

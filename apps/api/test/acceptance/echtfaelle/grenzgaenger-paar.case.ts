@@ -174,8 +174,10 @@ const year2024: CaseYear = {
   ],
   target: { taxableIncome: 153276, resultAfterPrepayments: 5082.72 },
   appDeviations: [
-    { id: 'anrechnung', what: 'Die App rechnet die Quellensteuer auf den ganzen Bruttolohn an (4,5 %), auch auf die steuerfreien Teile', taxableIncomeEur: 0, resultEur: 1000 },
-    { id: 'entfernung-rundung', what: 'Entfernungspauschale von Person B 1.904 statt 1.905 € (230 × 8,28 € = 1.904,40, das Finanzamt rundet auf)', taxableIncomeEur: 1, resultEur: 0 },
+    // The target stays fixed. Capping 4.5% of CHF 19,900 at CHF 895.50 gives EUR 935.80
+    // (EUR 936 credited), not CHF 896 and EUR 937 credited after rounding the cap to francs.
+    { id: 'anrechnung', what: 'Die App begrenzt die Quellensteuer auf 4,5 % des gesamten Bruttolohns einschließlich der steuerfreien Teile', taxableIncomeEur: 0, resultEur: 999 },
+    { id: 'entfernung-rundung', what: 'Offene Differenz von 1 € im zu versteuernden Einkommen. Die Entfernungspauschale wird bereits auf 1.905 € aufgerundet.', taxableIncomeEur: 1, resultEur: 0 },
   ],
 }
 

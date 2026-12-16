@@ -81,7 +81,8 @@ describe('daily accident benefit (UVG/SUVA) in the estimate of a single cross-bo
     // Worked example, 2025 tariff: zvE 77.359–79.260 € in all three benefit cases with the deduction.
     // Sickness: 0,42 × 79.260 − 10.911,92 = 22.377 €. Accident: the rate of 79.260 + 6.420 = 85.680 €
     // (25.073 € ≙ 29,26 %) on 79.260 € = 23.194 €, 817 € more. As wage it would be 24.937 €.
-    expect(accident.taxableIncome).toEqual({ from: 77359, to: 79260 })
+    // The converted pension and other provision totals keep cents until the tariff takes full euros.
+    expect(accident.taxableIncome).toEqual({ from: 77359.74, to: 79260.06 })
     expect(sickness.incomeTax).toEqual({ from: 21578, to: 22377 })
     expect(accident.incomeTax).toEqual({ from: 22414, to: 23194 })
     expect(without.incomeTax).toEqual({ from: 24189, to: 24937 })

@@ -1,5 +1,5 @@
 import { SWISS_WAGE_RATES } from '../math/tax-parameters'
-import { asCents, asRappen, floorToUnit, chfFromRappen, type Cents, BASIS_POINTS_PER_UNIT, WHOLE_EURO, RAPPEN_PER_CHF, employerPremiumRappen, convertRappen, euroFromCents, rappenFromChf, wholeFrancShare, type Rappen } from '../common/cents'
+import { asCents, asRappen, cappedRappenShare, ceilToUnit, floorToUnit, chfFromRappen, type Cents, BASIS_POINTS_PER_UNIT, WHOLE_EURO, RAPPEN_PER_CHF, employerPremiumRappen, convertRappen, euroFromCents, rappenFromChf, wholeFrancShare, type Rappen } from '../common/cents'
 import { dailyBenefitAmountField, sicknessClaimOpen, type DailyBenefitSource } from './daily-benefit'
 
 /** The employee's AHV and IV contributions as a share of the wage; they have no ceiling and count as basic pension. */
@@ -140,7 +140,7 @@ export function annexNGreMinor(e: NGreInput<Rappen>): NGreAmounts<Rappen, Cents>
     z19: nbuv.employerChf,
     // The employer's contributions above the BVG-Obligatorium (Säule 2b) are taxable wage.
     z20: employerPension.overMandatoryChf,
-    z25: Math.min(e.withholdingTaxChf, wholeFrancShare(gross, SWISS_WAGE_RATES.maxWithholdingBp, BASIS_POINTS_PER_UNIT)),
+    z25: Math.min(e.withholdingTaxChf, cappedRappenShare(gross, SWISS_WAGE_RATES.maxWithholdingBp, BASIS_POINTS_PER_UNIT)),
     z78: eo,
     z79: alv,
     z80: dailySicknessAllowance.employeeChf + dailySicknessAllowance.employerChf,
@@ -163,7 +163,10 @@ export function annexNGreMinor(e: NGreInput<Rappen>): NGreAmounts<Rappen, Cents>
     z88: t.z83 + t.z87,
   })
   const wholeEur = (amount: number) => convertRappen(asRappen(amount), e.rate, WHOLE_EURO)
-  const inEur = Object.fromEntries(Object.entries(parts).map(([row, amount]) => [row, wholeEur(amount)])) as Record<keyof typeof parts, Cents>
+  // Only Kz 135 has hundredths. The other boxes retain the form's additive
+  // columns, not the income and credit used for assessment below.
+  const credit = convertRappen(asRappen(parts.z25), e.rate)
+  const inEur = Object.fromEntries(Object.entries(parts).map(([row, amount]) => [row, row === 'z25' ? credit : wholeEur(amount)])) as Record<keyof typeof parts, Cents>
   const expenses = asRappen(nbuvTotal - parts.z81)
   const totals = mapRows(sums(parts), asRappen)
   const cents = (row: NGreRow) => convertRappen(totals[row], e.rate)
@@ -172,7 +175,7 @@ export function annexNGreMinor(e: NGreInput<Rappen>): NGreAmounts<Rappen, Cents>
     eur: mapRows(sums(inEur), asCents),
     assessed: {
       wageEur: floorToUnit(cents('z23'), WHOLE_EURO),
-      withholdingTaxEur: asCents(-floorToUnit(asCents(-cents('z25')), WHOLE_EURO)),
+      withholdingTaxEur: ceilToUnit(credit, WHOLE_EURO),
       pensionEmployeeEur: cents('z85'),
       pensionEmployerEur: cents('z88'),
       otherProvisionEur: cents('z82'),

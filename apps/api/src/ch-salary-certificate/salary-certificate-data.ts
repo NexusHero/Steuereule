@@ -4,9 +4,6 @@ import {
   chfFromRappen,
   asRappen,
   majorText,
-  convertRappen,
-  WHOLE_EURO,
-  euroFromCents,
   type Rappen,
   isDailyBenefitSource,
   swissTreatyStatus,
@@ -25,11 +22,6 @@ export function statementText(value: Rappen | 'unklar' | null | undefined) {
 
 export function statementFrancs(value: Rappen | 'unklar' | null | undefined) {
   return typeof value === 'number' ? chfFromRappen(value) : null
-}
-
-/** The existing estimate and form lines require whole EUR at the chosen Lohnausweis rate. */
-export function wholeEurosFromStatement(value: Rappen, rate: number) {
-  return euroFromCents(convertRappen(value, rate, WHOLE_EURO))
 }
 
 export function salaryRappenFromRecord(record: CrossBorderSalaryStatementRecord | null): SalaryCertificateValues<Rappen> {

@@ -26,7 +26,8 @@ describe('crossBorderGroup', () => {
       [2025, 1.065, 49_000, 52_185, 1.4],
     ])
     // 4,5 % of the gross wage at most (DBA Art. 15a): 2.500 CHF are more than 2.205 CHF.
-    expect(group!.years[1]).toMatchObject({ withholdingTaxChf: 2_500, creditedEur: 2_348, creditCapped: true })
+    // 2,205 × 1.065 = 2,348.325. The assessed credit rounds up (ADR-0094).
+    expect(group!.years[1]).toMatchObject({ withholdingTaxChf: 2_500, creditedEur: 2_349, creditCapped: true })
     expect(group!.years[0]).toMatchObject({ creditedEur: 378, creditCapped: true })
     expect(group!.swissShare).toEqual([
       { year: 2024, percent: 18.7 },

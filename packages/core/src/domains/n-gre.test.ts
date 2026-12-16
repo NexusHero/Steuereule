@@ -14,6 +14,17 @@ const INPUT: NGreInput = {
 }
 
 describe('Anlage N-Gre — Arbeitslohn and the Swiss social contributions (Zeilen 6–25, 75–88)', () => {
+  it('limits the credit in rappen and converts Kz 135 once before rounding the assessment', () => {
+    const below = annexNGreAmounts({ ...INPUT, grossWageChf: 100010, withholdingTaxChf: 4500.44 })
+    expect(below.chf.z25).toBe(4500.44)
+    expect(below.eur.z25).toBe(4792.97)
+    expect(below.assessed.withholdingTaxEur).toBe(4793)
+    const above = annexNGreAmounts({ ...INPUT, grossWageChf: 100019.99, withholdingTaxChf: 4501 })
+    expect(above.chf.z25).toBe(4500.89)
+    expect(above.eur.z25).toBe(4793.45)
+    expect(above.assessed.withholdingTaxEur).toBe(4794)
+  })
+
   it('derives the wage lines: Familienzulagen are tax-free, the Abzugssteuer is capped at 4,5 %', () => {
     const { chf } = annexNGreAmounts(INPUT)
     expect(chf).toMatchObject({ z6: 100000, z8: 2400, z15: 97600, z23: 97600, z25: 4500 })

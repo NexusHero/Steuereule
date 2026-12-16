@@ -95,7 +95,7 @@ describe('Swiss statement line items in rappen and cents (ADR-0029, ADR-0036)', 
   }
   const input = { salaryCertificate: values, status: 'echter-grenzgaenger', exchangeRate: RATE, gated: [] } as const
 
-  it('keeps printed amounts, rate, digit, provenance and role before rounding each summary line', () => {
+  it('keeps printed amounts, rate, digit, provenance and role and sums the exact cent amounts of the displayed items', () => {
     const { items, summary } = crossBorderInRappen({ ...input, saeule3aChf: asRappen(700_000), krankenkasseChf: asRappen(300_000) })
     expect(items).toEqual([
       { id: 'ch-lohnausweis-bruttolohn-total', kind: 'Bruttolohn', digit: '8', amountChf: 8_400_000, exchangeRate: RATE, amountEur: 7_906_080, role: 'einnahme' },
@@ -104,13 +104,18 @@ describe('Swiss statement line items in rappen and cents (ADR-0029, ADR-0036)', 
       { id: 'ch-saeule-3a', kind: 'Saeule3a', amountChf: 700_000, exchangeRate: RATE, amountEur: 658_840, role: 'vorsorgeaufwand' },
       { id: 'ch-krankenkasse', kind: 'Krankenkasse', amountChf: 300_000, exchangeRate: RATE, amountEur: 282_360, role: 'vorsorgeaufwand' },
     ])
-    expect(summary).toEqual({ kind: 'bestimmt', einnahmen: 7_906_100, vorsorgeaufwand: 470_600 + 658_800 + 282_400, anrechnung: 355_800 })
+    expect(summary).toEqual({ kind: 'bestimmt', einnahmen: 7_906_080, vorsorgeaufwand: 470_600 + 658_840 + 282_360, anrechnung: 355_774 })
   })
 
-  it('preserves one extra rappen before the whole euro summary', () => {
+  it('preserves one extra rappen through the statement summary', () => {
     const { items, summary } = crossBorderInRappen({ ...input, salaryCertificate: { ...values, quellensteuer: asRappen(378_001) } })
     expect(items[2]).toMatchObject({ amountChf: 378_001, amountEur: 355_775 })
-    expect(summary.anrechnung).toBe(355_800)
+    expect(summary.anrechnung).toBe(355_775)
+  })
+
+  it('keeps a premium below one euro in the statement summary', () => {
+    const { summary } = crossBorderInRappen({ ...input, krankenkasseChf: asRappen(1) })
+    expect(summary.vorsorgeaufwand).toBe(470_601)
   })
 
   it('does not insert missing PK or withholding as zero and ignores non-folded AHV', () => {

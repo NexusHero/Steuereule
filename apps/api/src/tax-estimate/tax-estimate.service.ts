@@ -1,13 +1,11 @@
 import { publicEstimate } from './public-estimate.js'
 import type { CapitalCell, CapitalRecord } from '../capital/capital.repository.js'
-import { wholeEurosFromStatement } from '../ch-salary-certificate/salary-certificate-data.js'
-import { asCents, euroFromCents, type Cents, WHOLE_EURO } from '@steuereule/core'
+import { asCents, ceilToUnit, centsFromEuro, convertRappen, euroFromCents, type Cents, type Rappen, WHOLE_EURO } from '@steuereule/core'
 import { isShadowId } from '../common/person-ids.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { withSpan } from '../telemetry/tracer.js'
 import {
   annexNGreMinor,
-  nGreInMajorUnits,
   sicknessClaimOpen,
   swissContributionConflict,
   swissPremiumMissing,
@@ -274,8 +272,8 @@ export class TaxEstimateService {
         const nGreInput = nGreRappenFromRecord(chRecord, exchangeRate)
         if (swissPremiumMissing(nGreInput)) return { kind: 'offen', missing: ['beitrag-fehlt'] }
         if (swissContributionConflict(nGreInput, 'rappen')) return { kind: 'offen', missing: ['beitrag-pruefen'] }
-        const nGreAmounts = nGreInMajorUnits(annexNGreMinor(nGreInput))
-        const rows = nGreAmounts.eur
+        const nGreAmounts = annexNGreMinor(nGreInput)
+        const { assessed } = nGreAmounts
         const premium = chRecord?.krankenkasseChf ?? asRappen(0)
         // A change of job during the year: the German employer's certificate counts as well (ADR-0079).
         const germanWage = completeGermanWage(lstbRecord)
@@ -285,13 +283,13 @@ export class TaxEstimateService {
             ...businessInputs,
             ...otherIncome,
             ...(germanWage ? { germanWage: { gross: germanWage.bruttoarbeitslohn, wageTax: germanWage.lohnsteuer, ...soliWithheld(lstbRecord), socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord) } } : {}),
-            wageEur: rows.z23,
-            withholdingTaxEur: rows.z25,
-            retirementProvisionEur: rows.z85,
-            otherProvisionEur: rows.z82,
-            healthInsuranceEur: wholeEurosFromStatement(premium, exchangeRate.rate) + (countsInterviewHealthInsurance(answers, premium > 0) ? numbers.healthCareContributions : 0),
+            wageEur: euroFromCents(assessed.wageEur),
+            withholdingTaxEur: euroFromCents(assessed.withholdingTaxEur),
+            retirementProvisionEur: euroFromCents(assessed.pensionEmployeeEur),
+            otherProvisionEur: euroFromCents(assessed.otherProvisionEur),
+            healthInsuranceEur: euroFromCents(swissHealthLine(premium, exchangeRate.rate, answers, numbers.healthCareContributions)),
             // Training, relocation and half the NBUV (ADR-0090) are Werbungskosten for a cross-border commuter.
-            commuterAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts + nGreAmounts.nbuvWorkExpenses.eur,
+            commuterAllowance: sumEuroAmounts(allowance, numbers.relocationCosts, numbers.trainingCosts, euroFromCents(nGreAmounts.nbuvWorkExpenses.eur)),
             donations: numbers.donations, childcareDeductionEur: childcare,
             householdReductionEur,
             healthExpensesEur,
@@ -300,7 +298,7 @@ export class TaxEstimateService {
             childrenBracket,
             churchTax,
             // The daily benefit of the accident insurance (UVG/SUVA) left the wage (Zeile 10) and raises the tax rate (§ 32b EStG).
-            wageReplacementEur: sumEuroAmounts(wageReplacement, rows.z10),
+            wageReplacementEur: sumEuroAmounts(wageReplacement, euroFromCents(nGreAmounts.eur.z10)),
           }),
           laterCount,
         ))
@@ -541,8 +539,8 @@ export class TaxEstimateService {
         const nGreInput = nGreRappenFromRecord(chRecord, exchangeRate)
         if (swissPremiumMissing(nGreInput)) return { kind: 'offen', missing: ['beitrag-fehlt'] }
         if (swissContributionConflict(nGreInput, 'rappen')) return { kind: 'offen', missing: ['beitrag-pruefen'] }
-        const nGreAmounts = nGreInMajorUnits(annexNGreMinor(nGreInput))
-        const rows = nGreAmounts.eur
+        const nGreAmounts = annexNGreMinor(nGreInput)
+        const { assessed } = nGreAmounts
         const premium = chRecord?.krankenkasseChf ?? asRappen(0)
         // A German certificate that is there but not complete must not silently drop out of a job-change year.
         if (lstbRecord !== null && hasAnyLstbValue(lstbRecord) && completeGermanWage(lstbRecord) === null) {
@@ -550,18 +548,18 @@ export class TaxEstimateService {
           return { kind: 'offen', missing: state.kind === 'unvollstaendig' ? [...state.open, ...state.unclear] : state.kind === 'widerspruch' ? state.conflicts.map((w) => w.kind) : [] }
         }
         const germanWage = completeGermanWage(lstbRecord)
-        const swissHealthEur = wholeEurosFromStatement(premium, exchangeRate.rate) + (countsInterviewHealthInsurance(answers, premium > 0) ? numbers.healthCareContributions : 0)
-        const supplementaryEur = wholeEurosFromStatement(nGre.krankenkasseZusatzChf ?? asRappen(0), exchangeRate.rate)
-        const swissProvision = swissProvisionLines(nGreAmounts, swissHealthEur, supplementaryEur, nGre.kvZuschussAnspruch === true)
+        const swissHealth = swissHealthLine(premium, exchangeRate.rate, answers, numbers.healthCareContributions)
+        const supplementary = convertRappen(nGre.krankenkasseZusatzChf ?? asRappen(0), exchangeRate.rate)
+        const swissProvision = swissProvisionLines(nGreAmounts, swissHealth, supplementary, nGre.kvZuschussAnspruch === true)
         const germanProvision = germanWage ? germanProvisionLines(lstbRecord) : null
         const crossBorder = {
           // As the tax office converts: the CHF total at the rate, the wage rounded down, the credit up (ADR-0094).
-          wageEur: nGreAmounts.assessed.wageEur,
-          swissWithholdingEur: nGreAmounts.assessed.withholdingTaxEur,
-          pensionContributionsEur: rows.z85,
-          otherProvisionEur: rows.z82,
-          commuteAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts + nGreAmounts.nbuvWorkExpenses.eur,
-          selfPaidHealthCare: wholeEurosFromStatement(premium, exchangeRate.rate) + (countsInterviewHealthInsurance(answers, premium > 0) ? numbers.healthCareContributions : 0),
+          wageEur: euroFromCents(assessed.wageEur),
+          swissWithholdingEur: euroFromCents(assessed.withholdingTaxEur),
+          pensionContributionsEur: euroFromCents(assessed.pensionEmployeeEur),
+          otherProvisionEur: euroFromCents(assessed.otherProvisionEur),
+          commuteAllowance: sumEuroAmounts(allowance, numbers.relocationCosts, numbers.trainingCosts, euroFromCents(nGreAmounts.nbuvWorkExpenses.eur)),
+          selfPaidHealthCare: euroFromCents(swissHealth),
         }
         if (germanWage) {
           // A change of job during the year: both employers' wages and both credits (ADR-0079).
@@ -570,7 +568,7 @@ export class TaxEstimateService {
             donations: numbers.donations,
             laterCount,
             answers,
-            accidentBenefitEur: rows.z10,
+            accidentBenefitEur: euroFromCents(nGreAmounts.eur.z10),
             spouse: {
               kind: 'mixed',
               grossWage: germanWage.bruttoarbeitslohn,
@@ -588,7 +586,7 @@ export class TaxEstimateService {
           donations: numbers.donations,
           laterCount,
           answers,
-          accidentBenefitEur: rows.z10,
+          accidentBenefitEur: euroFromCents(nGreAmounts.eur.z10),
           // The same figures as a change-of-job year, so both get the NBUV half and count the Swiss KV once (ADR-0090).
           spouse: { kind: 'crossBorder', ...crossBorder, provision: swissProvision },
         }
@@ -662,14 +660,20 @@ const NO_PROVISION: PersonProvision = {
 }
 
 /** The provision lines of a Swiss employment (Anlage N-Gre Zeilen 82, 85, 88 and the Krankenkasse). */
-function swissProvisionLines(nGre: NGreAmounts, healthBasicEur: number, supplementaryEur: number, subsidised: boolean): PersonProvision {
+/** Kz 333 and 433 are separate whole-euro boxes even in a joint return. */
+function swissHealthLine(premium: Rappen, rate: number, answers: Answers, interviewContribution: number): Cents {
+  const insurance = ceilToUnit(convertRappen(premium, rate), WHOLE_EURO)
+  return countsInterviewHealthInsurance(answers, premium > 0) ? asCents(insurance + centsFromEuro(interviewContribution)) : insurance
+}
+
+function swissProvisionLines(nGre: NGreAmounts<Rappen, Cents>, healthBasic: Cents, supplementary: Cents, subsidised: boolean): PersonProvision {
   return {
     ...NO_PROVISION,
-    pensionOwnEur: nGre.assessed.pensionEmployeeEur,
-    pensionEmployerEur: nGre.assessed.pensionEmployerEur,
+    pensionOwnEur: euroFromCents(nGre.assessed.pensionEmployeeEur),
+    pensionEmployerEur: euroFromCents(nGre.assessed.pensionEmployerEur),
     // A Swiss Krankenkasse pays no Krankengeld: nothing is cut (Anlage Vorsorgeaufwand Zeile 29).
-    healthBasicEur,
-    otherEur: nGre.assessed.otherProvisionEur + supplementaryEur,
+    healthBasicEur: euroFromCents(healthBasic),
+    otherEur: euroFromCents(asCents(nGre.assessed.otherProvisionEur + supplementary)),
     // Anlage Vorsorgeaufwand Zeile 49: without a subsidy to the health insurance the cap is 2.800 €.
     reducedOtherCap: subsidised,
   }

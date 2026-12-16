@@ -88,6 +88,12 @@ export function convertRappen(rappen: Rappen, eurPerChf: number, unitCents = 1):
   return safeInteger(divideHalfUp(BigInt(rappen) * n, d * BigInt(unitCents)) * unitCents) as Cents
 }
 
+/** A ceiling is a maximum, even when the ratio falls between two rappen. */
+export function cappedRappenShare(base: Rappen, numerator: number, denominator: number): Rappen {
+  if (base < 0 || !Number.isSafeInteger(numerator) || numerator < 0 || !Number.isSafeInteger(denominator) || denominator <= 0) throw new RangeError('Invalid share')
+  return asRappen(Number(BigInt(base) * BigInt(numerator) / BigInt(denominator)))
+}
+
 /** Round a fraction of a premium to the whole CHF used by Anlage N-Gre. */
 export function wholeFrancShare(rappen: Rappen, numerator: number, denominator: number): Rappen {
   return safeInteger(divideHalfUp(BigInt(rappen) * BigInt(numerator), BigInt(denominator) * 100n) * 100) as Rappen

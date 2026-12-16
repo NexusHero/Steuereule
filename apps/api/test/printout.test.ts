@@ -876,6 +876,15 @@ describe('ausdruckWerte', () => {
       expect(values).toMatchObject({ 'anlVor.kz333': '3500', 'anlVor.kz334': '3500' })
     })
 
+    it('sums cents across foreign policies before rounding the completed expense box up', () => {
+      const policy = { kind: 'ausland', withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 } as const
+      const { values } = printoutValues({
+        ...FACTS,
+        healthInsurance: [{ ...policy, basicHealthAmount: 3000.01 }, { ...policy, basicHealthAmount: 500.1 }],
+      })
+      expect(values).toMatchObject({ 'anlVor.kz333': '3501', 'anlVor.kz334': '3501' })
+    })
+
     it('prints no Anlage Vorsorgeaufwand without self-paid insurance', () => {
       const { values } = printoutValues({ ...FACTS, healthInsurance: [] })
       expect(Object.keys(values).some((id) => id.startsWith('anlVor.'))).toBe(false)

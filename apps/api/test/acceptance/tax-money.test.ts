@@ -509,7 +509,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
           amountChf: tagged ? { rappen: 123401 } : 1234.01,
           amountEur: tagged ? { cent: 131422 } : 1314.22,
         })]),
-        foldStatus: { einnahmen: tagged ? { cent: 131400 } : 1314 },
+        foldStatus: { einnahmen: tagged ? { cent: 131422 } : 1314.22 },
         nGre: { familienzulagenChf: tagged ? { rappen: 12001 } : 120.01, agreedDays: 220, nbuvArbeitgeberProzent: 50 },
       })
     }

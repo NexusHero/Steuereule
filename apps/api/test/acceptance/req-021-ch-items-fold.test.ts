@@ -135,7 +135,7 @@ describe('REQ-021 — the CH-Posten folding (Vorsorge + Quellensteuer-Anrechnung
         },
       ])
 
-      expect(body.foldStatus).toEqual({ kind: 'bestimmt', einnahmen: 79061, vorsorgeaufwand: 4706, anrechnung: 3558 })
+      expect(body.foldStatus).toEqual({ kind: 'bestimmt', einnahmen: 79060.8, vorsorgeaufwand: 4706, anrechnung: 3557.74 })
     },
   )
 

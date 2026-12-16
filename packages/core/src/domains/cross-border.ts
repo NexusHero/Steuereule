@@ -1,4 +1,4 @@
-import { asCents, sumEuroAmounts, convertRappen, minorAmount, roundHalfUp, WHOLE_EURO, type Cents, type Rappen } from '../common/cents'
+import { asCents, sumEuroAmounts, convertRappen, minorAmount, type Cents, type Rappen } from '../common/cents'
 import { SWISS_RETURN_RULE } from '../math/tax-parameters'
 import type { IncomeType } from './income-types'
 import { calculate, type Item } from './calculation'
@@ -156,7 +156,7 @@ export function offsetAllowances(chAllowancesEur: number, deChildBenefitEur: num
   return sumEuroAmounts(chAllowancesEur, -deChildBenefitEur)
 }
 
-function toCalculationItem(items: MinorChItem, amount: Cents): Item | null {
+function toCalculationItem(items: MinorChItem): Item | null {
   let role: Item['role']
   let source: Item['source']
   switch (items.kind) {
@@ -185,7 +185,7 @@ function toCalculationItem(items: MinorChItem, amount: Cents): Item | null {
     id: items.id,
     incomeType: 'Grenzgänger',
     role,
-    amount,
+    amount: items.amountEur,
     source,
   }
 }
@@ -195,7 +195,7 @@ function createMinorItem(id: string, kind: ChItemKind, amountChf: Rappen, exchan
   return { id, kind, amountChf, amountEur, exchangeRate, ...(digit === undefined ? {} : { digit }) }
 }
 
-/** @pure-helper Build the line items once. Keep the existing whole-euro summary per line (ADR-0036) in cent units. */
+/** @pure-helper The statement is a sum of the displayed items in cents. Assessment rounding belongs to N-Gre (ADR-0094). */
 export function crossBorderInRappen(input: {
   salaryCertificate: SalaryCertificateValues<Rappen>
   exchangeRate: ExchangeRate
@@ -208,7 +208,7 @@ export function crossBorderInRappen(input: {
   const items = certificateItems(salaryCertificate, exchangeRate)
   if (input.saeule3aChf !== undefined) items.push(createMinorItem('ch-saeule-3a', 'Saeule3a', input.saeule3aChf, exchangeRate))
   if (input.krankenkasseChf !== undefined) items.push(createMinorItem('ch-krankenkasse', 'Krankenkasse', input.krankenkasseChf, exchangeRate))
-  const lines = items.map(item => toCalculationItem(item, roundHalfUp(item.amountEur, WHOLE_EURO)))
+  const lines = items.map(toCalculationItem)
   const openItems = openSalaryCertificateFields(salaryCertificate, status).length
   const summary = calculate({ items: lines.filter((item): item is Item => item !== null), openItems, conflicts: [], gated })
   return {

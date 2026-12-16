@@ -62,7 +62,7 @@ export function crossBorderGroup(years: readonly CrossBorderYearFacts[]): CrossB
     for (const s of y.statements) {
       const amounts = annexNGreAmounts(s.nGre)
       const previous = rows.find((r) => r.person === s.person && r.year === y.year - 1)
-      const grossEur = Math.round(amounts.eur.z23)
+      const grossEur = amounts.assessed.wageEur
       swissEur += grossEur
       rows.push({
         year: y.year,
@@ -75,7 +75,7 @@ export function crossBorderGroup(years: readonly CrossBorderYearFacts[]): CrossB
         pensionChf: amounts.chf.z85,
         rateChangePercent: previous === undefined ? null : round1((s.nGre.rate / previous.rate - 1) * 100),
         withholdingTaxChf: s.nGre.withholdingTaxChf,
-        creditedEur: Math.round(amounts.eur.z25),
+        creditedEur: amounts.assessed.withholdingTaxEur,
         creditCapped: s.nGre.withholdingTaxChf > amounts.chf.z25,
       })
     }

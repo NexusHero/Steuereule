@@ -1,6 +1,6 @@
 import { answersFrom } from '../interview/answers.js'
-import { statementText, wholeEurosFromStatement } from '../ch-salary-certificate/salary-certificate-data.js'
-import { asCents, euroFromCents, wageText } from '@steuereule/core'
+import { statementText } from '../ch-salary-certificate/salary-certificate-data.js'
+import { asCents, convertRappen, euroFromCents, wageText } from '@steuereule/core'
 import { emptyMasterData, maritalStatusFor } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
@@ -601,7 +601,7 @@ function healthInsurances(
   // The Swiss insurer of the mask and a foreign one named in the interview are the same policy (ADR-0090).
   if (fromInterview && countsInterviewHealthInsurance(answers, premium > 0)) list.push(fromInterview)
   if (premium > 0 && ch?.exchangeRateValue) {
-    list.push({ kind: 'ausland', basicHealthAmount: wholeEurosFromStatement(premium, ch.exchangeRateValue), withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 })
+    list.push({ kind: 'ausland', basicHealthAmount: euroFromCents(convertRappen(premium, ch.exchangeRateValue)), withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 })
   }
   return list
 }

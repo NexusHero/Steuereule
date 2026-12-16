@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   asCents, centsFromEuro, certificateInCents, employeeIncomeCents, type Cents,
-  convertRappen, WHOLE_EURO,
+  convertRappen,
   GERMAN_JOB_TOO,
   type WageTaxCertificateData,
   cockpitRangeInCents,
@@ -53,7 +53,7 @@ function crossBorderFacts(record: CrossBorderSalaryStatementRecord | null, answe
   const gross = values['bruttolohn-total']
   const openFields = status === null ? 1 : openSalaryCertificateFields(values, status).length
   return {
-    einnahmen: gross !== undefined && exchangeRate !== null ? convertRappen(gross, exchangeRate.rate, WHOLE_EURO) : asCents(0),
+    einnahmen: gross !== undefined && exchangeRate !== null ? convertRappen(gross, exchangeRate.rate) : asCents(0),
     openItems: openFields + (exchangeRate === null ? 1 : 0),
     conflicts: 0,
     gated: gatedIncomeTypes(answers, interviewOptions()),
