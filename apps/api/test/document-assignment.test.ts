@@ -240,7 +240,9 @@ describe('another person for a document (decision 4)', () => {
     await t.applyAll(await t.pending())
     await t.kit.lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(2200000))
     const moved = await t.reassign.reassign(USER, receiptId, { taxYear: YEAR, holder: 'B' })
-    expect(moved).toMatchObject({ holders: ['B'], takenBack: 8, parse: null })
+    // Seven of eight fields were restored. The manual gross wage stays
+    // and must not be reported as removed in the reassignment message.
+    expect(moved).toMatchObject({ holders: ['B'], takenBack: 7, parse: null })
     const after = await t.kit.lstbRepo.findForUserAndYear(USER, YEAR)
     expect(after?.bruttoarbeitslohn).toBe(2200000)
     expect(after?.lohnsteuer ?? null).toBeNull()

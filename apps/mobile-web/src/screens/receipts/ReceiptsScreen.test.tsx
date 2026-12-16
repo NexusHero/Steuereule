@@ -895,6 +895,16 @@ describe('BelegeScreen', () => {
       expect((await screen.findByTestId('receipt-b-spende-gefuellt')).textContent).toBe('Beim Import übernommen · Spenden 3.135\u00a0€ · Steuerjahr 2025')
     })
 
+    it('asks once about the contribution when the other receipt remains', async () => {
+      const field = { ...SPENDE_FIELD, label: 'Dieser Beleg 120\u00a0€ · Spendenbeleg', value: '200' }
+      mockReceipts([read('b-share', 'anteil.pdf', { state: 'uebernommen', reason: null, pending: 0, applied: 1, dismissed: 0, draftsTaxYear: 2025, open: false }, { filledFields: [field] })])
+      renderReceipts()
+      fireEvent.click(await screen.findByTestId('receipt-delete-b-share'))
+      const question = screen.getByTestId('receipt-delete-frage-b-share').textContent
+      expect(question).not.toContain('Dieser Beleg hat Dieser Beleg')
+      expect(question).toContain('Dieser Beleg 120\u00a0€ · Spendenbeleg 200\u00a0€ · Steuerjahr 2025. Werte auch entfernen? Die Beträge anderer Belege bleiben erhalten.')
+    })
+
     it('asks on delete whether its values go too, „ja“ first, and says what was taken back', async () => {
       const receipt = read('b-spende', 'spende.pdf', { state: 'uebernommen', reason: null, pending: 0, applied: 1, dismissed: 0, draftsTaxYear: 2025, open: false }, { filledFields: [SPENDE_FIELD] })
       let list: ReceiptResponseDto[] = [receipt]
@@ -909,7 +919,7 @@ describe('BelegeScreen', () => {
       )
       renderReceipts()
       fireEvent.click(await screen.findByTestId('receipt-delete-b-spende'))
-      expect(screen.getByTestId('receipt-delete-frage-b-spende').textContent).toContain('Dieser Beleg hat Spenden 3.135\u00a0€ · Steuerjahr 2025 gefüllt. Werte auch entfernen?')
+      expect(screen.getByTestId('receipt-delete-frage-b-spende').textContent).toContain('Spenden 3.135\u00a0€ · Steuerjahr 2025. Werte auch entfernen?')
       // „Ja, Werte entfernen“ is the primary choice; „Nur den Beleg löschen“ the other one.
       expect(screen.getByTestId('receipt-delete-werte-b-spende').textContent).toBe('Ja, Werte entfernen')
       expect(screen.getByTestId('receipt-delete-nur-beleg-b-spende').textContent).toBe('Nur den Beleg löschen')

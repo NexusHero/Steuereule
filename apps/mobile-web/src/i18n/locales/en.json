@@ -3252,7 +3252,7 @@
       "confirmCancel": "Cancel",
       "deleting": "Deleting …",
       "error": "The receipt could not be deleted.",
-      "mitWerten": "This document filled {{werte}}. Remove the values too?",
+      "mitWerten": "{{werte}}. Remove these values too? Amounts from other receipts will be kept.",
       "mitVorschlaegen_one": "{{count}} suggestion from this document still waits. Withdraw it too?",
       "mitVorschlaegen_other": "{{count}} suggestions from this document still wait. Withdraw them too?",
       "auchVorschlaege_one": "Its waiting suggestion is withdrawn as well.",

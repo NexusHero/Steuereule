@@ -3252,7 +3252,7 @@
       "confirmCancel": "Abbrechen",
       "deleting": "Wird gelöscht …",
       "error": "Der Beleg konnte nicht gelöscht werden.",
-      "mitWerten": "Dieser Beleg hat {{werte}} gefüllt. Werte auch entfernen?",
+      "mitWerten": "{{werte}}. Werte auch entfernen? Die Beträge anderer Belege bleiben erhalten.",
       "mitVorschlaegen_one": "Von diesem Beleg wartet noch {{count}} Vorschlag. Auch zurückziehen?",
       "mitVorschlaegen_other": "Von diesem Beleg warten noch {{count}} Vorschläge. Auch zurückziehen?",
       "auchVorschlaege_one": "Sein wartender Vorschlag wird dann auch zurückgezogen.",

@@ -5,6 +5,7 @@ import { AuditService } from '../../audit/audit.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../../common/transaction-runner.js'
 import { ConfirmationService } from '../../confirmation/confirmation.service.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor.repository.js'
+import { ACCUMULATING_KEYS } from './document-amounts.js'
 import { recordReceiptBaseline, remainingReceiptSum } from './receipt-contributions.js'
 import { AdvisorDrafts } from '../advisor-drafts.js'
 
@@ -28,11 +29,11 @@ export class DocumentDraftDecisions {
    * Takes back what one document put into the return (ADR-0092 §4), before it is assigned to someone else:
    * each applied draft from it is undone where the field still holds what the draft wrote — a value
    * changed since by hand or by another source stays — and its drafts still waiting are dismissed.
-   * Returns how many applied drafts were taken back.
+   * Count a changed field once, even when several applied drafts recorded the same receipt.
    */
   async takeBackDocumentValues(userId: string, taxYear: number, receiptId: string): Promise<number> {
     return this.transactions.run(async () => {
-      let takenBack = 0
+      const takenBack = new Set<string>()
       const baselines = { A: new Map<string, StoredUndo>(), B: new Map<string, StoredUndo>() }
       const undoneAt = new Date().toISOString()
       const history = await this.advisorRepo.listForUserAndYear(userId, taxYear)
@@ -66,20 +67,26 @@ export class DocumentDraftDecisions {
           const key = provenanceKey(action.screen, action.field, action.instance ?? undefined)
           const snapshot = action.undoSnapshot ?? [{ key, previousValue: null, appliedValue: action.newValue, previousMarking: null }]
           recordReceiptBaseline(prior, snapshot, remaining)
+          // Older intermediate totals are history. A manual replacement also
+          // owns the current answer, including its Yes/No companion.
+          const currentTotal = !ACCUMULATING_KEYS.has(key) || await this.confirmationService.readMarkedValue(dataUserId, taxYear, key) === action.newValue
+          const target = (action.person ?? 'A') + '.' + key
           if (remaining?.receiptId) {
-            if (await this.retainOtherReceipts(dataUserId, taxYear, remaining.receiptId, snapshot, remaining.undoSnapshot ?? [])) takenBack++
+            if (currentTotal && await this.retainOtherReceipts(dataUserId, taxYear, remaining.receiptId, snapshot, remaining.undoSnapshot ?? [])) takenBack.add(target)
             changed = true
             return remaining
           }
           // Main field first, companions after — the reverse of the apply order.
-          for (let i = snapshot.length - 1; i >= 0; i -= 1) {
-            const entry = snapshot[i]!
+          const restore = currentTotal ? snapshot : []
+          for (let i = restore.length - 1; i >= 0; i -= 1) {
+            const entry = restore[i]!
             if (entry.appliedValue === 'Ja' && shared[action.person ?? 'A'].has(entry.key)) continue
             const current = await this.confirmationService.readMarkedValue(dataUserId, taxYear, entry.key).catch(() => undefined)
             // The user's own click in the app, not the owl: personal fields may be restored too.
-            if (current === entry.appliedValue) await this.confirmationService.restoreByAdvisor(dataUserId, taxYear, entry, { personalDataConsent: true })
+            if (current !== entry.appliedValue) continue
+            await this.confirmationService.restoreByAdvisor(dataUserId, taxYear, entry, { personalDataConsent: true })
+            takenBack.add(target)
           }
-          takenBack++
           changed = true
           const { undoSnapshot: _consumed, ...rest } = action
           return { ...rest, status: 'undone', undoneAt }
@@ -93,8 +100,8 @@ export class DocumentDraftDecisions {
         }
         if (changed) await this.advisorRepo.updateMessageMeta(message.id, userId, next)
       }
-      if (takenBack > 0) await this.auditService.append({ userId, action: 'WRITE', resource: 'beleg_zuordnung' })
-      return takenBack
+      if (takenBack.size > 0) await this.auditService.append({ userId, action: 'WRITE', resource: 'beleg_zuordnung' })
+      return takenBack.size
     })
   }
   /** Keep manual corrections. A still-current joint amount changes by the removed share alone. */

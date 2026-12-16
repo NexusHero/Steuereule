@@ -537,7 +537,7 @@ describe('joint receipt amounts keep their interview answers', () => {
     ['gesundheit-betrag', 'gesundheit-gate', 500, 300],
   ] as const
   for (const [field, gate, a, b] of cases) {
-    it.each(['01', '10', '012', '021', '102', '120', '201', '210'])(`keeps ${gate} until the last contribution goes (order %s)`, async order => {
+    it.each(['01', '10', '012', '021', '102', '120', '201', '210', 'edit'])(`keeps ${gate} for remaining receipts or a manual correction (%s)`, async order => {
       const h = buildTestHarness([], false)
       const user = 'receipt-gates'
       const answers = async () => Object.fromEntries((await h.interviewRepo.findAllForUserAndYear(user, 2025)).map(row => [row.questionId, row.value]))
@@ -551,13 +551,22 @@ describe('joint receipt amounts keep their interview answers', () => {
         await h.staging.applyDrafts(user, 2025, [result.action.actionId])
         return id
       }
-      const amounts = [a, b, 61].slice(0, order.length)
+      const amounts = [a, b, 61].slice(0, order === 'edit' ? 2 : order.length)
       const ids: string[] = []
       for (const amount of amounts) ids.push(await add(amount))
+      if (order === 'edit') {
+        await h.interviewRepo.write({ userId: user, taxYear: 2025, questionId: field, value: centsFromEuro(42), openItems: 0 })
+        for (const id of ids) {
+          const removed = await h.staging.takeBackDocumentValues(user, 2025, id)
+          expect(await answers()).toMatchObject({ [gate]: 'Ja', [field]: 4200 })
+          expect(removed).toBe(0)
+        }
+        return
+      }
       let total = amounts.reduce((sum, amount) => sum + amount, 0)
       for (const i of [...order].map(Number)) {
         expect(await answers()).toMatchObject({ [gate]: 'Ja', [field]: total * 100 })
-        await h.staging.takeBackDocumentValues(user, 2025, ids[i]!)
+        expect(await h.staging.takeBackDocumentValues(user, 2025, ids[i]!)).toBe(1)
         total -= amounts[i]!
       }
       expect(await answers()).not.toHaveProperty(field)
