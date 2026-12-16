@@ -24,7 +24,10 @@ class Fields extends Map<string, string> {
 function register(fields: Fields, key: string, schema: Schema) {
   const marker = schema['x-money-unit']
   if (!marker) return
-  if (fields.requireIntegers && (marker === 'cent' || marker === 'rappen' || marker === 'field') && (schema.type === 'array' ? schema.items?.type : schema.type) !== 'integer') {
+  const type = schema.type === 'array' ? schema.items?.type : schema.type
+  // 'minor' also marks an entire object when its nested values already use their own contract.
+  const amount = marker === 'cent' || marker === 'rappen' || marker === 'field' || (marker === 'minor' && type !== undefined && type !== 'object')
+  if (fields.requireIntegers && amount && type !== 'integer') {
     throw new Error('Expected integer ' + marker + ' in canonical DTO at ' + key)
   }
   let unit = marker === 'context' ? 'cent' : marker
@@ -104,7 +107,7 @@ export function publishLegacyMoneySchema(document: OpenAPIObject): void {
         dto.properties[key] = { type: 'string', ...field }
       }
       if (field === definitions.InterviewStateDto?.properties?.answers) field.additionalProperties = { type: 'string' }
-      if (unit !== 'cent' && unit !== 'rappen' && unit !== 'field') continue
+      if (unit !== 'cent' && unit !== 'rappen' && unit !== 'field' && unit !== 'minor') continue
       const numeric = field.type === 'array' ? field.items : field
       if (numeric?.type !== 'integer') continue
       // Nest reuses the decorator's items object across app boots. Do not mutate it.

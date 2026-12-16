@@ -15,30 +15,10 @@ export function moneyTextCount(unit: MoneyUnit) {
   return { ...moneyCount(unit), 'x-money-legacy-text': true }
 }
 
-// Route groups already validated and returned in minor units.
-const integerModels: Readonly<Record<string, readonly string[]>> = {
-  Lstb: ['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse'],
-  ChSalaryCertificate: ['ch-lohnausweis'],
-  Commute: ['arbeitsweg'],
-  PrepaymentNotice: ['vorauszahlungen'],
-  Child: ['kinder'],
-  Pension: ['rente'],
-  Capital: ['kapital'],
-  RentalProperty: ['vermietung'],
-  Marking: ['bestaetigung'],
-  WageTaxAllowance: ['lohnsteuer-freibetrag'],
-  TaxOfficeReport: ['belegabruf'],
-  Deadlines: ['fristen'],
-  OwlCards: ['eulen-karten'],
-  Receipt: ['parse', 'inhaber'],
-  AdvisorChatMessage: ['advisor'],
-  InterviewAnswer: ['interview'],
-  Assessment: ['bescheid'],
-  FilingTypeComparison: ['veranlagungsartenvergleich'],
-  Cockpit: ['cockpit'],
-  YearPreview: ['vorschau'],
-  TaxEstimate: ['steuerschaetzung'],
-  TaxClassComparison: ['steuerklassenvergleich'],
+// New routes use the canonical contract automatically. Only these existing reports and
+// business masks still need the old in-process decimal representation.
+const legacyMoneyRoutes = new Set(['selbststaendig', 'verlauf'])
+export function usesIntegerMoney(path: readonly string[]): boolean {
+  const route = path[0]
+  return !!route && !legacyMoneyRoutes.has(route)
 }
-const integerRoutes = new Set(Object.values(integerModels).flat())
-export const usesIntegerMoney = (path: readonly string[]) => integerRoutes.has(path[0] ?? '') || integerRoutes.has(path.join('/'))

@@ -18,6 +18,8 @@ Medical, donation and craftsman readers keep printed cents separately from the w
 
 ## Interfaces
 
+New tax routes use integer DTOs by default. Schema generation rejects decimal monetary fields before publishing the installed client schema. Two existing groups, `verlauf` and `selbststaendig`, still use a transitional adapter. The checkout already receives the unit amount and currency separately. It validates the amount before caching it and never scales it.
+
 - The browser negotiates `x-tax-money: minor-v1` on the routes registered by `taxWire.applies`. For example, PUT a wage-tax field with `{"kind":"erfasst","value":{"cent":123456}}`. Additional keys, wrong units and unsafe or fractional integers fail validation.
 - Employee payroll, VAT, business results, late fees and reassigned receipt parses participate in the same negotiation. Amounts already defined as integer minor units (including journal lines) keep that representation. For payroll returns, keys 86 and 90 count employees. The same key 86 in a VAT return is an amount. Free text on an ELSTER line remains text.
 - The generator rejects a monetary schema on an unmapped path. Contract tests traverse every JSON operation, including routes with no monetary metadata. Review new numbers, free text and maps before classifying them.

@@ -4,7 +4,7 @@ import type { UnlockStatus } from '../unlock.service.js'
 
 /** A price as the checkout charges it (WEB-16): gross, in the currency's minor unit. */
 export class UnlockPriceDto {
-  @ApiProperty({ ...moneyUnit('minor'), type: Number, example: 3499, description: 'Gross amount in cents, VAT included.' })
+  @ApiProperty({ ...moneyUnit('minor'), type: 'integer', example: 3499, description: 'Gross amount in cents, VAT included.' })
   amountCents!: number
 
   @ApiProperty({ type: String, example: 'eur', description: 'ISO 4217 currency code, lower case as Stripe writes it.' })

@@ -32,7 +32,7 @@ export interface ErrorResponseBody {
 // Errors bypass response interceptors. Their recoverable amounts use the same contract as a successful read.
 function errorDetails(error: DomainError, request: FastifyRequest) {
   const { details } = error
-  if (!details || !request?.url || !usesIntegerMoney(taxWire.path(request.url))) return details
+  if (!details || !request?.url || !taxWire.applies(request.url) || !usesIntegerMoney(taxWire.path(request.url))) return details
   const tagged = request.headers?.[taxWire.header] === taxWire.version
   const result = taxWire.toResponse(request.url, details, tagged) as Readonly<Record<string, unknown>>
   // The existing draft in a conflict follows the top-level mask schema.
