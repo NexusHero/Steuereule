@@ -113,6 +113,10 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
       expect(masked).toBe('Telefon [KONTAKT-GESCHÜTZT], Steuer-ID [STEUER-ID-GESCHÜTZT], Steuernummer [STEUERNR-GESCHÜTZT], IBAN [IBAN-GESCHÜTZT].')
     })
 
+    it.each(['Fax', 'Ruf', 'Tel.', 'Mobil', 'Handy'])('treats a number labelled %s as contact data', label => {
+      expect(scrubUserMessagePii(label + ': 07621 123456')).toBe(label + ': [KONTAKT-GESCHÜTZT]')
+    })
+
     it('replaces known profile names, tax IDs, IBANs, tax numbers, emails, and phones while preserving euro amounts', () => {
       const input =
         'Hallo, ich bin Markus Brenner (Steuer-ID 12 345 678 901, Steuernr 09/123/45678, IBAN DE89 3704 0044 0532 0130 00, Mail markus@example.com, Tel +49 170 1234567) und habe 1.250 € Fortbildung bezahlt.'

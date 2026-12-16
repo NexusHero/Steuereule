@@ -120,7 +120,7 @@ export function scrubUserMessagePii(
   // Keep the entire match redacted in either case, even if a shorter phone pattern also matches.
   scrubbed = scrubbed.replace(STEUER_ID_TEXT_REGEX, (_value: string, offset: number, source: string) => {
     const prefix = source.slice(Math.max(0, offset - 40), offset)
-    return /\b(?:telefon(?:nummer)?|tel\.?|handy|mobil(?:nummer)?)\s{0,8}:?\s{0,8}$/i.test(prefix)
+    return /\b(?:telefon(?:nummer)?|tel\.?|handy|fax|ruf|mobil(?:nummer)?)\s{0,8}:?\s{0,8}$/i.test(prefix)
       ? '[KONTAKT-GESCHÜTZT]'
       : '[STEUER-ID-GESCHÜTZT]'
   })
