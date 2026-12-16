@@ -43,10 +43,11 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     } catch (error) {
       const field = error instanceof TaxMoneyFieldError ? error.field : 'value'
       if (!tagged) {
-        const name = field.split('.').at(-1)
-        throw validationExceptionFactory([{ property: field, constraints: {
-          isNumber: name + ' must be a number conforming to the specified constraints',
-        } }])
+        const quarter = /^amountsEur\.([0-3])$/.exec(field)
+        const message = quarter
+          ? `Gib die ${Number(quarter[1]) + 1}. Rate in Euro mit höchstens zwei Nachkommastellen an.`
+          : 'Prüfe den Betrag. Er darf höchstens zwei Nachkommastellen haben.'
+        throw validationExceptionFactory([{ property: field, constraints: { isNumber: message } }])
       }
       const message = 'Betrag und Einheit prüfen. Erwartet werden ganze Cent oder Rappen im passenden Geldfeld.'
       throw new InvalidInputError('MONEY_UNIT_INVALID', message, undefined, { fields: [{ field, message }] })

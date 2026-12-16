@@ -87,8 +87,14 @@ describe('GET/PUT /v1/steuerjahre/:jahr/vorauszahlungen', () => {
     expect((await app.inject({ method: 'GET', url: '/v1/steuerjahre/2026/steuerschaetzung', headers: ACCOUNT })).json()).toMatchObject({ prepayments: 1234.56 })
   })
 
-  it('rejects fractional cents', async () => {
-    const response = await app.inject({ method: 'PUT', url: URL, headers: ACCOUNT, payload: { noticeDate: null, amountsEur: [100.555, 0, 0, 0] } })
+  it.each([0, 3])('identifies the exact instalment with fractional cents at index %i', async index => {
+    const amountsEur = [0, 0, 0, 0]
+    amountsEur[index] = 100.555
+    const response = await app.inject({ method: 'PUT', url: URL, headers: ACCOUNT, payload: { noticeDate: null, amountsEur } })
     expect(response.statusCode).toBe(400)
+    expect(response.json()).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fields: [{ field: 'amountsEur.' + index, message: `Gib die ${index + 1}. Rate in Euro mit höchstens zwei Nachkommastellen an.` }],
+    })
   })
 })
