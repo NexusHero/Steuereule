@@ -39,6 +39,25 @@ describe('local household choice inside the conversation', () => {
 
 describe('household before the first typed draft', () => {
   const text = 'Meine Frau und ich haben 51000 Euro Brutto. Bitte übernimm das.'
+  it('keeps the household decision next to the draft with no competing starts or previous answer label', async () => {
+    server.use(http.get(url, () => HttpResponse.json({ filingType: 'keine' })))
+    renderWithQuery(<AdvisorChatPanel variant="page" messages={[]} stream={{ basisMode: true }} quickChips={['Spenden']} householdContext={{ year: 2025, conversation: null }} onSendMessage={vi.fn()} />)
+    const input = screen.getByTestId('advisor-chat-input')
+    expect(screen.queryByTestId('advisor-basis-mode')).toBeNull()
+    expect(screen.getByTestId('advisor-quick-chips')).toBeTruthy()
+    fireEvent.change(input, { target: { value: text } })
+    const skip = await screen.findByTestId('chat-haushalt-spaeter')
+    expect(screen.queryByTestId('advisor-empty-state')).toBeNull()
+    expect(screen.queryByTestId('advisor-composer-switches')).toBeNull()
+    expect(input.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByTestId('advisor-quick-chips')).toBeNull()
+    expect(screen.getByTestId('advisor-privacy-notice')).toBeTruthy()
+    fireEvent.click(skip)
+    expect(screen.queryByTestId('advisor-quick-chips')).toBeNull()
+    fireEvent.change(input, { target: { value: '' } })
+    expect(screen.getByTestId('advisor-quick-chips')).toBeTruthy()
+  })
+
   it.each(['open', 'skip', 'offline'])('keeps the original in the composer, including on Enter, until an explicit resend (%s)', async mode => {
     const send = vi.fn()
     const save = vi.fn()

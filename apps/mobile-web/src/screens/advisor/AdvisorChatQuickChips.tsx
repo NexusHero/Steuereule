@@ -14,6 +14,10 @@ interface AdvisorChatQuickChipsProps {
   readonly styles: ReturnType<typeof makeStyles>
 }
 
+export function guidedStart(variant: 'panel' | 'page', isEmpty: boolean, opening: AdvisorChatOpening | undefined) {
+  return variant === 'page' && isEmpty && opening?.stage === 'empty'
+}
+
 /** The quick starts of an empty chat, led by the way into the interview or the link to the last opening. */
 export function AdvisorChatQuickChips({ chat, quickChips, opening, variant, styles }: AdvisorChatQuickChipsProps) {
   const { t: tr } = useTranslation(APP_NS)
@@ -21,7 +25,7 @@ export function AdvisorChatQuickChips({ chat, quickChips, opening, variant, styl
   if (!(quickChips.length > 0 && messages.length === 0)) return null
 
   // The page shows the first few quick starts; the rest wait behind "Mehr …" so the input stays the eye's target.
-  const guided = variant === 'page' && isEmpty && opening?.stage === 'empty'
+  const guided = guidedStart(variant, isEmpty, opening)
   const chipsShown = guided && !chipsExpanded ? [] : shownQuickChips(quickChips, variant, chipsExpanded)
   // Nothing entered yet: the way in is the interview. Nothing changed since the last opening: link to it.
   const openingChip =

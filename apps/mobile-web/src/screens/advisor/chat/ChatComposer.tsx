@@ -176,39 +176,41 @@ export function ChatComposer({
     )
   }
 
-  // One box, one line: attachment, text, microphone and send sit together and the box grows with
-  // the text (#476). Send and Stop are the same round button.
+  // Keep the text readable at narrow widths. When the actions no longer
+  // fit, they move together below the input, inside the same box.
   const cannotSend = sending || sendBlocked || tooLong || value.trim().length === 0
   return (
     <>
       {lengthNote}
       <View style={styles.box}>
-      {leading}
-      {input}
-      {trailing}
-      {canStop ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tr('advisor.chat.stopAria')}
-          onPress={onStop}
-          style={[styles.round, styles.roundStop]}
-          testID={stopTestID}
-        >
-          <ChatIcon name="stop" color={t.color.karte} size={18} />
-        </Pressable>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tr('advisor.chat.sendButton')}
-          accessibilityState={{ disabled: cannotSend }}
-          disabled={cannotSend}
-          onPress={submit}
-          style={[styles.round, styles.roundSend, cannotSend && styles.roundDisabled]}
-          testID={sendTestID}
-        >
-          <ChatIcon name="send" color={t.color.karte} />
-        </Pressable>
-      )}
+        {leading}
+        {input}
+        <View style={[styles.row, { marginLeft: 'auto' }]}>
+          {trailing}
+          {canStop ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tr('advisor.chat.stopAria')}
+              onPress={onStop}
+              style={[styles.round, styles.roundStop]}
+              testID={stopTestID}
+            >
+              <ChatIcon name="stop" color={t.color.karte} size={18} />
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tr('advisor.chat.sendButton')}
+              accessibilityState={{ disabled: cannotSend }}
+              disabled={cannotSend}
+              onPress={submit}
+              style={[styles.round, styles.roundSend, cannotSend && styles.roundDisabled]}
+              testID={sendTestID}
+            >
+              <ChatIcon name="send" color={t.color.karte} />
+            </Pressable>
+          )}
+        </View>
       </View>
     </>
   )
@@ -228,6 +230,7 @@ function makeStyles(t: UiTheme, variant: 'panel' | 'dock') {
     tooLong: { ...t.type.small, color: t.color.fehler, marginBottom: t.space.s1 } as TextStyle,
     box: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'flex-end',
       gap: t.space.s2,
       padding: t.space.s2,
@@ -240,7 +243,7 @@ function makeStyles(t: UiTheme, variant: 'panel' | 'dock') {
       flex: 1,
       ...(dock
         ? { backgroundColor: t.color.grund, borderWidth: 1, borderColor: t.color.linieWeich, borderRadius: t.radius.s, paddingHorizontal: t.space.s3 }
-        : { backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: t.space.s1, outlineStyle: 'none' }),
+        : { minWidth: 128, backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: t.space.s1, outlineStyle: 'none' }),
       paddingVertical: padding,
       fontFamily: t.font.text,
       fontSize: dock ? t.size.s : t.size.m,

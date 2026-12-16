@@ -17,7 +17,7 @@ import { liveStream } from './AdvisorChatHelpers'
 import { useAdvisorChat } from './useAdvisorChat'
 import { AdvisorChatMessage } from './AdvisorChatMessage'
 import { AdvisorChatLiveTurn } from './AdvisorChatLiveTurn'
-import { AdvisorChatQuickChips } from './AdvisorChatQuickChips'
+import { AdvisorChatQuickChips, guidedStart } from './AdvisorChatQuickChips'
 import { AdvisorChatReceiptNotice, AdvisorChatReceiptPanel } from './AdvisorChatReceiptPanel'
 import { AdvisorChatLawSource } from './AdvisorChatLawSource'
 import { AdvisorChatComposer } from './AdvisorChatComposer'
@@ -45,7 +45,7 @@ function useHouseholdPrompt(householdContext: AdvisorChatPanelProps['householdCo
 
   return {
     ask,
-    above: emptyPage ? household : null,
+    byInput: emptyPage ? household : null,
     below: emptyPage ? null : household,
     offer: scope && (ask || checked?.key === scope) ? null : offer,
   }
@@ -110,15 +110,17 @@ export function AdvisorChatPanel({
 
   // The page variant greets an empty chat with the owl; once there is a conversation it needs no header.
   // The chat itself is the explanation: no help text, just the question and the input under it.
-  const pageIntro = isEmpty ? (
+  const pageIntro = preflight.byInput ? null : (
     <View style={styles.emptyState} testID="advisor-empty-state">
       <OwlMark variant="tinte" size={56} />
       <Text style={styles.emptyTitle} role="heading" aria-level={2}>
         {tr('advisor.chat.emptyTitle')}
       </Text>
     </View>
-  ) : null
-  const quickChipRow = <AdvisorChatQuickChips chat={chat} quickChips={quickChips} opening={opening} variant={variant} styles={styles} />
+  )
+  // A blocked first message needs the household decision right after the input.
+  // Extra starting prompts can otherwise push both choices above a phone viewport.
+  const quickChipRow = preflight.byInput ?? <AdvisorChatQuickChips chat={chat} quickChips={quickChips} opening={opening} variant={variant} styles={styles} />
 
   // Said before the first message leaves (WEB-25): who receives it and what is removed first.
   const privacyNotice = isEmpty ? (
@@ -147,7 +149,7 @@ export function AdvisorChatPanel({
       {preflight.below}
       {preflight.offer}
       {householdSetup}
-      {basisMode && !isSending ? (
+      {basisMode && !isSending && !isEmpty ? (
         <Text style={styles.streamStepText} testID="advisor-basis-mode">
           {tr('advisor.chat.basisMode')}
         </Text>
@@ -172,7 +174,7 @@ export function AdvisorChatPanel({
   const composer = (
     <AdvisorChatComposer
       sendBlocked={preflight.ask}
-      simpleStart={variant === 'page' && isEmpty && opening?.stage === 'empty' && quickChips.length > 0 && !chat.chipsExpanded}
+      simpleStart={preflight.ask || (guidedStart(variant, isEmpty, opening) && quickChips.length > 0 && !chat.chipsExpanded)}
       chat={chat}
       model={model}
       stream={stream}
@@ -196,7 +198,6 @@ export function AdvisorChatPanel({
             // An empty chat is one centred column: the question, the input, the quick starts (like Claude).
             <View style={[styles.pageColumn, styles.emptyColumn]}>
               {pageIntro}
-              {preflight.above}
               <View style={styles.emptyComposer} testID="advisor-chat-composer-dock">
                 {composer}
               </View>
