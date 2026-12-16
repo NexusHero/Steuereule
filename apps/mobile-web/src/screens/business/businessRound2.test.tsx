@@ -1,10 +1,13 @@
 // Round 2 of ADR-0101's screens: person switch, the full profession questions, trade-tax inputs, shares,
 // the manual CSV mapping, the AfA category, and the business receipt with its booking draft.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { AdvisorActionProposal } from '@steuereule/core'
 import { server } from '../../../test/test-msw-server'
+import { renderWithQuery } from '../../../test/test-render'
+import { getAdvisorControllerGetSessionQueryKey, getAdvisorControllerListConversationsQueryKey } from '@steuereule/api-client'
+import { BusinessReceiptUpload } from './BusinessReceiptUpload'
 import { BASE_PROFILE, BASE_URL, renderBusiness, useBusinessDefaults, useCatalogues, YEAR } from './businessTestKit'
 
 const capture = vi.fn()
@@ -195,6 +198,44 @@ describe('the business receipt', () => {
     fireEvent.change(screen.getByTestId('beleg-geschaeft-datei-input'), { target: { files: [new File(['x'], 'rechnung.pdf', { type: 'application/pdf' })] } })
     expect(await screen.findByTestId('buchung-entwurf-karte')).toBeTruthy()
     expect(capture).toHaveBeenCalledWith(expect.any(File), expect.objectContaining({ kind: 'geschaeftsbeleg', direction: 'einnahme', taxYear: YEAR }))
+  })
+
+  it('refreshes an already open chat after staging and keeps the previous year untouched', async () => {
+    capture.mockResolvedValue({ ok: true, response: { stagedAction: DRAFT } })
+    const { client } = renderWithQuery(<BusinessReceiptUpload taxYear={YEAR} />)
+    const chat = getAdvisorControllerGetSessionQueryKey(YEAR, { conversationId: 'paper' })
+    const list = getAdvisorControllerListConversationsQueryKey(YEAR)
+    const previous = getAdvisorControllerGetSessionQueryKey(YEAR - 1)
+    for (const key of [chat, list, previous]) client.setQueryData(key, {})
+    fireEvent.change(await screen.findByTestId('beleg-geschaeft-datei-input'), { target: { files: [new File(['x'], 'r.pdf', { type: 'application/pdf' })] } })
+    await screen.findByTestId('buchung-entwurf-karte')
+    expect(client.getQueryState(chat)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(list)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(previous)?.isInvalidated).toBe(false)
+  })
+
+  it('keeps an open receipt in sync with the same booking reviewed in another tab', async () => {
+    capture.mockResolvedValue({ ok: true, response: { stagedAction: DRAFT } })
+    const { client } = renderWithQuery(<BusinessReceiptUpload taxYear={YEAR} />)
+    fireEvent.change(await screen.findByTestId('beleg-geschaeft-datei-input'), { target: { files: [new File(['x'], 'r.pdf', { type: 'application/pdf' })] } })
+    await screen.findByTestId('buchung-entwurf-uebernehmen')
+    const revised = { ...DRAFT, status: 'applied', newValue: DRAFT.newValue.replace('03-01', '03-07') }
+    function publish(year: number, action: typeof revised) {
+      act(() => {
+        client.setQueryData(getAdvisorControllerGetSessionQueryKey(year, { conversationId: 'paper' }), {
+          data: { messages: [{ meta: { actions: [action] } }] },
+        })
+      })
+    }
+    publish(YEAR - 1, revised)
+    publish(YEAR, { ...revised, actionId: 'other' })
+    expect(screen.getByTestId('buchung-entwurf-uebernehmen')).toBeTruthy()
+    publish(YEAR, revised)
+    expect(screen.queryByTestId('buchung-entwurf-uebernehmen')).toBeNull()
+    expect(screen.getByTestId('buchung-entwurf-kopf').textContent).toContain('07.03.')
+    expect(screen.getByTestId('buchung-entwurf-gebucht')).toBeTruthy()
+    publish(YEAR, { ...revised, status: 'pending' })
+    expect(screen.getByTestId('buchung-entwurf-uebernehmen')).toBeTruthy()
   })
 
   it('shows the refusal of the API on the card when taking the draft over fails', async () => {

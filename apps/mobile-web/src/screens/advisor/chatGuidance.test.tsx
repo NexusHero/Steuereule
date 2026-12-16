@@ -18,3 +18,10 @@ it('offers the two other entry points in both languages', () => {
   for (const text of ['Ich bin selbständig.', 'I am self-employed.']) expect(chatGuidance(text).business).toBe(true)
   for (const text of ['Sind die Belege vollständig?', 'Check my receipts.']) expect(chatGuidance(text).documents).toBe(true)
 })
+
+it('offers the right business book only for a matching bookkeeping question', () => {
+  expect(chatGuidance('Wie kann ich eine Rechnung für 2023 buchen?', undefined, 2023).business).toBe(true)
+  expect(chatGuidance('Ich bin selbstständig. Wie buche ich eine Rechnung für 2023?', undefined, 2024).business).toBe(false)
+  expect(chatGuidance('Wie buche ich eine Rechnung über 2023 Euro?', undefined, 2024).business).toBe(true)
+  expect(chatGuidance('Kann ich ein Hotel für den Urlaub buchen?', undefined, 2024).business).toBe(false)
+})

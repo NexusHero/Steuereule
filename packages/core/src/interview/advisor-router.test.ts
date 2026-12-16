@@ -219,3 +219,25 @@ describe('the fallback dialogue router (characterization)', () => {
     expect(turn.meta.action?.actionId).toBe(`act-${Date.parse('2026-03-01T10:00:00Z')}`)
   })
 })
+
+describe('the business book in the rules chat', () => {
+  it.each([
+    'Ich bin 2023 selbstständig. Wo kann ich eine Rechnung für mein Büro buchen?',
+    'Wie buche ich den Laptop für 600 Euro als Betriebsausgabe?',
+    'Kann ich den gesamten Jahresumsatz als eine Buchung eintragen?',
+  ])('directs a single receipt to the book without preparing an employee or bulk entry for %s', message => {
+    const turn = evaluateAdvisorTurn({ message, digest: { ...emptyDigest, taxYear: 2023 } })
+    expect(turn.replyText).toContain('Betrieb für 2023')
+    expect(turn.replyText).toContain('Beleg hochladen')
+    expect(turn.replyText).toContain('Jahressumme')
+    expect(turn.replyText).not.toContain('Homeoffice')
+    expect(turn.meta).toEqual({ sources: [] })
+  })
+
+  it('asks for a year change before opening the wrong book', () => {
+    const turn = evaluateAdvisorTurn({ message: 'Wie kann ich eine Rechnung für 2023 buchen?', digest: emptyDigest })
+    expect(turn.replyText).toContain('wechsle')
+    expect(turn.replyText).toContain('2023')
+    expect(turn.meta.action).toBeUndefined()
+  })
+})

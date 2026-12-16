@@ -37,6 +37,14 @@ function requestedYears(message: string, caseYear: number): number[] {
   return [...years]
 }
 
+/** The reply and the year-specific link must agree even before a business profile exists. */
+export function bookingRequest(message: string, caseYear: number): 'current' | 'different' | null {
+  const book = /\b(?:buchungssatz|buchhaltung|geschäftsbeleg|betriebsausgaben?|betriebseinnahmen?|jahresumsatz)\b/i.test(message)
+  const receipt = /rechnung|beleg|geschäftskonto|büromaterial|eür\b/i.test(message)
+  if (!(book || receipt) || !/\b(?:buch(?:e|en|t|ung|ungen|ungssatz|haltung)|verbuch(?:e|en|t|ung)|einbuchen)\b/i.test(message)) return null
+  return requestedYears(message, caseYear).some(year => year !== caseYear) ? 'different' : 'current'
+}
+
 const OFFICE = /home[- ]?office|tagespauschale|arbeitszimmer/i
 const TREATY = /grenzgänger|nichtrückkehr|Art\.? 15a/i
 const HOUSEHOLD = /stellplatz|parkplatz|garage|familienheimfahrt|doppelte haushalt|zweitwohnung|VI R 4\/23|VIII R 15\/24/i
@@ -63,11 +71,12 @@ export function reviewAdvisorQuestion(message: string, digest: CaseDigest) {
       && /Lohnausweis|Brutto|Betreuung|CHF|Lohnsteuer/i.test(message)) {
     return reply('In der Betragsreihe wurden Zahlen zum Datenschutz verdeckt. Kannst du für ' + digest.taxYear + ' je Person die verdeckten Werte einzeln mit Feldnamen und Währung angeben? Zum Beispiel „Person B, AHV 5100 CHF, Netto 84000 CHF“. Lass Kennungen weg.')
   }
-  if (![OFFICE, TREATY, HOUSEHOLD, ENTRY, /BFH|BVerfG|EuGH|BMF[- ]?Schreiben|\bDBA\b|Steuerjahr/i].some(pattern => pattern.test(message))) return null
+  const otherBook = bookingRequest(message, digest.taxYear) === 'different'
+  if (!otherBook && ![OFFICE, TREATY, HOUSEHOLD, ENTRY, /BFH|BVerfG|EuGH|BMF[- ]?Schreiben|\bDBA\b|Steuerjahr/i].some(pattern => pattern.test(message))) return null
   const years = requestedYears(message, digest.taxYear)
   if (years.length > 1) return reply('Geöffnet ist ' + digest.taxYear + '. Sollen wir zuerst nur dieses Steuerjahr prüfen und die anderen Jahre getrennt bearbeiten?')
   const year = years[0] ?? digest.taxYear
-  if (year !== digest.taxYear && ENTRY.test(message))
+  if (year !== digest.taxYear && (otherBook || ENTRY.test(message)))
     return reply('Du bearbeitest ' + digest.taxYear + '. Bitte wechsle für diesen Eintrag zuerst zu ' + year + '.')
   if (years.length && !reviewedYear(year)) return reply('Für ' + year + ' fehlt mir eine geprüfte Fassung. Bitte lass die damalige Rechtslage fachlich prüfen.')
   return null

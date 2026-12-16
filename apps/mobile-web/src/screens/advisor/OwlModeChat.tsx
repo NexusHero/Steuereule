@@ -77,7 +77,7 @@ export function OwlModeChat({
   // The message of the running turn is known before it is stored: its masking shows while the owl still thinks.
   const lastSaid = bridge?.pendingUserMessage ?? displayedMessages.filter((message) => message.role === 'user').at(-1)
   const latest = displayedMessages.at(-1)
-  const guidance = chatGuidance(lastSaid?.content ?? '', latest?.role === 'assistant' ? latest.meta : undefined)
+  const guidance = chatGuidance(lastSaid?.content ?? '', latest?.role === 'assistant' ? latest.meta : undefined, bridge?.taxYear)
   const chatReceipts = (): NonNullable<React.ComponentProps<typeof AdvisorChatPanel>['receipts']> => {
     return {
           onAttachReceipt: handleAttachReceipt,
