@@ -1,3 +1,5 @@
+import { readPayroll, storePayroll } from '../prisma/payroll-money.js'
+import { minorStorageEnabled } from '../prisma/tax-money.js'
 import { createHash } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import { canonicalJson, type BookingTaxKey, type ChartOfAccounts, type BookkeepingMode, type JournalEntry, type JournalLine, type LogRecord } from '@steuereule/core'
@@ -28,7 +30,7 @@ function toPayrollRun(row: { id: string; taxYear: number; person: string; busine
     month: row.month,
     kind: row.kind === 'minijob' ? 'minijob' : 'regulaer',
     employee: row.employee,
-    amounts: row.amounts,
+    amounts: readPayroll(row.amounts),
     entryNumber: row.entryNumber,
   }
 }
@@ -384,7 +386,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   async addPayrollRun(userId: string, run: Omit<PayrollRunRecord, 'id'>): Promise<PayrollRunRecord> {
-    return toPayrollRun(await this.prisma.payrollRun.create({ data: { userId, ...run } }))
+    return toPayrollRun(await this.prisma.payrollRun.create({ data: { userId, ...run, amounts: storePayroll(run.amounts, minorStorageEnabled()) } }))
   }
 
   async listRules(userId: string, person: BusinessPerson): Promise<BookingRuleRecord[]> {

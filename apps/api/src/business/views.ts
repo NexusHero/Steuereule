@@ -1,4 +1,4 @@
-import type { VatFilingPeriod, SmallBusinessResult, ChartOfAccounts, BookkeepingMode, FinancingComponents, ChurchCode, JournalEntry, ProfessionAnswers, ProfessionSuggestion } from '@steuereule/core'
+import type { Cents, VatFilingPeriod, SmallBusinessResult, ChartOfAccounts, BookkeepingMode, FinancingComponents, ChurchCode, JournalEntry, ProfessionAnswers, ProfessionSuggestion } from '@steuereule/core'
 import type { BusinessPerson } from './business.repository.js'
 import type { BookIntegrity } from './business-ledger.js'
 
@@ -74,19 +74,19 @@ export interface PayrollRunInput {
   readonly month: number
   readonly kind: 'regulaer' | 'minijob'
   readonly employee: string
-  readonly grossEur: number
-  readonly wageTaxEur?: number | undefined
-  readonly soliEur?: number | undefined
-  readonly churchTaxEur?: number | undefined
+  readonly grossEur: Cents
+  readonly wageTaxEur?: Cents | undefined
+  readonly soliEur?: Cents | undefined
+  readonly churchTaxEur?: Cents | undefined
   readonly church?: ChurchCode | null | undefined
-  readonly employeeSocialEur?: number | undefined
-  readonly employerSocialEur?: number | undefined
+  readonly employeeSocialEur?: Cents | undefined
+  readonly employerSocialEur?: Cents | undefined
   /** Pauschale Lohnsteuer the employer takes over (Kz 41), for gifts under § 37b (Kz 44), pauschale Kirchensteuer (Kz 47). */
-  readonly flatWageTaxEur?: number | undefined
-  readonly flat37bTaxEur?: number | undefined
-  readonly flatChurchTaxEur?: number | undefined
+  readonly flatWageTaxEur?: Cents | undefined
+  readonly flat37bTaxEur?: Cents | undefined
+  readonly flatChurchTaxEur?: Cents | undefined
   /** BAV-Förderbetrag taken off the wage tax (§ 100 EStG, Kz 45), at most 288 € a year per employee. */
-  readonly bavSupportEur?: number | undefined
+  readonly bavSupportEur?: Cents | undefined
   /** Minijob: the flat KV only for a Minijobber in the statutory insurance. */
   readonly statutoryHealthInsured?: boolean | undefined
   /** Minijob: exempt from the RV on application. */
@@ -96,11 +96,11 @@ export interface PayrollRunInput {
 }
 
 export interface PayrollOverview {
-  readonly runs: readonly { readonly id: string; readonly month: number; readonly kind: 'regulaer' | 'minijob'; readonly employee: string; readonly grossEur: number; readonly netEur: number; readonly wageTaxEur: number; readonly employerChargesEur: number; readonly entryNumber: number | null }[]
+  readonly runs: readonly { readonly id: string; readonly month: number; readonly kind: 'regulaer' | 'minijob'; readonly employee: string; readonly grossEur: Cents; readonly netEur: Cents; readonly wageTaxEur: Cents; readonly employerChargesEur: Cents; readonly entryNumber: number | null }[]
   readonly wageTaxPeriod: 'monat' | 'quartal' | 'jahr'
   readonly wageTaxReturns: readonly { readonly label: string; readonly due: string; readonly kennzahlen: Readonly<Record<string, number>> }[]
   /** The Minijob charges per month, to the Minijob-Zentrale (Beitragsnachweis), due on the third last bank day. */
-  readonly minijobCharges: readonly { readonly month: number; readonly totalEur: number }[]
+  readonly minijobCharges: readonly { readonly month: number; readonly totalEur: Cents }[]
   /** Church-tax codes the Anmeldung of the Betriebsstätte's Land has no line for: their tax is in Kz 83 only. */
   readonly unassignedChurchCodes: readonly string[]
 }

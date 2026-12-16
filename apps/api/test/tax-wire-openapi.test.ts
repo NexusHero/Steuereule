@@ -308,7 +308,7 @@ it('refuses to publish a monetary field on a route with no transport mapping', (
 
 it.each([
   ['lstb', 'cent'], ['ch-lohnausweis', 'rappen'], ['freischaltung', 'minor'],
-  ['new-tax-route', 'cent'], ['new-tax-route', 'rappen'],
+  ['selbststaendig/lohn', 'cent'], ['new-tax-route', 'cent'], ['new-tax-route', 'rappen'],
 ])('rejects a decimal canonical field in %s before publishing the old numeric contract', (route, unit) => {
   const value = { type: 'number', 'x-money-unit': unit }
   const input = {

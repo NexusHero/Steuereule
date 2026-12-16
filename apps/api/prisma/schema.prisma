@@ -2148,7 +2148,7 @@ model PayrollRun {
   /// The employee's name as the user calls them.
   employee    String   @map("arbeitnehmer") /// @encrypted?mode=strict
   /// The amounts as JSON (gross, wage tax, Soli, church tax and kind, social security shares).
-  amounts     String   @map("betraege") /// @encrypted?mode=strict
+  amounts     String   @map("betraege") /// @encrypted?mode=strict @money=payroll
   entryNumber Int?     @map("buchungsnummer")
   createdAt   DateTime @default(now())
 

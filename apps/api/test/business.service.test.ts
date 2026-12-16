@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0101 — the self-employment path against in-memory repositories: the switch, the profile's
 // suggestion, the append-only book with its hash chain (read and export refuse a tampered book), Storno,
 // Festschreibung, quick path, bank import, VAT, trade tax with the Hebesatz table, the ELSTER fill-in help
@@ -561,16 +562,16 @@ describe('BusinessService (ADR-0101)', () => {
 
   it('books payroll runs and derives the Lohnsteuer-Anmeldung and the Minijob charges (ADR-0101 §22)', async () => {
     const { service } = setup()
-    await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'regulaer', employee: 'Anna', grossEur: 3_000, wageTaxEur: 450, soliEur: 0, churchTaxEur: 36, church: 'ev', employeeSocialEur: 620, employerSocialEur: 640 })
-    const { entry } = await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'minijob', employee: 'Ben', grossEur: 600, statutoryHealthInsured: true })
+    await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'regulaer', employee: 'Anna', grossEur: centsFromEuro(3_000), wageTaxEur: centsFromEuro(450), soliEur: centsFromEuro(0), churchTaxEur: centsFromEuro(36), church: 'ev', employeeSocialEur: centsFromEuro(620), employerSocialEur: centsFromEuro(640) })
+    const { entry } = await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'minijob', employee: 'Ben', grossEur: centsFromEuro(600), statutoryHealthInsured: true })
     expect(entry?.date).toBe('2026-01-31')
-    await expect(service.addPayrollRun('u', 2026, A1, { month: 2, kind: 'minijob', employee: 'Ben', grossEur: 700 })).rejects.toMatchObject({ code: 'PAYROLL_MINIJOB_OVER_LIMIT' })
+    await expect(service.addPayrollRun('u', 2026, A1, { month: 2, kind: 'minijob', employee: 'Ben', grossEur: centsFromEuro(700) })).rejects.toMatchObject({ code: 'PAYROLL_MINIJOB_OVER_LIMIT' })
     const p = await service.payroll('u', 2026, A1)
     // First year: January's 450 € × 12 = 5.400 € → monthly.
     expect(p.wageTaxPeriod).toBe('monat')
-    expect(p.wageTaxReturns).toEqual([{ label: '01/2026', due: '2026-02-10', kennzahlen: { '86': 2, '42': 450, '61': 36, '83': 486 } }])
-    expect(p.minijobCharges).toEqual([{ month: 1, totalEur: 208.62 }])
-    expect(p.runs.map((r) => [r.employee, r.netEur])).toEqual([['Anna', 1_894], ['Ben', 578.4]])
+    expect(p.wageTaxReturns).toEqual([{ label: '01/2026', due: '2026-02-10', kennzahlen: { '86': 2, '42': centsFromEuro(450), '61': centsFromEuro(36), '83': centsFromEuro(486) } }])
+    expect(p.minijobCharges).toEqual([{ month: 1, totalEur: centsFromEuro(208.62) }])
+    expect(p.runs.map((r) => [r.employee, r.netEur])).toEqual([['Anna', 189400], ['Ben', 57840]])
     // The book: wages, Minijob, employer charges as Personalaufwand.
     const input = (await service.estimateInput('u', 2026, 'A'))!
     expect(input.business.selfEmployedEur).toBe(-(3_000 + 640 + 600 + 187.02))
@@ -632,21 +633,21 @@ describe('BusinessService (ADR-0101)', () => {
   it('books the pauschale Lohnsteuer, puts another community on its Land line and says when a Land has none (Vordruck 2026)', async () => {
     const { service } = setup()
     await service.saveProfile('u', 2026, A1, { municipalityAgs: '08111000' })
-    await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'regulaer', employee: 'Anna', grossEur: 3_000, wageTaxEur: 300, churchTaxEur: 24, church: 'iw', flatWageTaxEur: 50, employeeSocialEur: 600, employerSocialEur: 620 })
-    await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'regulaer', employee: 'Cem', grossEur: 2_000, wageTaxEur: 100, churchTaxEur: 8, church: 'jh' })
-    const { entry } = await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'minijob', employee: 'Ben', grossEur: 600, statutoryHealthInsured: true, u1Applies: false })
+    await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'regulaer', employee: 'Anna', grossEur: centsFromEuro(3_000), wageTaxEur: centsFromEuro(300), churchTaxEur: centsFromEuro(24), church: 'iw', flatWageTaxEur: centsFromEuro(50), employeeSocialEur: centsFromEuro(600), employerSocialEur: centsFromEuro(620) })
+    await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'regulaer', employee: 'Cem', grossEur: centsFromEuro(2_000), wageTaxEur: centsFromEuro(100), churchTaxEur: centsFromEuro(8), church: 'jh' })
+    const { entry } = await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'minijob', employee: 'Ben', grossEur: centsFromEuro(600), statutoryHealthInsured: true, u1Applies: false })
     expect(entry).not.toBeNull()
     const p = await service.payroll('u', 2026, A1)
     // Baden-Württemberg: iw on line 73; jh has no line there and stays in Kz 83 only.
-    expect(p.wageTaxReturns[0]!.kennzahlen).toEqual({ '86': 3, '42': 400, '41': 50, '48': 450, '73': 24, '83': 482 })
+    expect(p.wageTaxReturns[0]!.kennzahlen).toEqual({ '86': 3, '42': centsFromEuro(400), '41': centsFromEuro(50), '48': centsFromEuro(450), '73': centsFromEuro(24), '83': centsFromEuro(482) })
     expect(p.unassignedChurchCodes).toEqual(['jh'])
     // The Minijob without U1: 13 % + 15 % + 2 % + 0,22 % + 0,15 % of 600 € plus the RV share of 21,60 €.
-    expect(p.minijobCharges).toEqual([{ month: 1, totalEur: 203.82 }])
+    expect(p.minijobCharges).toEqual([{ month: 1, totalEur: centsFromEuro(203.82) }])
   })
 
   it('lists the charges of a privately insured, RV-exempt Minijob without U1 (09b in CI, 21.11.2026)', async () => {
     const { service } = setup()
-    await service.addPayrollRun('u', 2025, A1, { month: 1, kind: 'minijob', employee: 'Ben', grossEur: 520, statutoryHealthInsured: true, rvExempt: true, u1Applies: false })
+    await service.addPayrollRun('u', 2025, A1, { month: 1, kind: 'minijob', employee: 'Ben', grossEur: centsFromEuro(520), statutoryHealthInsured: true, rvExempt: true, u1Applies: false })
     expect((await service.payroll('u', 2025, A1)).minijobCharges).toHaveLength(1)
   })
 
@@ -677,11 +678,11 @@ describe('BusinessService (ADR-0101)', () => {
 
   it('books the pauschale Lohnsteuer on „Pauschale Steuer für Arbeitnehmer“ (DATEV 4198) and caps the BAV-Förderbetrag at 288 € (§ 100 EStG)', async () => {
     const { service } = setup()
-    const { entry } = await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'regulaer', employee: 'Anna', grossEur: 3_000, wageTaxEur: 300, flatWageTaxEur: 50, bavSupportEur: 200 })
+    const { entry } = await service.addPayrollRun('u', 2026, A1, { month: 1, kind: 'regulaer', employee: 'Anna', grossEur: centsFromEuro(3_000), wageTaxEur: centsFromEuro(300), flatWageTaxEur: centsFromEuro(50), bavSupportEur: centsFromEuro(200) })
     expect(entry!.lines.find((l) => l.account === '4198')).toMatchObject({ side: 'debit', amount: 5_000 })
-    await expect(service.addPayrollRun('u', 2026, A1, { month: 2, kind: 'regulaer', employee: 'Anna', grossEur: 3_000, wageTaxEur: 300, bavSupportEur: 100 })).rejects.toMatchObject({ code: 'PAYROLL_BAV_SUPPORT' })
+    await expect(service.addPayrollRun('u', 2026, A1, { month: 2, kind: 'regulaer', employee: 'Anna', grossEur: centsFromEuro(3_000), wageTaxEur: centsFromEuro(300), bavSupportEur: centsFromEuro(100) })).rejects.toMatchObject({ code: 'PAYROLL_BAV_SUPPORT' })
     const p = await service.payroll('u', 2026, A1)
-    expect(p.wageTaxReturns[0]!.kennzahlen).toMatchObject({ '90': 1, '45': 200, '48': 150 })
+    expect(p.wageTaxReturns[0]!.kennzahlen).toMatchObject({ '90': 1, '45': centsFromEuro(200), '48': centsFromEuro(150) })
   })
 
   it('takes a building with its facts, refuses the Sonder-AfA above the profit limit, and lets § 20 Nr. 2 allow the Istversteuerung', async () => {

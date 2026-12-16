@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0101 — profile paths that business.service.test.ts leaves out, against in-memory repositories: the view of
 // an untouched business, every field cleared again with null, the book frame fixed once something is booked, a
 // further business kept while it has assets or payroll runs, and person-wide facts saved from a further business
@@ -130,7 +131,7 @@ describe('BusinessProfileService (ADR-0101 §3)', () => {
     const A2 = { person: 'A', business: 2 } as const
     const A3 = { person: 'A', business: 3 } as const
     await service.createAsset('u', YEAR, A2, { label: 'Werkbank', account: '0440', acquisitionDate: '2025-02-01', acquisitionCostCents: 300_000, method: 'linear', usefulLifeYears: 10 })
-    await service.addPayrollRun('u', YEAR, A3, { month: 1, kind: 'regulaer', employee: 'Mitarbeiter Q', grossEur: 2_000, wageTaxEur: 100, employeeSocialEur: 400, employerSocialEur: 420 })
+    await service.addPayrollRun('u', YEAR, A3, { month: 1, kind: 'regulaer', employee: 'Mitarbeiter Q', grossEur: centsFromEuro(2_000), wageTaxEur: centsFromEuro(100), employeeSocialEur: centsFromEuro(400), employerSocialEur: centsFromEuro(420) })
     await expect(service.removeBusiness('u', YEAR, A2)).rejects.toMatchObject({ code: 'BUSINESS_HAS_RECORDS' })
     // The payroll run posted an entry, so business 3 has a book: that reason comes first.
     await expect(service.removeBusiness('u', YEAR, A3)).rejects.toMatchObject({ code: 'BUSINESS_HAS_BOOK' })

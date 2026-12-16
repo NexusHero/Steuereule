@@ -1,11 +1,11 @@
-import { moneyUnit } from '../../common/money-unit.js'
+import { moneyCount, moneyUnit } from '../../common/money-unit.js'
 // Typed wire shapes of the derived results (ADR-0101): closing, VAT, trade tax, losses, assets, catalogues,
 // and the profile/mapping inputs the app edits. Units are stated on every amount: `Cents` (integer cents)
 // or `Eur` (euros as numbers, two decimals at most).
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator'
-import { BANK_CSV_PRESETS, CATALOG_PROFESSIONS, CHURCH_CODES, FREE_ACTIVITIES, USEFUL_LIVES, type ChurchCode } from '@steuereule/core'
+import { BANK_CSV_PRESETS, CATALOG_PROFESSIONS, CHURCH_CODES, FREE_ACTIVITIES, USEFUL_LIVES, type ChurchCode, type Cents } from '@steuereule/core'
 import type { InputVatCorrectionLine, PayrollOverview, VatPrepaymentOverview } from '../views.js'
 
 export const ASSET_CATEGORIES = Object.keys(USEFUL_LIVES) as (keyof typeof USEFUL_LIVES)[]
@@ -551,24 +551,26 @@ export class SpecialTariffsDto {
 // ---------------------------------------------------------------------------------------------------
 // Lohn (ADR-0101 §22)
 
+const PAYROLL_CENTS = { ...moneyCount('cent'), description: 'Euros.' } as const
+
 export class PayrollRunInputDto {
   @ApiProperty({ type: Number, minimum: 1, maximum: 12 }) @IsInt() @Min(1) @Max(12) month!: number
   @ApiProperty({ enum: ['regulaer', 'minijob'] }) @IsIn(['regulaer', 'minijob']) kind!: 'regulaer' | 'minijob'
   @ApiProperty({ type: String, maxLength: 80, description: 'The employee as the user calls them.' }) @IsString() @MaxLength(80) employee!: string
-  @ApiProperty(EUR) @IsNumber() @Min(0) grossEur!: number
-  @ApiPropertyOptional(EUR) @IsOptional() @IsNumber() @Min(0) wageTaxEur?: number | undefined
-  @ApiPropertyOptional(EUR) @IsOptional() @IsNumber() @Min(0) soliEur?: number | undefined
-  @ApiPropertyOptional(EUR) @IsOptional() @IsNumber() @Min(0) churchTaxEur?: number | undefined
+  @ApiProperty(PAYROLL_CENTS) @IsInt() @Min(0) grossEur!: Cents
+  @ApiPropertyOptional(PAYROLL_CENTS) @IsOptional() @IsInt() @Min(0) wageTaxEur?: Cents | undefined
+  @ApiPropertyOptional(PAYROLL_CENTS) @IsOptional() @IsInt() @Min(0) soliEur?: Cents | undefined
+  @ApiPropertyOptional(PAYROLL_CENTS) @IsOptional() @IsInt() @Min(0) churchTaxEur?: Cents | undefined
   @ApiPropertyOptional({ enum: [...CHURCH_CODES], nullable: true, description: 'Church-tax code of the ELStAM; ev and rk go to Kz 61/62, the others to the line of the Betriebsstätte’s Land.' })
   @IsOptional()
   @IsIn([...CHURCH_CODES, null])
   church?: ChurchCode | null | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'Pauschale Lohnsteuer the employer takes over (§§ 40, 40a Abs. 1, 3, 40b EStG), Kz 41.' }) @IsOptional() @IsNumber() @Min(0) flatWageTaxEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'Pauschale Lohnsteuer under § 37b EStG, Kz 44.' }) @IsOptional() @IsNumber() @Min(0) flat37bTaxEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'Pauschale Kirchensteuer in the simplified procedure, Kz 47.' }) @IsOptional() @IsNumber() @Min(0) flatChurchTaxEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'BAV-Förderbetrag taken off the wage tax (§ 100 EStG), Kz 45; at most 288 € a year per employee.' }) @IsOptional() @IsNumber() @Min(0) @Max(288) bavSupportEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'The employee’s share of social security.' }) @IsOptional() @IsNumber() @Min(0) employeeSocialEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'The employer’s share and the levies.' }) @IsOptional() @IsNumber() @Min(0) employerSocialEur?: number | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'Pauschale Lohnsteuer the employer takes over (§§ 40, 40a Abs. 1, 3, 40b EStG), Kz 41.' }) @IsOptional() @IsInt() @Min(0) flatWageTaxEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'Pauschale Lohnsteuer under § 37b EStG, Kz 44.' }) @IsOptional() @IsInt() @Min(0) flat37bTaxEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'Pauschale Kirchensteuer in the simplified procedure, Kz 47.' }) @IsOptional() @IsInt() @Min(0) flatChurchTaxEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'BAV-Förderbetrag taken off the wage tax (§ 100 EStG), Kz 45; at most 288 € a year per employee.' }) @IsOptional() @IsInt() @Min(0) @Max(28_800) bavSupportEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'The employee’s share of social security.' }) @IsOptional() @IsInt() @Min(0) employeeSocialEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'The employer’s share and the levies.' }) @IsOptional() @IsInt() @Min(0) employerSocialEur?: Cents | undefined
   @ApiPropertyOptional({ type: Boolean, description: 'Minijob: in the statutory health insurance (flat 13 % KV).' }) @IsOptional() @IsBoolean() statutoryHealthInsured?: boolean | undefined
   @ApiPropertyOptional({ type: Boolean, description: 'Minijob: exempt from the pension insurance.' }) @IsOptional() @IsBoolean() rvExempt?: boolean | undefined
   @ApiPropertyOptional({ type: Boolean, description: 'Minijob: false for an employer with more than 30 employees, who pays no U1 (§ 1 Abs. 1 AAG).' }) @IsOptional() @IsBoolean() u1Applies?: boolean | undefined
@@ -579,22 +581,22 @@ export class PayrollRunDto {
   @ApiProperty({ type: Number }) month!: number
   @ApiProperty({ enum: ['regulaer', 'minijob'] }) kind!: 'regulaer' | 'minijob'
   @ApiProperty({ type: String }) employee!: string
-  @ApiProperty(EUR) grossEur!: number
-  @ApiProperty(EUR) netEur!: number
-  @ApiProperty(EUR) wageTaxEur!: number
-  @ApiProperty(EUR) employerChargesEur!: number
+  @ApiProperty(PAYROLL_CENTS) grossEur!: Cents
+  @ApiProperty(PAYROLL_CENTS) netEur!: Cents
+  @ApiProperty(PAYROLL_CENTS) wageTaxEur!: Cents
+  @ApiProperty(PAYROLL_CENTS) employerChargesEur!: Cents
   @ApiProperty({ type: Number, nullable: true }) entryNumber!: number | null
 }
 
 export class WageTaxReturnDto {
   @ApiProperty({ type: String }) label!: string
   @ApiProperty({ type: String }) due!: string
-  @ApiProperty({ ...moneyUnit('payrollMap'), type: 'object', additionalProperties: { type: 'number' }, description: 'Kennzahl → value (Lohnsteuer-Anmeldung).' }) kennzahlen!: Record<string, number>
+  @ApiProperty({ ...moneyUnit('payrollMap'), type: 'object', additionalProperties: { type: 'integer' }, description: 'Kennzahl → value (Lohnsteuer-Anmeldung).' }) kennzahlen!: Record<string, number>
 }
 
 export class MinijobMonthDto {
   @ApiProperty({ type: Number }) month!: number
-  @ApiProperty({ ...EUR, description: 'Employer charges and the Minijobber’s RV share, to the Minijob-Zentrale.' }) totalEur!: number
+  @ApiProperty({ ...PAYROLL_CENTS, description: 'Employer charges and the Minijobber’s RV share, to the Minijob-Zentrale.' }) totalEur!: Cents
 }
 
 export class PayrollOverviewDto implements PayrollOverview {

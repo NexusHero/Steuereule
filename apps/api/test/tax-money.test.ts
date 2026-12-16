@@ -87,6 +87,22 @@ describe('encrypted tax money', () => {
     expect(encodeStored(unit, '{"text":"500 CHF"}')).toBe('{"text":"500 CHF"}')
   })
 
+  it('keeps payroll currency and text separate, including on exports and repeated backfills', () => {
+    const unit = storageUnit('PayrollRun', 'amounts', {})
+    expect(unit).toBe('payroll')
+    const row = { kind: 'regulaer', church: 'rk', grossEur: 1234.01, wageTaxEur: 0.01, soliEur: 0, churchTaxEur: 0, employeeSocialEur: 0, employerSocialEur: 0, netEur: 1234 }
+    const raw = JSON.stringify(row)
+    const tagged = encodeStored(unit, raw)
+    expect(tagged).toMatch(/^pay1:/)
+    expect(JSON.parse(tagged.slice(5))).toEqual({ ...row, grossEur: 123401, wageTaxEur: 1, netEur: 123400 })
+    expect(encodeStored(unit, tagged)).toBe(tagged)
+    expect(JSON.parse(String(decodeStored(unit, tagged)))).toEqual(row)
+    for (const invalid of [{ grossEur: 1.001 }, { extraEur: 50 }, { grossEur: { rappen: 123401 } }]) {
+      expect(() => encodeStored(unit, JSON.stringify({ ...row, ...invalid }))).toThrow()
+    }
+    expect(() => encodeStored(unit, 'pay1:' + raw)).toThrow()
+  })
+
   it('preserves the date of each encrypted repair', () => {
     const input = '[{"betrag":10,"datum":"2024-01-02"}]'
     const encoded = encodeStored('repairs', input)

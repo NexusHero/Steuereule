@@ -1,4 +1,4 @@
-import type { ChartOfAccounts, BookkeepingMode, JournalEntry, Ledger, LogRecord } from '@steuereule/core'
+import type { PayrollAmounts, ChartOfAccounts, BookkeepingMode, JournalEntry, Ledger, LogRecord } from '@steuereule/core'
 
 export type BusinessPerson = 'A' | 'B'
 
@@ -120,7 +120,7 @@ export interface BookingRuleRecord {
   readonly text: string | null
 }
 
-/** One payroll run (ADR-0101 §22); `amounts` is JSON of the core PayrollRunAmounts and the church kind. */
+/** One payroll run (ADR-0101 §22); the repository reads amounts in cents for both storage formats. */
 export interface PayrollRunRecord {
   readonly id: string
   readonly taxYear: number
@@ -129,7 +129,7 @@ export interface PayrollRunRecord {
   readonly month: number
   readonly kind: 'regulaer' | 'minijob'
   readonly employee: string
-  readonly amounts: string
+  readonly amounts: PayrollAmounts
   readonly entryNumber: number | null
 }
 

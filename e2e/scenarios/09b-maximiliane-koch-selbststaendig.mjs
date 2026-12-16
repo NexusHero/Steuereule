@@ -682,8 +682,8 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('lohn-art-regulaer').click()
   await byId('lohn-employee').fill('Anna')
   await byId('lohn-month').fill('2')
-  await byId('lohn-grossEur').fill('3000')
-  await byId('lohn-wageTaxEur').fill('300')
+  await byId('lohn-grossEur').fill('3000,01')
+  await byId('lohn-wageTaxEur').fill('300,01')
   await byId('lohn-churchTaxEur').fill('24')
   await byId('lohn-employeeSocialEur').fill('600')
   await byId('lohn-employerSocialEur').fill('620')
@@ -694,8 +694,11 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('lohn-buchen').click()
   await see('lohn-laeufe')
   await see('lohn-anmeldungen')
-  // January's 300 € × 12 = 3.600 €: quarterly (§ 41a Abs. 2 EStG).
+  // The first payroll month has 300.01 euros of wage tax. Keep the cent after the refresh.
   await see('lohn-lsta-Q1/2025')
+  await byId('lohn-laeufe').filter({ hasText: '3.000,01' }).waitFor({ state: 'visible' })
+  const quarter = byId('lohn-lsta-Q1/2025')
+  await quarter.filter({ hasText: '300,01' }).filter({ hasText: '324,01' }).waitFor({ state: 'visible' })
   // A community the Land's Anmeldung has no line for is said so (served by a route mock).
   await page.route(`${API}/lohn`, (route) => withFacts(route, { unassignedChurchCodes: ['iw'] }))
   await go('lohn')

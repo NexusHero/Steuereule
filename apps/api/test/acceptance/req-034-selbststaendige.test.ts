@@ -7,7 +7,8 @@
 // anything else in the database it runs against.
 import { generateKey, getMessageKeyFingerprint, parseKeySync } from '@47ng/cloak'
 import { Prisma, PrismaClient } from '@prisma/client'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import { backfillTaxMoney } from '../../src/prisma/tax-money-backfill.js'
 import { resolveFieldEncryptionKey } from '../../src/prisma/field-encryption-key.js'
 import { prismaRotationStore, rotateFieldEncryption, rotationKeys } from '../../src/prisma/field-key-rotation.js'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
@@ -103,6 +104,47 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     const euro = { cent: 123401 }
     expect(await upload(xml.replaceAll('CHF', 'EUR'), false, false)).toMatchObject({ parsed: { amountEur: 1234.01, originalAmount: euro } })
     expect(await upload('Übersetzung\nGesamt 1.234,01 EUR', true)).toMatchObject({ parsed: { amountEur: euro, originalAmount: euro }, stagedAction: expect.anything() })
+  })
+
+  it('keeps payroll cents and employee counts separate across both stored formats', async () => {
+    const { userId, cookie } = await selfEmployed('req034-payroll@example.com')
+    const url = baseUrl + '/v1/steuerjahre/' + YEAR + '/selbststaendig/lohn'
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'content-type': 'application/json', 'x-tax-money': 'minor-v1' }
+    const base = { kind: 'regulaer', employee: 'A', month: 1 }
+    try {
+      vi.stubEnv('TAX_MONEY_STORAGE', undefined)
+      expect((await call(cookie, 'POST', '/lohn', { ...base, grossEur: 1234.01, wageTaxEur: 100.01, bavSupportEur: 100.01 })).ok).toBe(true)
+      vi.stubEnv('TAX_MONEY_STORAGE', 'minor-v1')
+      const post = (support: number) => fetch(url, { method: 'POST', headers, body: JSON.stringify({
+        ...base, month: 2, grossEur: { cent: 123401 }, wageTaxEur: { cent: 20002 }, bavSupportEur: { cent: support },
+      }) })
+      expect((await post(18799)).ok).toBe(true)
+      expect((await post(1)).ok).toBe(false)
+      const rows = await prisma.payrollRun.findMany({ where: { userId }, orderBy: { month: 'asc' } })
+      expect(rows).toHaveLength(2)
+      expect(JSON.parse(rows[0]!.amounts)).toMatchObject({ grossEur: 1234.01, wageTaxEur: 100.01 })
+      expect(rows[1]!.amounts).toMatch(/^pay1:/)
+      expect(JSON.parse(rows[1]!.amounts.slice(5))).toMatchObject({ grossEur: 123401, netEur: 103399, wageTaxEur: 20002, bavSupportEur: 18799 })
+      const store = prismaRotationStore(owner)
+      const keys = rotationKeys(resolveFieldEncryptionKey(process.env))
+      const scope = { ownerIds: [userId] }
+      expect(await backfillTaxMoney(store, keys, scope)).toMatchObject({ pending: 1, changed: 0, unreadable: 0 })
+      const apply = { ...scope, apply: true }
+      expect(await backfillTaxMoney(store, keys, apply)).toMatchObject({ changed: 1, unreadable: 0 })
+      const migrated = await prisma.payrollRun.findUniqueOrThrow({ where: { id: rows[0]!.id } })
+      expect(migrated.amounts).toMatch(/^pay1:/)
+      expect(JSON.parse(migrated.amounts.slice(5))).toMatchObject({ grossEur: 123401, netEur: 113400, wageTaxEur: 10001, bavSupportEur: 10001 })
+      expect(await backfillTaxMoney(store, keys, apply)).toMatchObject({ changed: 0, unreadable: 0 })
+      const current = await (await fetch(url, { headers })).json()
+      expect(current).toMatchObject({ runs: [{ netEur: { cent: 113400 } }, { netEur: { cent: 103399 } }],
+        wageTaxReturns: [{ kennzahlen: { 86: 1, 90: 1, 42: { cent: 30003 }, 45: { cent: 28800 }, 83: { cent: 1203 } } }] })
+      vi.stubEnv('TAX_MONEY_STORAGE', undefined)
+      expect(await (await call(cookie, 'GET', '/lohn')).json()).toMatchObject({
+        runs: [{ netEur: 1134 }, { netEur: 1033.99 }], wageTaxReturns: [{ kennzahlen: { 86: 1, 90: 1, 42: 300.03, 45: 288, 83: 12.03 } }],
+      })
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('preserves one cent across payroll, the ledger and the installed client', async () => {

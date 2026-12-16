@@ -364,7 +364,7 @@ export class BusinessProfileDto {
 export class JournalLineDto {
   @ApiProperty({ type: String }) account!: string
   @ApiProperty({ enum: ['debit', 'credit'] }) side!: 'debit' | 'credit'
-  @ApiProperty({ ...moneyUnit('minor'), type: Number, description: 'Cents.' }) amount!: number
+  @ApiProperty({ ...moneyUnit('minor'), type: 'integer', description: 'Cents.' }) amount!: number
   @ApiProperty({ type: String }) taxKey!: string
   @ApiProperty({ enum: ['base', 'tax'], nullable: true }) taxPart!: 'base' | 'tax' | null
 }
