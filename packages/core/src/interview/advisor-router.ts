@@ -2,9 +2,12 @@
 // topic handlers tried in a fixed order. The first handler that recognises the message answers it,
 // with follow-up choices to tap or one draft whose refund effect the simulator computes; a message
 // no handler recognises gets the general answer.
-import { CHAT_TAX_YEARS, getTaxYearParameters, type TaxYearParameters } from '../math/tax-parameters'
+import { centsFromEuro, majorText, type Cents } from '../common/cents'
+import { courseCosts, eurosNear, expenseText, hasCurrency, moneyNear, roundingNote } from './advisor-amounts'
+import { getTaxYearParameters, type TaxYearParameters } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { furtherWorkExpensesEur } from '../domains/work-expenses'
+import { checkDraftPerson, type AdvisorHousehold } from './advisor-household'
 import { reviewAdvisorQuestion } from './advisor-quality'
 import { checkAdvisorInputBoundary, mentionsOtherPerson } from './advisor-guard'
 import { applyCandidateToDigest, readCurrentValueFromDigest, simulateAdvisorFieldDelta, simulatedDraftEffect, workAllowancesOf } from './advisor-simulation'
@@ -12,37 +15,12 @@ import { ADVISOR_LEGAL_SOURCES } from './advisor-sources'
 import type { AdvisorActionProposal, AdvisorMessageMeta, CaseDigest } from './advisor-types'
 import type { Screen } from './marking'
 
-function extractFirstEuroAmount(text: string): number | null {
-  const match = text.match(/(\d{1,3}(?:[.\s]\d{3})+|(?<!\d)\d+)\s*(?:€|eur|euro|chf)/i) ?? text.match(/\b(\d{2,5})\b/)
-  if (!match || !match[1]) return null
-  const clean = match[1].replace(/[.\s]/g, '')
-  const n = Number.parseInt(clean, 10)
-  if (!Number.isFinite(n) || n <= 0 || CHAT_TAX_YEARS.includes(n)) return null
-  return n
-}
-
-/**
- * The amount that belongs to a topic: the first one in the part of the sentence that names it.
- * "Brutto 46.800 €, 250 € gespendet" gives 250 for donations, not the wage. Null when that part has
- * no amount: then the fallback asks instead of drafting a number that was meant for something else.
- */
-export function extractAmountNear(text: string, topic: RegExp): number | null {
-  // A dot between digits is a thousands separator (1.800 €), not the end of a sentence.
-  // "und" joins two statements as often as a comma does ("46.800 € verdient und 250 € gespendet").
-  const parts = text.split(/(?<!\d)\.|\.(?!\d)|[;\n!?]|,(?!\d)|\s(?:und|sowie)\s/i)
-  const part = parts.find((candidate) => topic.test(candidate))
-  if (part === undefined) return null
-  const match = part.match(/(\d{1,3}(?:[.\s]\d{3})+|(?<!\d)\d+)\s*(?:€|eur|euro|chf)/i)
-  if (!match || !match[1]) return null
-  const n = Number.parseInt(match[1].replace(/[.\s]/g, ''), 10)
-  return Number.isFinite(n) && n > 0 ? n : null
-}
+export { extractAmountNear } from './advisor-amounts'
 
 function extractKilometers(text: string): number | null {
-  const match = text.match(/(\d{1,3})\s*(?:km|kilometer)/i)
-  if (!match || !match[1]) return null
-  const n = Number.parseInt(match[1], 10)
-  return Number.isFinite(n) && n > 0 && n <= 999 ? n : null
+  if ((text.match(/(?:km|kilometer)\b/gi)?.length ?? 0) !== 1 || /hin und zurück|\bnicht\b|\d\s+\d{3}\s*km/i.test(text)) return null
+  const match = /(?<![\d.,'’+−-])([1-9]\d{0,2})\s*(?:km|kilometer)\b/i.exec(text)
+  return match ? Number(match[1]) : null
 }
 
 /** "an 80 Tagen", "80 Tage", "80 Homeoffice-Tagen": the day count the user named, or null. */
@@ -143,14 +121,17 @@ const reviewTurn: TopicHandler = ({ lower, digest }) => {
 const DONATION_KEYWORDS = ['spende', 'zuwendung', 'gemeinnützig']
 
 /** The stated amount, else the prior year's when the user asks to take it over; none is assumed. */
-function donationAmount({ message, lower, digest }: RoutedMessage): number | null {
-  const explicitAmount = extractAmountNear(message, /spend|zuwendung|gemeinnützig/i)
-  const usePriorYear = lower.includes('vorjahr') && !lower.includes('prüfen') && !lower.includes('klären')
-  return explicitAmount ?? (usePriorYear ? digest.priorYearComparison.donationsEur : null)
+function donationAmount({ message, lower, digest }: RoutedMessage): Cents | null {
+  const explicit = eurosNear(message, /spend|zuwendung|gemeinnützig/i)
+  if (explicit) return explicit
+  const prior = digest.priorYearComparison.donationsEur
+  const reuse = lower.includes('vorjahr') && !lower.includes('prüfen') && !lower.includes('klären')
+  return !hasCurrency(message) && reuse && prior ? centsFromEuro(prior) : null
 }
 
-function donationDraft({ digest, makeActionId }: RoutedMessage, amount: number): AdvisorFallbackTurn {
-  const sim = simulateAdvisorFieldDelta(digest, 'interview', 'spenden-betrag', String(amount))
+function donationDraft({ digest, makeActionId }: RoutedMessage, cents: Cents): AdvisorFallbackTurn {
+  const amount = expenseText('spenden-betrag', cents)
+  const sim = simulateAdvisorFieldDelta(digest, 'interview', 'spenden-betrag', amount)
   return {
     replyText: `Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über ${amount} € vorbereitet:`,
     meta: {
@@ -164,7 +145,7 @@ function donationDraft({ digest, makeActionId }: RoutedMessage, amount: number):
         expectedPreviousValue: sim.previousValue,
         newValue: String(amount),
         ...simulatedDraftEffect(sim),
-        reason: 'Sonderausgabenabzug nach § 10b EStG mindert das zu versteuernde Einkommen ab dem ersten Euro über dem Pauschbetrag (36 €).',
+        reason: roundingNote(cents, amount) + 'Sonderausgabenabzug nach § 10b EStG mindert das zu versteuernde Einkommen ab dem ersten Euro über dem Pauschbetrag (36 €).',
         sourceId: 'estg-10b',
       }),
     },
@@ -178,7 +159,7 @@ function donationQuestion(digest: CaseDigest): AdvisorFallbackTurn {
     meta: {
       sources: ['estg-10b'],
       choices: [
-        ...(priorYearDonations !== null ? [`Wie im Vorjahr (${priorYearDonations} €) übernehmen`] : []),
+        ...(priorYearDonations !== null ? [`Spende wie im Vorjahr (${priorYearDonations} €) übernehmen`] : []),
         '120 € Spenden eintragen',
         '300 € Spenden eintragen',
       ],
@@ -189,7 +170,11 @@ function donationQuestion(digest: CaseDigest): AdvisorFallbackTurn {
 const donationsTurn: TopicHandler = (routed) => {
   if (!includesAny(routed.lower, DONATION_KEYWORDS)) return null
   const amount = donationAmount(routed)
-  return amount !== null ? donationDraft(routed, amount) : donationQuestion(routed.digest)
+  if (amount) return donationDraft(routed, amount)
+  if (hasCurrency(routed.message)) {
+    return { replyText: 'Wie hoch war deine Spende in Euro? Nenne zum Beispiel „Spende 125,50 €“.', meta: { sources: ['estg-10b'] } }
+  }
+  return donationQuestion(routed.digest)
 }
 
 // 4. Homeoffice-Tagespauschale (§ 4 Abs. 5 Nr. 6c EStG): drafts only the days the user stated (K1).
@@ -309,32 +294,23 @@ const TRAINING_DETAIL_KEYWORDS = ['8 std', 'übernachtung', 'online-kurs']
  * was a training, and promises no effect it cannot calculate (#476).
  */
 function trainingDraft({ message, digest, makeActionId }: RoutedMessage): AdvisorFallbackTurn {
-  const reimbursement = /erstatt|zuschuss|übernommen|ersetzt|arbeitgeber.*(?:zahlt|bezahlt|trägt)/i.test(message) && !/\bkeine? (?:erstattung|zuschuss)\b/i.test(message)
-  const amounts = [...message.matchAll(/(?<![\d.,])(\d+(?:\.\d{3})*)\s*(?:€|eur(?:o)?\b)/gi)]
-  const fee = extractAmountNear(message, /kurs|fortbildung/i)
-  const refunded = extractAmountNear(message, /erstatt|zuschuss|übernommen|ersetzt|arbeitgeber/i)
-  let statedCosts = extractFirstEuroAmount(message)
-  let detail = ''
-  if (reimbursement) {
-    if (!/\bsteuerfrei\b/i.test(message) || /nicht steuerfrei|steuerpflichtig|\?|unklar|falls|vielleicht/i.test(message) ||
-      amounts.length !== 2 || fee === null || refunded === null || refunded > fee ||
-      amounts.map((amount) => Number(amount[1]!.replaceAll('.', ''))).sort((a, b) => a - b).join('/') !== [refunded, fee].join('/')) {
-      return {
-        replyText: 'Wie hoch waren die Kursgebühr und der Zuschuss jeweils? War der Zuschuss steuerfrei oder wurde er als Arbeitslohn versteuert? Davon hängt der abziehbare Eigenanteil ab [estg-3c-1].',
-        meta: { sources: ['estg-3c-1'] },
-      }
+  const course = courseCosts(message)
+  if (course.kind === 'clarify') {
+    return {
+      replyText: 'Wie hoch waren die Kursgebühr und der Zuschuss jeweils in Euro? War der Zuschuss steuerfrei oder wurde er als Arbeitslohn versteuert? Davon hängt der abziehbare Eigenanteil ab [estg-3c-1].',
+      meta: { sources: ['estg-3c-1'] },
     }
-    statedCosts = fee - refunded
-    detail = `Von ${fee} € Kursgebühr bleiben nach ${refunded} € steuerfreier Erstattung ${statedCosts} € Eigenanteil [estg-3c-1]. `
-    if (statedCosts === 0) return { replyText: detail + 'Für die Kursgebühr bleibt kein eigener Aufwand.', meta: { sources: ['estg-3c-1'] } }
-  } else if (amounts.length > 1 || /\d,\d{1,2}\s*(?:€|eur)|\bCHF\b/i.test(message)) {
-    return { replyText: 'Wie hoch war dein eigener Anteil an der beruflichen Kursgebühr in Euro?', meta: { sources: ['estg-9-1'] } }
   }
+  if (course.kind !== 'draft') {
+    return { replyText: 'Wie hoch war dein eigener Anteil an der beruflichen Kursgebühr in Euro? Bitte gib den Betrag zum Beispiel als 1250,00 € an.', meta: { sources: ['estg-9-1'] } }
+  }
+  const { cost: statedCosts, detail, reimbursed: reimbursement } = course
+  if (statedCosts === 0) return { replyText: detail + 'Für die Kursgebühr bleibt kein eigener Aufwand [estg-3c-1].', meta: { sources: ['estg-3c-1'] } }
   const trainingField = statedCosts !== null ? 'fortbildung-kosten' : 'fortbildung'
-  const trainingValue = statedCosts !== null ? String(statedCosts) : 'Ja'
+  const trainingValue = statedCosts !== null ? expenseText(trainingField, statedCosts) : 'Ja'
   const sim = simulateAdvisorFieldDelta(digest, 'interview', trainingField, trainingValue)
   return {
-    replyText: detail + (statedCosts !== null
+    replyText: (detail ? detail.trimEnd() + ' [estg-3c-1] ' : '') + (statedCosts !== null
       ? 'Den selbst getragenen Betrag für die berufliche Fortbildung habe ich als Werbungskosten vorbereitet [estg-9-1]. Die Ausgaben und die Änderung der Steuer sind zwei unterschiedliche Beträge.'
       : 'Ich habe die Fortbildung vorgemerkt. Welche Kosten hast du selbst getragen? Fahrten [estg-9-1-4a] und Verpflegung bei einer Auswärtstätigkeit [estg-9-4a] prüfen wir getrennt.'),
     meta: {
@@ -348,7 +324,7 @@ function trainingDraft({ message, digest, makeActionId }: RoutedMessage): Adviso
         expectedPreviousValue: sim.previousValue,
         newValue: trainingValue,
         ...simulatedDraftEffect(sim),
-        reason: detail + 'Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.',
+        reason: detail + (statedCosts ? roundingNote(statedCosts, trainingValue) : '') + 'Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.',
         sourceId: 'estg-9-1',
       }),
     },
@@ -367,7 +343,7 @@ function trainingQuestion(): AdvisorFallbackTurn {
 
 const trainingTurn: TopicHandler = (routed) => {
   if (!includesAny(routed.lower, TRAINING_KEYWORDS)) return null
-  const hasDetails = includesAny(routed.lower, TRAINING_DETAIL_KEYWORDS) || extractFirstEuroAmount(routed.message) !== null
+  const hasDetails = includesAny(routed.lower, TRAINING_DETAIL_KEYWORDS) || hasCurrency(routed.message)
   return hasDetails ? trainingDraft(routed) : trainingQuestion()
 }
 
@@ -422,8 +398,9 @@ const workToolsTurn: TopicHandler = (routed) => {
 }
 
 // 7. Beruflicher Umzug (§ 9 Abs. 1 EStG): only with the amount that belongs to the move.
-function relocationDraft({ digest, makeActionId }: RoutedMessage, amount: number): AdvisorFallbackTurn {
-  const sim = simulateAdvisorFieldDelta(digest, 'interview', 'umzug-kosten', String(amount))
+function relocationDraft({ digest, makeActionId }: RoutedMessage, cents: Cents): AdvisorFallbackTurn {
+  const amount = expenseText('umzug-kosten', cents)
+  const sim = simulateAdvisorFieldDelta(digest, 'interview', 'umzug-kosten', amount)
   return {
     replyText: `Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über ${amount} € vorbereitet:`,
     meta: {
@@ -437,7 +414,7 @@ function relocationDraft({ digest, makeActionId }: RoutedMessage, amount: number
         expectedPreviousValue: sim.previousValue,
         newValue: String(amount),
         ...simulatedDraftEffect(sim),
-        reason: 'Werbungskostenabzug für beruflich veranlasste Umzugskosten (§ 9 Abs. 1 EStG).',
+        reason: roundingNote(cents, amount) + 'Werbungskostenabzug für beruflich veranlasste Umzugskosten (§ 9 Abs. 1 EStG).',
         sourceId: 'estg-9-1',
       }),
     },
@@ -445,8 +422,12 @@ function relocationDraft({ digest, makeActionId }: RoutedMessage, amount: number
 }
 
 const relocationTurn: TopicHandler = (routed) => {
-  const amount = routed.lower.includes('umzug') ? extractAmountNear(routed.message, /umzug|umgezogen/i) : null
-  return amount === null ? null : relocationDraft(routed, amount)
+  if (!routed.lower.includes('umzug')) return null
+  const amount = eurosNear(routed.message, /umzug|umgezogen/i)
+  if (amount) return relocationDraft(routed, amount)
+  return hasCurrency(routed.message)
+    ? { replyText: 'Welchen Betrag hast du für den beruflichen Umzug selbst bezahlt? Bitte nenne ihn in Euro, zum Beispiel 1250,00 €.', meta: { sources: ['estg-9-1'] } }
+    : null
 }
 
 // 8. Pendlerpauschale / Arbeitsweg (§ 9 Abs. 1 EStG): only with a distance; without one the next topics answer.
@@ -475,19 +456,22 @@ function commuteDraft({ digest, makeActionId }: RoutedMessage, km: number): Advi
 
 const commuteTurn: TopicHandler = (routed) => {
   if (!includesAny(routed.lower, COMMUTE_KEYWORDS)) return null
-  const km = extractKilometers(routed.message) ?? extractFirstEuroAmount(routed.message)
-  return km !== null && km <= 999 ? commuteDraft(routed, km) : null
+  const km = extractKilometers(routed.message)
+  if (km !== null) return commuteDraft(routed, km)
+  return /\d/.test(routed.message)
+    ? { replyText: 'Wie lang ist der einfache Arbeitsweg? Bitte gib die Entfernung in vollen Kilometern an, zum Beispiel 24 km.', meta: { sources: ['estg-9-1'] } }
+    : null
 }
 
 // 9. Schweizer Grenzgänger (CH-Lohnausweis / Anlage N-Gre)
-const CROSS_BORDER_KEYWORDS = ['schweiz', 'grenzgänger', 'lohnausweis', 'krankentaggeld', 'krankenkasse']
+const CROSS_BORDER_KEYWORDS = ['schweiz', 'grenzgänger', 'lohnausweis', 'krankentaggeld', 'krankentagegeld', 'ktg', 'krankenkasse', 'krankenversicherung', 'kvg']
 
-function crossBorderDraft({ digest, makeActionId }: RoutedMessage, chfAmount: number): AdvisorFallbackTurn {
+function crossBorderDraft({ digest, makeActionId }: RoutedMessage, chfAmount: string): AdvisorFallbackTurn {
   const sim = simulateAdvisorFieldDelta(digest, 'chLohnausweis', 'krankenkasseChf', String(chfAmount))
   return {
-    replyText: `Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (${chfAmount} CHF):`,
+    replyText: 'Ich habe ' + chfAmount.replace('.', ',') + ' CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.',
     meta: {
-      sources: ['estg-9-1'],
+      sources: ['estg-10-1-3'],
       action: pendingDraft(makeActionId, {
         screen: 'chLohnausweis',
         field: 'krankenkasseChf',
@@ -497,7 +481,7 @@ function crossBorderDraft({ digest, makeActionId }: RoutedMessage, chfAmount: nu
         newValue: String(chfAmount),
         ...simulatedDraftEffect(sim),
         reason: 'Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.',
-        sourceId: 'estg-9-1',
+        sourceId: 'estg-10-1-3',
       }),
     },
   }
@@ -505,18 +489,29 @@ function crossBorderDraft({ digest, makeActionId }: RoutedMessage, chfAmount: nu
 
 function crossBorderQuestion(): AdvisorFallbackTurn {
   return {
-    replyText: `Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?`,
+    replyText: 'Welchen Posten aus deinem Schweizer Lohnausweis oder deiner Krankenversicherung möchtest du prüfen?',
     meta: {
-      sources: ['estg-9-1'],
-      choices: ['Krankenkasse (z. B. 4.200 CHF) eintragen', 'Homeoffice-Pauschale prüfen', 'Erklärung vor Abgabe prüfen'],
+      sources: ['estg-10-1-3'],
+      choices: ['Krankenkasse prüfen', 'Homeoffice-Pauschale prüfen', 'Erklärung vor Abgabe prüfen'],
     },
   }
 }
 
 const crossBorderTurn: TopicHandler = (routed) => {
   if (!includesAny(routed.lower, CROSS_BORDER_KEYWORDS) && routed.activeScreen !== 'chLohnausweis') return null
-  const chfAmount = extractAmountNear(routed.message, /krankenkasse|krankentaggeld|krankenversicherung/i)
-  return chfAmount !== null ? crossBorderDraft(routed, chfAmount) : crossBorderQuestion()
+  if (/tag(?:e)?geld|\bktg\b/i.test(routed.message)) {
+    return { replyText: 'Meinst du die Prämie für die Krankentaggeldversicherung oder eine Auszahlung während einer Krankheit? Ich habe den Betrag nicht als Beitrag zur Grundversicherung eingetragen.', meta: { sources: [] } }
+  }
+  const topic = /krankenkasse|krankenversicherung|\bkvg\b/i
+  if (!topic.test(routed.message)) return crossBorderQuestion()
+  const amount = moneyNear(routed.message, topic)
+  if (amount && 'rappen' in amount && amount.rappen > 0 && !/zusatz|erstatt|rückzahl/i.test(routed.message)) {
+    return crossBorderDraft(routed, majorText(amount.rappen))
+  }
+  return {
+    replyText: 'Wie hoch waren deine eigenen Beiträge zur Schweizer Grundversicherung (KVG) in CHF? Lass Zusatzversicherungen und Taggeld bitte weg. Nenne zum Beispiel „KVG 1234,50 CHF“.',
+    meta: { sources: ['estg-10-1-3'] },
+  }
 }
 
 // 10. Kinder & Kinderbetreuung (§ 10 Abs. 1 Nr. 5 EStG)
@@ -580,22 +575,53 @@ function evaluateOwnTurn(input: {
   return generalAnswer(input.digest)
 }
 
-/**
- * The fallback rules when the model cannot answer. They only know the user's own fields, so a
- * sentence about the spouse, a partner or a child never becomes a draft: "Meine Frau fährt 24 km"
- * must not land in the user's own commute. Such a turn gets an honest answer and no draft.
- */
+// The only local rule for B accepts a single explicitly attributed distance. Never
+// retarget an A draft: its previous value and simulation would belong to A.
+function spouseCommute(message: string, household: AdvisorHousehold | undefined, makeId: () => string): AdvisorFallbackTurn | null {
+  const label = 'Einfacher Arbeitsweg · Person B'
+  if (!household?.personB?.recordable || !household.personB.aliases?.length ||
+      !checkDraftPerson(household, 'B', 'commute', 'oneWayKm', label).ok) return null
+  const text = message.toLowerCase().trim().replace(/\s+/g, ' ')
+    .replace(/^wir sind (?:gemeinsam|zusammen) veranlagt[.,] /, '')
+    .replace(/[.,] bitte (?:erfasse|übernimm) den arbeitsweg für person b[.!]?$/, '')
+  const match = /^person b (?:fährt|pendelt) ([1-9]\d{0,2}) ?(?:km|kilometer) (?:zur arbeit|einfach)[.!]?$/.exec(text)
+    ?? /^person b:? (?:einfacher )?arbeitsweg:? ([1-9]\d{0,2}) ?(?:km|kilometer)[.!]?$/.exec(text)
+  const km = match?.[1]
+  if (!km) return null
+  const previous = household.personB.figures?.commuteKm
+  return {
+    replyText: 'Bitte prüfe, ob ' + km + ' km die einfache Strecke zur Arbeit für Person B sind. Bisher wurde nichts gespeichert.',
+    meta: {
+      sources: ['estg-9-1'],
+      action: pendingDraft(makeId, {
+        screen: 'commute', field: 'oneWayKm', person: 'B', label,
+        previousValue: previous == null ? null : String(previous) + ' km', newValue: km,
+        effect: 'not-computable', beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0,
+        reason: 'Prüfe für Person B die einfache Entfernung und die kürzeste Straßenverbindung.',
+        sourceId: 'estg-9-1',
+      }),
+    },
+  }
+}
+
+/** Other people's figures never go into the user's own fields. */
 export function evaluateAdvisorTurn(input: {
+  readonly household?: AdvisorHousehold | undefined
   readonly message: string
   readonly activeScreen?: Screen | undefined
   readonly digest: CaseDigest
   readonly actionIdFactory?: (() => string) | undefined
 }): AdvisorFallbackTurn {
+  if (!mentionsOtherPerson(input.message)) return evaluateOwnTurn(input)
+  const boundary = routeAdvisorBoundary(input.message, input.digest)
+  if (boundary) return boundary
+  const commute = spouseCommute(input.message, input.household, input.actionIdFactory ?? (() => 'act-' + Date.now()))
+  if (commute) return commute
   const turn = evaluateOwnTurn(input)
-  if (!mentionsOtherPerson(input.message) || (turn.meta.action === undefined && turn.meta.twoPaths === undefined)) return turn
+  if (turn.meta.action === undefined && turn.meta.twoPaths === undefined) return turn
   return {
     replyText:
-      'Das klingt nach Angaben für deine Partnerin oder deinen Partner (Person B) oder für ein Kind. Gerade antworte ich nur mit meinen einfachen Regeln, und die tragen nichts für eine andere Person vor, damit nichts in deinen eigenen Feldern landet. Frag mich gleich noch einmal, oder trag es selbst in der Maske für Person B bzw. beim Kind ein.',
+      'Die Angabe kann zu Person B oder einem Kind gehören. Damit sie nicht in deinen eigenen Feldern landet, habe ich nichts eingetragen. Öffne den passenden Bereich für die Person und prüfe dort die Angabe.',
     meta: { sources: turn.meta.sources ?? [] },
   }
 }

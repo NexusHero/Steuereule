@@ -48,6 +48,28 @@ exports[`the fallback dialogue router (characterization) > children: the active 
 }
 `;
 
+exports[`the fallback dialogue router (characterization) > commute: asks for a plausible distance 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Wie lang ist der einfache Arbeitsweg? Bitte gib die Entfernung in vollen Kilometern an, zum Beispiel 24 km.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > commute: asks for distance when only a price is given 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Wie lang ist der einfache Arbeitsweg? Bitte gib die Entfernung in vollen Kilometern an, zum Beispiel 24 km.",
+}
+`;
+
 exports[`the fallback dialogue router (characterization) > commute: kilometer keyword 1`] = `
 {
   "meta": {
@@ -80,15 +102,15 @@ exports[`the fallback dialogue router (characterization) > commute: no distance 
 {
   "meta": {
     "choices": [
-      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Krankenkasse prüfen",
       "Homeoffice-Pauschale prüfen",
       "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+  "replyText": "Welchen Posten aus deinem Schweizer Lohnausweis oder deiner Krankenversicherung möchtest du prüfen?",
 }
 `;
 
@@ -107,34 +129,6 @@ exports[`the fallback dialogue router (characterization) > commute: no distance 
     ],
   },
   "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
-}
-`;
-
-exports[`the fallback dialogue router (characterization) > commute: number with a euro sign as distance 1`] = `
-{
-  "meta": {
-    "action": {
-      "actionId": "act-fixed",
-      "afterRefundEur": 1627,
-      "beforeRefundEur": 874,
-      "deltaEur": 753,
-      "expectedPreviousValue": "20",
-      "field": "weg",
-      "instance": null,
-      "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
-      "newValue": "45",
-      "paragraph": "§ 9 Abs. 1 EStG",
-      "previousValue": "20 km",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
-      "screen": "interview",
-      "sourceId": "estg-9-1",
-      "status": "pending",
-    },
-    "sources": [
-      "estg-9-1",
-    ],
-  },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 45 km einfachen Arbeitsweg für dich durchgerechnet:",
 }
 `;
 
@@ -163,24 +157,6 @@ exports[`the fallback dialogue router (characterization) > commute: stated kilom
     ],
   },
   "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 35 km einfachen Arbeitsweg für dich durchgerechnet:",
-}
-`;
-
-exports[`the fallback dialogue router (characterization) > commute: too far falls through 1`] = `
-{
-  "meta": {
-    "choices": [
-      "Homeoffice-Pauschale (6 €/Tag) prüfen",
-      "Fortbildung & Reisekosten klären",
-      "Erklärung vor Abgabe prüfen",
-    ],
-    "sources": [
-      "estg-4-5-6c",
-      "estg-9-1-6",
-      "estg-10b",
-    ],
-  },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
 }
 `;
 
@@ -252,7 +228,7 @@ exports[`the fallback dialogue router (characterization) > donations: check the 
 {
   "meta": {
     "choices": [
-      "Wie im Vorjahr (200 €) übernehmen",
+      "Spende wie im Vorjahr (200 €) übernehmen",
       "120 € Spenden eintragen",
       "300 € Spenden eintragen",
     ],
@@ -268,7 +244,7 @@ exports[`the fallback dialogue router (characterization) > donations: clarify th
 {
   "meta": {
     "choices": [
-      "Wie im Vorjahr (200 €) übernehmen",
+      "Spende wie im Vorjahr (200 €) übernehmen",
       "120 € Spenden eintragen",
       "300 € Spenden eintragen",
     ],
@@ -284,7 +260,7 @@ exports[`the fallback dialogue router (characterization) > donations: gemeinnüt
 {
   "meta": {
     "choices": [
-      "Wie im Vorjahr (200 €) übernehmen",
+      "Spende wie im Vorjahr (200 €) übernehmen",
       "120 € Spenden eintragen",
       "300 € Spenden eintragen",
     ],
@@ -757,10 +733,10 @@ exports[`the fallback dialogue router (characterization) > other person: a Swiss
 {
   "meta": {
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Das klingt nach Angaben für deine Partnerin oder deinen Partner (Person B) oder für ein Kind. Gerade antworte ich nur mit meinen einfachen Regeln, und die tragen nichts für eine andere Person vor, damit nichts in deinen eigenen Feldern landet. Frag mich gleich noch einmal, oder trag es selbst in der Maske für Person B bzw. beim Kind ein.",
+  "replyText": "Die Angabe kann zu Person B oder einem Kind gehören. Damit sie nicht in deinen eigenen Feldern landet, habe ich nichts eingetragen. Öffne den passenden Bereich für die Person und prüfe dort die Angabe.",
 }
 `;
 
@@ -771,7 +747,7 @@ exports[`the fallback dialogue router (characterization) > other person: a draft
       "estg-9-1",
     ],
   },
-  "replyText": "Das klingt nach Angaben für deine Partnerin oder deinen Partner (Person B) oder für ein Kind. Gerade antworte ich nur mit meinen einfachen Regeln, und die tragen nichts für eine andere Person vor, damit nichts in deinen eigenen Feldern landet. Frag mich gleich noch einmal, oder trag es selbst in der Maske für Person B bzw. beim Kind ein.",
+  "replyText": "Die Angabe kann zu Person B oder einem Kind gehören. Damit sie nicht in deinen eigenen Feldern landet, habe ich nichts eingetragen. Öffne den passenden Bereich für die Person und prüfe dort die Angabe.",
 }
 `;
 
@@ -809,21 +785,14 @@ exports[`the fallback dialogue router (characterization) > other person: the chi
 }
 `;
 
-exports[`the fallback dialogue router (characterization) > relocation: amount of another part falls through 1`] = `
+exports[`the fallback dialogue router (characterization) > relocation: asks instead of taking the amount of another clause 1`] = `
 {
   "meta": {
-    "choices": [
-      "Homeoffice-Pauschale (6 €/Tag) prüfen",
-      "Fortbildung & Reisekosten klären",
-      "Erklärung vor Abgabe prüfen",
-    ],
     "sources": [
-      "estg-4-5-6c",
-      "estg-9-1-6",
-      "estg-10b",
+      "estg-9-1",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welchen Betrag hast du für den beruflichen Umzug selbst bezahlt? Bitte nenne ihn in Euro, zum Beispiel 1250,00 €.",
 }
 `;
 
@@ -1052,18 +1021,18 @@ exports[`the fallback dialogue router (characterization) > stored: Swiss health 
       "instance": null,
       "label": "Schweizer Krankenversicherung (CHF)",
       "newValue": "4000",
-      "paragraph": "§ 9 Abs. 1 EStG",
+      "paragraph": "§ 10 Abs. 1 Nr. 3 EStG",
       "previousValue": "3600 CHF",
       "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
       "screen": "chLohnausweis",
-      "sourceId": "estg-9-1",
+      "sourceId": "estg-10-1-3",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (4000 CHF):",
+  "replyText": "Ich habe 4000 CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.",
 }
 `;
 
@@ -1249,28 +1218,11 @@ exports[`the fallback dialogue router (characterization) > stored: work tools ov
 exports[`the fallback dialogue router (characterization) > swiss: amount for the screen, no keyword 1`] = `
 {
   "meta": {
-    "action": {
-      "actionId": "act-fixed",
-      "afterRefundEur": 874,
-      "beforeRefundEur": 874,
-      "deltaEur": 0,
-      "expectedPreviousValue": null,
-      "field": "krankenkasseChf",
-      "instance": null,
-      "label": "Schweizer Krankenversicherung (CHF)",
-      "newValue": "300",
-      "paragraph": "§ 9 Abs. 1 EStG",
-      "previousValue": "Nicht erfasst",
-      "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
-      "screen": "chLohnausweis",
-      "sourceId": "estg-9-1",
-      "status": "pending",
-    },
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (300 CHF):",
+  "replyText": "Wie hoch waren deine eigenen Beiträge zur Schweizer Grundversicherung (KVG) in CHF? Lass Zusatzversicherungen und Taggeld bitte weg. Nenne zum Beispiel „KVG 1234,50 CHF“.",
 }
 `;
 
@@ -1278,15 +1230,24 @@ exports[`the fallback dialogue router (characterization) > swiss: asks which ite
 {
   "meta": {
     "choices": [
-      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Krankenkasse prüfen",
       "Homeoffice-Pauschale prüfen",
       "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+  "replyText": "Welchen Posten aus deinem Schweizer Lohnausweis oder deiner Krankenversicherung möchtest du prüfen?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > swiss: clarifies daily sickness benefit 1`] = `
+{
+  "meta": {
+    "sources": [],
+  },
+  "replyText": "Meinst du die Prämie für die Krankentaggeldversicherung oder eine Auszahlung während einer Krankheit? Ich habe den Betrag nicht als Beitrag zur Grundversicherung eingetragen.",
 }
 `;
 
@@ -1294,43 +1255,15 @@ exports[`the fallback dialogue router (characterization) > swiss: cross-border k
 {
   "meta": {
     "choices": [
-      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Krankenkasse prüfen",
       "Homeoffice-Pauschale prüfen",
       "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
-}
-`;
-
-exports[`the fallback dialogue router (characterization) > swiss: daily sickness benefit amount 1`] = `
-{
-  "meta": {
-    "action": {
-      "actionId": "act-fixed",
-      "afterRefundEur": 874,
-      "beforeRefundEur": 874,
-      "deltaEur": 0,
-      "expectedPreviousValue": null,
-      "field": "krankenkasseChf",
-      "instance": null,
-      "label": "Schweizer Krankenversicherung (CHF)",
-      "newValue": "800",
-      "paragraph": "§ 9 Abs. 1 EStG",
-      "previousValue": "Nicht erfasst",
-      "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
-      "screen": "chLohnausweis",
-      "sourceId": "estg-9-1",
-      "status": "pending",
-    },
-    "sources": [
-      "estg-9-1",
-    ],
-  },
-  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (800 CHF):",
+  "replyText": "Welchen Posten aus deinem Schweizer Lohnausweis oder deiner Krankenversicherung möchtest du prüfen?",
 }
 `;
 
@@ -1347,18 +1280,18 @@ exports[`the fallback dialogue router (characterization) > swiss: health insuran
       "instance": null,
       "label": "Schweizer Krankenversicherung (CHF)",
       "newValue": "4500",
-      "paragraph": "§ 9 Abs. 1 EStG",
+      "paragraph": "§ 10 Abs. 1 Nr. 3 EStG",
       "previousValue": "Nicht erfasst",
       "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
       "screen": "chLohnausweis",
-      "sourceId": "estg-9-1",
+      "sourceId": "estg-10-1-3",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (4500 CHF):",
+  "replyText": "Ich habe 4500 CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.",
 }
 `;
 
@@ -1366,15 +1299,15 @@ exports[`the fallback dialogue router (characterization) > swiss: the active scr
 {
   "meta": {
     "choices": [
-      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Krankenkasse prüfen",
       "Homeoffice-Pauschale prüfen",
       "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+  "replyText": "Welchen Posten aus deinem Schweizer Lohnausweis oder deiner Krankenversicherung möchtest du prüfen?",
 }
 `;
 

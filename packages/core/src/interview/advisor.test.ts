@@ -86,6 +86,34 @@ describe('Advisor Engine ("Deine Eule")', () => {
     expect(sim.deltaEur).toBeGreaterThan(50)
   })
 
+  it.each([
+    'Spende von 124,39 CHF', 'Spende 600 CHF', 'Beruflicher Umzug 800 CHF', 'Krankenkasse 1234,01 EUR',
+    'Krankentaggeld 800 CHF', 'Krankentaggeldversicherung 122 CHF', 'Krankenkasse Zusatzversicherung 25 CHF',
+    'Pendlerpauschale für 45 €', 'Arbeitsweg 1234 km', 'Arbeitsweg 24,5 km', 'Arbeitsweg 800 CHF', 'Arbeitsweg 24 km hin und zurück',
+    'Arbeitsweg 1 200 km', 'Arbeitsweg 12 km oder 18 km', 'KVG 4.200 CHF', 'Kurs 1.250 €', 'Spende 1.234 EUR',
+    'Fortbildung 600 CHF', 'Kurs 600,49 €, Arbeitgeber erstattet 400 CHF steuerfrei',
+  ])('does not silently change the unit or meaning in %s', message => {
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest }).meta.action).toBeUndefined()
+  })
+
+  it('preserves a Swiss premium to one rappen and asks about the kind of daily benefit', () => {
+    const turn = (message: string) => evaluateAdvisorTurn({ message, digest: sampleDigest })
+    for (const text of ["Schweizer Krankenkasse 1'234.01 CHF", 'KVG-Prämie CHF 1’234.01', 'Schweizer Krankenversicherung 1 234,01 CHF']) {
+      expect(turn(text).meta.action).toMatchObject({ field: 'krankenkasseChf', newValue: '1234.01' })
+    }
+    expect(turn('Krankentaggeld 800 CHF').replyText).toMatch(/Prämie.*Auszahlung/)
+  })
+
+  it('subtracts the reimbursement in cents before proposing the interview value and hides source keys on the card', () => {
+    const draft = evaluateAdvisorTurn({ message: 'Kurs 600,49 €, Arbeitgeber erstattet 400,01 € steuerfrei', digest: sampleDigest }).meta.action
+    expect(draft).toMatchObject({ field: 'fortbildung-kosten', newValue: '201' })
+    expect(draft?.reason).toContain('200,48')
+    expect(draft?.reason).toContain('auf 201 € aufgerundet')
+    expect(draft?.reason).not.toContain('[estg-')
+    expect(evaluateAdvisorTurn({ message: 'Spende 1.234,01 €', digest: sampleDigest }).meta.action?.newValue).toBe('1235')
+    expect(evaluateAdvisorTurn({ message: 'Beruflicher Umzug 980,01 EUR', digest: sampleDigest }).meta.action?.newValue).toBe('981')
+  })
+
   it('uses the self-paid course fee only when a tax-free reimbursement is explicit', () => {
     const turn = (message: string) => evaluateAdvisorTurn({ message, digest: sampleDigest })
     expect(turn('Kurs 600 €, Arbeitgeber erstattet 400 €').meta.action).toBeUndefined()

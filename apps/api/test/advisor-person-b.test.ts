@@ -216,6 +216,37 @@ describe('the owl refuses a draft for Person B where there is none to write for'
 })
 
 describe('without the model, the rules never put the spouse’s figures into the user’s fields', () => {
+  it.each(['direct', 'engine fallback'])('offers only B’s explicitly named commute and keeps A intact across apply and undo (%s)', async mode => {
+    const kit = buildAdvisorTestKit(mode === 'direct' ? undefined : new LangGraphAdvisorEngine({
+      ...runtime,
+      resolveSlot: async slot => ({ slot, enabled: false, provider: 'deterministic', model: 'deterministic-fallback', apiKey: null }),
+    }, () => null))
+    const spouse = await jointReturn(kit)
+    await kit.commuteRepo.save(USER, YEAR, commute(12))
+    const message = 'Wir sind gemeinsam veranlagt. Person B fährt 24 km zur Arbeit. Bitte erfasse den Arbeitsweg für Person B.'
+    const draft = metaOf(await collect(kit.service.streamMessage(USER, YEAR, { message }))).action
+    expect(draft).toMatchObject({ person: 'B', screen: 'commute', field: 'oneWayKm', newValue: '24' })
+    expect(draft?.label).toContain('Person B')
+    await kit.service.applyAction(USER, YEAR, draft!.actionId)
+    expect((await kit.commuteRepo.findForUserAndYear(spouse, YEAR))?.oneWayKm).toBe(24)
+    expect((await kit.commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(12)
+    await kit.service.undoAction(USER, YEAR, draft!.actionId)
+    expect((await kit.commuteRepo.findForUserAndYear(spouse, YEAR))?.oneWayKm ?? null).toBeNull()
+  })
+
+  it('never sends uncertain or unrecordable commutes to A', async () => {
+    const kit = buildAdvisorTestKit()
+    const turn = async (message: string) => metaOf(await collect(kit.service.streamMessage(USER, YEAR, { message })))
+    const message = 'Person B fährt 24 km zur Arbeit.'
+    expect((await turn(message)).action).toBeUndefined()
+    const link = await kit.linkService.set(USER, YEAR, { filingType: 'zusammen' }, new Date(), STEPPED_UP)
+    for (const text of ['Person A fährt 24 km, Person B fährt 20 km zur Arbeit.', 'Person B fährt nicht 24 km zur Arbeit.', 'Person B fährt 24 km hin und zurück.', 'Person B hat im Jahr 2023 einen Arbeitsweg von 24 km.']) {
+      expect((await turn(text)).action).toBeUndefined()
+    }
+    await kit.linkService.joinWithCode('user-b', YEAR, link.invitationCode!)
+    expect((await turn(message)).action).toBeUndefined()
+  })
+
   it('drafts nothing for „Meine Frau … 24 km“', async () => {
     const kit = buildAdvisorTestKit()
     await jointReturn(kit)

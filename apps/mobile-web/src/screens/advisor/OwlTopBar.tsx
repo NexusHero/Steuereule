@@ -93,7 +93,7 @@ export function OwlTopBar({
       <StrokeIcon name={icon} color={t.color.tinte} />
       {extra?.text ? <Text style={styles.iconText}>{extra.text}</Text> : null}
       {extra?.badge ? (
-        <View style={styles.badge} testID={extra.badgeTestID}>
+        <View style={[styles.badge, extra.text ? null : styles.cornerBadge]} testID={extra.badgeTestID}>
           <Text style={styles.badgeText}>{extra.badge > 9 ? '9+' : String(extra.badge)}</Text>
         </View>
       ) : null}
@@ -184,10 +184,8 @@ function makeStyles(t: UiTheme) {
     summaryBtnText: { ...t.type.captionStrong, color: t.color.tinte } as TextStyle,
     iconHover: { backgroundColor: t.color.linieWeich } as ViewStyle,
     iconActive: { backgroundColor: t.color.linieWeich } as ViewStyle,
+    cornerBadge: { position: 'absolute', top: 6, right: 4 } as ViewStyle,
     badge: {
-      position: 'absolute',
-      top: 6,
-      right: 4,
       minWidth: 18,
       height: 18,
       paddingHorizontal: 4,

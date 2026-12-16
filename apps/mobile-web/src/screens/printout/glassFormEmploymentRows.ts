@@ -5,6 +5,7 @@ import type { ChSalaryCertificateResponseDto, CommuteResponseDto, LstbResponseDt
 import { anlageNWorkRows, copyOf, nGreRows as nGreRowsOf } from './liveFormRows'
 import { liveRowContextOf, type GlassFormRow, type GlassFormSection, type GlassLiveValues, type GlassRowContext } from './glassFormTypes'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
+import { swissWageLine } from '../shared/formLineMapping'
 import { GLASS_SECTION_TITLES } from '../shared/officialFormNames'
 
 /** Every way behind the year's allowance: after a change of job the first one alone would mislead („0 km“). */
@@ -237,7 +238,7 @@ export function nGreSection(
   if (chGrossA?.kind === 'erfasst' && chGrossA.value !== undefined) {
     nGreRows.push({
       id: 'ngre-brutto-a',
-      line: 'Zeile 6',
+      line: swissWageLine('grossWageChf', ctx.year).line!,
       label: tr('ausdruck.glasErklaerung.vordruck.nGre.bruttoA', { kurs: ch?.exchangeRate ? tr('ausdruck.glasErklaerung.vordruck.nGre.kurs', { kurs: ch.exchangeRate.rate }) : '' }),
       value: `${formatNumberIn(GERMAN, chGrossA.value)} CHF`,
       person: 'A',
@@ -249,7 +250,7 @@ export function nGreSection(
   if (chQstA?.kind === 'erfasst' && chQstA.value !== undefined) {
     nGreRows.push({
       id: 'ngre-qst-a',
-      line: 'Zeile 24 (Kz 169)',
+      line: swissWageLine('withholdingTaxChf', ctx.year).line!,
       label: tr('ausdruck.glasErklaerung.vordruck.nGre.qstA'),
       value: `${formatNumberIn(GERMAN, chQstA.value)} CHF`,
       person: 'A',
@@ -261,7 +262,7 @@ export function nGreSection(
   if (chAhvA?.kind === 'erfasst' && chAhvA.value !== undefined) {
     nGreRows.push({
       id: 'ngre-ahv-a',
-      line: 'Zeilen 81–93',
+      line: swissWageLine('ahvContributionsChf', ctx.year).line!,
       label: tr('ausdruck.glasErklaerung.vordruck.nGre.ahv'),
       value: `${formatNumberIn(GERMAN, chAhvA.value)} CHF`,
       person: 'A',
@@ -277,7 +278,7 @@ export function nGreSection(
       if (chGrossB?.kind === 'erfasst' && chGrossB.value !== undefined) {
         nGreRows.push({
           id: 'ngre-brutto-b',
-          line: `Zeile ${ctx.year === 2022 ? 6 : 5} (Kz 110, Person B)`,
+          line: swissWageLine('grossWageChf', ctx.year).line!,
           label: tr('ausdruck.glasErklaerung.vordruck.nGre.bruttoB', { partner: partnerName }),
           value: `${formatNumberIn(GERMAN, chGrossB.value)} CHF`,
           person: 'B',
@@ -289,7 +290,7 @@ export function nGreSection(
       if (chQstB?.kind === 'erfasst' && chQstB.value !== undefined) {
         nGreRows.push({
           id: 'ngre-qst-b',
-          line: 'Zeile 24 (Person B)',
+          line: swissWageLine('withholdingTaxChf', ctx.year).line!,
           label: tr('ausdruck.glasErklaerung.vordruck.nGre.qstB', { partner: partnerName }),
           value: `${formatNumberIn(GERMAN, chQstB.value)} CHF`,
           person: 'B',

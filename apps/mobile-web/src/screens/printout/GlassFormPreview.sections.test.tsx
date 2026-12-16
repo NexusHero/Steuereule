@@ -142,6 +142,10 @@ describe('Glas-Erklärung — a full joint return', () => {
     expect((await row('ngre-brutto-a')).textContent).toContain('Kurs 0.94')
     expect((await row('ngre-brutto-a')).textContent).toContain('84.000 CHF')
     expect((await row('ngre-qst-a')).textContent).toContain('3.780 CHF')
+    for (const who of ['a','b']) {
+      expect((await row('ngre-qst-' + who)).textContent).toContain('Zeile 25 (Kz 135)')
+      expect((await row('ngre-brutto-' + who)).textContent).toContain('Zeile 6')
+    }
     expect((await row('ngre-ahv-a')).textContent).toContain('5.000 CHF')
     expect((await row('ngre-brutto-b')).textContent).toContain('70.000 CHF')
     expect((await row('ngre-qst-b')).textContent).toContain('2.800 CHF')

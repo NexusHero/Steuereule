@@ -146,7 +146,7 @@ describe('DevMLOps Pillar 1 — Golden Dataset Evaluation (Grounding, Calculatio
     },
     {
       id: 'G09-umzug-beruflich-amount',
-      message: 'Beruflicher Umzug wegen Jobwechsel hat 1.800 € gekostet',
+      message: 'Beruflicher Umzug wegen Jobwechsel hat 1.800,00 € gekostet',
       expectedSources: ['estg-9-1'],
       expectsActionOn: { screen: 'interview', field: 'umzug-kosten', newValue: '1800' },
     },
@@ -160,14 +160,14 @@ describe('DevMLOps Pillar 1 — Golden Dataset Evaluation (Grounding, Calculatio
       id: 'G11-grenzgaenger-ch-krankenkasse',
       message: 'Schweizer Krankenkasse 4500 CHF eintragen',
       isCrossBorderCh: true,
-      expectedSources: ['estg-9-1'],
+      expectedSources: ['estg-10-1-3'],
       expectsActionOn: { screen: 'chLohnausweis', field: 'krankenkasseChf', newValue: '4500' },
     },
     {
       id: 'G12-grenzgaenger-ch-overview',
       message: 'Worauf muss ich beim Schweizer Lohnausweis achten?',
       isCrossBorderCh: true,
-      expectedSources: ['estg-9-1'],
+      expectedSources: ['estg-10-1-3'],
       expectsFollowUpChoices: true,
     },
     {

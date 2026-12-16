@@ -191,6 +191,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
     const rules = override
       ? undefined
       : evaluateAdvisorTurn({
+          household: request.household,
           message: request.message,
           activeScreen: request.activeScreen,
           digest: request.digest,
@@ -461,6 +462,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
     }
     if (!finalResult) {
       const fallback = evaluateAdvisorTurn({
+        household: request.household,
         message: request.message,
         activeScreen: request.activeScreen,
         digest: request.digest,

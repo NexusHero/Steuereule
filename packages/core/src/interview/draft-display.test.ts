@@ -44,8 +44,14 @@ describe('formatDraftValue', () => {
     expect(formatDraftValue('interview', 'spenden-betrag', '1200 €')).toBe(`1.200${NBSP}€`)
   })
 
-  it('leaves values that are not amounts as they are', () => {
-    expect(formatDraftValue('commute', 'oneWayKm', '12')).toBe('12')
+  it('shows distances with their unit exactly once, including previous values', () => {
+    expect(formatDraftValue('commute', 'oneWayKm', '12')).toBe('12' + NBSP + 'km')
+    expect(formatDraftValue('commute', 'secondOneWayKm', '24')).toBe('24' + NBSP + 'km')
+    expect(formatDraftValue('commute', 'oneWayKm', '12 km')).toBe('12 km')
+    expect(formatDraftValue('interview', 'weg', '24')).toBe('24' + NBSP + 'km')
+  })
+
+  it('leaves ordinary text as entered', () => {
     expect(formatDraftValue('chLohnausweis', 'krankentaggeldArbeitgeberProzent', '50')).toBe('50')
     expect(formatDraftValue('chLohnausweis', 'arbeitgeberName', 'Muster AG')).toBe('Muster AG')
     expect(formatDraftValue('lstb', 'bruttoarbeitslohn', 'unklar')).toBe('unklar')

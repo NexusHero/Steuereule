@@ -6,6 +6,7 @@ import {
   buildAdvisorHistory,
   carriedPlan,
   evaluateAdvisorTurn,
+  mentionsOtherPerson,
   foldThoughtEvent,
   draftCountNote,
   heldDraftsNote,
@@ -250,6 +251,7 @@ export class AdvisorTurn {
   private async *rulesTurn(userId: string, taxYear: number, turn: PreparedAdvisorTurn, rec: TurnRecorder, digest: CaseDigest): AsyncIterable<TurnOutput> {
     const { scrubbedUserText, dto } = turn
     const fallback = evaluateAdvisorTurn({
+      household: mentionsOtherPerson(scrubbedUserText) ? await this.caseDigest.advisorHousehold(userId, taxYear) : undefined,
       message: scrubbedUserText,
       activeScreen: dto.activeScreen,
       digest,

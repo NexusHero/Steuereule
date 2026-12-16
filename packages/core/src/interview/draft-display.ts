@@ -30,7 +30,7 @@ function currencyOf(screen: string, field: string): Currency | null {
   return unit === 'rappen' ? 'CHF' : unit === 'cent' ? 'EUR' : null
 }
 
-/** A draft's stored value as the card shows it: amounts with thousands separators and currency, everything else unchanged. */
+/** A draft's stored value as the card shows it: amounts with thousands separators and currency, distance in km, other text unchanged. */
 export function formatDraftValue(screen: string, field: string, value: string): string {
   if (screen === 'buchung') {
     const parsed = parseBookingDraft(value)
@@ -38,6 +38,8 @@ export function formatDraftValue(screen: string, field: string, value: string): 
     const { date, documentNumber, text, lines } = parsed.draft
     return [toGermanDate(date) ?? date, documentNumber, text, ...lines.map((line) => line.account + ' · ' + formatEuroCents(line.amount / 100))].join(' · ')
   }
+  const distance = (screen === 'commute' && (field === 'oneWayKm' || field === 'secondOneWayKm')) || (screen === 'interview' && field === 'weg')
+  if (distance && /^\d+$/.test(value.trim())) return value.trim() + '\u00a0km'
   const currency = currencyOf(screen, field)
   if (currency === null) return value
   const match = NUMBER_WITH_UNIT.exec(value.trim())

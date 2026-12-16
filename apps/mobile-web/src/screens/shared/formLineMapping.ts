@@ -87,7 +87,7 @@ export function maskTargetForAcroField(acroFieldId: string, year?: number, langu
       return employmentTarget(key, year, language)
 
     case 'anlNGre':
-      return swissWageTarget(key)
+      return swissWageTarget(key, year)
 
     case 'anlKind':
       return childTarget(key)
@@ -156,29 +156,31 @@ function commuteLine(f: string): FormLineInfo {
   return { form: 'Anlage N', line: 'Zeilen 31–39', label: 'Anlage N · Zeilen 31–39 (Arbeitsweg)' }
 }
 
-function swissWageLine(f: string): FormLineInfo {
-  if (f === 'withholdingTaxChf') {
-    return { form: 'Anlage N-Gre', line: 'Zeile 24 (Kz 169)', label: 'Anlage N-Gre · Zeile 24 (Quellensteuer)' }
+// The AcroForm ids stay stable while the printed line moves between years.
+// A card without a year uses the official caption or code, never a guessed line.
+export function swissWageLine(f: string, year?: number): FormLineInfo {
+  const form = 'Anlage N-Gre'
+  const known = year !== undefined && [2022, 2023, 2024, 2025].includes(year)
+  const info = (title: string, row?: number): FormLineInfo => {
+    const line = known && row ? 'Zeile ' + (year === 2025 ? row : row - 1) : title
+    return { form, line, label: form + ' · ' + (line === title ? title : line + ' (' + title + ')') }
   }
-  if (
-    f === 'ahvContributionsChf' ||
-    f === 'pkArbeitnehmerChf' ||
-    f === 'pkArbeitgeberChf' ||
-    f === 'pkArbeitnehmerGesamtChf' ||
-    f === 'pkArbeitgeberGesamtChf'
-  ) {
-    return { form: 'Anlage N-Gre', line: 'Zeilen 81–93', label: 'Anlage N-Gre · Zeilen 81–93 (Vorsorge CH)' }
+  if (f === 'krankenkasseChf') {
+    const line = 'Kz 333/334 oder 433/434'
+    return { form: 'Anlage Vorsorgeaufwand', line, label: 'Anlage Vorsorgeaufwand · Grundversicherung (' + line + ')' }
   }
-  if (f === 'steuerfreiesUnfalltaggeldChf') {
-    return { form: 'Anlage N-Gre', line: 'Zeile 10', label: 'Anlage N-Gre · Zeile 10 (SUVA-Geld)' }
+  if (f === 'withholdingTaxChf' || f === 'quellensteuer') {
+    const number = year === 2022 ? 23 : year === 2025 ? 25 : 24
+    const line = known ? 'Zeile ' + number + ' (Kz 135)' : 'Kz 135'
+    return { form, line, label: form + ' · ' + line + ' (Quellensteuer)' }
   }
-  if (f.startsWith('krankentaggeld') || f.startsWith('nbuv') || f === 'steuerfreiesKrankentaggeldChf') {
-    return { form: 'Anlage N-Gre', line: 'Zeilen 94–98', label: 'Anlage N-Gre · Zeilen 94–98 (NBUV / KTG)' }
-  }
-  if (f === 'familienzulagenChf') {
-    return { form: 'Anlage N-Gre', line: 'Zeile 8', label: 'Anlage N-Gre · Zeile 8 (Familienzulagen)' }
-  }
-  return { form: 'Anlage N-Gre', line: 'Zeilen 6–24', label: 'Anlage N-Gre · Zeilen 6–24' }
+  if (f === 'grossWageChf' || f === 'bruttolohn-total') return info('Bruttoarbeitslohn', 6)
+  if (f === 'familienzulagenChf') return info('Familienzulagen', 8)
+  if (f === 'steuerfreiesKrankentaggeldChf') return info('Steuerfreies Krankentaggeld', 9)
+  if (f === 'steuerfreiesUnfalltaggeldChf') return info('SUVA-Geld', 10)
+  if (f.startsWith('krankentaggeld') || f.startsWith('nbuv')) return info('Versicherungsprämien')
+  if (f === 'ahvContributionsChf' || f === 'ahv-beitraege' || f.startsWith('pkArbeit') || f === 'berufliche-vorsorge') return info('Vorsorge CH')
+  return info('Schweizer Lohnausweis')
 }
 
 function interviewLine(f: string): FormLineInfo {
@@ -345,27 +347,24 @@ function employmentTarget(key: string, year: number | undefined, language: strin
   return { screen: 'lstb', field: 'bruttoarbeitslohn', label: `Anlage N · ${key}` }
 }
 
-function swissWageTarget(key: string): AcroFieldJumpTarget {
-  if (key === 'kz169') {
-    return { screen: 'chLohnausweis', field: 'withholdingTaxChf', label: 'Anlage N-Gre · Zeile 24 (Kz 169 Quellensteuer)' }
-  }
-  // „SUVA – Geld“: the daily benefit of the accident insurance, the line below the sickness benefit.
-  if (key === 'z10' || key === 'z10Chf' || key === 'z10Eur') {
-    return { screen: 'chLohnausweis', field: 'steuerfreiesUnfalltaggeldChf', label: 'Anlage N-Gre · Zeile 10 (SUVA-Geld)' }
-  }
-  if (key.startsWith('z8') && !key.startsWith('z80') && !key.startsWith('z81') && !key.startsWith('z82') && !key.startsWith('z86') && !key.startsWith('z87')) {
-    return { screen: 'chLohnausweis', field: 'familienzulagenChf', label: 'Anlage N-Gre · Zeile 8 (Familienzulagen)' }
-  }
-  if (key.startsWith('z9') && !key.startsWith('z93') && !key.startsWith('z94') && !key.startsWith('z98')) {
-    return { screen: 'chLohnausweis', field: 'steuerfreiesKrankentaggeldChf', label: 'Anlage N-Gre · Zeile 9 (Krankentaggeld)' }
-  }
-  if (key.startsWith('z80') || key.startsWith('z81') || key.startsWith('z18') || key.startsWith('z19') || key.startsWith('z94') || key.startsWith('z98')) {
-    return { screen: 'chLohnausweis', field: 'krankentaggeldChf', label: 'Anlage N-Gre · KTG / NBUV' }
-  }
-  if (key.startsWith('z82') || key.startsWith('z86') || key.startsWith('z87') || key.startsWith('z93') || key.startsWith('z20')) {
-    return { screen: 'chLohnausweis', field: 'ahvContributionsChf', label: 'Anlage N-Gre · Zeilen 81–93 (AHV / Pensionskasse)' }
-  }
-  return { screen: 'chLohnausweis', field: 'grossWageChf', label: `Anlage N-Gre · ${key}` }
+const swissSources: Readonly<Record<string, string>> = {
+  kz169: 'withholdingTaxChf', // previously used by the preview
+  kz135: 'withholdingTaxChf', z25: 'withholdingTaxChf',
+  z8: 'familienzulagenChf', z9: 'steuerfreiesKrankentaggeldChf', z10: 'steuerfreiesUnfalltaggeldChf',
+  z18: 'krankentaggeldChf', z19: 'nbuvArbeitgeberChf', z20: 'pkArbeitgeberGesamtChf',
+  z80: 'krankentaggeldChf', z81: 'nbuvArbeitgeberChf', z82: 'ahvContributionsChf',
+  z83: 'ahvContributionsChf', z84: 'pkArbeitnehmerChf', z86: 'ahvContributionsChf', z87: 'pkArbeitgeberChf',
+  z93: 'ahvContributionsChf', z94: 'krankentaggeldChf',
+  z95Arbeitgeber: 'krankentaggeldArbeitgeberProzent', z95Arbeitnehmer: 'krankentaggeldArbeitgeberProzent',
+  z96Arbeitgeber: 'krankentaggeldArbeitgeberChf', z96Arbeitnehmer: 'krankentaggeldChf',
+  z97Arbeitgeber: 'nbuvArbeitgeberProzent', z97Arbeitnehmer: 'nbuvArbeitgeberProzent',
+  z98Arbeitgeber: 'nbuvArbeitgeberChf', z98Arbeitnehmer: 'ahvContributionsChf',
+}
+
+function swissWageTarget(key: string, year?: number): AcroFieldJumpTarget {
+  const source = key.replace(/(?:Eur|Chf)$/, '')
+  const field = Object.hasOwn(swissSources, source) ? swissSources[source]! : 'grossWageChf'
+  return { screen: 'chLohnausweis', field, label: swissWageLine(field, year).label }
 }
 
 function childTarget(key: string): AcroFieldJumpTarget {
