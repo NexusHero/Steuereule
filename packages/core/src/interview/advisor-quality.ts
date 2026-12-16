@@ -74,12 +74,16 @@ export function reviewAdvisorQuestion(message: string, digest: CaseDigest) {
   const otherBook = bookingRequest(message, digest.taxYear) === 'different'
   if (!otherBook && ![OFFICE, TREATY, HOUSEHOLD, ENTRY, /BFH|BVerfG|EuGH|BMF[- ]?Schreiben|\bDBA\b|Steuerjahr/i].some(pattern => pattern.test(message))) return null
   const years = requestedYears(message, digest.taxYear)
-  if (years.length > 1) return reply('Geöffnet ist ' + digest.taxYear + '. Sollen wir zuerst nur dieses Steuerjahr prüfen und die anderen Jahre getrennt bearbeiten?')
+  if (years.length > 1) return reply(yearChoiceQuestion(digest.taxYear))
   const year = years[0] ?? digest.taxYear
   if (year !== digest.taxYear && (otherBook || ENTRY.test(message)))
     return reply('Du bearbeitest ' + digest.taxYear + '. Bitte wechsle für diesen Eintrag zuerst zu ' + year + '.')
   if (years.length && !reviewedYear(year)) return reply('Für ' + year + ' fehlt mir eine geprüfte Fassung. Bitte lass die damalige Rechtslage fachlich prüfen.')
   return null
+}
+
+export function yearChoiceQuestion(taxYear: number): string {
+  return `Geöffnet ist ${taxYear}. Sollen wir zuerst nur dieses Steuerjahr prüfen und die anderen Jahre getrennt bearbeiten?`
 }
 
 // Only elliptical questions may inherit a topic. Stop at an unrelated user turn.

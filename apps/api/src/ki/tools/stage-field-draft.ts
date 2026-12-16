@@ -12,7 +12,8 @@ import {
   type AdvisorStreamEvent,
   type StoredTransport,
 } from '@steuereule/core'
-import { checkStageValue, normalizeSourceId, validateStageTarget, type StageTargetCheck } from '../advisor-safety.js'
+import { checkProposalValue } from './expense-source.js'
+import { normalizeSourceId, validateStageTarget, type StageTargetCheck } from '../advisor-safety.js'
 import { checkPiiFree } from '../ki.adapter.js'
 import { MAX_COMPANION_FIELDS, TOOL_ARG_SCHEMAS, MAX_DRAFTS_PER_TURN, draftKey } from '../advisor-tools.js'
 import { draftContextFor, draftValuesOf, toolHandler } from './tool-call-context.js'
@@ -31,7 +32,7 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   const { request, consent, turn, answer, refuseDraft, rejectTarget } = ctx
   const args = ctx.parseArgs(TOOL_ARG_SCHEMAS.stage_field_draft)
   if (args === null) return
-  const { screen, field, label, reason } = args
+  const { screen, field, label } = args
   const sourceId = normalizeSourceId(args.sourceId)
   const rawCompanions = Object.entries(args.companionFields ?? {}).map(([k, v]) => [k.trim(), v] as const)
 
@@ -84,7 +85,7 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   }
   // Every value is checked against the field catalogue and stored in its tidied form: a
   // draft that could not be applied is refused here, with the reason, instead of being made.
-  const checkedValues = [[field.trim(), args.newValue] as const, ...rawCompanions].map(([name, value]) => ({ name, check: checkStageValue(screen, name, value) }))
+  const checkedValues = [[field.trim(), args.newValue] as const, ...rawCompanions].map(([name, value]) => ({ name, ...checkProposalValue(request, screen, name, value) }))
   const badValue = checkedValues.find((entry) => !entry.check.ok)
   if (badValue && !badValue.check.ok) {
     refuseDraft(label, screen, badValue.check.error)
@@ -95,6 +96,8 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
     const entry = checkedValues.find((candidate) => candidate.name === name)!
     return entry.check.ok ? entry.check.value : ''
   }
+  const notes = checkedValues.flatMap(entry => entry.note ? [entry.note] : [])
+  const reason = notes.length ? notes.join(' ') : args.reason
   const cleanField = field.trim()
   const newValue = tidy(cleanField)
   const statedCompanions = rawCompanions.map(([name]) => [name, tidy(name)] as const)

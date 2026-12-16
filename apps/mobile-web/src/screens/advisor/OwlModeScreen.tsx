@@ -102,7 +102,7 @@ export function OwlModeScreen(props: OwlModeScreenProps) {
     return <GuestOwlGate {...props} />
   }
   if (props.initialCards !== undefined) {
-    return <OwlModeScreenView {...props} initialCards={props.initialCards} />
+    return <OwlModeScreenView key={props.taxYear} {...props} initialCards={props.initialCards} />
   }
   return <ConnectedOwlModeScreen {...props} />
 }

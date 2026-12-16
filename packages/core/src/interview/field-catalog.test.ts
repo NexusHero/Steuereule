@@ -24,6 +24,11 @@ describe('whole-euro document proposals', () => {
     expect(documentFieldCents('interview', field, asCents(25000))).toBe(25000)
     expect(documentFieldCents('interview', field, asCents(25001))).toBe(25100)
     expect(documentFieldCents('interview', field, asCents(25049))).toBe(25100)
+    expect(validateFieldValue('interview', field, '250,01 EUR')).toEqual({ ok: true, value: '251' })
+    expect(validateFieldValue('interview', field, '250.49')).toEqual({ ok: true, value: '251' })
+    expect(validateFieldValue('interview', field, '250.00')).toEqual({ ok: true, value: '250' })
+    expect(validateFieldValue('interview', field, '250.01 CHF').ok).toBe(false)
+    expect(validateFieldValue('interview', field, '9'.repeat(32) + '.01').ok).toBe(false)
   })
 
   it('keeps expense cents for work equipment and decimal wage lines', () => {

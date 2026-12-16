@@ -82,8 +82,11 @@ export function useOwlModeScreen({
   const [workbenchWidth, setWorkbenchWidth] = useState(() => readOwlPanelWidth('workbench'))
   const { width: windowWidth } = useWindowDimensions()
   const [clearState, setClearState] = useState<'closed' | 'confirm' | 'clearing' | 'failed'>('closed')
-  const [cards, setCards] = useState<readonly OwlCardsDisplay[]>(initialCards)
-  const [activeIndex, setActiveIndex] = useState(0)
+  // A refetch after a correction can remove, add or revise a hint. Keep only local dismissals.
+  const [dismissed, setDismissed] = useState<readonly string[]>([])
+  const cards = initialCards.filter(card => !dismissed.includes(card.fingerprint))
+  const [index, setActiveIndex] = useState(0)
+  const activeIndex = Math.min(index, Math.max(0, cards.length - 1))
   const [localMessages, setLocalMessages] = useState<readonly AdvisorChatMessageView[]>(initialMessages ?? [])
   const [localViewMode, setLocalViewMode] = useState<OwlViewMode>({ kind: 'stage' })
   const [isSending, setIsSending] = useState(false)
@@ -177,11 +180,7 @@ export function useOwlModeScreen({
         return
       }
     }
-    const fresh = cards.filter((k) => k.fingerprint !== fingerprint)
-    setCards(fresh)
-    if (activeIndex >= fresh.length && fresh.length > 0) {
-      setActiveIndex(fresh.length - 1)
-    }
+    setDismissed(previous => [...previous, fingerprint])
   }
 
   /** False when the message did not reach the owl, so the composer keeps it (WEB-14). */

@@ -197,6 +197,28 @@ describe('AiRuntimeConfigService & LangGraphAdvisorEngine (#446 Slice 2)', () =>
     })
   })
 
+  it.each([
+    ['spenden-betrag', '245', '246', 'Nur das aktive Jahr 2024. Bitte die Spende als Entwurf vorbereiten.'],
+    ['fortbildung-kosten', '135', '136', 'Die Fortbildung habe ich 2024 vollständig selbst bezahlt. Genau 135,23 EUR und keine Erstattung.'],
+  ])('checks the unrounded source against an already rounded %s proposal', async (field, newValue, expected, message) => {
+    const model = new ScriptedChatModel([
+      new AIMessage({ content: '', tool_calls: [{ id: 'tc-1', name: 'stage_field_draft',
+        args: { screen: 'interview', field, newValue, label: 'Ausgaben', reason: 'Bezahlt', sourceId: 'estg-10b' },
+      }] }),
+      new AIMessage('Bitte prüfe den Entwurf.'),
+    ])
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => model)
+    const result = await engine.runTurn({
+      message, digest: { ...sampleDigest, taxYear: 2024 },
+      history: [
+        { role: 'user', content: 'Spenden für 2024 und 2025 eintragen. Im Jahr 2024 habe ich 245,39 EUR gespendet, im Jahr 2025 waren es 175,51 EUR.' },
+        { role: 'assistant', content: 'Geöffnet ist 2024. Sollen wir zuerst nur dieses Steuerjahr prüfen und die anderen Jahre getrennt bearbeiten?' },
+      ],
+    })
+    expect(result.meta.action).toMatchObject({ field, newValue: expected, status: 'pending' })
+    expect(result.meta.action?.reason).toContain(expected)
+  })
+
   it('executes compiled LangGraph tool-calling loop to simulate and stage a pending draft without writing DB', async () => {
     const scriptedModel = new ScriptedChatModel([
       new AIMessage({

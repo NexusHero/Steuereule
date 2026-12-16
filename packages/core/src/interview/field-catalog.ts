@@ -1,4 +1,4 @@
-import { asCents, ceilToUnit, floorToUnit, WHOLE_EURO, type Cents, type MoneyUnit } from '../common/cents'
+import { asCents, ceilToUnit, exactCentsFromText, majorText, floorToUnit, WHOLE_EURO, type Cents, type MoneyUnit } from '../common/cents'
 // The field catalogue (ADR-0066): one description per field of the return — which screen it
 // belongs to, what a value has to look like, whether it hangs on a row (a child, a rental
 // property), and whether the owl may propose it. Everything that needs to know a field reads this
@@ -490,19 +490,25 @@ export function documentFieldCents(screen: Screen, field: string, value: Cents):
   if (fieldUnit(screen, field) !== 'cent') throw new RangeError('Expected a euro field')
   const cents = asCents(value)
   if (fieldSpec(screen, field)?.value.kind === 'decimal' || cents % WHOLE_EURO === 0) return cents
+  const round = proposalRounding(screen, field)
+  if (round) return round(cents, WHOLE_EURO)
+  throw new RangeError('Missing whole-euro policy for document field ' + screen + '.' + field)
+}
+
+function proposalRounding(screen: Screen, field: string) {
   if ((screen === 'rente' && field === 'rentenfreibetrag') ||
       (screen === 'interview' && [
         'kv-pv-betrag', 'pv-betrag', 'riester-betrag', 'spenden-betrag', 'fortbildung-kosten',
         'umzug-kosten', 'gesundheit-betrag', 'dhf-miete', 'haushalt-dienstleistung-betrag',
         'haushalt-handwerker-betrag', 'haushalt-handwerker-rechnungsbetrag', 'haushalt-minijob-betrag',
       ].includes(field))) {
-    return ceilToUnit(cents, WHOLE_EURO)
+    return ceilToUnit
   }
   if ((screen === 'rente' && field === 'jahresbetrag') ||
       (screen === 'kapital' && (field === 'kapitalertraege' || field === 'sparerPauschbetrag'))) {
-    return floorToUnit(cents, WHOLE_EURO)
+    return floorToUnit
   }
-  throw new RangeError('Missing whole-euro policy for document field ' + screen + '.' + field)
+  return null
 }
 
 /** Stored proposals and tax-office comparisons identify the field by its provenance key. */
@@ -654,6 +660,14 @@ export function validateFieldValue(screen: string, field: string, raw: string): 
   const unit = fieldUnit(screen, field)
   if (unit && (unit === 'cent' ? /(?:chf|fr\.?)$/i : /(?:€|euro?)$/i).test(trimmed)) {
     return invalid(unit === 'cent' ? 'Bitte in Euro eingeben.' : 'Bitte in Franken eingeben.')
+  }
+  // Model proposals can still include the source cents. Use the same rule as receipt proposals.
+  if (unit === 'cent' && proposalRounding(spec.screen, field)) {
+    const decimal = decimalMoney(trimmed)
+    if (decimal.includes('.')) {
+      if (decimal.length > 14) return invalid('Der Geldbetrag ist zu groß.')
+      return checkKind(spec.value, field, majorText(documentFieldCents(spec.screen, field, exactCentsFromText(decimal))))
+    }
   }
   return checkKind(spec.value, field, trimmed)
 }

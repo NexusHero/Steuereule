@@ -14,6 +14,16 @@ const owl = (id: string, content: string, extra: Partial<AdvisorChatMessageView>
 })
 
 describe('AdvisorChatPanel: stored message states (#476 decision 7)', () => {
+  it('uses the interview labels in assistant answers and preserves literal user input', () => {
+    const raw = 'Spenden (`spenden: "Ja"`) mit Betrag `spenden-betrag: 246 €`. Dazu `interview.fortbildung-kosten` und `meine-notiz`.'
+    renderPanel({ messages: [user('u1', raw), owl('a1', raw)] })
+    const answer = screen.getByTestId('advisor-assistant-message').textContent
+    expect(answer).toContain('Spendenbetrag: 246 €')
+    expect(answer).toContain('Fortbildungskosten')
+    expect(answer).toContain('meine-notiz')
+    expect(screen.getByTestId('advisor-user-message').textContent).toContain('spenden-betrag')
+  })
+
   it('shows a stored aborted answer with its partial text, marked, and replaces the turn on retry', () => {
     const onSendMessage = vi.fn()
     renderPanel({ messages: [user('u1', 'Homeoffice?'), owl('a1', 'Du kannst bis zu', { status: 'aborted' })], onSendMessage })
