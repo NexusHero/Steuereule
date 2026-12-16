@@ -36,6 +36,7 @@ export function HistoryGroupPanel({ data, tab }: { readonly data: YearHistoryRes
 }
 
 const rate = (n: number) => formatNumberIn(GERMAN, n, { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const francs = (n: number) => formatNumberIn(GERMAN, n, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })
 const whole = (n: number) => formatNumberIn(GERMAN, n, { maximumFractionDigits: 0 })
 
 function Card({ title, sub, children, testID }: { readonly title: string; readonly sub?: string | undefined; readonly children: ReactNode; readonly testID: string }) {
@@ -141,7 +142,7 @@ function CrossBorderPanel({ group }: { readonly group: CrossBorderGroupDto }) {
         <LabelValueRows
           rows={group.years.map((y) => ({
             label: who(String(y.year), y.person),
-            value: tr('verlauf.gruppe.schweiz.kursZeile', { kurs: rate(y.rate), chf: whole(y.grossChf), eur: formatEuro(Math.round(y.grossEur)) }),
+            value: tr('verlauf.gruppe.schweiz.kursZeile', { kurs: rate(y.rate), chf: francs(y.grossChf), eur: formatEuro(Math.round(y.grossEur)) }),
             note: y.rateChangePercent !== null ? tr('verlauf.gruppe.schweiz.kursAenderung', { prozent: signedPercent(y.rateChangePercent) }) : undefined,
           }))}
           style={s.cardRows}
@@ -154,7 +155,7 @@ function CrossBorderPanel({ group }: { readonly group: CrossBorderGroupDto }) {
           .filter((y) => y.creditCapped)
           .map((y) => (
             <Text key={`cap-${y.year}-${y.person}`} style={s.hint}>
-              {who(tr('verlauf.gruppe.schweiz.gekappt', { jahr: y.year, chf: whole(y.withholdingTaxChf) }), y.person)}
+              {who(tr('verlauf.gruppe.schweiz.gekappt', { jahr: y.year, chf: francs(y.withholdingTaxChf) }), y.person)}
             </Text>
           ))}
       </Card>
@@ -174,7 +175,7 @@ function CrossBorderPanel({ group }: { readonly group: CrossBorderGroupDto }) {
           tr('verlauf.gruppe.schweiz.qstChf'),
           tr('verlauf.gruppe.schweiz.angerechnet'),
         ]}
-        rows={group.years.map((y) => [String(y.year), tr(`verlauf.person.${y.person ?? 'A'}`), rate(y.rate), whole(y.grossChf), whole(y.grossEur), whole(y.withholdingTaxChf), whole(y.creditedEur)])}
+        rows={group.years.map((y) => [String(y.year), tr(`verlauf.person.${y.person ?? 'A'}`), rate(y.rate), francs(y.grossChf), whole(y.grossEur), francs(y.withholdingTaxChf), whole(y.creditedEur)])}
         testID="verlauf-gruppe-tabelle"
       />
     </View>

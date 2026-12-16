@@ -1,3 +1,4 @@
+import { sumChfAmounts } from '../common/cents'
 import { mostFavourableCheck, type MostFavourableCheck } from './most-favourable-check'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
@@ -71,7 +72,7 @@ export function crossBorderGroup(years: readonly CrossBorderYearFacts[]): CrossB
         period: s.period,
         grossChf: amounts.chf.z23,
         grossEur,
-        socialChf: s.nGre.ahvContributionsChf + (s.nGre.pkArbeitnehmerGesamtChf ?? s.nGre.pkArbeitnehmerChf),
+        socialChf: sumChfAmounts(s.nGre.ahvContributionsChf, s.nGre.pkArbeitnehmerGesamtChf ?? s.nGre.pkArbeitnehmerChf),
         pensionChf: amounts.chf.z85,
         rateChangePercent: previous === undefined ? null : round1((s.nGre.rate / previous.rate - 1) * 100),
         withholdingTaxChf: s.nGre.withholdingTaxChf,

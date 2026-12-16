@@ -4860,7 +4860,7 @@
         "vorauszahlungen": "Vorauszahlungen"
       },
       "schweiz": {
-        "kursTitel": "Kurs und Lohn in Euro",
+        "kursTitel": "Kurs und Lohn für die Steuerschätzung",
         "kursZeile": "{{kurs}} €/CHF · {{chf}} CHF → {{eur}}",
         "kursAenderung": "Kurs {{prozent}} zum Vorjahr",
         "qstTitel": "Schweizer Quellensteuer angerechnet",
@@ -4870,8 +4870,8 @@
         "anteilZeile": "{{jahr}}: {{prozent}}",
         "kurs": "Kurs €/CHF",
         "lohnChf": "Lohn CHF",
-        "lohnEur": "Lohn €",
-        "qstChf": "Quellensteuer CHF",
+        "lohnEur": "Lohn für die Schätzung €",
+        "qstChf": "Einbehaltene Quellensteuer CHF",
         "angerechnet": "angerechnet €",
         "person": "Person"
       },

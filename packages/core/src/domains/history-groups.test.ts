@@ -35,6 +35,12 @@ describe('crossBorderGroup', () => {
     ])
   })
 
+  it('adds Swiss contributions in rappen before presenting the history', () => {
+    const statement = { ...nGre(80000, 3000, 1.065), ahvContributionsChf: 4500.1, pkArbeitnehmerChf: 3500.1 }
+    const group = crossBorderGroup([{ year: 2025, statements: [{ person: 'A', nGre: statement, period: '2025' }], germanGross: 0 }])
+    expect(group?.years[0]?.socialChf).toBe(8000.2)
+  })
+
   it('is absent without a Lohnausweis', () => {
     expect(crossBorderGroup([{ year: 2024, statements: [], germanGross: 50_000 }])).toBeNull()
   })

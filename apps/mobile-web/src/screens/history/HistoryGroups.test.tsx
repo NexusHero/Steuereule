@@ -104,6 +104,16 @@ describe('HistoryGroupPanel — Schweiz', () => {
     expect(screen.queryByTestId('verlauf-gruppe-schweiz-anteil')).toBeNull()
   })
 
+  it('distinguishes the wage used in the estimate from the amount withheld, keeping rappen in the table and cap hint', () => {
+    show(withGroups({ crossBorder: { years: [swiss(2025, 'A', { grossChf: 84000.1, withholdingTaxChf: 3780.01, creditCapped: true })], swissShare: [] } }), 'schweiz')
+    expect(text('verlauf-gruppe-schweiz-kurs')).toContain('Lohn für die Steuerschätzung')
+    expect(text('verlauf-gruppe-schweiz-kurs')).toContain('84.000,10 CHF')
+    expect(text('verlauf-gruppe-schweiz-quellensteuer')).toContain('3.780,01 CHF')
+    fireEvent.click(screen.getByTestId('verlauf-gruppe-tabelle-umschalten'))
+    expect(text('verlauf-gruppe-tabelle')).toContain('84.000,10')
+    expect(text('verlauf-gruppe-tabelle')).toContain('3.780,01')
+  })
+
   it('lists a year without a person as Person A in the table', () => {
     show(withGroups({ crossBorder: { years: [swiss(2025, null)], swissShare: [] } }), 'schweiz')
     fireEvent.click(screen.getByTestId('verlauf-gruppe-tabelle-umschalten'))

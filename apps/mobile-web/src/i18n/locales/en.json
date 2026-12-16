@@ -4860,7 +4860,7 @@
         "vorauszahlungen": "Prepayments"
       },
       "schweiz": {
-        "kursTitel": "Exchange rate and wage in euros",
+        "kursTitel": "Exchange rate and wage used for the tax estimate",
         "kursZeile": "{{kurs}} €/CHF · {{chf}} CHF → {{eur}}",
         "kursAenderung": "rate {{prozent}} on the year before",
         "qstTitel": "Swiss withholding tax credited",
@@ -4870,8 +4870,8 @@
         "anteilZeile": "{{jahr}}: {{prozent}}",
         "kurs": "Rate €/CHF",
         "lohnChf": "Wage CHF",
-        "lohnEur": "Wage €",
-        "qstChf": "Withholding tax CHF",
+        "lohnEur": "Wage used for the estimate €",
+        "qstChf": "Tax withheld CHF",
         "angerechnet": "credited €",
         "person": "Person"
       },
