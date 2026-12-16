@@ -37,8 +37,12 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
   const maxField = rawMax.field.trim()
   const safeValue = checkStageValue(safeCheck.screen, safeField, rawSafe.newValue)
   const maxValue = checkStageValue(maxCheck.screen, maxField, rawMax.newValue)
-  if (!safeValue.ok || !maxValue.ok) {
-    answer({ ok: false, error: !safeValue.ok ? safeValue.error : !maxValue.ok ? maxValue.error : '' })
+  if (!safeValue.ok) {
+    answer({ ok: false, error: safeValue.error })
+    return
+  }
+  if (!maxValue.ok) {
+    answer({ ok: false, error: maxValue.error })
     return
   }
   const safeNewValue = safeValue.value
@@ -59,9 +63,12 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
   // Two paths name no record: fine while there is exactly one, a question for the user otherwise.
   const safeRecord = ctx.resolveInstance(safeCheck.screen, safeField, rawSafe.instance)
   const maxRecord = ctx.resolveInstance(maxCheck.screen, maxField, rawMax.instance)
-  const missingRecord = !safeRecord.ok ? safeRecord : !maxRecord.ok ? maxRecord : null
-  if (!safeRecord.ok || !maxRecord.ok || missingRecord) {
-    answer({ ok: false, error: missingRecord ? `${missingRecord.code}: ${missingRecord.reason}` : '' })
+  if (!safeRecord.ok) {
+    answer({ ok: false, error: `${safeRecord.code}: ${safeRecord.reason}` })
+    return
+  }
+  if (!maxRecord.ok) {
+    answer({ ok: false, error: `${maxRecord.code}: ${maxRecord.reason}` })
     return
   }
   try {

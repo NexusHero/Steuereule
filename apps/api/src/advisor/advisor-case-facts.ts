@@ -21,6 +21,7 @@ import {
   type CaseFurtherFacts,
   effectivePublicHolidays,
   commuteCalendarByWay,
+  hasSecondWay,
   type PersonBFigures,
   YES_NO_GATE_IDS,
 } from '@steuereule/core'
@@ -100,6 +101,7 @@ export class AdvisorCaseFacts {
       grossWageChf: statementFrancs(ch?.fields['bruttolohn-total']),
       ...(isDailyBenefitSource(ch?.nGre?.taggeldQuelle) ? { dailyBenefitSource: ch.nGre.taggeldQuelle } : {}),
       commuteKm: commute?.oneWayKm ?? null,
+      ...(commute && hasSecondWay(commute) ? { twoWays: true } : {}),
       pensionAnnualEur: typeof pension?.jahresbetrag === 'number' ? euroFromCents(pension.jahresbetrag) : null,
     }
     checkPiiFree(figures)
@@ -201,7 +203,8 @@ export class AdvisorCaseFacts {
         travelDays: commuteRecord?.travelDays ?? null,
         homeOfficeAnswer: answerMap['homeoffice'] ?? null,
         homeOfficeDays,
-        distanceKm: commuteRecord?.oneWayKm ?? parseNum(answerMap['weg']),
+        distanceKm: commuteRecord ? commuteRecord.oneWayKm : parseNum(answerMap['weg']),
+        ...(commuteRecord ? { storedWays: hasSecondWay(commuteRecord) ? 2 : 1 } : {}),
         meansOfTransport: { transport: commuteRecord?.transport ?? null, secondTransport: commuteRecord?.secondTransport ?? null },
       },
       ...expenseFacts(),

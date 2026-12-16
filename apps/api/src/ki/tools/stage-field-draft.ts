@@ -17,6 +17,16 @@ import { checkPiiFree } from '../ki.adapter.js'
 import { MAX_COMPANION_FIELDS, TOOL_ARG_SCHEMAS, MAX_DRAFTS_PER_TURN, draftKey } from '../advisor-tools.js'
 import { draftContextFor, draftValuesOf, toolHandler } from './tool-call-context.js'
 
+function validateDraftPayload(consent: boolean, payload: Record<string, unknown>): string | null {
+  if (consent) return null
+  try {
+    checkPiiFree(payload)
+    return null
+  } catch (error) {
+    return error instanceof Error ? error.message : 'PII boundary rejected draft payload.'
+  }
+}
+
 export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_call, ctx) => {
   const { request, consent, turn, answer, refuseDraft, rejectTarget } = ctx
   const args = ctx.parseArgs(TOOL_ARG_SCHEMAS.stage_field_draft)
@@ -85,14 +95,14 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
     const entry = checkedValues.find((candidate) => candidate.name === name)!
     return entry.check.ok ? entry.check.value : ''
   }
-  const cleanFieldName = field.trim()
-  const newValue = tidy(cleanFieldName)
+  const cleanField = field.trim()
+  const newValue = tidy(cleanField)
   const statedCompanions = rawCompanions.map(([name]) => [name, tidy(name)] as const)
   // The fixed rules (ADR-0093): what the app adds itself, and what it refuses until the user confirmed it.
-  const implied = impliedCompanions(target.screen, Object.fromEntries([[cleanFieldName, newValue], ...statedCompanions]))
+  const implied = impliedCompanions(target.screen, Object.fromEntries([[cleanField, newValue], ...statedCompanions]))
   const companionEntries = [...statedCompanions, ...Object.entries(implied).map(([name, value]) => [name, value] as const)]
   const companionFields = companionEntries.length > 0 ? Object.fromEntries(companionEntries) : undefined
-  const draftValues = Object.fromEntries([[cleanFieldName, newValue], ...companionEntries])
+  const draftValues = Object.fromEntries([[cleanField, newValue], ...companionEntries])
   // The user's words of this turn and the model's reason: what a rule about an ambiguous statement reads.
   const rule = checkDraftRules({ screen: target.screen, values: draftValues, tool: 'stage', ...draftContextFor(turn, request, target.screen, person === 'B'), said: `${request.message}\n${reason}`, userWords: [...(request.history ?? []).filter((entry) => entry.role === 'user').map((entry) => entry.content), request.message].join('\n') })
   if (!rule.ok) {
@@ -106,7 +116,7 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   const incompleteChild = () => {
     if (target.screen === 'kind' && isNewRecordId(instance)) {
       const written = new Set([
-        cleanFieldName,
+        cleanField,
         ...companionEntries.map(([name]) => name),
         ...turn.pendingActions.filter((existing) => existing.screen === 'kind' && existing.instance === instance).flatMap((existing) => [existing.field, ...Object.keys(existing.companionFields ?? {})]),
       ])
@@ -121,16 +131,12 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   }
   if (incompleteChild()) return
   // With the consent to personal data the values may carry a Steuer-ID or an IBAN (ADR-0091).
-  if (!consent) {
-    try {
-      checkPiiFree({ newValue, label, reason, companionFields: companionFields ?? {} })
-    } catch (error) {
-      answer({ ok: false, error: error instanceof Error ? error.message : 'PII boundary rejected draft payload.' })
-      return
-    }
+  const invalid = validateDraftPayload(consent, { newValue, label, reason, companionFields: companionFields ?? {} })
+  if (invalid !== null) {
+    answer({ ok: false, error: invalid })
+    return
   }
 
-  const cleanField = field.trim()
   const forB = person === 'B'
   // The digest is the user's; Person B's previous value is read when the draft is stored.
   const sim = forB ? null : simulateAdvisorFieldDelta(request.digest, target.screen, cleanField, newValue)

@@ -312,6 +312,8 @@ export interface CaseDigest {
     readonly homeOfficeDays: number | null
     readonly claimHomeOffice?: boolean | null
     readonly travelDays?: number | null
+    /** Absent until a commute mask exists. Its values take precedence over the interview. */
+    readonly storedWays?: 1 | 2
     readonly distanceKm: number | null
     /**
      * The means of transport stored in the commute mask, per way (null: not entered); absent when

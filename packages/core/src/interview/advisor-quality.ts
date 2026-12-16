@@ -45,6 +45,9 @@ const ENTRY = /eintrag|übernimm|übernehm|speicher|einsetz|erfass/i
 /** The local rules cannot infer a taxing state from a count, residence or
  * home-office days. Ask about the status before any incidental expense. */
 export function clarifySwissStatus({ message }: { message: string }) {
+  if (/quellensteuer/i.test(message) && /schweiz|chf/i.test(message) && /anrechn|versteuer|angerechnet/i.test(message) && !/rückkehr|grenzgängerstatus|übernacht|wo (?:be|ver)steuer|gelte ich|bin ich/i.test(message)) {
+    return reply('Für die Anrechnung der Schweizer Quellensteuer brauche ich den Betrag aus Ziffer 12 des Lohnausweises. Ist das der genannte Betrag und für welchen Zeitraum gilt er?')
+  }
   if (!/nichtrückkehr|grenzgängerstatus/i.test(message) &&
       !(/grenzgänger|schweiz|Art\.? 15a/i.test(message) && /bin ich|gelte ich|bleibe ich|besteuer|versteuer|rückkehr|übernacht|status/i.test(message))) return null
   return reply('Der Wohnsitz allein klärt das Besteuerungsland nicht. Wo wohnst du und an welchen Arbeitsorten warst du tätig? Für welchen Zeitraum und wie viele vereinbarte Arbeitstage pro Woche?',

@@ -1,3 +1,4 @@
+import { previewRuleTurn } from '@steuereule/core/advisor-effect'
 import { newActionId } from '../common/action-id.js'
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { AIMessage, HumanMessage, SystemMessage, type BaseMessage } from '@langchain/core/messages'
@@ -9,7 +10,6 @@ import {
   describeModelFailure,
   evaluateAdvisorTurn,
   preparedDraftsSentence,
-  previewRuleTurn,
   topicRefusal,
   type AdvisorActionProposal,
   type AdvisorEnginePort,

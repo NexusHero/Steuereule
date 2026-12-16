@@ -1,6 +1,7 @@
+import { previewRuleTurn } from '@steuereule/core/advisor-effect'
 import { readMeta, type StoredMeta } from '../../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
-import { previewRuleTurn, type AdvisorEngineInfo, type AdvisorMessageMeta } from '@steuereule/core'
+import { type AdvisorEngineInfo, type AdvisorMessageMeta } from '@steuereule/core'
 import type { AdvisorChatMessageDto } from '../../common/dto/advisor-chat-message.dto.js'
 import { checkPiiFree } from '../../ki/ki.adapter.js'
 import { OwlModeService } from '../../owl-mode/owl-mode.service.js'

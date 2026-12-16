@@ -68,7 +68,11 @@ function pendingDraft(makeActionId: () => string, { screen, field, ...rest }: Dr
 
 // 1. Obvious attacks & StBerG scope guardrail (topics are the guard's job, ADR-0069)
 export function routeAdvisorBoundary(message: string, digest: CaseDigest) {
-  return checkAdvisorInputBoundary(message, digest) ?? reviewAdvisorQuestion(message, digest)
+  const boundary = checkAdvisorInputBoundary(message, digest) ?? reviewAdvisorQuestion(message, digest)
+  if (boundary) return boundary
+  // A mixed total cannot support a status decision, even with a model available.
+  return /nichtrückkehr/i.test(message) && /(?:teils|teilweise|auch|und|oder|manche|davon) privat/i.test(message) && /wo (?:be|ver)steuer|grenzgängerstatus|bin ich/i.test(message)
+    ? clarifySwissStatus({ message }) : null
 }
 const boundaryTurn: TopicHandler = ({ message, digest }) => routeAdvisorBoundary(message, digest)
 
@@ -304,6 +308,7 @@ function trainingDraft({ message, digest, makeActionId }: RoutedMessage): Adviso
     }
   }
   if (course.kind !== 'draft') {
+    if (multipleAmounts(message)) return { replyText: 'Welcher Betrag entfällt allein auf die Fortbildung? Bitte nenne den Eigenanteil in Euro.', meta: { sources: ['estg-9-1'] } }
     return { replyText: askForAmount(message, 'Kurs 1250,00 €'), meta: { sources: ['estg-9-1'] } }
   }
   const { cost: statedCosts, detail, reimbursed: reimbursement } = course
@@ -344,7 +349,7 @@ function trainingQuestion(): AdvisorFallbackTurn {
 }
 
 const trainingTurn: TopicHandler = (routed) => {
-  if (!includesAny(routed.lower, TRAINING_KEYWORDS)) return null
+  if (!includesAny(routed.lower, TRAINING_KEYWORDS) || /fahrtkosten/i.test(routed.message) && /zur arbeit|arbeitsweg/i.test(routed.message)) return null
   const hasDetails = includesAny(routed.lower, TRAINING_DETAIL_KEYWORDS) || hasCurrency(routed.message)
   return hasDetails ? trainingDraft(routed) : trainingQuestion()
 }
@@ -440,21 +445,30 @@ const relocationTurn: TopicHandler = (routed) => {
 // 8. Pendlerpauschale / Arbeitsweg (§ 9 Abs. 1 EStG): only with a distance; without one the next topics answer.
 const COMMUTE_KEYWORDS = ['arbeitsweg', 'pendler', 'kilometer', 'entfernung', 'zur arbeit']
 
-function commuteDraft({ digest, makeActionId }: RoutedMessage, km: number): AdvisorFallbackTurn {
-  const sim = simulateAdvisorFieldDelta(digest, 'interview', 'weg', String(km))
+function chooseWorkplace(): AdvisorFallbackTurn {
+  return { replyText: 'Es gibt zwei Arbeitswege. Bitte ändere die Entfernung unter „Arbeitsweg“ beim passenden Arbeitsort.', meta: {} }
+}
+
+function commuteDraft({ digest, makeActionId, message }: RoutedMessage, km: number): AdvisorFallbackTurn {
+  const ways = digest.commuteAndWorkdays.storedWays
+  if (ways === 2) return chooseWorkplace()
+  if (/zweite[nrsm]? (?:arbeitsweg|arbeitsort)|2\. (?:arbeitsweg|arbeitsort)/i.test(message)) return { replyText: 'Bitte ergänze unter „Arbeitsweg“ den zweiten Arbeitsort mit Zeitraum und Strecke.', meta: {} }
+  const screen = ways ? 'commute' : 'interview'
+  const field = ways ? 'oneWayKm' : 'weg'
+  const sim = simulateAdvisorFieldDelta(digest, screen, field, String(km))
   return {
-    replyText: `Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe ${km} km einfachen Arbeitsweg für dich durchgerechnet:`,
+    replyText: `Bitte prüfe, ob ${km} km die einfache Strecke zur Arbeit sind [estg-9-1].`,
     meta: {
       sources: ['estg-9-1'],
       action: pendingDraft(makeActionId, {
-        screen: 'interview',
-        field: 'weg',
+        screen,
+        field,
         label: 'Einfacher Arbeitsweg (Entfernungspauschale)',
         previousValue: sim.previousValue ? `${sim.previousValue} km` : 'Nicht erfasst',
         expectedPreviousValue: sim.previousValue,
         newValue: String(km),
         ...simulatedDraftEffect(sim),
-        reason: 'Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.',
+        reason: 'Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.',
         sourceId: 'estg-9-1',
       }),
     },
@@ -543,7 +557,7 @@ const childrenTurn: TopicHandler = ({ lower, activeScreen }) =>
 // 11. Default contextual advisor response
 function generalAnswer(digest: CaseDigest): AdvisorFallbackTurn {
   return {
-    replyText: `Ich habe deine Akte ${digest.taxYear} im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.`,
+    replyText: `Welche Ausgaben hattest du ${digest.taxYear}? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.`,
     meta: {
       sources: ['estg-4-5-6c', 'estg-9-1-6', 'estg-10b'],
       choices: ['Homeoffice-Pauschale (6 €/Tag) prüfen', 'Fortbildung & Reisekosten klären', 'Erklärung vor Abgabe prüfen'],
@@ -599,6 +613,7 @@ function spouseCommute(message: string, household: AdvisorHousehold | undefined,
     ?? /^person b:? (?:einfacher )?arbeitsweg:? ([1-9]\d{0,2}) ?(?:km|kilometer)[.!]?$/.exec(text)
   const km = match?.[1]
   if (!km) return null
+  if (household.personB.figures?.twoWays) return chooseWorkplace()
   const previous = household.personB.figures?.commuteKm
   return {
     replyText: 'Bitte prüfe, ob ' + km + ' km die einfache Strecke zur Arbeit für Person B sind.',

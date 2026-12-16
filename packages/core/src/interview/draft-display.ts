@@ -14,9 +14,9 @@ import { fieldUnit } from './money'
  */
 const WORK_EXPENSE_SCREENS: ReadonlySet<string> = new Set(['commute', 'interview'])
 
-/** Whether a draft that changes nothing does so because it stays below the Arbeitnehmer-Pauschbetrag. */
+/** The fallback approximation only. A computed zero can have other causes. */
 export function isWithinEmployeeAllowance(draft: Pick<AdvisorActionProposal, 'deltaEur' | 'sourceId' | 'screen'> & { readonly effect?: AdvisorActionProposal['effect'] }): boolean {
-  if (draft.effect === 'not-computable' || draft.deltaEur !== 0) return false
+  if (draft.effect !== undefined || draft.deltaEur !== 0) return false
   if (!WORK_EXPENSE_SCREENS.has(draft.screen)) return false
   return draft.sourceId.startsWith('estg-9') || draft.sourceId === 'estg-4-5-6c'
 }

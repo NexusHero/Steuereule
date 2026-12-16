@@ -47,6 +47,29 @@ describe('Re-evaluate the person, year and draft baseline at confirmation', () =
   })
 })
 
+describe('the saved commute controls the estimate and printout', () => {
+  it('updates and undoes the distance on the existing route without touching the old interview', async () => {
+    const { service, commuteRepo, interviewRepo } = buildAdvisorTestKit()
+    await interviewRepo.write({ userId: a, taxYear: year, questionId: 'weg', value: '11', openItems: 0 })
+    await commuteRepo.save(a, year, { ...route(15), travelDays: 100, transport: 'pkw' })
+    const action = actionOf(await collect(service.streamMessage(a, year, { message: 'Seit 1.1.2025 120 km Arbeitsweg' })))
+    expect(action).toMatchObject({ screen: 'commute', field: 'oneWayKm', newValue: '120', expectedPreviousValue: '15' })
+    await service.applyAction(a, year, action!.actionId)
+    expect(await commuteRepo.findForUserAndYear(a, year)).toMatchObject({ oneWayKm: 120, travelDays: 100 })
+    await service.undoAction(a, year, action!.actionId)
+    expect(await commuteRepo.findForUserAndYear(a, year)).toMatchObject({ oneWayKm: 15, travelDays: 100 })
+    expect((await interviewRepo.findAllForUserAndYear(a, year)).find(r => r.questionId === 'weg')?.value).toBe('11')
+  })
+
+  it('does not silently choose the first of two workplaces', async () => {
+    const { service, commuteRepo } = buildAdvisorTestKit()
+    await commuteRepo.save(a, year, { ...route(15), secondOneWayKm: 50, periodTo: '30.06.2025', secondFrom: '01.07.2025' })
+    const answer = await service.sendMessage(a, year, { message: 'Mein Arbeitsweg ist 24 km' })
+    expect(answer.assistantMessage.meta?.action).toBeUndefined()
+    expect(answer.assistantMessage.content).toContain('zwei Arbeitswege')
+  })
+})
+
 describe('the typed chat amount arrives at the repository in its own minor unit', () => {
   it.each([
     ['Spende am 1.12.2025 250 €', 'spenden-betrag', 25000],

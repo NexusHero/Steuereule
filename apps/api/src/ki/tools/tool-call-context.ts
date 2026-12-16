@@ -138,6 +138,10 @@ export function createToolCallContext(input: {
     target: AdvisorPreviewTarget,
     approximation: SimulatedDraftEffect,
   ): Promise<DraftEffect | null> => {
+    if (target.screen === 'interview' && request.digest.commuteAndWorkdays.storedWays && target.values.some(([field]) => field === 'weg')) {
+      answer({ ok: false, error: 'Der Arbeitsweg ist bereits erfasst. Verwende commute.oneWayKm oder commute.secondOneWayKm für den bestätigten Arbeitsort.' })
+      return null
+    }
     if (!request.previewEffect) {
       // The approximation only knows the user's own figures; for Person B it would be made up.
       return target.person === 'B'

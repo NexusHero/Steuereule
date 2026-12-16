@@ -45,6 +45,14 @@ describe('fixed rules in the tool round (ADR-0093)', () => {
     expect(drafts).toHaveLength(0)
   })
 
+  it('directs a distance correction to the mask that is used for printing', async () => {
+    const { answers, drafts } = await round([draft({ screen: 'interview', field: 'weg', newValue: '120' })], {
+      digest: { ...digest, commuteAndWorkdays: { ...digest.commuteAndWorkdays, storedWays: 1 } },
+    })
+    expect(answers[0]?.error).toContain('commute.oneWayKm')
+    expect(drafts).toHaveLength(0)
+  })
+
   it('makes no draft for a family allowance on the wage until Ziffer 8 is confirmed to contain it', async () => {
     const { answers, drafts, update } = await round([draft({ screen: 'chLohnausweis', field: 'familienzulagenChf', newValue: '2400' })])
     expect(drafts).toHaveLength(0)

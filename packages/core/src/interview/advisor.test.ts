@@ -89,7 +89,7 @@ describe('Advisor Engine ("Deine Eule")', () => {
   it.each([
     'Spende von 124,39 CHF', 'Spende 600 CHF', 'Beruflicher Umzug 800 CHF', 'Krankenkasse 1234,01 EUR',
     'Krankentaggeld 800 CHF', 'Krankentaggeldversicherung 122 CHF', 'Krankenkasse Zusatzversicherung 25 CHF',
-    'Pendlerpauschale für 45 €', 'Arbeitsweg 1234 km', 'Arbeitsweg 24,5 km', 'Arbeitsweg 800 CHF', 'Arbeitsweg 24 km hin und zurück',
+    'Zweiter Arbeitsweg 25 km', 'Pendlerpauschale für 45 €', 'Arbeitsweg 1234 km', 'Arbeitsweg 24,5 km', 'Arbeitsweg 800 CHF', 'Arbeitsweg 24 km hin und zurück',
     'Arbeitsweg 1 200 km', 'Arbeitsweg 12 km oder 18 km', 'KVG 4.2000 CHF', 'Kurs 1.2500 €', 'Spende 1.2340 EUR',
     'Fortbildung 600 CHF', 'Kurs 600,49 €, Arbeitgeber erstattet 400 CHF steuerfrei',
   ])('does not silently change the unit or meaning in %s', message => {
@@ -169,6 +169,7 @@ describe('Advisor Engine ("Deine Eule")', () => {
 
   it.each([
     ['Seit 1.1.2025 120 km Arbeitsweg', '120'],
+    ['Fahrtkosten zur Arbeit bei 21 km', '21'],
     ['Seit 1.1.2025 120 km zur Arbeit', '120'],
     ['Ab dem 1.3.2025 120 Tage Homeoffice', '120'],
     ['Ich bin wegen eines neuen Jobs umgezogen, das hat 1.800 € gekostet', '1800'],
@@ -343,6 +344,16 @@ describe('Advisor Engine ("Deine Eule")', () => {
     })
     expect(turn.replyText).toContain('nur für deine Steuern da')
     expect(turn.replyText).not.toMatch(/Anweisung|Prompt|Schlüssel/)
+    expect(turn.meta.action).toBeUndefined()
+  })
+
+  it.each([
+    ['Fahrtkosten zur Arbeit 120 €', 'Kilometern'],
+    ['Fortbildung 850 € und 300 € Bücher', 'allein auf die Fortbildung'],
+    ['Meine Schweizer Quellensteuer 3.000 CHF, wie wird das versteuert?', 'Anrechnung'],
+  ])('clarifies the right topic for %s', (message, expected) => {
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.replyText).toContain(expected)
     expect(turn.meta.action).toBeUndefined()
   })
 

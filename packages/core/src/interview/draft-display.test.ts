@@ -20,6 +20,7 @@ describe('isWithinEmployeeAllowance', () => {
   it('is false when the draft has an effect, an open effect or another source', () => {
     expect(isWithinEmployeeAllowance({ ...zeroWorkExpense, deltaEur: 12 })).toBe(false)
     expect(isWithinEmployeeAllowance({ ...zeroWorkExpense, effect: 'not-computable' })).toBe(false)
+    expect(isWithinEmployeeAllowance({ ...zeroWorkExpense, effect: 'computed' })).toBe(false)
     expect(isWithinEmployeeAllowance({ ...zeroWorkExpense, sourceId: 'estg-10b' })).toBe(false)
   })
 })

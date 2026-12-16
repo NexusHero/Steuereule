@@ -85,7 +85,7 @@ exports[`the fallback dialogue router (characterization) > commute: kilometer ke
       "newValue": "12",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "20 km",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
+      "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
       "screen": "interview",
       "sourceId": "estg-9-1",
       "status": "pending",
@@ -94,7 +94,7 @@ exports[`the fallback dialogue router (characterization) > commute: kilometer ke
       "estg-9-1",
     ],
   },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 12 km einfachen Arbeitsweg für dich durchgerechnet:",
+  "replyText": "Bitte prüfe, ob 12 km die einfache Strecke zur Arbeit sind [estg-9-1].",
 }
 `;
 
@@ -128,7 +128,7 @@ exports[`the fallback dialogue router (characterization) > commute: no distance 
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -147,7 +147,7 @@ exports[`the fallback dialogue router (characterization) > commute: stated kilom
       "newValue": "35",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "20 km",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
+      "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
       "screen": "interview",
       "sourceId": "estg-9-1",
       "status": "pending",
@@ -156,7 +156,7 @@ exports[`the fallback dialogue router (characterization) > commute: stated kilom
       "estg-9-1",
     ],
   },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 35 km einfachen Arbeitsweg für dich durchgerechnet:",
+  "replyText": "Bitte prüfe, ob 35 km die einfache Strecke zur Arbeit sind [estg-9-1].",
 }
 `;
 
@@ -175,7 +175,7 @@ exports[`the fallback dialogue router (characterization) > commute: wins over th
       "newValue": "30",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "20 km",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
+      "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
       "screen": "interview",
       "sourceId": "estg-9-1",
       "status": "pending",
@@ -184,7 +184,7 @@ exports[`the fallback dialogue router (characterization) > commute: wins over th
       "estg-9-1",
     ],
   },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 30 km einfachen Arbeitsweg für dich durchgerechnet:",
+  "replyText": "Bitte prüfe, ob 30 km die einfache Strecke zur Arbeit sind [estg-9-1].",
 }
 `;
 
@@ -202,7 +202,7 @@ exports[`the fallback dialogue router (characterization) > default: another acti
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -220,7 +220,7 @@ exports[`the fallback dialogue router (characterization) > default: nothing matc
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -765,7 +765,7 @@ exports[`the fallback dialogue router (characterization) > other person: an answ
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -872,7 +872,7 @@ exports[`the fallback dialogue router (characterization) > relocation: without a
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -1051,7 +1051,7 @@ exports[`the fallback dialogue router (characterization) > stored: commute witho
       "newValue": "18",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "Nicht erfasst",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
+      "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
       "screen": "interview",
       "sourceId": "estg-9-1",
       "status": "pending",
@@ -1060,7 +1060,7 @@ exports[`the fallback dialogue router (characterization) > stored: commute witho
       "estg-9-1",
     ],
   },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 18 km einfachen Arbeitsweg für dich durchgerechnet:",
+  "replyText": "Bitte prüfe, ob 18 km die einfache Strecke zur Arbeit sind [estg-9-1].",
 }
 `;
 

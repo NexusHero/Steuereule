@@ -1,3 +1,4 @@
+import { previewRuleTurn } from '@steuereule/core/advisor-effect'
 import { safeModelFailure } from '../common/error-report.js'
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable, Logger } from '@nestjs/common'
@@ -18,7 +19,6 @@ import {
   unchangedDraftsNote,
   withoutInternalNames,
   metaWithoutInternalNames,
-  previewRuleTurn,
   type AdvisorEngineInfo,
   type AdvisorEnginePort,
   type AdvisorMessageMeta,

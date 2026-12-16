@@ -31,6 +31,7 @@ export interface PersonBFigures {
   readonly grossWageEur: number | null
   readonly grossWageChf: number | null
   readonly commuteKm: number | null
+  readonly twoWays?: boolean
   readonly pensionAnnualEur: number | null
 }
 
