@@ -261,6 +261,6 @@ describe('the Verlauf after the Abgabe (ADR-0098 §1, §8)', () => {
     expect(verlauf.list.find((l) => l.year === YEAR)).toMatchObject({ year: YEAR, kind: 'bescheid', deviations: 1, noDiffReason: null })
     const diff = verlauf.diffs.find((d) => d.year === YEAR)!
     expect(diff.submittedOn).toBe('2026-03-14')
-    expect(diff.diff.ownDeviations.map((d) => [d.position, d.declared, d.assessed])).toEqual([['arbeitsmittelA', 1_400, 900]])
+    expect(diff.diff.ownDeviations.map((d) => [d.position, d.declared, d.assessed])).toEqual([['arbeitsmittelA', centsFromEuro(1_400), centsFromEuro(900)]])
   })
 })

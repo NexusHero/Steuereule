@@ -1,4 +1,4 @@
-import { moneyUnit } from '../../common/money-unit.js'
+import { moneyCount, moneyUnit } from '../../common/money-unit.js'
 import { YearTrendsDto } from './year-history-trends.dto.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { AssessmentDiffDto, AssessmentLessonDto } from '../../assessment/dto/assessment-diff.dto.js'
@@ -88,10 +88,10 @@ export class HouseholdNetFiguresDto extends NetFiguresDto {
 }
 
 export class WorkExpensePartsDto {
-  @ApiProperty({ ...moneyUnit('cent'), type: Number }) fahrtweg!: number
-  @ApiProperty({ ...moneyUnit('cent'), type: Number }) homeoffice!: number
-  @ApiProperty({ ...moneyUnit('cent'), type: Number }) arbeitsmittel!: number
-  @ApiProperty({ ...moneyUnit('cent'), type: Number }) sonstiges!: number
+  @ApiProperty({ ...moneyCount('cent') }) fahrtweg!: number
+  @ApiProperty({ ...moneyCount('cent') }) homeoffice!: number
+  @ApiProperty({ ...moneyCount('cent') }) arbeitsmittel!: number
+  @ApiProperty({ ...moneyCount('cent') }) sonstiges!: number
 }
 
 export class WorkExpenseFiguresDto {
@@ -107,7 +107,7 @@ export class WorkExpenseFiguresDto {
   @ApiProperty({ type: String, enum: ['bescheid', 'erklaerung'], nullable: true })
   partsSource!: 'bescheid' | 'erklaerung' | null
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 1230, description: 'The year’s Arbeitnehmer-Pauschbetrag times the persons shown (the line in the chart).' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 1230, description: 'The year’s Arbeitnehmer-Pauschbetrag times the persons shown (the line in the chart).' })
   pauschbetrag!: number | null
 
   @ApiProperty({ type: Boolean, nullable: true, description: 'The sum stayed below the Pauschbetrag, so the Pauschbetrag counted.' })
@@ -118,10 +118,10 @@ export class RefundFiguresDto {
   @ApiProperty({ type: HistoryFigureDto, description: 'Positive = Erstattung, negative = Nachzahlung; household only.' })
   amount!: HistoryFigureDto
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'The refund of the version filed in the app (the mark at the bar).' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'The refund of the version filed in the app (the mark at the bar).' })
   declared!: number | null
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'Assessed − declared (the cut area).' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Assessed − declared (the cut area).' })
   difference!: number | null
 
   @ApiProperty({ type: () => RangeDto, nullable: true, description: 'The last estimate before the Bescheid (detail only, not in the chart).' })
@@ -191,9 +191,9 @@ export class YearListItemDto {
   kind!: 'eckjahr' | 'bescheid' | 'eingereicht' | 'offen'
 
   @ApiProperty({ enum: ['einzel', 'zusammen'] }) filingType!: 'einzel' | 'zusammen'
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) declaredRefund!: number | null
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) assessedRefund!: number | null
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'Assessed − declared.' }) difference!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) declaredRefund!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) assessedRefund!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Assessed − declared.' }) difference!: number | null
   @ApiProperty({ type: Number, description: 'Own deviations of the Bescheid-Abgleich(e).' }) deviations!: number
 
   @ApiProperty({ type: String, nullable: true, enum: ['eckjahr', 'kein-bescheid', 'keine-eingereichte-fassung'], description: 'Why there is no Abgleich (a sentence says why); null when there is one.' })
@@ -230,7 +230,7 @@ export class OpenItemDto {
   @ApiProperty({ type: Boolean, description: 'Shown first and highlighted (a Bescheid with deviations and a running Einspruchsfrist).' })
   highlighted!: boolean
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, nullable: true, example: -92, description: 'kind `einspruchsfrist`: assessed − declared refund in euros.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), nullable: true, example: -92, description: 'kind `einspruchsfrist`: assessed − declared refund in euros.' })
   refundDifference?: number | null
 
   @ApiPropertyOptional({ type: Number, description: 'kind `einspruchsfrist`: the number of own deviations.' })

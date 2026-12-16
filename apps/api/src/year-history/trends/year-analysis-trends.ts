@@ -2,7 +2,7 @@ import {
   AHV_IV_EMPLOYEE_RATE,
   CONTRIBUTION_PARAMETERS,
   annexNGreMinor,
-  euroFromCents,
+  asCents, centsFromEuro, rappenFromChf, type Cents,
   exchangeRateEffect,
   extraThousand,
   getTaxYearParameters,
@@ -30,12 +30,11 @@ import {
   type YearHistoryEntry,
 } from '@steuereule/core'
 import { exchangeRateFromRecord, nGreRappenFromRecord } from '../../ch-salary-certificate/salary-certificate-data.js'
-import { socialLinesForEstimate } from '@steuereule/core'
 import { churchTaxFactorOf } from '../church-tax.js'
 import type { GatheredFiling, GatheredPerson, GatheredYear } from '../year-history.service.js'
 
 /** „1.000 € mehr brutto“ (ADR-0126 §1): the extra gross the figure is for. */
-export const EXTRA_GROSS_EUR = 1000
+export const EXTRA_GROSS_CENTS = centsFromEuro(1000)
 
 type Person = 'A' | 'B'
 
@@ -137,11 +136,11 @@ function socialOnExtraOf(year: number, person: Person, net: NetFigures | null, c
   const swissParameters = swissRow === undefined ? null : getTaxYearParameters(year).swissSocialSecurity
   const german = hasContributionParameters(year) ? CONTRIBUTION_PARAMETERS[year] : null
   return marginalSocial({
-    extraEur: EXTRA_GROSS_EUR,
+    extraEur: EXTRA_GROSS_CENTS,
     grossEur,
     averageShare,
-    swiss: swissRow === undefined || swissParameters === null ? null : { grossChf: swissRow.grossChf, alvMaxWageChf: swissParameters.alvMaxWageChf, alvEmployeeRate: swissParameters.alvEmployeeRate },
-    german: german === null ? null : { healthCeiling: german.healthCeiling, pensionCeiling: german.pensionCeiling, pensionAndUnemploymentShare: (german.pensionRate + german.unemploymentRate) / 2 },
+    swiss: swissRow === undefined || swissParameters === null ? null : { grossChf: swissRow.grossChf, alvMaxWageChf: rappenFromChf(swissParameters.alvMaxWageChf), alvEmployeeRate: swissParameters.alvEmployeeRate },
+    german: german === null ? null : { healthCeiling: centsFromEuro(german.healthCeiling), pensionCeiling: centsFromEuro(german.pensionCeiling), pensionAndUnemploymentShare: (german.pensionRate + german.unemploymentRate) / 2 },
   })
 }
 
@@ -150,23 +149,23 @@ function socialOnExtraOf(year: number, person: Person, net: NetFigures | null, c
  * basic pension lines of a Swiss Lohnausweis, or both added up. Null without a statement or while a German line
  * the deduction needs is not recorded.
  */
-function provisionLinesOf(person: GatheredPerson | null): PersonProvision | null {
+function provisionLinesOf(person: GatheredPerson | null): PersonProvision<Cents> | null {
   if (person === null) return null
-  const german = person.lstb === null ? null : provisionFromWageTaxCertificate(socialLinesForEstimate(person.lstb))
+  const german = person.lstb === null ? null : provisionFromWageTaxCertificate(person.lstb)
   if (german !== null && german.kind === 'unknown') return null
   const rate = exchangeRateFromRecord(person.ch)
   const assessed = person.ch === null || rate === null ? null : annexNGreMinor(nGreRappenFromRecord(person.ch, rate)).assessed
   const germanLines = german?.provision ?? null
   if (assessed === null) return germanLines
   return {
-    pensionOwnEur: (germanLines?.pensionOwnEur ?? 0) + euroFromCents(assessed.pensionEmployeeEur),
-    pensionEmployerEur: (germanLines?.pensionEmployerEur ?? 0) + euroFromCents(assessed.pensionEmployerEur),
-    healthBasicEur: germanLines?.healthBasicEur ?? 0,
-    healthWithSickPayEur: germanLines?.healthWithSickPayEur ?? 0,
-    careEur: germanLines?.careEur ?? 0,
-    employerSubsidyEur: germanLines?.employerSubsidyEur ?? 0,
+    pensionOwnEur: asCents((germanLines?.pensionOwnEur ?? 0) + assessed.pensionEmployeeEur),
+    pensionEmployerEur: asCents((germanLines?.pensionEmployerEur ?? 0) + assessed.pensionEmployerEur),
+    healthBasicEur: germanLines?.healthBasicEur ?? asCents(0),
+    healthWithSickPayEur: germanLines?.healthWithSickPayEur ?? asCents(0),
+    careEur: germanLines?.careEur ?? asCents(0),
+    employerSubsidyEur: germanLines?.employerSubsidyEur ?? asCents(0),
     ...(germanLines?.employerCareSubsidyEur === undefined ? {} : { employerCareSubsidyEur: germanLines.employerCareSubsidyEur }),
-    otherEur: (germanLines?.otherEur ?? 0) + euroFromCents(assessed.otherProvisionEur),
+    otherEur: asCents((germanLines?.otherEur ?? 0) + assessed.otherProvisionEur),
     reducedOtherCap: germanLines?.reducedOtherCap ?? false,
   }
 }
@@ -183,14 +182,14 @@ function provisionDeductionOf(g: GatheredYear, people: readonly Person[], person
   })
   const index = known.findIndex((k) => k.person === person)
   if (index < 0) return null
-  return provisionOnExtraGross({ year: g.year, extraEur: EXTRA_GROSS_EUR, persons: known.map((k) => k.lines), index, growth })
+  return provisionOnExtraGross({ year: g.year, extraEur: EXTRA_GROSS_CENTS, persons: known.map((k) => k.lines), index, growth })
 }
 
 /** How the person's provision lines grow with the wage: a Swiss wage by AHV and IV, a German one inside the year's ceilings. */
 function provisionGrowthOf(year: number, person: Person, grossEur: number, crossBorder: CrossBorderGroup | null): ProvisionGrowth {
   if (crossBorder?.years.some((row) => row.year === year && row.person === person)) return { kind: 'swiss', pensionRate: AHV_IV_EMPLOYEE_RATE }
   const german = hasContributionParameters(year) ? CONTRIBUTION_PARAMETERS[year] : null
-  return { kind: 'german', grossEur, ceilings: german === null ? null : { healthCeiling: german.healthCeiling, pensionCeiling: german.pensionCeiling } }
+  return { kind: 'german', grossEur, ceilings: german === null ? null : { healthCeiling: centsFromEuro(german.healthCeiling), pensionCeiling: centsFromEuro(german.pensionCeiling) } }
 }
 
 /** In a single return the Bescheid's one column is person A's, whoever filed it. */
@@ -217,7 +216,7 @@ function extraThousandOf(g: GatheredYear, entry: YearHistoryEntry, crossBorder: 
         churchTaxFactor: churchTaxFactorOf(assessed),
         social,
         provisionDeductionEur: provisionDeductionOf(g, people, person, provisionGrowthOf(g.year, person, grossEur, crossBorder)),
-        extraEur: EXTRA_GROSS_EUR,
+        extraEur: EXTRA_GROSS_CENTS,
       })
       return result === null ? [] : [{ person, result }]
     })

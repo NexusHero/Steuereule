@@ -55,8 +55,18 @@ function targetOf(obj: Dict, context: Context): Target {
   return target
 }
 
+// Tool readings rename these three fields so the model can distinguish amounts
+// from counts. They are additional to the fields in the history HTTP schema.
+const splittingReading = new Set(['advantageEur', 'fromEur', 'toEur'])
+
 function unitFor(key: string, context: Context, declared: string | undefined): MoneyUnit | undefined {
   const { parent, target } = context
+  if (context.route === 'verlauf') {
+    if (parent === 'splitting' && splittingReading.has(key)) return 'cent'
+    // The advisor reading flattens the result and renames the waterfall.
+    const group = parent === 'extraThousand' || parent === 'exchangeRate' ? 'result' : parent === 'reductions' ? 'waterfall' : undefined
+    if (group && declarations.get('verlauf')?.get(group + '.' + key) === 'cent') return 'cent'
+  }
   if (parent === 'answers') return fieldUnit('interview', key)
   if (context.dictionary) return fieldUnit(target.screen, key)
   if (declared === 'text_cent' || declared === 'cent') return 'cent'
@@ -221,7 +231,7 @@ export const taxWire = {
   header: 'x-tax-money',
   version: 'minor-v1',
   report(route: 'verlauf' | 'vorschau', data: unknown) {
-    return transform(data, { route, parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, route === 'vorschau' ? 'toTagged' : 'wrap')
+    return transform(data, { route, parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, 'toTagged')
   },
   cockpitStatus(data: unknown) {
     return transform(data, { route: 'cockpit', parent: 'status', target: { screen: '', field: '', text: false }, depth: 0 }, 'toTagged')

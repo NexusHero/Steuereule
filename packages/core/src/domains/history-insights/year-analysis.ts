@@ -1,6 +1,7 @@
-import { isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlag } from '../../math/tarif'
-import { tariffFor } from '../../math/tariff-for'
-import { deductibleProvision, type PersonProvision } from '../provision'
+import { asCents, asRappen, centsFromEuro, convertRappen, FULL_PERCENT, percentOfCents, roundHalfUp, scaleCents, WHOLE_EURO, type Cents } from '../../common/cents'
+import { isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlagInCents } from '../../math/tarif'
+import { tariffForCents } from '../../common/tariff-charge'
+import { deductibleProvisionCents, type PersonProvision } from '../provision'
 
 /**
  * Six further figures of the Verlauf for Bescheid years (ADR-0126). Every one is arithmetic over the tariff of
@@ -81,15 +82,15 @@ export function marginalSocial(input: MarginalSocialInput): MarginalSocial {
   if (input.swiss !== null) {
     const { grossChf, alvMaxWageChf, alvEmployeeRate } = input.swiss
     const alvShare = grossChf > alvMaxWageChf ? (alvEmployeeRate * alvMaxWageChf) / grossChf : 0
-    return { eur: Math.round(extra * Math.max(0, average - alvShare)), basis: 'grenzen' }
+    return { eur: percentOfCents(asCents(extra), Math.max(0, average - alvShare) * FULL_PERCENT, WHOLE_EURO), basis: 'grenzen' }
   }
   if (input.german !== null) {
     const { healthCeiling, pensionCeiling, pensionAndUnemploymentShare } = input.german
-    const full = overlap(input.grossEur, extra, 0, healthCeiling) * average
-    const pensionOnly = overlap(input.grossEur, extra, healthCeiling, pensionCeiling) * pensionAndUnemploymentShare
-    return { eur: Math.round(full + pensionOnly), basis: 'grenzen' }
+    const full = percentOfCents(asCents(overlap(input.grossEur, extra, 0, healthCeiling)), average * FULL_PERCENT, 1)
+    const pensionOnly = percentOfCents(asCents(overlap(input.grossEur, extra, healthCeiling, pensionCeiling)), pensionAndUnemploymentShare * FULL_PERCENT, 1)
+    return { eur: roundHalfUp(asCents(full + pensionOnly), WHOLE_EURO), basis: 'grenzen' }
   }
-  return { eur: Math.round(extra * average), basis: 'durchschnitt' }
+  return { eur: percentOfCents(asCents(extra), average * FULL_PERCENT, WHOLE_EURO), basis: 'durchschnitt' }
 }
 
 /** How a person's provision lines grow with more gross wage. */
@@ -103,49 +104,49 @@ export interface ProvisionOnExtraInput {
   readonly year: number
   readonly extraEur: number
   /** The provision lines of everyone in the filing whose lines are on record. */
-  readonly persons: readonly PersonProvision[]
+  readonly persons: readonly PersonProvision<Cents>[]
   /** Which of `persons` earns the extra gross. */
   readonly index: number
   readonly growth: ProvisionGrowth
 }
 
 /** The person's lines with the extra gross wage on top. */
-function grownProvision(lines: PersonProvision, extra: number, growth: ProvisionGrowth): PersonProvision {
+function grownProvision(lines: PersonProvision<Cents>, extra: number, growth: ProvisionGrowth): PersonProvision<Cents> {
   if (growth.kind === 'swiss') {
-    const more = extra * growth.pensionRate
-    return { ...lines, pensionOwnEur: lines.pensionOwnEur + more, pensionEmployerEur: lines.pensionEmployerEur + more }
+    const more = percentOfCents(asCents(extra), growth.pensionRate * FULL_PERCENT, 1)
+    return { ...lines, pensionOwnEur: asCents(lines.pensionOwnEur + more), pensionEmployerEur: asCents(lines.pensionEmployerEur + more) }
   }
   const { grossEur, ceilings } = growth
-  const factor = (ceiling: number): number => {
+  const grow = (ceiling: number) => (value: Cents) => {
     const base = Math.min(grossEur, ceiling)
-    return base <= 0 ? 0 : overlap(grossEur, extra, 0, ceiling) / base
+    return base <= 0 ? value : scaleCents(value, base + overlap(grossEur, extra, 0, ceiling), base)
   }
-  const pension = 1 + factor(ceilings?.pensionCeiling ?? Number.POSITIVE_INFINITY)
-  const health = 1 + factor(ceilings?.healthCeiling ?? Number.POSITIVE_INFINITY)
+  const pension = grow(ceilings?.pensionCeiling ?? Number.POSITIVE_INFINITY)
+  const health = grow(ceilings?.healthCeiling ?? Number.POSITIVE_INFINITY)
   return {
     ...lines,
-    pensionOwnEur: lines.pensionOwnEur * pension,
-    pensionEmployerEur: lines.pensionEmployerEur * pension,
+    pensionOwnEur: pension(lines.pensionOwnEur),
+    pensionEmployerEur: pension(lines.pensionEmployerEur),
     // The unemployment insurance shares the pension's ceiling (§ 341 Abs. 4 SGB III).
-    otherEur: lines.otherEur * pension,
-    healthBasicEur: lines.healthBasicEur * health,
-    healthWithSickPayEur: lines.healthWithSickPayEur * health,
-    careEur: lines.careEur * health,
-    employerSubsidyEur: lines.employerSubsidyEur * health,
-    ...(lines.employerCareSubsidyEur === undefined ? {} : { employerCareSubsidyEur: lines.employerCareSubsidyEur * health }),
+    otherEur: pension(lines.otherEur),
+    healthBasicEur: health(lines.healthBasicEur),
+    healthWithSickPayEur: health(lines.healthWithSickPayEur),
+    careEur: health(lines.careEur),
+    employerSubsidyEur: health(lines.employerSubsidyEur),
+    ...(lines.employerCareSubsidyEur === undefined ? {} : { employerCareSubsidyEur: health(lines.employerCareSubsidyEur) }),
   }
 }
 
 /**
  * What more gross wage adds to the deduction for provision (ADR-0126 §2): the deduction of § 10 EStG with the
  * person's lines grown, less the deduction as it is. Insurance paid for children is left out on both sides.
- * @pure-helper a difference of two deductibleProvision results, no rule of its own
+ * @pure-helper a difference of two deductibleProvisionCents results, no rule of its own
  */
 export function provisionOnExtraGross(input: ProvisionOnExtraInput): number {
   const lines = input.persons[input.index]
   if (lines === undefined) return 0
   const grown = input.persons.map((p, i) => (i === input.index ? grownProvision(lines, Math.max(0, input.extraEur), input.growth) : p))
-  return Math.max(0, deductibleProvision(input.year, grown).totalEur - deductibleProvision(input.year, input.persons).totalEur)
+  return Math.max(0, deductibleProvisionCents(input.year, grown).totalEur - deductibleProvisionCents(input.year, input.persons).totalEur)
 }
 
 interface TaxChange {
@@ -157,13 +158,17 @@ interface TaxChange {
 /** Income tax, Solidaritätszuschlag and church tax between two taxable incomes of the same filing (§ 32a EStG, SolZG § 3/§ 4). */
 function taxBetween(year: number, filingType: FilingType, fromIncome: number, toIncome: number, churchTaxFactor: number): TaxChange | null {
   if (!isSupportedIncomeTaxYear(year)) return null
-  const tariff = tariffFor(filingType, year)
+  const tariff = tariffForCents(filingType, year)
   const limits = soliExemptionLimits(year)
   const limit = filingType === 'zusammen' ? limits.joint : limits.single
   const before = tariff(Math.max(0, fromIncome))
   const after = tariff(Math.max(0, toIncome))
-  const incomeTaxEur = Math.round(after - before)
-  return { incomeTaxEur, soliEur: Math.round(solidaritaetszuschlag(after, limit) - solidaritaetszuschlag(before, limit)), churchTaxEur: Math.round(incomeTaxEur * churchTaxFactor) }
+  const incomeTaxEur = asCents(after - before)
+  const soli = (tax: Cents) => solidaritaetszuschlagInCents(tax / WHOLE_EURO, limit)
+  return {
+    incomeTaxEur, soliEur: roundHalfUp(asCents(soli(after) - soli(before)), WHOLE_EURO),
+    churchTaxEur: percentOfCents(incomeTaxEur, churchTaxFactor * FULL_PERCENT, WHOLE_EURO),
+  }
 }
 
 /**
@@ -246,9 +251,9 @@ export const TARIFF_TOLERANCE_EUR = 10
  */
 export function tariffExplainsAssessedTax(input: ReductionInput): boolean {
   if (!isSupportedIncomeTaxYear(input.year)) return false
-  const tariffTax = tariffFor(input.filingType, input.year)(Math.max(0, input.taxableIncome))
+  const tariffTax = tariffForCents(input.filingType, input.year)(Math.max(0, input.taxableIncome))
   const expected = tariffTax + (input.childAllowance?.childBenefitEur ?? 0) - (input.reduction35a?.amount ?? 0)
-  return Math.abs(Math.max(0, expected) - input.assessedTax) <= TARIFF_TOLERANCE_EUR
+  return Math.abs(Math.max(0, expected) - input.assessedTax) <= centsFromEuro(TARIFF_TOLERANCE_EUR)
 }
 
 /**
@@ -258,7 +263,7 @@ export function tariffExplainsAssessedTax(input: ReductionInput): boolean {
  */
 export function reductionWaterfall(input: ReductionInput): ReductionWaterfall | null {
   if (!isSupportedIncomeTaxYear(input.year)) return null
-  const tariff = tariffFor(input.filingType, input.year)
+  const tariff = tariffForCents(input.filingType, input.year)
   const lumpPart = input.workExpenses.reduce((s, w) => s + Math.min(Math.max(0, w.amount), w.lumpSum), 0)
   const abovePart = input.workExpenses.reduce((s, w) => s + Math.max(0, w.amount - w.lumpSum), 0)
   const child = input.childAllowance?.allowanceEur ?? 0
@@ -275,18 +280,18 @@ export function reductionWaterfall(input: ReductionInput): ReductionWaterfall | 
   const steps: ReductionStep[] = []
   for (const d of deductions) {
     const next = income - d.amount
-    let saving = Math.round(tariff(income) - tariff(next))
-    if (d.key === 'kinderfreibetrag') saving -= Math.round(input.childAllowance!.childBenefitEur)
+    let saving = tariff(income) - tariff(next)
+    if (d.key === 'kinderfreibetrag') saving -= roundHalfUp(asCents(input.childAllowance!.childBenefitEur), WHOLE_EURO)
     if (saving > 0) steps.push({ key: d.key, amountEur: saving, source: d.source })
     income = next
   }
-  if (input.splittingSaving !== null && input.splittingSaving > 0) steps.push({ key: 'splitting', amountEur: Math.round(input.splittingSaving), source: 'bescheid' })
-  if (input.reduction35a !== null && input.reduction35a.amount > 0) steps.push({ key: 'steuerermaessigung', amountEur: Math.round(input.reduction35a.amount), source: input.reduction35a.source })
+  if (input.splittingSaving !== null && input.splittingSaving > 0) steps.push({ key: 'splitting', amountEur: roundHalfUp(asCents(input.splittingSaving), WHOLE_EURO), source: 'bescheid' })
+  if (input.reduction35a !== null && input.reduction35a.amount > 0) steps.push({ key: 'steuerermaessigung', amountEur: roundHalfUp(asCents(input.reduction35a.amount), WHOLE_EURO), source: input.reduction35a.source })
   const total = steps.reduce((s, x) => s + x.amountEur, 0)
   return {
-    withoutReductionsEur: Math.round(input.assessedTax) + total,
+    withoutReductionsEur: roundHalfUp(asCents(input.assessedTax), WHOLE_EURO) + total,
     steps,
-    assessedTaxEur: Math.round(input.assessedTax),
+    assessedTaxEur: roundHalfUp(asCents(input.assessedTax), WHOLE_EURO),
     enteredSavingEur: steps.filter((x) => ENTERED_STEPS.includes(x.key)).reduce((s, x) => s + x.amountEur, 0),
   }
 }
@@ -329,10 +334,11 @@ export interface ExchangeRateEffect {
  * @pure-helper a currency conversion and a tariff difference, no rule of its own
  */
 export function exchangeRateEffect(input: ExchangeRateEffectInput): ExchangeRateEffect | null {
-  const delta = input.rate - input.previousRate
-  const grossEur = Math.round(input.grossChf * delta)
-  const socialEur = Math.round(input.socialChf * delta)
-  const taxableChange = (input.grossChf - input.pensionChf) * delta
+  // Compare the same number of rappen at each of the two published rates.
+  const difference = (value: number) => asCents(convertRappen(asRappen(value), input.rate) - convertRappen(asRappen(value), input.previousRate))
+  const grossEur = roundHalfUp(difference(input.grossChf), WHOLE_EURO)
+  const socialEur = roundHalfUp(difference(input.socialChf), WHOLE_EURO)
+  const taxableChange = difference(input.grossChf - input.pensionChf)
   const tax = taxBetween(input.year, input.filingType, input.taxableIncome - taxableChange, input.taxableIncome, input.churchTaxFactor)
   if (tax === null) return null
   const taxEur = tax.incomeTaxEur + tax.soliEur + tax.churchTaxEur
@@ -352,5 +358,5 @@ export const MIN_ACTIVE_MINUTES = 15
  */
 export function savingPerHour(savingEur: number, activeMinutes: number): number | null {
   if (activeMinutes < MIN_ACTIVE_MINUTES) return null
-  return Math.round(savingEur / (activeMinutes / 60))
+  return scaleCents(asCents(savingEur), 60, activeMinutes, WHOLE_EURO)
 }

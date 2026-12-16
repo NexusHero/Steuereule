@@ -1,4 +1,4 @@
-import { asCents, euroFromCents, sumEuroAmounts, type Cents } from '../../common/cents'
+import { asCents, type Cents } from '../../common/cents'
 import type { Range } from '../../common/range'
 import type { HistoryValue } from '../year-history'
 
@@ -32,8 +32,8 @@ export interface TaxBalance {
 }
 
 // The history DTO still presents euros. Sum recorded effects as integer cents before projecting the result.
-const effectTotal = (amounts: readonly Cents[]) => euroFromCents(amounts.reduce((a, b) => asCents(a + b), asCents(0)))
-const sum = (values: readonly number[]): number => sumEuroAmounts(...values)
+const effectTotal = (amounts: readonly Cents[]) => amounts.reduce((a, b) => asCents(a + b), asCents(0))
+const sum = (values: readonly number[]): number => values.reduce((total, v) => asCents(total + asCents(v)), asCents(0))
 
 /**
  * The balance over all years (ADR-0120): income tax (§ 36 Abs. 1 EStG: the tax is assessed per year) by Bescheid

@@ -15,9 +15,8 @@ export function moneyTextCount(unit: MoneyUnit) {
   return { ...moneyCount(unit), 'x-money-legacy-text': true }
 }
 
-// New routes use the canonical contract automatically. Only these existing reports and
-// business masks still need the old in-process decimal representation.
-const legacyMoneyRoutes = new Set(['selbststaendig', 'verlauf'])
+// New routes use the canonical contract automatically. Only existing business masks still need the old in-process decimal representation.
+const legacyMoneyRoutes = new Set(['selbststaendig'])
 export function usesIntegerMoney(path: readonly string[]): boolean {
   const route = path[0]
   if (route === 'selbststaendig' && (path[1] === 'lohn' || path[1] === 'firmenwagen')) return true

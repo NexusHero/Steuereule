@@ -118,8 +118,8 @@ export class LessonMaskDto {
 
 export class LessonRecognisedDto {
   @ApiProperty({ ...moneyCount('cent') }) declared!: number
-  @ApiProperty({ ...moneyCount('cent'), type: Number }) assessed!: number
-  @ApiProperty({ ...moneyCount('cent'), type: Number }) difference!: number
+  @ApiProperty({ ...moneyCount('cent') }) assessed!: number
+  @ApiProperty({ ...moneyCount('cent') }) difference!: number
 }
 
 export class LessonNextYearDto {

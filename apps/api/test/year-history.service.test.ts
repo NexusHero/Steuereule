@@ -1,4 +1,4 @@
-import { centsFromEuro } from '@steuereule/core'
+import { centsFromEuro, taxWire } from '@steuereule/core'
 import { asCents } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the Verlauf service against fakes. The household is the mock's
 // (docs/mocks/steuer-verlauf.html, ADR-0098): an Eckjahr 2021, the joint 2024 with Person A's
@@ -189,11 +189,11 @@ describe('YearHistoryService', () => {
   it('lists every year with how it stands, what was declared and assessed, and its deviations', async () => {
     const history = await setup().service.get(USER, TODAY)
     expect(history.list.map((l) => [l.year, l.kind, l.declaredRefund, l.assessedRefund, l.difference, l.deviations, l.noDiffReason])).toEqual([
-      [2021, 'eckjahr', null, 280, null, 0, 'eckjahr'],
+      [2021, 'eckjahr', null, centsFromEuro(280), null, 0, 'eckjahr'],
       [2022, 'offen', null, null, null, 0, 'kein-bescheid'],
       [2023, 'offen', null, null, null, 0, 'kein-bescheid'],
-      [2024, 'bescheid', 901, 809, -92, 2, null],
-      [2025, 'eingereicht', 1_131, null, null, 0, 'kein-bescheid'],
+      [2024, 'bescheid', centsFromEuro(901), centsFromEuro(809), centsFromEuro(-92), 2, null],
+      [2025, 'eingereicht', centsFromEuro(1_131), null, null, 0, 'kein-bescheid'],
       [2026, 'offen', null, null, null, 0, 'kein-bescheid'],
     ])
     expect(history.list.map((l) => l.withinAssessmentPeriod)).toEqual([false, true, true, true, true, true])
@@ -215,7 +215,7 @@ describe('YearHistoryService', () => {
 
   it('puts the running Einspruchsfrist first, then one item per year', async () => {
     const { openItems } = await setup().service.get(USER, TODAY)
-    expect(openItems[0]).toEqual({ kind: 'einspruchsfrist', year: 2024, highlighted: true, refundDifference: -92, deviations: 2, deadline: { endsOn: '2026-12-07', remainingDays: 19, running: true } })
+    expect(openItems[0]).toEqual({ kind: 'einspruchsfrist', year: 2024, highlighted: true, refundDifference: centsFromEuro(-92), deviations: 2, deadline: { endsOn: '2026-12-07', remainingDays: 19, running: true } })
     expect(openItems.map((i) => [i.year, i.kind])).toEqual([
       [2024, 'einspruchsfrist'],
       [2022, 'offen'],
@@ -233,11 +233,11 @@ describe('YearHistoryService', () => {
     const { diffs } = await setup().service.get(USER, TODAY)
     expect(diffs).toHaveLength(1)
     expect(diffs[0]!.diff.ownDeviations.map((d) => [d.position, d.refundEffect])).toEqual([
-      ['homeofficeA', -56],
-      ['arbeitsmittelA', -38],
+      ['homeofficeA', centsFromEuro(-56)],
+      ['arbeitsmittelA', centsFromEuro(-38)],
     ])
     expect(diffs[0]!.diff.ownDeviations[0]!.explanation).toContain('180 statt 210')
-    expect(diffs[0]!.lessons[0]!.nextYear).toEqual({ year: 2025, source: 'filed', declared: 1_260, declaredAboveRecognised: true })
+    expect(diffs[0]!.lessons[0]!.nextYear).toEqual({ year: 2025, source: 'filed', declared: centsFromEuro(1_260), declaredAboveRecognised: true })
   })
 
   it('brings the lessons to the masks of the open year', async () => {
@@ -251,7 +251,19 @@ describe('YearHistoryService', () => {
     const y2025 = dto.years.find((y) => y.year === 2025)!
     expect(y2025.erstattung.amount).toMatchObject({ tier: 'schaetzung', source: 'schaetzung' })
     expect(y2025.erstattung.amount.value).toBeUndefined()
-    expect(y2025.netto.A.brutto).toMatchObject({ tier: 'bescheid', value: 58_300, source: 'lohnsteuerbescheinigung', delta: { kind: 'exact', absolute: 3_400 } })
+    expect(y2025.netto.A.brutto).toMatchObject({ tier: 'bescheid', value: centsFromEuro(58_300), source: 'lohnsteuerbescheinigung', delta: { kind: 'exact', absolute: centsFromEuro(3_400) } })
+  })
+
+  it('keeps canonical money through the full history and projects only at the two HTTP boundaries', async () => {
+    const dto = toYearHistoryDto(await setup().service.get(USER, TODAY))
+    const url = '/v1/verlauf'
+    const legacy = taxWire.toResponse(url, dto, false)
+    const tagged = taxWire.toResponse(url, dto, true)
+    expect(legacy).toMatchObject({ list: expect.arrayContaining([expect.objectContaining({ year: 2024, assessedRefund: 809, difference: -92 })]) })
+    expect(tagged).toMatchObject({ list: expect.arrayContaining([expect.objectContaining({ year: 2024, assessedRefund: { cent: 80900 }, difference: { cent: -9200 } })]) })
+    expect(taxWire.decode(url, tagged)).toEqual(legacy)
+    expect(taxWire.fromRequest(url, tagged, true)).toEqual(dto)
+    expect(taxWire.fromRequest(url, legacy, false)).toEqual(dto)
   })
 
   it('reads nothing of another account', async () => {
@@ -320,7 +332,7 @@ describe('YearHistoryService · ADR-0099', () => {
       interview.seed(USER, 2025, { job: 'Angestellt', familienstand: 'Verheiratet', ausland: 'Nein', kinder: 'Nein', spenden: 'Ja', 'spenden-betrag': '3135' })
       const { recurring } = await service.get(USER, TODAY)
       expect(recurring).toMatchObject({ year: 2026 })
-      expect(recurring!.items.find((i) => i.id === 'spenden')).toMatchObject({ lastYear: 2025, lastAmount: 3135, currentAmount: null, status: 'offen' })
+      expect(recurring!.items.find((i) => i.id === 'spenden')).toMatchObject({ lastYear: 2025, lastAmount: centsFromEuro(3135), currentAmount: null, status: 'offen' })
       // Nothing was written into the open year.
       const answers2026 = await interview.findAllForUserAndYear(USER, 2026)
       expect(answers2026.some((a) => a.questionId.startsWith('spenden'))).toBe(false)
@@ -333,7 +345,7 @@ describe('YearHistoryService · ADR-0099', () => {
       assessments.seed(assessment(2021, { werbungskostenA: 1_850, festgesetzteSteuer: 6_410, erstattung: -1_900 }))
       const { prepayments } = await service.get(USER, TODAY)
       expect(prepayments.years.map((y) => [y.year, y.backPayment, y.adjustPrepayments])).toEqual([
-        [2021, 1_900, true],
+        [2021, centsFromEuro(1_900), true],
         [2024, null, false],
       ])
       expect(prepayments.hint).toBe('Vorauszahlungen anpassen lassen (Antrag beim Finanzamt)')
@@ -400,10 +412,10 @@ describe('YearHistoryService · ADR-0099', () => {
       const { groups, events } = await service.get(USER, TODAY)
       expect(groups.rental!.properties).toHaveLength(1)
       expect(groups.rental!.properties[0]!.years.map((y) => [y.year, y.depreciation])).toEqual([
-        [2024, 4_200],
-        [2025, 4_200],
+        [2024, centsFromEuro(4_200)],
+        [2025, centsFromEuro(4_200)],
       ])
-      expect(groups.rental!.properties[0]!.acquisitionRelated).toMatchObject({ withinWindowEur: 4_300, windowEnd: '2026-04-01', windowOpen: false })
+      expect(groups.rental!.properties[0]!.acquisitionRelated).toMatchObject({ withinWindowEur: centsFromEuro(4_300), windowEnd: '2026-04-01', windowOpen: false })
       // The purchase date alone puts the marker on 2023, once, though the object has two years.
       expect(events.filter((e) => e.kind === 'immobilienkauf')).toEqual([{ year: 2023, kind: 'immobilienkauf', person: null, date: '2023-04-01', count: 1 }])
     })
@@ -419,7 +431,7 @@ describe('YearHistoryService · ADR-0099', () => {
       const y2024 = dto.documents.find((d) => d.year === 2024)!
       expect(y2024.documents).toEqual([{ receiptId: 'b-2024', fileName: 'Bescheid-2024.pdf', uploadedAt: '2026-11-03T09:00:00.000Z', downloadPath: '/v1/belege/b-2024/datei' }])
       expect(y2024.wait).toEqual({ days: 42, weeks: 6, pending: false, askTaxOffice: false })
-      expect(y2024.appeals).toEqual([{ person: null, date: '2026-11-10', reason: 'betrag-falsch', outcome: 'teilweise', amount: 140 }])
+      expect(y2024.appeals).toEqual([{ person: null, date: '2026-11-10', reason: 'betrag-falsch', outcome: 'teilweise', amount: centsFromEuro(140) }])
       expect(dto.documents.find((d) => d.year === 2025)!.wait).toMatchObject({ pending: true, askTaxOffice: false })
     })
   })

@@ -1,3 +1,4 @@
+import { centsFromEuro as eur } from '../../common/cents'
 import { describe, expect, it } from 'vitest'
 import { incomeTax, splittingTariff } from '../../math/tarif'
 import { taxRateSplit, type TaxRateYear } from './tax-rate-split'
@@ -5,8 +6,8 @@ import { taxRateSplit, type TaxRateYear } from './tax-rate-split'
 // ADR-0120: the change of the average tax rate between two Bescheid years, split in a fixed order
 // (tariff, then income, then deductions). The parts add up to the change exactly.
 
-const single = (year: number, income: number, taxableIncome: number): TaxRateYear => ({ year, filingType: 'einzel', income, taxableIncome, tax: incomeTax(taxableIncome, year) })
-const joint = (year: number, income: number, taxableIncome: number): TaxRateYear => ({ year, filingType: 'zusammen', income, taxableIncome, tax: splittingTariff(taxableIncome, 0, year) })
+const single = (year: number, income: number, taxableIncome: number): TaxRateYear => ({ year, filingType: 'einzel', income: eur(income), taxableIncome: eur(taxableIncome), tax: eur(incomeTax(taxableIncome, year)) })
+const joint = (year: number, income: number, taxableIncome: number): TaxRateYear => ({ year, filingType: 'zusammen', income: eur(income), taxableIncome: eur(taxableIncome), tax: eur(splittingTariff(taxableIncome, 0, year)) })
 const sum = (p: { tariff: number; income: number; deductions: number; other: number }) => Math.round((p.tariff + p.income + p.deductions + p.other) * 100) / 100
 
 describe('taxRateSplit', () => {
@@ -56,7 +57,7 @@ describe('taxRateSplit', () => {
   })
 
   it('keeps a Bescheid tax the tariff does not explain apart, as "other", so the sum still holds', () => {
-    const prev = { ...single(2023, 60_000, 50_000), tax: incomeTax(50_000, 2023) + 500 }
+    const prev = { ...single(2023, 60_000, 50_000), tax: eur(incomeTax(50_000, 2023) + 500) }
     const result = taxRateSplit(prev, single(2024, 60_000, 50_000))
     if (result.kind !== 'split') throw new Error('expected a split')
     expect(result.parts.other).not.toBe(0)
@@ -71,6 +72,6 @@ describe('taxRateSplit', () => {
 
   it('has no split for a year without income or a year the tariff does not cover', () => {
     expect(taxRateSplit(single(2023, 0, 0), single(2024, 60_000, 50_000))).toEqual({ kind: 'none', reason: 'kein-einkommen' })
-    expect(taxRateSplit({ year: 2019, filingType: 'einzel', income: 60_000, taxableIncome: 50_000, tax: 9_000 }, { year: 2020, filingType: 'einzel', income: 60_000, taxableIncome: 50_000, tax: 9_000 })).toEqual({ kind: 'none', reason: 'kein-tarif' })
+    expect(taxRateSplit({ year: 2019, filingType: 'einzel', income: eur(60_000), taxableIncome: eur(50_000), tax: eur(9_000) }, { year: 2020, filingType: 'einzel', income: eur(60_000), taxableIncome: eur(50_000), tax: eur(9_000) })).toEqual({ kind: 'none', reason: 'kein-tarif' })
   })
 })

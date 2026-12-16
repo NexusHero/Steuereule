@@ -1,5 +1,5 @@
 import { asCents, centsFromEuro, floorShare, FULL_PERCENT, WHOLE_EURO, type Cents } from './cents'
-import { incomeTax, isChurchTaxFactor, solidaritaetszuschlagInCents, soliExemptionLimits, type ChurchTaxFactor, type FilingStatus, type IncomeTaxYear } from '../math/tarif'
+import { incomeTax, isSupportedIncomeTaxYear, isChurchTaxFactor, solidaritaetszuschlagInCents, soliExemptionLimits, type ChurchTaxFactor, type FilingStatus, type IncomeTaxYear } from '../math/tarif'
 
 /** Only whole euros enter the statutory table, after splitting the base. */
 export function incomeTaxCents(taxable: Cents, year: IncomeTaxYear, filing: FilingStatus): Cents {
@@ -18,4 +18,10 @@ export function tariffChargeCents(taxable: Cents, year: IncomeTaxYear, filing: F
   const surcharge = solidaritaetszuschlagInCents(tax, filing === 'joint' ? limits.joint : limits.single)
   const church = floorShare(income, churchRate * FULL_PERCENT, FULL_PERCENT, WHOLE_EURO)
   return asCents(income + surcharge + church)
+}
+
+/** The chosen tariff takes assessed and estimated history amounts in cents. */
+export function tariffForCents(filingType: 'einzel' | 'zusammen', year: number) {
+  if (!isSupportedIncomeTaxYear(year)) throw new RangeError('Unsupported history year')
+  return (taxableIncome: number) => incomeTaxCents(asCents(Math.max(0, taxableIncome)), year, filingType === 'zusammen' ? 'joint' : 'single')
 }

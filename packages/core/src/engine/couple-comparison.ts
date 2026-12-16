@@ -1,6 +1,7 @@
+import { asCents, centsFromEuro, WHOLE_EURO, type Cents } from '../common/cents'
 import type { Range } from '../common/range'
 import type { AssessmentPositionValues } from '../domains/assessment'
-import { filingTypeComparison, type FilingTypeComparison, type ProgressionClauseInput } from '../domains/filing-type-comparison'
+import { filingTypeComparisonInCents, type FilingTypeComparison, type ProgressionClauseInput } from '../domains/filing-type-comparison'
 import { isSupportedIncomeTaxYear, type ChurchTaxFactor, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 
@@ -13,7 +14,7 @@ import { getTaxYearParameters } from '../math/tax-parameters'
 
 interface CoupleInputBase {
   readonly year: number
-  readonly progressionClause: ProgressionClauseInput
+  readonly progressionClause: ProgressionClauseInput<Cents>
   readonly churchTaxFactor?: ChurchTaxFactor
 }
 
@@ -50,21 +51,26 @@ const wageIncome = (p: AssessmentPositionValues, person: 'A' | 'B', lumpSum: num
 /** zvE of A in the two ways to split: deductions in proportion to the income, and deductions halved. */
 function splitVariants(zvE: number, split: AssessmentPositionValues, year: IncomeTaxYear): number[] | null {
   // § 9a Satz 1 Nr. 1 Buchst. a EStG of the year; only reached for a year with a tariff.
-  const lumpSum = getTaxYearParameters(year).lumpSums.employee
+  const lumpSum = centsFromEuro(getTaxYearParameters(year).lumpSums.employee)
   const a = wageIncome(split, 'A', lumpSum)
   const b = wageIncome(split, 'B', lumpSum)
   if (a + b <= 0) return null
-  const share = a / (a + b)
   const deductions = (split.vorsorgeaufwand ?? 0) + (split.sonderausgaben ?? 0) + (split.aussergewoehnlicheBelastungen ?? 0)
-  const clamp = (v: number) => Math.min(zvE, Math.max(0, Math.round(v)))
-  return [clamp(zvE * share), clamp((zvE + deductions) * share - deductions / 2)]
+  // Scale twice the base for the half-deduction variant before rounding to full euros.
+  const allocate = (amount: number, shared: number) => {
+    const numerator = BigInt(amount) * 2n * BigInt(a) - BigInt(shared) * BigInt(a + b)
+    if (numerator <= 0n) return 0
+    const divisor = 2n * BigInt(a + b) * BigInt(WHOLE_EURO)
+    return Math.min(zvE, asCents(Number((numerator + divisor / 2n) / divisor) * WHOLE_EURO))
+  }
+  return [allocate(zvE, 0), allocate(zvE + deductions, deductions)]
 }
 
 export function coupleComparison(input: CoupleComparisonInput): CoupleComparison {
   const { year } = input
   if (!isSupportedIncomeTaxYear(year)) return { year, status: 'tarif-fehlt' }
   const compare = (zveA: number, zveB: number) =>
-    filingTypeComparison({ zveA, zveB, year, progressionClause: input.progressionClause, ...(input.churchTaxFactor !== undefined ? { churchTaxFactor: input.churchTaxFactor } : {}) })
+    filingTypeComparisonInCents({ zveA: asCents(zveA), zveB: asCents(zveB), year, progressionClause: input.progressionClause, ...(input.churchTaxFactor !== undefined ? { churchTaxFactor: input.churchTaxFactor } : {}) })
 
   if (input.filedAs === 'einzel') {
     const missing = [...(input.zveA === undefined ? ['zuVersteuerndesEinkommen'] : []), ...(input.zveB === undefined ? ['personB.zuVersteuerndesEinkommen'] : [])]

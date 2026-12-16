@@ -1,12 +1,10 @@
-import { filingInEuros } from '../common/filing-snapshot.js'
 import {
   ASSESSMENT_POSITION_IDS,
-  matchesAssessmentStep, euroFromCents, type Cents,
+  matchesAssessmentStep, type Cents,
   assessmentExplanations,
   isValidAssessmentPositionAmount,
   type AssessedReturn,
   type AssessmentPositionId,
-  type AssessmentPositionValues,
   type FiledReturn,
 } from '@steuereule/core'
 import { storedPosition, type AssessmentRecord } from './assessment.repository.js'
@@ -20,11 +18,11 @@ export function positionValue(record: AssessmentRecord | null, id: AssessmentPos
 }
 
 /** The read amounts of the Bescheid; unread and unreadable positions are absent, never 0. */
-export function assessedValuesOf(record: AssessmentRecord | null): AssessmentPositionValues {
-  const values: Partial<Record<AssessmentPositionId, number>> = {}
+export function assessedValuesOf(record: AssessmentRecord | null): Partial<Record<AssessmentPositionId, Cents>> {
+  const values: Partial<Record<AssessmentPositionId, Cents>> = {}
   for (const id of ASSESSMENT_POSITION_IDS) {
     const v = positionValue(record, id)
-    if (typeof v === 'number') values[id] = euroFromCents(v)
+    if (typeof v === 'number') values[id] = v
   }
   return values
 }
@@ -39,23 +37,9 @@ export function assessedReturnOf(record: AssessmentRecord | null): AssessedRetur
   return { positions, explanations: assessmentExplanations(record?.explanations ?? null) }
 }
 
-/** Projection for the legacy year-history response. */
-export function assessedReturnForHistory(record: AssessmentRecord | null): AssessedReturn {
-  const assessed = assessedReturnOf(record)
-  return {
-    ...assessed,
-    positions: Object.fromEntries(Object.entries(assessed.positions).map(([field, amount]) => [field, typeof amount === 'number' ? euroFromCents(amount) : amount])),
-  }
-}
-
 /** The left side: the version frozen at submission. */
 export function filedReturnOf(version: FilingVersionRecord): FiledReturn<Cents> {
   return { year: version.taxYear, filingType: version.filingType, positions: version.positions }
-}
-
-/** Compatibility projection for the report modules that still consume euro-valued year facts. */
-export function filingForHistory(version: FilingVersionRecord): FiledReturn {
-  return { ...filedReturnOf(version), positions: filingInEuros(version).positions }
 }
 
 /** Whether a Bescheid row holds anything read at all — an empty row is no Bescheid. */

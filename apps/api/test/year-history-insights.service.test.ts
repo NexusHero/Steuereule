@@ -1,3 +1,4 @@
+import { centsFromEuro as eur } from '@steuereule/core'
 import { asCents } from '@steuereule/core'
 import { centsFromEuro } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the parts of the Verlauf that year-history.service.test.ts leaves out, against
@@ -186,7 +187,7 @@ describe('YearHistoryService · two single returns of a couple', () => {
     const { diffs } = await couple().service.get(USER, TODAY)
     const lessonB = diffs.find((d) => d.person === 'B')!.lessons.find((l) => l.position === 'homeofficeA')!
     // 2025 declares homeofficeB = 1.200 €, above the 900 € recognised for 2024.
-    expect(lessonB.nextYear).toEqual({ year: 2025, source: 'filed', declared: 1_200, declaredAboveRecognised: true })
+    expect(lessonB.nextYear).toEqual({ year: 2025, source: 'filed', declared: eur(1_200), declaredAboveRecognised: true })
   })
 
   it('compares the two single Bescheide with a joint return; equal incomes gain nothing from splitting', async () => {
@@ -246,13 +247,13 @@ describe('YearHistoryService · „Kommt jedes Jahr wieder“ from every source'
     const byId = Object.fromEntries(recurring!.items.map((i) => [i.id, i]))
     expect(byId.arbeitsweg).toMatchObject({ lastYear: 2025, lastAmount: null, lastDetail: { km: 18, days: 180 }, currentAmount: null, status: 'offen' })
     expect(byId.homeoffice).toMatchObject({ lastDetail: { km: null, days: 40 } })
-    expect([byId.arbeitsmittel, byId.kontofuehrung, byId.berufsverbaende].map((i) => i?.lastAmount)).toEqual([300, 16, 120])
-    expect([byId.kinderbetreuung, byId['krankenkasse-kind']].map((i) => i?.lastAmount)).toEqual([2_400, 180])
-    expect(byId.kirchensteuer?.lastAmount).toBe(420)
-    expect(byId.kapitalertraege?.lastAmount).toBe(1_500)
-    expect(byId.rente?.lastAmount).toBe(3_600)
+    expect([byId.arbeitsmittel, byId.kontofuehrung, byId.berufsverbaende].map((i) => i?.lastAmount)).toEqual([eur(300), eur(16), eur(120)])
+    expect([byId.kinderbetreuung, byId['krankenkasse-kind']].map((i) => i?.lastAmount)).toEqual([eur(2_400), eur(180)])
+    expect(byId.kirchensteuer?.lastAmount).toBe(eur(420))
+    expect(byId.kapitalertraege?.lastAmount).toBe(eur(1_500))
+    expect(byId.rente?.lastAmount).toBe(eur(3_600))
     // Both rental objects of the year add up: 6.000 + 600 = 6.600 €.
-    expect(byId.vermietung?.lastAmount).toBe(6_600)
+    expect(byId.vermietung?.lastAmount).toBe(eur(6_600))
     expect(recurring!.open).toBe(recurring!.items.length)
   })
 
@@ -276,7 +277,7 @@ describe('YearHistoryService · „Kommt jedes Jahr wieder“ from every source'
     const ctx = withLastYear()
     ctx.capital.seed({ userId: USER, taxYear: 2026, kapitalertraege: centsFromEuro(900) })
     const { recurring } = await ctx.service.get(USER, TODAY)
-    expect(recurring!.items.find((i) => i.id === 'kapitalertraege')).toMatchObject({ lastAmount: 1_500, currentAmount: 900, status: 'erledigt' })
+    expect(recurring!.items.find((i) => i.id === 'kapitalertraege')).toMatchObject({ lastAmount: eur(1_500), currentAmount: eur(900), status: 'erledigt' })
     expect(recurring!.done).toBe(1)
     expect(recurring!.items.find((i) => i.id === 'rente')!.currentAmount).toBeNull()
   })
@@ -296,8 +297,8 @@ describe('YearHistoryService · Kapital and Rente groups', () => {
     // § 20 Abs. 9 S. 1 EStG (since 2023): 1.000 € for a single return. 2024: 3.000 − 1.000 = 2.000 € above it.
     // 2025: no amount used entered, so the used part is the income itself, 400 € < 1.000 €: not fully used.
     expect(groups.capital!.years).toEqual([
-      { year: 2024, income: 3_000, allowanceLimit: 1_000, allowanceUsed: 1_000, aboveAllowance: 2_000, fullyUsed: true, favourableCheck: null },
-      { year: 2025, income: 400, allowanceLimit: 1_000, allowanceUsed: 400, aboveAllowance: 0, fullyUsed: false, favourableCheck: null },
+      { year: 2024, income: eur(3_000), allowanceLimit: eur(1_000), allowanceUsed: eur(1_000), aboveAllowance: eur(2_000), fullyUsed: true, favourableCheck: null },
+      { year: 2025, income: eur(400), allowanceLimit: eur(1_000), allowanceUsed: eur(400), aboveAllowance: eur(0), fullyUsed: false, favourableCheck: null },
     ])
   })
 
@@ -310,8 +311,8 @@ describe('YearHistoryService · Kapital and Rente groups', () => {
     // fixed from 2021, the first full year, which the app does not hold: no allowance, no taxable part.
     expect(groups.pension).toMatchObject({ startYear: 2020, sharePercent: 80, allowanceYear: 2021, allowance: null })
     expect(groups.pension!.years).toEqual([
-      { year: 2024, amount: 14_400, taxablePart: null },
-      { year: 2025, amount: 14_800, taxablePart: null },
+      { year: 2024, amount: eur(14_400), taxablePart: null },
+      { year: 2025, amount: eur(14_800), taxablePart: null },
     ])
   })
 })
@@ -341,7 +342,7 @@ describe('YearHistoryService · Unterlagen edge cases', () => {
     const ctx = setup([record(2024, 'bescheid')])
     ctx.assessments.seed(assessment(USER, 2024, { festgesetzteSteuer: 5_000 }, { appealDate: '2026-02-01', appealReason: 'betrag-falsch', appealOutcome: 'abgelehnt', appealOutcomeAmount: centsFromEuro(-50) }))
     const { documents } = await ctx.service.get(USER, TODAY)
-    expect(documents[0]!.appeals).toEqual([{ person: 'A', date: '2026-02-01', reason: 'betrag-falsch', outcome: 'abgelehnt', amount: -50 }])
+    expect(documents[0]!.appeals).toEqual([{ person: 'A', date: '2026-02-01', reason: 'betrag-falsch', outcome: 'abgelehnt', amount: eur(-50) }])
   })
 
   it('lists no year that has no Bescheid upload, no submission and no Einspruch', async () => {

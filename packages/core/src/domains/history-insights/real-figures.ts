@@ -1,7 +1,8 @@
+import { asCents, decimalRatio, WHOLE_EURO } from '../../common/cents'
 import { toPercent } from '../../common/percent'
 import type { Range } from '../../common/range'
 import { isSupportedIncomeTaxYear } from '../../math/tarif'
-import { tariffFor } from '../../math/tariff-for'
+import { tariffForCents } from '../../common/tariff-charge'
 import type { HistoryValue } from '../year-history'
 
 /**
@@ -34,6 +35,15 @@ export function realReferenceYear(cpi: ConsumerPriceIndex): number | null {
   return years.length === 0 ? null : Math.max(...years)
 }
 
+function indexAmount(amount: number, after: number, before: number) {
+  const [a, b] = decimalRatio(after)
+  const [c, d] = decimalRatio(before)
+  const divisor = b * c * BigInt(WHOLE_EURO)
+  const numerator = BigInt(amount) * a * d
+  const rounded = numerator >= 0n ? (2n * numerator + divisor) / (2n * divisor) : -((-2n * numerator + divisor - 1n) / (2n * divisor))
+  return asCents(Number(rounded) * WHOLE_EURO)
+}
+
 /**
  * A nominal figure in the prices of the newest year with a final index (ADR-0120). An exact figure stays
  * exact, an estimate stays a range; an open year or a year without a final index has no real figure.
@@ -43,9 +53,9 @@ export function realValue(value: HistoryValue, year: number, cpi: ConsumerPriceI
   const reference = realReferenceYear(cpi)
   const own = finalIndex(cpi, year)
   if (reference === null || own === null || value.tier === 'offen') return null
-  const factor = cpi.index[reference]! / own
-  if (value.tier === 'bescheid') return { tier: 'bescheid', value: Math.round(value.value * factor), referenceYear: reference }
-  return { tier: 'schaetzung', range: { from: Math.round(value.range.from * factor), to: Math.round(value.range.to * factor) }, referenceYear: reference }
+  const adjust = (amount: number) => indexAmount(amount, cpi.index[reference]!, own)
+  if (value.tier === 'bescheid') return { tier: 'bescheid', value: adjust(value.value), referenceYear: reference }
+  return { tier: 'schaetzung', range: { from: adjust(value.range.from), to: adjust(value.range.to) }, referenceYear: reference }
 }
 
 export type ColdProgression =
@@ -78,9 +88,9 @@ export function coldProgression(input: {
   const after = finalIndex(cpi, current.year)
   if (before === null || after === null) return { kind: 'none', reason: 'kein-index' }
   if (!isSupportedIncomeTaxYear(previous.year) || !isSupportedIncomeTaxYear(current.year)) return { kind: 'none', reason: 'kein-tarif' }
-  const tariffOf = (year: number) => tariffFor(current.filingType, year)
+  const tariffOf = (year: number) => tariffForCents(current.filingType, year)
   const growth = after / before
-  const taxAtNewTariff = Math.round(tariffOf(current.year)(Math.round(previous.taxableIncome * growth)))
-  const taxRaised = Math.round(tariffOf(previous.year)(previous.taxableIncome) * growth)
+  const taxAtNewTariff = tariffOf(current.year)(indexAmount(previous.taxableIncome, after, before))
+  const taxRaised = indexAmount(tariffOf(previous.year)(previous.taxableIncome), after, before)
   return { kind: 'computed', priceChange: toPercent(growth - 1), taxAtNewTariff, taxRaised, amount: taxAtNewTariff - taxRaised }
 }

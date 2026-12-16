@@ -1,6 +1,6 @@
 import { exactRappenFromText } from '@steuereule/core'
 import { asCents } from '@steuereule/core'
-import { wageFacts } from '../src/year-history/person-facts.js'
+import { wageFactsCents } from '../src/year-history/person-facts.js'
 import { describe, expect, it } from 'vitest'
 import { annexNGreAmounts, annualAverageRate } from '@steuereule/core'
 import { EMPTY_N_GRE, type CrossBorderSalaryStatementRecord } from '../src/ch-salary-certificate/ch-salary-certificate.repository.js'
@@ -77,12 +77,12 @@ describe('daily benefit source → the deduction', () => {
 
 it('adds German and Swiss wages for the same person once and keeps the German cents', () => {
   const de = { userId: 'u1', taxYear: 2025, bruttoarbeitslohn: asCents(2000000), lohnsteuer: asCents(120001), sozialversicherung: asCents(300000), solidaritaetszuschlag: asCents(9) }
-  const swiss = wageFacts(null, RECORD)!
-  expect(wageFacts(de, RECORD)).toEqual({
+  const swiss = wageFactsCents(null, RECORD)!
+  expect(wageFactsCents(de, RECORD)).toEqual({
     source: 'lohn_de_ch', exchangeRate: { rate: 1.065, period: '2025' },
-    gross: swiss.gross + 20000, wageTax: swiss.wageTax + 1200.01, socialSecurity: swiss.socialSecurity + 3000,
-    churchTax: 0, solidaritaetszuschlag: 0.09,
+    gross: swiss.gross + 2000000, wageTax: swiss.wageTax + 120001, socialSecurity: swiss.socialSecurity + 300000,
+    churchTax: 0, solidaritaetszuschlag: 9,
   })
-  expect(wageFacts(de, { ...RECORD, fields })).toEqual(wageFacts(de, null))
-  expect(wageFacts(de, { ...RECORD, exchangeRateValue: null })).toEqual(wageFacts(de, null))
+  expect(wageFactsCents(de, { ...RECORD, fields })).toEqual(wageFactsCents(de, null))
+  expect(wageFactsCents(de, { ...RECORD, exchangeRateValue: null })).toEqual(wageFactsCents(de, null))
 })

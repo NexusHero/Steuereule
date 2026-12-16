@@ -1,4 +1,5 @@
-import { tariffFor } from '../../math/tariff-for'
+import { centsFromEuro } from '../../common/cents'
+import { tariffForCents } from '../../common/tariff-charge'
 import { valueForYear, WAGE_TAX_ALLOWANCE_STEPS } from '../../math/tax-parameters'
 
 export interface WorkExpenseAllowanceHint {
@@ -27,9 +28,9 @@ export function workExpenseAllowanceHint(input: {
   readonly refund: number
 }): WorkExpenseAllowanceHint {
   const excess = input.persons.reduce((sum, p) => sum + Math.max(0, p.workExpenses - p.lumpSum), 0)
-  const tariff = tariffFor(input.filingType, input.year)
-  const taxSaved = excess === 0 ? 0 : Math.round(tariff(input.taxableIncome + excess) - tariff(input.taxableIncome))
+  const tariff = tariffForCents(input.filingType, input.year)
+  const taxSaved = excess === 0 ? 0 : tariff(input.taxableIncome + excess) - tariff(input.taxableIncome)
   const mostOfRefund = input.refund > 0 && taxSaved * 2 > input.refund
   const limit = valueForYear(WAGE_TAX_ALLOWANCE_STEPS, input.year).applicationLimitEur
-  return { excess, taxSaved, mostOfRefund, suggestAllowance: mostOfRefund && excess > limit }
+  return { excess, taxSaved, mostOfRefund, suggestAllowance: mostOfRefund && excess > centsFromEuro(limit) }
 }

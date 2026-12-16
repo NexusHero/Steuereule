@@ -33,7 +33,7 @@ describe('taxBalance', () => {
       { year: 2024, fieldKey: 'arbeitsmittel.x', effectFromCent: asCents(4500), effectToCent: asCents(4500), day: '2026-02-11' },
       { year: 2025, fieldKey: 'spenden.y', effectFromCent: asCents(-501), effectToCent: asCents(1000), day: '2026-04-01' },
     ])
-    expect(balance.owl).toEqual({ since: '2026-02-11', sum: { from: 139.99, to: 195 }, count: 3 })
+    expect(balance.owl).toEqual({ since: '2026-02-11', sum: { from: 13_999, to: 19_500 }, count: 3 })
   })
   it('shows no owl value before the first confirmation', () => {
     expect(taxBalance([], []).owl).toBeNull()

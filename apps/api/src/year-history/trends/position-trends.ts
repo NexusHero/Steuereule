@@ -1,9 +1,8 @@
 import {
   employeeLumpSum,
-  pensionRoom,
-  provisionFromWageTaxCertificate,
+  pensionRoomInCents,
+  pensionOnCertificateCents, asCents, roundHalfUp, WHOLE_EURO, type Cents,
   refundWait,
-  selfPaidProvisionFromAnswers,
   unusualPositions,
   workExpenseAllowanceHint,
   workExpensesAgainstAverages,
@@ -17,7 +16,7 @@ import {
   type Range,
   type YearHistoryEntry,
 } from '@steuereule/core'
-import { socialLinesForEstimate } from '@steuereule/core'
+import { recordedCents } from '../../interview/answers.js'
 import type { GatheredYear } from '../year-history.service.js'
 
 export interface RefundWaitTrend {
@@ -146,15 +145,19 @@ function enteredPension(g: GatheredYear, persons: readonly ('A' | 'B')[]): Enter
   let total = 0
   for (const person of persons) {
     const records = g.persons[person]
-    const lines = records?.lstb == null ? null : provisionFromWageTaxCertificate(socialLinesForEstimate(records.lstb))
-    if (person === 'B' && lines?.kind !== 'known') return { kind: 'unknown', reason: 'partner-unbekannt' }
+    const lines = records?.lstb == null ? null : pensionOnCertificateCents(records.lstb)
+    if (person === 'B' && lines === null) return { kind: 'unknown', reason: 'partner-unbekannt' }
     if (records === null || records.ch !== null) return records === null ? { kind: 'known', eur: total } : { kind: 'unknown', reason: 'nicht-erfasst' }
-    if (lines === null) continue
-    if (lines.kind !== 'known') return { kind: 'unknown', reason: 'nicht-erfasst' }
-    total += lines.provision.pensionOwnEur + lines.provision.pensionEmployerEur
+    if (lines === null) {
+      if (records.lstb !== null) return { kind: 'unknown', reason: 'nicht-erfasst' }
+      continue
+    }
+    total += lines
   }
-  // The answers of the year are person A's.
-  return { kind: 'known', eur: Math.round(total + (persons.includes('A') ? selfPaidProvisionFromAnswers(g.answers).pensionOwnEur : 0)) }
+  if (persons.includes('A') && g.answers.altersvorsorge === 'Ja') {
+    for (const id of ['av-rv-betrag', 'av-versorgungswerk-betrag', 'av-basisrente-betrag']) total += Math.max(0, recordedCents(g.answers[id]))
+  }
+  return { kind: 'known', eur: roundHalfUp(asCents(total), WHOLE_EURO) }
 }
 
 /**
@@ -177,8 +180,8 @@ export function pensionRoomYears(years: readonly GatheredYear[]): { readonly roo
         continue
       }
       const zvE = filing.facts.assessment?.zuVersteuerndesEinkommen
-      const taxableIncome: Range | null = zvE !== undefined ? { from: zvE, to: zvE } : filing.facts.estimate?.taxableIncome ?? null
-      const room = pensionRoom({ year: g.year, persons: joint ? 2 : 1, entered: entered.eur, open, taxableIncome, filingType: g.input.filingType })
+      const taxableIncome: Range<Cents> | null = zvE !== undefined ? { from: zvE, to: zvE } : filing.facts.estimate?.taxableIncome ?? null
+      const room = pensionRoomInCents({ year: g.year, persons: joint ? 2 : 1, entered: asCents(entered.eur), open, taxableIncome, filingType: g.input.filingType })
       if (room.kind !== 'computed') continue
       const { kind: _kind, ...figures } = room
       rooms.push({ ...figures, open, person: filing.person })

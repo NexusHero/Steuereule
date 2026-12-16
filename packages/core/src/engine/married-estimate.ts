@@ -1,4 +1,4 @@
-import { sumEuroAmounts, type Cents } from '../common/cents'
+import { centsFromEuro, floorToUnit, WHOLE_EURO, sumEuroAmounts, type Cents } from '../common/cents'
 import { soliWithheldCredit, type SoliWithheld, type SoliWithheldCredit, type TaxEstimate } from './tax-estimate'
 import type { Range } from '../common/range'
 import { churchTaxMixedMarriage, churchTaxOnIncome, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
@@ -239,7 +239,8 @@ function jointIncome(input: MarriedEstimateInput, year: IncomeTaxYear, spouses: 
     input.childrenBracket ?? (input.children >= 3 ? '3+' : input.children >= 1 ? '1-2' : '0')
   // § 32b EStG: wage replacement benefits raise the rate on the splitting tariff as for a single person; a negative
   // balance (benefits repaid, R 32b Abs. 3 EStR) lowers it.
-  const progression = Math.trunc(input.wageReplacementEur ?? 0)
+  const benefit = input.wageReplacementEur ?? 0
+  const progression = Math.sign(benefit) * (floorToUnit(centsFromEuro(Math.abs(benefit)), WHOLE_EURO) / WHOLE_EURO)
   const claims = input.childAllowances
   return {
     year,

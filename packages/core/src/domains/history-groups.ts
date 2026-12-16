@@ -1,11 +1,11 @@
-import { sumChfAmounts } from '../common/cents'
-import { mostFavourableCheck, type MostFavourableCheck } from './most-favourable-check'
+import { asCents, asRappen, centsFromEuro, percentOfCents, scaleCents, roundHalfUp, WHOLE_EURO, type Rappen } from '../common/cents'
+import { capitalCheckInCents, type MostFavourableCheck } from './most-favourable-check'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
-import { annexNGreAmounts, type NGreInput } from './n-gre'
-import { pensionAllowance, taxableSharePercent, usedTaxableShare, type PensionType } from './pension'
+import { annexNGreMinor, type NGreInput } from './n-gre'
+import { taxableSharePercent, usedTaxableShare, type PensionType } from './pension'
 import { depreciationRatePercent } from './rental'
-import { checkRentalRepairs, type RentalRepairsResult } from './rental-repairs'
+import { checkRentalRepairsCents, type RentalRepairsResult } from './rental-repairs'
 
 /**
  * The groups of „Entwicklung“ (ADR-0099 §7): Grenzgänger, Vermieter, Kapital, Rentner. Each group exists
@@ -21,7 +21,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10
 export interface CrossBorderYearFacts {
   readonly year: number
   /** The Swiss Lohnausweise of the year with their rate; a statement without a rate is left out by the API. */
-  readonly statements: ReadonlyArray<{ readonly person: 'A' | 'B'; readonly nGre: NGreInput; readonly period: string }>
+  readonly statements: ReadonlyArray<{ readonly person: 'A' | 'B'; readonly nGre: NGreInput<Rappen>; readonly period: string }>
   /** The household's German gross wage of the year (LStB), for the Swiss share. */
   readonly germanGross: number
 }
@@ -61,7 +61,7 @@ export function crossBorderGroup(years: readonly CrossBorderYearFacts[]): CrossB
     if (y.statements.length === 0) continue
     let swissEur = 0
     for (const s of y.statements) {
-      const amounts = annexNGreAmounts(s.nGre)
+      const amounts = annexNGreMinor(s.nGre)
       const previous = rows.find((r) => r.person === s.person && r.year === y.year - 1)
       const grossEur = amounts.assessed.wageEur
       swissEur += grossEur
@@ -72,7 +72,7 @@ export function crossBorderGroup(years: readonly CrossBorderYearFacts[]): CrossB
         period: s.period,
         grossChf: amounts.chf.z23,
         grossEur,
-        socialChf: sumChfAmounts(s.nGre.ahvContributionsChf, s.nGre.pkArbeitnehmerGesamtChf ?? s.nGre.pkArbeitnehmerChf),
+        socialChf: asRappen(s.nGre.ahvContributionsChf + (s.nGre.pkArbeitnehmerGesamtChf ?? s.nGre.pkArbeitnehmerChf)),
         pensionChf: amounts.chf.z85,
         rateChangePercent: previous === undefined ? null : round1((s.nGre.rate / previous.rate - 1) * 100),
         withholdingTaxChf: s.nGre.withholdingTaxChf,
@@ -160,7 +160,7 @@ function rentalProperty(rows: readonly RentalPropertyYearFacts[], today: string)
   const baujahr = latest(sorted, (r) => r.baujahr)
   const acquiredOn = latest(sorted, (r) => r.acquiredOn)
   const ratePercent = baujahr === null ? null : depreciationRatePercent(baujahr)
-  const annual = cost === null || ratePercent === null ? null : Math.round(cost * (ratePercent / 100))
+  const annual = cost === null || ratePercent === null ? null : percentOfCents(asCents(cost), ratePercent, WHOLE_EURO)
   const acquisitionYear = acquiredOn === null ? null : Number(acquiredOn.slice(0, 4))
 
   let bookValue = cost
@@ -169,7 +169,7 @@ function rentalProperty(rows: readonly RentalPropertyYearFacts[], today: string)
     if (annual !== null && acquisitionYear !== null && bookValue !== null) {
       // § 7 Abs. 1 Satz 4 EStG: in the year of purchase only the months from the month of purchase on.
       const months = r.year === acquisitionYear ? 13 - Number(acquiredOn!.slice(5, 7)) : r.year > acquisitionYear ? 12 : 0
-      depreciation = Math.min(bookValue, Math.round((annual * months) / 12))
+      depreciation = Math.min(bookValue, scaleCents(annual, months, 12, WHOLE_EURO))
       bookValue -= depreciation
     }
     const missing = [...(r.income === null ? ['mieteinnahmen'] : []), ...(r.werbungskosten === null ? ['werbungskosten'] : []), ...(depreciation === null ? ['afa'] : [])]
@@ -192,9 +192,9 @@ function rentalProperty(rows: readonly RentalPropertyYearFacts[], today: string)
 function acquisitionCheck(rows: readonly RentalPropertyYearFacts[], acquiredOn: string | null, cost: number | null, today: string): RentalGroupProperty['acquisitionRelated'] {
   if (acquiredOn === null || cost === null || cost <= 0) return null
   const repairs = rows.flatMap((r) =>
-    r.repairs.map((repair) => ({ undated: repair.date === null, doneOn: repair.date ?? (`${r.year}-01-01` < acquiredOn ? acquiredOn : `${r.year}-01-01`), netEur: repair.amount })),
+    r.repairs.map((repair) => ({ undated: repair.date === null, doneOn: repair.date ?? (`${r.year}-01-01` < acquiredOn ? acquiredOn : `${r.year}-01-01`), netEur: asCents(repair.amount) })),
   )
-  const result = checkRentalRepairs({ acquiredOn, buildingCostEur: cost, repairs })
+  const result = checkRentalRepairsCents({ acquiredOn, buildingCostEur: asCents(cost), repairs })
   const undatedCounted = repairs.filter((r) => r.undated && r.doneOn >= acquiredOn && r.doneOn <= result.windowEnd).length
   return { ...result, windowOpen: today <= result.windowEnd, undatedCounted }
 }
@@ -250,12 +250,16 @@ export function capitalGroup(years: readonly CapitalYearFacts[]): CapitalGroup |
     .sort((a, b) => a.year - b.year)
     .map((y): CapitalYear => {
       const income = y.income!
-      const allowanceLimit = saverAllowance(y.year, y.filingType)
+      const allowanceLimit = centsFromEuro(saverAllowance(y.year, y.filingType))
       const allowanceUsed = y.allowanceUsed ?? Math.min(income, allowanceLimit)
       const check =
         y.zvE === null || !isSupportedIncomeTaxYear(y.year)
           ? null
-          : mostFavourableCheck({ kapitalertraege: Math.round(income), remainingZvE: Math.max(0, Math.round(y.zvE)), year: y.year, assessmentType: y.filingType, progressionClause: { kind: 'keine' } })
+          : capitalCheckInCents({
+              kapitalertraege: roundHalfUp(asCents(income), WHOLE_EURO),
+              taxableIncome: { from: asCents(Math.max(0, y.zvE)), to: asCents(Math.max(0, y.zvE)) },
+              year: y.year, assessmentType: y.filingType, progressionIncomeEur: asCents(0),
+            })
       return {
         year: y.year,
         income,
@@ -298,7 +302,7 @@ export function pensionGroup(years: readonly PensionYearFacts[]): PensionGroup |
   const sharePercent = startYear === null || (kind !== null && !usedTaxableShare(kind)) ? null : taxableSharePercent(startYear)
   const allowanceYear = sharePercent === null ? null : startYear! + 1
   const firstFull = allowanceYear === null ? undefined : rows.find((r) => r.year === allowanceYear)
-  const allowance = firstFull === undefined || sharePercent === null ? null : pensionAllowance(firstFull.amount!, sharePercent)
+  const allowance = firstFull === undefined || sharePercent === null ? null : percentOfCents(asCents(firstFull.amount!), 100 - sharePercent, WHOLE_EURO)
   return {
     startYear,
     sharePercent,
@@ -307,7 +311,7 @@ export function pensionGroup(years: readonly PensionYearFacts[]): PensionGroup |
     years: rows.map((r) => {
       const amount = r.amount!
       const taxablePart =
-        sharePercent === null ? null : r.year === startYear ? Math.round((amount * sharePercent) / 100) : allowance !== null && r.year > startYear! ? Math.max(0, amount - allowance) : null
+        sharePercent === null ? null : r.year === startYear ? percentOfCents(asCents(amount), sharePercent, WHOLE_EURO) : allowance !== null && r.year > startYear! ? Math.max(0, amount - allowance) : null
       return { year: r.year, amount, taxablePart }
     }),
   }

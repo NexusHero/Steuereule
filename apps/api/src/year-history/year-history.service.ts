@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
-  euroFromCents,
+  asCents, centsFromEuro, type Cents,
   appealDeadline,
   returnFilingState,
   assessmentLessons,
@@ -9,7 +9,7 @@ import {
   openAssessmentPeriodYears,
   yearDeadline,
   declaredPersonPositions,
-  diffAssessment,
+  diffAssessmentCents,
   todayIso,
   type AppealDeadline,
   type AssessmentDiff,
@@ -28,18 +28,18 @@ import {
   type YearDeadline,
   type YearHistoryInput,
 } from '@steuereule/core'
-import { assessedValuesOf, filingForHistory, hasAssessedValues, assessedReturnForHistory } from '../assessment/assessment-positions.js'
+import { assessedValuesOf, filedReturnOf, hasAssessedValues, assessedReturnOf } from '../assessment/assessment-positions.js'
 import { ASSESSMENT_REPOSITORY, type AssessmentRecord, type AssessmentRepository } from '../assessment/assessment.repository.js'
 import { FILING_VERSION_REPOSITORY, type FilingVersionRecord, type FilingVersionRepository } from '../assessment/filing-version.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import type { CrossBorderSalaryStatementRecord } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
-import { answersFrom } from '../interview/answers.js'
+import type { InterviewValue } from '../interview/interview-answer.repository.js'
 import { recordedSpouseUserId } from '../link/link.service.js'
 import type { WageTaxCertificateRecord } from '../lstb/lstb.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
 import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
-import { todaysWorkExpenses, wageFacts } from './person-facts.js'
+import { todaysWorkExpensesCents, wageFactsCents } from './person-facts.js'
 import { YearHistoryInsightsService, type YearHistoryInsights } from './year-history-insights.service.js'
 import { YearHistoryTrendsService, type YearHistoryTrends } from './year-history-trends.service.js'
 import { YEAR_HISTORY_REPOSITORY, type HistoryYearRecord, type YearHistoryRepository } from './year-history.repository.js'
@@ -70,7 +70,7 @@ export interface GatheredYear {
   readonly hasData: boolean
   readonly filedElsewhere: HistoryYearRecord['filedElsewhere']
   /** Person A's interview answers of the year. */
-  readonly answers: Readonly<Record<string, string>>
+  readonly answers: Readonly<Record<string, InterviewValue>>
   readonly persons: { readonly A: GatheredPerson; readonly B: GatheredPerson | null }
   readonly input: YearHistoryInput
   readonly filings: readonly GatheredFiling[]
@@ -177,11 +177,11 @@ function asPersonA(values: AssessmentPositionValues, from: 'A' | 'B'): Assessmen
   return out as AssessmentPositionValues
 }
 
-const partsFromPositions = (p: AssessmentPositionValues, person: 'A' | 'B'): WorkExpenseParts | null => {
+const partsFromPositions = (p: Partial<Record<AssessmentPositionId, Cents>>, person: 'A' | 'B'): WorkExpenseParts<Cents> | null => {
   const get = (id: string) => p[`${id}${person}` as AssessmentPositionId]
   const parts = [get('fahrtweg'), get('homeoffice'), get('arbeitsmittel'), get('sonstigeWerbungskosten')]
   if (parts.every((v) => v === undefined)) return null
-  return { fahrtweg: parts[0] ?? 0, homeoffice: parts[1] ?? 0, arbeitsmittel: parts[2] ?? 0, sonstiges: parts[3] ?? 0 }
+  return { fahrtweg: parts[0] ?? asCents(0), homeoffice: parts[1] ?? asCents(0), arbeitsmittel: parts[2] ?? asCents(0), sonstiges: parts[3] ?? asCents(0) }
 }
 
 /**
@@ -238,7 +238,7 @@ export class YearHistoryService {
       this.years.filingRecord(userId, year),
       this.personRecords(userId, year),
     ])
-    if (assessment === null && !record.submitted && wageFacts(lstb, ch) === null) return null
+    if (assessment === null && !record.submitted && wageFactsCents(lstb, ch) === null) return null
     return { assessed: hasAssessedValues(assessment), submitted: !!record.submitted }
   }
 
@@ -307,7 +307,7 @@ export class YearHistoryService {
   private diffsOf(g: GatheredYear, next: GatheredYear | null, today: string): YearDiff[] {
     return g.filings.flatMap((f) => {
       if (f.version === null || !hasAssessedValues(f.assessment)) return []
-      const diff = diffAssessment(filingForHistory(f.version), assessedReturnForHistory(f.assessment))
+      const diff = diffAssessmentCents(filedReturnOf(f.version), assessedReturnOf(f.assessment))
       // In a single return of B the Bescheid's one column is B's; the next year is read the same way.
       const nextDeclaration = next === null ? null : { ...next.declaration, positions: f.person === 'B' ? asPersonA(next.declaration.positions, 'B') : next.declaration.positions }
       const date = f.assessment?.assessmentDate ?? null
@@ -367,8 +367,8 @@ export class YearHistoryService {
           person,
           estimate: estimate !== null && 'result' in estimate ? estimate : null,
           assessment: assessed ? assessedValuesOf(assessment) : null,
-          declaredRefund: version?.positions.erstattung === undefined ? null : euroFromCents(version.positions.erstattung),
-          estimateAtSubmission: version?.estimateAtSubmission ? { from: euroFromCents(version.estimateAtSubmission.from), to: euroFromCents(version.estimateAtSubmission.to) } : null,
+          declaredRefund: version?.positions.erstattung ?? null,
+          estimateAtSubmission: version?.estimateAtSubmission ?? null,
         },
       })
     }
@@ -400,7 +400,7 @@ export class YearHistoryService {
       kind,
       hasData,
       filedElsewhere: record.filedElsewhere,
-      answers: answersFrom(answerRows),
+      answers: Object.fromEntries(answerRows.map(row => [row.questionId, row.value])),
       persons: { A: recordsA, B: includesB ? (recordsB ?? NO_PERSON(spouseUserId!)) : null },
       input,
       filings,
@@ -418,12 +418,13 @@ export class YearHistoryService {
     try {
       const state = await this.estimates.getState(userId, year)
       if (state.kind === 'spanne') {
+        const range = ({ from, to }: { from: number; to: number }) => ({ from: centsFromEuro(from), to: centsFromEuro(to) })
         return {
-          result: state.result,
-          incomeTax: state.incomeTax,
-          taxableIncome: state.taxableIncome,
-          specialExpensesEur: state.specialExpenses,
-          ...(state.breakdown === undefined ? {} : { extraordinaryBurdensEur: state.breakdown.extraordinaryBurdenEur }),
+          result: range(state.result),
+          incomeTax: range(state.incomeTax),
+          taxableIncome: range(state.taxableIncome),
+          specialExpensesEur: centsFromEuro(state.specialExpenses),
+          ...(state.breakdown === undefined ? {} : { extraordinaryBurdensEur: centsFromEuro(state.breakdown.extraordinaryBurdenEur) }),
         }
       }
       return { missing: state.kind === 'offen' ? state.missing : [state.reason] }
@@ -434,21 +435,21 @@ export class YearHistoryService {
   }
 
   /** A person's wage facts and what the declaration claims as Werbungskosten. */
-  private async personFacts(records: GatheredPerson, year: number, version: FilingVersionRecord | null, column: 'A' | 'B', hasRecords = true): Promise<PersonYearFacts> {
-    const frozen = version === null ? null : partsFromPositions(filingForHistory(version).positions, column)
-    const declaredWorkExpenses = frozen ?? (version === null ? (hasRecords ? await this.todaysWorkExpenses(records.dataUserId, year) : todaysWorkExpenses(year, null, [])) : null)
-    return { wage: wageFacts(records.lstb, records.ch), declaredWorkExpenses }
+  private async personFacts(records: GatheredPerson, year: number, version: FilingVersionRecord | null, column: 'A' | 'B', hasRecords = true): Promise<PersonYearFacts<Cents>> {
+    const frozen = version === null ? null : partsFromPositions(filedReturnOf(version).positions, column)
+    const declaredWorkExpenses = frozen ?? (version === null ? (hasRecords ? await this.todaysWorkExpenses(records.dataUserId, year) : todaysWorkExpensesCents(year, null, [])) : null)
+    return { wage: wageFactsCents(records.lstb, records.ch), declaredWorkExpenses }
   }
 
-  private async todaysWorkExpenses(dataUserId: string, year: number): Promise<WorkExpenseParts | null> {
+  private async todaysWorkExpenses(dataUserId: string, year: number): Promise<WorkExpenseParts<Cents> | null> {
     const { commute: path, interviewRows: rows } = await this.cases.read(dataUserId, year, ['commute', 'interviewRows'])
-    return todaysWorkExpenses(year, path, rows)
+    return todaysWorkExpensesCents(year, path, rows)
   }
 }
 
 /** What a year declares for the lessons of the year before: its frozen version, else today's figures. */
 function declarationOf(year: number, version: FilingVersionRecord | null, a: PersonYearFacts, b: PersonYearFacts | null): NextYearDeclaration {
-  if (version !== null) return { year, source: 'filed', positions: filingForHistory(version).positions }
+  if (version !== null) return { year, source: 'filed', positions: filedReturnOf(version).positions }
   // The same shaping the Abgabe freezes, so a lesson reads today's answers as they would be filed.
   return { year, source: 'answers', positions: { ...declaredPersonPositions('A', a), ...(b ? declaredPersonPositions('B', b) : {}) } }
 }

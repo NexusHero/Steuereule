@@ -12,8 +12,8 @@ export function deductibleSocialSecurityEur(socialSecurityEur: number, employerS
   return Math.max(0, socialSecurityEur - (employerSubsidiesEur ?? 0))
 }
 
-export type CertificateProvision =
-  | { readonly kind: 'known'; readonly provision: PersonProvision }
+export type CertificateProvision<Amount extends number = number> =
+  | { readonly kind: 'known'; readonly provision: PersonProvision<Amount> }
   /** A line the exact deduction needs is not recorded; the estimate keeps its range. */
   | { readonly kind: 'unknown'; readonly missing: readonly ('rvArbeitnehmer' | 'rvArbeitgeber' | 'kvArbeitnehmer' | 'pvArbeitnehmer' | 'avArbeitnehmer')[] }
 
@@ -37,6 +37,8 @@ export function pensionOnCertificateCents(lines: WageLines): Cents | null {
  * Abs. 3 Satz 5 EStG takes it off the deduction. Before the move into the core a missing Zeile 22 was
  * taken to equal Zeile 23.
  */
+export function provisionFromWageTaxCertificate(lines: WageLines): CertificateProvision<Cents>
+export function provisionFromWageTaxCertificate(lines: LstbLineValues): CertificateProvision
 export function provisionFromWageTaxCertificate(lines: LstbLineValues): CertificateProvision {
   const missing = REQUIRED_LINES.filter((line) => lines[line] === null || lines[line] === undefined)
   const { rvArbeitnehmer, rvArbeitgeber, kvArbeitnehmer, pvArbeitnehmer, avArbeitnehmer } = lines

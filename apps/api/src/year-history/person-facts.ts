@@ -1,4 +1,4 @@
-import { asCents, euroFromCents, type Cents } from '@steuereule/core'
+import { asCents, type Cents } from '@steuereule/core'
 import {
   annexNGreMinor,
   certificateInCents,
@@ -22,15 +22,6 @@ type ChRecord = Awaited<ReturnType<CrossBorderSalaryStatementRepository['findFor
 type InterviewRows = Awaited<ReturnType<InterviewAnswerRepository['findAllForUserAndYear']>>
 
 /** Both certificates can apply to the same person in a year with a job change. */
-export function wageFacts(lstbRecord: LstbRecord, chRecord: ChRecord): WageFacts | null {
-  const wage = wageFactsCents(lstbRecord, chRecord)
-  return wage && {
-    ...wage, gross: euroFromCents(wage.gross), wageTax: euroFromCents(wage.wageTax),
-    solidaritaetszuschlag: euroFromCents(wage.solidaritaetszuschlag), churchTax: euroFromCents(wage.churchTax),
-    socialSecurity: euroFromCents(wage.socialSecurity),
-  }
-}
-
 export function wageFactsCents(lstbRecord: LstbRecord, chRecord: ChRecord): WageFacts<Cents> | null {
   const german = germanWage(lstbRecord)
   const swiss = swissWage(chRecord)
@@ -80,14 +71,6 @@ function swissWage(chRecord: ChRecord): WageFacts<Cents> | null {
 }
 
 /** The Werbungskosten parts today's answers claim; null when nothing is entered or the core cannot read it. */
-export function todaysWorkExpenses(year: number, path: CommuteInputs | null, rows: InterviewRows): WorkExpenseParts | null {
-  const w = todaysWorkExpensesCents(year, path, rows)
-  return w && {
-    fahrtweg: euroFromCents(w.fahrtweg), homeoffice: euroFromCents(w.homeoffice),
-    arbeitsmittel: euroFromCents(w.arbeitsmittel), sonstiges: euroFromCents(w.sonstiges),
-  }
-}
-
 export function todaysWorkExpensesCents(year: number, path: CommuteInputs | null, rows: InterviewRows): WorkExpenseParts<Cents> | null {
   if (path === null && rows.length === 0) return null
   try {

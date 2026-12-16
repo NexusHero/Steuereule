@@ -174,10 +174,6 @@ const CENTS_FILE = 'common/cents.ts'
  * list only shrinks: a file that loses its calls is taken out, a new call is written in cents instead.
  */
 const ROUNDING_BASELINE: Readonly<Record<string, number>> = {
-  // Math.ceil of whole euros (Math.round'ed above) times the deductible share of the year.
-  'domains/provision.ts': 1,
-  // Math.floor of the § 32b input, no arithmetic before it.
-  'engine/married-estimate.ts': 1,
 }
 
 const ROUNDING_CALL = /Math\.(?:floor|trunc|ceil)\(/g
@@ -236,7 +232,7 @@ const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/exchange-rate.ts': 9,
   'domains/gift-tax.ts': 21,
   'domains/history-documents.ts': 1,
-  'domains/history-groups.ts': 6,
+  'domains/history-groups.ts': 5,
   'domains/history-years.ts': 1,
   'domains/ledger/bank-import.ts': 2,
   'domains/ledger/e-bilanz.ts': 2,
@@ -248,7 +244,7 @@ const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/n-gre.ts': 1,
   'domains/provision.ts': 4,
   'domains/receipt-processing.ts': 2,
-  'domains/year-history.ts': 3,
+  'domains/year-history.ts': 2,
   'engine/business-income.ts': 2,
 }
 

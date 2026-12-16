@@ -81,7 +81,7 @@ export type RecurringYearFacts = Partial<Record<RecurringItemId, RecurringFact>>
 /** The facts of one year the items are read from, as the API decrypted them. */
 export interface RecurringSourceFacts {
   /** Interview answers by question id. */
-  readonly answers: Readonly<Record<string, string>>
+  readonly answers: Readonly<Record<string, string | number>>
   readonly commute: {
     readonly oneWayKm: number | null
     readonly travelDays: number | null

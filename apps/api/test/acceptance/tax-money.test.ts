@@ -791,7 +791,17 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     expect(premium.status).toBe(200)
     const history = await fetch(baseUrl + '/v1/verlauf', { headers })
     expect(history.status).toBe(200)
-    expect(await history.json()).toHaveProperty('years')
+    const timeline = await history.json()
+    const legacyTimeline = await fetch(baseUrl + '/v1/verlauf', { headers: { cookie } })
+    expect(legacyTimeline.status).toBe(200)
+    expect(taxWire.decode('/v1/verlauf', timeline)).toEqual(await legacyTimeline.json())
+    // The mask keeps 1,234.56. History uses workExpenseCents, the same full-euro
+    // line as the return, and transmits that line as a count.
+    expect(timeline).toHaveProperty('years', expect.arrayContaining([expect.objectContaining({
+      year: 2025, werbungskosten: expect.objectContaining({
+        A: expect.objectContaining({ parts: expect.objectContaining({ arbeitsmittel: { cent: 123500 } }) }),
+      }),
+    })]))
     expect(await (await fetch(root + 'ch-lohnausweis', { headers })).json()).toMatchObject({ krankenkasseChf: { rappen: 123456 } })
   })
 })
