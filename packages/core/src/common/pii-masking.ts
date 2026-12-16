@@ -126,7 +126,15 @@ export function scrubUserMessagePii(
   })
   scrubbed = scrubbed.replace(STEUERNR_TEXT_REGEX, '[STEUERNR-GESCHÜTZT]')
   scrubbed = scrubbed.replace(EMAIL_TEXT_REGEX, '[KONTAKT-GESCHÜTZT]')
-  scrubbed = scrubbed.replace(PHONE_TEXT_REGEX, '[KONTAKT-GESCHÜTZT]')
+  scrubbed = scrubbed.replace(PHONE_TEXT_REGEX, (match: string, offset: number, source: string) => {
+    // The local phone pattern can start inside the year of a payment, e.g.
+    // "1.12.2[025 250] €". Require both the calendar prefix and a monetary
+    // suffix. Standalone phone numbers and subsequent birthdate masking are unchanged.
+    if (/^0\d{2}[ \u00a0\u202f][1-9]\d{2,3}$/.test(match) &&
+        /\b(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.2$/.test(source.slice(Math.max(0, offset - 9), offset)) &&
+        /^(?:\.\d{3})?(?:[,.]\d{1,2})?[ \u00a0\u202f]{0,3}(?:€|eur(?:o)?\b|chf\b)/i.test(source.slice(offset + match.length, offset + match.length + 18))) return match
+    return '[KONTAKT-GESCHÜTZT]'
+  })
 
   // 2. Free-text PII the system prompt promises to protect ("Geburtsdaten, Adressen") but the
   // document-only patterns used to miss on the chat path (pentest 2026-11-23, ADR-0107 H2).

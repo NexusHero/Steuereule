@@ -46,6 +46,7 @@ describe('Re-evaluate the person, year and draft baseline at confirmation', () =
 
 describe('the typed chat amount arrives at the repository in its own minor unit', () => {
   it.each([
+    ['Spende am 1.12.2025 250 €', 'spenden-betrag', 25000],
     ['Ich habe 1.250 € gespendet', 'spenden-betrag', 125000],
     ['Umzug 2.400 €', 'umzug-kosten', 240000],
     ['Kurs 1.200 €, erstattet 1.000 € steuerfrei', 'fortbildung-kosten', 20000],

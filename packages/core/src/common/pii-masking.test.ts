@@ -99,6 +99,13 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
   })
 
   describe('scrubUserMessagePii', () => {
+    it.each(['1.12.2025 250 €', '24.01.2024 1234,01 CHF', '3.4.2025 300 EUR'])('keeps the dated payment %s separate from contacts', payment => {
+      const prefix = 'Spende am ' + payment
+      expect(scrubUserMessagePii(prefix + ', Telefon 07621 123456')).toBe(prefix + ', Telefon [KONTAKT-GESCHÜTZT]')
+      expect(scrubUserMessagePii('Telefon 025 250 €')).toBe('Telefon [KONTAKT-GESCHÜTZT] €')
+      expect(scrubUserMessagePii('Geboren am ' + payment)).not.toContain(payment.split(' ')[0])
+    })
+
     it('keeps four labelled German and Swiss wages and care expenses while removing every identifier', () => {
       const withheld = 'Telefon 07621 123456, Steuer-ID 12 345 678 901, Steuernummer 09/123/45678, IBAN DE89 3704 0044 0532 0130 00.'
       const wages = [
