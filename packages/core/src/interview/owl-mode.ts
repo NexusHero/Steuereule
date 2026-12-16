@@ -26,14 +26,14 @@ export type OwlSourceId =
   | 'estg-45a'
   | 'estg-37'
 
-export interface OwlRecommendationPath {
+export interface OwlRecommendationPath<Amount extends number = Cents> {
   readonly name: string
-  readonly amountEur: Cents
+  readonly amountEur: Amount
   readonly description: string
   readonly risk: 'sicher' | 'risiko'
 }
 
-export interface OwlCard {
+export interface OwlCard<Amount extends number = Cents> {
   readonly id: string
   readonly fingerprint: string
   readonly trigger: OwlTriggerKind
@@ -41,16 +41,17 @@ export interface OwlCard {
   readonly title: string
   readonly message: string
   readonly reason: string
-  readonly amountEur: Cents | null
+  readonly amountEur: Amount | null
   readonly legalStatusDate: string
   readonly sourceId: OwlSourceId
   readonly sourceTranslated: string
   readonly sourceUrl?: string | undefined
-  readonly paths?: readonly [OwlRecommendationPath, OwlRecommendationPath] | undefined
+  readonly paths?: readonly [OwlRecommendationPath<Amount>, OwlRecommendationPath<Amount>] | undefined
   readonly appealDeadline?: string | undefined
 }
 
-export type OwlCardsDisplay = Omit<OwlCard, 'sourceId'>
+/** The UI uses the installed client's display amounts. The server supplies its own unit explicitly. */
+export type OwlCardsDisplay<Amount extends number = number> = Omit<OwlCard<Amount>, 'sourceId'>
 
 export interface OwlArchiveYear {
   readonly taxYear: number

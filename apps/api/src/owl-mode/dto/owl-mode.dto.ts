@@ -32,7 +32,7 @@ export class OwlPathDto implements OwlRecommendationPath {
   risk!: 'sicher' | 'risiko'
 }
 
-export class OwlCardDto implements OwlCardsDisplay {
+export class OwlCardDto implements OwlCardsDisplay<Cents> {
   @ApiProperty({ type: String, example: 'eule-ra-homeoffice-2025' })
   id!: string
 
