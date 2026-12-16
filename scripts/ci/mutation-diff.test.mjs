@@ -1,7 +1,7 @@
 // node --test scripts/ci/mutation-diff.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { annotations, mutateRanges, summaryTable } from './mutation-diff.mjs'
+import { annotations, mutateRanges, mutationMatrix, summaryTable } from './mutation-diff.mjs'
 
 const diff = `diff --git a/packages/core/src/math/tarif.ts b/packages/core/src/math/tarif.ts
 --- a/packages/core/src/math/tarif.ts
@@ -36,6 +36,26 @@ test('mutateRanges: added lines of core source files, relative to packages/core,
 
 test('mutateRanges: nothing changed in the core is an empty list', () => {
   assert.deepEqual(mutateRanges(''), [])
+})
+
+test('the mutation matrix stays small for ordinary pull requests and reports an empty diff', () => {
+  assert.deepEqual(mutationMatrix([]), { include: [] })
+  const ranges = mutateRanges(diff)
+  assert.deepEqual(mutationMatrix(ranges), { include: [{ suffix: '', ranges: ranges.join(',') }] })
+})
+
+test('shards keep every original hunk exactly once and never divide a file between runners', () => {
+  const ranges = Array.from({ length: 60 }, (_, i) => [`src/f${i}.ts:10-89`, `src/f${i}.ts:99-118`]).flat()
+  const { include } = mutationMatrix(ranges)
+  assert.equal(include.length, 6)
+  assert.equal(new Set(include.map(shard => shard.suffix)).size, include.length)
+  assert.deepEqual(include.flatMap(shard => shard.ranges.split(',')).sort(), [...ranges].sort())
+  for (const { ranges: assigned } of include) {
+    assert.equal(assigned.split(',').length, 20)
+    assert.equal(new Set(assigned.split(',').map(r => r.split(':')[0])).size, 10)
+  }
+  assert.equal(mutationMatrix(['src/large.ts:1-3000']).include.length, 1)
+  assert.deepEqual(mutationMatrix(ranges), { include })
 })
 
 const report = {
