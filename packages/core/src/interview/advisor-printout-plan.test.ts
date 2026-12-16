@@ -1,3 +1,4 @@
+import { asCents, asRappen } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   asksWhatIsMissing,
@@ -212,6 +213,39 @@ describe('planPrintoutGaps — the questions that close each gap', () => {
     expect(keysOf(plan)).toContain('A|vermietung:Objekt 1.anschaffungsdatum')
     expect(keysOf(plan)).toContain('A|vermietung:Objekt 1.depreciationStatement')
     expect(keysOf(plan)).not.toContain('A|vermietung:Objekt 2.depreciationStatement')
+  })
+
+  it('checks a rounded statement on the euro line even when the cost arrives as cents', () => {
+    const plan = planPrintoutGaps(['anlageVAfaNeu'], { ...single, taxYear: 2025, rentals: ['V'] }, {
+      'A|vermietung:V.depreciationAsLastYear': 'false',
+      'A|vermietung:V.baujahr': '1995',
+      'A|vermietung:V.anschaffungskosten': asCents(15_002_500),
+      'A|vermietung:V.mieteinnahmen': asCents(900_000), 'A|vermietung:V.werbungskosten': asCents(0),
+      'A|vermietung:V.strasse': 'Testweg', 'A|vermietung:V.hausnummer': '1',
+      'A|vermietung:V.plz': '10115', 'A|vermietung:V.city': 'Berlin',
+      'A|vermietung:V.anschaffungsdatum': '2024-03-01',
+      'A|vermietung:V.depreciationStatement': asCents(300_100),
+    })
+    expect(plan.unplanned).toEqual([])
+    expect(plan.questions).toEqual([])
+  })
+
+  it('does not ask for a premium share on zero, or mistake a recorded rappen amount for francs', () => {
+    const keys = keysOf(planPrintoutGaps(['grenzgaenger'], single, { 'A|chLohnausweis.krankentaggeldChf': asRappen(0) }))
+    expect(keys).not.toContain('A|chLohnausweis.krankentaggeldArbeitgeberProzent')
+    const values = {
+      'A|chLohnausweis.bruttolohn-total': asRappen(9_000_001),
+      'A|chLohnausweis.ahv-beitraege': asRappen(538_000),
+      'A|chLohnausweis.steuerfreiesKrankentaggeldChf': asRappen(600_001),
+    }
+    const plan = planPrintoutGaps(['regelKrankentaggeld'], { ...single, taxYear: 2025 }, values)
+    const legacy = planPrintoutGaps(['regelKrankentaggeld'], { ...single, taxYear: 2025 }, {
+      'A|chLohnausweis.bruttolohn-total': '90000',
+      'A|chLohnausweis.ahv-beitraege': '5380',
+      'A|chLohnausweis.steuerfreiesKrankentaggeldChf': '6000',
+    })
+    expect(JSON.stringify(legacy.questions)).toContain('ohne das Taggeld')
+    expect(plan).toEqual(legacy)
   })
 
   it('states why a new AfA cannot print instead of requesting unhelpful values', () => {

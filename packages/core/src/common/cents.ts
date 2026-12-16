@@ -106,6 +106,18 @@ export function cappedRappenShare(base: Rappen, numerator: number, denominator: 
   return asRappen(Number(BigInt(base) * BigInt(numerator) / BigInt(denominator)))
 }
 
+/** Add unrounded Swiss contributions, then round the combined estimate to one whole franc. */
+export function wholeFrancTotal(terms: readonly (readonly [Rappen, number])[]): Rappen {
+  let numerator = 0n
+  let denominator = 1n
+  for (const [amount, rate] of terms) {
+    const [n, d] = decimalRatio(rate)
+    numerator = numerator * d + BigInt(amount) * n * denominator
+    denominator *= d
+  }
+  return asRappen(divideHalfUp(numerator, denominator * BigInt(RAPPEN_PER_CHF)) * RAPPEN_PER_CHF)
+}
+
 /** Round a fraction of a premium to the whole CHF used by Anlage N-Gre. */
 export function wholeFrancShare(rappen: Rappen, numerator: number, denominator: number): Rappen {
   return safeInteger(divideHalfUp(BigInt(rappen) * BigInt(numerator), BigInt(denominator) * 100n) * 100) as Rappen

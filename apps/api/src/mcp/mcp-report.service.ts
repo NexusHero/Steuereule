@@ -283,7 +283,7 @@ export class McpReportService {
       records: { kind: kinder },
       // The user's own assistant may enter personal fields (ADR-0052 §8).
       personalDataConsent: true,
-      read: (dataUserId, year, keys) => this.confirmation.readRawValues(dataUserId, year, keys),
+      read: (dataUserId, year, keys) => this.confirmation.readMarkedValues(dataUserId, year, keys),
     })
     return {
       ok: true,

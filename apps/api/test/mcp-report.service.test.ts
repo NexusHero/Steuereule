@@ -320,7 +320,7 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
   describe('check: what closes each gap of the printout (#547)', () => {
     it('names the field, the person or child and who has to act, with the child’s instance', async () => {
       const printout = { check: vi.fn().mockResolvedValue({ missing: ['kinder'] }) }
-      const confirmation = { overview: vi.fn(), writeConfirmedByAdvisor: vi.fn(), readRawValues: vi.fn().mockResolvedValue({}) }
+      const confirmation = { overview: vi.fn(), writeConfirmedByAdvisor: vi.fn(), readMarkedValues: vi.fn().mockResolvedValue({}) }
       const result = await service({ printout, confirmation }).check('u', 2024, { spouse: null, childIds: ['kind-uuid-1'] })
       const fragen = result.fragen as { betrifft: string; instance?: string; screen: string; werTraegtEin: string }[]
       expect(fragen.length).toBeGreaterThan(0)
@@ -334,7 +334,7 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
       const confirmation = {
         overview: vi.fn(),
         writeConfirmedByAdvisor: vi.fn(),
-        readRawValues: vi.fn(async (_user: string, _year: number, keys: readonly string[]) => Object.fromEntries(keys.map((key) => [key, values[key] ?? null]))),
+        readMarkedValues: vi.fn(async (_user: string, _year: number, keys: readonly string[]) => Object.fromEntries(keys.map((key) => [key, values[key] ?? null]))),
       }
       const result = await service({ printout: { check: vi.fn().mockResolvedValue({ missing: [] }) }, confirmation }).check('u', 2025, { spouse: null, childIds: [] })
       const fragen = result.fragen as { screen: string; feld: string; frage: string; werTraegtEin: string }[]
@@ -348,7 +348,7 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
 
     it('lists what no entry closes (a confirmation, a form the app does not print)', async () => {
       const printout = { check: vi.fn().mockResolvedValue({ missing: ['unbestaetigt.anlageN'] }) }
-      const confirmation = { overview: vi.fn(), writeConfirmedByAdvisor: vi.fn(), readRawValues: vi.fn().mockResolvedValue({}) }
+      const confirmation = { overview: vi.fn(), writeConfirmedByAdvisor: vi.fn(), readMarkedValues: vi.fn().mockResolvedValue({}) }
       const result = await service({ printout, confirmation }).check('u', 2024, { spouse: null, childIds: [] })
       expect(result.nurNutzer).toEqual([expect.stringContaining('unbestaetigt.anlageN')])
     })

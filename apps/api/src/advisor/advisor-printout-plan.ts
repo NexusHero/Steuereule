@@ -6,6 +6,7 @@ import {
   printoutGapReads,
   provenanceKey,
   isNewRecordId,
+  type MarkedValue,
   type AdvisorActionProposal,
   type AdvisorMessageMeta,
   type AdvisorRecordHandles,
@@ -14,8 +15,8 @@ import {
 } from '@steuereule/core'
 import { checkPiiFree } from '../ki/ki.adapter.js'
 
-/** Reads the current values of fields of one person (`ConfirmationService.readRawValues`). */
-export type RawValuesReader = (dataUserId: string, taxYear: number, keys: readonly string[]) => Promise<Record<string, string | null>>
+/** Reads the current values of fields of one person (`ConfirmationService.readMarkedValues`). */
+export type RawValuesReader = (dataUserId: string, taxYear: number, keys: readonly string[]) => Promise<Record<string, MarkedValue>>
 
 export interface PrintoutPlanInput {
   readonly userId: string
@@ -46,7 +47,7 @@ export async function buildPrintoutPlan(input: PrintoutPlanInput): Promise<Print
   const reads = printoutGapReads(input.missing, ctx)
   const idOf = (screen: 'kind' | 'vermietung' | string, handle: string | undefined): string | undefined =>
     handle === undefined ? undefined : (input.records[screen as 'kind' | 'vermietung'] ?? []).find((record) => record.handle === handle)?.id
-  const values: Record<string, string | null> = {}
+  const values: Record<string, MarkedValue> = {}
   for (const person of ['A', 'B'] as const) {
     const dataUserId = person === 'A' ? input.userId : input.spouse?.spouseUserId
     if (dataUserId === undefined) continue

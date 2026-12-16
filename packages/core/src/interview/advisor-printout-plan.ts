@@ -5,14 +5,15 @@
 // Deterministic: the model gets it as a checklist, and the app asks it itself when the model does not.
 import { FIRST_COMBINED_RENTAL_AFA_YEAR } from '../math/tax-parameters'
 import { mandatoryCapitalFields, classifyCapitalDepot } from '../domains/capital'
-import { buildingDepreciationEur, depreciationMonths } from '../domains/rental'
+import { asCents, asRappen, exactCentsFromText, exactRappenFromText } from '../common/cents'
+import { buildingDepreciationCents, depreciationMonths } from '../domains/rental'
 import { lstbSubsidyQuestionOpen } from '../domains/lstb'
-import { dailyBenefitAmountField, isDailyBenefitSource, needsClaimClarification, sicknessClaimOpen } from '../domains/daily-benefit'
-import { DAILY_BENEFIT_GAP_QUESTION, dailyBenefitHint } from './entry-rules'
+import { ahvContributionHintRappen, dailyBenefitAmountField, isDailyBenefitSource, needsClaimClarification, sicknessClaimOpen } from '../domains/daily-benefit'
+import { DAILY_BENEFIT_GAP_QUESTION } from './entry-rules'
 import { AMOUNT_LATER } from '../domains/answers'
 import { PERSON_B_HANDLE, PERSON_B_SCREENS, PERSON_B_INTERVIEW_FIELDS, type AdvisorPerson } from './advisor-household'
 import { isAiWritableField } from './field-catalog'
-import type { Screen } from './marking'
+import type { MarkedValue, Screen } from './marking'
 
 /** One field the plan reads to decide what to ask: whose, which mask, which record. */
 export interface PrintoutGapTarget {
@@ -62,7 +63,8 @@ export interface PrintoutGapPlan {
   readonly unplanned: readonly string[]
 }
 
-export type PrintoutGapValues = Readonly<Record<string, string | null | undefined>>
+type GapValue = MarkedValue | undefined
+export type PrintoutGapValues = Readonly<Record<string, GapValue>>
 
 export function printoutGapKey(target: Pick<PrintoutGapTarget, 'person' | 'screen' | 'field' | 'record'>): string {
   return `${target.person}|${target.screen}${target.record ? `:${target.record}` : ''}.${target.field}`
@@ -345,8 +347,11 @@ const RULE_READS: Readonly<Record<string, readonly (readonly [Screen, string])[]
 }
 
 /** The fields a fixed rule still needs, from the values read for it; a third element is added to the question. */
-function ruleGaps(code: string, read: (screen: Screen, field: string) => string | null | undefined, taxYear: number | undefined): [Screen, string, string?][] {
-  const amount = (screen: Screen, field: string): number | null => (isInteger(read(screen, field)) ? Number(read(screen, field)) : null)
+function ruleGaps(code: string, read: (screen: Screen, field: string) => GapValue, taxYear: number | undefined): [Screen, string, string?][] {
+  const amount = (screen: Screen, field: string): number | null => {
+    const value = read(screen, field)
+    return isInteger(value) ? Number(value) : null
+  }
   const out: [Screen, string, string?][] = []
   if (code.startsWith('regelLstb')) {
     if (lstbSubsidyQuestionOpen({ kvArbeitnehmer: amount('lstb', 'kvArbeitnehmer'), pvArbeitnehmer: amount('lstb', 'pvArbeitnehmer'), zuschuesseKvPv: amount('lstb', 'zuschuesseKvPv') })) {
@@ -393,7 +398,7 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
     // Where the money came from decides the field (ADR-0072, Punkt 5): first the source, then the amount it needs.
     const gross = amount('chLohnausweis', 'bruttolohn-total')
     if ((gross ?? 0) <= 0) return
-    const source = read('chLohnausweis', 'taggeldQuelle')
+    const source = textOf(read('chLohnausweis', 'taggeldQuelle'))
     if (needsClaimClarification(source)) {
       out.push(['chLohnausweis', 'taggeldQuelle'])
       return
@@ -411,8 +416,14 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
     const sickness = amount('chLohnausweis', 'steuerfreiesKrankentaggeldChf')
     const accident = amount('chLohnausweis', 'steuerfreiesUnfalltaggeldChf')
     if (sickness === 0 || (sickness === null && accident !== null)) return
-    const allowances = read('chLohnausweis', 'familienzulagenImBruttolohn') === 'true' ? (amount('chLohnausweis', 'familienzulagenChf') ?? 0) : 0
-    const hint = taxYear === undefined ? null : dailyBenefitHint(sickness, { taxYear, grossWageChf: gross, ahvContributionsChf: amount('chLohnausweis', 'ahv-beitraege'), familyAllowancesChf: allowances })
+    const allowances = read('chLohnausweis', 'familienzulagenImBruttolohn') === 'true' ? read('chLohnausweis', 'familienzulagenChf') : null
+    const contributions = read('chLohnausweis', 'ahv-beitraege')
+    const candidate = read('chLohnausweis', 'steuerfreiesKrankentaggeldChf')
+    const wage = read('chLohnausweis', 'bruttolohn-total')
+    const hint = taxYear === undefined || !isInteger(candidate) || !isInteger(wage) || !isInteger(contributions) ? null : ahvContributionHintRappen({
+      taxYear, grossWageChf: rappen(wage), ahvContributionsChf: rappen(contributions), candidateChf: rappen(candidate),
+      familyAllowancesChf: isInteger(allowances) ? rappen(allowances) : asRappen(0),
+    })
     out.push(hint === null ? ['chLohnausweis', 'taggeldQuelle'] : ['chLohnausweis', 'taggeldQuelle', hint])
   }
 
@@ -428,8 +439,12 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
   }
 }
 
-const empty = (value: string | null | undefined): boolean => value === null || value === undefined || value.trim() === ''
-const isInteger = (value: string | null | undefined): boolean => value !== null && value !== undefined && /^\d+$/.test(value)
+const textOf = (value: GapValue) => typeof value === 'string' ? value : null
+const empty = (value: GapValue): boolean => value == null || (typeof value === 'string' && value.trim() === '')
+const isInteger = (value: GapValue): value is Extract<MarkedValue, number> | `${number}` =>
+  typeof value === 'number' ? Number.isSafeInteger(value) && value >= 0 : typeof value === 'string' && /^\d+$/.test(value)
+const rappen = (value: NonNullable<MarkedValue>) => typeof value === 'number' ? asRappen(value) : exactRappenFromText(value)
+const cents = (value: NonNullable<MarkedValue>) => typeof value === 'number' ? asCents(value) : exactCentsFromText(value)
 
 /** Whether the owl may draft this field for this person, as the write path would allow it. */
 function owlMayDraft(ctx: PrintoutGapContext, target: PrintoutGapTarget): boolean {
@@ -463,7 +478,7 @@ function questionFor(ctx: PrintoutGapContext, target: PrintoutGapTarget, require
 }
 
 /** The fields of one Grenzgänger that the N-Gre still lacks (`nGreGap` in the printout, field by field). */
-function crossBorderGaps(read: (screen: Screen, field: string) => string | null | undefined): [Screen, string][] {
+function crossBorderGaps(read: (screen: Screen, field: string) => GapValue): [Screen, string][] {
   const out: [Screen, string][] = []
   const residence = read('interview', 'ch-wohnsitz')
   if (empty(residence)) out.push(['interview', 'ch-wohnsitz'])
@@ -477,7 +492,7 @@ function crossBorderGaps(read: (screen: Screen, field: string) => string | null 
   // something; an employer paying all of it gives its CHF amount too.
   const sickPay = read('chLohnausweis', 'krankentaggeldChf')
   const sickShare = read('chLohnausweis', 'krankentaggeldArbeitgeberProzent')
-  if (empty(sickShare) && isInteger(sickPay) && sickPay !== '0') out.push(['chLohnausweis', 'krankentaggeldArbeitgeberProzent'])
+  if (empty(sickShare) && isInteger(sickPay) && Number(sickPay) > 0) out.push(['chLohnausweis', 'krankentaggeldArbeitgeberProzent'])
   if (sickShare === '100' && !isInteger(read('chLohnausweis', 'krankentaggeldArbeitgeberChf'))) out.push(['chLohnausweis', 'krankentaggeldArbeitgeberChf'])
   const accidentShare = read('chLohnausweis', 'nbuvArbeitgeberProzent')
   if (empty(accidentShare)) out.push(['chLohnausweis', 'nbuvArbeitgeberProzent'])
@@ -486,7 +501,7 @@ function crossBorderGaps(read: (screen: Screen, field: string) => string | null 
 }
 
 /** The fields of one child the Anlage Kind still lacks (`childGap` in the printout); soft ones last. */
-function childGaps(ctx: PrintoutGapContext, read: (field: string) => string | null | undefined, swissAllowance: boolean): { hard: string[]; soft: string[] } {
+function childGaps(ctx: PrintoutGapContext, read: (field: string) => GapValue, swissAllowance: boolean): { hard: string[]; soft: string[] } {
   const hard: string[] = []
   const soft: string[] = []
   const residence = read('domesticResidenceAllYear')
@@ -509,18 +524,18 @@ function childGaps(ctx: PrintoutGapContext, read: (field: string) => string | nu
   return { hard, soft }
 }
 
-type RentalRead = (field: string) => string | null | undefined
+type RentalRead = (field: string) => GapValue
 
 function differsFromStatement(read: RentalRead, year: number | undefined): boolean {
   const built = read('baujahr')
   const cost = read('anschaffungskosten')
-  const date = read('anschaffungsdatum')
+  const date = textOf(read('anschaffungsdatum'))
   const statement = read('depreciationStatement')
   if (!year || year < FIRST_COMBINED_RENTAL_AFA_YEAR || !date || !isInteger(built) || !isInteger(cost) || !isInteger(statement)) return false
   const months = depreciationMonths(year, Number(built), date)
   if (!months || Number(date.slice(0, 4)) < Number(built)) return false
-  const amount = buildingDepreciationEur(Number(cost), Number(built), months)
-  return amount !== null && amount !== Number(statement)
+  const amount = buildingDepreciationCents(cents(cost), Number(built), months)
+  return amount !== null && amount !== cents(statement)
 }
 
 function rentalGaps(read: RentalRead, year: number | undefined): string[] {
@@ -584,7 +599,7 @@ export function planPrintoutGaps(missing: readonly string[], ctx: PrintoutGapCon
         const blocker = ctx.taxYear !== undefined && ctx.taxYear < FIRST_COMBINED_RENTAL_AFA_YEAR ? 'anlageVAfa2022'
           : differsFromStatement(read, ctx.taxYear) ? 'anlageVAfaAbweichung' : null
         if (blocker && !unplanned.includes(blocker)) unplanned.push(blocker)
-      } else if (read('depreciationAsLastYear') === 'true' && ctx.taxYear && (Number(read('baujahr')) === ctx.taxYear || Number(read('anschaffungsdatum')?.slice(0, 4)) === ctx.taxYear)) {
+      } else if (read('depreciationAsLastYear') === 'true' && ctx.taxYear && (Number(read('baujahr')) === ctx.taxYear || Number(textOf(read('anschaffungsdatum'))?.slice(0, 4)) === ctx.taxYear)) {
         if (!unplanned.includes('anlageVAfaVorjahr')) unplanned.push('anlageVAfaVorjahr')
       }
       for (const field of rentalGaps(read, ctx.taxYear)) ask({ code, person: 'A', screen: 'vermietung', field, record })

@@ -266,7 +266,7 @@ export class AdvisorCaseDigest {
       spouse: spouse ? { spouseUserId: spouse.spouseUserId, recordable: spouse.recordable } : null,
       records,
       personalDataConsent: consent,
-      read: (dataUserId, year, keys) => this.confirmationService.readRawValues(dataUserId, year, keys),
+      read: (dataUserId, year, keys) => this.confirmationService.readMarkedValues(dataUserId, year, keys),
     })
   }
 

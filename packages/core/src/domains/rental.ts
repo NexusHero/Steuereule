@@ -42,12 +42,14 @@ export function depreciationRatePercent(baujahr: number): number | null {
  * year of acquisition, § 7 Abs. 1 Satz 4 EStG).
  */
 export function buildingDepreciationEur(buildingCostEur: number, completionYear: number, months: number = MONTHS_PER_YEAR): number | null {
-  const percent = depreciationRatePercent(completionYear)
-  return percent === null ? null : depreciationForMonths(buildingCostEur, percent, months)
+  const depreciation = buildingDepreciationCents(centsFromEuro(buildingCostEur), completionYear, months)
+  return depreciation === null ? null : euroFromCents(depreciation)
 }
 
-function depreciationForMonths(buildingCostEur: number, percent: number, months: number): number {
-  return euroFromCents(depreciationCents(centsFromEuro(buildingCostEur), percent, months))
+/** Linear AfA under § 7 Abs. 4 Satz 1 Nr. 2 EStG, prorated according to § 7 Abs. 1 Satz 4 EStG. */
+export function buildingDepreciationCents(cost: Cents, completionYear: number, months: number = MONTHS_PER_YEAR): Cents | null {
+  const percent = depreciationRatePercent(completionYear)
+  return percent === null ? null : depreciationCents(cost, percent, months)
 }
 
 function depreciationCents(cost: Cents, percent: number, months: number): Cents {
@@ -213,7 +215,7 @@ export interface RentalObjectFacts {
 }
 
 export function rentalPropertyFacts(property: RentalObjectData): RentalObjectFacts {
-  return propertyFacts(property, depreciationForMonths)
+  return propertyFacts(property, (cost, percent, months) => euroFromCents(depreciationCents(centsFromEuro(cost), percent, months)))
 }
 
 /** § 7 Abs. 4 EStG. The facts retain the line's whole-euro AfA as cents. */

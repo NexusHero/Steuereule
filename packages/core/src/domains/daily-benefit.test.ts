@@ -1,8 +1,10 @@
+import { asRappen } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import {
   DAILY_BENEFIT_SOURCES,
   ahvContributionFit,
+  ahvContributionFitRappen,
   ahvContributionFitHint,
   dailyBenefitAmountField,
   dailyBenefitEntry,
@@ -109,6 +111,12 @@ describe('ahvContributionFit: do the contributions of Ziffer 9 fit the wage with
 
   it('gives nothing for a year without parameters', () => {
     expect(ahvContributionFit({ taxYear: 2019, grossWageChf: 90000, ahvContributionsChf: 5380, candidateChf: 6000 })).toBeNull()
+  })
+
+  it('rounds combined contributions once and preserves the last rappen in deviations', () => {
+    // At 7.81 CHF the combined 6.4% is 0.49984. One more rappen makes it 0.50048.
+    const fit = ahvContributionFitRappen({ taxYear: 2025, grossWageChf: asRappen(782), ahvContributionsChf: asRappen(51), candidateChf: asRappen(1) })
+    expect(fit).toMatchObject({ expectedWithChf: 100, expectedWithoutChf: 0, deviationWithChf: -49, deviationWithoutChf: 51, toleranceChf: 2500 })
   })
 
   it('caps the ALV at 148.200 CHF', () => {
