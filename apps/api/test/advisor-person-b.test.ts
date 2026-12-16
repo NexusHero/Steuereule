@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0073: in a joint return the owl drafts Person B's figures for B, through the same write path
 // the masks use for B (LinkService.dataUser), and never as the user's own.
 import { describe, expect, it } from 'vitest'
@@ -234,7 +235,7 @@ describe('the spouse in the history the model reads (real-case test)', () => {
 })
 
 describe('a scanned LStB of Person B (escalation case)', () => {
-  const field = (value: number) => ({ value, status: 'ok' as const, sourceLines: ['3'], calculation: [{ line: '3', amount: value }], reason: null })
+  const field = (value: number) => ({ value: centsFromEuro(value), status: 'ok' as const, sourceLines: ['3'], calculation: [{ line: '3', amount: centsFromEuro(value) }], reason: null })
   const scan = (kit: AdvisorTestKit, person: 'A' | 'B', digestUserId: string, gross: number) =>
     kit.service.stageLstbScanBatch(USER, YEAR, {
       digestUserId,

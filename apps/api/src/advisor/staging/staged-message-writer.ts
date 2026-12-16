@@ -1,4 +1,4 @@
-import { readMeta } from '../../common/draft-money.js'
+import { readMeta, type StoredMeta } from '../../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { withPreviewedEffects, type AdvisorEngineInfo, type AdvisorMessageMeta } from '@steuereule/core'
 import type { AdvisorChatMessageDto } from '../../common/dto/advisor-chat-message.dto.js'
@@ -39,14 +39,15 @@ export class StagedMessageWriter {
    * Enriches the drafts with their raw baseline (and, with `estimateEffects`, the estimate's before and
    * after), supersedes pending drafts on the same targets and stores the message.
    */
-  async publish(userId: string, taxYear: number, meta: AdvisorMessageMeta, options: PublishOptions): Promise<{ meta: AdvisorMessageMeta; message: AdvisorChatMessageDto }> {
+  async publish(userId: string, taxYear: number, meta: AdvisorMessageMeta, options: PublishOptions): Promise<{ meta: StoredMeta; message: AdvisorChatMessageDto }> {
     const raw = await this.drafts.enrichDraftsWithRawBaseline(userId, taxYear, meta)
     // The digest's approximation knows neither Person B nor the prepayments: a card read „-28.467 € → -28.467 €“
     // while the estimate stood at -4 € (real-data run). Without an estimate behind the service the approximation stays.
     const enriched = options.estimateEffects ? await withPreviewedEffects(raw, this.caseDigest.previewEffectFor(userId, taxYear)) : raw
     if (options.checkPii) checkPiiFree(enriched)
     await this.drafts.supersedePendingDraftsForSameTargets(userId, taxYear, this.drafts.collectPendingTargetKeys(enriched))
-    const message = await this.advisorRepo.createMessage({ userId, taxYear, role: 'assistant', content: options.content, meta: readMeta({ ...enriched, engine: options.engine }) })
-    return { meta: enriched, message: toMessageDto(message) }
+    const stored = readMeta({ ...enriched, engine: options.engine })
+    const message = await this.advisorRepo.createMessage({ userId, taxYear, role: 'assistant', content: options.content, meta: stored })
+    return { meta: stored, message: toMessageDto(message) }
   }
 }

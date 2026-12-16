@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
+  asCents, centsFromEuro, euroFromCents, majorText, roundHalfUp, WHOLE_EURO,
   looksLikeCraftsmanInvoice,
   looksLikeDonationReceipt,
   looksLikeMedicalInvoice,
@@ -151,23 +152,23 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     const year = donation.taxYear ?? parsed.taxYear ?? dto.taxYear
     const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'spenden-betrag' })
     const { fresh, repeated } = uncountedDonations(donation.items.map(hashDonation), counted)
-    const freshEur = Math.round(fresh.reduce((sum, item) => sum + item.amountCents, 0) / 100)
-    const note = repeatedDonationsNote(fresh.length, repeated.length, donation.isCopy, freshEur)
+    const freshCents = roundHalfUp(asCents(fresh.reduce((sum, item) => sum + item.amountCents, 0)), WHOLE_EURO)
+    const note = repeatedDonationsNote(fresh.length, repeated.length, donation.isCopy, euroFromCents(freshCents))
     return {
       ...recognised,
       parsed: {
         ...parsed,
         vendorCategory: 'spende',
-        amountEur: donation.totalEur ?? parsed.amountEur,
+        amountEur: donation.totalEur === null ? parsed.amountEur : asCents(donation.items.reduce((sum, item) => sum + item.amountCents, 0)),
         taxYear: year,
-        suggestedScreen: freshEur > 0 ? 'interview' : null,
-        suggestedField: freshEur > 0 ? 'spenden-betrag' : null,
-        suggestedValue: freshEur > 0 ? String(freshEur) : null,
+        suggestedScreen: freshCents > 0 ? 'interview' : null,
+        suggestedField: freshCents > 0 ? 'spenden-betrag' : null,
+        suggestedValue: freshCents > 0 ? freshCents : null,
         summary: note ? `${parsed.summary} ${note}`.trim() : parsed.summary,
       },
       countedItems: fresh.map(({ ref, amountKey }) => ({ ref, amountKey })),
       donationUndated: donation.taxYear === null,
-      noValuesReason: freshEur === 0 && repeated.length > 0 ? 'schon_gezaehlt' : reading.noValuesReason,
+      noValuesReason: freshCents === 0 && repeated.length > 0 ? 'schon_gezaehlt' : reading.noValuesReason,
     }
   }
 
@@ -183,7 +184,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     const { parsed } = reading
     if (medical?.cosmetic) {
       const blank = { suggestedScreen: null, suggestedField: null, suggestedValue: null }
-      return { ...reading, noValuesReason: 'nicht_absetzbar', parsed: { ...parsed, ...blank, vendorCategory: 'krankheitskosten', amountEur: medical.totalEur ?? parsed.amountEur, summary: COSMETIC_TREATMENT_SUMMARY } }
+      return { ...reading, noValuesReason: 'nicht_absetzbar', parsed: { ...parsed, ...blank, vendorCategory: 'krankheitskosten', amountEur: medical.totalEur === null ? parsed.amountEur : centsFromEuro(medical.totalEur), summary: COSMETIC_TREATMENT_SUMMARY } }
     }
     if (!medical || medical.totalEur === null || medical.totalEur <= 0) return reading
     const year = medical.taxYear ?? parsed.taxYear ?? dto.taxYear
@@ -195,11 +196,11 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
       parsed: {
         ...parsed,
         vendorCategory: 'krankheitskosten',
-        amountEur: medical.totalEur,
+        amountEur: centsFromEuro(medical.totalEur),
         taxYear: year,
         suggestedScreen: repeated ? null : 'interview',
         suggestedField: repeated ? null : 'gesundheit-betrag',
-        suggestedValue: repeated ? null : String(medical.totalEur),
+        suggestedValue: repeated ? null : centsFromEuro(medical.totalEur),
         summary: repeated ? 'Diese Rechnung ist schon bei den Krankheitskosten gezählt; sie kommt nicht noch einmal dazu.' : parsed.summary,
       },
       ...(repeated ? { noValuesReason: 'schon_gezaehlt' as const } : { countedItems: [{ ref: hashed, amountKey: hashed }] }),
@@ -284,7 +285,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     const staged = await this.staging.stageReceiptProposal(userId, targetTaxYear, {
       screen: parsed.suggestedScreen,
       field: parsed.suggestedField,
-      newValue: parsed.suggestedValue,
+      newValue: typeof parsed.suggestedValue === 'string' ? parsed.suggestedValue : majorText(parsed.suggestedValue),
       companionFields: proposalMeta.companionFields,
       label: proposalMeta.label,
       reason: proposalMeta.reason,

@@ -554,7 +554,7 @@ export class AdvisorDrafts {
       await this.effects?.record(effects)
 
       return {
-        actions: appliedActions.map(displayDraft).map(toPublicAction),
+        actions: appliedActions.map(toPublicAction),
         messages: [...updatedMessages.values()].map(toMessageDto),
       }
     })
@@ -726,7 +726,7 @@ export class AdvisorDrafts {
       })
       // The effect belongs to the confirmation: undone with it, recorded again by a re-apply.
       await this.effects?.forget(userId, actionId)
-      return { message: toMessageDto(updatedMessage), action: displayDraft(undone) }
+      return { message: toMessageDto(updatedMessage), action: toPublicAction(undone) }
     })
   }
 
@@ -749,7 +749,7 @@ export class AdvisorDrafts {
       const dismissedAction = this.findActionInMeta(updatedMessage.meta, actionId) ?? { ...draft.action, status: 'dismissed' as const }
       return {
         message: toMessageDto(updatedMessage),
-        action: toPublicAction(displayDraft(dismissedAction)),
+        action: toPublicAction(dismissedAction),
       }
     })
   }

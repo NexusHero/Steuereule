@@ -2,6 +2,8 @@ import { statementFrancs, statementText } from '../ch-salary-certificate/salary-
 import { Inject, Injectable, Optional, type OnModuleInit } from '@nestjs/common'
 import { holderWithoutPartner } from './document-holder.js'
 import {
+  chfFromRappen,
+  rappenFromChf,
   certificateHolderPerson,
   parseChPensionStatement,
   parseChPremiumLetter,
@@ -147,7 +149,7 @@ abstract class ChLetterParseStrategy implements DocumentParseStrategy, OnModuleI
       engine: DETERMINISTIC_ENGINE,
       summaryText: [`Ich habe ${title} ${whose} für ${letter.taxYear ?? dto.taxYear} gelesen.`, ...(input.fromOcr ? [SCAN_CHECK_NOTE] : []), ...letter.notes].join('\n'),
       sourceId: 'estg-9-1',
-      fields: letter.fields.map((f) => ({ field: f.field, label: LABELS[f.field] ?? f.field, value: f.value, status: f.status, reason: f.reason })),
+      fields: letter.fields.map((f) => ({ field: f.field, label: LABELS[f.field] ?? f.field, value: chfFromRappen(f.value), status: f.status, reason: f.reason })),
     })
     return stagedDraftsOf(staged)
   }
@@ -171,7 +173,7 @@ function letterSummary(kind: ChInsuranceLetterKind, letter: LetterRead, activeYe
     amountEur: null,
     suggestedScreen: 'chLohnausweis',
     suggestedField: letter.fields[0]?.field ?? null,
-    suggestedValue: letter.fields[0] ? String(letter.fields[0].value) : null,
+    suggestedValue: letter.fields[0]?.value ?? null,
     summary: kind === 'chPensionskasse' ? 'Nachweis der Pensionskasse gelesen.' : 'Prämienbestätigung gelesen.',
     taxYear: letter.taxYear ?? activeYear,
   }
@@ -179,7 +181,7 @@ function letterSummary(kind: ChInsuranceLetterKind, letter: LetterRead, activeYe
 
 const field = (name: string, value: number, fromOcr: boolean, conflict = false): ChLetterFieldDto => ({
   field: name,
-  value,
+  value: rappenFromChf(value),
   status: conflict || fromOcr ? 'pruefen' : 'ok',
   reason: conflict ? 'plausibility_conflict' : fromOcr ? 'ocr_source' : null,
 })

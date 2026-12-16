@@ -5,6 +5,9 @@ import {
   simulatedDraftEffect,
   type AdvisorActionProposal,
   type AdvisorMessageMeta,
+  type Cents,
+  euroFromCents,
+  majorText,
   type LstbCalculationTerm,
 } from '@steuereule/core'
 import { newActionId } from '../../common/action-id.js'
@@ -20,9 +23,9 @@ import { StagedMessageWriter } from './staged-message-writer.js'
 const EURO = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
 
 /** Chat-facing reason of a scanned LStB proposal, e.g. „Zeile 23a (5.051,76 €) + Zeile 25 (…)“. */
-function describeLstbCalculation(terms: readonly LstbCalculationTerm[]): string {
+function describeLstbCalculation(terms: readonly LstbCalculationTerm<Cents>[]): string {
   if (terms.length === 0) return 'Aus Lohnsteuerbescheinigung extrahierter Wert (§ 9 Abs. 1 EStG).'
-  return `Aus Lohnsteuerbescheinigung: ${terms.map((t) => `Zeile ${t.line} (${EURO.format(t.amount)})`).join(' + ')}`
+  return `Aus Lohnsteuerbescheinigung: ${terms.map((t) => `Zeile ${t.line} (${EURO.format(euroFromCents(t.amount))})`).join(' + ')}`
 }
 
 /** The drafts of a scanned Lohnsteuerbescheinigung (#444), and their end once the LStB mask took them over. */
@@ -46,7 +49,7 @@ export class LstbDraftStaging {
     // The drafts the LStB mask takes over itself; an alternative „zusätzlich“ is the chat's own choice.
     const scanActionIds: string[] = []
     for (const item of input.fields) {
-      const valueStr = item.extracted.value !== null ? String(item.extracted.value) : ''
+      const valueStr = item.extracted.value !== null ? majorText(item.extracted.value) : ''
       const draft = (value: string, extra: Partial<AdvisorActionProposal> = {}): AdvisorActionProposal => {
         // A field the scan could not read has no value, so nothing to simulate.
         const sim = item.extracted.value !== null ? simulateAdvisorFieldDelta(digest, 'lstb', item.field, value) : null
@@ -69,7 +72,7 @@ export class LstbDraftStaging {
           ...(input.receiptId ? { receiptId: input.receiptId } : {}),
           confidenceStatus: item.extracted.status,
           sourceLines: item.extracted.sourceLines,
-          calculation: item.extracted.calculation,
+          calculation: item.extracted.calculation.map(term => ({ ...term, amount: euroFromCents(term.amount) })),
           fieldReason: item.extracted.reason,
           ...extra,
         }

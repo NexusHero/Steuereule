@@ -65,12 +65,12 @@ describe('the Steuerbescheid reader', () => {
     expect(res.draftsTaxYear).toBe(2021)
     const drafts = res.assistantMessage?.meta?.actions ?? []
     expect(drafts.map((d) => [d.screen, d.field, d.newValue])).toEqual([
-      ['assessment', 'werbungskostenA', '1850'],
-      ['assessment', 'zuVersteuerndesEinkommen', '39120'],
-      ['assessment', 'festgesetzteSteuer', '6410'],
-      ['assessment', 'solidaritaetszuschlag', '0'],
-      ['assessment', 'kirchensteuer', '0'],
-      ['assessment', 'erstattung', '280'],
+      ['assessment', 'werbungskostenA', 185000],
+      ['assessment', 'zuVersteuerndesEinkommen', 3912000],
+      ['assessment', 'festgesetzteSteuer', 641000],
+      ['assessment', 'solidaritaetszuschlag', 0],
+      ['assessment', 'kirchensteuer', 0],
+      ['assessment', 'erstattung', 28000],
       ['assessment', 'assessmentDate', '2022-06-07'],
       ['assessment', 'erlaeuterungen', 'Die Aufwendungen für Arbeitsmittel wurden gekürzt.'],
     ])

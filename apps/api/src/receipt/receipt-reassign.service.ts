@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { AdvisorActionProposal, HolderRef } from '@steuereule/core'
+import type { HolderRef } from '@steuereule/core'
 import { DOCUMENT_STAGING, type DocumentStaging } from './document-staging.port.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import type { ReassignReceiptDto, ReassignReceiptResponseDto } from './dto/reassign-receipt.dto.js'
@@ -42,7 +42,7 @@ export class ReceiptReassignService {
       ...(dto.textSource ? { textSource: dto.textSource } : {}),
     })
     const staged = [parse.assistantMessage?.meta?.action, ...(parse.assistantMessage?.meta?.actions ?? [])].filter(
-      (a): a is AdvisorActionProposal => a !== undefined && a.status === 'pending',
+      (a): a is NonNullable<typeof a> => a !== undefined && a.status === 'pending',
     )
     // A move writes at once what had been taken over before; a first assignment only prepares drafts.
     const plain = takenBack > 0 ? staged.filter((a) => a.combination === undefined && a.confidenceStatus !== 'pruefen') : []

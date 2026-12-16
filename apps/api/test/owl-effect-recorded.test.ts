@@ -35,7 +35,7 @@ describe('the owl’s effect of a confirmed draft', () => {
     const preview = { current: { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 205, deltaEur: 205 } as AdvisorPreviewEffect | undefined }
     const { kit, repository } = setup(preview)
     const { action } = await stage(kit)
-    expect(action.deltaEur).toBe(205)
+    expect(action.deltaEur).toBe(20500)
     // The estimate moved between the card and the confirmation: the stored figure is the one of the confirmation.
     preview.current = { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 180, deltaEur: 180 }
     await kit.service.applyAction(USER, YEAR, action.actionId)

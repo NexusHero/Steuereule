@@ -42,7 +42,7 @@ const PREPAYMENT = [
   '10.12.2025 1.300,00 € 0,00 €',
 ].join('\n')
 
-type Draft = { screen: string; field: string; newValue: string; person?: string; actionId: string }
+type Draft = { screen: string; field: string; newValue: string | number; person?: string; actionId: string }
 
 function setUp() {
   const kit = buildAdvisorTestKit()
@@ -65,10 +65,10 @@ describe('the bank’s Steuerbescheinigung (§ 45a EStG)', () => {
     const { kit, parse } = setUp()
     const { res, drafts } = await parse('capital', CAPITAL)
     expect(drafts.map((d) => [d.screen, d.field, d.newValue])).toEqual([
-      ['kapital', 'kapitalertraege', '3412'],
-      ['kapital', 'sparerPauschbetrag', '1000'],
-      ['kapital', 'kapitalertragsteuer', '603.14'],
-      ['kapital', 'solidaritaetszuschlag', '33.17'],
+      ['kapital', 'kapitalertraege', 341200],
+      ['kapital', 'sparerPauschbetrag', 100000],
+      ['kapital', 'kapitalertragsteuer', 60314],
+      ['kapital', 'solidaritaetszuschlag', 3317],
     ])
     expect(res.taxDocument?.notRead).toEqual(['kirchensteuer'])
     expect(res.draftsTaxYear).toBe(YEAR)
@@ -97,7 +97,7 @@ describe('the Rentenbezugsmitteilung (§ 22a EStG)', () => {
     const { res, drafts } = await parse('pension', pension('Kemal Muster'))
     expect(drafts.map((d) => [d.screen, d.field, d.newValue, d.person ?? 'A'])).toEqual([
       ['rente', 'rentenart', 'GesetzlicheRente', 'A'],
-      ['rente', 'jahresbetrag', '18234', 'A'],
+      ['rente', 'jahresbetrag', 1823400, 'A'],
       ['rente', 'rentenbeginnJahr', '2015', 'A'],
     ])
     // The age at the start is not printed: named as not read, never guessed.
@@ -120,10 +120,10 @@ describe('the Vorauszahlungsbescheid (§ 37 EStG)', () => {
     const { drafts } = await parse('prepayment', PREPAYMENT)
     expect(drafts.map((d) => [d.screen, d.field, d.newValue])).toEqual([
       ['vorauszahlung', 'noticeDate', '2025-02-14'],
-      ['vorauszahlung', 'amount1', '1250'],
-      ['vorauszahlung', 'amount2', '1250'],
-      ['vorauszahlung', 'amount3', '1300'],
-      ['vorauszahlung', 'amount4', '1300'],
+      ['vorauszahlung', 'amount1', 125000],
+      ['vorauszahlung', 'amount2', 125000],
+      ['vorauszahlung', 'amount3', 130000],
+      ['vorauszahlung', 'amount4', 130000],
     ])
     expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toBeNull()
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })

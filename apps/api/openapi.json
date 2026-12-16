@@ -23085,12 +23085,12 @@
             "example": "Die Eule trägt nichts selbst ein."
           },
           "amounts": {
-            "x-money-unit": "cent",
-            "description": "For unbacked-amount: the amounts the app did not work out.",
             "type": "array",
+            "x-money-unit": "cent",
             "items": {
               "type": "number"
-            }
+            },
+            "description": "For unbacked-amount: the amounts the app did not work out."
           }
         },
         "required": [

@@ -12,7 +12,7 @@ import {
   applyCraftsmanInvoice,
   childcareSummary,
   extractDeterministically,
-  extractEuroAmount,
+  extractEuroCents,
   parseGermanOrIsoDate,
   repeatedDonationsNote,
   sanitizeExtractedTarget,
@@ -28,19 +28,19 @@ describe('auto receipt: deterministic pre-extraction', () => {
   })
 
   it('prefers the amount of the total line over single items', () => {
-    expect(extractEuroAmount('Versand 4,90 EUR\nGesamtbetrag 1.700,00 EUR')).toBe(1700)
-    expect(extractEuroAmount('640 EUR')).toBe(640)
-    expect(extractEuroAmount('kein Betrag')).toBeNull()
+    expect(extractEuroCents('Versand 4,90 EUR\nGesamtbetrag 1.700,00 EUR')).toBe(170000)
+    expect(extractEuroCents('640 EUR')).toBe(64000)
+    expect(extractEuroCents('kein Betrag')).toBeNull()
   })
 
   it('proposes a donation amount for the Sonderausgaben', () => {
     const parsed = extractDeterministically(dto('Zuwendungsbestätigung DRK 15.05.2025 Betrag 150,00 EUR'))
-    expect(parsed).toMatchObject({ vendorCategory: 'spende', suggestedScreen: 'interview', suggestedField: 'spenden-betrag', suggestedValue: '150', taxYear: 2025 })
+    expect(parsed).toMatchObject({ vendorCategory: 'spende', suggestedScreen: 'interview', suggestedField: 'spenden-betrag', suggestedValue: 15000, taxYear: 2025 })
   })
 
   it('files work tools under Arbeitsmittel, not training (ADR-0076)', () => {
     const parsed = extractDeterministically(dto('Rechnung Monitor 299,00 EUR'))
-    expect(parsed).toMatchObject({ vendorCategory: 'arbeitsmittel', suggestedScreen: 'commute', suggestedField: 'workEquipmentEur', suggestedValue: '299' })
+    expect(parsed).toMatchObject({ vendorCategory: 'arbeitsmittel', suggestedScreen: 'commute', suggestedField: 'workEquipmentEur', suggestedValue: 29900 })
   })
 })
 
@@ -57,18 +57,18 @@ describe('auto receipt: sanitising the model reading', () => {
   it('drops an unknown field but keeps a donation in its place', () => {
     const { parsed, securityBlocked } = sanitizeExtractedTarget(raw({ vendorCategory: 'spende', amountEur: 80.4, suggestedScreen: 'interview', suggestedField: 'spende-x' }), [])
     expect(securityBlocked).toBe(false)
-    expect(parsed).toMatchObject({ suggestedScreen: 'interview', suggestedField: 'spenden-betrag', suggestedValue: '80', amountEur: 80.4 })
+    expect(parsed).toMatchObject({ suggestedScreen: 'interview', suggestedField: 'spenden-betrag', suggestedValue: 8000, amountEur: 8040 })
   })
 
   it('rounds a decimal value to whole euros and scrubs names from the summary', () => {
     const { parsed } = sanitizeExtractedTarget(raw({ suggestedScreen: 'interview', suggestedField: 'umzug-kosten', suggestedValue: '45678,90', summary: 'Umzug von Erika' }), ['Erika'])
-    expect(parsed.suggestedValue).toBe('45679')
+    expect(parsed.suggestedValue).toBe(4567900)
     expect(parsed.summary).not.toContain('Erika')
   })
 })
 
 describe('auto receipt: fixed rules', () => {
-  const base: ParsedReceiptDataDto = { vendorCategory: 'sonstiges', receiptDate: null, amountEur: 10, suggestedScreen: null, suggestedField: null, suggestedValue: null, summary: 'Beleg.', taxYear: 2025 }
+  const base: ParsedReceiptDataDto = { vendorCategory: 'sonstiges', receiptDate: null, amountEur: asCents(1000), suggestedScreen: null, suggestedField: null, suggestedValue: null, summary: 'Beleg.', taxYear: 2025 }
   const invoice = (overrides: Partial<CraftsmanInvoiceRead>): CraftsmanInvoiceRead => ({
     labourEur: 400,
     invoiceTotalEur: 1000,
@@ -82,7 +82,7 @@ describe('auto receipt: fixed rules', () => {
   })
 
   it('proposes the labour share of a craftsman invoice', () => {
-    expect(applyCraftsmanInvoice(base, invoice({}))).toMatchObject({ vendorCategory: 'handwerker', amountEur: 1000, suggestedField: 'haushalt-handwerker-betrag', suggestedValue: '400', taxYear: 2024 })
+    expect(applyCraftsmanInvoice(base, invoice({}))).toMatchObject({ vendorCategory: 'handwerker', amountEur: 100000, suggestedField: 'haushalt-handwerker-betrag', suggestedValue: 40000, taxYear: 2024 })
   })
 
   it('proposes nothing for an order confirmation', () => {
@@ -128,7 +128,7 @@ describe('LStB steps', () => {
   it('points the summary at the gross wage and carries every line', () => {
     const extraction = parseLstbTextDeterministically(LSTB_TEXT)
     expect(extraction.fields.bruttoarbeitslohn.value).toBe(5432000)
-    expect(lstbSummary(extraction, 2024)).toMatchObject({ suggestedScreen: 'lstb', suggestedField: 'bruttoarbeitslohn', amountEur: 54320, suggestedValue: '54320', taxYear: 2025 })
+    expect(lstbSummary(extraction, 2024)).toMatchObject({ suggestedScreen: 'lstb', suggestedField: 'bruttoarbeitslohn', amountEur: 5432000, suggestedValue: 5432000, taxYear: 2025 })
     const dtos = lstbFieldDtos(extraction)
     expect(Object.keys(dtos.fields)).toEqual(['bruttoarbeitslohn', 'lohnsteuer', 'sozialversicherung'])
     expect(Object.keys(dtos.lines)).toHaveLength(10)

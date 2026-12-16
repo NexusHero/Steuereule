@@ -1,5 +1,6 @@
+import type { StoredDraft } from '../common/draft-money.js'
 import type {
-  AdvisorActionProposal,
+  Cents,
   AdvisorActionStatus,
   AdvisorCountedItem,
   AdvisorEngineInfo,
@@ -47,12 +48,12 @@ export interface DocumentStaging {
 }
 
 export interface StagedDraft {
-  readonly action: AdvisorActionProposal
+  readonly action: StoredDraft
   readonly assistantMessage: AdvisorChatMessageDto
 }
 
 export interface StagedDrafts {
-  readonly actions: AdvisorActionProposal[]
+  readonly actions: StoredDraft[]
   readonly assistantMessage: AdvisorChatMessageDto
 }
 
@@ -136,7 +137,7 @@ export interface LstbScanBatchInput {
     /** One of the three fields, or a further line of the mask (`LstbScanLine`). */
     readonly field: WageTaxCertificateFieldId | LstbScanLine
     readonly label: string
-    readonly extracted: LstbExtractedField
+    readonly extracted: LstbExtractedField<Cents>
   }>
 }
 

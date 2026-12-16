@@ -47,7 +47,7 @@ async function setUp(withRate = true) {
   return { kit, strategy, childId: child.id }
 }
 
-type Drafts = { field: string; newValue: string; person?: string; instance: string | null; screen: string; actionId: string }[]
+type Drafts = { field: string; newValue: string | number; person?: string; instance: string | null; screen: string; actionId: string }[]
 const parse = async (strategy: ChHealthStatementParseStrategy, rawText: string) => {
   const res = (await strategy.parse(USER, { taxYear: YEAR, fileName: 'kk.pdf', rawText, textSource: 'pdf_text' } as never)) as unknown as {
     parsed: { summary: string }
@@ -216,7 +216,7 @@ describe('the health insurer’s statement', () => {
       engine: { mode: 'deterministic_fallback', provider: 'deterministic' },
     })
     // 300 CHF at 1,05 = 315 € waiting, plus 1.700 € for the invoice: a sum of receipts adds up.
-    expect(invoice.action).toMatchObject({ field: 'gesundheit-betrag', newValue: '2015' })
+    expect(invoice.action).toMatchObject({ field: 'gesundheit-betrag', newValue: 201500 })
     expect(invoice.action.combination).toBeUndefined()
     const counted = await kit.service.countedReceiptItems(USER, YEAR, { screen: 'interview', field: 'gesundheit-betrag' })
     expect(counted.map((c) => c.ref)).toContain('0invoice')
@@ -256,7 +256,7 @@ describe('the health insurer’s statement', () => {
       // Person B is on record with the first name only: the full name on the statement fits nobody.
       await kit.linkService.updatePersonB(USER, YEAR, { firstName: 'Anna', lastName: '' })
       const res = await forHolder(strategy, perPerson('Anna-Lena Beispiel', "2'115.00"), 'B')
-      expect(res.stagedAction).toMatchObject({ field: 'krankenkasseChf', newValue: '2115', person: 'B' })
+      expect(res.stagedAction).toMatchObject({ field: 'krankenkasseChf', newValue: 211500, person: 'B' })
     })
 
     it('matches a member known by the first name only when nobody else fits', async () => {

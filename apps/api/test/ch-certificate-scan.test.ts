@@ -1,3 +1,4 @@
+import { certificate } from './fixtures/swiss-certificate.js'
 // The Swiss salary certificate read from an upload: every Ziffer as a draft for the right person,
 // the form's sums as the check, the head (name, AHV number) never sent to a model.
 import { CallbackManagerForLLMRun } from '@langchain/core/callbacks/manager'
@@ -38,26 +39,6 @@ const runtime = (enabled: boolean): AiRuntimeConfigService => ({
   resolveSlot: async (slot) => ({ slot, enabled, provider: enabled ? 'google-genai' : 'deterministic', model: 'test-model', apiKey: enabled ? 'test-only-key' : null }),
 })
 
-/** An invented certificate in the layout of the official form. */
-function certificate(holder: string, quellensteuer = '4.321'): string {
-  return [
-    'A     X          Lohnausweis - Certificat de salaire - Certificato di salario',
-    '      756.1234.5678.97                                 01.02.1990',
-    `D     ${YEAR}                          E      01.01.${YEAR}                 31.12.${YEAR}                              G        X       Repas à la cantine`,
-    'H',
-    '          - PERSÖNLICH -',
-    `          ${holder}`,
-    '          Beispielweg 3',
-    ' 1. Lohn soweit nicht unter Ziffer 2-7 aufzuführen                                       100.000',
-    ' 8 Bruttolohn total / Rente - Salaire brut total / Rente                       =                  100.000',
-    ' 9. Beiträge AHV/IV/EO/ALV/NBUV - Cotisations AVS/AI/APG/AC/AANP              -                      6.900',
-    '10 Berufliche Vorsorge        2. Säule 10.1 Ordentliche Beiträge               -                      6.000',
-    '11. Nettolohn / Rente - Salaire net / Rente                                    =                   87.100',
-    `12. Quellensteuerabzug - Retenue de l'impôt à la source                                          ${quellensteuer}`,
-    '15. Bemerkungen',
-  ].join('\n')
-}
-
 async function setUp(options: { spouse?: boolean; model?: RecordingModel } = {}) {
   const kit = buildAdvisorTestKit()
   await kit.profileRepo.upsert(USER, { firstName: 'Kemal', lastName: 'Muster', steuerId: null, steuernummer: null })
@@ -90,7 +71,7 @@ describe('the Swiss salary certificate from an upload', () => {
     const res = await parse(strategy, text)
     expect(res.chLohnausweis?.checks).toEqual({ gross: 'ok', net: 'ok' })
     const signed = res.assistantMessage?.meta?.actions?.find((a) => a.field === 'andere-leistungen')
-    expect(signed).toMatchObject({ confidenceStatus: 'pruefen', newValue: '-118.4' })
+    expect(signed).toMatchObject({ confidenceStatus: 'pruefen', newValue: -11840 })
     expect(res.assistantMessage?.content).toContain('Vorzeichen')
     expect(await kit.chRepo.findForUserAndYear(USER, YEAR)).toBeNull()
     await kit.service.applyBatch(USER, YEAR, { drafts: [{ actionId: signed!.actionId }] })
@@ -110,7 +91,7 @@ describe('the Swiss salary certificate from an upload', () => {
   it('warns about a negative amount outside line 7 and withholds it from the drafts', async () => {
     const { strategy } = await setUp()
     const res = await parse(strategy, certificate('Muster Kemal').replace(' 8 Bruttolohn', ' 3. Unregelmässige Leistungen      -118.40\n 8 Bruttolohn'))
-    expect(res.chLohnausweis?.fields).toContainEqual(expect.objectContaining({ field: 'unregelmaessige-leistungen', value: -118.4, status: 'pruefen' }))
+    expect(res.chLohnausweis?.fields).toContainEqual(expect.objectContaining({ field: 'unregelmaessige-leistungen', value: -11840, status: 'pruefen' }))
     expect(res.assistantMessage?.meta?.actions?.some((a) => a.field === 'unregelmaessige-leistungen')).toBe(false)
     expect(res.assistantMessage?.content).toContain('ausgelassen. Ziffer 3')
   })
@@ -121,12 +102,12 @@ describe('the Swiss salary certificate from an upload', () => {
     expect(res.chLohnausweis).toMatchObject({ person: 'A', personUnclear: false, checks: { gross: 'ok', net: 'ok' }, canteen: true, missing: [] })
     const drafts = res.assistantMessage?.meta?.actions ?? []
     expect(drafts.map((d) => [d.field, d.newValue])).toEqual([
-      ['lohn', '100000'],
-      ['bruttolohn-total', '100000'],
-      ['ahv-beitraege', '6900'],
-      ['berufliche-vorsorge', '6000'],
-      ['nettolohn', '87100'],
-      ['quellensteuer', '4321'],
+      ['lohn', 10000000],
+      ['bruttolohn-total', 10000000],
+      ['ahv-beitraege', 690000],
+      ['berufliche-vorsorge', 600000],
+      ['nettolohn', 8710000],
+      ['quellensteuer', 432100],
     ])
     expect(drafts.every((d) => d.screen === 'chLohnausweis' && d.person === undefined)).toBe(true)
     expect(await kit.chRepo.findForUserAndYear(USER, YEAR)).toBeNull()
@@ -151,7 +132,7 @@ describe('the Swiss salary certificate from an upload', () => {
     const res = await parse(strategy, remarks.replace('; NBU', '\nNBU'))
     const drafts = res.assistantMessage?.meta?.actions ?? []
     const value = (field: string) => drafts.find((d) => d.field === field)?.newValue
-    expect([value('krankentaggeldArbeitgeberProzent'), value('krankentaggeldArbeitgeberChf'), value('nbuvArbeitgeberProzent'), value('nbuvArbeitgeberChf')]).toEqual(['100', '6382.35', '100', '608.4'])
+    expect([value('krankentaggeldArbeitgeberProzent'), value('krankentaggeldArbeitgeberChf'), value('nbuvArbeitgeberProzent'), value('nbuvArbeitgeberChf')]).toEqual(['100', 638235, '100', 60840])
     // Read from a remark: to be checked, never taken over as read.
     expect(drafts.find((d) => d.field === 'krankentaggeldArbeitgeberChf')?.confidenceStatus).toBe('pruefen')
     // Not a paid-out daily benefit: no two paths for it.
@@ -204,8 +185,8 @@ describe('the Swiss salary certificate from an upload', () => {
     const text = certificate('Muster Kemal', 'vier 4321 x')
       .replace(' 8 Bruttolohn', ' 7. Andere Leistungen      −118.40 x\n 8 Bruttolohn')
     const result = await parse(strategy, text)
-    expect(result.chLohnausweis?.fields.find(f => f.field === 'andere-leistungen')).toMatchObject({ value: -118.4, status: 'pruefen', reason: 'llm_suggested' })
-    expect(result.assistantMessage?.meta?.actions?.find(a => a.field === 'andere-leistungen')).toMatchObject({ confidenceStatus: 'pruefen', newValue: '-118.4' })
+    expect(result.chLohnausweis?.fields.find(f => f.field === 'andere-leistungen')).toMatchObject({ value: -11840, status: 'pruefen', reason: 'llm_suggested' })
+    expect(result.assistantMessage?.meta?.actions?.find(a => a.field === 'andere-leistungen')).toMatchObject({ confidenceStatus: 'pruefen', newValue: -11840 })
     const other = await parse(strategy, text.replace(' 7. Andere Leistungen', ' 3. Unregelmässige Leistungen'))
     expect(other.chLohnausweis?.fields.some(f => f.field === 'andere-leistungen')).toBe(false)
   })
@@ -217,8 +198,8 @@ describe('the Swiss salary certificate from an upload', () => {
     expect(model.seen).toHaveLength(1)
     for (const secret of ['Kemal', 'Muster', '756.1234', '01.02.1990', 'Beispielweg']) expect(model.seen[0]).not.toContain(secret)
     const qst = res.chLohnausweis?.fields.find((f) => f.field === 'quellensteuer')
-    expect(qst).toMatchObject({ value: 4321, status: 'pruefen', reason: 'llm_suggested' })
-    expect(res.chLohnausweis?.fields.find((f) => f.field === 'lohn')?.value).toBe(100000)
+    expect(qst).toMatchObject({ value: 432100, status: 'pruefen', reason: 'llm_suggested' })
+    expect(res.chLohnausweis?.fields.find((f) => f.field === 'lohn')?.value).toBe(10000000)
   })
 })
 
@@ -235,7 +216,7 @@ describe('a paid-out daily benefit named in the remarks (ADR-0093, real-data run
   it('asks for evidence of individual entitlement without proposing an unconfirmed deduction', async () => {
     const { kit, strategy } = await setUp()
     const res = await parse(strategy, withRemark("KK-Taggeld Verrechnung: 12'345 CHF"))
-    expect(res.chLohnausweis?.dailyBenefit).toEqual({ kind: 'sickness', amountChf: 12345 })
+    expect(res.chLohnausweis?.dailyBenefit).toEqual({ kind: 'sickness', amountChf: 1234500 })
     const meta = res.assistantMessage?.meta
     expect(meta?.twoPaths).toBeUndefined()
     expect(res.assistantMessage?.content).toContain('Anspruch')
@@ -276,11 +257,11 @@ describe('a paid-out daily benefit named in the remarks (ADR-0093, real-data run
   it('carries an accident benefit with its amount and proposes it as two paths on its own field, never on the sickness field', async () => {
     const { kit, strategy } = await setUp()
     const res = await parse(strategy, withRemark("Unfalltaggeld SUVA 2'250.00"))
-    expect(res.chLohnausweis?.dailyBenefit).toEqual({ kind: 'accident', amountChf: 2250 })
+    expect(res.chLohnausweis?.dailyBenefit).toEqual({ kind: 'accident', amountChf: 225000 })
     const meta = res.assistantMessage?.meta
     expect(meta?.twoPaths).toMatchObject({
-      safePath: { screen: 'chLohnausweis', field: 'steuerfreiesUnfalltaggeldChf', newValue: '0', status: 'pending' },
-      maxPath: { screen: 'chLohnausweis', field: 'steuerfreiesUnfalltaggeldChf', newValue: '2250', status: 'pending' },
+      safePath: { screen: 'chLohnausweis', field: 'steuerfreiesUnfalltaggeldChf', newValue: 0, status: 'pending' },
+      maxPath: { screen: 'chLohnausweis', field: 'steuerfreiesUnfalltaggeldChf', newValue: 225000, status: 'pending' },
     })
     expect(meta!.twoPaths!.safePath.alternativeGroup).toBe(meta!.twoPaths!.maxPath.alternativeGroup)
     expect(meta!.twoPaths!.title).toContain('Unfalltaggeld')
@@ -307,7 +288,7 @@ describe('a paid-out daily benefit named in the remarks (ADR-0093, real-data run
     const res = await parse(strategy, `${certificate('Muster Jürgen')}\n    Taggeld Krankheit 3'100`)
     expect(res.assistantMessage?.meta?.twoPaths).toBeUndefined()
     expect(res.assistantMessage?.content).toContain('Anspruch')
-    expect(res.chLohnausweis?.dailyBenefit).toEqual({ kind: 'sickness', amountChf: 3100 })
+    expect(res.chLohnausweis?.dailyBenefit).toEqual({ kind: 'sickness', amountChf: 310000 })
   })
 
   it('carries nothing for a certificate without such a remark', async () => {

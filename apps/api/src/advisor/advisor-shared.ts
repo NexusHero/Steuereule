@@ -1,4 +1,4 @@
-import { displayMeta, type StoredDraft } from '../common/draft-money.js'
+import { displayMeta, type StoredMeta, type StoredDraft } from '../common/draft-money.js'
 // Pure helpers and types the parts of the owl service share: mapping records to what the API
 // returns, and the small rules about titles, search and context. No state, no dependencies on the
 // service itself.
@@ -11,6 +11,7 @@ import {
   type AdvisorActionProposal,
   type AdvisorHistoryEntry,
   type AdvisorMessageMeta,
+  type AdvisorChatMessageView,
   type AdvisorPlanStep,
   summaryCut,
   type AdvisorHistorySource,
@@ -40,13 +41,15 @@ export function parseNum(raw: string | null | undefined): number | null {
 }
 
 /** Strips the server-internal undo snapshot; the client never needs prior provenance rows. */
-export function toPublicAction<T extends AdvisorActionProposal>(action: T): T {
+export function toPublicAction<T extends AdvisorActionProposal | StoredDraft>(action: T): T {
   if (action.undoSnapshot === undefined && action.countedItems === undefined && action.receiptMark === undefined) return action
   const { undoSnapshot: _internal, countedItems: _items, receiptMark: _mark, ...rest } = action
   return rest as T
 }
 
-export function toPublicMeta(meta: AdvisorMessageMeta): AdvisorMessageMeta {
+export function toPublicMeta(meta: StoredMeta): StoredMeta
+export function toPublicMeta(meta: AdvisorMessageMeta): AdvisorMessageMeta
+export function toPublicMeta(meta: StoredMeta | AdvisorMessageMeta) {
   const { engine: _internal, printoutGapsAsked: _asked, ...rest } = meta
   return {
     ...rest,
@@ -64,12 +67,17 @@ export function toPublicMeta(meta: AdvisorMessageMeta): AdvisorMessageMeta {
   }
 }
 
+/** The replayable event stream retains its installed wire representation. */
+export function streamMessageView(message: AdvisorChatMessageDto): AdvisorChatMessageView {
+  return { ...message, meta: message.meta ? displayMeta(message.meta) : null }
+}
+
 export function toMessageDto(record: AdvisorChatMessageRecord): AdvisorChatMessageDto {
   return {
     id: record.id,
     role: record.role,
     content: record.content,
-    meta: record.meta ? toPublicMeta(displayMeta(record.meta)) : null,
+    meta: record.meta ? toPublicMeta(record.meta) : null,
     createdAt: record.createdAt.toISOString(),
     status: record.status,
     ...(record.reasoning !== null ? { reasoning: record.reasoning } : {}),

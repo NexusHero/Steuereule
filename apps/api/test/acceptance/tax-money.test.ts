@@ -1,3 +1,4 @@
+import { certificate } from '../fixtures/swiss-certificate.js'
 import * as deadlines from '../../src/deadlines/deadlines.service.js'
 import { taxWire } from '@steuereule/core'
 import { PrismaAdvisorRepository } from '../../src/advisor/advisor.repository.prisma.js'
@@ -50,6 +51,63 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       await prisma.account.deleteMany()
       await prisma.user.deleteMany()
     },
+  })
+
+  it('carries original receipt cents through the draft, persisted chat session and old HTTP display', async () => {
+    const { cookie } = await signUp('minor-receipt@example.com')
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const upload = (headers: typeof legacy, rawText: string, stageDraft: boolean) => fetch(baseUrl + '/v1/belege/parse', {
+      method: 'POST', headers, body: JSON.stringify({ taxYear: 2025, fileName: 'monitor.pdf', rawText, stageDraft, textSource: 'pdf_text' }),
+    })
+    const text = 'Monitor 1.234,01 EUR'
+    const old = await upload(legacy, text, false)
+    expect(old.status).toBe(200)
+    expect(await old.json()).toMatchObject({ parsed: { amountEur: 1234.01, originalAmount: { cent: 123401 }, suggestedValue: '1234.01' } })
+    const review = await upload(tagged, "Monitor CHF 1'234.01", true)
+    expect(await review.json()).toMatchObject({
+      parsed: { originalAmount: { rappen: 123401 }, amountEur: null, suggestedValue: null }, stagedAction: null,
+    })
+    const receipt = await upload(tagged, text, true)
+    const amount = { cent: 123401 }
+    const action = { field: 'workEquipmentEur', newValue: amount }
+    expect(await receipt.json()).toMatchObject({
+      parsed: { amountEur: amount, originalAmount: amount, suggestedValue: amount },
+      stagedAction: action,
+      assistantMessage: { meta: { action } },
+    })
+    const url = baseUrl + '/v1/steuerjahre/2025/advisor/session'
+    const read = await (await fetch(url, { headers: tagged })).json()
+    expect(read).toMatchObject({ messages: [{ meta: { action } }] })
+    const installed = await (await fetch(url, { headers: legacy })).json()
+    expect(installed).toMatchObject({ messages: [{ meta: { action: { newValue: '1234.01' } } }] })
+    expect(taxWire.decode(new URL(url).pathname, read)).toEqual(installed)
+  })
+
+  it('returns a one-rappen remainder unchanged in the Swiss scan, card and session', async () => {
+    const { cookie } = await signUp('minor-certificate@example.com')
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const rawText = certificate('Muster Kemal', "1'234.01")
+    const url = baseUrl + '/v1/belege/parse'
+    const scan = (headers: typeof legacy, stageDraft: boolean) => fetch(url, {
+      method: 'POST', headers, body: JSON.stringify({ taxYear: 2025, kind: 'chLohnausweis', fileName: 'lohnausweis.pdf', rawText, person: 'A', stageDraft, textSource: 'pdf_text' }),
+    })
+    const old = await scan(legacy, false)
+    expect(old.status).toBe(200)
+    expect(await old.json()).toMatchObject({
+      chLohnausweis: { fields: expect.arrayContaining([expect.objectContaining({ field: 'quellensteuer', value: 1234.01 })]) },
+    })
+    const value = { rappen: 123401 }
+    const actions = expect.arrayContaining([expect.objectContaining({ field: 'quellensteuer', newValue: value })])
+    const current = await scan(tagged, true)
+    expect(current.status).toBe(200)
+    expect(await current.json()).toMatchObject({
+      chLohnausweis: { fields: expect.arrayContaining([expect.objectContaining({ field: 'quellensteuer', value })]) },
+      assistantMessage: { meta: { actions } },
+    })
+    const session = await fetch(baseUrl + '/v1/steuerjahre/2025/advisor/session', { headers: tagged })
+    expect(await session.json()).toMatchObject({ messages: [{ meta: { actions } }] })
   })
 
   it('migrates only the synthetic account and reads the same amount before and after a retry', async () => {

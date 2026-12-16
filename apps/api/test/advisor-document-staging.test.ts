@@ -34,7 +34,7 @@ describe('the effect on a card read from a receipt', () => {
       summaryText: 'Rechnung gelesen.',
       engine: RULES,
     })
-    expect(action).toMatchObject({ effect: 'computed', beforeRefundEur: -4, afterRefundEur: 201, deltaEur: 205 })
+    expect(action).toMatchObject({ effect: 'computed', beforeRefundEur: -400, afterRefundEur: 20100, deltaEur: 20500 })
     // The preview writes what „Übernehmen“ would write: the companions first, the amount last.
     expect(seen[0]!.values.map(([field]) => field)).toEqual(['haushalt-gate', 'haushalt-handwerker-rechnungsbetrag', 'haushalt-handwerker-betrag'])
   })
@@ -57,8 +57,8 @@ describe('the effect on a card read from a receipt', () => {
       ],
     })
     expect(actions.map((a) => [a.field, a.effect, a.beforeRefundEur, a.afterRefundEur])).toEqual([
-      ['krankenkasseChf', 'computed', -4, 310],
-      ['quellensteuer', 'computed', -4, -4],
+      ['krankenkasseChf', 'computed', -400, 31000],
+      ['quellensteuer', 'computed', -400, -400],
     ])
   })
 })
@@ -126,8 +126,8 @@ describe('a Swiss wage statement read from a document', () => {
       dailyBenefit: { kind: 'accident', amountChf: 2250 },
     })
     expect(assistantMessage.meta?.twoPaths).toMatchObject({
-      safePath: { field: 'steuerfreiesUnfalltaggeldChf', newValue: '0', label: 'Unfalltaggeld nicht abziehen' },
-      maxPath: { field: 'steuerfreiesUnfalltaggeldChf', newValue: '2250' },
+      safePath: { field: 'steuerfreiesUnfalltaggeldChf', newValue: 0, label: 'Unfalltaggeld nicht abziehen' },
+      maxPath: { field: 'steuerfreiesUnfalltaggeldChf', newValue: 225000 },
     })
     expect(assistantMessage.meta?.twoPaths?.maxPath.evidenceHint).toContain('Bescheinigung des Arbeitgebers')
     expect(assistantMessage.meta?.twoPaths?.maxPath.companionFields).toEqual({ taggeldQuelle: 'unfallversicherung' })

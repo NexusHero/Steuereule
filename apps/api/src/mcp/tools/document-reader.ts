@@ -1,7 +1,7 @@
 import { paymentFields, taxDocumentValue } from '../../common/tax-document-value.js'
 import { outputValue } from '../money.js'
 import {
-  minorAmount, looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
+  asCents, asRappen, fieldUnit, minorAmount, looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
   parseChPremiumLetter, parseChSalaryCertificateText, readLstbBundle,
   parsePensionNotice, parsePrepaymentNotice, type Cents, type Screen, type WireMoney,
 } from '@steuereule/core'
@@ -108,8 +108,12 @@ export function readDocument(rawText: string, taxYear: number) {
       const checked = checkedInvoice(invoice ? applyCraftsmanInvoice(initial, invoice) : initial, rawText, !!invoice)
       const read = checked.parsed
       if (checked.review) return { ...result(null, read.taxYear, {}), originalAmount: read.originalAmount, hinweis: read.summary }
+      const unit = read.suggestedScreen && read.suggestedField && fieldUnit(read.suggestedScreen, read.suggestedField)
+      const value = read.suggestedValue
+      if (typeof value === 'number' && !unit) throw new RangeError('Receipt amount without a monetary destination')
+      const suggested = typeof value !== 'number' ? value : unit === 'rappen' ? { rappen: asRappen(value) } : { cent: asCents(value) }
       return {
-        ...result(read.suggestedScreen, read.receiptDate ? read.taxYear : null, read.suggestedField ? { [read.suggestedField]: read.suggestedValue } : {}),
+        ...result(read.suggestedScreen, read.receiptDate ? read.taxYear : null, read.suggestedField ? { [read.suggestedField]: suggested } : {}),
         ...(invoice ? {
           arbeitskosten: invoice.notAnInvoice || invoice.labourEur == null ? null : { cent: minorAmount(invoice.labourEur) },
           klaeren: invoice.notAnInvoice ? ['Rechnung und Überweisungsbeleg'] : ['Eigener Haushalt', 'Zahlung und Zahlungsjahr', 'Förderung', 'Abschläge'],

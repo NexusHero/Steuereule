@@ -54,7 +54,8 @@ export async function stageTaxDocument(staging: DocumentStaging, userId: string,
           }),
         )
       : NOTHING_STAGED
-  const first = fields[0]
+  const first = found[0]
+  const suggestion = first ? taxDocumentValue(target.screen, first.field, first.value) : null
   return {
     mode: 'deterministic_fallback',
     securityBlocked: false,
@@ -64,7 +65,7 @@ export async function stageTaxDocument(staging: DocumentStaging, userId: string,
       amountEur: null,
       suggestedScreen: target.screen,
       suggestedField: first?.field ?? null,
-      suggestedValue: first === undefined ? null : String(first.value),
+      suggestedValue: typeof suggestion === 'string' ? suggestion : suggestion?.cent ?? null,
       summary: [`${target.title.charAt(0).toUpperCase()}${target.title.slice(1)} gelesen.`, ...notes].join(' '),
       taxYear: read.taxYear ?? dto.taxYear,
     },

@@ -2,7 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import {
   ASSESSMENT_POSITION_IDS,
   assessmentPosition,
-  parseAssessmentNotice, majorText, euroFromCents, formatEuroCents,
+  parseAssessmentNotice, asCents, majorText, euroFromCents, formatEuroCents,
   receiptFilingYear,
   scrubDocumentTextPii,
   type AssessmentPositionId,
@@ -158,10 +158,10 @@ function assessmentSummary(read: AssessmentRead, readIds: readonly AssessmentPos
   return {
     vendorCategory: 'sonstiges',
     receiptDate: read.assessmentDate,
-    amountEur: read.positions.erstattung === undefined ? null : Math.abs(euroFromCents(read.positions.erstattung)),
+    amountEur: read.positions.erstattung === undefined ? null : asCents(Math.abs(read.positions.erstattung)),
     suggestedScreen: 'assessment',
     suggestedField: first ?? null,
-    suggestedValue: first === undefined ? null : majorText(read.positions[first]!),
+    suggestedValue: first === undefined ? null : read.positions[first]!,
     summary: [read.taxYear == null ? 'Das Steuerjahr auf dem Bescheid ist nicht eindeutig. Bitte einzeln prüfen.' : `Steuerbescheid ${read.taxYear} gelesen.`, reviewNote(read)].filter(Boolean).join(' '),
     taxYear: read.taxYear ?? activeYear,
   }

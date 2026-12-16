@@ -194,7 +194,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     const action = chatRes.assistantMessage.meta?.action
     expect(action).toBeDefined()
     expect(action?.status).toBe('pending')
-    expect(action?.newValue).toBe('300')
+    expect(action?.newValue).toBe(30000)
     expect(action?.deltaEur).toBeGreaterThan(0)
 
     // Verify Zero-Write: DB still holds '100' before user clicks "✓ Jetzt übernehmen"
@@ -204,7 +204,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     // 2. User clicks "✓ Jetzt übernehmen" (1-click Apply)
     const applyRes = await advisorService.applyAction(USER, YEAR, action!.actionId)
     expect(applyRes.action.status).toBe('applied')
-    expect(applyRes.action.previousValue).toBe('100')
+    expect(applyRes.action.previousValue).toBe(10000)
 
     const afterApplyRows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
     expect(afterApplyRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
@@ -236,7 +236,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       const res = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 300 € Spenden eintragen', turbo: true })
       const action = res.assistantMessage.meta?.action
       expect(action?.status).toBe('applied')
-      expect(action?.previousValue).toBe('100')
+      expect(action?.previousValue).toBe(10000)
       expect(res.assistantMessage.meta?.turbo).toBe(true)
       const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
       expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
@@ -422,7 +422,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     const result = await post('2025-02-03')
     expect(result.actions[0]).toMatchObject({ actionId: 'paper', status: 'applied', instance: 'beleg-1' })
     const expected = { ...original, date: '2025-02-03', documentNumber: 'RP2' }
-    expect(JSON.parse(result.actions[0]!.newValue)).toEqual(expected)
+    expect(JSON.parse(String(result.actions[0]!.newValue))).toEqual(expected)
     const saved = (await advisorRepo.listForUserAndYear(USER, YEAR)).at(-1)?.meta?.action
     expect(JSON.parse(String(saved!.newValue))).toEqual(expected)
     expect(JSON.parse(String(saved!.undoSnapshot![0]!.appliedValue))).toEqual(expected)
@@ -435,7 +435,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
     await expect(correct('2025-01-11')).rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
     const inside = await correct('2025-01-10')
-    expect(JSON.parse(inside.actions[0]!.newValue)).toMatchObject({ regularPayment: recurring.regularPayment, date: '2025-01-10' })
+    expect(JSON.parse(String(inside.actions[0]!.newValue))).toMatchObject({ regularPayment: recurring.regularPayment, date: '2025-01-10' })
   })
 
   it('rejects contradictory companions and retires dependent drafts after a correction', async () => {
@@ -461,12 +461,12 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
     const turn1 = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 250 € Spenden eintragen' })
     const draft1 = turn1.assistantMessage.meta?.action
-    expect(draft1?.expectedPreviousValue).toBe('100')
+    expect(draft1?.expectedPreviousValue).toBe(10000)
 
     // Sending a newer draft for the same field supersedes the earlier pending draft
     const turn2 = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 400 € Spenden eintragen' })
     const draft2 = turn2.assistantMessage.meta?.action
-    expect(draft2?.expectedPreviousValue).toBe('100')
+    expect(draft2?.expectedPreviousValue).toBe(10000)
 
     const session = await advisorService.getSession(USER, YEAR)
     const oldMsg = session.messages.find((m) => m.id === turn1.assistantMessage.id)
@@ -618,7 +618,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       drafts: [{ actionId: draft.actionId, acknowledgedCurrentValues: { 'interview.spenden-betrag': '180' } }],
     })
     expect(applied.actions[0]!.status).toBe('applied')
-    expect(applied.actions[0]!.previousValue).toBe('180')
+    expect(applied.actions[0]!.previousValue).toBe(18000)
     expect(applied.actions[0]).not.toHaveProperty('undoSnapshot')
     const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
     expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
@@ -958,7 +958,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       const session = await advisorService.getSession(USER, YEAR)
       expect(session.messages.map((m) => m.id)).toEqual([second.userMessage.id, second.assistantMessage.id])
       await expect(advisorService.applyAction(USER, YEAR, oldAction.actionId)).rejects.toMatchObject({ code: 'ADVISOR_ACTION_DISMISSED' })
-      expect(second.assistantMessage.meta?.action?.newValue).toBe('350')
+      expect(second.assistantMessage.meta?.action?.newValue).toBe(35000)
     })
 
     it('regenerates with the same question', async () => {

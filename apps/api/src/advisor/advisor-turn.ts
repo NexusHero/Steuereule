@@ -38,7 +38,7 @@ import { AdvisorConversations } from './advisor-conversations.js'
 import { AdvisorDrafts } from './advisor-drafts.js'
 import { AdvisorOpening, openingStream } from './advisor-opening.js'
 import { draftsTakenOver, printoutFollowUp } from './advisor-printout-plan.js'
-import { ANSWERING_WINDOW_MS, TURN_FAILED_MESSAGE, historySources, liveMessages, parseChatModel, titleFrom, toMessageDto, toPublicAction, toPublicMeta, type PreparedAdvisorTurn } from './advisor-shared.js'
+import { ANSWERING_WINDOW_MS, TURN_FAILED_MESSAGE, historySources, liveMessages, parseChatModel, titleFrom, streamMessageView, toMessageDto, toPublicAction, toPublicMeta, type PreparedAdvisorTurn } from './advisor-shared.js'
 import type { SendAdvisorMessageDto, SendAdvisorMessageResponseDto } from './dto/advisor-message.dto.js'
 import { TurnBudget } from './turn/turn-budget.js'
 import { TurnContextBuilder } from './turn/turn-context-builder.js'
@@ -52,6 +52,8 @@ const DETERMINISTIC_ENGINE: AdvisorEngineInfo = { mode: 'deterministic_fallback'
  * states, with the usage record written when it ends. The budget, the masking, the model's context and
  * the writes are parts of their own (advisor/turn/); this class orchestrates them.
  */
+type TurnOutput = Exclude<AdvisorStreamEvent, { event: 'done' }> | { event: 'done'; data: SendAdvisorMessageResponseDto }
+
 @Injectable()
 export class AdvisorTurn {
   private readonly logger = new Logger('AdvisorTurn')
@@ -85,10 +87,11 @@ export class AdvisorTurn {
     dto: SendAdvisorMessageDto,
   ): Promise<SendAdvisorMessageResponseDto> {
     let finalResponse: SendAdvisorMessageResponseDto | null = null
-    for await (const event of this.streamMessage(userId, taxYear, dto)) {
+    const turn = await this.prepareTurn(userId, taxYear, dto)
+    for await (const event of this.runTurn(userId, taxYear, turn)) {
       if (event.event === 'error') throw new UnavailableError(event.data.code, event.data.message)
       if (event.event === 'done') {
-        finalResponse = event.data as SendAdvisorMessageResponseDto
+        finalResponse = event.data
       }
     }
     if (!finalResponse) {
@@ -192,9 +195,20 @@ export class AdvisorTurn {
     turn: PreparedAdvisorTurn,
     signal?: AbortSignal,
   ): AsyncIterable<AdvisorStreamEvent> {
+    for await (const event of this.runTurn(userId, taxYear, turn, signal)) {
+      if (event.event !== 'done') {
+        yield event
+        continue
+      }
+      const { userMessage, assistantMessage, mode } = event.data
+      yield { event: 'done', data: { userMessage: streamMessageView(userMessage), assistantMessage: streamMessageView(assistantMessage), mode } }
+    }
+  }
+
+  private async *runTurn(userId: string, taxYear: number, turn: PreparedAdvisorTurn, signal?: AbortSignal): AsyncIterable<TurnOutput> {
     const rec = this.persistence.recorder(userId, turn)
     try {
-      yield { event: 'start', data: { runId: turn.runId, userMessage: toMessageDto(turn.userMessage), assistantMessageId: turn.assistantMessageId } }
+      yield { event: 'start', data: { runId: turn.runId, userMessage: streamMessageView(toMessageDto(turn.userMessage)), assistantMessageId: turn.assistantMessageId } }
 
       let history = turn.history
       if (turn.needsSummary) {
@@ -233,7 +247,7 @@ export class AdvisorTurn {
   }
 
   /** Without a model engine the fixed rules answer: their drafts, the printout follow-up, the consent card. */
-  private async *rulesTurn(userId: string, taxYear: number, turn: PreparedAdvisorTurn, rec: TurnRecorder, digest: CaseDigest): AsyncIterable<AdvisorStreamEvent> {
+  private async *rulesTurn(userId: string, taxYear: number, turn: PreparedAdvisorTurn, rec: TurnRecorder, digest: CaseDigest): AsyncIterable<TurnOutput> {
     const { scrubbedUserText, dto } = turn
     const fallback = evaluateAdvisorTurn({
       message: scrubbedUserText,
@@ -288,7 +302,7 @@ export class AdvisorTurn {
     digest: CaseDigest,
     history: PreparedAdvisorTurn['history'],
     signal: AbortSignal | undefined,
-  ): AsyncIterable<AdvisorStreamEvent> {
+  ): AsyncIterable<TurnOutput> {
     const request = await this.context.request(userId, taxYear, turn, digest, history, signal)
     const prepMs = Date.now() - rec.startedAt
     const events = turn.opening ? openingStream(engine, request, await this.opening.brief(userId, taxYear, turn.opening.context)) : engine.streamTurn(request)
@@ -363,7 +377,7 @@ export class AdvisorTurn {
     request: AdvisorTurnRequest,
     turnResult: AdvisorTurnResult,
     prepMs: number,
-  ): AsyncIterable<AdvisorStreamEvent> {
+  ): AsyncIterable<TurnOutput> {
     const { scrubbedUserText, dto } = turn
     // What the model did this turn is the best news about the connection there is.
     if (turnResult.mode === 'langgraph' || turnResult.meta.modelFailure) this.modelConnection.recordTurn(turnResult.primaryFailure ?? turnResult.meta.modelFailure ?? null)
@@ -435,7 +449,7 @@ export class AdvisorTurn {
 }
 
 /** The final event of a turn: both messages as the API returns them. */
-function doneWith(turn: PreparedAdvisorTurn, assistant: AdvisorChatMessageRecord, mode: SendAdvisorMessageResponseDto['mode']): AdvisorStreamEvent {
+function doneWith(turn: PreparedAdvisorTurn, assistant: AdvisorChatMessageRecord, mode: SendAdvisorMessageResponseDto['mode']): TurnOutput {
   return {
     event: 'done',
     data: {

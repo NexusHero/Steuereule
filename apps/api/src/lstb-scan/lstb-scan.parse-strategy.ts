@@ -1,4 +1,3 @@
-import { euroFromCents, majorText, type Cents } from '@steuereule/core'
 import { holderWithoutPartner } from '../ch-certificate-scan/document-holder.js'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { z } from 'zod'
@@ -137,9 +136,9 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
       existingLstbConflict: {
         ...existingLstbConflict,
         existing: {
-          bruttoarbeitslohn: euros(existingLstbConflict.existing.bruttoarbeitslohn),
-          lohnsteuer: euros(existingLstbConflict.existing.lohnsteuer),
-          sozialversicherung: euros(existingLstbConflict.existing.sozialversicherung),
+          bruttoarbeitslohn: existingLstbConflict.existing.bruttoarbeitslohn,
+          lohnsteuer: existingLstbConflict.existing.lohnsteuer,
+          sozialversicherung: existingLstbConflict.existing.sozialversicherung,
         },
       },
       ...lstbFieldDtos(extraction),
@@ -280,15 +279,12 @@ function readEmployer(dto: ParseReceiptDto): ParsedLstbResponseDto['employer'] {
 
 type LstbField = LstbExtractionResult['fields']['bruttoarbeitslohn']
 
-/** v1 receipt DTOs and legacy draft metadata still display EUR. */
-const euros = (amount: Cents | null) => amount === null ? null : euroFromCents(amount)
-
 function toFieldDto(f: LstbField) {
   return {
-    value: euros(f.value),
+    value: f.value,
     status: f.status,
     sourceLines: [...f.sourceLines],
-    calculation: f.calculation.map((term) => ({ line: term.line, amount: euroFromCents(term.amount) })),
+    calculation: [...f.calculation],
     reason: f.reason,
   }
 }
@@ -311,10 +307,10 @@ export function lstbSummary(extraction: LstbExtractionResult, activeYear: number
   return {
     vendorCategory: 'sonstiges',
     receiptDate: null,
-    amountEur: euros(gross),
+    amountEur: gross,
     suggestedScreen: 'lstb',
     suggestedField: 'bruttoarbeitslohn',
-    suggestedValue: gross !== null ? majorText(gross) : null,
+    suggestedValue: gross,
     summary: `Lohnsteuerbescheinigung (${extraction.taxYear ?? activeYear}) analysiert.`,
     taxYear: extraction.taxYear ?? activeYear,
   }

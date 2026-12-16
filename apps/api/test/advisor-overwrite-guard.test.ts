@@ -51,7 +51,7 @@ describe('the owl and recorded values (ADR-0082)', () => {
 
   it('prepares the change when the user names the new value', async () => {
     const reply = await turn('Die Spenden waren 3.000 € insgesamt.', [proposal('spenden-betrag', '3000')])
-    expect(reply.meta?.actions?.[0]).toMatchObject({ field: 'spenden-betrag', newValue: '3000' })
+    expect(reply.meta?.actions?.[0]).toMatchObject({ field: 'spenden-betrag', newValue: 300000 })
   })
 
   it('says so when a draft is left out because the field already holds its value (real-data run: a card announced three times, never shown)', async () => {

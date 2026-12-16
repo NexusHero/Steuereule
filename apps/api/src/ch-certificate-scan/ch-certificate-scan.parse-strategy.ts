@@ -4,7 +4,6 @@ import { z } from 'zod'
 import {
   applyChCertificateTextFallback,
   chfFromRappen,
-  majorText,
   type Rappen,
   type ChDailyBenefitRemark,
   certificateHolderPerson,
@@ -127,7 +126,7 @@ export class ChCertificateScanParseStrategy implements DocumentParseStrategy, On
       checks: read.checks,
       canteen: read.canteen,
       freeTransport: read.freeTransport,
-      dailyBenefit: benefitForDraft(read.dailyBenefit),
+      dailyBenefit: read.dailyBenefit && { kind: read.dailyBenefit.kind, amountChf: read.dailyBenefit.amountRappen },
       missing: [...read.missing],
       stagedActionIds: staged.stagedActionIds,
       securityBlocked,
@@ -207,7 +206,7 @@ function certificateHolder(dto: ParseReceiptDto, rawText: string, read: ChCertif
   return household.B === null ? holderWithoutPartner(rawText, household.A, read.holder ?? undefined) : (certificateHolderPerson(read.holder, household) ?? certificateHolderPerson(rawText, household))
 }
 
-/** The existing draft and receipt response still take CHF. The parser works only in Rappen. */
+/** Only the text-based drafting port still takes CHF. */
 function benefitForDraft(benefit: ChCertificateRead['dailyBenefit']): ChDailyBenefitRemark | null {
   if (!benefit) return null
   return { kind: benefit.kind, amountChf: benefit.amountRappen === null ? null : chfFromRappen(benefit.amountRappen) }
@@ -218,7 +217,7 @@ export function certificateFieldDtos(read: ChCertificateRead, fromOcr: boolean):
   return (Object.entries(read.fields) as [SalaryCertificateAmountFieldId, NonNullable<ChCertificateRead['fields'][SalaryCertificateAmountFieldId]>][]).map(([field, f]) => ({
     field,
     digit: DIGIT_OF[field] ?? '',
-    value: chfFromRappen(f.value),
+    value: f.value,
     status: f.status === 'ok' && !fromOcr ? 'ok' : 'pruefen',
     reason: f.reason ?? (fromOcr ? 'ocr_source' : null),
   }))
@@ -230,7 +229,7 @@ export function certificateDraftFields(read: ChCertificateRead, stageable: reado
     ...stageable.map((f) => ({
       field: f.field,
       label: LABELS[f.field as SalaryCertificateAmountFieldId] ?? f.field,
-      value: f.value,
+      value: chfFromRappen(f.value),
       status: f.status,
       reason: f.reason === 'negative' ? null : f.reason,
     })),
@@ -252,7 +251,7 @@ function certificateSummary(read: ChCertificateRead, activeYear: number): ParseR
     amountEur: null,
     suggestedScreen: 'chLohnausweis',
     suggestedField: 'bruttolohn-total',
-    suggestedValue: gross !== null ? majorText(gross) : null,
+    suggestedValue: gross,
     summary: `Lohnausweis (${read.taxYear ?? activeYear}) gelesen.`,
     taxYear: read.taxYear ?? activeYear,
   }
@@ -277,7 +276,7 @@ function summaryOf(read: ChCertificateRead, person: 'A' | 'B', fields: readonly 
     `Ich habe ${whose} ${read.taxYear ?? ''} gelesen: ${fields.length} Ziffern. ${sums}`.replace(/\s+/g, ' '),
     ...(fromOcr ? ['Der Text stammt aus einem Scan; prüfe die Beträge, bevor du sie übernimmst.'] : []),
     ...(read.missing.length > 0 ? [`Nicht lesbar: ${read.missing.map((id) => `Ziffer ${DIGIT_OF[id]}`).join(', ')}.`] : []),
-    ...(signed ? [`Bitte prüfe das Vorzeichen in Ziffer 7 (${formatChf(signed.value)}) am Original, bevor du den Betrag übernimmst.`] : []),
+    ...(signed ? [`Bitte prüfe das Vorzeichen in Ziffer 7 (${formatChf(chfFromRappen(signed.value))}) am Original, bevor du den Betrag übernimmst.`] : []),
     ...(negative.length > 0 ? [`Bitte prüfe am Original, warum diese Beträge negativ sind. Sie wurden ausgelassen. ${negative.join(', ')}`] : []),
     ...(read.canteen ? ['Feld G ist angekreuzt (Kantine oder Lunch-Checks).'] : []),
     ...(read.freeTransport ? ['Feld F ist angekreuzt: Der Arbeitgeber bezahlt den Arbeitsweg; dann gibt es dafür keine Entfernungspauschale.'] : []),

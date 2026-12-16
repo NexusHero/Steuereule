@@ -2,7 +2,8 @@ import { invoiceMoney, hasNonEuroCurrency } from './invoice-money.js'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
 import {
-  formatEur, formatChf, majorText, fieldUnit, fieldSpec, minorAmount,
+  asCents, centsFromEuro, euroFromCents, chfFromRappen, exactCentsFromText, roundHalfUp, WHOLE_EURO, type Cents,
+  formatEur, formatChf, fieldUnit, fieldSpec, minorAmount,
   ISO_DATE_PATTERN,
   toGermanDate,
   scrubUserMessagePii,
@@ -66,14 +67,13 @@ export function parseGermanOrIsoDate(text: string): string | null {
   return null
 }
 
-/** Legacy display field. The source amount stays an integer until a whole-euro mask needs a draft. */
-export function extractEuroAmount(text: string): number | null {
+export function extractEuroCents(text: string): Cents | null {
   const reading = invoiceMoney(text)
-  return reading.kind === 'exact' && 'cent' in reading.amount ? Number(majorText(reading.amount.cent)) : null
+  return reading.kind === 'exact' && 'cent' in reading.amount ? reading.amount.cent : null
 }
 
-function wholeEuroDraft(cent: number): string {
-  return String(Math.floor(cent / 100) + (cent % 100 >= 50 ? 1 : 0))
+function wholeEuroDraft(cent: Cents): Cents {
+  return roundHalfUp(cent, WHOLE_EURO)
 }
 
 const CATEGORY_LABELS: Readonly<Record<ReceiptVendorCategory, string>> = {
@@ -92,8 +92,8 @@ const CATEGORY_LABELS: Readonly<Record<ReceiptVendorCategory, string>> = {
  * from validated structured fields, never from model or document free text, so a prompt
  * injection or a name printed on the receipt has no path into the chat.
  */
-export function describeReceipt(category: ReceiptVendorCategory, amountEur: number | null, receiptDate: string | null): string {
-  const amount = amountEur !== null ? ` über ${formatEur(amountEur)}` : ''
+export function describeReceipt(category: ReceiptVendorCategory, amountEur: Cents | null, receiptDate: string | null): string {
+  const amount = amountEur !== null ? ` über ${formatEur(euroFromCents(amountEur))}` : ''
   const date = receiptDate !== null ? ` vom ${toGermanDate(receiptDate) ?? receiptDate}` : ''
   return `Beleg (${CATEGORY_LABELS[category]})${amount}${date} erkannt.`
 }
@@ -104,13 +104,13 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
   const source = invoiceMoney(dto.rawText ?? '')
   const originalAmount = source.kind === 'exact' ? source.amount : null
   const cents = originalAmount && 'cent' in originalAmount ? originalAmount.cent : null
-  const amountEur = cents === null ? null : Number(majorText(cents))
+  const amountEur = cents
   const derivedYear = receiptDate ? Number.parseInt(receiptDate.slice(0, 4), 10) : dto.taxYear
 
   let vendorCategory: ReceiptVendorCategory = 'sonstiges'
   let suggestedScreen: Screen | null = null
   let suggestedField: string | null = null
-  let suggestedValue: string | null = null
+  let suggestedValue: ParsedReceiptDataDto['suggestedValue'] = null
 
   if (/spende|drk|caritas|unicef|gemeinnützig|zuwendung/.test(combined)) {
     vendorCategory = 'spende'
@@ -125,7 +125,7 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
     if (cents !== null && cents > 0) {
       suggestedScreen = 'commute'
       suggestedField = 'workEquipmentEur'
-      suggestedValue = majorText(cents)
+      suggestedValue = cents
     }
   } else if (/fortbildung|kurs|seminar|zertifikat|weiterbildung|konferenz/.test(combined)) {
     vendorCategory = 'fortbildung'
@@ -275,22 +275,22 @@ export function sanitizeExtractedTarget(
   if (!securityBlocked && suggestedScreen === null && raw.vendorCategory === 'spende' && raw.amountEur !== null && raw.amountEur !== undefined && raw.amountEur > 0) {
     suggestedScreen = 'interview'
     suggestedField = 'spenden-betrag'
-    suggestedValue = wholeEuroDraft(minorAmount(raw.amountEur))
+    suggestedValue = wholeEuroDraft(asCents(minorAmount(raw.amountEur)))
   }
 
   // A model that files work tools under training gets corrected: they are Kz 320 (ADR-0076).
   // Only a plain „Ja“ or amount is corrected; anything else stays for the PII firewall to judge.
-  const plainSuggestion = suggestedValue === null || suggestedValue === 'Ja' || /^\d+$/.test(suggestedValue)
+  const plainSuggestion = suggestedValue === null || suggestedValue === 'Ja' || typeof suggestedValue === 'number' || /^\d+$/.test(suggestedValue)
   if (!securityBlocked && plainSuggestion && raw.vendorCategory === 'arbeitsmittel' && raw.amountEur !== null && raw.amountEur !== undefined && raw.amountEur > 0) {
     suggestedScreen = 'commute'
     suggestedField = 'workEquipmentEur'
-    suggestedValue = wholeEuroDraft(minorAmount(raw.amountEur))
+    suggestedValue = asCents(minorAmount(raw.amountEur))
   }
 
   const parsed: ParsedReceiptDataDto = {
     vendorCategory: raw.vendorCategory,
     receiptDate: raw.receiptDate ?? null,
-    amountEur: raw.amountEur ?? null,
+    amountEur: raw.amountEur == null ? null : asCents(minorAmount(raw.amountEur)),
     suggestedScreen,
     suggestedField,
     suggestedValue,
@@ -322,10 +322,10 @@ export function applyCraftsmanInvoice(parsed: ParsedReceiptDataDto, invoice: Cra
   return {
     ...parsed,
     vendorCategory: 'handwerker',
-    amountEur: invoice.invoiceTotalEur ?? parsed.amountEur,
+    amountEur: invoice.invoiceTotalEur == null ? parsed.amountEur : centsFromEuro(invoice.invoiceTotalEur),
     suggestedScreen: labour ? 'interview' : null,
     suggestedField: labour ? 'haushalt-handwerker-betrag' : null,
-    suggestedValue: labour ? String(labour) : null,
+    suggestedValue: labour ? centsFromEuro(labour) : null,
     taxYear: invoice.taxYear ?? parsed.taxYear,
     summary: invoice.notAnInvoice
       ? 'Auftragsbestätigung oder Angebot eines Handwerkers: Für die Steuerermäßigung zählt erst die Rechnung, bezahlt per Überweisung. Lade bitte die Rechnung hoch.'
@@ -361,7 +361,7 @@ function validateSuggestedTarget(raw: z.infer<typeof STAGE1_EXTRACTION_SCHEMA>) 
   let securityBlocked = false
   let suggestedScreen: Screen | null = null
   let suggestedField: string | null = null
-  let suggestedValue: string | null = null
+  let suggestedValue: string | Cents | null = null
 
   if (raw.suggestedScreen !== null || raw.suggestedField !== null) {
     const targetCheck = validateStageTarget(raw.suggestedScreen ?? '', raw.suggestedField ?? '')
@@ -379,8 +379,10 @@ function validateSuggestedTarget(raw: z.infer<typeof STAGE1_EXTRACTION_SCHEMA>) 
       suggestedScreen = targetCheck.screen
       suggestedField = cleanField
       suggestedValue = raw.suggestedValue ? raw.suggestedValue.trim().slice(0, 120) : null
-      // Amounts are whole euros in every field a receipt fills; a model's „45678.90“ was refused on apply.
-      if (suggestedValue !== null && /^\d+[.,]\d{1,2}$/.test(suggestedValue)) suggestedValue = wholeEuroDraft(minorAmount(suggestedValue.replace(',', '.')))
+      if (suggestedValue !== null && fieldUnit(suggestedScreen, cleanField) === 'cent' && /^\d+(?:[.,]\d{1,2})?$/.test(suggestedValue)) {
+        const cents = exactCentsFromText(suggestedValue.replace(',', '.'))
+        suggestedValue = fieldSpec(suggestedScreen, cleanField)?.value.kind === 'decimal' ? cents : wholeEuroDraft(cents)
+      }
     }
   }
   return { securityBlocked, suggestedScreen, suggestedField, suggestedValue }
@@ -394,14 +396,14 @@ export function checkedInvoice(parsed: ParsedReceiptDataDto, rawText: string, sp
   const foreign = original && 'rappen' in original
   const review = hasNonEuroCurrency(rawText) || foreign || (!specialised && (source.kind === 'review' || (!original && (unit || parsed.amountEur != null)) || (unit && unit !== 'cent')))
   if (review) {
-    const hint = original && 'rappen' in original ? formatChf(Number(majorText(original.rappen))) + ' erkannt. Bitte die Zuordnung zum CHF-Feld prüfen.' : 'Bitte Rechnungsbetrag und Währung am Original prüfen.'
+    const hint = original && 'rappen' in original ? formatChf(chfFromRappen(original.rappen)) + ' erkannt. Bitte die Zuordnung zum CHF-Feld prüfen.' : 'Bitte Rechnungsbetrag und Währung am Original prüfen.'
     return {
       review: true,
       parsed: { ...parsed, ...(original && { originalAmount: original }), amountEur: null, suggestedScreen: null, suggestedField: null, suggestedValue: null, summary: hint },
     }
   }
   if (!original || 'rappen' in original || specialised) return { review: false, parsed: { ...parsed, ...(original && { originalAmount: original }) } }
-  const amountEur = Number(majorText(original.cent))
+  const amountEur = original.cent
   return {
     review: false,
     parsed: {
@@ -409,7 +411,7 @@ export function checkedInvoice(parsed: ParsedReceiptDataDto, rawText: string, sp
       originalAmount: original,
       amountEur,
       ...(unit ? { suggestedValue: fieldSpec(parsed.suggestedScreen!, parsed.suggestedField!)?.value.kind === 'decimal'
-        ? majorText(original.cent) : wholeEuroDraft(original.cent) } : {}),
+        ? original.cent : wholeEuroDraft(original.cent) } : {}),
       summary: describeReceipt(parsed.vendorCategory, amountEur, parsed.receiptDate),
     },
   }
