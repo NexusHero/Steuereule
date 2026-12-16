@@ -198,6 +198,18 @@ describe('the Swiss salary certificate from an upload', () => {
     expect((await kit.advisorRepo.listForUserAndYear(USER, YEAR)).length).toBeGreaterThan(0)
   })
 
+  it('passes a negative model suggestion through for review only when line 7 contains its signed amount', async () => {
+    const model = new RecordingModel(JSON.stringify({ quellensteuer: 4321, 'andere-leistungen': -118.4 }))
+    const { strategy } = await setUp({ model })
+    const text = certificate('Muster Kemal', 'vier 4321 x')
+      .replace(' 8 Bruttolohn', ' 7. Andere Leistungen      −118.40 x\n 8 Bruttolohn')
+    const result = await parse(strategy, text)
+    expect(result.chLohnausweis?.fields.find(f => f.field === 'andere-leistungen')).toMatchObject({ value: -118.4, status: 'pruefen', reason: 'llm_suggested' })
+    expect(result.assistantMessage?.meta?.actions?.find(a => a.field === 'andere-leistungen')).toMatchObject({ confidenceStatus: 'pruefen', newValue: '-118.4' })
+    const other = await parse(strategy, text.replace(' 7. Andere Leistungen', ' 3. Unregelmässige Leistungen'))
+    expect(other.chLohnausweis?.fields.some(f => f.field === 'andere-leistungen')).toBe(false)
+  })
+
   it('lets a model fill a Ziffer the rule could not read, shown only the Ziffer rows', async () => {
     const model = new RecordingModel(JSON.stringify({ quellensteuer: 4321, lohn: 5 }))
     const { strategy } = await setUp({ model })

@@ -1,5 +1,5 @@
 import { asRappen, exactRappenFromText, RAPPEN_PER_CHF, type Rappen } from '../common/cents'
-import type { SalaryCertificateAmountFieldId } from './cross-border'
+import { SALARY_CERTIFICATE_SIGNED_FIELD, type SalaryCertificateAmountFieldId } from './cross-border'
 
 /**
  * Reads the Swiss salary certificate (Lohnausweis, Form 11) from the text a device produced: a PDF
@@ -87,7 +87,7 @@ const EXPECTED: readonly SalaryCertificateAmountFieldId[] = ['lohn', 'bruttolohn
  * Deductions are printed with a "−": Ziffer 9 and 10 in their sign column, Ziffer 12 (withholding tax)
  * often right against the figure ("-896"). A minus there is no negative figure.
  */
-const DEDUCTIONS: ReadonlySet<number> = new Set([9, 10, 12])
+const DEDUCTIONS: ReadonlySet<SalaryCertificateAmountFieldId> = new Set(['ahv-beitraege', 'berufliche-vorsorge', 'quellensteuer'])
 
 const GROSS_PARTS: readonly SalaryCertificateAmountFieldId[] = [
   'lohn',
@@ -114,9 +114,13 @@ function parseSwissAmount(token: string): Rappen | null {
   return Math.abs(count) <= MAX_CERTIFICATE_RAPPEN ? count : null
 }
 
-function trailingAmount(rawLine: string): Rappen | null {
+function cleanAmountLine(rawLine: string): string {
   // A typographic minus right against the figure („−118“) is a minus; a dash alone marks an empty Ziffer.
-  const line = rawLine.trimEnd().replace(/\sCHF$/i, '').replace(/[−–](?=\d)/g, '-')
+  return rawLine.trimEnd().replace(/\sCHF$/i, '').replace(/[−–](?=\d)/g, '-')
+}
+
+function trailingAmount(rawLine: string): Rappen | null {
+  const line = cleanAmountLine(rawLine)
   if (/\d{1,2}\.\d{1,2}\.\d{2,4}\s*$/.test(line)) return null // a date, not an amount
   const m = TRAILING_AMOUNT.exec(line)
   if (!m?.[1]) return null
@@ -246,7 +250,7 @@ function readAmounts(blocks: readonly Block[]) {
     if (!id) continue
     const found = block.lines.map((line) => ({ line, amount: trailingAmount(line) })).filter((x) => x.amount !== null)
     if (found.length === 0) continue
-    const abs = (n: Rappen) => (DEDUCTIONS.has(block.digit) ? asRappen(Math.abs(n)) : n)
+    const abs = (n: Rappen) => (DEDUCTIONS.has(id) ? asRappen(Math.abs(n)) : n)
     if (block.digit === 10) {
       for (const { line, amount } of found) {
         if (/[14]0\.2/.test(line)) buyIn = abs(amount!)
@@ -267,7 +271,7 @@ const DIGIT_RUN_CHAR = /[\d\s,.'’]/
 
 /** The digits at a line's end, spaces and separators dropped: OCR's "1 1 1 839" is 11183900 Rappen. */
 function trailingDigitRun(line: string): string {
-  let text = line.trimEnd()
+  let text = cleanAmountLine(line)
   if (text.endsWith('-')) text = text.slice(0, -1)
   let start = text.length
   while (start > 0 && DIGIT_RUN_CHAR.test(text[start - 1]!)) start -= 1
@@ -476,9 +480,9 @@ export function selectChCertificateRelevantLines(rawText: string): string {
 
 function amountsPrintedIn(text: string): ReadonlySet<Rappen> {
   const printed = new Set<Rappen>()
-  for (const m of text.matchAll(/-?\d{1,3}(?:[.'’ \u00a0\u202f]\d{3}){1,2}(?:[.,]\d{2})?-?|-?\d+(?:[.,]\d{2})?-?/g)) {
+  for (const m of text.replace(/[−–](?=\d)/g, '-').matchAll(/-?\d{1,3}(?:[.'’ \u00a0\u202f]\d{3}){1,2}(?:[.,]\d{2})?-?|-?\d+(?:[.,]\d{2})?-?/g)) {
     const v = parseSwissAmount(m[0])
-    if (v !== null) printed.add(asRappen(Math.abs(v)))
+    if (v !== null) printed.add(v)
   }
   return printed
 }
@@ -493,14 +497,21 @@ export function applyChCertificateTextFallback(
   groundingText: string,
 ): ChCertificateRead {
   const printed = amountsPrintedIn(groundingText)
+  const blocks = zifferBlocks(groundingText.split(/\r?\n/))
+  // A signed correction must come from line 7 itself, never a deduction elsewhere on the form.
+  const signedBlock = blocks.find(block => DIGIT_IDS[block.digit] === SALARY_CERTIFICATE_SIGNED_FIELD)
+  const signed = blocks.length ? amountsPrintedIn(signedBlock?.lines.join('\n') ?? '') : printed
   const amounts = { ...read.amounts }
   const suggested = new Set<SalaryCertificateAmountFieldId>()
   for (const [id, value] of Object.entries(suggestion) as [SalaryCertificateAmountFieldId, number | null][]) {
     if (value === null || !Number.isFinite(value) || amounts[id] !== undefined) continue
     // The model reads printed CHF. Reject sub-Rappen instead of rounding a guess.
-    if (!/^\d+(?:\.\d{1,2})?$/.test(String(value)) || value > MAX_CERTIFICATE_RAPPEN / RAPPEN_PER_CHF) continue
+    if (value < 0 && id !== SALARY_CERTIFICATE_SIGNED_FIELD) continue
+    if (!/^-?\d+(?:\.\d{1,2})?$/.test(String(value)) || Math.abs(value) > MAX_CERTIFICATE_RAPPEN / RAPPEN_PER_CHF) continue
     const rappen = exactRappenFromText(String(value))
-    if (!printed.has(rappen)) continue
+    // Only the deduction boxes use an implicit minus. Line 7 must keep its printed sign.
+    const candidates = id === SALARY_CERTIFICATE_SIGNED_FIELD ? signed : printed
+    if (!candidates.has(rappen) && !(DEDUCTIONS.has(id) && printed.has(asRappen(-rappen)))) continue
     amounts[id] = rappen
     suggested.add(id)
   }

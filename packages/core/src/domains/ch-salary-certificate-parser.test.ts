@@ -340,6 +340,25 @@ describe('selectChCertificateRelevantLines', () => {
 })
 
 describe('applyChCertificateTextFallback', () => {
+  it('repairs torn digits with a CHF suffix only if the other rows corroborate them', () => {
+    const read = parseChSalaryCertificateText('1. Lohn 1 23 456.01 CHF\n8. Bruttolohn total 123 456.01 CHF')
+    expect(read.amounts.lohn).toBe(12345601)
+    expect(read.checks.gross).toBe('ok')
+    expect(parseChSalaryCertificateText('1. Lohn 1 24 456.01 CHF\n8. Bruttolohn total 123 456.01 CHF').checks.gross).toBe('conflict')
+  })
+
+  it('requires the printed sign of a suggested line 7 and keeps it for review', () => {
+    const empty = parseChSalaryCertificateText('')
+    const suggested = (value: number, printed: string) => applyChCertificateTextFallback(empty, { 'andere-leistungen': value }, printed).fields['andere-leistungen']
+    for (const printed of ['-118.40', '−118,40', '118.40-']) {
+      expect(suggested(-118.4, printed)).toEqual({ value: -11840, status: 'pruefen', reason: 'llm_suggested' })
+      expect(suggested(118.4, printed)).toBeUndefined()
+    }
+    expect(suggested(-118.4, '118.40')).toBeUndefined()
+    expect(applyChCertificateTextFallback(empty, { lohn: -118.4 }, '-118.40').amounts.lohn).toBeUndefined()
+    expect(applyChCertificateTextFallback(empty, { 'ahv-beitraege': 118.4 }, '-118.40').amounts['ahv-beitraege']).toBe(11840)
+  })
+
   it('fills only empty Ziffern, only with amounts printed in the text it saw, never as done', () => {
     const read = parseChSalaryCertificateText(PDF.replace(/^12\..*$/m, '12. Quellensteuerabzug'))
     const grounding = `${selectChCertificateRelevantLines(PDF)}`
