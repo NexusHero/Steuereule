@@ -710,6 +710,8 @@ describe('checking an existing Swiss employment draft', () => {
     const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => new ScriptedChatModel([]))
     const result = await engine.runTurn(request)
     expect(result.replyText).toMatch(/^Die Angaben „Angestellt“ und „Ja, in die Schweiz“/)
+    // The job and country can share one card or appear as separate drafts.
+    expect(result.replyText).not.toContain('zwei Entwürfe')
     expect(result.replyText).toContain('30 Tage')
     expect(result.replyText).toContain('35 beruflichen Nichtrückkehrtage')
     expect(result.replyText).toContain('Gre-3')

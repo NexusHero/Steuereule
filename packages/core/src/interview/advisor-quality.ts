@@ -131,8 +131,8 @@ export function describeReviewedEvidence(message: string, caseYear: number, prio
     lines.push('Geprüfte Teilfrage Homeoffice. Nutze die Fallangaben und die Simulation für die persönliche Wirkung. Aufwand und Erstattung trennen.', JSON.stringify(officeEvidence(year)))
   }
   if (HOUSEHOLD.test(topic)) lines.push('BFH-Fundstellen zur doppelten Haushaltsführung. Übertragbarkeit und Folgerecht prüfen.', JSON.stringify(HOUSEHOLD_DECISIONS))
-  if (TREATY.test(topic)) {
-    lines.push('Zuerst Wohnstaat und Arbeitsstaat klären. Nur für Deutschland–Schweiz Art. 15a prüfen. Zeitraum, Arbeitsorte, Beschäftigungsumfang und berufliche Gründe mit Nachweisen klären. Private Übernachtungen und volle Homeoffice-Tage getrennt erfassen. Vorher kein Besteuerungsland vorschlagen.', sources.treaty)
+  if (TREATY.test(topic) || /schweizer(?:ische[nr]?)?\s+(?:arbeitgeber|quellensteuer)|arbeite(?:n|t|st)?\s+in der schweiz/i.test(topic)) {
+    lines.push('Zuerst Wohnstaat und Arbeitsstaat klären. Nur für Deutschland–Schweiz Art. 15a prüfen. Entscheidend ist die regelmäßige Rückkehr. Keine feste Grenzzone oder ausnahmslos tägliche Heimfahrt voraussetzen. [estg-19] belegt nur die Lohnart. Für das Besteuerungsrecht Art. 15a DBA nennen, ohne Verweis auf § 19. Verwende für die Angaben die Bezeichnungen Tätigkeit und Arbeitsland, keine internen Feldnamen. Zeitraum, Arbeitsorte, Beschäftigungsumfang und berufliche Gründe mit Nachweisen klären. Private Übernachtungen und volle Homeoffice-Tage getrennt erfassen. Vorher kein Besteuerungsland vorschlagen.', sources.treaty)
     if (year >= SWISS_RETURN_RULE.from && reviewedYear(year)) lines.push('Zusätzlich tatsächliche Hin- und Rückfahrten im Verhältnis zu vereinbarten Arbeitstagen prüfen. Mindestanteil ' + SWISS_RETURN_RULE.minimumShare * 100 + ' %.', sources.treaty2026)
   }
   if (lines.length && year !== caseYear) lines.unshift('Abweichendes Fragejahr ' + year + '. Keine Fallwerte übertragen oder im geöffneten Jahr ändern.')
@@ -171,7 +171,7 @@ export function reviewSwissEmployment(message: string, year: number) {
     ? 'Bei unterjähriger Beschäftigung ist die Jahresgrenze anteilig zu kürzen. Prüfe dafür die genauen Beschäftigungszeiten und den Beschäftigungsumfang.'
     : `Bei ${months} vollen Monaten in Vollzeit liegt die anteilige Grenze bei ${months * perMonth} Tagen (${perMonth} je Monat). Bei genau dieser Zahl ist die Grenze noch eingehalten.${comparison}`
   return reply(
-    'Die Angaben „Angestellt“ und „Ja, in die Schweiz“ beschreiben deine Beschäftigung. Wenn beide Angaben stimmen, kannst du diese zwei Entwürfe übernehmen. Sie entscheiden noch nicht, wo der Lohn zu versteuern ist.',
+    'Die Angaben „Angestellt“ und „Ja, in die Schweiz“ beschreiben deine Beschäftigung. Wenn beide Angaben stimmen, kannst du sie übernehmen. Wo der Lohn zu versteuern ist, bleibt noch offen.',
     'Prüfe vor der Steuerzuordnung die beruflichen Nichtrückkehrtage nach Art. 15a DBA Deutschland–Schweiz. ' + period,
     'Gleiche die Tage mit deinem Kalender und der Arbeitgeberbescheinigung Gre-3 ab. Private Übernachtungen und ganze Homeoffice-Tage zählen dafür nicht mit. Prüfe anschließend Lohn und Quellensteuer am Schweizer Lohnausweis. Ich habe nichts geändert.',
   )

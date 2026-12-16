@@ -36,7 +36,7 @@ runs:
     - name: GCS emulator up and healthy (contract test)
       if: inputs.gcs-emulator == 'true'
       shell: bash
-      run: docker compose -f docker-compose.yml -f "$RUNNER_TEMP/registry-images.json" --profile contract up -d --wait fake-gcs
+      run: bash scripts/ci/start-gcs.sh
     - name: ClamAV healthy (signatures loaded)
       shell: bash
       run: docker compose -f docker-compose.yml -f "$RUNNER_TEMP/registry-images.json" up -d --wait clamav

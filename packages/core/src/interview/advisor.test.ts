@@ -527,6 +527,11 @@ describe('reviewed advice before model selection', () => {
     expect(evidence('Familienheimfahrten')).toContain('VIII R 15/24')
     expect(evidence('Bin ich Grenzgänger Schweiz 2026?')).toContain('20 %')
     expect(evidence('Bin ich Grenzgänger Schweiz 2025?')).not.toContain('20 %')
+    const abroad = evidence('Ich wohne in Deutschland. Mein Schweizer Arbeitgeber zieht Quellensteuer ab. Muss ich 2022 doppelt zahlen?')
+    expect(abroad).toContain('Art. 15a')
+    expect(abroad).toContain('Grenzzone')
+    expect(abroad).toContain('regelmäßige Rückkehr')
+    expect(abroad).not.toContain('20 %')
     expect(evidence('Hallo')).toBe('')
   })
   it('distinguishes workspace costs, daily allowance, business expenses and time of receipt', () => {
