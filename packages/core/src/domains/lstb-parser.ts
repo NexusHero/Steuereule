@@ -1,12 +1,5 @@
-import { sumEuroAmounts } from '../common/cents'
-import {
-  EMPTY_WAGE_TAX_CERTIFICATE,
-  validCertificateAmount,
-  setWageTaxCertificateField,
-  wageTaxCertificateStatus,
-  type WageTaxCertificateData,
-  type WageTaxCertificateFieldId,
-} from './lstb'
+import { asCents, exactCentsFromText, type Cents } from '../common/cents'
+import { wageTaxCertificateStatus, type WageTaxCertificateFieldId } from './lstb'
 import { occursInOrder, wordThenWord } from './text-scan'
 
 export type LstbExtractedFieldStatus = 'ok' | 'pruefen'
@@ -24,27 +17,27 @@ export type LstbFieldReason =
   | 'empty_line'
 
 /** One summand of a field's calculation, e.g. line 23a with its printed amount. Formatting is the UI's job. */
-export interface LstbCalculationTerm {
+export interface LstbCalculationTerm<Amount extends number = number> {
   readonly line: string
-  readonly amount: number
+  readonly amount: Amount
 }
 
-export interface LstbExtractedField {
-  readonly value: number | null
+export interface LstbExtractedField<Amount extends number = number> {
+  readonly value: Amount | null
   readonly status: LstbExtractedFieldStatus
   readonly sourceLines: readonly string[]
   /** Summands that make up `value` (empty when nothing was read). */
-  readonly calculation: readonly LstbCalculationTerm[]
+  readonly calculation: readonly LstbCalculationTerm<Amount>[]
   readonly reason: LstbFieldReason | null
 }
 
-export interface LstbSvBreakdown {
-  readonly line23: number | null
-  readonly line23a: number | null
-  readonly line23b: number | null
-  readonly line25: number | null
-  readonly line26: number | null
-  readonly line27: number | null
+export interface LstbSvBreakdown<Amount extends number = Cents> {
+  readonly line23: Amount | null
+  readonly line23a: Amount | null
+  readonly line23b: Amount | null
+  readonly line25: Amount | null
+  readonly line26: Amount | null
+  readonly line27: Amount | null
 }
 
 /**
@@ -68,26 +61,28 @@ export type LstbScanLine = (typeof LSTB_SCAN_LINES)[number]
 
 /** Printed amounts of the rows beside 3, 4 and 23–27, by their number on the form. */
 export type LstbExtraRow = '5' | '6' | '7' | '22a' | '22b' | '24a' | '24b' | '24c'
-export type LstbExtraRowAmounts = Readonly<Partial<Record<LstbExtraRow, number | null>>>
+export type LstbExtraRowAmounts = Readonly<Partial<Record<LstbExtraRow, Cents | null>>>
+
+type PrintedField = LstbExtractedField<Cents>
 
 export interface LstbExtractionResult {
   readonly taxYear: number | null
   readonly fields: {
-    readonly bruttoarbeitslohn: LstbExtractedField
-    readonly lohnsteuer: LstbExtractedField
-    readonly sozialversicherung: LstbExtractedField
+    readonly bruttoarbeitslohn: PrintedField
+    readonly lohnsteuer: PrintedField
+    readonly sozialversicherung: PrintedField
   }
   readonly svBreakdown: LstbSvBreakdown
   /** Every further line of the mask; `value: null` with reason `missing` where the certificate prints none. */
-  readonly lines: Readonly<Record<LstbScanLine, LstbExtractedField>>
+  readonly lines: Readonly<Record<LstbScanLine, PrintedField>>
   /** Fields that are missing or need a check (`pruefen`); empty when the certificate read cleanly. */
   readonly unresolvedFields: readonly WageTaxCertificateFieldId[]
 }
 
 export interface LstbExtractionInput {
   readonly taxYear: number | null
-  readonly line3Brutto: number | null
-  readonly line4Lohnsteuer: number | null
+  readonly line3Brutto: Cents | null
+  readonly line4Lohnsteuer: Cents | null
   readonly svBreakdown: LstbSvBreakdown
   readonly unreadableFields?: readonly WageTaxCertificateFieldId[] | undefined
   readonly hasAmbiguity?: readonly WageTaxCertificateFieldId[] | undefined
@@ -99,60 +94,24 @@ export interface LstbExtractionInput {
 
 const MIN_LSTB_YEAR = 2020
 const MAX_LSTB_YEAR = 2030
-const MAX_REASONABLE_EUR = 10_000_000
+const MAX_PRINTED_CENTS = 1_000_000_000
 
 function isSupportedLstbYear(year: number): boolean {
   return Number.isInteger(year) && year >= MIN_LSTB_YEAR && year <= MAX_LSTB_YEAR
 }
 
-/**
- * Parses a German or OCR-noisy Euro amount string (e.g. "54.320,00", "5.051.76",
- * "48 000,50 EUR", "48000") into a non-negative finite number (up to 2 decimal places).
- * Returns null for dates, line ordinals ("9."), percentages, or unreadable noise.
- */
-export function parseGermanOcrAmount(raw: string): number | null {
-  if (!raw) return null
-  const trimmed = raw
-    .trim()
-    .replace(/[€]/g, '')
-    .replace(/\b(?:EUR|Euro)\b/gi, '')
-    .trim()
-
-  if (!trimmed || /%/.test(trimmed)) return null
-  // Reject German dates DD.MM.YYYY or DD.MM.YY
-  if (/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(trimmed)) return null
-
+/** Printed EUR, with either a German comma or the OCR dot in the last position. */
+export function parseGermanOcrAmount(raw: string): Cents | null {
+  const trimmed = raw?.replace(/€/g, '').replace(/\b(?:EUR|Euro)\b/gi, '').trim()
+  if (!trimmed || /^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(trimmed)) return null
   const compact = trimmed.replace(/\s+/g, '')
-
-  // Standard German decimal comma: "54.320,00" or "54320,5" or "0,00"
-  if (/^\d{1,3}(?:\.\d{3})*,\d{1,2}$/.test(compact) || /^\d+,\d{1,2}$/.test(compact)) {
-    const num = Number.parseFloat(compact.replace(/\./g, '').replace(',', '.'))
-    return Number.isFinite(num) && num >= 0 && num <= MAX_REASONABLE_EUR ? num : null
-  }
-
-  // Standard German thousands without decimal comma: "54.320" or "1.200.000"
-  if (/^\d{1,3}(?:\.\d{3})+$/.test(compact)) {
-    const num = Number.parseInt(compact.replace(/\./g, ''), 10)
-    return Number.isFinite(num) && num >= 0 && num <= MAX_REASONABLE_EUR ? num : null
-  }
-
-  // OCR dot-decimal artifact: "5.051.76" or "48.000.00" or "5051.76"
-  const dotDecimalMatch = /^(\d{1,3}(?:\.\d{3})*|\d+)\.(\d{2})$/.exec(compact)
-  if (dotDecimalMatch && dotDecimalMatch[1] && dotDecimalMatch[2]) {
-    const intPart = dotDecimalMatch[1].replace(/\./g, '')
-    const num = Number.parseFloat(`${intPart}.${dotDecimalMatch[2]}`)
-    return Number.isFinite(num) && num >= 0 && num <= MAX_REASONABLE_EUR ? num : null
-  }
-
-  // Plain integer: "48000" or "0"
-  if (/^\d{1,7}$/.test(compact)) {
-    const num = Number.parseInt(compact, 10)
-    return Number.isFinite(num) && num >= 0 && num <= MAX_REASONABLE_EUR ? num : null
-  }
-
-  return null
+  // Bound the text before constructing an integer. Grouped and ungrouped
+  // numbers share the same upper limit, including any fractional part.
+  const match = /^(\d{1,3}(?:\.\d{3}){1,2}|\d{1,8})(?:,(\d{1,2})|\.(\d{2}))?$/.exec(compact)
+  if (!match) return null
+  const whole = match[1]!.replace(/\./g, '')
+  return normalizeCents(exactCentsFromText(whole + '.' + (match[2] ?? match[3] ?? '00')))
 }
-
 /**
  * Extracts the tax year printed on a Lohnsteuerbescheinigung from its explicit header or
  * certification period only; anything else returns null.
@@ -196,11 +155,15 @@ function yearAfterPeriodLabel(text: string): string | undefined {
   return undefined
 }
 
-function normalizeNonNegNum(val: number | null | undefined): number | null {
-  if (val === null || val === undefined || !Number.isFinite(val) || val < 0 || val > MAX_REASONABLE_EUR) {
+function normalizeCents(val: Cents | null | undefined): Cents | null {
+  if (val === null || val === undefined || !Number.isSafeInteger(val) || val < 0 || val > MAX_PRINTED_CENTS) {
     return null
   }
   return val
+}
+
+function sumCents(...values: Cents[]): Cents {
+  return asCents(values.reduce((sum, value) => sum + value, 0))
 }
 
 /**
@@ -213,15 +176,15 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
   const unreadableSet = new Set(input.unreadableFields ?? [])
   const ambiguousSet = new Set(input.hasAmbiguity ?? [])
 
-  const grossWage = normalizeNonNegNum(input.line3Brutto)
-  const line4 = normalizeNonNegNum(input.line4Lohnsteuer)
+  const grossWage = normalizeCents(input.line3Brutto)
+  const line4 = normalizeCents(input.line4Lohnsteuer)
 
-  const sv23a = normalizeNonNegNum(input.svBreakdown.line23a)
-  const sv23b = normalizeNonNegNum(input.svBreakdown.line23b)
-  const sv23 = normalizeNonNegNum(input.svBreakdown.line23)
-  const sv25 = normalizeNonNegNum(input.svBreakdown.line25)
-  const sv26 = normalizeNonNegNum(input.svBreakdown.line26)
-  const sv27 = normalizeNonNegNum(input.svBreakdown.line27)
+  const sv23a = normalizeCents(input.svBreakdown.line23a)
+  const sv23b = normalizeCents(input.svBreakdown.line23b)
+  const sv23 = normalizeCents(input.svBreakdown.line23)
+  const sv25 = normalizeCents(input.svBreakdown.line25)
+  const sv26 = normalizeCents(input.svBreakdown.line26)
+  const sv27 = normalizeCents(input.svBreakdown.line27)
 
   const svBreakdown: LstbSvBreakdown = {
     line23: sv23,
@@ -246,7 +209,7 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
   if (sv27 !== null) svEntries.push({ line: '27', amount: sv27, category: 'alv' })
 
   // Contributions are added in cents. Rounding each row before addition changes the annual total.
-  const socialTotal = svEntries.length > 0 ? sumEuroAmounts(...svEntries.map(entry => entry.amount)) : null
+  const socialTotal = svEntries.length > 0 ? sumCents(...svEntries.map(entry => entry.amount)) : null
   const wageTax = line4
 
   const certStatus = certificateStatus(grossWage, wageTax, socialTotal)
@@ -279,13 +242,13 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
     .filter(([, field]) => field.status === 'pruefen')
     .map(([id]) => id)
 
-  const extra = (row: LstbExtraRow): number | null => normalizeNonNegNum(input.extraRows?.[row])
-  const rows = (...pairs: readonly (readonly [string, number | null])[]) => pairs.filter((pair): pair is readonly [string, number] => pair[1] !== null)
+  const extra = (row: LstbExtraRow): Cents | null => normalizeCents(input.extraRows?.[row])
+  const rows = (...pairs: readonly (readonly [string, Cents | null])[]) => pairs.filter((pair): pair is readonly [string, Cents] => pair[1] !== null)
   const rvEmployee = svEntries.filter((e) => e.category === 'rv').map((e) => [e.line, e.amount] as const)
   const ambiguousLines = new Set(input.ambiguousLines ?? [])
-  const lineOf = (line: LstbScanLine, printed: readonly (readonly [string, number])[]): LstbExtractedField =>
+  const lineOf = (line: LstbScanLine, printed: readonly (readonly [string, Cents])[]): PrintedField =>
     lineField(printed, ambiguousLines.has(line))
-  const lines: Record<LstbScanLine, LstbExtractedField> = {
+  const lines: Record<LstbScanLine, PrintedField> = {
     solidaritaetszuschlag: lineOf('solidaritaetszuschlag', rows(['5', extra('5')])),
     kirchensteuer: lineOf('kirchensteuer', rows(['6', extra('6')])),
     kirchensteuerEhegatte: lineOf('kirchensteuerEhegatte', rows(['7', extra('7')])),
@@ -313,7 +276,7 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
 
 interface Contribution {
   readonly line: string
-  readonly amount: number
+  readonly amount: Cents
   readonly category: 'rv' | 'kv' | 'pv' | 'alv'
 }
 
@@ -323,7 +286,7 @@ interface ScanFlags {
   readonly conflict: boolean
 }
 
-function wageField(line: '3' | '4', amount: number | null, flags: ScanFlags): LstbExtractedField {
+function wageField(line: '3' | '4', amount: Cents | null, flags: ScanFlags): PrintedField {
   const sourceLines = [line]
   if (amount === null) {
     return { value: null, status: 'pruefen', sourceLines, calculation: [], reason: flags.unreadable ? 'unreadable' : 'missing' }
@@ -334,7 +297,7 @@ function wageField(line: '3' | '4', amount: number | null, flags: ScanFlags): Ls
   return { value: amount, status: reason === null ? 'ok' : 'pruefen', sourceLines, calculation: [{ line, amount }], reason }
 }
 
-function socialInsurance(entries: readonly Contribution[], value: number | null, flags: ScanFlags): LstbExtractedField {
+function socialInsurance(entries: readonly Contribution[], value: Cents | null, flags: ScanFlags): PrintedField {
   if (value === null) {
     return { value, status: 'pruefen', sourceLines: [], calculation: [], reason: flags.unreadable ? 'unreadable' : 'missing' }
   }
@@ -355,17 +318,17 @@ function socialInsurance(entries: readonly Contribution[], value: number | null,
  * Zeile 24 has to be answered once 25 or 26 holds a contribution, „0, wenn die Zeile leer ist“ (ADR-0093):
  * a certificate that prints them without a row 24 proposes that 0, to be checked (OCR may have lost the row).
  */
-function subsidiesField(read: LstbExtractedField, healthOrCareRead: boolean): LstbExtractedField {
+function subsidiesField(read: PrintedField, healthOrCareRead: boolean): PrintedField {
   if (read.value !== null || !healthOrCareRead) return read
-  return { value: 0, status: 'pruefen', sourceLines: ['24'], calculation: [], reason: 'empty_line' }
+  return { value: asCents(0), status: 'pruefen', sourceLines: ['24'], calculation: [], reason: 'empty_line' }
 }
 
 /** One further line of the mask from its printed rows: euros with cents. */
-function lineField(printed: readonly (readonly [string, number])[], ambiguous: boolean): LstbExtractedField {
+function lineField(printed: readonly (readonly [string, Cents])[], ambiguous: boolean): PrintedField {
   const sourceLines = printed.map(([line]) => line)
   if (printed.length === 0) return { value: null, status: 'pruefen', sourceLines, calculation: [], reason: 'missing' }
   const amounts = printed.map(([, amount]) => amount)
-  const value = sumEuroAmounts(...amounts)
+  const value = sumCents(...amounts)
   return {
     value,
     status: ambiguous ? 'pruefen' : 'ok',
@@ -515,7 +478,7 @@ function classifySubRows(lines: readonly string[]): { readonly keys: ReadonlyMap
  * Extracts the trailing monetary value from an LStB line, ignoring line ordinals such as
  * "ohne 9. und 10." or "von 3." at the middle of official BMF headings.
  */
-function extractTrailingAmount(line: string, isRowHeader: boolean): number | null {
+function extractTrailingAmount(line: string, isRowHeader: boolean): Cents | null {
   let sanitized = (isRowHeader ? rowSegment(line) : line).replace(
     /\b(?:ohne|nach|von|gemäß|zu|lt\.|Zeile|Nr\.|Abs\.)\s+\d+\.?(?:\s*(?:und|bis|,|\/)\s*\d+\.?)*/gi,
     ' ',
@@ -532,7 +495,7 @@ function extractTrailingAmount(line: string, isRowHeader: boolean): number | nul
   if (!sanitized) return null
 
   const amountRegex = /(?:^|\s)((?:\d{1,3}(?:[.\s]\d{3})+|\d+)(?:[,.]\d{1,2})?)(?:\s*(?:€|EUR|Euro))?(?=\s*$|\s+\S*$)/g
-  let lastValid: number | null = null
+  let lastValid: Cents | null = null
   for (const m of sanitized.matchAll(amountRegex)) {
     const candidate = m[1]
     if (!candidate) continue
@@ -560,10 +523,10 @@ export function parseLstbTextDeterministically(rawText: string): LstbExtractionR
   const taxYear = extractLstbTaxYear(rawText)
   const lines = rawText.split(/\r?\n/)
 
-  const printed = new Map<TargetRowKey, number>()
+  const printed = new Map<TargetRowKey, Cents>()
   const conflicting = new Set<TargetRowKey>()
   // A row printed twice with different amounts keeps the first and is marked, even for a one-cent difference.
-  const assignLine = (key: TargetRowKey, value: number) => {
+  const assignLine = (key: TargetRowKey, value: Cents) => {
     const before = printed.get(key)
     if (before === undefined) printed.set(key, value)
     else if (before !== value) conflicting.add(key)
@@ -610,7 +573,7 @@ export function parseLstbTextDeterministically(rawText: string): LstbExtractionR
   // A single pension row without its block number may be the employer's.
   if (subRows.ambiguous) ambiguousLines.add('rvArbeitnehmer')
 
-  const row = (key: TargetRowKey): number | null => printed.get(key) ?? null
+  const row = (key: TargetRowKey): Cents | null => printed.get(key) ?? null
   return evaluateLstbExtraction({
     taxYear,
     line3Brutto: row('3'),
@@ -720,11 +683,11 @@ export function selectLstbRelevantLines(rawText: string): string {
 export interface LstbTextFallbackSuggestion {
   readonly line3Brutto: number | null
   readonly line4Lohnsteuer: number | null
-  readonly svBreakdown: LstbSvBreakdown
+  readonly svBreakdown: LstbSvBreakdown<number>
 }
 
-function amountsPrintedIn(text: string): readonly number[] {
-  const amounts: number[] = []
+function amountsPrintedIn(text: string): readonly Cents[] {
+  const amounts: Cents[] = []
   for (const m of text.matchAll(/\d{1,3}(?:[.\s]\d{3})+(?:[,.]\d{1,2})?|\d+(?:[,.]\d{1,2})?/g)) {
     const parsed = parseGermanOcrAmount(m[0])
     if (parsed !== null) amounts.push(parsed)
@@ -732,9 +695,10 @@ function amountsPrintedIn(text: string): readonly number[] {
   return amounts
 }
 
-function groundedIn(printed: readonly number[], value: number | null): number | null {
-  if (value === null || !Number.isFinite(value)) return null
-  return printed.some((p) => Math.abs(p - value) < 0.005) ? value : null
+function groundedIn(printed: readonly Cents[], value: number | null): Cents | null {
+  if (value === null || !/^\d{1,8}(?:\.\d{1,2})?$/.test(String(value))) return null
+  const cents = exactCentsFromText(String(value))
+  return printed.includes(cents) ? cents : null
 }
 
 /**
@@ -753,7 +717,7 @@ export function applyLstbTextFallback(
   groundingText: string,
 ): LstbExtractionResult {
   const printed = amountsPrintedIn(groundingText)
-  const rawAmount = (field: LstbExtractedField): number | null => field.calculation[0]?.amount ?? null
+  const rawAmount = (field: PrintedField): Cents | null => field.calculation[0]?.amount ?? null
 
   const bruttoFromFallback = stage1.fields.bruttoarbeitslohn.value === null
   const lohnsteuerFromFallback = stage1.fields.lohnsteuer.value === null
@@ -782,7 +746,7 @@ export function applyLstbTextFallback(
   const pick = (
     id: WageTaxCertificateFieldId,
     fromFallback: boolean,
-  ): LstbExtractedField => {
+  ): PrintedField => {
     const before = stage1.fields[id]
     const after = merged.fields[id]
     if (fromFallback) {
@@ -813,14 +777,14 @@ export function applyLstbTextFallback(
  * every `ok` field becomes `pruefen` with reason `ocr_source`. Only a PDF text layer can be green.
  */
 export function capOcrSourcedExtraction(result: LstbExtractionResult): LstbExtractionResult {
-  const cap = (field: LstbExtractedField): LstbExtractedField =>
+  const cap = (field: PrintedField): PrintedField =>
     field.status === 'ok' ? { ...field, status: 'pruefen', reason: 'ocr_source' } : field
   const fields = {
     bruttoarbeitslohn: cap(result.fields.bruttoarbeitslohn),
     lohnsteuer: cap(result.fields.lohnsteuer),
     sozialversicherung: cap(result.fields.sozialversicherung),
   }
-  const lines = Object.fromEntries(LSTB_SCAN_LINES.map((line) => [line, cap(result.lines[line])])) as Record<LstbScanLine, LstbExtractedField>
+  const lines = Object.fromEntries(LSTB_SCAN_LINES.map((line) => [line, cap(result.lines[line])])) as Record<LstbScanLine, PrintedField>
   return {
     ...result,
     fields,
@@ -865,17 +829,11 @@ function rowByHeading(line: string): MatchedRowKey | null {
   return null
 }
 
-function certificateStatus(grossWage: number | null, wageTax: number | null, socialTotal: number | null) {
-  // Plausibility check via shared domain rule wageTaxCertificateStatus
-  let certData: WageTaxCertificateData = EMPTY_WAGE_TAX_CERTIFICATE
-  if (grossWage !== null && validCertificateAmount(grossWage)) {
-    certData = setWageTaxCertificateField(certData, 'bruttoarbeitslohn', { kind: 'erfasst', value: grossWage })
-  }
-  if (wageTax !== null && validCertificateAmount(wageTax)) {
-    certData = setWageTaxCertificateField(certData, 'lohnsteuer', { kind: 'erfasst', value: wageTax })
-  }
-  if (socialTotal !== null && validCertificateAmount(socialTotal)) {
-    certData = setWageTaxCertificateField(certData, 'sozialversicherung', { kind: 'erfasst', value: socialTotal })
-  }
-  return wageTaxCertificateStatus(certData)
+function certificateStatus(grossWage: Cents | null, wageTax: Cents | null, socialTotal: Cents | null) {
+  const field = (value: Cents | null) => value === null ? { kind: 'offen' as const } : { kind: 'erfasst' as const, value }
+  return wageTaxCertificateStatus<Cents>({
+    bruttoarbeitslohn: field(grossWage),
+    lohnsteuer: field(wageTax),
+    sozialversicherung: field(socialTotal),
+  })
 }

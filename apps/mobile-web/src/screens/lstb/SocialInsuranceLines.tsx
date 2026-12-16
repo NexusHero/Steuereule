@@ -16,7 +16,7 @@ import { APP_NS } from '../../i18n/resources'
 import { watchSaveResult } from '../shared/saveFeedback'
 import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 import { eurosWithCentsOrUnreadable } from '../shared/amountField'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount, wageInputText } from '../shared/germanNumber'
 import { LineInput, makeStyles } from './ChurchTaxLines'
 import { formatMoneyIn } from '../../i18n/localeFormat'
 
@@ -117,10 +117,9 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
 
 function EuroCentsInput({ label, stored, onCommit, testID }: { label: string; stored: number | null; onCommit: (value: number | null) => void; testID: string }) {
   const { t: tr } = useTranslation(APP_NS)
-  const format = (v: number | null) => (v === null ? '' : String(v).replace('.', ','))
-  const [text, setText] = useState(format(stored))
+  const [text, setText] = useState(wageInputText(stored))
   const [unreadable, setUnreadable] = useState(false)
-  useEffect(() => setText(format(stored)), [stored])
+  useEffect(() => setText(wageInputText(stored)), [stored])
   const commit = () => {
     const value = eurosWithCentsOrUnreadable(text)
     setUnreadable(value === 'unreadable')

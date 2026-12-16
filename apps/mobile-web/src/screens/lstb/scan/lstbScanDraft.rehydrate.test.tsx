@@ -12,7 +12,7 @@ describe('buildFieldDraft', () => {
   })
 
   it('preserves the original cents and confirms a green field', () => {
-    expect(buildFieldDraft(extracted({ value: 48000.4 }))).toMatchObject({ text: '48000,4', status: 'ok', confirmed: true, sourceLines: [], calculation: [], reason: null })
+    expect(buildFieldDraft(extracted({ value: 48000.4 }))).toMatchObject({ text: '48000,40', status: 'ok', confirmed: true, sourceLines: [], calculation: [], reason: null })
   })
 
   it('leaves an unreadable value empty and asks for a check instead of confirming it', () => {

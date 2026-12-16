@@ -1,4 +1,4 @@
-import { centsFromEuro, WHOLE_EURO } from '../common/cents'
+import { asCents, type Cents } from '../common/cents'
 import { isIsoDate } from '../common/dates'
 import { printedHolderName } from './document-assignment'
 import {
@@ -22,18 +22,18 @@ export function splitLstbCertificates(text: string) {
   }))
 }
 
-function sumCents(values: number[]) {
-  return values.reduce((total, value) => total + centsFromEuro(value), 0) / WHOLE_EURO
+function sumCents(values: Cents[]) {
+  return asCents(values.reduce((total, value) => total + value, 0))
 }
 
-function combine(parts: LstbExtractedField[], cents = false): LstbExtractedField {
+function combine(parts: LstbExtractedField<Cents>[]): LstbExtractedField<Cents> {
   const calculation = parts.flatMap(part => part.calculation)
   const first = parts.find(part => part.value !== null) ?? parts[0]!
   if (!calculation.length) return first
   const amount = sumCents(calculation.map(term => term.amount))
   const problem = parts.find(part => part.status === 'pruefen')
   return {
-    value: cents ? amount : Math.round(amount), calculation, sourceLines: calculation.map(term => term.line),
+    value: amount, calculation, sourceLines: calculation.map(term => term.line),
     status: problem ? 'pruefen' : 'ok', reason: problem?.reason ?? null,
   }
 }
@@ -41,11 +41,11 @@ function combine(parts: LstbExtractedField[], cents = false): LstbExtractedField
 function combineCertificates(parts: LstbExtractionResult[]): LstbExtractionResult {
   const fields = {
     bruttoarbeitslohn: combine(parts.map(item => item.fields.bruttoarbeitslohn)),
-    lohnsteuer: combine(parts.map(item => item.fields.lohnsteuer), true),
+    lohnsteuer: combine(parts.map(item => item.fields.lohnsteuer)),
     sozialversicherung: combine(parts.map(item => item.fields.sozialversicherung)),
   }
   const lines = { ...parts[0]!.lines }
-  for (const key of LSTB_SCAN_LINES) lines[key] = combine(parts.map(item => item.lines[key]), key === 'solidaritaetszuschlag')
+  for (const key of LSTB_SCAN_LINES) lines[key] = combine(parts.map(item => item.lines[key]))
   const svBreakdown = { ...parts[0]!.svBreakdown }
   for (const key of Object.keys(svBreakdown) as (keyof LstbSvBreakdown)[]) {
     const amounts = parts.map(item => item.svBreakdown[key]).filter(value => value !== null)

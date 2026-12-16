@@ -1,3 +1,4 @@
+import { wageInputText } from '../shared/germanNumber'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -184,13 +185,13 @@ function LstbFieldEditor({
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const s = makeStyles(t)
-  const [text, setText] = useState(state.kind === 'erfasst' ? String(state.value).replace('.', ',') : '')
+  const [text, setText] = useState(state.kind === 'erfasst' ? wageInputText(state.value) : '')
   const [unreadable, setUnreadable] = useState(false)
   const serverValue = state.kind === 'erfasst' ? state.value : null
 
   useEffect(() => {
     report(fieldId)
-    setText(serverValue === null ? '' : String(serverValue).replace('.', ','))
+    setText(wageInputText(serverValue))
   }, [state.kind, serverValue, report, fieldId])
 
   function commit() {

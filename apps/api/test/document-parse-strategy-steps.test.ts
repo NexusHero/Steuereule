@@ -127,7 +127,8 @@ describe('LStB steps', () => {
 
   it('points the summary at the gross wage and carries every line', () => {
     const extraction = parseLstbTextDeterministically(LSTB_TEXT)
-    expect(lstbSummary(extraction, 2024)).toMatchObject({ suggestedScreen: 'lstb', suggestedField: 'bruttoarbeitslohn', suggestedValue: String(extraction.fields.bruttoarbeitslohn.value), taxYear: 2025 })
+    expect(extraction.fields.bruttoarbeitslohn.value).toBe(5432000)
+    expect(lstbSummary(extraction, 2024)).toMatchObject({ suggestedScreen: 'lstb', suggestedField: 'bruttoarbeitslohn', amountEur: 54320, suggestedValue: '54320', taxYear: 2025 })
     const dtos = lstbFieldDtos(extraction)
     expect(Object.keys(dtos.fields)).toEqual(['bruttoarbeitslohn', 'lohnsteuer', 'sozialversicherung'])
     expect(Object.keys(dtos.lines)).toHaveLength(10)

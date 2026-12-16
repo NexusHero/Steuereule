@@ -1,3 +1,4 @@
+import { wageInputText } from '../../shared/germanNumber'
 import type {
   AdvisorChatMessageDto,
   CalculationTermDto,
@@ -66,7 +67,7 @@ export interface StagedLstbScanDraft {
 
 /** Preserve the printed cents when staging each certificate line. */
 function lineText(line: LineId, value: number): string {
-  return line === 'solidaritaetszuschlag' ? value.toFixed(2).replace('.', ',') : String(value).replace('.', ',')
+  return line === 'solidaritaetszuschlag' ? value.toFixed(2).replace('.', ',') : wageInputText(value)
 }
 
 /** The lines a scan read (`value` set), as drafts. */
@@ -86,7 +87,7 @@ export function buildEmployerDraft(employer: LstbExtractedEmployerDto | undefine
 }
 
 export function buildFieldDraft(field: LstbExtractedFieldDto): StagedFieldDraft {
-  const text = field.value !== null && Number.isFinite(field.value) ? String(field.value).replace('.', ',') : ''
+  const text = field.value !== null && Number.isFinite(field.value) ? wageInputText(field.value) : ''
   return {
     text,
     status: field.status,
@@ -119,7 +120,7 @@ export function rehydrateDraftFromAdvisorMessages(
       const action = byField.get(fieldId)
       const status = action?.confidenceStatus ?? 'ok'
       return {
-        text: (action?.newValue ?? '').replace('.', ','),
+        text: wageInputText(action?.newValue),
         status,
         confirmed: status === 'ok',
         sourceLines: action?.sourceLines ?? [],

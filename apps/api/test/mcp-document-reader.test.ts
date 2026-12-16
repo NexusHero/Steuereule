@@ -121,3 +121,20 @@ it('reports grouped Swiss amounts and family allowances directly in Rappen', () 
     { feld: 'familienzulagenChf', wert: { rappen: 20001 } },
   ]))
 })
+
+it('sums cents across non-overlapping German certificates without scaling the result twice', () => {
+  const first = [
+    'Ausdruck der elektronischen Lohnsteuerbescheinigung für 2025', 'Arbeitnehmer: Eva Muster',
+    'Bescheinigungszeitraum 01.01.2025 - 30.06.2025', 'Steuerklasse: III',
+    '3. Bruttoarbeitslohn 21.000,49', '4. Einbehaltene Lohnsteuer 3.000,30',
+    '5. Solidaritätszuschlag 10,05', '6. Einbehaltene Kirchensteuer des Arbeitnehmers von 3. 80,01',
+  ].join('\n')
+  const second = first.replace('01.01.2025 - 30.06.2025', '01.07.2025 - 31.12.2025').replace('21.000', '23.000')
+  const report = reader.readDocument([first, second].join('\n'), 2025)
+  expect(report.felder).toEqual(expect.arrayContaining([
+    { feld: 'bruttoarbeitslohn', wert: { cent: 4400098 } },
+    { feld: 'lohnsteuer', wert: { cent: 600060 } },
+    { feld: 'solidaritaetszuschlag', wert: { cent: 2010 } },
+    { feld: 'kirchensteuer', wert: { cent: 16002 } },
+  ]))
+})

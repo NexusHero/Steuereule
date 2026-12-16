@@ -1,9 +1,17 @@
-import type { Cents, Rappen } from '@steuereule/core'
+import { exactCentsFromText, type Cents, type Rappen } from '@steuereule/core'
 
 /** Ungrouped input text for a previously validated EUR or CHF amount. */
 export function moneyInputText(count: Cents | Rappen): string {
   const digits = String(Math.abs(count)).padStart(3, '0')
   return `${count < 0 ? '-' : ''}${digits.slice(0, -2)},${digits.slice(-2)}`
+}
+
+/** Preserve compact whole euros, but always show both digits of a fractional wage. */
+export function wageInputText(value: number | string | null | undefined): string {
+  if (value == null) return ''
+  const raw = String(value)
+  if (!/^\d+\.\d{1,2}$/.test(raw)) return raw.replace('.', ',')
+  return moneyInputText(exactCentsFromText(raw))
 }
 
 /**

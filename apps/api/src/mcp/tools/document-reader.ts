@@ -41,8 +41,8 @@ export function readDocument(rawText: string, taxYear: number) {
       const { extraction: read, splitRequired } = readLstbBundle(rawText)
       if (splitRequired) return { ...result('lstb', null, {}), hinweis: 'Bitte die Bescheinigungen einzeln prüfen. Person, Jahr, Zeitraum, Steuerklasse und Beträge abgleichen.' }
       const entries = Object.entries({ ...read.fields, ...read.lines })
-      const pruefen = entries.flatMap(([feld, item]) => item.status !== 'ok' && item.value !== null ? [{ feld, wert: outputValue('lstb', feld, item.value), grund: item.reason }] : [])
-      const safe = result('lstb', read.taxYear, Object.fromEntries(entries.filter(([, item]) => item.status === 'ok').map(([field, item]) => [field, item.value])))
+      const pruefen = entries.flatMap(([feld, item]) => item.status !== 'ok' && item.value !== null ? [{ feld, wert: { cent: item.value }, grund: item.reason }] : [])
+      const safe = result('lstb', read.taxYear, Object.fromEntries(entries.filter(([, item]) => item.status === 'ok').map(([field, item]) => [field, item.value === null ? null : { cent: item.value }])))
       return { ...safe, pruefen, hinweis: pruefen.length ? safe.hinweis + ' Unklare Zeilen unter „pruefen“ am Original abgleichen.' : safe.hinweis }
     }
     case 'kapitalbescheinigung': {

@@ -1,4 +1,4 @@
-import { euroFromCents, type Cents } from '@steuereule/core'
+import { euroFromCents, majorText, type Cents } from '@steuereule/core'
 import { holderWithoutPartner } from '../ch-certificate-scan/document-holder.js'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { z } from 'zod'
@@ -115,7 +115,6 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
     // the person, the linked record and the values already entered are those of that year.
     const filingYear = receiptFilingYear(extraction.taxYear, dto.taxYear)
     const holder = await this.resolveHolder(userId, dto, rawText, filingYear ?? dto.taxYear)
-    const euros = (amount: Cents | null) => amount === null ? null : euroFromCents(amount)
     const existingLstbConflict = await this.lstbService.existingValues(holder.targetUserId, filingYear ?? dto.taxYear)
     const employer = bundle.multiple ? NO_SINGLE_EMPLOYER : readEmployer(dto)
     const summary = lstbSummary(extraction, dto.taxYear)
@@ -281,12 +280,15 @@ function readEmployer(dto: ParseReceiptDto): ParsedLstbResponseDto['employer'] {
 
 type LstbField = LstbExtractionResult['fields']['bruttoarbeitslohn']
 
+/** v1 receipt DTOs and legacy draft metadata still display EUR. */
+const euros = (amount: Cents | null) => amount === null ? null : euroFromCents(amount)
+
 function toFieldDto(f: LstbField) {
   return {
-    value: f.value,
+    value: euros(f.value),
     status: f.status,
     sourceLines: [...f.sourceLines],
-    calculation: f.calculation.map((term) => ({ line: term.line, amount: term.amount })),
+    calculation: f.calculation.map((term) => ({ line: term.line, amount: euroFromCents(term.amount) })),
     reason: f.reason,
   }
 }
@@ -309,10 +311,10 @@ export function lstbSummary(extraction: LstbExtractionResult, activeYear: number
   return {
     vendorCategory: 'sonstiges',
     receiptDate: null,
-    amountEur: gross,
+    amountEur: euros(gross),
     suggestedScreen: 'lstb',
     suggestedField: 'bruttoarbeitslohn',
-    suggestedValue: gross !== null ? String(gross) : null,
+    suggestedValue: gross !== null ? majorText(gross) : null,
     summary: `Lohnsteuerbescheinigung (${extraction.taxYear ?? activeYear}) analysiert.`,
     taxYear: extraction.taxYear ?? activeYear,
   }
@@ -321,14 +323,14 @@ export function lstbSummary(extraction: LstbExtractionResult, activeYear: number
 /** The drafts of one certificate: the three mask fields, then each further line it prints. */
 export function lstbDraftFields(extraction: LstbExtractionResult) {
   return [
-    { field: 'bruttoarbeitslohn' as const, label: 'Bruttoarbeitslohn (Zeile 3)', extracted: extraction.fields.bruttoarbeitslohn },
-    { field: 'lohnsteuer' as const, label: 'Einbehaltene Lohnsteuer (Zeile 4)', extracted: extraction.fields.lohnsteuer },
-    { field: 'sozialversicherung' as const, label: 'SV-Arbeitnehmeranteil (Zeilen 23, 25, 26, 27)', extracted: extraction.fields.sozialversicherung },
+    { field: 'bruttoarbeitslohn' as const, label: 'Bruttoarbeitslohn (Zeile 3)', extracted: toFieldDto(extraction.fields.bruttoarbeitslohn) },
+    { field: 'lohnsteuer' as const, label: 'Einbehaltene Lohnsteuer (Zeile 4)', extracted: toFieldDto(extraction.fields.lohnsteuer) },
+    { field: 'sozialversicherung' as const, label: 'SV-Arbeitnehmeranteil (Zeilen 23, 25, 26, 27)', extracted: toFieldDto(extraction.fields.sozialversicherung) },
     // The further lines the certificate prints, each as its own draft of the mask's field.
     ...LSTB_SCAN_LINES.filter((line) => extraction.lines[line].value !== null).map((line) => ({
       field: line,
       label: LINE_LABELS[line],
-      extracted: extraction.lines[line],
+      extracted: toFieldDto(extraction.lines[line]),
     })),
   ]
 }
