@@ -150,7 +150,19 @@ describe('PrepaymentService', () => {
       expect((await answers())['vorauszahlungen-betrag']).toBe(700000)
     })
 
+    it('ignores a stale amount behind No for both the hint and the next complete notice', async () => {
+      interview.seed(USER, YEAR, { 'vorauszahlungen-gate': 'Nein', 'vorauszahlungen-betrag': '500' })
+      await notices.save({ userId: USER, taxYear: YEAR, ...NOTICE })
+      expect(await service.read(USER, YEAR)).not.toHaveProperty('paidInInterviewEur')
+      await expect(service.save(USER, YEAR, NOTICE, centsFromEuro(500))).rejects.toMatchObject({ code: 'PREPAYMENT_PAID_CHANGED' })
+      const rate = centsFromEuro(300)
+      const state = await service.save(USER, YEAR, { noticeDate: null, amountsEur: [rate, rate, rate, rate] })
+      expect(state).not.toHaveProperty('paidInInterviewEur')
+      expect(await answers()).toEqual({ 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': 120000 })
+    })
+
     it('keeps a sum the user typed that is not the notice’s', async () => {
+      interview.seed(USER, YEAR, { 'vorauszahlungen-gate': 'Ja' })
       await interview.write({ userId: USER, taxYear: YEAR, questionId: 'vorauszahlungen-betrag', value: centsFromEuro(9100), openItems: 0 })
       await service.save(USER, YEAR, NOTICE)
       expect((await answers())['vorauszahlungen-betrag']).toBe(910000)

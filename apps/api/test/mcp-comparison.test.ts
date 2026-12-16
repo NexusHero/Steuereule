@@ -83,6 +83,20 @@ describe('veranlagung_vergleichen: joint against separate from the case data', (
     })
   })
 
+  it.each([true, false])('keeps a zero-income spouse’s own insurance and lump sum separate (earner A: %s)', async (earnerA) => {
+    const earner = { incomeEur: centsFromEuro(70770), separateProvisionEur: centsFromEuro(8882) }
+    const zero = { incomeEur: centsFromEuro(0), separateProvisionEur: centsFromEuro(2880) }
+    const result = await service({ estimate: () => estimateFor({
+      taxableIncome: range(58936), provision: range(11762), specialExpenses: centsFromEuro(72),
+      breakdown: { ...estimateFor().breakdown, persons: earnerA ? [earner, zero] : [zero, earner], totalIncomeEur: centsFromEuro(70770) },
+    }) }).compareFilingTypes('u', 2025)
+    expect(result).toMatchObject({
+      zuVersteuerndesEinkommen: { personACent: earnerA ? 6185200 : 0, personBCent: earnerA ? 0 : 6185200, zusammenCent: 5893600 },
+      einzelveranlagungCent: 1514300, zusammenveranlagungCent: 830400, differenzCent: -683900,
+    })
+    expect(result.lesehilfe).not.toContain('Verlust')
+  })
+
   it('keeps the previous proportional allocation for positive incomes', async () => {
     for (const a of [1, 1500, 30005, 99999]) {
       const persons = [a, 100000 - a].map(income => ({ incomeEur: centsFromEuro(income) }))

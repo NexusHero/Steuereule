@@ -163,7 +163,10 @@ export class YearHistoryInsightsService {
       prepayments: prepaymentSeries(
         context.list
           .filter((l) => l.assessedRefund !== null)
-          .map((l) => ({ year: l.year, refund: l.assessedRefund!, prepayments: amountOf(context.years.find((g) => g.year === l.year)?.answers['vorauszahlungen-betrag']) })),
+          .map((l) => {
+            const answers = context.years.find((g) => g.year === l.year)?.answers
+            return { year: l.year, refund: l.assessedRefund!, prepayments: answers?.['vorauszahlungen-gate'] === 'Ja' ? amountOf(answers['vorauszahlungen-betrag']) : null }
+          }),
       ),
       repeatedCuts: cuts,
       couples: context.years.flatMap((g) => this.couple(g)),

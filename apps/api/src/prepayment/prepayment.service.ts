@@ -147,7 +147,7 @@ export class PrepaymentService {
     if (sum === null) return
     const rows = await this.interview.findAllForUserAndYear(userId, year)
     const answers = Object.fromEntries(rows.map(({ questionId, value }) => [questionId, value]))
-    const typed = answers['vorauszahlungen-betrag']
+    const typed = answers['vorauszahlungen-gate'] === 'Ja' ? answers['vorauszahlungen-betrag'] : undefined
     const earlierSum = earlier === null ? null : noticeSum(earlier)
     if (replacePaidEur !== undefined) {
       if (typed !== replacePaidEur) throw new ConflictError('PREPAYMENT_PAID_CHANGED', 'The paid amount changed. Check the current amount.')
@@ -163,6 +163,7 @@ export class PrepaymentService {
     const total = notice && noticeSum(notice.amountsEur)
     if (total === null || !this.interview) return {}
     const rows = await this.interview.findAllForUserAndYear(userId, year)
+    if (!rows.some(row => row.questionId === 'vorauszahlungen-gate' && row.value === 'Ja')) return {}
     const paid = rows.find(row => row.questionId === 'vorauszahlungen-betrag')?.value
     return typeof paid === 'number' && paid !== total ? { paidInInterviewEur: paid, noticeTotalEur: total } : {}
   }

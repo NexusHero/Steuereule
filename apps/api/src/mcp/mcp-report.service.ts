@@ -223,7 +223,7 @@ export class McpReportService {
       lesehilfe: 'Beträge in Cent für Einkommensteuer und Solidaritätszuschlag ohne Kirchensteuer. Eine negative Differenz spricht in diesem Jahr für die Zusammenveranlagung. ' +
         (loss
           ? 'Näherung bei Verlusten. Bei Einzelveranlagung bleibt der Verlust bei der jeweiligen Person. Ein möglicher Rücktrag oder Vortrag nach § 10d EStG in andere Jahre ist hier nicht berücksichtigt. '
-          : 'Näherung durch Aufteilung nach den Einkünften einschließlich Betriebsgewinn und Vermietungsanteil. ') +
+          : 'Näherung nach Einkünften einschließlich Betriebsgewinn und Vermietungsanteil. Bei nur einer Person mit positiven Einkünften zählen deren eigene Vorsorge und Pauschbetrag, soweit bekannt. ') +
         'Die Zuordnung persönlicher Abzüge kann das Ergebnis ändern. Bei „zu-knapp“ liegt der Unterschied innerhalb der Unsicherheit durch den Progressionsvorbehalt.',
     }
   }

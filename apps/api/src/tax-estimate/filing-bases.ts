@@ -8,7 +8,7 @@ type Person = NonNullable<EstimateCounts<EstimateBreakdown>['persons']>[number]
 /** §§ 26a, 26b EStG. A loss only offsets the other person's income on the joint return.
  * Use that person's own provision and lump sum where available. Other shared deductions
  * are still an approximation. Once the joint base is zero, it no longer gives their size. */
-function separateAfterLoss(status: Estimate, positive: Person, income: Cents, signedTotal: Cents, year: number) {
+function separateBase(status: Estimate, positive: Person, income: Cents, signedTotal: Cents, year: number) {
   const steps = status.breakdown
   const joint = status.taxableIncome.to
   const deductions = joint > 0
@@ -31,10 +31,11 @@ export function filingBases(status: Estimate, a: Person, b: Person, year: number
   const incomeA = sumCents(personalIncome(a), rentalA)
   const incomeB = sumCents(personalIncome(b), rentalB)
   const total = sumCents(incomeA, incomeB)
-  if (incomeA < 0 || incomeB < 0) {
-    const zveA = incomeA > 0 ? separateAfterLoss(status, a, incomeA, total, year) : asCents(0)
-    const zveB = incomeB > 0 ? separateAfterLoss(status, b, incomeB, total, year) : asCents(0)
-    return { zveA, zveB, jointZve, loss: true }
+  const loss = incomeA < 0 || incomeB < 0
+  if (loss || (incomeA === 0) !== (incomeB === 0)) {
+    const zveA = incomeA > 0 ? separateBase(status, a, incomeA, total, year) : asCents(0)
+    const zveB = incomeB > 0 ? separateBase(status, b, incomeB, total, year) : asCents(0)
+    return { zveA, zveB, jointZve, loss }
   }
   const zveA = total === 0 ? scaleCents(jointZve, 1, 2, WHOLE_EURO) : scaleCents(jointZve, incomeA, total, WHOLE_EURO)
   return { zveA, zveB: asCents(jointZve - zveA), jointZve, loss: false }
