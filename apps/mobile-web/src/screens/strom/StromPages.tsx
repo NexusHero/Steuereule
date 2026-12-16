@@ -29,7 +29,7 @@ import { useApiFailureMessage } from '../../net/apiFailure'
 import { QUESTION_COPY } from '../interview/QuestionScreen'
 import { StromFields, type FieldCopy } from './StromFields'
 import { useStromSave, type SaveResult } from '../shared/useStromSave'
-import { estimateMidpoint, rememberEffect } from './stromEffects'
+import { estimateMidpoint, beginEffect } from './stromEffects'
 import { applicableTopics } from './stromPlan'
 import { useStromOptions } from './stromOptions'
 
@@ -318,12 +318,12 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
       return
     }
     setMissing(new Set())
-    const measure = topic !== 'einkuenfte'
-    const before = measure ? await estimateNow() : null
+    const finishEffect = topic === 'einkuenfte' ? null : beginEffect(queryClient, taxYear, slug)
+    const before = finishEffect ? await estimateNow() : null
     const saved = await save(plan.posts)
     setResult(saved)
     if (saved !== 'ok') return
-    if (measure) rememberEffect(taxYear, slug, before, await estimateNow())
+    if (finishEffect) finishEffect(before, await estimateNow())
     onSaved()
   }
 

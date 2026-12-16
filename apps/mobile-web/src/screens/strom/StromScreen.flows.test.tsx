@@ -1,6 +1,6 @@
 // The Strom screen beyond routing: the load error with a retry, the masks it frames, the way back
 // and out of every page, the guest's basis, and the summary at the end with refund, taken and open steps.
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
@@ -8,14 +8,12 @@ import type { Answers } from '@steuereule/core'
 import { useTaxEstimateControllerGet } from '@steuereule/api-client'
 import { server } from '../../../test/test-msw-server'
 import { StromScreen } from './StromScreen'
-import { forgetEffects, rememberEffect } from './stromEffects'
+import { beginEffect, effectOf } from './stromEffects'
 import type { StromStep } from './stromPlan'
-import { renderWithQuery } from '../../../test/test-render'
+import { makeTestQueryClient, renderWithQuery } from '../../../test/test-render'
 
 const YEAR = 2025
 const PENSIONER: Answers = { job: 'Rente', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' }
-
-beforeEach(() => forgetEffects())
 
 function serve(answers: Answers) {
   server.use(
@@ -48,7 +46,7 @@ function LoadedEstimate() {
   return estimate ? <span data-testid="schaetzung-geladen">{estimate.kind}</span> : null
 }
 
-function renderStrom(slug: string | undefined, h: Handlers = {}, beside: ReactNode = null) {
+function renderStrom(slug: string | undefined, h: Handlers = {}, beside: ReactNode = null, client = makeTestQueryClient()) {
   return renderWithQuery(
     <>
       <StromScreen
@@ -65,6 +63,7 @@ function renderStrom(slug: string | undefined, h: Handlers = {}, beside: ReactNo
       />
       {beside}
     </>,
+    { client },
   )
 }
 
@@ -196,12 +195,30 @@ describe('StromScreen summary', () => {
     expect(screen.queryByTestId('strom-uebernommen-einkuenfte')).toBeNull()
   })
 
+  it('never restores an amount after sign-out or shows an older measurement over a new edit', () => {
+    const client = makeTestQueryClient()
+    beginEffect(client, YEAR, 'rente')(100, 350)
+    expect(effectOf(client, YEAR, 'rente')).toBe(250)
+    const late = beginEffect(client, YEAR, 'spenden')
+    client.clear()
+    late(100, 400)
+    expect(effectOf(client, YEAR, 'rente')).toBeNull()
+    expect(effectOf(client, YEAR, 'spenden')).toBeNull()
+    const first = beginEffect(client, YEAR, 'rente')
+    beginEffect(client, YEAR, 'rente')(500, 300)
+    first(400, 420)
+    expect(effectOf(client, YEAR, 'rente')).toBe(-200)
+    beginEffect(client, YEAR, 'rente')(null, 100)
+    expect(effectOf(client, YEAR, 'rente')).toBeNull()
+  })
+
   it('shows the credited payment even after revisiting the same topic with zero change', async () => {
     serve({ ...PENSIONER, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '2000' })
-    rememberEffect(YEAR, 'vorauszahlungen', 100, 100)
+    const client = makeTestQueryClient()
+    beginEffect(client, YEAR, 'vorauszahlungen')(100, 100)
     server.use(http.get(`*/v1/steuerjahre/${YEAR}/steuerschaetzung`, () =>
       HttpResponse.json({ kind: 'spanne', result: { from: -500, to: -500 }, prepayments: 2000, missing: [] })))
-    renderStrom('fertig')
+    renderStrom('fertig', {}, null, client)
     const balance = await screen.findByTestId('saldo-vorauszahlungen')
     expect(balance.textContent).toContain('2.500')
     expect(balance.textContent).toContain('2.000')
@@ -227,11 +244,12 @@ describe('StromScreen summary', () => {
         HttpResponse.json({ kind: 'spanne', result: { from: 400, to: 500 }, missing: [] }, { status: 200 }),
       ),
     )
-    rememberEffect(YEAR, 'rente', 100, 350)
+    const client = makeTestQueryClient()
+    beginEffect(client, YEAR, 'rente')(100, 350)
     const onGo = vi.fn()
     const onExit = vi.fn()
     const onOpenSubmission = vi.fn()
-    renderStrom('fertig', { onGo, onExit, onOpenSubmission })
+    renderStrom('fertig', { onGo, onExit, onOpenSubmission }, null, client)
 
     const hero = await screen.findByTestId('strom-fertig-erstattung')
     await waitFor(() => expect(hero.textContent).toBe('Voraussichtliche Erstattung400–500\u00a0€'))

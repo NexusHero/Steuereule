@@ -34,6 +34,7 @@ import { useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 import { StromOptionsContext, useStromOptions } from './stromOptions'
 import { PartnerPage } from './PartnerPage'
 import { stromStepTitle } from './stromTitles'
+import { useQueryClient } from '@tanstack/react-query'
 import { effectOf } from './stromEffects'
 import {
   isBasisDone,
@@ -376,6 +377,7 @@ function Summary({
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
+  const queryClient = useQueryClient()
   const estimateQuery = useTaxEstimateControllerGet(taxYear)
   const estimate = estimateQuery.data?.data ?? null
   const options = useStromOptions()
@@ -439,7 +441,7 @@ function Summary({
           <Text style={styles.listTitle}>{tr('strom.fertig.uebernommen')}</Text>
           {taken.map((s) => {
             const paid = s.kind === 'thema' && s.id === 'vorauszahlungen-gate' ? estimate?.prepayments : null
-            const effect = paid != null ? null : effectOf(taxYear, slugOf(s))
+            const effect = paid != null ? null : effectOf(queryClient, taxYear, slugOf(s))
             return (
               <View key={slugOf(s)} style={styles.row} testID={`strom-uebernommen-${slugOf(s)}`}>
                 <Text style={styles.rowText}>{titleOf(s)}</Text>

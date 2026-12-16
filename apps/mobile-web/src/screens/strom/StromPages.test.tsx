@@ -1,13 +1,13 @@
 // The Strom's own pages (ADR-0089): the basis page, the selection page and a topic page. Each one
 // answers through the same interview endpoint as the catalogues, in the order the server admits.
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { Answers } from '@steuereule/core'
 import { server } from '../../../test/test-msw-server'
 import { StromOptionsContext } from './stromOptions'
 import { AuswahlPage, BasisPage, TopicPage } from './StromPages'
-import { effectOf, forgetEffects } from './stromEffects'
+import { effectOf } from './stromEffects'
 import { renderWithQuery } from '../../../test/test-render'
 
 const YEAR = 2025
@@ -29,7 +29,6 @@ function recordPosts(): { readonly questionId: string; readonly value: string }[
   return posts
 }
 
-beforeEach(() => forgetEffects())
 
 describe('the basis page', () => {
   it('asks only what branches, on one page, and sends it top-down on Weiter', async () => {
@@ -160,7 +159,7 @@ describe('a topic page', () => {
     let refund = 500
     server.use(http.get(`*/v1/steuerjahre/${YEAR}/steuerschaetzung`, () => estimateOf(refund)))
     const onSaved = vi.fn(() => {})
-    wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, 'kv-pv': 'Ja' }} prior={{}} topic="kv-pv" slug="krankenversicherung" onSaved={onSaved} />)
+    const { client } = wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, 'kv-pv': 'Ja' }} prior={{}} topic="kv-pv" slug="krankenversicherung" onSaved={onSaved} />)
 
     expect(screen.getByTestId('katalog-input-kv-pv-betrag')).toBeTruthy()
     expect(screen.getByTestId('katalog-input-pv-betrag')).toBeTruthy()
@@ -182,7 +181,7 @@ describe('a topic page', () => {
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(posts.map((p) => p.questionId)).toEqual(['kv-pv-art', 'kv-pv-betrag', 'pv-betrag', 'kv-wahl-betrag'])
-    expect(effectOf(YEAR, 'krankenversicherung')).toBe(840)
+    expect(effectOf(client, YEAR, 'krankenversicherung')).toBe(840)
   })
 
   it.each(['haushalt-dienstleistung-betrag', 'haushalt-minijob-betrag'])('protects an entered %s from the trades shortcut', (id) => {
