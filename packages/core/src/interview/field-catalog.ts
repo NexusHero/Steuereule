@@ -1,4 +1,4 @@
-import type { MoneyUnit } from '../common/cents'
+import { asCents, ceilToUnit, floorToUnit, WHOLE_EURO, type Cents, type MoneyUnit } from '../common/cents'
 // The field catalogue (ADR-0066): one description per field of the return — which screen it
 // belongs to, what a value has to look like, whether it hangs on a row (a child, a rental
 // property), and whether the owl may propose it. Everything that needs to know a field reads this
@@ -482,6 +482,23 @@ const BY_KEY: ReadonlyMap<string, FieldSpec> = new Map(FIELD_CATALOG.map((spec) 
 
 export function fieldSpec(screen: string, field: string): FieldSpec | undefined {
   return BY_KEY.get(`${screen}.${field}`)
+}
+
+/** Prepare only the proposed mask value. The original amount is retained by the reader.
+ * ESt 1 A instructions, p. 5. KAP 16/17 represent amounts already used. */
+export function documentFieldCents(screen: Screen, field: string, value: Cents): Cents {
+  if (fieldUnit(screen, field) !== 'cent') throw new RangeError('Expected a euro field')
+  const cents = asCents(value)
+  if (fieldSpec(screen, field)?.value.kind === 'decimal' || cents % WHOLE_EURO === 0) return cents
+  if ((screen === 'rente' && field === 'rentenfreibetrag') ||
+      (screen === 'interview' && ['kv-pv-betrag', 'pv-betrag', 'riester-betrag'].includes(field))) {
+    return ceilToUnit(cents, WHOLE_EURO)
+  }
+  if ((screen === 'rente' && field === 'jahresbetrag') ||
+      (screen === 'kapital' && (field === 'kapitalertraege' || field === 'sparerPauschbetrag'))) {
+    return floorToUnit(cents, WHOLE_EURO)
+  }
+  throw new RangeError('Missing whole-euro policy for document field ' + screen + '.' + field)
 }
 
 /** Stored proposals and tax-office comparisons identify the field by its provenance key. */

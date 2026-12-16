@@ -16,6 +16,17 @@ const report: TaxOfficeReport = {
 }
 
 describe('meldungen_vom_finanzamt', () => {
+  it('distinguishes the reported contribution from the whole-euro suggestion', async () => {
+    const reports: TaxOfficeReport[] = [{ ...report, kind: 'altersvorsorgevertrag', contribution: asCents(17501) }]
+    const yearReports = vi.fn().mockResolvedValue({ reports, plan: prefillPlan(reports, 2025), deviations: [] })
+    const { call } = await connectMcpTools(registerPrefillTools, { deps: { prefill: { available: true, yearReports } } })
+    const answer = await call('meldungen_vom_finanzamt', { taxYear: 2025 })
+    expect(answer.body).toMatchObject({ meldungen: [{ felder: [
+      { key: 'interview.riester', wert: 'Ja' },
+      { key: 'interview.riester-betrag', wert: { cent: 17501 }, vorschlag: { cent: 17600 } },
+    ] }] })
+  })
+
   it('lists the reports with the fields they fill and the deviations, without the sender', async () => {
     const yearReports = vi.fn().mockResolvedValue({
       reports: [report],

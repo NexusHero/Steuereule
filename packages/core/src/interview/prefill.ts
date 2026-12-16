@@ -1,5 +1,5 @@
-import { WHOLE_EURO, type Cents } from '../common/cents'
-import { fieldSpec } from './field-catalog'
+import type { Cents } from '../common/cents'
+import { documentFieldCents } from './field-catalog'
 import { LSTB_OPTIONAL_LINES, LSTB_SOCIAL_LINES, LSTB_SOLI_LINE, WAGE_TAX_CERTIFICATE_FIELDS } from '../domains/lstb'
 import type { PensionType } from '../domains/pension'
 import { ISO_DATE_PATTERN } from '../common/dates'
@@ -36,6 +36,8 @@ export type TaxOfficeReport<Amount extends number = Cents> =
 export interface PrefillValue {
   readonly key: string
   readonly value: Cents | string
+  /** Original when the mask requires a whole-euro suggestion. */
+  readonly reportedCent?: Cents
   readonly reportId: string
 }
 
@@ -50,13 +52,12 @@ export interface PrefillPlan {
 
 function valuesOf(report: TaxOfficeReport): readonly PrefillValue[] | null {
   const of = (entries: readonly (readonly [Screen, string, Cents | string])[]): PrefillValue[] =>
-    entries.flatMap(([screen, field, value]) => {
-      if (typeof value === 'number') {
-        if (!Number.isSafeInteger(value) || value < 0) return []
-        // Preserve the reported amount. Never round a report to make it fit a whole-euro field.
-        if (value % WHOLE_EURO !== 0 && fieldSpec(screen, field)?.value.kind !== 'decimal') return []
-      }
-      return [{ key: provenanceKey(screen, field), value, reportId: report.id }]
+    entries.flatMap<PrefillValue>(([screen, field, value]) => {
+      const key = provenanceKey(screen, field)
+      if (typeof value === 'string') return [{ key, value, reportId: report.id }]
+      if (!Number.isSafeInteger(value) || value < 0) return []
+      const suggestion = documentFieldCents(screen, field, value)
+      return [{ key, value: suggestion, reportId: report.id, ...(value === suggestion ? {} : { reportedCent: value }) }]
     })
   switch (report.kind) {
     case 'lohnsteuerbescheinigung':
@@ -119,7 +120,7 @@ export function reportDeviations(plan: PrefillPlan, current: ReadonlyMap<string,
   return plan.values.flatMap((v) => {
     const field = current.get(v.key)
     if (field === undefined || !field.confirmed || field.value === null || field.value === v.value) return []
-    return [{ key: v.key, reported: v.value, entered: field.value, reportId: v.reportId }]
+    return [{ key: v.key, reported: v.reportedCent ?? v.value, entered: field.value, reportId: v.reportId }]
   })
 }
 

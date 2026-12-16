@@ -30,7 +30,11 @@ export function registerPrefillTools(session: McpSession, deps: McpDeps): void {
           art: report.kind,
           gemeldetAm: report.reportedOn,
           version: report.version,
-          felder: plan.values.filter((v) => v.reportId === report.id).map(v => ({ key: v.key, wert: reportedValue(v.value) })),
+          felder: plan.values.filter((v) => v.reportId === report.id).map(v => ({
+            key: v.key,
+            wert: reportedValue(v.reportedCent ?? v.value),
+            ...(v.reportedCent === undefined ? {} : { vorschlag: reportedValue(v.value) }),
+          })),
           nichtUebernommen: plan.notTakenOver.find((n) => n.reportId === report.id)?.reason ?? null,
         })),
         abweichungen: deviations.map((d) => ({ key: d.key, gemeldet: reportedValue(d.reported), eingetragen: reportedValue(d.entered) })),

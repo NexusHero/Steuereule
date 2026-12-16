@@ -71,7 +71,31 @@ describe('prefillPlan — which mask field a report fills (ADR-0121 rule 2)', ()
       { key: 'lstb.kirchensteuer', value: asCents(30000), reportId: 'l1' },
     ])
     const pension: TaxOfficeReport = { ...base, id: 'r1', kind: 'rentenbezugsmitteilung', pensionKind: 'GesetzlicheRente', annualAmount: asCents(1680001), startYear: 2019 }
-    expect(prefillPlan([pension], 2025).values.map(item => item.key)).toEqual(['rente.rentenart', 'rente.rentenbeginnJahr'])
+    expect(prefillPlan([pension], 2025).values).toContainEqual({
+      key: 'rente.jahresbetrag', value: 1680000, reportedCent: 1680001, reportId: 'r1',
+    })
+  })
+
+  it('retains the reported cents and prepares all whole-euro fields alongside their gates', () => {
+    const reports: TaxOfficeReport[] = [
+      { ...base, id: 'r', kind: 'rentenbezugsmitteilung', pensionKind: 'GesetzlicheRente', annualAmount: asCents(1823456), startYear: 2019 },
+      { ...base, id: 'k', kind: 'kranken-pflegeversicherung', basicHealth: asCents(543218), care: asCents(110001) },
+      { ...base, id: 'a', kind: 'altersvorsorgevertrag', contribution: asCents(17501) },
+    ]
+    const plan = prefillPlan(reports, 2025)
+    expect(plan.notTakenOver).toEqual([])
+    expect(plan.values.filter(v => typeof v.value === 'number')).toEqual([
+      { key: 'rente.jahresbetrag', reportId: 'r', value: 1823400, reportedCent: 1823456 },
+      { key: 'interview.kv-pv-betrag', reportId: 'k', value: 543300, reportedCent: 543218 },
+      { key: 'interview.pv-betrag', reportId: 'k', value: 110100, reportedCent: 110001 },
+      { key: 'interview.riester-betrag', reportId: 'a', value: 17600, reportedCent: 17501 },
+    ])
+    const confirmed = new Map(plan.values.map(v => [v.key, { value: v.value, confirmed: true }]))
+    expect(reportDeviations(plan, confirmed)).toEqual([])
+    confirmed.set('interview.riester-betrag', { value: asCents(17000), confirmed: true })
+    expect(reportDeviations(plan, confirmed)).toEqual([
+      { key: 'interview.riester-betrag', reportId: 'a', reported: 17501, entered: 17000 },
+    ])
   })
 })
 
