@@ -2442,7 +2442,7 @@
       "gesundheit-betrag": "Annual invoiced medical costs before reimbursements",
       "gesundheit-erstattung": "Of which reimbursed by the health insurer, an insurance or Beihilfe (€, 0 if none)",
       "vorauszahlungen-gate": "Did you pay assessed income tax instalments for this year?",
-      "vorauszahlungen-betrag": "Annual instalments paid incl. solidarity surcharge and church tax (€)",
+      "vorauszahlungen-betrag": "Advance payments (€)",
       "riester-einnahmen-vorjahr": "Prior year’s earnings subject to contributions per pension or social insurance statement",
       "altersvorsorge": "Do you pay into a pension yourself (statutory pension, professional pension fund, Rürup)?",
       "av-rv-betrag": "Own contributions to the statutory pension insurance in the year (also via the Künstlersozialkasse; €, 0 if none)",
@@ -2454,7 +2454,7 @@
       "steuerklassen": "Which tax classes do you have this year?"
     },
     "hints": {
-      "vorauszahlungen-betrag": "Notice already recorded under advance payments? We use the sum of all four instalments. For linked accounts, enter shared payments only once.",
+      "vorauszahlungen-betrag": "Enter the annual total paid including solidarity surcharge and church tax. We import all four instalments from the notice. Enter shared payments only once. For two equal notices enter their total in one account and 0 in the other.",
       "haushalt-gate": "Only labour, machine, and travel costs count, not materials. Paid by bank transfer, not cash.",
       "steuerklassen": "The tax classes are on your payslips (ELStAM). III/V, V/III and IV/IV with factor make the tax return mandatory (§ 46 (2) no. 3a EStG). “III/V” means: you in III, your partner in V."
     },
@@ -3023,7 +3023,7 @@
         "beitrag-fehlt": "Enter the employer’s contribution in CHF if they pay the full premium.",
         "pk-obligatorium": "Pension fund: employee contribution",
         "rente": "Pension amount",
-        "vorauszahlungen-doppelt": "Both accounts show the same advance payment. Same notice? Keep it in one account only. For two notices enter their total in one account and 0 in the other.",
+        "vorauszahlungen-doppelt": "Both accounts show the same amount. Is it the same notice?",
         "lohnersatz-betrag": "Amount of wage replacement benefits",
         "selbststaendig": "Details on self-employment",
         "einkommen": "Details on your income",

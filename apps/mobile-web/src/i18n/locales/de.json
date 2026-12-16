@@ -2442,7 +2442,7 @@
       "gesundheit-betrag": "Krankheitskosten laut Rechnungen im Jahr, vor Erstattungen",
       "gesundheit-erstattung": "Davon erstattet von Krankenkasse, Versicherung oder Beihilfe (€, ggf. 0)",
       "vorauszahlungen-gate": "Hast du für dieses Jahr festgesetzte Einkommensteuer-Vorauszahlungen geleistet?",
-      "vorauszahlungen-betrag": "Gezahlte Vorauszahlungen im Jahr inkl. Soli und Kirchensteuer (€)",
+      "vorauszahlungen-betrag": "Vorauszahlungen (€)",
       "riester-einnahmen-vorjahr": "Beitragspflichtige Vorjahreseinnahmen laut Renteninfo oder Sozialversicherungsmeldung",
       "altersvorsorge": "Zahlst du selbst in eine Altersvorsorge ein (gesetzliche Rente, Versorgungswerk, Rürup)?",
       "av-rv-betrag": "Eigene Beiträge zur gesetzlichen Rentenversicherung im Jahr (auch über die Künstlersozialkasse; €, ggf. 0)",
@@ -2454,7 +2454,7 @@
       "steuerklassen": "Welche Steuerklassen habt ihr in diesem Jahr?"
     },
     "hints": {
-      "vorauszahlungen-betrag": "Bescheid schon unter „Vorauszahlungen“ erfasst? Wir übernehmen die Summe der vier Termine. Bei zwei Konten gemeinsame Zahlungen nur einmal eintragen.",
+      "vorauszahlungen-betrag": "Gezahlte Jahressumme mit Soli und Kirchensteuer. Aus dem Bescheid übernehmen wir alle vier Raten. Bei zwei Konten den gemeinsamen Betrag nur einmal erfassen. Zwei gleich hohe Bescheide? Tragt die Summe in einem Konto ein und im anderen 0.",
       "haushalt-gate": "Nur Arbeits-, Maschinen- und Fahrtkosten zählen, kein Material. Bezahlt per Überweisung, nicht bar.",
       "steuerklassen": "Die Steuerklassen stehen auf euren Lohnabrechnungen (ELStAM). III/V, V/III und IV/IV mit Faktor machen die Steuererklärung zur Pflicht (§ 46 Abs. 2 Nr. 3a EStG). „III/V“ heißt: du in III, dein Partner in V."
     },
@@ -3023,7 +3023,7 @@
         "beitrag-fehlt": "Trage den Arbeitgeberbeitrag in CHF ein, wenn der Arbeitgeber die gesamte Prämie übernimmt.",
         "pk-obligatorium": "Pensionskasse: Arbeitnehmerbeitrag",
         "rente": "Rentenbetrag",
-        "vorauszahlungen-doppelt": "Gleiche Vorauszahlung in beiden Konten. Derselbe Bescheid? Lass den Betrag nur in einem Konto stehen. Bei zwei Bescheiden tragt die Summe in einem Konto ein und im anderen 0.",
+        "vorauszahlungen-doppelt": "In beiden Konten steht derselbe Betrag. Ist es derselbe Bescheid?",
         "lohnersatz-betrag": "Betrag der Lohnersatzleistungen",
         "selbststaendig": "Angaben zur Selbstständigkeit",
         "einkommen": "Angaben zum Einkommen",

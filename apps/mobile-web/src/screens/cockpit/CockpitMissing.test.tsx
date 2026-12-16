@@ -110,7 +110,7 @@ describe('what the estimate still lacks', () => {
     const onOpenTile = vi.fn()
     renderCockpit({ onOpenTile, onOpenPartner: vi.fn() })
     const link = await screen.findByTestId('cockpit-fehlt-vorauszahlungen-doppelt')
-    expect(link.textContent).toContain('Derselbe Bescheid?')
+    expect(link.textContent).toContain('Ist es derselbe Bescheid?')
     fireEvent.click(link)
     expect(onOpenTile).toHaveBeenCalledWith(expect.objectContaining({ id: 'vorauszahlungen' }), true)
   })
