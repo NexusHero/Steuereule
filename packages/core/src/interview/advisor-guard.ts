@@ -52,7 +52,7 @@ export function checkAdvisorInputBoundary(message: string, digest: CaseDigest): 
  * "Frau Müller" or "Partnerschaft" do not count; "meine Frau" and "Partner" do.
  */
 const OTHER_PERSON_PATTERN =
-  /\b(?:(?:meine?|unsere?)\s+(?:frau|mann)\b|ehe(?:frau|mann|partner(?:in)?|gatt(?:e|in))\b|gatt(?:e|in)\b|partner(?:in)?\b|lebensgefährt(?:e|in)\b|kind(?:er)?\b|tochter\b|sohn\b|person\s+b\b)/i
+  /\b(?:(?:mein|unser)(?:e[mnrs]?)?\s+(?:frau|mann(?:es|s)?)\b|(?:ehe)?(?:partner(?:in|s)?|gatt(?:en?|in))\b|ehe(?:frau|mann(?:es|s)?)\b|lebensgefährt(?:en?|in)\b|kind(?:er[n]?|es)?\b|tochter\b|sohn(?:es|s)?\b|person\s+b\b)/i
 
 /** Whether a message talks about the spouse, a partner or a child rather than the user alone. */
 export function mentionsOtherPerson(message: string): boolean {

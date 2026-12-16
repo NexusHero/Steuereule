@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 import { applyCandidateToDigest } from './advisor-simulation'
 import { describe, expect, it } from 'vitest'
 import {
@@ -82,6 +83,19 @@ describe('commuterAllowanceFrom', () => {
 })
 
 describe('workAllowancesOf', () => {
+  it('uses the saved amounts at chat opening and reprices a changed route with rounding and the non-car cap', () => {
+    const saved = withWork({
+      storedWays: 1, travelDays: 137, distanceKm: 30, homeOfficeDays: 80,
+      meansOfTransport: { transport: 'oepnv', secondTransport: null },
+      savedAllowance: { commuteDays: 137, commuteCents: asCents(134300), homeOfficeCents: asCents(48000) },
+    })
+    expect(workAllowancesOf(saved)).toMatchObject({ commuteDays: 137, commuteEur: 1343, homeOfficeEur: 480 })
+    const changed = (km: string) => workAllowancesOf(applyCandidateToDigest(saved, 'commute', 'oneWayKm', km))
+    expect(changed('160').commuteEur).toBe(4500)
+    expect(changed('11').commuteEur).toBe(453)
+    expect(workAllowancesOf(withWork({ storedWays: 1, travelDays: 137, distanceKm: 30 })).commuteEur).toBeNull()
+  })
+
   it('splits the workdays into commute days and the stated home-office days', () => {
     const work = workAllowancesOf(withWork({ workdays: 200, homeOfficeDays: 50, distanceKm: 10 }))
     expect(work.homeOfficeDays).toBe(50)

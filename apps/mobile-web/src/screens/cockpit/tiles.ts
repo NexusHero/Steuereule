@@ -1,6 +1,7 @@
 import {
   ENTRIES,
   GERMAN_JOB_TOO,
+  commuteIncomplete,
   sicknessClaimOpen,
   swissContributionConflict,
   entryForStep,
@@ -223,7 +224,7 @@ export const TILES: readonly TileDefinition[] = [
     route: { screen: 'Workdays' },
     personas: ['angestellt', 'grenzgaenger'],
     isVisible: () => true,
-    status: (f) => (f.commute?.inputs != null && f.commute.workdays != null ? 'erledigt' : 'offen'),
+    status: (f) => (f.commute?.inputs != null && f.commute.workdays != null && !commuteIncomplete(f.commute.inputs) ? 'erledigt' : 'offen'),
   },
   {
     id: 'kapital',

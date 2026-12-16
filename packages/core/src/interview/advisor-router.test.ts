@@ -241,3 +241,30 @@ describe('the business book in the rules chat', () => {
     expect(turn.meta.action).toBeUndefined()
   })
 })
+
+describe('reading the saved commute in the estimate', () => {
+  const message = 'Wie ist mein Arbeitsweg in der Schätzung berücksichtigt?'
+  const route = { ...baseDigest.commuteAndWorkdays, storedWays: 1 as const, distanceKm: 30 }
+  const ask = (commuteAndWorkdays: CaseDigest['commuteAndWorkdays'], query = message) =>
+    evaluateAdvisorTurn({ message: query, digest: { ...baseDigest, commuteAndWorkdays } })
+
+  it('asks for missing transport without suggesting a deduction or a write', () => {
+    const reply = ask({ ...route, meansOfTransport: { transport: null, secondTransport: null } })
+    expect(reply.replyText).toContain('Verkehrsmittel')
+    expect(reply.replyText).not.toContain('€')
+    expect(reply.meta.action).toBeUndefined()
+  })
+
+  it('reads the priced mask without simulating a new distance, even when the question mentions home office', () => {
+    const saved = { ...route, meansOfTransport: { transport: 'pkw' as const, secondTransport: null },
+      savedAllowance: { commuteDays: 137, commuteCents: asCents(134300), homeOfficeCents: asCents(48000) } }
+    for (const query of [message, 'Wie werden Arbeitsweg und Homeoffice berechnet?']) {
+      const reply = ask(saved, query)
+      expect(reply.replyText).toMatch(/30 km.*137 Fahrtage.*1\.343.*480.*Werbungskosten/)
+      expect(reply.meta.action).toBeUndefined()
+    }
+    for (const other of ['meiner Frau', 'meines Mannes', 'meines Partners', 'für 2024']) {
+      expect(ask(saved, `Wie ist der Arbeitsweg ${other} in der Schätzung berücksichtigt?`).replyText).not.toContain('1.343')
+    }
+  })
+})

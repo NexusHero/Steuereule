@@ -3,7 +3,7 @@
 // with follow-up choices to tap or one draft whose refund effect the simulator computes; a message
 // no handler recognises gets the general answer.
 import { formatChf, formatEur } from '../common/format'
-import { centsFromEuro, majorText, type Cents } from '../common/cents'
+import { centsFromEuro, euroFromCents, majorText, type Cents } from '../common/cents'
 import { askForAmount, courseCosts, eurosNear, expenseText, hasCurrency, moneyNear, multipleAmounts, roundingNote, withoutCalendarDates } from './advisor-amounts'
 import { getTaxYearParameters, type TaxYearParameters } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
@@ -70,6 +70,11 @@ function pendingDraft(makeActionId: () => string, { screen, field, ...rest }: Dr
 export function routeAdvisorBoundary(message: string, digest: CaseDigest) {
   const boundary = checkAdvisorInputBoundary(message, digest) ?? reviewAdvisorQuestion(message, digest)
   if (boundary) return boundary
+  // A direct question about the current mask can be answered locally, even with a model available.
+  if (/^(?:wie|ist|wird|was|welche)\b/i.test(message.trim()) && !mentionsOtherPerson(message) && !/\d|\bänder/i.test(message)) {
+    const answer = commuteReview({ lower: message.toLowerCase(), digest })
+    if (answer) return answer
+  }
   // A mixed total cannot support a status decision, even with a model available.
   return /nichtrückkehr/i.test(message) && /(?:teils|teilweise|auch|und|oder|manche|davon) privat/i.test(message) && /wo (?:be|ver)steuer|grenzgängerstatus|bin ich/i.test(message)
     ? clarifySwissStatus({ message }) : null
@@ -476,6 +481,32 @@ function commuteDraft({ digest, makeActionId, message }: RoutedMessage, km: numb
   }
 }
 
+/** A question about the current estimate must not become a proposed change to the distance. */
+function commuteReview({ digest, lower }: Pick<RoutedMessage, 'digest' | 'lower'>): AdvisorFallbackTurn | null {
+  if (/\bwenn\b|\bwürde|\bfalls\b/.test(lower)) return null
+  if (!/arbeitsweg|pendlerpauschale|entfernungspauschale/.test(lower) || !/schätz|berücksichtig|berechnet|eingerechnet|angesetzt|prognose/.test(lower)) return null
+  const route = digest.commuteAndWorkdays
+  const saved = route.savedAllowance
+  const meta: AdvisorMessageMeta = { sources: ['estg-9-1'] }
+  if (lower.match(/\b20\d{2}\b/g)?.some(year => Number(year) !== digest.taxYear)) {
+    return { replyText: `Geöffnet ist ${digest.taxYear}. Bitte wechsle für den Arbeitsweg ins gewünschte Steuerjahr.`, meta: {} }
+  }
+  if (!saved) {
+    if (route.storedWays === 2) return { replyText: 'Bitte prüfe unter „Arbeitstage & Weg“ beide Strecken mit Zeitraum, Verkehrsmittel und Fahrtagen.', meta }
+    if (route.distanceKm != null && route.meansOfTransport?.transport === null) {
+      return { replyText: 'Deine Entfernung ist gespeichert. Wähle unter „Arbeitstage & Weg“ dein Verkehrsmittel, damit die Entfernungspauschale in die Schätzung einfließt.', meta }
+    }
+    return { replyText: 'Für die Entfernungspauschale fehlen mir vollständige Angaben. Prüfe unter „Arbeitstage & Weg“ die einfache Strecke, das Verkehrsmittel und die Fahrtage.', meta }
+  }
+  const distance = route.storedWays === 2 ? 'Beide Arbeitswege zusammen' : `Dein Arbeitsweg mit ${route.distanceKm} km einfacher Strecke`
+  const days = saved.commuteDays === 1 ? '1 Fahrtag' : `${saved.commuteDays} Fahrtage`
+  const home = saved.homeOfficeCents > 0 ? ` und ${formatEur(euroFromCents(saved.homeOfficeCents))} für Homeoffice` : ''
+  return {
+    replyText: `${distance} · ${days}. Daraus ergeben sich ${formatEur(euroFromCents(saved.commuteCents))} Entfernungspauschale${home}. Diese Werbungskosten werden mit dem Arbeitnehmer-Pauschbetrag verglichen [estg-9-1].`,
+    meta,
+  }
+}
+
 const commuteTurn: TopicHandler = (routed) => {
   if (!includesAny(routed.lower, COMMUTE_KEYWORDS)) return null
   const km = extractKilometers(withoutCalendarDates(routed.message))
@@ -581,6 +612,7 @@ const TOPIC_HANDLERS: readonly TopicHandler[] = [
   bookingTurn,
   reviewTurn,
   donationsTurn,
+  commuteReview,
   homeOfficeTurn,
   trainingTurn,
   workToolsTurn,

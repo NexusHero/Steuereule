@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Answers } from '@steuereule/core'
+import { EMPTY_CH_SALARY_CERTIFICATE_RESPONSE } from '../../../test/test-msw-server'
 import type { TileFacts } from '../cockpit/tiles'
 import { nextOpenStep, slugOf, stepAfter, stepBefore, stepFromSlug, stepPosition, stromProgress, stromSteps, type StromStep } from './stromPlan'
 
@@ -67,9 +68,23 @@ describe('the Strom order (ADR-0089)', () => {
     // A whole year in Switzerland: no German certificate.
     expect(slugs(stromSteps(ch, chFacts({})))).toEqual(['basis', 'schweiz', 'arbeitsweg', 'auswahl', 'fertig'])
     // The way-to-work mask records the change of job: the German certificate joins the Strom, and is open.
-    const changed = chFacts({ commute: { inputs: { secondFrom: '01.11.2024', secondOneWayKm: 82 }, workdays: {} } } as Partial<TileFacts>)
+    const routes = { periodTo: '31.10.2024', oneWayKm: 30, secondFrom: '01.11.2024', secondOneWayKm: 82 }
+    const change = (secondTransport: 'pkw' | null) => chFacts({
+      ch: {
+        ...EMPTY_CH_SALARY_CERTIFICATE_RESPONSE,
+        exchangeRate: { month: '2024-12', rate: 1.07, mode: 'amtlich' },
+        foldStatus: { kind: 'bestimmt', einnahmen: 50000, vorsorgeaufwand: 5000, anrechnung: 2000 },
+      },
+      commute: {
+        inputs: { ...routes, workdays: [1, 2, 3, 4, 5], vacationDays: 30, sickDays: 0, homeOfficeDays: 0, workplace: null, transport: 'pkw', secondTransport },
+        workdays: { weekdays: 262, workdays: 232, commuteDays: 232 },
+        commuterAllowance: null,
+      },
+    })
+    expect(nextOpenStep(ch, change(null))).toEqual({ kind: 'maske', id: 'arbeitsweg' })
+    const changed = change('pkw')
     expect(slugs(stromSteps(ch, changed))).toEqual(['basis', 'schweiz', 'arbeitsweg', 'lohnsteuerbescheinigung', 'auswahl', 'fertig'])
-    expect(nextOpenStep(ch, { ...changed, ch: { foldStatus: { kind: 'bestimmt' }, exchangeRate: 1 } } as unknown as TileFacts)).toEqual({ kind: 'maske', id: 'lstb' })
+    expect(nextOpenStep(ch, changed)).toEqual({ kind: 'maske', id: 'lstb' })
     // A certificate already entered (scan, owl) counts as a change too.
     expect(slugs(stromSteps(ch, chFacts({ lstb: LSTB_DONE } as Partial<TileFacts>)))).toContain('lohnsteuerbescheinigung')
   })

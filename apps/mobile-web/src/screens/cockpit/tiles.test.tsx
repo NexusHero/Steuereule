@@ -274,6 +274,16 @@ describe('cockpit tiles (§ 2.2–2.4 & Slice 5 § 5.2)', () => {
       ).toBe('betrag-offen')
     })
 
+    it('keeps an unpriced route open even when workdays and the shortest route are known', () => {
+      const commute = completeCommute()
+      const inputs = { ...commute.inputs!, shortestRouteConfirmed: true }
+      const status = (patch: Partial<NonNullable<CommuteResponseDto['inputs']>>) =>
+        tileById('arbeitsweg').status(baseFacts({ commute: { ...commute, inputs: { ...inputs, ...patch } } }))
+      expect(status({ transport: null })).toBe('offen')
+      expect(status({ secondOneWayKm: 30, secondTransport: null })).toBe('offen')
+      expect(status({ shortestRouteConfirmed: false })).toBe('erledigt')
+    })
+
     it('evaluates arbeitsweg, kapital, vermietung, and kinder statuses', () => {
       expect(tileById('arbeitsweg').status(baseFacts({ commute: { inputs: null, workdays: null, commuterAllowance: null } }))).toBe('offen')
       expect(tileById('arbeitsweg').status(baseFacts({ commute: completeCommute() }))).toBe('erledigt')

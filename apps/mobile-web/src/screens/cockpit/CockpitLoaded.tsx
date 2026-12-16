@@ -105,6 +105,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         <Refund
           year={year}
           hideRange={refundFirst}
+          tileFacts={tileFacts}
           partnerName={props.partnerName}
           onOpenMissing={(target) => {
             if (target.kind === 'partner') props.onOpenPartner?.(target.area, props.partnerName)

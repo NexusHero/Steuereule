@@ -316,6 +316,12 @@ export interface CaseDigest {
     readonly travelDays?: number | null
     /** Absent until a commute mask exists. Its values take precedence over the interview. */
     readonly storedWays?: 1 | 2
+    /** Saved, priced attendance only. Independent of a proposed change in the chat. */
+    readonly savedAllowance?: {
+      readonly commuteDays: number
+      readonly commuteCents: Cents
+      readonly homeOfficeCents: Cents
+    }
     readonly distanceKm: number | null
     /**
      * The means of transport stored in the commute mask, per way (null: not entered); absent when

@@ -6,7 +6,8 @@ import { formatEuro } from '@steuereule/core'
 import { useTaxEstimateControllerGet, type TaxEstimateDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { classifyApiFailure } from '../../net/apiFailure'
-import type { MissingTarget } from './estimateMissing'
+import type { TileFacts } from './tiles'
+import type { MissingItem, MissingTarget } from './estimateMissing'
 import { isLongHeroFigure, isLongHeroMiddle, makeStyles } from './CockpitScreen.styles'
 import { dismissEffect, observeMidpoint, type Effect } from './effectMemory'
 import { effectText, estimateMissingItems, missingItemText, refundText } from './cockpitFormat'
@@ -17,18 +18,43 @@ import { Icon } from '../../icons/Icon'
 
 interface RefundProps {
   readonly year: number
+  readonly tileFacts?: TileFacts | null
   readonly hideRange?: boolean
   readonly partnerName: string
   /** Opens the mask that holds a missing detail; without it the details are named but lead nowhere. */
   readonly onOpenMissing?: ((target: MissingTarget) => void) | undefined
 }
 
-export function Refund({ year, hideRange = false, partnerName, onOpenMissing }: RefundProps) {
+export function Refund({ year, tileFacts, hideRange = false, partnerName, onOpenMissing }: RefundProps) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr, i18n } = useTranslation(APP_NS)
   const query = useTaxEstimateControllerGet(year)
   const estimate: TaxEstimateDto | null = query.isFetching || query.isError ? null : query.data?.data ?? null
+
+  function missingRow(item: MissingItem) {
+    const target = item.target
+    const person = item.person === 'B' ? tileFacts?.partner : tileFacts
+    const text = missingItemText(item, tr, partnerName, person?.commute?.inputs)
+    if (target === null || onOpenMissing === undefined) {
+      return <Bullet key={item.raw} style={styles.refundLater} testID={`cockpit-fehlt-${item.raw}`}>{text}</Bullet>
+    }
+    return (
+      <Pressable key={item.raw} accessibilityRole="button" accessibilityHint={tr('cockpit.erstattung.fehlt.oeffnen')} onPress={() => onOpenMissing(target)} style={styles.missingEstimateRow} testID={`cockpit-fehlt-${item.raw}`}>
+        <Text style={styles.missingEstimateText}>{`${text} →`}</Text>
+      </Pressable>
+    )
+  }
+
+  function workExpenseNote() {
+    const allowance = tileFacts?.path === 'angestellte' || tileFacts?.path === 'ch' ? tileFacts.commute?.commuterAllowance : null
+    if (estimate?.kind !== 'spanne' || estimate.werbungskosten == null || allowance == null || allowance <= 0) return null
+    return (
+      <Text style={styles.refundLater}>
+        {tr('cockpit.erstattung.arbeitsweg', { weg: formatEuro(allowance), gesamt: formatEuro(estimate.werbungskosten) })}
+      </Text>
+    )
+  }
   return (
     <>
       {/* C-05: a failed estimate says so, not „kommt später“. A guest is not a failure: the estimate needs an account. */}
@@ -46,18 +72,8 @@ export function Refund({ year, hideRange = false, partnerName, onOpenMissing }: 
         <Text style={styles.refundLater} testID="cockpit-erstattung">{refundText(estimate, tr, i18n.language)}</Text>
       )}
       {/* A count alone leaves the user searching (Echtdatenlauf 4): each missing detail is named, with its mask. */}
-      {estimateMissingItems(estimate).map((item) => {
-        const target = item.target
-        const text = missingItemText(item, tr, partnerName)
-        if (target === null || onOpenMissing === undefined) {
-          return <Bullet key={item.raw} style={styles.refundLater} testID={`cockpit-fehlt-${item.raw}`}>{text}</Bullet>
-        }
-        return (
-          <Pressable key={item.raw} accessibilityRole="button" accessibilityHint={tr('cockpit.erstattung.fehlt.oeffnen')} onPress={() => onOpenMissing(target)} style={styles.missingEstimateRow} testID={`cockpit-fehlt-${item.raw}`}>
-            <Text style={styles.missingEstimateText}>{`${text} →`}</Text>
-          </Pressable>
-        )
-      })}
+      {estimateMissingItems(estimate).map(missingRow)}
+      {workExpenseNote()}
       {estimate?.kind === 'spanne' && estimate.churchTaxOpen ? (
         <ChurchTaxNote
           text={

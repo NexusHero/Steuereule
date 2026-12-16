@@ -1,7 +1,6 @@
 import { asCents, centsFromEuro, majorText } from '../common/cents'
-import { commuterAllowanceFrom } from './advisor-simulation'
+import { workAllowancesOf } from './advisor-simulation'
 import type { CaseDigest } from './advisor-types'
-import { homeOfficeAllowance } from '../engine/tax-estimate'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters, YEAR_END_LEVER_RULES } from '../math/tax-parameters'
 import { calculateHouseholdServicesReduction } from '../domains/household-services'
@@ -32,10 +31,11 @@ export const LUMP_SUM_NEAR_EUR = YEAR_END_LEVER_RULES.lumpSumNearEur
  * workdays, home office days, training, relocation, second household. Null when none is entered.
  */
 export function enteredEmployeeExpenses(digest: CaseDigest): number | null {
-  const { commuteAndWorkdays: work, catalogExpenses: costs, taxYear } = digest
+  const { commuteAndWorkdays: work, catalogExpenses: costs } = digest
+  const allowances = workAllowancesOf(digest)
   const parts: (number | null)[] = [
-    work.distanceKm !== null && work.workdays !== null ? commuterAllowanceFrom(work.travelDays ?? Math.max(0, work.workdays - (work.homeOfficeDays ?? 0)), work.distanceKm, taxYear) : null,
-    work.claimHomeOffice !== false && work.homeOfficeDays !== null && work.homeOfficeDays > 0 ? homeOfficeAllowance(taxYear, work.homeOfficeDays) : null,
+    work.workdays !== null ? allowances.commuteEur : null,
+    work.homeOfficeDays && work.claimHomeOffice !== false ? allowances.homeOfficeEur : null,
     costs.hasTraining ? (costs.trainingCostsEur ?? null) : null,
     costs.relocationCostsEur,
     costs.doubleHouseholdRentEur,

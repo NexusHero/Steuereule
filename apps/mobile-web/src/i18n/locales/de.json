@@ -2974,6 +2974,7 @@
       "nachzahlungRund": "Voraussichtlich rund {{betrag}} € Nachzahlung",
       "offenesErgebnis": "Voraussichtlich zwischen {{nachzahlung}} € Nachzahlung und {{erstattung}} € Erstattung",
       "kirchensteuer": "Kirchensteuer ist in der Schätzung noch nicht enthalten.",
+      "arbeitsweg": "Deine Entfernungspauschale {{weg}} · Werbungskosten insgesamt {{gesamt}}",
       "kirchensteuerKurz": "Kirchensteuer noch nicht eingerechnet",
       "kirchensteuerOffen": {
         "konfession-fehlt": "Kirchensteuer offen: Trag in „Angaben für die Erklärung“ deine Konfession ein, dann rechnen wir sie mit.",

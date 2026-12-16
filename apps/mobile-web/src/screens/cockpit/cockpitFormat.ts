@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { formatEuro, formatEuroCents, formatEuroRange } from '@steuereule/core'
+import { isHolidayRegion, formatEuro, formatEuroCents, formatEuroRange } from '@steuereule/core'
 import type { CockpitStatusDto, TaxEstimateDto } from '@steuereule/api-client'
 import type { APP_NS } from '../../i18n/resources'
 import { missingItems, type MissingItem } from './estimateMissing'
@@ -28,8 +28,13 @@ export function estimateMissingItems(estimate: TaxEstimateDto | null): readonly 
 }
 
 /** „Pensionskasse: Arbeitnehmerbeitrag · Schweizer Lohnausweis“, for Person B with the name in front. */
-export function missingItemText(item: MissingItem, tr: TFunction<typeof APP_NS>, partnerName: string): string {
-  const was = tr(item.known ? `cockpit.erstattung.fehlt.${item.id}` : 'cockpit.erstattung.fehlt.sonstiges')
+export function missingItemText(
+  item: MissingItem, tr: TFunction<typeof APP_NS>, partnerName: string,
+  route?: { readonly oneWayKm: number | null; readonly transport: string | null; readonly publicHolidayRegion?: string | null | undefined } | null,
+): string {
+  const was = item.id === 'entfernungspauschale' && route?.oneWayKm != null && route.transport == null
+    ? [route.oneWayKm + ' km', isHolidayRegion(route.publicHolidayRegion) && tr(`arbeitstage.feiertage.regionen.${route.publicHolidayRegion}`), tr('arbeitstage.transportOffen')].filter(Boolean).join(' · ')
+    : tr(item.known ? `cockpit.erstattung.fehlt.${item.id}` : 'cockpit.erstattung.fehlt.sonstiges')
   const wo = item.target === null ? null : tr(item.target.kind === 'tile' ? `cockpit.kachel.${item.target.tile}.titel` : `cockpit.kachel.partner-${item.target.area}.titel`)
   if (item.person === 'B') return wo === null ? tr('cockpit.erstattung.fehlt.partnerOhneOrt', { name: partnerName, was }) : tr('cockpit.erstattung.fehlt.partner', { name: partnerName, was, wo })
   return wo === null ? tr('cockpit.erstattung.fehlt.ohneOrt', { was }) : tr('cockpit.erstattung.fehlt.eigene', { was, wo })

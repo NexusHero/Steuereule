@@ -144,6 +144,18 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     expect(digest.catalogExpenses).toMatchObject({ hasTraining: true, trainingCostsEur: 850 })
   })
 
+  it('reads the saved commute with the estimate calendar, explicit days and the non-car cap', async () => {
+    const route = { workdays: [1, 2, 3, 4, 5] as const, vacationDays: 30, sickDays: 5, homeOfficeDays: 80,
+      publicHolidays: 9, publicHolidayRegion: 'BE', oneWayKm: 30, workplace: 'Berlin', transport: null }
+    const saved = async () => (await advisorService.buildCaseDigest(USER, YEAR)).commuteAndWorkdays.savedAllowance
+    await commuteRepo.save(USER, YEAR, route)
+    expect(await saved()).toBeUndefined()
+    await commuteRepo.save(USER, YEAR, { ...route, transport: 'pkw' })
+    expect(await saved()).toEqual({ commuteDays: 137, commuteCents: 134300, homeOfficeCents: 48000 })
+    await commuteRepo.save(USER, YEAR, { ...route, oneWayKm: 160, travelDays: 125, transport: 'oepnv' })
+    expect(await saved()).toEqual({ commuteDays: 125, commuteCents: 450000, homeOfficeCents: 48000 })
+  })
+
   it('tells the owl which yes/no gates are answered and with what, and the stored means of transport', async () => {
     expect((await advisorService.buildCaseDigest(USER, YEAR)).answeredGates).toEqual({})
     expect((await advisorService.buildCaseDigest(USER, YEAR)).commuteAndWorkdays.meansOfTransport).toEqual({ transport: null, secondTransport: null })

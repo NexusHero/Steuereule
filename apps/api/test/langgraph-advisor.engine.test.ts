@@ -306,6 +306,18 @@ describe('AiRuntimeConfigService & LangGraphAdvisorEngine (#446 Slice 2)', () =>
     expect(result.meta.twoPaths).toBeUndefined()
   })
 
+  it('answers direct questions about saved commute inputs locally even with a model configured', async () => {
+    const model = new ScriptedChatModel([new AIMessage('Should not run')])
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => model)
+    const result = await engine.runTurn({
+      message: 'Wie ist mein Arbeitsweg in der Schätzung berücksichtigt?',
+      digest: { ...sampleDigest, commuteAndWorkdays: { ...sampleDigest.commuteAndWorkdays,
+        distanceKm: 30, storedWays: 1, meansOfTransport: { transport: null, secondTransport: null } } },
+    })
+    expect(result.replyText).toContain('Verkehrsmittel')
+    expect(model.invokeCount).toBe(0)
+  })
+
   it('enforces checkPiiFree & StBerG guardrails before invoking external LLM, and falls back on upstream failure', async () => {
     const neverCalledModel = new ScriptedChatModel([new AIMessage('Should not run')])
     const engineWithGuard = new LangGraphAdvisorEngine(

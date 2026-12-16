@@ -1,3 +1,5 @@
+import { euroFromCents } from '../common/cents'
+import { commuterAllowance as allowanceForWay } from '../common/workdays'
 import { fieldSpec, validateFieldValue } from './field-catalog'
 // The owl's allowance math and the deterministic before/after refund simulator: what a draft would
 // change in the refund, computed from what the case states and nothing assumed.
@@ -17,13 +19,10 @@ const WORK_EXPENSE_FIELDS: ReadonlySet<string> = new Set(['professionalBodiesEur
  * Entfernungspauschale for the commute days at the year's rates (§ 9 Abs. 1 Nr. 4 EStG). Null for a
  * year without tax parameters: no other year's rule is applied in its place.
  */
-export function commuterAllowanceFrom(workdays: number, distanceKm: number, taxYear: number): number | null {
+export function commuterAllowanceFrom(workdays: number, distanceKm: number, taxYear: number, withCar = true): number | null {
   if (!isSupportedIncomeTaxYear(taxYear)) return null
   if (workdays <= 0 || distanceKm <= 0) return 0
-  const commute = getTaxYearParameters(taxYear).commute
-  const first = Math.min(distanceKm, commute.firstKmThreshold) * commute.rateFirstEur
-  const above = Math.max(0, distanceKm - commute.firstKmThreshold) * commute.rateAdditionalEur
-  return Math.round(workdays * (first + above))
+  return allowanceForWay({ year: taxYear, oneWayKm: distanceKm, days: workdays, withCar })
 }
 
 /** The home-office days an interview answer stands for; null when that needs the workdays and they are not entered. */
@@ -54,10 +53,16 @@ export function workAllowancesOf(digest: CaseDigest): WorkAllowances {
   const work = digest.commuteAndWorkdays
   const derivedDays = work.homeOfficeDays ?? homeOfficeDaysForAnswer(work.homeOfficeAnswer, work.workdays, homeOffice.maxDays)
   const homeOfficeDays = derivedDays === null ? null : Math.min(derivedDays, homeOffice.maxDays)
+  if (work.savedAllowance) {
+    const saved = work.savedAllowance
+    return { commuteDays: saved.commuteDays, commuteEur: euroFromCents(saved.commuteCents), homeOfficeDays, homeOfficeEur: euroFromCents(saved.homeOfficeCents) }
+  }
   const commuteDays = work.travelDays ?? (work.workdays === null || derivedDays === null ? null : Math.max(0, work.workdays - derivedDays))
+  const transport = work.meansOfTransport?.transport
+  const unpriced = work.storedWays === 2 || (work.storedWays === 1 && transport == null)
   return {
     commuteDays,
-    commuteEur: work.distanceKm === null || commuteDays === null ? null : commuterAllowanceFrom(commuteDays, work.distanceKm, digest.taxYear),
+    commuteEur: unpriced || work.distanceKm === null || commuteDays === null ? null : commuterAllowanceFrom(commuteDays, work.distanceKm, digest.taxYear, transport == null || transport === 'pkw'),
     homeOfficeDays,
     homeOfficeEur: work.claimHomeOffice === false ? 0 : homeOfficeDays === null ? null : computeHomeOfficeAllowance(digest.taxYear, homeOfficeDays),
   }
@@ -161,10 +166,10 @@ function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBasel
     return { kind: 'not-computable', missing }
   }
 
-  const commuteDays = work.travelDays ?? Math.max(0, (work.workdays ?? 0) - homeOfficeDays)
-  const commuterAllowance = commutes ? (commuterAllowanceFrom(commuteDays, work.distanceKm ?? 0, digest.taxYear) ?? 0) : 0
-  const homeOfficeAllowance = work.claimHomeOffice === false ? 0 : computeHomeOfficeAllowance(digest.taxYear, homeOfficeDays)
-  const otherExpenses = homeOfficeAllowance + declaredWorkExpenses(digest.catalogExpenses)
+  const allowances = workAllowancesOf(digest)
+  if (commutes && allowances.commuteEur === null) return { kind: 'not-computable', missing: ['workdays'] }
+  const commuterAllowance = allowances.commuteEur ?? 0
+  const otherExpenses = (allowances.homeOfficeEur ?? 0) + declaredWorkExpenses(digest.catalogExpenses)
 
   const est = taxEstimateEmployee({
     year: digest.taxYear,
@@ -219,6 +224,8 @@ function candidateNumber(screen: Screen, field: string, value: string): number |
 
 /** The digest with one field set to a draft's value; a field the digest does not carry leaves it unchanged. */
 export function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field: string, newValue: string): CaseDigest {
+  // A change of route or attendance invalidates the prices of the saved mask.
+  const { savedAllowance: _saved, ...attendance } = digest.commuteAndWorkdays
   const parsedNum = candidateNumber(screen, field, newValue)
   if (parsedNum === null) return digest
 
@@ -243,14 +250,14 @@ export function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field
     if (field === 'oneWayKm') {
       return {
         ...digest,
-        commuteAndWorkdays: { ...digest.commuteAndWorkdays, distanceKm: Math.max(0, parsedNum) },
+        commuteAndWorkdays: { ...attendance, distanceKm: Math.max(0, parsedNum) },
       }
     }
-    if (field === 'claimHomeOffice') return { ...digest, commuteAndWorkdays: { ...digest.commuteAndWorkdays, claimHomeOffice: newValue === 'true' } }
+    if (field === 'claimHomeOffice') return { ...digest, commuteAndWorkdays: { ...attendance, claimHomeOffice: newValue === 'true' } }
     if (field === 'homeOfficeDays') {
       return {
         ...digest,
-        commuteAndWorkdays: { ...digest.commuteAndWorkdays, homeOfficeDays: Math.max(0, parsedNum) },
+        commuteAndWorkdays: { ...attendance, homeOfficeDays: Math.max(0, parsedNum) },
       }
     }
   }
@@ -264,7 +271,7 @@ export function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field
       return {
         ...digest,
         commuteAndWorkdays: {
-          ...digest.commuteAndWorkdays,
+          ...attendance,
           homeOfficeAnswer: newValue,
           homeOfficeDays: maxDays === null ? null : homeOfficeDaysForAnswer(newValue, digest.commuteAndWorkdays.workdays, maxDays),
         },
@@ -273,13 +280,13 @@ export function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field
     if (field === 'weg') {
       return {
         ...digest,
-        commuteAndWorkdays: { ...digest.commuteAndWorkdays, distanceKm: parsedNum },
+        commuteAndWorkdays: { ...attendance, distanceKm: parsedNum },
       }
     }
     if (field === 'tage') {
       return {
         ...digest,
-        commuteAndWorkdays: { ...digest.commuteAndWorkdays, workdays: parsedNum },
+        commuteAndWorkdays: { ...attendance, workdays: parsedNum },
       }
     }
     if (field === 'fortbildung-kosten') {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Chip, Feld, Input, taskSurface, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
-import { ACCOUNT_FEES_FLAT_RATE_EUR, ISO_WEEKDAYS, calculateWorkdays, formatEuro, type GermanState } from '@steuereule/core'
+import { ACCOUNT_FEES_FLAT_RATE_EUR, ISO_WEEKDAYS, calculateWorkdays, formatEuro, homeOfficeAllowance, type GermanState } from '@steuereule/core'
 import { useCommuteControllerGet, useMasterDataControllerRead, type CommuteInputsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { MaskLessonHint } from '../shared/MaskLessonHint'
@@ -317,6 +317,9 @@ function WorkdaysForm({
       {firstTravel !== null && !travelInvalid ? <Row label={tr('arbeitstage.weg.fahrtage.pendlertage')} value={String(firstTravel)} /> : null}
       {secondTravel !== null && !travelInvalid ? <Row label={tr('arbeitstage.weg.fahrtage.pendlertageZweiter')} value={String(secondTravel)} /> : null}
       {periodEstimate()}
+      {allowance !== null && claimHomeOffice && Number(homeOffice) > 0 ? (
+        <Row label={tr('arbeitstage.homeofficeAbzug')} value={formatEuro(homeOfficeAllowance(taxYear, Number(homeOffice)))} />
+      ) : null}
       {allowance !== null ? <Row label={tr('arbeitstage.weg.pauschale')} value={formatEuro(allowance)} /> : null}
 
       {more || [bodies, bodiesNote, tools, toolsNote, accountFees, other, otherNote].some((value) => value !== '') ? (

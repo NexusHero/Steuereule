@@ -31,7 +31,8 @@ import { checkPiiFree } from '../ki/ki.adapter.js'
 import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.repository.js'
 import { CROSS_BORDER_SALARY_STATEMENT_REPOSITORY, type CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { CHILD_REPOSITORY, type ChildRepository } from '../children/child.repository.js'
-import { COMMUTE_REPOSITORY, type CommuteRepository } from '../commute/commute.repository.js'
+import { workExpensePartsCents } from '../tax-estimate/estimate-work-expenses.js'
+import { COMMUTE_REPOSITORY, type CommuteInputs, type CommuteRepository } from '../commute/commute.repository.js'
 import { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { INTERVIEW_ANSWER_REPOSITORY, type InterviewAnswerRepository } from '../interview/interview-answer.repository.js'
 import { WAGE_TAX_CERTIFICATE_REPOSITORY, type WageTaxCertificateRepository } from '../lstb/lstb.repository.js'
@@ -204,7 +205,7 @@ export class AdvisorCaseFacts {
         homeOfficeAnswer: answerMap['homeoffice'] ?? null,
         homeOfficeDays,
         distanceKm: commuteRecord?.oneWayKm ?? null,
-        ...(commuteRecord ? { storedWays: hasSecondWay(commuteRecord) ? 2 : 1 } : {}),
+        ...savedCommute(taxYear, commuteRecord),
         meansOfTransport: { transport: commuteRecord?.transport ?? null, secondTransport: commuteRecord?.secondTransport ?? null },
       },
       ...expenseFacts(),
@@ -291,6 +292,24 @@ export function furtherFactsOf(
     ...(state?.filed ? { returnStatus: state.assessed ? 'assessed' as const : 'filed' as const } : {}),
     filingDeadline: !state?.filed && supported ? filingDeadlineFor(taxYear) : null,
     voluntaryFilingDeadline: !state?.filed && supported ? voluntaryFilingDeadlineFor(taxYear) : null,
+  }
+}
+
+/** The same caps, periods and actual travel days as the estimate. Never include a workplace address. */
+function savedCommute(year: number, route: CommuteInputs | null): Pick<CaseDigest['commuteAndWorkdays'], 'storedWays' | 'savedAllowance'> {
+  if (!route) return {}
+  const storedWays = hasSecondWay(route) ? 2 : 1
+  if (route.oneWayKm == null || !isSupportedIncomeTaxYear(year)) return { storedWays }
+  const parts = workExpensePartsCents(year, route, {})
+  const calendar = parts && commuteCalendarByWay(year, route)
+  if (!parts || !calendar) return { storedWays }
+  return {
+    storedWays,
+    savedAllowance: {
+      commuteDays: calendar.reduce((days, way) => days + way.commuteDays, 0),
+      commuteCents: parts.fahrtweg,
+      homeOfficeCents: parts.homeoffice,
+    },
   }
 }
 

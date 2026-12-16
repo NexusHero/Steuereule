@@ -2974,6 +2974,7 @@
       "nachzahlungRund": "Expected back-payment: about {{betrag}} €",
       "offenesErgebnis": "Expected: between {{nachzahlung}} € back-payment and {{erstattung}} € refund",
       "kirchensteuer": "Church tax is not part of the estimate yet.",
+      "arbeitsweg": "Your commuting allowance {{weg}} · Total work expenses {{gesamt}}",
       "kirchensteuerKurz": "Church tax not included yet",
       "kirchensteuerOffen": {
         "konfession-fehlt": "Church tax open: add your denomination in the master data and we include it.",
