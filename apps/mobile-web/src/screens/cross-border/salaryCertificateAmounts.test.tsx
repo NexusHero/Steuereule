@@ -54,6 +54,13 @@ describe('valueFromResponse and wageFieldValue', () => {
     expect(wageFieldValue(WITH_GROSS, 'bruttolohn-total')).toBe(84000)
   })
 
+  it('keeps both rappen digits on a signed line after reload', () => {
+    const statement = { ...WITH_GROSS, fields: WITH_GROSS.fields.map((f) => f.id === 'andere-leistungen' ? { ...f, kind: 'erfasst' as const, value: -118.4 } : f) }
+    const text = valueFromResponse(statement, 'andere-leistungen')
+    expect(text).toBe('-118,40')
+    expect(salaryAmountFrom(text, 'andere-leistungen')).toBe(-118.4)
+  })
+
   it('give empty and null for an open or unknown Ziffer', () => {
     expect(valueFromResponse(WITH_GROSS, 'lohn')).toBe('')
     expect(wageFieldValue(WITH_GROSS, 'lohn')).toBeNull()

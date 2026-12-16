@@ -9,6 +9,7 @@ import {
   receiptFilingYear,
   selectChCertificateRelevantLines,
   SALARY_CERTIFICATE_FIELDS,
+  SALARY_CERTIFICATE_SIGNED_FIELD,
   type ChCertificateRead,
   type SalaryCertificateAmountFieldId,
 } from '@steuereule/core'
@@ -101,7 +102,7 @@ export class ChCertificateScanParseStrategy implements DocumentParseStrategy, On
     const household = await this.staging.householdNames(userId, filingYear ?? dto.taxYear)
     const person = certificateHolder(dto, rawText, read, household)
     const personNotRecordable = person === 'B' && household.B?.recordable !== true
-    const stageable = fields.filter((f) => f.value >= 0)
+    const stageable = fields.filter((f) => f.value >= 0 || f.field === SALARY_CERTIFICATE_SIGNED_FIELD)
     // Another year no longer blocks (`yearConflict` only reports it); a year the app does not keep stages nothing.
     const staged =
       (dto.stageDraft ?? true) && person !== null && !personNotRecordable && filingYear !== null && stageable.length > 0
@@ -245,21 +246,27 @@ function certificateSummary(read: ChCertificateRead, activeYear: number): ParseR
   }
 }
 
+function certificateCheckText({ fields, checks }: ChCertificateRead): string {
+  if (checks.gross === 'conflict' || checks.net === 'conflict') return 'Eine Summe stimmt nicht. Bitte vergleiche die markierten Ziffern mit dem Lohnausweis.'
+  if (fields.nettolohn?.reason === 'plausibility_conflict' && fields['ahv-beitraege']?.reason === 'plausibility_conflict') {
+    return 'Der Nettolohn ist kleiner als die Sozialabzüge. Bitte prüfe am Original, ob die Beträge der Ziffern 9 und 11 vertauscht sind.'
+  }
+  if (checks.gross === 'ok' && checks.net === 'ok') return 'Beide Summen des Formulars gehen auf (Ziffer 8 und Ziffer 11).'
+  return 'Die Summen ließen sich nicht ganz prüfen, weil Ziffern fehlen.'
+}
+
 /** The owl's message above the drafts: what was read, what the sums say, what the form does not hold. */
 function summaryOf(read: ChCertificateRead, person: 'A' | 'B', fields: readonly ChCertificateFieldDto[], fromOcr: boolean): string {
   const whose = person === 'B' ? 'den Lohnausweis von Person B' : 'deinen Lohnausweis'
-  const sums =
-    read.checks.gross === 'ok' && read.checks.net === 'ok'
-      ? 'Beide Summen des Formulars gehen auf (Ziffer 8 und Ziffer 11).'
-      : read.checks.gross === 'conflict' || read.checks.net === 'conflict'
-        ? 'Eine Summe des Formulars geht nicht auf; bitte die markierten Ziffern mit dem Ausweis vergleichen.'
-        : 'Die Summen ließen sich nicht ganz prüfen, weil Ziffern fehlen.'
-  const negative = fields.filter((f) => f.value < 0).map((f) => `Ziffer ${f.digit} (${formatChf(f.value)})`)
+  const sums = certificateCheckText(read)
+  const signed = fields.find((f) => f.value < 0 && f.field === SALARY_CERTIFICATE_SIGNED_FIELD)
+  const negative = fields.filter((f) => f.value < 0 && f.field !== SALARY_CERTIFICATE_SIGNED_FIELD).map((f) => `Ziffer ${f.digit} (${formatChf(f.value)})`)
   const lines = [
     `Ich habe ${whose} ${read.taxYear ?? ''} gelesen: ${fields.length} Ziffern. ${sums}`.replace(/\s+/g, ' '),
     ...(fromOcr ? ['Der Text stammt aus einem Scan; prüfe die Beträge, bevor du sie übernimmst.'] : []),
     ...(read.missing.length > 0 ? [`Nicht lesbar: ${read.missing.map((id) => `Ziffer ${DIGIT_OF[id]}`).join(', ')}.`] : []),
-    ...(negative.length > 0 ? [`Negativ gedruckt und deshalb nicht übernommen: ${negative.join(', ')}. Ziffer 8 enthält sie schon.`] : []),
+    ...(signed ? [`Bitte prüfe das Vorzeichen in Ziffer 7 (${formatChf(signed.value)}) am Original, bevor du den Betrag übernimmst.`] : []),
+    ...(negative.length > 0 ? [`Bitte prüfe am Original, warum diese Beträge negativ sind. Sie wurden ausgelassen. ${negative.join(', ')}`] : []),
     ...(read.canteen ? ['Feld G ist angekreuzt (Kantine oder Lunch-Checks).'] : []),
     ...(read.freeTransport ? ['Feld F ist angekreuzt: Der Arbeitgeber bezahlt den Arbeitsweg; dann gibt es dafür keine Entfernungspauschale.'] : []),
     'Nicht auf dem Lohnausweis: die Aufteilung der Pensionskasse in obligatorisch und überobligatorisch (Pensionskassen-Bescheinigung) und die Adresse des Arbeitgebers, die du in der Maske einträgst.',

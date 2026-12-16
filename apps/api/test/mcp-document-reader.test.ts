@@ -107,3 +107,8 @@ it('preserves fractional instalments for review without inventing a rounded paym
   expect(result).toMatchObject({ pruefen: [{ feld: 'amount1', wert: { cent: 125001 } }] })
   expect(result.felder.some(item => item.feld === 'amount1')).toBe(false)
 })
+
+it('flags negative line 7 for review in signed rappen without proposing it as an ordinary wage', () => {
+  const report = reader.readDocument("Lohnausweis - Certificat de salaire - Certificato di salario\n1. Lohn 100'000\n7. Andere Leistungen -118.40\n8 Bruttolohn total = 99'881.60", 2025)
+  expect(report).toMatchObject({ pruefen: expect.arrayContaining([{ feld: 'andere-leistungen', wert: { rappen: -11840 }, grund: 'negative' }]) })
+})

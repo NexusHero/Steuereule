@@ -1,6 +1,6 @@
-import { sumChfAmounts, SALARY_CERTIFICATE_SIGNED_FIELD, isValidSalaryCertificateAmount } from '@steuereule/core'
+import { rappenFromChf, sumChfAmounts, SALARY_CERTIFICATE_SIGNED_FIELD, isValidSalaryCertificateAmount } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto } from '@steuereule/api-client'
-import { parseSignedGermanAmount } from '../shared/germanNumber'
+import { moneyInputText, parseSignedGermanAmount } from '../shared/germanNumber'
 
 /** Ziffern 1–7 of the Swiss Lohnausweis sum up to Ziffer 8 (Bruttolohn total / AHV). */
 export const GROSS_COMPONENT_IDS = [
@@ -33,10 +33,14 @@ export function isAdditionalGrossComponent(fieldId: string): boolean {
   return fieldId !== 'lohn' && (GROSS_COMPONENT_IDS as readonly string[]).includes(fieldId)
 }
 
+export function salaryInputText(amount: number): string {
+  return Number.isInteger(amount) ? String(amount) : moneyInputText(rappenFromChf(amount))
+}
+
 /** A Ziffer as text for its input; empty while it is open. */
 export function valueFromResponse(salaryCertificate: ChSalaryCertificateResponseDto, id: string): string {
   const field = salaryCertificate.fields.find((x) => x.id === id)
-  return field?.kind === 'erfasst' && field.value !== undefined ? String(field.value) : ''
+  return field?.kind === 'erfasst' && field.value !== undefined ? salaryInputText(field.value) : ''
 }
 
 /** A Ziffer of the Lohnausweis as recorded, or null while it is open. */

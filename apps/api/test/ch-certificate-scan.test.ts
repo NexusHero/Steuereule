@@ -81,6 +81,40 @@ const parse = (strategy: ChCertificateScanParseStrategy, rawText: string, extra:
   strategy.parse(USER, { taxYear: YEAR, fileName: 'lohnausweis.pdf', rawText, textSource: 'pdf_text', ...extra } as never)
 
 describe('the Swiss salary certificate from an upload', () => {
+  it('stages signed line 7 for review and stores the original negative rappen only on acceptance', async () => {
+    const { kit, strategy } = await setUp()
+    const text = certificate('Muster Kemal')
+      .replace(' 8 Bruttolohn', ' 7. Andere Leistungen      -118.40\n 8 Bruttolohn')
+      .replace('100.000\n 9.', "99'881.60\n 9.")
+      .replace('87.100', "86'981.60")
+    const res = await parse(strategy, text)
+    expect(res.chLohnausweis?.checks).toEqual({ gross: 'ok', net: 'ok' })
+    const signed = res.assistantMessage?.meta?.actions?.find((a) => a.field === 'andere-leistungen')
+    expect(signed).toMatchObject({ confidenceStatus: 'pruefen', newValue: '-118.4' })
+    expect(res.assistantMessage?.content).toContain('Vorzeichen')
+    expect(await kit.chRepo.findForUserAndYear(USER, YEAR)).toBeNull()
+    await kit.service.applyBatch(USER, YEAR, { drafts: [{ actionId: signed!.actionId }] })
+    expect((await kit.chRepo.findForUserAndYear(USER, YEAR))?.fields['andere-leistungen']).toBe(-11840)
+  })
+
+  it('calls out a possible swap of lines 9 and 11 even though both totals balance', async () => {
+    const { strategy } = await setUp()
+    const text = certificate('Muster Kemal').replace('6.900', '87.100').replace('87.100\n12.', '6.900\n12.')
+    const res = await parse(strategy, text)
+    expect(res.chLohnausweis?.checks).toEqual({ gross: 'ok', net: 'ok' })
+    expect(res.assistantMessage?.content).toContain('Ziffern 9 und 11')
+    expect(res.assistantMessage?.content).not.toContain('Beide Summen')
+    expect(res.assistantMessage?.meta?.actions?.filter((a) => a.confidenceStatus === 'pruefen').map((a) => a.field)).toEqual(['ahv-beitraege', 'nettolohn'])
+  })
+
+  it('warns about a negative amount outside line 7 and withholds it from the drafts', async () => {
+    const { strategy } = await setUp()
+    const res = await parse(strategy, certificate('Muster Kemal').replace(' 8 Bruttolohn', ' 3. Unregelmässige Leistungen      -118.40\n 8 Bruttolohn'))
+    expect(res.chLohnausweis?.fields).toContainEqual(expect.objectContaining({ field: 'unregelmaessige-leistungen', value: -118.4, status: 'pruefen' }))
+    expect(res.assistantMessage?.meta?.actions?.some((a) => a.field === 'unregelmaessige-leistungen')).toBe(false)
+    expect(res.assistantMessage?.content).toContain('ausgelassen. Ziffer 3')
+  })
+
   it('drafts every Ziffer for the user and writes nothing before they apply', async () => {
     const { kit, strategy } = await setUp()
     const res = await parse(strategy, certificate('Muster Kemal'))

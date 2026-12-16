@@ -110,7 +110,7 @@ describe('parseChSalaryCertificateText', () => {
     expect(read.fields.lohn?.status).toBe('ok')
   })
 
-  it('never offers a negative figure as done: the mask holds none', () => {
+  it('requires confirmation of signed line 7 before any transfer', () => {
     const read = parseChSalaryCertificateText(PDF)
     expect(read.fields['andere-leistungen']).toMatchObject({ value: -100, status: 'pruefen', reason: 'negative' })
   })

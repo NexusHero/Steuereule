@@ -9,7 +9,7 @@ import { parseGermanDecimal } from '../shared/germanNumber'
 import { integerFrom } from '../shared/integer'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { makeStyles } from './CrossBorderScreen.styles'
-import { grossComponentSum, isAdditionalGrossComponent, movesNetWage, netWageFrom, salaryAmountFrom, valueFromResponse } from './salaryCertificateAmounts'
+import { grossComponentSum, isAdditionalGrossComponent, movesNetWage, netWageFrom, salaryAmountFrom, salaryInputText, valueFromResponse } from './salaryCertificateAmounts'
 import type { SetExchangeRateVars, SetFieldVars } from './useCrossBorder'
 import { ChFieldInput } from './ChFieldInput'
 import { CrossBorderReceiptUpload } from './CrossBorderReceiptUpload'
@@ -114,12 +114,12 @@ export function SalaryCertificateStep({
       } else if (isAdditionalGrossComponent(fieldId) && !manualGrossOverride) {
         const sum = grossComponentSum(next)
         if (sum > 0) {
-          next['bruttolohn-total'] = String(sum)
+          next['bruttolohn-total'] = salaryInputText(sum)
         }
       }
       if (movesNetWage(fieldId) && !manualNetOverride) {
         const net = netWageFrom(next)
-        if (net !== null) next['nettolohn'] = String(net)
+        if (net !== null) next['nettolohn'] = salaryInputText(net)
       }
       return next
     })
@@ -128,7 +128,7 @@ export function SalaryCertificateStep({
   function applyCalculatedGrossSum() {
     if (calculatedGrossSum <= 0) return
     setManualGrossOverride(false)
-    setDrafts((prev) => ({ ...prev, 'bruttolohn-total': String(calculatedGrossSum) }))
+    setDrafts((prev) => ({ ...prev, 'bruttolohn-total': salaryInputText(calculatedGrossSum) }))
     onSetField({ jahr: taxYear, feld: 'bruttolohn-total', data: { kind: 'erfasst', value: calculatedGrossSum } })
   }
 
@@ -182,7 +182,7 @@ export function SalaryCertificateStep({
                 }
                 // Likewise Ziffer 11, derived from 8, 9 and 10, unless it was typed by hand.
                 const net = netWageFrom(drafts)
-                if (movesNetWage(field.id) && !manualNetOverride && net !== null && String(net) !== valueFromResponse(salaryCertificate, 'nettolohn')) {
+                if (movesNetWage(field.id) && !manualNetOverride && net !== null && salaryInputText(net) !== valueFromResponse(salaryCertificate, 'nettolohn')) {
                   onSetField({ jahr: taxYear, feld: 'nettolohn', data: { kind: 'erfasst', value: net } })
                 }
               }}
