@@ -1,13 +1,17 @@
 import type { TFunction } from 'i18next'
-import { formatEuro, formatEuroRange } from '@steuereule/core'
+import { formatEuro, formatEuroCents, formatEuroRange } from '@steuereule/core'
 import type { CockpitStatusDto, TaxEstimateDto } from '@steuereule/api-client'
 import type { APP_NS } from '../../i18n/resources'
 import { missingItems, type MissingItem } from './estimateMissing'
 import type { Effect } from './effectMemory'
 import { formatNumberIn } from '../../i18n/localeFormat'
 
+export function formatCockpitAmount(amount: number): string {
+  return Number.isInteger(amount) ? formatEuro(amount) : formatEuroCents(amount)
+}
+
 export function effectText(effect: Effect, tr: TFunction<typeof APP_NS>): string {
-  const amount = formatEuro(Math.abs(effect.deltaEur))
+  const amount = formatCockpitAmount(Math.abs(effect.deltaEur))
   const direction = tr(effect.deltaEur > 0 ? 'cockpit.wirkung.mehr' : 'cockpit.wirkung.weniger', { betrag: amount })
   if (effect.area === null) return tr('cockpit.wirkung.ohneBereich', { wirkung: direction })
   return tr('cockpit.wirkung.mitBereich', {
@@ -53,7 +57,8 @@ export function refundText(estimate: TaxEstimateDto | null, tr: TFunction<typeof
  * real figure, so the hero says the income is still open instead.
  */
 export function heroDisplay(status: CockpitStatusDto, stillOpen: string): string {
-  if (status.kind === 'bestimmt') return formatEuro(status.value ?? 0)
+  if (status.kind === 'bestimmt') return formatCockpitAmount(status.value ?? 0)
   if ((status.from ?? 0) === 0) return stillOpen
+  if (status.from !== undefined && status.from === status.to) return formatCockpitAmount(status.from)
   return formatEuroRange(status.from ?? 0, status.to ?? 0)
 }

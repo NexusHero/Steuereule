@@ -9,7 +9,7 @@ import type { CockpitStatusDto, CockpitSummaryDto } from '@steuereule/api-client
 import { StrokeIcon } from '../../icons/StrokeIcon'
 import { APP_NS } from '../../i18n/resources'
 import { isLongHeroFigure, makeStyles } from './CockpitScreen.styles'
-import { heroDisplay } from './cockpitFormat'
+import { formatCockpitAmount, heroDisplay } from './cockpitFormat'
 
 type IncomeLabel = TFunction<typeof APP_NS>
 type IncomeStyles = ReturnType<typeof makeStyles>
@@ -63,7 +63,7 @@ export function NumericHero({
     <>
       {byPerson && !(status.kind === 'spanne' && !status.from && !byPerson.a && !byPerson.b) ? (
         <Text style={styles.offenePosten} testID="cockpit-einkommen-personen">
-          {tr('cockpit.hero.proPerson', { du: formatEuro(byPerson.a), name: partnerName, partner: formatEuro(byPerson.b) })}
+          {tr('cockpit.hero.proPerson', { du: formatCockpitAmount(byPerson.a), name: partnerName, partner: formatCockpitAmount(byPerson.b) })}
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space.s1 }}>

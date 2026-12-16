@@ -94,6 +94,11 @@ describe('effectText', () => {
 })
 
 describe('heroDisplay', () => {
+  it('shows both cents in determined amounts and collapsed ranges', () => {
+    expect(heroDisplay({ kind: 'bestimmt', value: 52000.1 }, 'offen')).toBe('52.000,10\u00a0€')
+    expect(heroDisplay({ kind: 'spanne', from: 0.5, to: 0.5 }, 'offen')).toBe('0,50\u00a0€')
+  })
+
   it('shows a settled value as one figure', () => {
     expect(heroDisplay({ kind: 'bestimmt', value: 42000 }, 'offen')).toBe(formatEuro(42000))
     expect(heroDisplay({ kind: 'bestimmt' }, 'offen')).toBe(formatEuro(0))
