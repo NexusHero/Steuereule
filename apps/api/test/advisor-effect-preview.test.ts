@@ -9,6 +9,10 @@ const open: TaxEstimateStatus = { kind: 'offen', missing: ['bruttolohn'] }
 const impossible: TaxEstimateStatus = { kind: 'nicht-moeglich', reason: 'besondere-lebenslage' }
 
 describe('effectFromEstimates', () => {
+  it('subtracts the counts before presenting the change, even at a one-cent difference', () => {
+    expect(effectFromEstimates({ before: range(1234, 1234), after: range(1234.01, 1234.01) })).toMatchObject({ kind: 'computed', deltaEur: 0.01 })
+  })
+
   it('compares the middle of the two ranges', () => {
     expect(effectFromEstimates({ before: range(1900, 2100), after: range(2000, 2192) })).toEqual({ kind: 'computed', beforeRefundEur: 2000, afterRefundEur: 2096, deltaEur: 96 })
   })

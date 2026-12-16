@@ -1,4 +1,4 @@
-import { displayDraft, type StoredDraft, type StoredMeta } from '../../common/draft-money.js'
+import { type StoredDraft, type StoredMeta } from '../../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { provenanceKey } from '@steuereule/core'
 import { AuditService } from '../../audit/audit.service.js'
@@ -46,12 +46,11 @@ export class DocumentDraftDecisions {
           if (action.status !== 'applied') return action
           const dataUserId = await this.drafts.dataUserFor(userId, taxYear, action)
           const key = provenanceKey(action.screen, action.field, action.instance ?? undefined)
-          const form = displayDraft(action)
-          const snapshot = form.undoSnapshot ?? [{ key, previousValue: null, appliedValue: form.newValue, previousMarking: null }]
+          const snapshot = action.undoSnapshot ?? [{ key, previousValue: null, appliedValue: action.newValue, previousMarking: null }]
           // Main field first, companions after — the reverse of the apply order.
           for (let i = snapshot.length - 1; i >= 0; i -= 1) {
             const entry = snapshot[i]!
-            const current = await this.confirmationService.readRawValue(dataUserId, taxYear, entry.key).catch(() => undefined)
+            const current = await this.confirmationService.readMarkedValue(dataUserId, taxYear, entry.key).catch(() => undefined)
             // The user's own click in the app, not the owl: personal fields may be restored too.
             if (current === entry.appliedValue) await this.confirmationService.restoreByAdvisor(dataUserId, taxYear, entry, { personalDataConsent: true })
           }

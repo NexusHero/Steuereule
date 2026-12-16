@@ -62,6 +62,12 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
     expect(result).toEqual({ ok: true, beforeRefundCent: 10_000, afterRefundCent: 25_000, deltaCent: 15_000 })
   })
 
+  it('preserves a one-cent change across negative estimates before the filing rounds its own lines', async () => {
+    const estimate = { getState: vi.fn().mockResolvedValueOnce(computed(-1234.01, -1234.01)).mockResolvedValueOnce(computed(-1234, -1234)) }
+    const result = await service({ estimate }).simulateEntries('u', 2025, [{ screen: 'lstb', field: 'lohnsteuer', value: centsFromEuro(1234.01) }])
+    expect(result).toEqual({ ok: true, beforeRefundCent: -123401, afterRefundCent: -123400, deltaCent: 1 })
+  })
+
   it('says so when the church tax stays open after the scenario, so a delta of 0 is not read as "no effect"', async () => {
     // One spouse's confession alone cannot close the couple's church tax: the estimate stays "offen" until both are known.
     const open = { ...computed(100, 100), churchTaxOpen: true }

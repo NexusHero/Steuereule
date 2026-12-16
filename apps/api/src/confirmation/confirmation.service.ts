@@ -1,5 +1,6 @@
+import type { StoredUndo } from '../common/draft-money.js'
 import { acceptsFieldCount, type MarkedValue } from '@steuereule/core'
-import { markedValue, markedText, markedProposal, snapshotProposal } from '../marking/marking-value.js'
+import { markedValue, markedText, markedProposal } from '../marking/marking-value.js'
 import { createHash } from 'node:crypto'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, ForbiddenError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
@@ -15,7 +16,6 @@ import {
   acceptProposal,
   dismissProposal,
   decomposeProvenanceKey,
-  type AdvisorUndoEntry,
   type Annex,
   type Provenance,
   type Marking,
@@ -57,9 +57,9 @@ function instanceLabelOf(screen: Screen, fields: Readonly<Record<string, MarkedV
   return null
 }
 
-export function staleValueConflict(key: string, currentValue: string | null): ConflictError {
+export function staleValueConflict(key: string, currentValue: MarkedValue): ConflictError {
   return new ConflictError('ADVISOR_ACTION_STALE_CONFLICT', `Das Feld "${key}" wurde zwischenzeitlich manuell geändert.`, {
-    conflicts: [{ key, currentValue }],
+    conflicts: [{ key, currentValue: markedText(currentValue) }],
   })
 }
 
@@ -232,6 +232,10 @@ export class ConfirmationService {
     return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, markedText(value)]))
   }
 
+  async readMarkedValue(userId: string, taxYear: number, key: string): Promise<MarkedValue> {
+    return this.currentField(userId, this.address(key, taxYear))
+  }
+
   async readRawValue(userId: string, taxYear: number, key: string): Promise<string | null> {
     const a = this.address(key, taxYear)
     return this.currentValue(userId, a)
@@ -248,11 +252,11 @@ export class ConfirmationService {
     taxYear: number,
     key: string,
     newValue: MarkedValue,
-    expectedCurrentValue?: string | null,
+    expectedCurrentValue?: MarkedValue,
     provenanceOverride?: Provenance,
     /** The user consented to personal data for the owl (ADR-0091): the identifying fields are open. */
     options: { readonly personalDataConsent?: boolean } = {},
-  ): Promise<AdvisorUndoEntry> {
+  ): Promise<StoredUndo> {
     const a = this.address(key, taxYear)
     assertAiWritable(a.screen, a.field, key, options.personalDataConsent === true)
     // The catalogue's value check on the write itself (ADR-0066): a draft made before a rule
@@ -263,14 +267,14 @@ export class ConfirmationService {
     } else if (newValue !== null) {
       const check = validateFieldValue(a.screen, a.field, newValue)
       if (!check.ok) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${key}": ${check.reason}`)
-      valueToStore = check.value
+      valueToStore = markedValue(key, check.value)
     }
-    const previousValue = await this.currentValue(userId, a)
+    const previousValue = await this.currentField(userId, a)
     if (expectedCurrentValue !== undefined && previousValue !== expectedCurrentValue) {
       throw staleValueConflict(key, previousValue)
     }
     const existing = await this.repository.find(userId, a.taxYear, key)
-    const dependent = previousValue !== markedText(valueToStore) ? this.rentalStatement(a) : null
+    const dependent = previousValue !== valueToStore ? this.rentalStatement(a) : null
     const clearedStatement = dependent ? await this.statementBeforeReset(userId, dependent) : undefined
     await this.writeValue(userId, a, valueToStore)
     const basis = dependent ? await this.statementBasis(userId, dependent) : undefined
@@ -284,10 +288,10 @@ export class ConfirmationService {
     return {
       key,
       previousValue,
-      appliedValue: markedText(valueToStore),
+      appliedValue: valueToStore,
       ...(clearedStatement && basis ? { clearedStatement: { ...clearedStatement, basis } } : {}),
       previousMarking:
-        existing === null ? null : { provenance: existing.provenance, confirmed: existing.confirmed, proposal: snapshotProposal(existing.proposal) },
+        existing === null ? null : { provenance: existing.provenance, confirmed: existing.confirmed, proposal: existing.proposal },
     }
   }
 
@@ -299,13 +303,13 @@ export class ConfirmationService {
   private async statementBasis(userId: string, a: Address) {
     const values = await a.access.read(userId, a.taxYear, a.instance)
     if (!values) throw new NotFoundError('FIELD_NOT_FOUND', 'Das Mietobjekt existiert nicht mehr.')
-    return DEPRECIATION_BASIS_FIELDS.map(field => markedText(values[field] ?? null))
+    return DEPRECIATION_BASIS_FIELDS.map(field => values[field] ?? null)
   }
 
   private async statementBeforeReset(userId: string, a: Address) {
-    const previousValue = await this.currentValue(userId, a)
+    const previousValue = await this.currentField(userId, a)
     const mark = await this.repository.find(userId, a.taxYear, a.key)
-    const previousMarking = mark && { provenance: mark.provenance, confirmed: mark.confirmed, proposal: snapshotProposal(mark.proposal) }
+    const previousMarking = mark && { provenance: mark.provenance, confirmed: mark.confirmed, proposal: mark.proposal }
     return { previousValue, previousMarking }
   }
 
@@ -313,10 +317,10 @@ export class ConfirmationService {
    * 1-click undo of an applied draft: restores value and provenance exactly as they were,
    * but only while the field still holds what the Eule wrote — a later manual edit wins.
    */
-  async restoreByAdvisor(userId: string, taxYear: number, entry: AdvisorUndoEntry, options: { readonly personalDataConsent?: boolean } = {}): Promise<void> {
+  async restoreByAdvisor(userId: string, taxYear: number, entry: StoredUndo, options: { readonly personalDataConsent?: boolean } = {}): Promise<void> {
     const a = this.address(entry.key, taxYear)
     assertAiWritable(a.screen, a.field, entry.key, options.personalDataConsent === true)
-    const currentValue = await this.currentValue(userId, a)
+    const currentValue = await this.currentField(userId, a)
     // Older batches could already have restored a shared field. Do not write
     // over a later marking or skip the extra consistency checks of a rental.
     if (!entry.clearedStatement && currentValue === entry.previousValue && currentValue !== entry.appliedValue) return
@@ -327,7 +331,7 @@ export class ConfirmationService {
       if (basis.some((value, i) => value !== entry.clearedStatement?.basis?.[i])) {
         throw new ConflictError('ADVISOR_ACTION_STALE_CONFLICT', 'Die AfA-Grundlagen haben sich geändert. Nimm zuerst die spätere Änderung am selben Mietobjekt zurück.')
       }
-      const current = await this.currentValue(userId, dependent)
+      const current = await this.currentField(userId, dependent)
       if (current !== null || await this.repository.find(userId, a.taxYear, dependent.key)) throw staleValueConflict(dependent.key, current)
     }
     await this.writeValue(userId, a, entry.previousValue)
@@ -439,7 +443,7 @@ export class ConfirmationService {
     const a = this.address(key, taxYear)
     const existing = await this.repository.find(userId, a.taxYear, key)
     if (existing?.proposal && own(existing.proposal.provenance)) {
-      const rest = dismissProposal({ ...existing, value: await this.currentValue(userId, a) })
+      const rest = dismissProposal({ ...existing, value: await this.currentField(userId, a) })
       if (rest === null) await this.repository.remove(userId, a.taxYear, [key])
       else await this.repository.save(userId, a.taxYear, rest)
       return 'vorschlag-entfernt'
@@ -475,7 +479,7 @@ export class ConfirmationService {
   async fileProposal(userId: string, taxYear: number, key: string, value: string, provenance: Provenance): Promise<void> {
     if (provenance.kind === 'nutzer') throw new Error('fileProposal is for non-user proposals.')
     const a = this.address(key, taxYear)
-    if ((await this.repository.find(userId, a.taxYear, key)) !== null || (await this.currentValue(userId, a)) !== null) {
+    if ((await this.repository.find(userId, a.taxYear, key)) !== null || (await this.currentField(userId, a)) !== null) {
       throw new ConflictError('PROPOSAL_TARGET_TAKEN', `"${key}" already holds a value or a marking.`)
     }
     await this.repository.save(userId, a.taxYear, { key, provenance: { kind: 'nutzer' }, confirmed: true, proposal: { value: markedValue(key, value), provenance } })

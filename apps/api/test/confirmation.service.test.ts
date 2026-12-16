@@ -1,4 +1,4 @@
-import { asCents } from '@steuereule/core'
+import { asCents, asRappen } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): BestaetigungService against the fake repositories. The
 // real-Postgres proofs live in test/acceptance/req-032-herkunft-bestaetigung.test.ts.
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -348,6 +348,17 @@ describe('BestaetigungService', () => {
     expect(await service.write(USER, YEAR, `kind:${newChild.id}.kinship`, '1', CLAUDE)).toBe('geschrieben')
     const kids = await child.listForUserAndYear(USER, YEAR)
     expect(kids[0]?.kinship).toBe('1')
+  })
+
+  it('compares, applies and restores the original counts for both currencies', async () => {
+    for (const [key, count] of [['lstb.lohnsteuer', asCents], ['chLohnausweis.bruttolohn-total', asRappen]] as const) {
+      await service.writeConfirmedByAdvisor(USER, YEAR, key, count(123401))
+      const snapshot = await service.writeConfirmedByAdvisor(USER, YEAR, key, count(123402), count(123401))
+      expect(snapshot).toMatchObject({ previousValue: 123401, appliedValue: 123402 })
+      await expect(service.writeConfirmedByAdvisor(USER, YEAR, key, count(123403), count(123401))).rejects.toMatchObject({ code: 'ADVISOR_ACTION_STALE_CONFLICT' })
+      await service.restoreByAdvisor(USER, YEAR, snapshot)
+      expect(await service.readMarkedValue(USER, YEAR, key)).toBe(123401)
+    }
   })
 
   it('supports advisor-confirmed writes and reads for commute (the workplace only with consent) and assessment', async () => {

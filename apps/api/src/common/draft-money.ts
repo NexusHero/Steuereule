@@ -50,10 +50,6 @@ export function writeMeta(meta: StoredMeta, tagged: boolean): unknown {
   return taxWire.writeAdvisorMeta(meta, tagged)
 }
 
-export function storedUndo(entries: readonly AdvisorUndoEntry[]): readonly StoredUndo[] {
-  return readMeta({ action: { undoSnapshot: entries } }).action!.undoSnapshot!
-}
-
 /** Existing display and model representations use the app's public form format. */
 export function displayMeta(meta: StoredMeta): AdvisorMessageMeta {
   return writeMeta(meta, false) as AdvisorMessageMeta

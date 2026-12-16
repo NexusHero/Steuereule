@@ -1,4 +1,4 @@
-import { asCents, centsFromEuro, floorToUnit, WHOLE_EURO, type Cents } from '../common/cents'
+import { asCents, centsFromEuro, floorToUnit, roundCentsRatio, WHOLE_EURO, type Cents } from '../common/cents'
 import type { AssessmentPositionValues, FiledReturn } from './assessment'
 import type { Range } from '../common/range'
 import type { EstimateChurchTax } from './church-tax'
@@ -121,8 +121,13 @@ export function declaredPersonPositions(column: 'A' | 'B', facts: PersonYearFact
   return out as AssessmentPositionValues
 }
 
+/** @pure-helper Preview cards and MCP compare counts before any rounding for a form. */
+export function previewMidpointCents(range: Range<Cents>): Cents {
+  return roundCentsRatio(BigInt(range.from) + BigInt(range.to), 2n)
+}
+
 /**
- * @pure-helper Select the same whole-euro midpoint for filing and both preview cards. The Bescheid-Abgleich compares single amounts, so the frozen version
+ * @pure-helper Select the historic whole-euro midpoint for the frozen filing. The Bescheid-Abgleich compares single amounts, so the frozen version
  * needs one; the middle of the range is the honest one. The range itself is frozen beside it
  * (`estimateAtSubmission`) and is what the Verlauf shows as the estimate.
  */

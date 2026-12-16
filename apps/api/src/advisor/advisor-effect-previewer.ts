@@ -1,7 +1,7 @@
 import { orderAdvisorWrites } from './advisor-write-order.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { Logger } from '@nestjs/common'
-import { asCents, estimateMidpointCents, euroFromCents, type Cents, provenanceKey, type AdvisorPreviewEffect, type AdvisorPreviewTarget } from '@steuereule/core'
+import { asCents, previewMidpointCents, euroFromCents, type Cents, type MarkedValue, provenanceKey, type AdvisorPreviewEffect, type AdvisorPreviewTarget } from '@steuereule/core'
 import type { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { passThroughTransactionRunner, type TransactionRunner } from '../common/transaction-runner.js'
 import type { LinkService } from '../link/link.service.js'
@@ -10,6 +10,10 @@ import type { TaxEstimateService, TaxEstimateStatus } from '../tax-estimate/tax-
 
 /** Thrown on purpose at the end of an effect preview: the transaction must never commit. */
 class PreviewRollback extends Error {}
+
+type PreviewTarget = Omit<AdvisorPreviewTarget, 'values'> & {
+  readonly values: ReadonlyArray<readonly [field: string, value: NonNullable<MarkedValue>]>
+}
 
 type PreviewStates = { readonly before: TaxEstimateStatus; readonly after: TaxEstimateStatus } | null
   | Extract<AdvisorPreviewEffect, { kind: 'conflict' }>
@@ -20,9 +24,9 @@ export function effectFromEstimates(states: PreviewStates): AdvisorPreviewEffect
   if ('kind' in states) return states
   const { before, after } = states
   if (before.kind === 'spanne' && after.kind === 'spanne') {
-    const beforeRefundEur = euroFromCents(estimateMidpointCents(before.result))
-    const afterRefundEur = euroFromCents(estimateMidpointCents(after.result))
-    return { kind: 'computed', beforeRefundEur, afterRefundEur, deltaEur: afterRefundEur - beforeRefundEur }
+    const previous = previewMidpointCents(before.result)
+    const next = previewMidpointCents(after.result)
+    return { kind: 'computed', beforeRefundEur: euroFromCents(previous), afterRefundEur: euroFromCents(next), deltaEur: euroFromCents(asCents(next - previous)) }
   }
   if (after.kind === 'spanne') {
     return { kind: 'not-computable', hint: 'Mit dieser Angabe wird die Schätzung erstmals möglich; einen Unterschied zu vorher gibt es deshalb noch nicht.' }
@@ -77,30 +81,30 @@ export class AdvisorEffectPreviewer {
    * the preview runs through the very write path „Übernehmen“ uses and leaves nothing behind.
    * Only offered where a real transaction exists; in-memory setups keep the approximation.
    */
-  previewEffectFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget) => Promise<AdvisorPreviewEffect>) | undefined {
+  previewEffectFor(userId: string, taxYear: number): ((target: PreviewTarget) => Promise<AdvisorPreviewEffect>) | undefined {
     const run = this.previewStatesFor(userId, taxYear)
     if (run === undefined) return undefined
     return async (target) => effectFromEstimates(await run(target))
   }
 
   /** The same preview, as the range of the change (ADR-0120): what the recorded effect of a confirmed draft is. */
-  previewEffectRangeFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget) => Promise<AdvisorEffectRange>) | undefined {
+  previewEffectRangeFor(userId: string, taxYear: number): ((target: PreviewTarget) => Promise<AdvisorEffectRange>) | undefined {
     const run = this.previewStatesFor(userId, taxYear)
     if (run === undefined) return undefined
     return async (target) => effectRangeFromEstimates(await run(target))
   }
 
-  async previewTogether(userId: string, taxYear: number, targets: readonly AdvisorPreviewTarget[]): Promise<AdvisorEffectRange> {
+  async previewTogether(userId: string, taxYear: number, targets: readonly PreviewTarget[]): Promise<AdvisorEffectRange> {
     const run = this.previewStatesFor(userId, taxYear)
     if (!run || targets.length === 0) return effectRangeFromEstimates(null)
     return effectRangeFromEstimates(await run(targets))
   }
 
-  private previewStatesFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget | readonly AdvisorPreviewTarget[]) => Promise<PreviewStates>) | undefined {
+  private previewStatesFor(userId: string, taxYear: number): ((target: PreviewTarget | readonly PreviewTarget[]) => Promise<PreviewStates>) | undefined {
     const estimate = this.taxEstimate
     if (this.transactions === passThroughTransactionRunner) return undefined
     return async (input) => {
-      const targets: readonly AdvisorPreviewTarget[] = 'screen' in input ? [input] : input
+      const targets: readonly PreviewTarget[] = 'screen' in input ? [input] : input
       if (this.transactions.isActive() || !this.transactions.rollsBack) return null
       if (targets.some((t) => t.screen === 'interview' && t.values.some(([field]) => field === 'riester-betrag' || field === 'dhf-miete'))) return null
       let states: { before: TaxEstimateStatus; after: TaxEstimateStatus } | null = null
@@ -112,7 +116,7 @@ export class AdvisorEffectPreviewer {
           const writes = targets.flatMap(target => target.values.map(([field, value]) => ({
             key: provenanceKey(target.screen, field, target.instance ?? undefined), value, target,
           })))
-          const users = new Map<AdvisorPreviewTarget, string>()
+          const users = new Map<PreviewTarget, string>()
           for (const { key, value, target } of orderAdvisorWrites(writes)) {
             const dataUserId = users.get(target) ?? await this.link.dataUser(userId, taxYear, target.person ?? 'A')
             users.set(target, dataUserId)

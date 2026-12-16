@@ -1,7 +1,7 @@
 import { recordedProgressionClause } from '../interview/answers.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { reportAmounts } from './money.js'
-import { asCents, type Cents, type MarkedValue, roundHalfUp, scaleCents, WHOLE_EURO, estimateMidpointCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
+import { asCents, type Cents, type MarkedValue, roundHalfUp, scaleCents, WHOLE_EURO, previewMidpointCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
 import { estimateReadingCents } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
@@ -368,8 +368,8 @@ export class McpReportService {
         }
         const after = await this.estimate.getState(userId, taxYear)
         if (before.kind === 'spanne' && after.kind === 'spanne') {
-          const beforeRefundCent = estimateMidpointCents(before.result)
-          const afterRefundCent = estimateMidpointCents(after.result)
+          const beforeRefundCent = previewMidpointCents(before.result)
+          const afterRefundCent = previewMidpointCents(after.result)
           result = { ok: true, beforeRefundCent, afterRefundCent, deltaCent: asCents(afterRefundCent - beforeRefundCent), ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
         } else if (after.kind === 'spanne') {
           result = { ok: false, reason: 'Mit dieser Angabe wird die Schätzung erstmals möglich; einen Unterschied zu vorher gibt es noch nicht.' }

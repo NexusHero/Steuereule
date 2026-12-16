@@ -1,4 +1,4 @@
-import type { AdvisorActionProposal } from '@steuereule/core'
+import type { StoredDraft } from '../common/draft-money.js'
 import type { OwlEffectRecord } from '../owl-effect/owl-effect.repository.js'
 
 export const CONFIRMED_DRAFT_EFFECTS = Symbol('CONFIRMED_DRAFT_EFFECTS')
@@ -10,7 +10,7 @@ export const CONFIRMED_DRAFT_EFFECTS = Symbol('CONFIRMED_DRAFT_EFFECTS')
  */
 export interface ConfirmedDraftEffects {
   /** What each draft would change in the refund by the card's own preview; only drafts whose effect is computed. */
-  preview(userId: string, taxYear: number, drafts: readonly AdvisorActionProposal[]): Promise<readonly OwlEffectRecord[]>
+  preview(userId: string, taxYear: number, drafts: readonly StoredDraft[]): Promise<readonly OwlEffectRecord[]>
   record(effects: readonly OwlEffectRecord[]): Promise<void>
   /** The draft was undone: its effect is no longer the user's. Runs inside the undo transaction. */
   forget(userId: string, actionId: string): Promise<void>

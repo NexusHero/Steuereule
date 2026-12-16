@@ -17,7 +17,3 @@ export const markedText = (value: MarkedValue) => typeof value === 'number' ? ma
 export function markedProposal(key: string, proposal: Marking['proposal']) {
   return proposal && { ...proposal, value: markedValue(key, proposal.value) }
 }
-
-export function snapshotProposal(proposal: Marking['proposal']) {
-  return proposal && { ...proposal, value: markedText(proposal.value) }
-}
