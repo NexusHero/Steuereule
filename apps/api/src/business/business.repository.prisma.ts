@@ -404,7 +404,9 @@ export class PrismaBusinessRepository implements BusinessRepository {
 
 function bankUnits(value: string | bigint | number): number {
   const count = Number(value)
-  if (!Number.isSafeInteger(count) || count === 0) throw new RangeError('Expected nonzero whole bank units')
+  // Statements imported before zero filtering may still contain non-postable lines.
+  // They must stay readable and individually dismissible.
+  if (!Number.isSafeInteger(count)) throw new RangeError('Expected whole bank units')
   return count
 }
 

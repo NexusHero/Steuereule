@@ -102,7 +102,7 @@ export type NewFixedAsset = Omit<FixedAssetRecord, 'id'>
 export interface BankTransactionRecord {
   readonly id: string
   readonly fingerprint: string
-  /** Signed cents. */
+  /** Signed cents or rappen, as determined by the currency in details. */
   readonly amount: number
   /** JSON of the core BankTransaction without the amount. */
   readonly details: string

@@ -19177,6 +19177,10 @@
       "BankImportResultDto": {
         "type": "object",
         "properties": {
+          "skippedZero": {
+            "type": "integer",
+            "description": "Zero-value rows skipped during import, omitted if none."
+          },
           "added": {
             "type": "number"
           },

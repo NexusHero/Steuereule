@@ -120,7 +120,7 @@ const unchanged: Record<string, string> = {
   AssetCategoryDto: 'years',
   AssignmentDto: 'proposalYear taxYear',
   BalanceSheetDto: 'year',
-  BankImportResultDto: 'added duplicates outsideYear',
+  BankImportResultDto: 'added duplicates outsideYear skippedZero',
   BankTransactionDto: 'entryNumber',
   BookIntegrityDto: 'firstBadSeq',
   BookingAssetDto: 'usefulLifeYears',

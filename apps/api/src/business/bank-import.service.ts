@@ -37,7 +37,7 @@ export class BankImportService {
     year: number,
     ref: BusinessRef,
     input: { format: 'csv' | 'camt053'; content: string; preset?: BankCsvPreset | undefined; mapping?: CsvMapping | undefined },
-  ): Promise<{ readonly added: number; readonly duplicates: number; readonly outsideYear: number }> {
+  ): Promise<{ readonly added: number; readonly duplicates: number; readonly outsideYear: number; readonly skippedZero?: number }> {
     await this.context.assertOpen(userId, year)
     const { chart, mode } = await this.context.frame(userId, year, ref)
     let parsed: readonly BankTransaction[]
@@ -52,8 +52,8 @@ export class BankImportService {
       if (error instanceof InvalidInputError) throw error
       throw new InvalidInputError('BANK_FILE_UNREADABLE', error instanceof Error ? error.message : 'Die Datei ließ sich nicht lesen.')
     }
-    if (parsed.some(row => row.amount === 0)) throw new InvalidInputError('BANK_FILE_UNREADABLE', 'Die Datei enthält eine Buchung ohne Betrag.')
-    const all = withFingerprints(parsed)
+    const all = withFingerprints(parsed.filter(row => row.amount !== 0))
+    const skippedZero = parsed.length - all.length
     const inYear = all.filter((tx) => Number(tx.bookingDate.slice(0, 4)) === year)
     const added = await this.repository.addBankTransactions(
       userId,
@@ -63,7 +63,7 @@ export class BankImportService {
       inYear.map(({ fingerprint, amount, ...details }) => ({ fingerprint, amount, details: JSON.stringify(details) })),
     )
     await this.audit.append({ userId, action: 'WRITE', resource: 'selbststaendig' })
-    return { added, duplicates: inYear.length - added, outsideYear: all.length - inYear.length }
+    return { added, duplicates: inYear.length - added, outsideYear: all.length - inYear.length, ...(skippedZero ? { skippedZero } : {}) }
   }
 
   private async rules(userId: string, person: BusinessPerson): Promise<BookingRule[]> {
@@ -121,5 +121,5 @@ export class BankImportService {
 /** A stored statement line as the app shows it: the transaction and, while it is open, the booking a rule suggests. */
 function bankItem(r: BankTransactionRecord, rules: readonly BookingRule[]) {
   const tx: BankTransaction = { ...parseJson<Omit<BankTransaction, 'amount'>>(r.details, emptyTransaction()), amount: r.amount }
-  return { id: r.id, status: r.status, entryNumber: r.entryNumber, transaction: tx, suggestion: r.status === 'offen' ? suggestBooking(tx, rules) : null }
+  return { id: r.id, status: r.status, entryNumber: r.entryNumber, transaction: tx, suggestion: r.status === 'offen' && tx.amount !== 0 ? suggestBooking(tx, rules) : null }
 }

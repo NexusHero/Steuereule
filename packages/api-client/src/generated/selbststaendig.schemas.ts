@@ -855,6 +855,8 @@ export interface BankImportDto {
 }
 
 export interface BankImportResultDto {
+  /** Zero-value rows skipped during import, omitted if none. */
+  skippedZero?: number;
   added: number;
   duplicates: number;
   /** Transactions dated in another year (not imported into this book). */

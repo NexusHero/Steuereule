@@ -11,11 +11,11 @@ import {
   type BankImportResultDto,
   type BankTransactionDto,
 } from '@steuereule/api-client'
-import { euroBookingAmount, majorText } from '@steuereule/core'
+import { euroBookingAmount } from '@steuereule/core'
 import { Choice } from './Choice'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
-import { germanDay, localProblem, personParams, signedCents, type ApiProblem } from './businessKit'
+import { germanDay, localProblem, personParams, signedCents, signedBankAmount, type ApiProblem } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { buildMapping, EMPTY_MAPPING, MappingForm, type MappingState } from './BankMapping'
@@ -127,6 +127,7 @@ export function BankPage({ taxYear, person, business = 1, onBack }: BusinessPage
         {result !== null ? (
           <Text style={{ ...t.type.body, color: t.color.tinte, marginTop: t.space.s2 }} testID="bank-ergebnis">
             {tr('business.bank.ergebnis', { added: result.added, duplicates: result.duplicates, outside: result.outsideYear })}
+            {result.skippedZero ? ' · ' + tr('business.bank.nullzeilen', { count: result.skippedZero }) : ''}
           </Text>
         ) : null}
         <ProblemNote problem={problem} testID="business-speichern-fehler" />
@@ -152,10 +153,16 @@ function BankRow({ row, busy, onTake, onSkip }: { readonly row: BankTransactionD
   const { amount, currency } = row.transaction
   const eurPerChf = currency === 'CHF' ? quote.trim().replace(',', '.') : undefined
   const euro = euroBookingAmount(currency, amount, eurPerChf)
-  const [whole, fraction = ''] = majorText(Math.abs(amount)).split('.')
-  const original = currency === 'EUR' ? signedCents(amount) : `${amount < 0 ? '−' : '+'}${whole},${fraction.padEnd(2, '0')} ${currency}`
+  const original = signedBankAmount(amount, currency)
   const who = row.transaction.counterpartyName ?? row.transaction.reference
   const suggestion = row.suggestion
+  if (amount === 0) return (
+    <View testID={`bank-zeile-${row.id}`} style={{ paddingVertical: t.space.s2, gap: t.space.s2 }}>
+      <Text style={{ ...t.type.bodyStrong, color: t.color.tinte }}>{who}</Text>
+      <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{germanDay(row.transaction.bookingDate)} · {tr('business.bank.nullbetrag')}</Text>
+      <Button variant="ghost" disabled={busy} onPress={onSkip} testID={`bank-ignorieren-${row.id}`}>{tr('business.bank.ignorieren')}</Button>
+    </View>
+  )
   return (
     <View style={{ paddingVertical: t.space.s2, borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }} testID={`bank-zeile-${row.id}`}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.s3 }}>

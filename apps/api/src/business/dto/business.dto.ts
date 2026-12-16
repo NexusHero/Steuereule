@@ -420,6 +420,7 @@ export class BankImportDto {
 }
 
 export class BankImportResultDto {
+  @ApiPropertyOptional({ type: 'integer', description: 'Zero-value rows skipped during import, omitted if none.' }) skippedZero?: number
   @ApiProperty({ type: Number }) added!: number
   @ApiProperty({ type: Number }) duplicates!: number
   @ApiProperty({ type: Number, description: 'Transactions dated in another year (not imported into this book).' }) outsideYear!: number

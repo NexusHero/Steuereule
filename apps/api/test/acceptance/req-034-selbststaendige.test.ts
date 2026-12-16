@@ -269,6 +269,22 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(await legacy.json()).toMatchObject({ runs: [{ grossEur: 1234.01, wageTaxEur: 190.01, month: 2 }] })
   })
 
+  it('skips new zero rows, keeps valid rows and lets the owner ignore legacy zero rows', async () => {
+    const { cookie, userId } = await selfEmployed('req034-zero@example.com')
+    const entry = (value: string) => `<Ntry><Amt Ccy="EUR">${value}</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2025-03-03</Dt></BookgDt></Ntry>`
+    const content = `<Document><BkToCstmrStmt><Stmt>${entry('0.00')}${entry('2.01')}</Stmt></BkToCstmrStmt></Document>`
+    const upload = () => call(cookie, 'POST', '/bank/import', { format: 'camt053', content })
+    expect(await (await upload()).json()).toMatchObject({ added: 1, skippedZero: 1, duplicates: 0 })
+    expect(await (await upload()).json()).toMatchObject({ added: 0, skippedZero: 1, duplicates: 1 })
+    const { ledgerId, details } = await prisma.bankTransaction.findFirstOrThrow({ where: { userId } })
+    const old = await prisma.bankTransaction.create({ data: { ledgerId, userId, taxYear: YEAR, fingerprint: 'zero', amount: '0', details } })
+    const list = async () => (await (await call(cookie, 'GET', '/bank')).json()) as { id: string; status: string }[]
+    expect(await list()).toMatchObject([{ transaction: { amount: 201 } }, { transaction: { amount: 0 } }])
+    expect((await call(cookie, 'POST', `/bank/${old.id}/buchen`, { account: '8400' })).status).toBe(400)
+    expect((await call(cookie, 'POST', `/bank/${old.id}/ignorieren`, {})).status).toBe(204)
+    expect((await list()).find(row => row.id === old.id)?.status).toBe('ignoriert')
+  })
+
   it('preserves CHF rappen and only books the converted cents once with an explicit rate', async () => {
     const { cookie } = await selfEmployed('req034-currency@example.com')
     const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig`

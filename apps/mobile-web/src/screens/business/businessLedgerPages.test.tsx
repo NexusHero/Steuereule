@@ -285,11 +285,11 @@ describe('the bank', () => {
   it('imports a CAMT.053 statement as such', async () => {
     server.use(http.get(`${BASE_URL}/bank`, () => HttpResponse.json([])))
     let body: unknown = null
-    server.use(http.post(`${BASE_URL}/bank/import`, async ({ request }) => { body = await request.json(); return HttpResponse.json({ added: 1, duplicates: 0, outsideYear: 0 }, { status: 201 }) }))
+    server.use(http.post(`${BASE_URL}/bank/import`, async ({ request }) => { body = await request.json(); return HttpResponse.json({ added: 1, duplicates: 0, outsideYear: 0, skippedZero: 1 }, { status: 201 }) }))
     renderBusiness('bank')
     fireEvent.click(await screen.findByTestId('bank-quelle-camt053'))
     pick('<xml/>')
-    expect(await screen.findByTestId('bank-ergebnis')).toBeTruthy()
+    expect((await screen.findByTestId('bank-ergebnis')).textContent).toContain('1 Zeile mit Nullbetrag übersprungen')
     expect(body).toEqual({ format: 'camt053', content: '<xml/>' })
   })
 
@@ -311,6 +311,19 @@ describe('the bank', () => {
     pick('quatsch')
     expect(await screen.findByText('Die Datei ist kein Kontoauszug.')).toBeTruthy()
     expect(screen.queryByTestId('bank-ergebnis')).toBeNull()
+  })
+
+  it('groups CHF thousands and gives a legacy zero row only an ignore action', async () => {
+    const tx = { currency: 'CHF', bookingDate: '2025-04-02', counterpartyName: 'Firma', reference: 'R' }
+    server.use(http.get(`${BASE_URL}/bank`, () => HttpResponse.json([
+      ROW('large', { transaction: { ...tx, amount: 123456789 } }),
+      ROW('zero', { transaction: { ...tx, amount: 0 } }),
+    ])))
+    renderBusiness('bank')
+    expect(await screen.findByText(/\+1\.234\.567,89\sCHF/)).toBeTruthy()
+    expect(screen.queryByTestId('bank-kurs-zero')).toBeNull()
+    expect(screen.queryByTestId('bank-buchen-zero')).toBeNull()
+    expect(screen.getByTestId('bank-ignorieren-zero')).toBeTruthy()
   })
 
   it('shows the signed CHF original and requires a rate before sending the booking', async () => {

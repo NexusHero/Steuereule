@@ -513,7 +513,7 @@ describe('OpenAPI contract: typed results and declared errors of the selbststaen
   })
 
   it('documents the units the app relies on', () => {
-    expect(schemas.BankTransactionDataDto?.properties?.amount?.description).toMatch(/Signed integer cents/)
+    expect(schemas.BankTransactionDataDto?.properties?.amount?.description).toMatch(/Signed minor units.*EUR cents or CHF rappen/)
     expect(schemas.ElsterLineDto?.properties?.value?.description).toMatch(/Euros as a number/)
     expect(schemas.AssetRegisterRowDto?.properties?.id?.description).toMatch(/abgang/)
     expect(schemas.ProfessionAnswersDto?.properties?.catalogProfession).toBeDefined()
