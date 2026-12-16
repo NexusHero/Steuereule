@@ -93,6 +93,26 @@ describe('the typed chat amount arrives at the repository in its own minor unit'
 })
 
 describe('the model context contains no contact digits or fragments', () => {
+  it.each([
+    ['Steuernummer', '93815/08152'], ['Steuernummer', '29 815 08158'],
+    ['Steuernummer', '2181508150'], ['StNr', '2893081508152'],
+    ['St.-Nr.', '2181508150'], ['Steuer-Nr.:', '01234567890'],
+    ['StNr.', '123 456 12345'], ['Steuernummer', '12 / 345 / 67890'],
+  ])('keeps %s %s out of the model input', async (label, value) => {
+    const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
+    const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))
+    await collect(service.streamMessage(a, year, { message: label + ' ' + value + ', Spende 125,39 €.' }))
+    expect(model.seen.join(' ')).toContain(label + ' [STEUERNR-GESCHÜTZT], Spende 125,39 €.')
+    expect(model.seen.join(' ')).not.toContain(value)
+  })
+
+  it.each([['Tel.', '(07621) 123456'], ['Fax:', '07621 / 12 34 56']])('masks the complete %s number from a signature', async (label, phone) => {
+    const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
+    const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))
+    await collect(service.streamMessage(a, year, { message: label + ' ' + phone + ', Spende 125,39 €.' }))
+    expect(model.seen.join(' ')).toContain(label + ' [KONTAKT-GESCHÜTZT], Spende 125,39 €.')
+  })
+
   it('keeps the person, currency and smallest units on four wage lines and childcare while removing the identifiers', async () => {
     const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
     const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))
@@ -114,6 +134,9 @@ describe('the model context contains no contact digits or fragments', () => {
   })
 
   it.each([
+    '(07621) 123456', '07621 / 12 34 56', '(0761) 12 34 56', '(030) 1234567',
+    '07621 / 123456', '0151 / 123 456 78', '+49 (0) 7621 / 123456', '(030) 123-45-67',
+    '+41 (0)61 123 45 67', '0041 61 123 45 67', '(07621) 123 45 67 89', '(030) 12345',
     '+49 170 123 456 78', '+49 (0)7621 123456', '07621 12 34 56', '0 7621 123456', '+43 1 2345678',
     '0049 7621 123456', '+41 61 123 45 67', '07621 123456', '0151-12345678', '0171/1234567',
   ])('keeps the expense but removes %s', async phone => {

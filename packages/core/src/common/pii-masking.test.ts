@@ -111,10 +111,30 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
     })
 
     it.each([
+      '(07621) 123456', '07621 / 12 34 56', '(0761) 12 34 56', '(030) 1234567',
+      '07621 / 123456', '0151 / 123 456 78', '+49 (0) 7621 / 123456', '(030) 123-45-67',
+      '+41 (0)61 123 45 67', '0041 61 123 45 67', '(07621) 123 45 67 89', '(030) 12345',
       '+49 170 123 456 78', '+49 (0)7621 123456', '07621 12 34 56', '0 7621 123456', '+43 1 2345678',
       '0049 7621 123456', '+41 61 123 45 67', '07621 123456', '0151-12345678', '0171/1234567',
     ])('masks all groups in %s even without a label', phone => {
       expect(scrubUserMessagePii(phone + ', Kurs 1.200 €')).toBe('[KONTAKT-GESCHÜTZT], Kurs 1.200 €')
+    })
+
+    it.each([
+      ['Steuernummer', '93815/08152'], ['Steuernummer', '29 815 08158'],
+      ['Steuernummer', '2181508150'], ['StNr', '2893081508152'],
+      ['St.-Nr.', '2181508150'], ['Steuer-Nr.:', '01234567890'],
+      ['StNr.', '123 456 12345'], ['Steuernummer', '12 / 345 / 67890'],
+    ])('masks the entire labelled tax number %s %s', (label, value) => {
+      expect(scrubUserMessagePii(label + ' ' + value + ', Kurs 1.200 €')).toBe(label + ' [STEUERNR-GESCHÜTZT], Kurs 1.200 €')
+    })
+
+    it.each(['93815/08152', '29 815 08158', '2893081508152'])('masks the whole unlabelled tax number %s', value => {
+      expect(scrubUserMessagePii(value)).toBe('[STEUERNR-GESCHÜTZT]')
+    })
+
+    it.each(['Arbeitszeit 08 - 17 Uhr', 'Kurs 0,50 € pro Seite', 'PLZ 01067', 'Lohnsteuer 06.900 €', 'Betrag 1234567890 EUR'])('keeps ordinary input %s', message => {
+      expect(scrubUserMessagePii(message)).toBe(message)
     })
 
     it('does not skip an ID followed by an amount', () => {
