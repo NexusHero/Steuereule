@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { HerkunftsChip, useTheme } from '@steuereule/ui'
 import { formatEuro, formatEuroCents, UNCERTAINTY_PER_ITEM } from '@steuereule/core'
-import type { CockpitStatusDto, CockpitSummaryDto } from '@steuereule/api-client'
+import { useCapitalControllerGet, useRentalControllerGet, type CockpitStatusDto, type CockpitSummaryDto } from '@steuereule/api-client'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 import { APP_NS } from '../../i18n/resources'
 import { isLongHeroFigure, makeStyles } from './CockpitScreen.styles'
@@ -15,7 +15,7 @@ type IncomeLabel = TFunction<typeof APP_NS>
 type IncomeStyles = ReturnType<typeof makeStyles>
 
 /** Show gross entries separately. Neither the rent nor the broker's figure is the taxable surplus. */
-export function renderAssetIncome(facts: TileFacts, tr: IncomeLabel, styles: IncomeStyles) {
+export function renderAssetIncome(facts: Pick<TileFacts, 'capital' | 'rental'>, tr: IncomeLabel, styles: IncomeStyles) {
   const capital = facts.capital?.kapitalertraege
   const income = capital?.kind === 'erfasst' ? capital.value : undefined
   const rents = (facts.rental?.properties ?? []).flatMap((property, index) => {
@@ -34,6 +34,26 @@ export function renderAssetIncome(facts: TileFacts, tr: IncomeLabel, styles: Inc
       <Text style={styles.heroLabel}>{tr('cockpit.hero.rent', { label })}</Text>
       <Text style={styles.heroValueSmall}>{formatEuroCents(amount)}</Text>
     </View>)}
+  </>
+}
+
+/** Direct entries can exist before a job is chosen and the regular tile queries start. */
+export function DirectIncome({ year }: { readonly year: number }) {
+  const capital = useCapitalControllerGet(year)
+  const rental = useRentalControllerGet(year)
+  const { t: tr } = useTranslation(APP_NS)
+  const styles = makeStyles(useTheme())
+  const amounts = renderAssetIncome({
+    capital: capital.isError ? null : capital.data?.data,
+    rental: rental.isError ? null : rental.data?.data,
+  }, tr, styles)
+  return <>
+    {amounts}
+    {capital.isError || rental.isError ? <Text style={styles.help}>{tr('cockpit.bereicheFehler')}</Text>
+      : amounts === null ? <>
+        <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>
+        <Text style={styles.heroValueSmall}>{tr('cockpit.hero.nochOffen')}</Text>
+      </> : null}
   </>
 }
 

@@ -33,7 +33,8 @@ interface Handlers {
   onExit?: () => void
   onOpenSubmission?: () => void
   onOpenIncome?: (topic: 'kapital' | 'vermietung') => void
-  onGuestBasisDone?: (path: string) => void
+  initialGuestTopics?: readonly ('kapital' | 'vermietung')[]
+  onGuestBasisDone?: (path: string | null) => void
   onAnswerTaxClasses?: () => void
   isSignedIn?: boolean
 }
@@ -58,6 +59,7 @@ function renderStrom(slug: string | undefined, h: Handlers = {}, beside: ReactNo
         onExit={h.onExit ?? (() => {})}
         onOpenSubmission={h.onOpenSubmission ?? (() => {})}
         {...(h.onOpenIncome ? { onOpenIncome: h.onOpenIncome } : {})}
+        initialGuestTopics={h.initialGuestTopics ?? []}
         onGuestBasisDone={(h.onGuestBasisDone ?? (() => {})) as never}
         {...(h.onAnswerTaxClasses ? { onAnswerTaxClasses: h.onAnswerTaxClasses } : {})}
       />
@@ -154,6 +156,24 @@ describe('StromScreen pages', () => {
     fireEvent.click(screen.getByTestId('gast-vermietung'))
     fireEvent.click(screen.getByTestId('strom-weiter'))
     await waitFor(() => expect(onGuestBasisDone).toHaveBeenCalledWith('rente', ['kapital', 'vermietung']))
+  })
+
+  it('preserves selected income when editing the guest plan and removes only what is deselected', async () => {
+    serve(PENSIONER)
+    const onGuestBasisDone = vi.fn()
+    renderStrom('basis', { isSignedIn: false, initialGuestTopics: ['kapital', 'vermietung'], onGuestBasisDone })
+    fireEvent.click(await screen.findByTestId('gast-kapital'))
+    fireEvent.click(screen.getByTestId('strom-weiter'))
+    await waitFor(() => expect(onGuestBasisDone).toHaveBeenCalledWith('rente', ['vermietung']))
+  })
+
+  it('clears the previous plan when removing the last topic opens the local preview', async () => {
+    serve({ ...PENSIONER, job: 'Angestellt' })
+    const onGuestBasisDone = vi.fn()
+    renderStrom('basis', { isSignedIn: false, initialGuestTopics: ['kapital'], onGuestBasisDone })
+    fireEvent.click(await screen.findByTestId('gast-kapital'))
+    fireEvent.click(screen.getByTestId('strom-weiter'))
+    await waitFor(() => expect(onGuestBasisDone).toHaveBeenCalledWith(null))
   })
 
   it('sends a guest who opens a later address on to the beginning', async () => {

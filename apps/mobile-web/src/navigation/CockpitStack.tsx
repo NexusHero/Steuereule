@@ -125,7 +125,7 @@ function InterviewRoute({ navigation, route }: Props<'Interview'>) {
 
 function StromRoute({ navigation, route }: Props<'Strom'>) {
   const year = useYearGuard(route.params?.year, navigation)
-  const { setFunnelPath, setPendingPath, setGuestTopics } = useShellState()
+  const { setFunnelPath, setPendingPath, guestTopics, setGuestTopics } = useShellState()
   const { state: sessionState } = useAccountSession()
   if (year === null || sessionState.status === 'loading') return null
   const screen = (
@@ -142,11 +142,11 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
         if (topic === 'kapital') navigation.navigate('Capital', { year })
         else navigation.navigate('Rental', { year })
       }}
+      initialGuestTopics={guestTopics}
       onGuestBasisDone={(path, topics) => {
         setGuestTopics(topics ?? [])
-        // As after the interview: a guest goes on to the account wall (the masks need an account).
         navigation.navigate('CockpitHome', undefined, { pop: true })
-        setFunnelPath(path)
+        if (path !== null) setFunnelPath(path)
         setPendingPath(path)
       }}
     />

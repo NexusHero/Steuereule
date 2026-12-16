@@ -13,7 +13,7 @@ import { makeStyles } from './CockpitScreen.styles'
 import { CockpitTask } from './CockpitTask'
 import { ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
-import { renderAssetIncome, GatedHero, NumericHero } from './CockpitHero'
+import { DirectIncome, renderAssetIncome, GatedHero, NumericHero } from './CockpitHero'
 import { MasterDataBadge } from './MasterDataBadge'
 import { Refund, RefundHeadline } from './CockpitRefund'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
@@ -43,8 +43,9 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   const filed = summary.submission != null || filedInHistory
   const marker = submissionMarker(props, filedInHistory)
 
-  const assetIncome = status.kind === 'bestimmt' && status.value === 0 && tileFacts
-    ? renderAssetIncome(tileFacts, tr, styles) : null
+  const assetIncome = props.isSignedIn && status.kind === 'bestimmt' && status.value === 0
+    ? tileFacts ? renderAssetIncome(tileFacts, tr, styles) : <DirectIncome year={year} />
+    : null
   const income = assetIncome ?? (
     <>
       {refundFirst && status.kind !== 'gated' ? null : <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>}

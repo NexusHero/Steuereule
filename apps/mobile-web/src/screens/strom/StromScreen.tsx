@@ -57,9 +57,10 @@ export interface StromScreenProps {
   readonly onGo: (step: StromStep) => void
   readonly onExit: () => void
   readonly onOpenSubmission: () => void
-  /** A guest has answered the basis: the account wall comes next (the masks need an account). */
   readonly onOpenIncome?: (topic: GuestTopic) => void
-  readonly onGuestBasisDone: (path: FunnelPath, topics?: readonly GuestTopic[]) => void
+  readonly initialGuestTopics?: readonly GuestTopic[]
+  /** A null path clears the previous plan and opens the local preview without an account. */
+  readonly onGuestBasisDone: (path: FunnelPath | null, topics?: readonly GuestTopic[]) => void
   /** Opens the tax class question (#651); without it the summary does not ask for the classes. */
   readonly onAnswerTaxClasses?: () => void
 }
@@ -74,13 +75,13 @@ export function StromScreen(props: StromScreenProps) {
   )
 }
 
-function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmission, onOpenIncome, onGuestBasisDone, onAnswerTaxClasses }: StromScreenProps) {
+function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmission, onOpenIncome, initialGuestTopics, onGuestBasisDone, onAnswerTaxClasses }: StromScreenProps) {
   const bp = useBreakpoint()
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
   const { interviewQuery, capability, options, interview, answers, prior, masterDataQuery, facts } = useStromFacts(taxYear, isSignedIn)
-  const [topics, setTopics] = useState<readonly GuestTopic[]>([])
+  const [topics, setTopics] = useState<readonly GuestTopic[]>(() => initialGuestTopics ?? [])
   const requested = stepFromSlug(slug)
   const settled = interview !== null && !interviewQuery.isFetching
   // An unknown address (e.g. „weiter“ from the cockpit) leads to the step the user continues with,
@@ -194,7 +195,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
             onSaved={(latest) => {
               if (isSignedIn) goNext()
               else if (topics.length) onGuestBasisDone(pathFromAnswers(latest), topics)
-              else if (canPreview(taxYear, latest)) onExit()
+              else if (canPreview(taxYear, latest)) onGuestBasisDone(null)
               else onGuestBasisDone(pathFromAnswers(latest))
             }}
           />
