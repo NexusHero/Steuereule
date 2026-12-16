@@ -21504,6 +21504,14 @@
       "TradeTaxDto": {
         "type": "object",
         "properties": {
+          "inputs": {
+            "description": "Inputs used for this return, including financing from the ledger.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TradeTaxInputsDto"
+              }
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [

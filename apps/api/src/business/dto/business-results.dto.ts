@@ -331,6 +331,7 @@ export class BookFinancingDto {
 }
 
 export class TradeTaxDto {
+  @ApiPropertyOptional({ type: TradeTaxInputsDto, description: 'Inputs used for this return, including financing from the ledger.' }) inputs?: TradeTaxInputsDto
   @ApiProperty({ enum: ['berechnet', 'offen', 'entfaellt'] }) status!: 'berechnet' | 'offen' | 'entfaellt'
   @ApiPropertyOptional({ ...AMOUNT, description: 'status berechnet: the Gewinn aus Gewerbebetrieb the return starts from, euros.' }) profitEur?: Cents | undefined
   @ApiPropertyOptional({ type: TradeTaxResultDto, description: 'status berechnet.' }) result?: TradeTaxResultDto | undefined

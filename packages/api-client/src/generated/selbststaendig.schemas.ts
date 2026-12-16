@@ -2036,6 +2036,8 @@ export interface BookFinancingDto {
 }
 
 export interface TradeTaxDto {
+  /** Inputs used for this return, including financing from the ledger. */
+  inputs?: TradeTaxInputsDto;
   status: TradeTaxDtoStatus;
   /** status berechnet: the Gewinn aus Gewerbebetrieb the return starts from, euros. */
   profitEur?: number;

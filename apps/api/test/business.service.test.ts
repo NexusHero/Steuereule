@@ -606,6 +606,23 @@ describe('BusinessService (ADR-0101)', () => {
     expect((await service.estimateInput('u', YEAR, 'A'))!.business.selfEmployedEur).toBe(before - 7_000)
   })
 
+  it('agrees on all annual bases and VAT credits in the return, prepayment and ELSTER lines', async () => {
+    const { service } = setup()
+    await service.saveProfile('u', 2025, A1, { vatPeriodFacts: { period: 'monat' } })
+    for (const [taxKey, account, amount] of [['igErwerb19', '3425', 77777], ['rcEu19', '3123', 50031]] as const) {
+      await service.post('u', 2025, A1, { date: '2025-03-01', documentNumber: taxKey, text: 'EU', lines: [
+        { account, side: 'debit', amount, taxKey }, { account: '1200', side: 'credit', amount },
+      ] })
+    }
+    const vat = await service.vatReturn('u', 2025, A1)
+    expect(vat.result).toMatchObject({ reverseChargeVatEur: 24263, inputVatDeductibleEur: 24263, balanceEur: 0 })
+    const period = await service.vatPrepayments('u', 2025, A1)
+    expect(period.periods[2]?.kennzahlen).toMatchObject({ 61: 14763, 67: 9500, 89: 77700, 46: 50000 })
+    const help = await service.elsterHelp('u', 2025, A1, 'ust-2-a')
+    const values = Object.fromEntries(help.lines.map(line => [line.id, line.value]))
+    expect(values).toMatchObject({ 'ust.vorsteuer-ig-erwerb': 14763, 'ust.vorsteuer-13b': 9500, 'ust.13b-leistungen-eu': 50000 })
+  })
+
   it('reads an EU service booked with the old keys as Kz 21 and § 13b Abs. 1, and lists it in the ZM (review)', async () => {
     const { service } = setup()
     await service.saveProfile('u', 2025, A1, { vatPeriodFacts: { period: 'quartal' } })
@@ -710,6 +727,10 @@ describe('BusinessService (ADR-0101)', () => {
     expect(vat.inputVatCorrections).toEqual([{ assetId: car.id, label: 'Lieferwagen', correctionEur: centsFromEuro(-570), inPrepayment: false }])
     // 190 € output VAT on the sale plus the 570 € paid back.
     expect(vat.result.vatOfYearEur).toBe(centsFromEuro(760))
+    const help = await service.elsterHelp('u', 2025, A1, 'ust-2-a')
+    expect(Object.fromEntries(help.lines.map(line => [line.id, line.value]))).toMatchObject({
+      'ust.verbleibende-umsatzsteuer': vat.result.vatOfYearEur, 'ust.vorauszahlungssoll': vat.result.prepaymentsEur, 'ust.abschlusszahlung': vat.result.balanceEur,
+    })
     await expect(service.setAssetFacts('u', 2025, A1, 'nope', { vatCorrection: null })).rejects.toMatchObject({ code: 'ASSET_NOT_FOUND' })
   })
 

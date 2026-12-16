@@ -319,7 +319,7 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     const input = {
       confirmedKind: 'gewerbe', multiplierOverride: 400,
       vatPeriodFacts: { period: 'monat', extension: true, specialPrepaymentEur: 1.01 },
-      tradeTaxInputs: { financing: { debtChargesEur: 11.11 }, lossCarriedForwardEur: 0.01 },
+      tradeTaxInputs: { financing: { debtChargesEur: 11.11 }, einheitswertEur: 50000.5, otherAdditionsEur: 100.01, otherDeductionsEur: 100.01, lossCarriedForwardEur: 0.01 },
       lossFacts: { carriedForwardEur: 10.01, roomEur: [0.01, 123.45] },
       partnershipShares: [{ name: 'GbR', kind: 'gewerbe', profitEur: -1.23, baseAmountEur: 2.01, tradeTaxEur: 8.04 }],
       disposalFacts: { kind: 'aufgabe', date: '2025-11-03', priceEur: 10.02, costsEur: 0.01, capitalAccountEur: 1, allowance: false, method: 'fuenftel' },
@@ -334,7 +334,22 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
       partnershipShares: [{ profitEur: { cent: -123 } }], retainedFacts: { requestedEur: { cent: 201 } },
     })
     expect(await get('/sondertarife')).toMatchObject({ disposal: { taxableGainEur: { cent: 901 } } })
-    expect(await get('/gewerbesteuer')).toMatchObject({ result: { lossRemainingEur: { cent: 1 } } })
+    const trade = await get('/gewerbesteuer')
+    // Walk the actual response too. Schema-only probes cannot see undeclared fields.
+    function verifyCounts(value: unknown, path = '') {
+      if (typeof value === 'number') {
+        expect(path).toMatch(/\.(cent|percent|multiplierPercent|tableYear)$/)
+      } else if (value && typeof value === 'object') {
+        for (const [key, entry] of Object.entries(value)) verifyCounts(entry, path + '.' + key)
+      }
+    }
+    verifyCounts(trade)
+    expect(trade).toMatchObject({
+      result: { lossRemainingEur: { cent: 1 } },
+      inputs: { financing: { debtChargesEur: { cent: 1111 } }, einheitswertEur: { cent: 5000050 },
+        otherAdditionsEur: { cent: 10001 }, otherDeductionsEur: { cent: 10001 }, lossCarriedForwardEur: { cent: 1 } },
+    })
+    expect(await (await call(cookie, 'GET', '/gewerbesteuer')).json()).toMatchObject({ inputs: input.tradeTaxInputs })
     const put = (amount: unknown) => fetch(url, { method: 'PUT', headers, body: JSON.stringify({ lossFacts: { roomEur: [amount, { cent: 5 }] } }) })
     for (const bad of [12, { cent: 0.5 }, { rappen: 1 }]) expect((await put(bad)).status).toBe(400)
     expect((await put({ cent: 99 })).status).toBe(200)
@@ -389,6 +404,7 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
     expect(result.register.rows.map(r => r.id).sort()).toEqual(ids.slice(0, 3).sort())
     expect(JSON.parse(result.records.find(r => r.id === ids[1])!.specialDepreciation).priorYearProfitEur).toBe(1234.57)
     expect(result.records.filter(r => r.specialDepreciationNeedsReview).map(r => r.id).sort()).toEqual(ids.slice(3).sort())
+    expect((await call(cookie, 'GET', '/firmenwagen/buchwerte')).status).toBe(200)
     expect((await call(cookie, 'POST', '/anlagen/abschreibung', {})).status).toBe(400)
     for (const id of ids.slice(3)) {
       expect((await prisma.fixedAsset.findUniqueOrThrow({ where: { id } })).specialDepreciation).toBe(JSON.stringify(legacy[ids.indexOf(id)]))

@@ -1,5 +1,5 @@
-import { asCents, centsFromEuro, euroFromCents, ceilToUnit, floorToUnit, FULL_PERCENT, scaleCents, WHOLE_EURO, type Cents } from '../../common/cents'
-import { type VatRateKind, VAT_PERCENT, vatNetInCents } from './vat-annual'
+import { asCents, centsFromEuro, euroFromCents, FULL_PERCENT, scaleCents, WHOLE_EURO, type Cents } from '../../common/cents'
+import { type VatRateKind, VAT_PERCENT, vatNetInCents, vatBaseCents as whole } from './vat-annual'
 import { VAT_PERIOD_LIMIT_STEPS, appliesFrom, valueForYear } from '../../math/tax-parameters'
 
 /**
@@ -156,23 +156,39 @@ export function vatPeriodReturn(input: { readonly figures: PeriodFigures; readon
   return { kennzahlen: Object.fromEntries(Object.entries(result.kennzahlen).map(([k, v]) => [k, euroFromCents(v)])), vatDueEur: euroFromCents(result.vatDueEur) }
 }
 
-/** Calculate the advance return from whole-euro bases and cent deductions (§ 18 Abs. 1, §§ 12, 13b, 15 UStG). */
-export function vatPeriodReturnCents(input: { readonly figures: PeriodFigures<Cents>; readonly regime: 'regel' | 'klein'; readonly specialPrepaymentDeductionEur?: Cents | undefined; readonly year?: number | undefined }): VatPeriodResult<Cents> {
-  // The Bemessungsgrundlagen are declared in whole euros (cents dropped), the tax on them with cents.
-  const whole = (v: Cents | undefined) => (v ?? 0) < 0 ? ceilToUnit(asCents(v ?? 0), WHOLE_EURO) : floorToUnit(asCents(v ?? 0), WHOLE_EURO)
-  const raw = input.figures
-  const f: PeriodFigures = {
-    ...raw,
+/** § 18 Abs. 1, 3 UStG: both declarations use whole euros per category and rate.
+ * Keep raw ledger totals outside this projection for turnover tests and reconciliations.
+ */
+export function declaredVatFigures(raw: PeriodFigures<Cents>) {
+  const split = (total: Cents, low = asCents(0)) => {
+    const regular = whole(asCents(total - low))
+    const reduced = whole(low)
+    return { standard: regular, reduced, total: asCents(regular + reduced) }
+  }
+  const eu = split(raw.reverseChargeEuServicesNetEur, raw.reverseChargeEuServicesReducedNetEur)
+  const other = split(raw.reverseChargeOtherNetEur, raw.reverseChargeOtherReducedNetEur)
+  const acquisition = { standard: whole(raw.intraEuAcquisitionNetEur.standard), reduced: whole(raw.intraEuAcquisitionNetEur.reduced) }
+  return {
     taxableNetEur: { standard: whole(raw.taxableNetEur.standard), reduced: whole(raw.taxableNetEur.reduced), zero: whole(raw.taxableNetEur.zero) },
-    intraEuAcquisitionNetEur: { standard: whole(raw.intraEuAcquisitionNetEur.standard), reduced: whole(raw.intraEuAcquisitionNetEur.reduced) },
-    reverseChargeEuServicesNetEur: whole(raw.reverseChargeEuServicesNetEur),
-    reverseChargeOtherNetEur: whole(raw.reverseChargeOtherNetEur),
-    reverseChargeEuServicesReducedNetEur: Math.min(whole(raw.reverseChargeEuServicesReducedNetEur), whole(raw.reverseChargeEuServicesNetEur)),
-    reverseChargeOtherReducedNetEur: Math.min(whole(raw.reverseChargeOtherReducedNetEur), whole(raw.reverseChargeOtherNetEur)),
+    intraEuAcquisitionNetEur: acquisition,
+    reverseChargeEuServicesNetEur: eu.total,
+    reverseChargeOtherNetEur: other.total,
+    reverseChargeEuServicesReducedNetEur: eu.reduced,
+    reverseChargeOtherReducedNetEur: other.reduced,
+    reverseChargeNetEur: {
+      standard: asCents(acquisition.standard + eu.standard + other.standard),
+      reduced: asCents(acquisition.reduced + eu.reduced + other.reduced),
+    },
     taxFreeWithDeductionEur: whole(raw.taxFreeWithDeductionEur),
     taxFreeWithoutDeductionEur: whole(raw.taxFreeWithoutDeductionEur),
     euServicesNetEur: whole(raw.euServicesNetEur),
+    inputVatEur: raw.inputVatEur,
   }
+}
+
+/** Calculate the advance return from whole-euro bases and cent deductions (§ 18 Abs. 1, §§ 12, 13b, 15 UStG). */
+export function vatPeriodReturnCents(input: { readonly figures: PeriodFigures<Cents>; readonly regime: 'regel' | 'klein'; readonly specialPrepaymentDeductionEur?: Cents | undefined; readonly year?: number | undefined }): VatPeriodResult<Cents> {
+  const f = declaredVatFigures(input.figures)
   const k: Record<string, Cents> = {}
   const put = (kz: string, value: number) => {
     if (value !== 0) k[kz] = asCents(value)

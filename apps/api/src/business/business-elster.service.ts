@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { asCents, type Cents, vatByRateCents, elsterLinesFor, ELSTER_FORMS, ELSTER_YEARS, euerProfitCents, euerTotals, type ElsterForm, type ElsterYear, type EuerKey, type Ledger } from '@steuereule/core'
+import { asCents, type Cents, vatBaseCents, declaredVatFigures, vatByRateCents, elsterLinesFor, ELSTER_FORMS, ELSTER_YEARS, euerProfitCents, euerTotals, type ElsterForm, type ElsterYear, type EuerKey, type Ledger } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { NotFoundError } from '../common/domain-error.js'
 import { type BusinessRef, FIRST_BUSINESS, type BusinessProfileRecord } from './business.repository.js'
@@ -39,9 +39,10 @@ export class BusinessElsterService {
   async elsterFormsWithValues(userId: string, year: number, ref: BusinessRef): Promise<ElsterForm[]> {
     await this.assertElsterOpen(userId, year)
     const context = await this.elsterContext(userId, year, ref)
+    const annual = await this.vat.personVat(userId, year, ref.person)
     return ELSTER_FORMS.filter((form) => {
       const { ledger, profile, personProfitEur } = PERSON_FORMS.has(form) ? context.person : context.own
-      const values = this.formValues(form, ledger, profile, year, personProfitEur)
+      const values = this.formValues(form, ledger, profile, year, personProfitEur, annual)
       const lines = elsterLinesFor(form, year as ElsterYear)
       return lines.status === 'published' ? lines.lines.some((line) => values.byLine(line.id, line.euerKeys) !== null) : values.unnumbered.some((line) => line.value !== null)
     })
@@ -53,7 +54,8 @@ export class BusinessElsterService {
     await this.assertElsterOpen(userId, year)
     const context = await this.elsterContext(userId, year, ref)
     const { ledger, profile, personProfitEur } = PERSON_FORMS.has(form as ElsterForm) ? context.person : context.own
-    const values = this.formValues(form as ElsterForm, ledger, profile, year, personProfitEur)
+    const annual = form === 'ust-2-a' ? await this.vat.personVat(userId, year, ref.person) : null
+    const values = this.formValues(form as ElsterForm, ledger, profile, year, personProfitEur, annual)
     const lines = elsterLinesFor(form as ElsterForm, year as ElsterYear)
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
     if (lines.status === 'published') {
@@ -97,7 +99,8 @@ export class BusinessElsterService {
     ledger: Ledger,
     profile: BusinessProfileRecord | null,
     year: number,
-    personProfitEur: Cents | null = null,
+    personProfitEur: Cents | null,
+    annual: Awaited<ReturnType<VatService['personVat']>> | null,
   ): { byLine: (id: string, euerKeys: readonly EuerKey[]) => Cents | string | null; unnumbered: ElsterLineValue[] } {
     const profit = personProfitEur ?? profitInCents(ledger, year)
     const unnumbered = (rows: readonly [string, string, Cents | string | null][]): ElsterLineValue[] => rows.map(([id, label, value]) => ({ id, zeile: null, kennzahlen: [], label, column: null, value }))
@@ -144,7 +147,9 @@ export class BusinessElsterService {
       return { byLine: (id) => byId.get(id) ?? null, unnumbered: unnumbered(rows) }
     }
     const vatValues = (): { byLine: (id: string, euerKeys: readonly EuerKey[]) => Cents | string | null; unnumbered: ElsterLineValue[] } => {
-      const { figures, result } = this.vat.vatOf(ledger, profile, year)
+      if (!annual) throw new Error('Missing annual VAT return')
+      const { figures: book, result } = annual
+      const figures = declaredVatFigures(book)
       // Each kind of input tax on its own line: invoices, EU acquisitions, § 13b (§ 15 Abs. 1 Satz 1 Nr. 1, 3, 4 UStG).
       const deducts = !profile?.smallBusiness
       const ig = vatByRateCents(figures.intraEuAcquisitionNetEur)
@@ -164,7 +169,7 @@ export class BusinessElsterService {
         'ust.verbleibende-umsatzsteuer': result.vatOfYearEur,
         'ust.vorauszahlungssoll': result.prepaymentsEur,
         'ust.abschlusszahlung': result.balanceEur,
-        'ust.kleinunternehmer-umsatz-jahr': profile?.smallBusiness ? figures.smallBusinessTurnoverEur : null,
+        'ust.kleinunternehmer-umsatz-jahr': profile?.smallBusiness ? vatBaseCents(book.smallBusinessTurnoverEur) : null,
       }
       return { byLine: (id) => byId[id] ?? null, unnumbered: unnumbered(Object.entries(byId).map(([id, v]) => [id, id, v])) }
     }

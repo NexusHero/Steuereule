@@ -7,6 +7,7 @@ import {
   vatPeriodReturnCents,
   vatPeriodsOf,
   vatAnnualReturnCents,
+  declaredVatFigures,
   cashAccountingAllowedCents,
   type JournalEntry,
   type Ledger,
@@ -190,14 +191,15 @@ export class VatService {
   /** `derivedPrepaymentsEur`: the Voranmeldungen's total, used when the user entered no sum of his own. */
   vatOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number, derivedPrepaymentsEur: Cents | null = null, inputVatCorrectionEur = asCents(0)): { figures: VatFigures; result: VatAnnualResult<Cents> } {
     const figures = vatFiguresOf(ledger.entries, year)
+    const declared = declaredVatFigures(figures)
     const result = vatAnnualReturnCents({
       year,
       method: profile?.vatMethod ?? 'ist',
       regime: profile?.smallBusiness ? 'klein' : 'regel',
-      taxableNetEur: figures.taxableNetEur,
-      taxFreeWithDeductionEur: figures.taxFreeWithDeductionEur,
-      taxFreeWithoutDeductionEur: figures.taxFreeWithoutDeductionEur,
-      reverseChargeNetEur: figures.reverseChargeNetEur,
+      taxableNetEur: declared.taxableNetEur,
+      taxFreeWithDeductionEur: declared.taxFreeWithDeductionEur,
+      taxFreeWithoutDeductionEur: declared.taxFreeWithoutDeductionEur,
+      reverseChargeNetEur: declared.reverseChargeNetEur,
       inputVatEur: figures.inputVatEur,
       prepaymentsEur: profile?.vatPrepayments ? asCents(Number(profile.vatPrepayments)) : (derivedPrepaymentsEur ?? asCents(0)),
       inputVatCorrectionEur,

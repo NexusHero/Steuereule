@@ -1,4 +1,4 @@
-import { asCents, centsFromEuro, euroFromCents, scaleCents, FULL_PERCENT, type Cents } from '../../common/cents'
+import { asCents, ceilToUnit, floorToUnit, WHOLE_EURO, centsFromEuro, euroFromCents, scaleCents, FULL_PERCENT, type Cents } from '../../common/cents'
 import { CASH_ACCOUNTING_LIMIT_STEPS, isVatAnnualReturnYear, valueForYear } from '../../math/tax-parameters'
 /**
  * Umsatzsteuer-Jahreserklärung (§ 18 Abs. 3 UStG) for a business under the general rules, and the
@@ -95,11 +95,17 @@ export function vatNetInCents(net: NetByRate): NetByRate<Cents> {
   return { standard: centsFromEuro(net.standard ?? 0), reduced: centsFromEuro(net.reduced ?? 0), zero: centsFromEuro(net.zero ?? 0) }
 }
 
+/** § 18 UStG, USt 2 E: drop cents from each net base towards zero, including refunds. */
+export function vatBaseCents(value: Cents | undefined): Cents {
+  const net = value ?? asCents(0)
+  return net < 0 ? ceilToUnit(net, WHOLE_EURO) : floorToUnit(net, WHOLE_EURO)
+}
+
 /** Apply each rate to its own taxable base (§ 12 Abs. 1–3 UStG). */
 export function vatByRateCents(net: NetByRate<Cents> | undefined): Record<VatRateKind, Cents> {
   return {
-    standard: scaleCents(asCents(net?.standard ?? 0), VAT_PERCENT.standard, FULL_PERCENT),
-    reduced: scaleCents(asCents(net?.reduced ?? 0), VAT_PERCENT.reduced, FULL_PERCENT),
+    standard: scaleCents(vatBaseCents(net?.standard), VAT_PERCENT.standard, FULL_PERCENT),
+    reduced: scaleCents(vatBaseCents(net?.reduced), VAT_PERCENT.reduced, FULL_PERCENT),
     zero: asCents(0),
   }
 }

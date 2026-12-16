@@ -10,6 +10,7 @@ import {
   assetRegister,
   acquisitionInputVatCents,
   companyCarBookFacts,
+  findAccount,
   type BookingDraft,
   type JournalEntry,
 } from '@steuereule/core'
@@ -57,7 +58,9 @@ export class AssetService {
   async companyCarBookFacts(userId: string, year: number, ref: BusinessRef) {
     await this.context.assertOpen(userId, year)
     const [{ book, ledger }, records] = await Promise.all([this.context.loaded(userId, year, ref), this.repository.listAssets(userId, ref, year)])
-    const register = assetRegister(records.map((r) => registerAssetOf(r, year)), year).rows
+    // Unrelated assets with legacy errors cannot affect a car's depreciation.
+    const cars = records.filter(record => findAccount(ledger.chart, record.account)?.concept === 'vehicles')
+    const register = assetRegister(cars.map(r => registerAssetOf(r, year)), year).rows
     const own = new Set([...(book?.sources ?? new Map<number, string>())].filter(([, source]) => source === 'kfz').map(([number]) => number))
     const facts = companyCarBookFacts({ ledger, year, register, ownEntryNumbers: own })
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
