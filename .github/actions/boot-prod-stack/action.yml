@@ -7,6 +7,11 @@ description: >-
 runs:
   using: composite
   steps:
+    - name: Route the Compose images through the Docker Hub cache
+      shell: bash
+      run: |
+        docker compose --profile '*' -f docker-compose.yml config --no-interpolate --format json |
+          jq -e -f scripts/ci/compose-images.jq > "$RUNNER_TEMP/registry-images.json"
     - name: The one env file — copy the example verbatim (the point of #76's single-source .env)
       shell: bash
       run: cp .env.example .env
@@ -17,7 +22,7 @@ runs:
       run: scripts/mail-tls.sh
     - name: Build + boot the real production stack (Postgres -> migrate -> api; web independently)
       shell: bash
-      run: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+      run: docker compose -f docker-compose.yml -f "$RUNNER_TEMP/registry-images.json" -f docker-compose.prod.yml up -d --build
     - name: Wait for both published origins to answer (poll, no sleep — ADR-0004)
       shell: bash
       run: |

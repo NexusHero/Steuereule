@@ -182,7 +182,6 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/prepare-database
       # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
-      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
       - name: Build the API
         run: pnpm --filter @steuereule/api build
@@ -477,7 +476,6 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/prepare-database
       # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
-      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
         if: matrix.stack
       - name: Download the build
@@ -662,7 +660,6 @@ jobs:
         with:
           drift: 'false'
       # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
-      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
       - name: Build the API
         run: pnpm --filter @steuereule/api build
@@ -764,7 +761,6 @@ jobs:
         with:
           drift: 'false'
       # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
-      - uses: ./.github/actions/runner-registry
       - uses: ./.github/actions/start-receipt-services
       - name: Build the API
         run: pnpm --filter @steuereule/api build
