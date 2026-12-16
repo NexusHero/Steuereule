@@ -106,6 +106,15 @@ describe('the typed chat amount arrives at the repository in its own minor unit'
 })
 
 describe('the model context contains no contact digits or fragments', () => {
+  it('separates a phone expense from a phone number after a month in the actual model input', async () => {
+    const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
+    const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))
+    const message = 'Handy 2025 120 € beruflich genutzt, Telefon 2025 600 CHF. Neue Nummer ab 01/2025 0151 12345678'
+    await collect(service.streamMessage(a, year, { message }))
+    expect(model.seen.join(' ')).toContain('Handy 2025 120 € beruflich genutzt, Telefon 2025 600 CHF. Neue Nummer ab 01/2025 [KONTAKT-GESCHÜTZT]')
+    expect(model.seen.join(' ')).not.toContain('12345678')
+  })
+
   it('retains the payslip month and amount while removing the entire contact and tax number', async () => {
     const model = new ScriptedModel([new AIMessageChunk({ content: 'Verstanden.' })])
     const { service } = buildAdvisorTestKit(new LangGraphAdvisorEngine(runtime, () => model))

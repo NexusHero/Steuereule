@@ -145,6 +145,14 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
       expect(scrubUserMessagePii(label + ' ' + phone)).toBe(label + ' [KONTAKT-GESCHÜTZT]')
     })
 
+    it.each(['Handy 2025 120 € beruflich genutzt', 'Telefon 2025 600 €', 'Telefon 2025 600 CHF', 'Handy 2025 600,15 EUR', 'Handy 2025 20 %'])('retains the year and expense in %s', value => {
+      expect(scrubUserMessagePii(value)).toBe(value)
+    })
+
+    it.each(['0151 12345678', '07621 123456', '0151 123 45 678'])('protects the entire unlabelled phone after the payslip month %s', phone => {
+      expect(scrubUserMessagePii('ab 01/2025 ' + phone)).toBe('ab 01/2025 [KONTAKT-GESCHÜTZT]')
+    })
+
     it.each(['Arbeitszeit 08 - 17 Uhr', 'Kurs 0,50 € pro Seite', 'PLZ 01067', 'Lohnsteuer 06.900 €', 'Betrag 1234567890 EUR'])('keeps ordinary input %s', message => {
       expect(scrubUserMessagePii(message)).toBe(message)
     })
