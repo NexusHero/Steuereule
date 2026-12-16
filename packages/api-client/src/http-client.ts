@@ -242,7 +242,7 @@ class CaseSession {
 
   async send(url: string, options: RequestInit, baseUrl = config.baseUrl) {
     const target = baseUrl + url
-    if (!/^\/v1\/(profile|belege|steuerjahre)(\/|\?|$)/.test(url)) return fetch(target, options)
+    if (!/^\/v1\/(profile|belege|steuerjahre|verlauf)(\/|\?|$)/.test(url)) return fetch(target, options)
     if (!options.method || options.method === 'GET') {
       const response = await fetch(target, options)
       // A background refetch must never upgrade a draft based on an older snapshot.

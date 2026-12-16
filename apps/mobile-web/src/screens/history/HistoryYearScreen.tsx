@@ -44,6 +44,7 @@ export function HistoryYearScreen(props: HistoryYearScreenProps) {
 function statusSentence(item: YearListItemDto, tr: TFunction): string {
   // A year of the Festsetzungsfrist without data (ADR-0099 §1).
   if (item.withoutAssessment || item.filedElsewhere?.answer === 'ja') return tr('verlauf.jahr.satz.anderswo', { jahr: item.year })
+  if (!item.hasData && item.filedElsewhere?.answer === 'nein') return tr('verlauf.zeile.nichtAbgegeben', { datum: germanDate(item.deadline.endsOn) })
   if (!item.hasData) return tr('verlauf.jahr.satz.luecke', { jahr: item.year, datum: germanDate(item.deadline.endsOn) })
   switch (item.kind) {
     case 'offen':
@@ -115,7 +116,12 @@ function YearLoaded({ data, year, onBack, onOpenYear, onPrepareAppeal, onOpenRec
           </Text>
         ) : null}
       </View>
-      {asksFiledElsewhere(item) ? <FiledElsewhereQuestion year={year} tone="hell" testID={`verlauf-jahr-frage-${year}`} /> : null}
+      {asksFiledElsewhere(item) ? (
+        <View style={s.items}>
+          <Text style={s.strong}>{tr('verlauf.frage.gruppe', { jahr: year })}</Text>
+          <FiledElsewhereQuestion year={year} tone="hell" testID={`verlauf-jahr-frage-${year}`} />
+        </View>
+      ) : null}
       {data.recurring !== null && data.recurring.year === year && data.recurring.items.length > 0 ? <RecurringChecklist checklist={data.recurring} onOpenReceipts={onOpenReceipts} /> : null}
       <YearBody onOpenSource={selectable && !filedElsewhere ? onOpenSource : undefined} data={data} item={item} onPrepareAppeal={onPrepareAppeal && selectable ? () => onPrepareAppeal(year) : undefined} />
       <View style={s.notes}>

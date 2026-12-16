@@ -47,6 +47,20 @@ describe('Conditional writes on the real HTTP and database adapters', () => {
     expect(responses.find(r => r.ok)?.headers.get('x-case-revision')).not.toBe(token)
   })
 
+  it('uses the timeline revision for the first answer and rejects a concurrent answer', async () => {
+    const { cookie } = await signUp(crypto.randomUUID() + '@example.com', { name: 'Revision Test' })
+    const timeline = await fetch(baseUrl + '/v1/verlauf', { headers: { cookie } })
+    const token = timeline.headers.get('x-case-revision')
+    expect(token).toBeTruthy()
+    const lastYear = new Date().getUTCFullYear() - 1
+    const answer = (value: string) => fetch(baseUrl + '/v1/steuerjahre/' + lastYear + '/abgabe-anderswo', {
+      method: 'PUT', headers: { cookie, 'content-type': 'application/json', 'x-case-revision': token! },
+      body: JSON.stringify({ answer: value }),
+    })
+    expect((await answer('ja')).status).toBe(200)
+    expect((await answer('nein')).status).toBe(409)
+  })
+
   it('requires a revision only when explicitly enabled', async () => {
     const { cookie } = await signUp(crypto.randomUUID() + '@example.com', { name: 'Revision Test' })
     const put = () => fetch(baseUrl + '/v1/stammdaten', {

@@ -7,6 +7,7 @@ export const revisionHeader = 'x-case-revision'
 export function caseRoute(url: string, method: string) {
   const path = url.split('?')[0]!
   if (/^\/v1\/(profile|stammdaten|belege)(\/|$)/.test(path)) return path !== '/v1/belege/parse'
+  if (path === '/v1/verlauf') return method === 'GET'
   if (!path.startsWith('/v1/steuerjahre/')) return false
   if (path.includes('/advisor/')) return (method === 'GET' && path.endsWith('/advisor/session')) || /\/actions\/.*(apply|undo)/.test(path)
   return !/\/(aktive-zeit|checkout|ausdruck)(\/|$)/.test(path)

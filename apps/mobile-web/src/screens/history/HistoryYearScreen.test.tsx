@@ -202,12 +202,24 @@ describe('HistoryYearScreen', () => {
     server.use(http.get('*/v1/verlauf', () => HttpResponse.json(HISTORY_GAP_RESPONSE)))
     const { onOpenYear } = renderYear(2022)
     expect(await found('verlauf-jahr-satz')).toBe('2022 ist nicht in der App. Abgeben geht bis 31.12.2026.')
+    expect(screen.getByText('Ist 2022 schon abgegeben?')).toBeTruthy()
     expect(screen.getByTestId('verlauf-jahr-frage-2022')).toBeTruthy()
     expect(text('screen-container')).not.toMatch(/€/)
     expect(screen.queryByTestId('verlauf-fehlt-2022')).toBeNull()
     expect(text('verlauf-zum-cockpit-2022')).toBe('2022 anfangen')
     fireEvent.click(screen.getByTestId('verlauf-zum-cockpit-2022'))
     expect(onOpenYear).toHaveBeenCalledWith(2022)
+  })
+
+  it('shows the confirmed answer and deadline in the year that was not filed', async () => {
+    const history = {
+      ...HISTORY_GAP_RESPONSE,
+      list: HISTORY_GAP_RESPONSE.list.map((l) => l.year === 2022 ? { ...l, filedElsewhere: { answer: 'nein', ask: false } } : l),
+    }
+    server.use(http.get('*/v1/verlauf', () => HttpResponse.json(history)))
+    renderYear(2022)
+    expect(await found('verlauf-jahr-satz')).toBe('noch nicht abgegeben · bis 31.12.2026 möglich')
+    expect(screen.queryByTestId('verlauf-jahr-frage-2022')).toBeNull()
   })
 
   it('says a year filed elsewhere waits for its Bescheid and offers no start', async () => {

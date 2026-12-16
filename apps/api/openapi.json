@@ -10817,6 +10817,14 @@
                   "$ref": "#/components/schemas/YearHistoryResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
