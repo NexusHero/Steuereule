@@ -45,9 +45,9 @@ describe('fixed rules in the tool round (ADR-0093)', () => {
     expect(drafts).toHaveLength(0)
   })
 
-  it('directs a distance correction to the mask that is used for printing', async () => {
+  it.each([false, true])('directs a distance correction to the printing mask, stored route: %s', async stored => {
     const { answers, drafts } = await round([draft({ screen: 'interview', field: 'weg', newValue: '120' })], {
-      digest: { ...digest, commuteAndWorkdays: { ...digest.commuteAndWorkdays, storedWays: 1 } },
+      digest: stored ? { ...digest, commuteAndWorkdays: { ...digest.commuteAndWorkdays, storedWays: 1 } } : digest,
     })
     expect(answers[0]?.error).toContain('commute.oneWayKm')
     expect(drafts).toHaveLength(0)

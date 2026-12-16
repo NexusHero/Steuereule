@@ -138,8 +138,8 @@ export function createToolCallContext(input: {
     target: AdvisorPreviewTarget,
     approximation: SimulatedDraftEffect,
   ): Promise<DraftEffect | null> => {
-    if (target.screen === 'interview' && request.digest.commuteAndWorkdays.storedWays && target.values.some(([field]) => field === 'weg')) {
-      answer({ ok: false, error: 'Der Arbeitsweg ist bereits erfasst. Verwende commute.oneWayKm oder commute.secondOneWayKm für den bestätigten Arbeitsort.' })
+    if (target.screen === 'interview' && target.values.some(([field]) => field === 'weg')) {
+      answer({ ok: false, error: 'Verwende commute.oneWayKm oder commute.secondOneWayKm für den bestätigten Arbeitsort.' })
       return null
     }
     if (!request.previewEffect) {

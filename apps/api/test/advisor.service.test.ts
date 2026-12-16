@@ -485,7 +485,10 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
   })
 
   it('applies multiple drafts atomically via applyBatch and aborts all-or-nothing when any draft is stale', async () => {
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'weg', value: '15', openItems: 0 })
+    const saveKm = (oneWayKm: number) => commuteRepo.save(USER, YEAR, {
+      workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm, transport: 'pkw', workplace: null,
+    })
+    await saveKm(15)
 
     const t1 = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 300 € Spenden eintragen' })
     const t2 = await advisorService.sendMessage(USER, YEAR, { message: 'Mein Arbeitsweg beträgt 28 km' })
@@ -493,7 +496,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     const d2 = t2.assistantMessage.meta!.action!
 
     // Stale conflict on second item must prevent first item from writing anything!
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'weg', value: '20', openItems: 0 })
+    await saveKm(20)
     await expect(
       advisorService.applyBatch(USER, YEAR, {
         drafts: [
@@ -505,7 +508,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
     const afterAbort = await interviewRepo.findAllForUserAndYear(USER, YEAR)
     expect(afterAbort.find((r) => r.questionId === 'spenden-betrag')).toBeUndefined()
-    expect(afterAbort.find((r) => r.questionId === 'weg')?.value).toBe('20')
+    expect((await commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(20)
 
     // Now re-stage d2 cleanly against '20' and batch-apply both atomically
     const t2Fresh = await advisorService.sendMessage(USER, YEAR, { message: 'Mein Arbeitsweg beträgt 28 km' })
@@ -523,7 +526,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
     const afterCommit = await interviewRepo.findAllForUserAndYear(USER, YEAR)
     expect(afterCommit.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
-    expect(afterCommit.find((r) => r.questionId === 'weg')?.value).toBe('28')
+    expect((await commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(28)
     expect(await confirmationService.missing(USER, YEAR)).toEqual([])
   })
 

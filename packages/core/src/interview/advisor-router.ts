@@ -453,11 +453,12 @@ function commuteDraft({ digest, makeActionId, message }: RoutedMessage, km: numb
   const ways = digest.commuteAndWorkdays.storedWays
   if (ways === 2) return chooseWorkplace()
   if (/zweite[nrsm]? (?:arbeitsweg|arbeitsort)|2\. (?:arbeitsweg|arbeitsort)/i.test(message)) return { replyText: 'Bitte ergänze unter „Arbeitsweg“ den zweiten Arbeitsort mit Zeitraum und Strecke.', meta: {} }
-  const screen = ways ? 'commute' : 'interview'
-  const field = ways ? 'oneWayKm' : 'weg'
+  const screen = 'commute'
+  const field = 'oneWayKm'
   const sim = simulateAdvisorFieldDelta(digest, screen, field, String(km))
   return {
-    replyText: `Bitte prüfe, ob ${km} km die einfache Strecke zur Arbeit sind [estg-9-1].`,
+    replyText: `Bitte prüfe, ob ${km} km die einfache Strecke zur Arbeit sind [estg-9-1].` +
+      (ways ? '' : ' Ergänze unter „Arbeitsweg“ noch die Fahrtage und das Verkehrsmittel.'),
     meta: {
       sources: ['estg-9-1'],
       action: pendingDraft(makeActionId, {

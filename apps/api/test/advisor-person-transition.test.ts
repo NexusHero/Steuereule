@@ -48,6 +48,19 @@ describe('Re-evaluate the person, year and draft baseline at confirmation', () =
 })
 
 describe('the saved commute controls the estimate and printout', () => {
+  it.each([null, '15'])('writes the first distance to the real commute, even with a former answer of %s', async previous => {
+    const { service, commuteRepo, interviewRepo } = buildAdvisorTestKit()
+    if (previous) await interviewRepo.write({ userId: a, taxYear: year, questionId: 'weg', value: previous, openItems: 0 })
+    const action = actionOf(await collect(service.streamMessage(a, year, { message: 'Mein Arbeitsweg beträgt 24 km' })))
+    expect(action).toMatchObject({ screen: 'commute', field: 'oneWayKm', newValue: '24', expectedPreviousValue: null })
+    await service.applyAction(a, year, action!.actionId)
+    const saved = await commuteRepo.findForUserAndYear(a, year)
+    expect(saved?.oneWayKm).toBe(24)
+    expect(saved?.travelDays ?? null).toBeNull()
+    expect(saved?.transport).toBeNull()
+    expect((await interviewRepo.findAllForUserAndYear(a, year)).find(r => r.questionId === 'weg')?.value ?? null).toBe(previous)
+  })
+
   it('updates and undoes the distance on the existing route without touching the old interview', async () => {
     const { service, commuteRepo, interviewRepo } = buildAdvisorTestKit()
     await interviewRepo.write({ userId: a, taxYear: year, questionId: 'weg', value: '11', openItems: 0 })

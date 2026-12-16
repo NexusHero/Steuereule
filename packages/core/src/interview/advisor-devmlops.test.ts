@@ -154,7 +154,7 @@ describe('DevMLOps Pillar 1 — Golden Dataset Evaluation (Grounding, Calculatio
       id: 'G10-pendlerpauschale-35km',
       message: 'Mein einfacher Arbeitsweg beträgt 35 km zur Arbeit',
       expectedSources: ['estg-9-1'],
-      expectsActionOn: { screen: 'interview', field: 'weg', newValue: '35' },
+      expectsActionOn: { screen: 'commute', field: 'oneWayKm', newValue: '35' },
     },
     {
       id: 'G11-grenzgaenger-ch-krankenkasse',

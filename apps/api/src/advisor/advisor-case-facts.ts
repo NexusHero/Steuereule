@@ -203,7 +203,7 @@ export class AdvisorCaseFacts {
         travelDays: commuteRecord?.travelDays ?? null,
         homeOfficeAnswer: answerMap['homeoffice'] ?? null,
         homeOfficeDays,
-        distanceKm: commuteRecord ? commuteRecord.oneWayKm : parseNum(answerMap['weg']),
+        distanceKm: commuteRecord?.oneWayKm ?? null,
         ...(commuteRecord ? { storedWays: hasSecondWay(commuteRecord) ? 2 : 1 } : {}),
         meansOfTransport: { transport: commuteRecord?.transport ?? null, secondTransport: commuteRecord?.secondTransport ?? null },
       },

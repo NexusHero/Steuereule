@@ -79,14 +79,14 @@ exports[`the fallback dialogue router (characterization) > commute: kilometer ke
       "beforeRefundEur": 874,
       "deltaEur": -33,
       "expectedPreviousValue": "20",
-      "field": "weg",
+      "field": "oneWayKm",
       "instance": null,
       "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
       "newValue": "12",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "20 km",
       "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
-      "screen": "interview",
+      "screen": "commute",
       "sourceId": "estg-9-1",
       "status": "pending",
     },
@@ -94,7 +94,7 @@ exports[`the fallback dialogue router (characterization) > commute: kilometer ke
       "estg-9-1",
     ],
   },
-  "replyText": "Bitte prüfe, ob 12 km die einfache Strecke zur Arbeit sind [estg-9-1].",
+  "replyText": "Bitte prüfe, ob 12 km die einfache Strecke zur Arbeit sind [estg-9-1]. Ergänze unter „Arbeitsweg“ noch die Fahrtage und das Verkehrsmittel.",
 }
 `;
 
@@ -141,14 +141,14 @@ exports[`the fallback dialogue router (characterization) > commute: stated kilom
       "beforeRefundEur": 874,
       "deltaEur": 453,
       "expectedPreviousValue": "20",
-      "field": "weg",
+      "field": "oneWayKm",
       "instance": null,
       "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
       "newValue": "35",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "20 km",
       "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
-      "screen": "interview",
+      "screen": "commute",
       "sourceId": "estg-9-1",
       "status": "pending",
     },
@@ -156,7 +156,7 @@ exports[`the fallback dialogue router (characterization) > commute: stated kilom
       "estg-9-1",
     ],
   },
-  "replyText": "Bitte prüfe, ob 35 km die einfache Strecke zur Arbeit sind [estg-9-1].",
+  "replyText": "Bitte prüfe, ob 35 km die einfache Strecke zur Arbeit sind [estg-9-1]. Ergänze unter „Arbeitsweg“ noch die Fahrtage und das Verkehrsmittel.",
 }
 `;
 
@@ -169,14 +169,14 @@ exports[`the fallback dialogue router (characterization) > commute: wins over th
       "beforeRefundEur": 874,
       "deltaEur": 303,
       "expectedPreviousValue": "20",
-      "field": "weg",
+      "field": "oneWayKm",
       "instance": null,
       "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
       "newValue": "30",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "20 km",
       "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
-      "screen": "interview",
+      "screen": "commute",
       "sourceId": "estg-9-1",
       "status": "pending",
     },
@@ -184,7 +184,7 @@ exports[`the fallback dialogue router (characterization) > commute: wins over th
       "estg-9-1",
     ],
   },
-  "replyText": "Bitte prüfe, ob 30 km die einfache Strecke zur Arbeit sind [estg-9-1].",
+  "replyText": "Bitte prüfe, ob 30 km die einfache Strecke zur Arbeit sind [estg-9-1]. Ergänze unter „Arbeitsweg“ noch die Fahrtage und das Verkehrsmittel.",
 }
 `;
 
@@ -1045,14 +1045,14 @@ exports[`the fallback dialogue router (characterization) > stored: commute witho
       "beforeRefundEur": 841,
       "deltaEur": 0,
       "expectedPreviousValue": null,
-      "field": "weg",
+      "field": "oneWayKm",
       "instance": null,
       "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
       "newValue": "18",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "Nicht erfasst",
       "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
-      "screen": "interview",
+      "screen": "commute",
       "sourceId": "estg-9-1",
       "status": "pending",
     },
@@ -1060,7 +1060,7 @@ exports[`the fallback dialogue router (characterization) > stored: commute witho
       "estg-9-1",
     ],
   },
-  "replyText": "Bitte prüfe, ob 18 km die einfache Strecke zur Arbeit sind [estg-9-1].",
+  "replyText": "Bitte prüfe, ob 18 km die einfache Strecke zur Arbeit sind [estg-9-1]. Ergänze unter „Arbeitsweg“ noch die Fahrtage und das Verkehrsmittel.",
 }
 `;
 
