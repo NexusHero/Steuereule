@@ -627,7 +627,7 @@ function modelSlotProblems(value: KnownValue): string[] {
       if (unused.length > 0) problems.push(`${unused.join(', ')}: set, but the ${slot.title} slot has no provider — set ${slot.provider}${slot.provider === 'AI_ADVISOR_PROVIDER' ? '' : ' or AI_ADVISOR_PROVIDER'}`)
       continue
     }
-    const keys = [slot.key, ...(AI_PROVIDER_KEYS[resolved] ?? []), 'AI_API_KEY']
+    const keys = [slot.key, ...(AI_PROVIDER_KEYS[resolved] ?? []), ...(standard === resolved ? ['AI_API_KEY'] : [])]
     if (own.length > 0 && !keys.some((key) => value(key) !== undefined)) {
       problems.push(`${own.join(', ')}: set, but no API key reaches the ${slot.title} slot (${resolved}) — set one of ${keys.join(', ')}`)
     }

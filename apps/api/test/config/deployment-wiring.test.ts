@@ -302,6 +302,12 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
     })
   })
 
+  it('passes a dedicated fallback key to the API even when the general Anthropic key is also set', () => {
+    const apiEnv = composeProd.slice(composeProd.indexOf('x-api-env'), composeProd.indexOf('\nservices:'))
+    expect(apiEnv).toContain('AI_FALLBACK_API_KEY: ${AI_FALLBACK_API_KEY:-}')
+    expect(apiEnv).toContain('ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}')
+  })
+
   it('WEB-2: every web build arg reaches expo export from the deploy, the compose stack and .env.example', () => {
     const buildStage = webDockerfile.slice(0, webDockerfile.indexOf('RUN pnpm --filter @steuereule/mobile-web exec expo export'))
     const webArgs = composeProd.slice(composeProd.indexOf('dockerfile: apps/mobile-web/Dockerfile'))

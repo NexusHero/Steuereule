@@ -241,13 +241,16 @@ export class EnvAiRuntimeConfigService implements AiRuntimeConfigService {
     }[slot]?.trim()
     if (key) return key
 
+    // AI_API_KEY belongs to the configured chat provider. Never send it to a different
+    // service when a slot (in particular the fallback) has no credential of its own.
+    const shared = normalizeProvider(this.env.AI_ADVISOR_PROVIDER) === provider ? this.env.AI_API_KEY?.trim() : undefined
     switch (provider) {
       case 'google-genai':
-        return this.env.GEMINI_API_KEY?.trim() || this.env.GOOGLE_API_KEY?.trim() || this.env.AI_API_KEY?.trim() || null
+        return this.env.GEMINI_API_KEY?.trim() || this.env.GOOGLE_API_KEY?.trim() || shared || null
       case 'anthropic':
-        return this.env.ANTHROPIC_API_KEY?.trim() || this.env.AI_API_KEY?.trim() || null
+        return this.env.ANTHROPIC_API_KEY?.trim() || shared || null
       case 'openai':
-        return this.env.OPENAI_API_KEY?.trim() || this.env.AI_API_KEY?.trim() || null
+        return this.env.OPENAI_API_KEY?.trim() || shared || null
     }
   }
 

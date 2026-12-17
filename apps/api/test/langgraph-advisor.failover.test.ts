@@ -7,7 +7,7 @@ import type { Runnable } from '@langchain/core/runnables'
 import type { BaseLanguageModelInput } from '@langchain/core/language_models/base'
 import { describe, expect, it, vi } from 'vitest'
 import type { AdvisorStreamEvent, AdvisorTurnResult } from '@steuereule/core'
-import { DEFAULT_AI_TURN_LIMITS, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../src/llm/ai-runtime-config.service.js'
+import { DEFAULT_AI_TURN_LIMITS, EnvAiRuntimeConfigService, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../src/llm/ai-runtime-config.service.js'
 import { CHAT_MODEL_MAX_RETRIES, createChatModelFromConfig } from '../src/llm/chat-model.factory.js'
 import { LangGraphAdvisorEngine } from '../src/ki/langgraph-advisor.engine.js'
 import { SAMPLE_DIGEST as DIGEST } from './fixtures/sample-digest.js'
@@ -64,6 +64,37 @@ async function run(engine: LangGraphAdvisorEngine) {
 }
 
 describe('model failover (#493)', () => {
+  it('never sends the primary provider’s generic credential to a different provider', async () => {
+    const env = { AI_ADVISOR_PROVIDER: 'google-genai', AI_API_KEY: 'test-primary', AI_FALLBACK_PROVIDER: 'anthropic' }
+    const config = new EnvAiRuntimeConfigService(env)
+    expect((await config.resolveSlot('advisor_chat')).apiKey).toBe('test-primary')
+    expect(await config.resolveSlot('fallback')).toMatchObject({ enabled: false, apiKey: null })
+    const same = new EnvAiRuntimeConfigService({ ...env, AI_FALLBACK_PROVIDER: 'google-genai' })
+    expect((await same.resolveSlot('fallback')).apiKey).toBe('test-primary')
+  })
+
+  it('uses the Anthropic key unless a dedicated fallback override is set', async () => {
+    const env = { GEMINI_API_KEY: 'test-primary', AI_FALLBACK_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'test-claude' }
+    const standard = new EnvAiRuntimeConfigService(env)
+    const separate = new EnvAiRuntimeConfigService({ ...env, AI_FALLBACK_API_KEY: 'test-override' })
+    expect((await standard.resolveSlot('fallback')).apiKey).toBe('test-claude')
+    expect((await separate.resolveSlot('fallback')).apiKey).toBe('test-override')
+    expect((await separate.resolveSlot('advisor_chat')).apiKey).toBe('test-primary')
+  })
+
+  it('keeps the original timeout and the sanitized Claude 401 when both providers fail', async () => {
+    const primary = new OneShotModel(new Error('timeout'))
+    const second = new OneShotModel(Object.assign(new Error('invalid x-api-key: private-value'), { status: 401 }))
+    const engine = new LangGraphAdvisorEngine(runtime({}), config => config.provider === 'google-genai' ? primary : second)
+    const { done, events } = await run(engine)
+    expect(done.mode).toBe('deterministic_fallback')
+    expect(done.primaryFailure?.reason).toBe('timeout')
+    expect(done.meta.modelFailure).toEqual({ reason: 'not-configured', detail: 'Claude · HTTP 401' })
+    expect([primary.calls, second.calls]).toEqual([1, 1])
+    expect(events.filter(event => event.event === 'done')).toHaveLength(1)
+    expect(JSON.stringify(events)).not.toContain('private-value')
+  })
+
   it('asks the fallback model when the first one fails before its first word, and says so', async () => {
     const primary = new OneShotModel(new Error('[429 Too Many Requests] quota'))
     const second = new OneShotModel(new AIMessage('Spenden sind abziehbar.'))
@@ -126,6 +157,26 @@ describe('model failover (#493)', () => {
 })
 
 describe('retries', () => {
+  it('does not send a second Gemini request after the turn timed out or the user cancelled', async () => {
+    const controller = new AbortController()
+    const send = vi.fn(async () => {
+      controller.abort()
+      throw new DOMException('Aborted', 'AbortError')
+    })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    vi.stubGlobal('fetch', send)
+    try {
+      const model = createChatModelFromConfig({ slot: 'advisor_chat', enabled: true, ...GEMINI })!
+      await expect(model.stream('Test', { signal: controller.signal })).rejects.toThrow()
+      // The SDK may keep retrying in the background after the caller has seen the abort.
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(send).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
+
   it('every provider client is built to retry short failures before a turn counts as failed', () => {
     expect(CHAT_MODEL_MAX_RETRIES).toBeGreaterThan(0)
     for (const provider of ['google-genai', 'anthropic', 'openai'] as const) {

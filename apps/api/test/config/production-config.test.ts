@@ -253,6 +253,14 @@ describe('the settings an operator sets by hand are checked at boot, not at firs
     expect(problemsOf({ AI_ADVISOR_PROVIDER: 'deterministic', AI_ADVISOR_MODEL: 'none' })).toEqual([])
   })
 
+  it('requires a separate key when the fallback belongs to another provider', () => {
+    const env = { AI_ADVISOR_PROVIDER: 'google-genai', AI_API_KEY: 'test-primary', AI_FALLBACK_PROVIDER: 'anthropic' }
+    expect(problemsOf(env).join()).toContain('no API key reaches the fallback slot (anthropic)')
+    expect(problemsOf({ ...env, ANTHROPIC_API_KEY: 'test-anthropic' })).toEqual([])
+    expect(problemsOf({ ...env, AI_FALLBACK_API_KEY: 'test-override' })).toEqual([])
+    expect(problemsOf({ ...env, AI_FALLBACK_PROVIDER: 'google-genai' })).toEqual([])
+  })
+
   it('values that only work together: Apple sign-in, SMTP delivery, the E-Bilanz transmission', () => {
     expect(problemsOf({ APPLE_CLIENT_ID: 'com.example.signin' }).join()).toMatch(/APPLE_CLIENT_SECRET: not set, but the other Apple value is/)
     expect(problemsOf({ APPLE_SIGN_IN_ENABLED: 'true' }).join()).toMatch(/APPLE_SIGN_IN_ENABLED is true/)
