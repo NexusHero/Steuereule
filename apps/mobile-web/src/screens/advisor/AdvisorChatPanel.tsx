@@ -149,7 +149,8 @@ export function AdvisorChatPanel({
       {preflight.below}
       {preflight.offer}
       {householdSetup}
-      {basisMode && !isSending && !isEmpty ? (
+      {/* A provider failure already explains the rules next to the affected answer. */}
+      {basisMode && !isSending && !isEmpty && !messages.at(-1)?.meta?.modelFailure ? (
         <Text style={styles.streamStepText} testID="advisor-basis-mode">
           {tr('advisor.chat.basisMode')}
         </Text>

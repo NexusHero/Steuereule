@@ -258,6 +258,20 @@ describe('AdvisorChatPanel: several drafts in one answer (ADR-0066)', () => {
     expect(onSendMessage).toHaveBeenCalledWith('Frage', { replaceFromMessageId: 'u1' })
   })
 
+  it('explains a rule-based reply only once when both providers failed', () => {
+    renderPanel({
+      stream: { basisMode: true },
+      messages: [user('u1', 'Welches Steuerjahr ist geöffnet?'), owl('a1', '2025', { meta: { modelFailure: { reason: 'not-configured', detail: 'Claude · HTTP 401' } } })],
+    })
+    expect(screen.getAllByText(/festen Regeln/)).toHaveLength(1)
+    expect(screen.getByTestId('advisor-model-failure-detail').textContent).toContain('Claude · HTTP 401')
+  })
+
+  it('keeps the rules notice without a model failure', () => {
+    renderPanel({ stream: { basisMode: true }, messages: [owl('a1', '2025')] })
+    expect(screen.getByTestId('advisor-basis-mode').textContent).toContain('festen Regeln')
+  })
+
   it('names the reason of a failed answer', () => {
     renderPanel({ messages: [user('u1', 'Frage'), owl('a1', 'halb', { status: 'failed', meta: { modelFailure: { reason: 'network', detail: 'Gemini' } } })] })
     expect(screen.getByTestId('advisor-message-failed').textContent).toContain('Verbindung zum Sprachmodell')

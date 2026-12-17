@@ -89,7 +89,8 @@ async function main() {
     const reply = outcome === 'answered' ? (await last.innerText()).replace(/\n{2,}/g, '\n').slice(0, 1400) : ''
     const error = (await page.locator('[data-testid="advisor-chat-error"]').count()) > 0 ? await page.locator('[data-testid="advisor-chat-error"]').innerText() : null
     const thought = outcome === 'answered' && (await last.locator('[data-testid="advisor-thought-toggle"]').count()) > 0 ? await last.locator('[data-testid="advisor-thought-toggle"]').innerText() : null
-    const basis = (await page.locator('[data-testid="advisor-basis-mode"]').count()) > 0
+    const basis = (await page.locator('[data-testid="advisor-basis-mode"]').count()) > 0 ||
+      (kind === 'advisor-assistant-message' && (await last.locator('[data-testid="advisor-model-failure"]').count()) > 0)
 
     // The customer accepts what the owl proposes: every "Jetzt übernehmen" in the latest answer.
     let applied = 0

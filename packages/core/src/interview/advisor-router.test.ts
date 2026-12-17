@@ -271,6 +271,20 @@ describe('reading the saved commute in the estimate', () => {
 })
 
 describe('current interview state after a manual edit', () => {
+  it.each([
+    [2024, 'Welches Steuerjahr ist in meiner Steuerakte aktiv? Bitte antworte kurz.'],
+    [2025, 'In welchem Steuerjahr sind wir gerade? Antworte nur mit der Jahreszahl.'],
+    [2025, 'Welches Steuerjahr ist geöffnet?'],
+  ] as const)('reports the active year %s when both providers are offline', (taxYear, message) => {
+    const turn = evaluateAdvisorTurn({ message, digest: { ...baseDigest, taxYear } })
+    expect(turn).toEqual({ replyText: String(taxYear), meta: {} })
+  })
+
+  it('does not replace a question about allocating expenses with an active-year lookup', () => {
+    const turn = evaluateAdvisorTurn({ message: 'In welchem Steuerjahr sind Spenden abziehbar?', digest: baseDigest })
+    expect(turn.replyText).not.toBe('2025')
+  })
+
   const request = 'Welcher Spendenbetrag ist jetzt für 2025 gespeichert und welche beiden weiteren Einkunftsarten sind markiert?'
   const saved = { ...baseDigest, interviewChoices: { einkuenfte: 'Beides' }, catalogExpenses: { ...baseDigest.catalogExpenses, donationsEur: 185.09 } }
   it('reads the new amount including cents and the two choices, without making a draft', () => {

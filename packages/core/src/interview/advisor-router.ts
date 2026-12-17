@@ -664,6 +664,15 @@ const bookingTurn: TopicHandler = ({ message, digest }) => {
   }
 }
 
+// The open file knows its year even during an outage. Match only a status question,
+// never a request to allocate an expense or change years.
+const activeYearTurn: TopicHandler = ({ lower, digest }) => {
+  const question = lower.trim().replace(/\s+/gu, ' ').replace(/\? (?:bitte antworte kurz|antworte nur mit der jahreszahl)\.?$/u, '?')
+  const openFile = /^welches steuerjahr ist (?:in meiner steuerakte )?(?:(?:aktuell|gerade|jetzt) )?(?:aktiv|geöffnet|ausgewählt)\??$/u
+  const currentYear = /^in welchem steuerjahr (?:sind wir|bin ich)(?: gerade| jetzt| aktuell)?\??$/u
+  return openFile.test(question) || currentYear.test(question) ? { replyText: String(digest.taxYear), meta: {} } : null
+}
+
 /** The topics in the order they are tried; the first that answers wins. */
 const TOPIC_HANDLERS: readonly TopicHandler[] = [
   boundaryTurn,
@@ -679,6 +688,7 @@ const TOPIC_HANDLERS: readonly TopicHandler[] = [
   commuteTurn,
   crossBorderTurn,
   childrenTurn,
+  activeYearTurn,
 ]
 
 function evaluateOwnTurn(input: {
