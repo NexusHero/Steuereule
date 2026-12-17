@@ -269,6 +269,7 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
     },
   },
   { name: 'PORT', source: 'cloud-run', need: 'optional', format: 'TCP port', check: (value) => (/^\d{1,5}$/.test(value) && Number(value) > 0 && Number(value) < 65536 ? undefined : 'not a TCP port') },
+  { name: 'TAX_MONEY_STORAGE', source: 'operator', need: 'optional', format: 'unset for dual readers, minor-v1 after the reader rollout', check: oneOf('minor-v1') },
   { name: 'COOKIE_SAME_SITE', source: 'operator', need: 'optional', format: '"lax" or "none" (default derived from whether API and web app share an origin)', check: (value) => (value === 'lax' || value === 'none' ? undefined : 'must be "lax" or "none"') },
   {
     name: 'FIELD_ENCRYPTION_PER_USER',
@@ -626,7 +627,7 @@ function modelSlotProblems(value: KnownValue): string[] {
       if (unused.length > 0) problems.push(`${unused.join(', ')}: set, but the ${slot.title} slot has no provider — set ${slot.provider}${slot.provider === 'AI_ADVISOR_PROVIDER' ? '' : ' or AI_ADVISOR_PROVIDER'}`)
       continue
     }
-    const keys = [slot.key, ...(AI_PROVIDER_KEYS[resolved] ?? []), 'AI_API_KEY']
+    const keys = [slot.key, ...(AI_PROVIDER_KEYS[resolved] ?? []), ...(standard === resolved ? ['AI_API_KEY'] : [])]
     if (own.length > 0 && !keys.some((key) => value(key) !== undefined)) {
       problems.push(`${own.join(', ')}: set, but no API key reaches the ${slot.title} slot (${resolved}) — set one of ${keys.join(', ')}`)
     }

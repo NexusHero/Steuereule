@@ -1,3 +1,5 @@
+import { unitInfo } from '../money.js'
+import { tryFilingState } from '../../advisor/history-analysis.port.js'
 import { z } from 'zod'
 import { ANNUAL_AVERAGE_RATES, describeFieldForPrompt, fieldsOfScreen, OFFICIAL_MONTHLY_CHF_PER_EUR, officialMonthlyRateOf, SCREENS } from '@steuereule/core'
 import { isAiWritable } from '../../common/ai-write-policy.js'
@@ -51,7 +53,7 @@ export function registerComfortTools(session: McpSession, deps: McpDeps): void {
         fieldsOfScreen(screen)
           .filter((spec) => isAiWritable(screen, spec.field, true) && !isUserOnly(screen, spec.field))
           // The same wording for the external assistant as maske_felder: no tool of the in-app advisor (H2-25).
-          .map((spec) => ({ screen, feld: spec.field, beschreibung: forExternalAssistant(describeFieldForPrompt(spec)) }))
+          .map((spec) => ({ screen, feld: spec.field, ...unitInfo(screen, spec.field), beschreibung: forExternalAssistant(describeFieldForPrompt(spec)) }))
           .filter((entry) => entry.beschreibung.toLowerCase().includes(needle)),
       )
       return json({ stichwort, treffer: treffer.slice(0, 25), ...(treffer.length > 25 ? { weitere: treffer.length - 25 } : {}) })
@@ -82,9 +84,12 @@ export function registerComfortTools(session: McpSession, deps: McpDeps): void {
   if (deadlines) {
     server.tool(
       'fristen',
-      'Nennt die Abgabefrist der Erklärung für das Steuerjahr, die verbleibenden Tage und was bei Verspätung droht. Die Einspruchsfrist eines Bescheids nennt bescheid_abgleichen.',
+      'Nennt den Stand der Abgabe. Bei offenen Jahren folgen Abgabefrist, verbleibende Tage und mögliche Folgen einer Verspätung. Die Einspruchsfrist eines Bescheids nennt bescheid_abgleichen.',
       { taxYear: taxYearArg() },
       async ({ taxYear }) => {
+        const state = await tryFilingState(deps.historyAnalysis, userId, taxYear)
+        if (state?.assessed) return json({ taxYear, stand: 'bescheid', naechsterSchritt: 'bescheid_abgleichen', hinweis: 'Einspruchsfrist mit dem Bescheid prüfen.' })
+        if (state?.filed) return json({ taxYear, stand: 'eingereicht' })
         const d = await deadlines.getDeadlines(taxYear)
         return json({ taxYear, abgabefrist: d.filingDeadline, heute: d.today, stand: d.level, verbleibendeTage: d.remainingDays, verspaetungszuschlag: d.lateFilingSurcharge })
       },

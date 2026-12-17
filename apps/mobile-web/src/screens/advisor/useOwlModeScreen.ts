@@ -3,11 +3,19 @@ import { useWindowDimensions } from 'react-native'
 import { useBreakpoint } from '@steuereule/ui'
 import { conflictingAlternatives, evaluateAdvisorTurn, type AdvisorChatMessageView, type OwlCardsDisplay, type Screen } from '@steuereule/core'
 import { readOwlPanelWidth, readOwlSidebarOpen } from '../../lib/owlSidebarPreference'
+import type { StaleConflictState } from './CopilotBridge.types'
 import { useOptionalCopilotBridge, type OwlViewMode } from './CopilotBridgeProvider'
 import type { ChatSendOptions } from './AdvisorChatPanel'
-import { extractAppliedDrafts, extractPendingDrafts, updateActionStatusInMessage } from './owlDrafts'
+import { extractDrafts, extractAppliedDrafts, extractPendingDrafts, updateActionStatusInMessage } from './owlDrafts'
 import type { OwlModeScreenProps } from './OwlModeScreen'
 import { attentionGrew, localDigest, messagesBefore, supersededBy } from './OwlModeHelpers'
+
+// Re-reading a receipt can replace its draft while the previous 409 is
+// still in the bridge. Only the exact failed selection may be acknowledged.
+function conflictForSelection(conflict: StaleConflictState | null | undefined, drafts: readonly { actionId: string }[]) {
+  if (!conflict || conflict.actionIds.length !== drafts.length) return null
+  return drafts.every(draft => conflict.actionIds.includes(draft.actionId)) ? conflict : null
+}
 
 export type UseOwlModeScreenInput = Pick<
   OwlModeScreenProps,
@@ -82,8 +90,11 @@ export function useOwlModeScreen({
   const [workbenchWidth, setWorkbenchWidth] = useState(() => readOwlPanelWidth('workbench'))
   const { width: windowWidth } = useWindowDimensions()
   const [clearState, setClearState] = useState<'closed' | 'confirm' | 'clearing' | 'failed'>('closed')
-  const [cards, setCards] = useState<readonly OwlCardsDisplay[]>(initialCards)
-  const [activeIndex, setActiveIndex] = useState(0)
+  // A refetch after a correction can remove, add or revise a hint. Keep only local dismissals.
+  const [dismissed, setDismissed] = useState<readonly string[]>([])
+  const cards = initialCards.filter(card => !dismissed.includes(card.fingerprint))
+  const [index, setActiveIndex] = useState(0)
+  const activeIndex = Math.min(index, Math.max(0, cards.length - 1))
   const [localMessages, setLocalMessages] = useState<readonly AdvisorChatMessageView[]>(initialMessages ?? [])
   const [localViewMode, setLocalViewMode] = useState<OwlViewMode>({ kind: 'stage' })
   const [isSending, setIsSending] = useState(false)
@@ -92,10 +103,17 @@ export function useOwlModeScreen({
   const displayedMessages = initialMessages ?? localMessages
   const activeCard = cards[activeIndex]
   const pendingDrafts = extractPendingDrafts(displayedMessages)
+  const [excluded, setExcluded] = useState<readonly string[]>([])
+  const selectedDrafts = pendingDrafts.filter((draft) => !excluded.includes(draft.actionId))
+  const selectionConflict = conflictForSelection(bridge?.staleConflict, selectedDrafts)
+  function toggleDraft(id: string) {
+    setExcluded((previous) => previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id])
+  }
   const appliedDrafts = extractAppliedDrafts(displayedMessages)
   // Alternatives (two ways to fill one thing) are never applied together: the user picks one (K1).
   const alternativeGroups = conflictingAlternatives(pendingDrafts)
   const alternativeIds = new Set(alternativeGroups.flatMap((group) => group.map((d) => d.actionId)))
+  const requiresReview = pendingDrafts.filter(d => alternativeIds.has(d.actionId) || d.confidenceStatus === 'pruefen')
   const viewMode = bridge ? bridge.owlViewMode : localViewMode
   // With the bridge every conversation has its own answer (#503): the open one is busy only while
   // its own answer is written, whatever is running elsewhere.
@@ -106,7 +124,7 @@ export function useOwlModeScreen({
   // drafts and masks, on a narrow one only for a mask the reader asked to see, because there it
   // covers the chat (#476 decision 2).
   const wide = bp === 'l'
-  const needsAttention = viewMode.kind === 'mask' || (wide && pendingDrafts.length > 0) || (wide && Boolean(bridge?.staleConflict))
+  const needsAttention = viewMode.kind === 'mask' || (wide && pendingDrafts.length > 0) || (wide && Boolean(selectionConflict))
   const panelOpen = panelChoice === null ? needsAttention : panelChoice === 'open'
   const openMask = viewMode.kind === 'mask' ? viewMode.screen : null
   const draftCount = pendingDrafts.length
@@ -171,11 +189,7 @@ export function useOwlModeScreen({
         return
       }
     }
-    const fresh = cards.filter((k) => k.fingerprint !== fingerprint)
-    setCards(fresh)
-    if (activeIndex >= fresh.length && fresh.length > 0) {
-      setActiveIndex(fresh.length - 1)
-    }
+    setDismissed(previous => [...previous, fingerprint])
   }
 
   /** False when the message did not reach the owl, so the composer keeps it (WEB-14). */
@@ -244,9 +258,9 @@ export function useOwlModeScreen({
       if (!ok) return
     }
     // Applying one alternative drops the others; the server marks them superseded the same way.
-    const dropped = supersededBy(pendingDrafts, actionId)
+    const dropped = supersededBy(extractDrafts(displayedMessages), actionId)
     setLocalMessages((prev) =>
-      prev.map((m) => dropped.reduce((msg, d) => updateActionStatusInMessage(msg, d.actionId, 'superseded'), updateActionStatusInMessage(m, actionId, 'applied'))),
+      prev.map((m) => dropped.reduce((msg, d) => updateActionStatusInMessage(msg, d.actionId, 'superseded', actionId), updateActionStatusInMessage(m, actionId, 'applied'))),
     )
   }
 
@@ -275,19 +289,20 @@ export function useOwlModeScreen({
   }
 
   async function handleBatchApply(acceptCurrentValues = false) {
-    if (pendingDrafts.length === 0 || alternativeGroups.length > 0) return
-    if (pendingDrafts.length > 1 && pendingDrafts.some((d) => d.confidenceStatus === 'pruefen')) return
+    if (selectedDrafts.length === 0 || alternativeGroups.length > 0) return
+    if (pendingDrafts.length > 1 && requiresReview.length) return
     if (bridge) {
-      const acknowledgedConflict = acceptCurrentValues ? (bridge.staleConflict ?? undefined) : undefined
-      const ok = await bridge.applyAllPending(pendingDrafts, { stay: true, ...(acknowledgedConflict ? { acknowledgedConflict } : {}) })
+      if (acceptCurrentValues && !selectionConflict) return
+      const acknowledgedConflict = acceptCurrentValues ? selectionConflict : null
+      const ok = await bridge.applyAllPending(selectedDrafts, { stay: true, ...(acknowledgedConflict ? { acknowledgedConflict } : {}) })
       if (ok) {
-        for (const d of pendingDrafts) {
+        for (const d of selectedDrafts) {
           setLocalMessages((prev) => prev.map((m) => updateActionStatusInMessage(m, d.actionId, 'applied')))
         }
       }
       return
     }
-    for (const d of pendingDrafts) {
+    for (const d of selectedDrafts) {
       await handleApplyAction(d.actionId)
     }
     onDone()
@@ -305,6 +320,7 @@ export function useOwlModeScreen({
   return {
     bp,
     bridge,
+    selectionConflict,
     wide,
     panelOpen,
     setPanelChoice,
@@ -341,8 +357,11 @@ export function useOwlModeScreen({
     activeCard,
     displayedMessages,
     pendingDrafts,
+    selectedDrafts,
+    toggleDraft,
     appliedDrafts,
     alternativeGroups,
+    requiresReview,
     alternativeIds,
     viewMode,
     effectiveSending,

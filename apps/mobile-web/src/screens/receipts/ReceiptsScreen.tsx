@@ -1,5 +1,5 @@
 import { type Assignment, useReceiptAssignments } from './useReceiptAssignments'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -15,6 +15,7 @@ import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { ReceiptFileModal } from '../shared/ReceiptFileModal'
 import { useOptionalShellTaxYear } from '../../navigation/ShellState'
+import { UnreadableReceiptFile } from '../../lib/receipts/uploadFailure'
 import { storeReceipt } from '../../lib/receipts/storeReceipt'
 import { filledFieldsByYear } from '../../lib/receipts/receiptOutcome'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
@@ -26,7 +27,7 @@ import { BescheidPicker } from './BescheidPicker'
 import { FOLDER_LABEL_KEYS, type ReceiptFolderCategory } from './receiptFolders'
 export type { ReceiptFolderCategory } from './receiptFolders'
 
-export function ReceiptsScreen() {
+export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { unassigned?: boolean } | undefined } = {}) {
   const bp = useBreakpoint()
   const t = useTheme()
   const styles = makeStyles(t)
@@ -44,10 +45,25 @@ export function ReceiptsScreen() {
   const [deleteErrorId, setDeleteErrorId] = useState<string | null>(null)
   const [deleteResult, setDeleteResult] = useState<string | null>(null)
   const [activeFolder, setActiveFolder] = useState<ReceiptFolderCategory>('alle')
+  const [unassigned, setUnassigned] = useState(filterRequest?.unassigned === true)
+  useEffect(() => {
+    if (filterRequest) {
+      setActiveFolder('alle')
+      setUnassigned(filterRequest.unassigned === true)
+    }
+  }, [filterRequest])
   // The server filters by folder and counts over every Beleg; the screen only shows the pages it loaded.
   const query = useReceiptInbox({ folder: activeFolder === 'alle' ? undefined : activeFolder })
 
-  const receipts = useMemo(() => query.data?.pages.flatMap(page => page.items) ?? [], [query.data])
+  const loaded = useMemo(() => query.data?.pages.flatMap(page => page.items) ?? [], [query.data])
+  const receipts = unassigned ? loaded.filter((receipt) => receipt.assignment.kind !== 'zugeordnet') : loaded
+  const looking = shouldFetchUnassigned()
+  function shouldFetchUnassigned() {
+    return unassigned && !receipts.length && query.hasNextPage && !query.isError && !query.isPlaceholderData
+  }
+  useEffect(() => {
+    if (looking && !query.isFetching) void query.fetchNextPage()
+  }, [looking, query.isFetching, query.fetchNextPage, loaded.length])
 
   if (query.isPending) {
     return <LoadingState bp={bp} label={tr('belege.loading')} />
@@ -58,7 +74,7 @@ export function ReceiptsScreen() {
 
   const counts = query.data.pages[0]!.counts
   // „Offen“ is what is not fully processed yet (ADR-0097 §1), no longer what has no year.
-  const open = counts.open
+  const open = !unassigned && activeFolder === 'alle' ? counts.open : 0
 
   const failedIds = new Set(failure?.failed.map(item => item.id))
   async function handleDelete(receipt: ReceiptResponseDto, takeBackValues: boolean) {
@@ -100,32 +116,35 @@ export function ReceiptsScreen() {
   const header = (
     <>
       <Appbar open={open} />
-      {counts.unassigned > 0 ? (
-        <Text style={styles.deleteResultText} testID="belege-ohne-jahr">
-          {tr('cockpit.eingang.belege', { count: counts.unassigned })}
-        </Text>
+      {counts.unassigned > 0 || unassigned ? (
+        <Button variant="ghost" testID="belege-ohne-jahr" style={{ marginBottom: t.space.s3 }} onPress={() => {
+          setActiveFolder('alle')
+          setUnassigned(!unassigned)
+        }}>
+          {unassigned ? tr('belege.alleAnzeigen') : tr('cockpit.eingang.belege', { count: counts.unassigned })}
+        </Button>
       ) : null}
-      <UploadCard reader={reader} />
+      <UploadCard key={openYear} reader={reader} />
       <AssignmentActions state={assignments} proposals={counts.proposals} refreshing={query.isFetching} placeholder={query.isPlaceholderData} />
       {deleteResult !== null ? (
         <Text style={styles.deleteResultText} accessibilityLiveRegion="polite" testID="belege-delete-ergebnis">
           {deleteResult}
         </Text>
       ) : null}
-      <FolderFilter counts={counts} activeFolder={activeFolder} setActiveFolder={setActiveFolder} />
+      {unassigned ? <Text style={styles.deleteResultText}>{tr('cockpit.eingang.belege', { count: counts.unassigned })}</Text> : <FolderFilter counts={counts} activeFolder={activeFolder} setActiveFolder={setActiveFolder} />}
       <ReceiptFileModal
         receiptId={previewReceipt?.id ?? null}
         {...(previewReceipt?.fileName ? { fileName: previewReceipt.fileName } : {})}
         onClose={() => setPreviewReceipt(null)}
       />
-      {query.isPlaceholderData ? (
+      {query.isPlaceholderData || looking ? (
         <Text accessibilityLiveRegion="polite">{tr('belege.loading')}</Text>
       ) : counts.total === 0 ? (
         <Empty />
       ) : receipts.length === 0 ? (
         <View>
           <Text accessibilityLiveRegion="polite">{tr('belege.ordner.empty')}</Text>
-          <Button onPress={() => setActiveFolder('alle')}>{tr('belege.ordner.alle')}</Button>
+          <Button onPress={() => { setUnassigned(false); setActiveFolder('alle') }}>{tr('belege.ordner.alle')}</Button>
         </View>
       ) : null}
     </>
@@ -194,55 +213,52 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
   const s = makeStyles(t)
   const queryClient = useQueryClient()
   const [uploading, setUploading] = useState(false)
-  const [statusMessage, setStatusMessage] = useState<{ readonly kind: 'ok' | 'error'; readonly text: string } | null>(null)
+  type BatchEntry = { name: string; error?: string; retry?: File; stored?: boolean; read?: boolean }
+  const [results, setResults] = useState<Record<number, BatchEntry>>({})
+  const nextId = useRef(0)
   const uploadYear = useOptionalShellTaxYear() ?? defaultTaxYear()
   const failureMessage = useApiFailureMessage()
 
   const queue = useRef<Promise<void>>(Promise.resolve())
   const waiting = useRef(0)
-  const [failures, setFailures] = useState<string[]>([])
-
-  function enqueue(file: File) {
-    if (waiting.current === 0) {
-      setFailures([])
-      setStatusMessage(null)
-    }
+  function enqueue(file: File, retry?: number) {
+    if (retry !== undefined && waiting.current > 0) return
+    if (waiting.current === 0 && retry === undefined) setResults({})
+    const id = retry ?? ++nextId.current
+    const name = file.name.normalize('NFC')
+    const update = (outcome: Omit<BatchEntry, 'name'>) => setResults(previous => ({ ...previous, [id]: { name, ...outcome } }))
+    update({})
     waiting.current += 1
     setUploading(true)
     queue.current = queue.current.then(async () => {
+      let storedId: string | null = null
       try {
-        await handleFileSelected(file)
+        if (detectDocumentMimeType(new Uint8Array(0), file.type, name) === null) {
+          triggerSaveErrorHaptic()
+          update({ error: tr('belege.upload.errorUnsupported') })
+          return
+        }
+        const stored = await storeReceipt(file, CreateReceiptDtoKind.Sonstiges)
+        if (!stored.ok) {
+          triggerSaveErrorHaptic()
+          update({ ...(stored.error instanceof UnreadableReceiptFile ? {} : { retry: file }), error: failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }) })
+          return
+        }
+        // Once stored, a retry must read the card's original, never upload another copy.
+        storedId = stored.id
+        update({ stored: true })
+        void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
+        const result = await reader.read(stored.id, file, stored.id)
+        update({ stored: true, read: result.ok })
       } catch {
-        setFailures((old) => [...old, file.name + ' · ' + tr('belege.upload.errorFailed')])
+        update(storedId ? { stored: true, read: false } : { retry: file, error: tr('belege.upload.errorFailed') })
       } finally {
         waiting.current -= 1
         if (!waiting.current) setUploading(false)
       }
     })
   }
-
-  async function handleFileSelected(file: File) {
-
-    const detectedMime = detectDocumentMimeType(new Uint8Array(0), file.type, file.name)
-    if (detectedMime === null) {
-      triggerSaveErrorHaptic()
-      setFailures((old) => [...old, tr('belege.upload.errorUnsupported')])
-      return
-    }
-
-    const stored = await storeReceipt(file, CreateReceiptDtoKind.Sonstiges)
-    if (!stored.ok) {
-      // WEB-10: a 413 names the 10 MB limit, a 429 says when to retry, only a dropped request blames the connection.
-      triggerSaveErrorHaptic()
-      const failure = failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') })
-      setFailures((old) => [...old, failure])
-      return
-    }
-    setStatusMessage({ kind: 'ok', text: tr('belege.upload.success') })
-    void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
-    await reader.read(stored.id, file, stored.id)
-  }
-
+  const batch = Object.entries(results)
   return (
     <Card style={s.uploadCard} testID="belege-upload-card">
 
@@ -260,13 +276,28 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
 
       <Text style={s.uploadBody} testID="belege-upload-grenze">{tr('belege.upload.limit')}</Text>
 
-      {statusMessage !== null && failures.length === 0 && (
-        <Text style={statusMessage.kind === 'ok' ? s.uploadOkText : s.uploadErrText} accessibilityLiveRegion="polite" testID="belege-upload-status">
-          {statusMessage.text}
-        </Text>
-      )}
-      {failures.length > 0 ? <Text style={s.uploadErrText} testID="belege-upload-status" accessibilityRole="alert">{failures.join('\n')}</Text> : null}
-      <BescheidPicker reader={reader} />
+      {batch.length > 0 ? (
+        <View testID="belege-upload-status" accessibilityLiveRegion="polite">
+          {batch.map(([id, entry], index) => (
+            <View key={id} style={{ gap: t.space.s1 }}>
+              {batch.length > 1 || entry.error ? <Text style={s.uploadBody}>{batch.length > 1 ? `${index + 1}/${batch.length} · ` : ''}{entry.name}</Text> : null}
+              {entry.error ? (
+                <Text accessibilityRole="alert" style={s.uploadErrText}>{entry.error}</Text>
+              ) : (
+                <Text style={entry.read === false ? s.uploadErrText : s.uploadOkText}>
+                  {tr(entry.read === false ? 'belege.eule.ergebnis.unreadable' : entry.stored ? 'belege.upload.success' : 'belege.upload.uploading')}
+                </Text>
+              )}
+              {entry.retry ? (
+                <Button variant="ghost" disabled={uploading} testID={`belege-upload-retry-${id}`} onPress={() => enqueue(entry.retry!, Number(id))}>
+                  {tr('belege.upload.retry', { datei: entry.name })}
+                </Button>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <BescheidPicker reader={reader} year={uploadYear} />
       <BusinessReceiptUpload taxYear={uploadYear} onlyForSelfEmployed />
     </Card>
   )

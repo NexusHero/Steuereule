@@ -16,7 +16,7 @@ type Values = Record<string, string | true>
 
 /** The Zeile of each field as the API names it for the year; the numbers here are those of the 2024 forms. */
 const LINES_2024: Record<string, string> = {
-  'anlN.kz110': '5', 'anlN.kz110Tage': '32', 'anlN.kz111': '33', 'anlN.kz112': '34', 'anlN.z54Eur': '57', 'anlN.z62Eur': '65', 'anlN.kz330': '63',
+  'anlN.kz110': '5', 'anlN.kz150': '7', 'anlN.kz142': '8', 'anlN.kz144': '9', 'anlN.kz110Tage': '32', 'anlN.kz111': '33', 'anlN.kz112': '34', 'anlN.z54Eur': '57', 'anlN.z62Eur': '65', 'anlN.kz330': '63',
   'anlNGre.z6Chf': '5', 'anlNGre.z8Chf': '7', 'anlNGre.z9Chf': '8', 'anlNGre.z18Chf': '17', 'anlNGre.z23Chf': '22', 'anlNGre.z25Chf': '24',
   'anlNGre.kz110Tage': '34', 'anlNGre.kz111': '35', 'anlNGre.kz112': '36', 'anlNGre.z49Eur': '49', 'anlNGre.z57Eur': '57', 'anlNGre.z58Eur': '58',
   'anlNGre.z78Chf': '78', 'anlNGre.z79Chf': '79', 'anlNGre.z80Chf': '80', 'anlNGre.z81Chf': '81', 'anlNGre.z82Chf': '82', 'anlNGre.z83Chf': '83',
@@ -39,6 +39,7 @@ const N_GRE_A: Values = {
   ...pair('z15', 57600, 60480),
   ...pair('z23', 57600, 60480),
   ...pair('z25', 2700, 2835),
+  'anlNGre.z25Eur': '2835,07',
   ...pair('z78', 144, 151),
   ...pair('z79', 634, 666),
   ...pair('z80', 300, 315),
@@ -82,6 +83,9 @@ const N_GRE_B: Values = {
 const ANLAGE_N_A: Values = {
   'anlN.personA': true,
   'anlN.kz110': '30000',
+  'anlN.kz150': '83,07',
+  'anlN.kz142': '0,00',
+  'anlN.kz144': '34,50',
   // The way while employed in Germany: 0 km, it produces no Entfernungspauschale.
   'anlN.wegOrt': '79098 Freiburg',
   'anlN.kz110Tage': '90',
@@ -147,6 +151,29 @@ const row = (id: string) => screen.findByTestId(`glass-row-${id}`)
 afterEach(() => server.resetHandlers())
 
 describe('Glas-Erklärung — the Anlage N-Gre as the printout fills it', () => {
+  it('shows both wage columns exactly once and keeps them distinct from travel kilometres', async () => {
+    serveCouple([{ formular: 'anlage-n', instances: [copy('A', {
+      ...ANLAGE_N_A, 'anlN.kz168': '4', 'anlN.kz111Brutto': '1500', 'anlN.kz141': '354,06', 'anlN.kz151': '11,02',
+    })] }])
+    renderPreview()
+    expect((await row('anlageN-kz111Brutto-a')).textContent).toContain('1.500,00')
+    expect((await row('anlageN-kz110-a')).textContent).toContain('30.000,00')
+    expect((await row('anlageN-kz141-a')).textContent).toContain('354,06')
+    expect((await row('anlageN-kz151-a')).textContent).toContain('11,02')
+    expect(screen.queryByTestId('glass-row-anlageN-brutto-a')).toBeNull()
+    expect(screen.queryByTestId('glass-row-anlageN-lst-a')).toBeNull()
+  })
+
+  it('matches the printed wage deductions by person, line and cents including explicit zero', async () => {
+    serveCouple(FULL)
+    renderPreview()
+    expect((await row('anlageN-kz150-a')).textContent).toMatch(/83,07/)
+    expect((await row('anlageN-kz150-a')).textContent).toContain('Zeile 7')
+    expect((await row('anlageN-kz142-a')).textContent).toContain('0,00')
+    expect((await row('anlageN-kz144-a')).textContent).toContain('34,50')
+    expect(screen.queryByTestId('glass-row-anlageN-kz150-b')).toBeNull()
+  })
+
   it('lists the Swiss wage lines of each person in CHF and EUR, at the Zeile of that year', async () => {
     serveCouple(FULL)
     renderPreview()
@@ -157,6 +184,7 @@ describe('Glas-Erklärung — the Anlage N-Gre as the printout fills it', () => 
     expect((await row('ngre-z8-a')).textContent).toContain('2.400 CHF')
     expect((await row('ngre-z23-a')).textContent).toContain('Zeile 22')
     expect((await row('ngre-z25-a')).textContent).toContain('2.700 CHF')
+    expect((await row('ngre-z25-a')).textContent).toContain('2.835,07')
     const grossB = await row('ngre-z6-b')
     expect(grossB.textContent).toContain('50.000 CHF')
     expect(grossB.textContent).toContain('Mara')

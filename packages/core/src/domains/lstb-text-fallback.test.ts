@@ -68,9 +68,9 @@ describe('applyLstbTextFallback — never a false green (AC 4)', () => {
       'Lohnsteuerbescheinigung 2025\n3. Bruttoarbeitslohn 48.000,00\n4. Lohnsteuer 7.600,00',
     )
 
-    expect(merged.fields.bruttoarbeitslohn.value).toBe(48000)
+    expect(merged.fields.bruttoarbeitslohn.value).toBe(4800000)
     expect(merged.fields.bruttoarbeitslohn.status).toBe('ok')
-    expect(merged.fields.lohnsteuer).toMatchObject({ value: 7600, status: 'pruefen', reason: 'llm_suggested' })
+    expect(merged.fields.lohnsteuer).toMatchObject({ value: 760000, status: 'pruefen', reason: 'llm_suggested' })
   })
 
   it('drops an amount the model invented (not printed in the text it saw)', () => {
@@ -115,7 +115,7 @@ describe('applyLstbTextFallback — never a false green (AC 4)', () => {
       expect(field.status).toBe('pruefen')
       expect(field.reason).toBe('llm_suggested')
     }
-    expect(merged.fields.sozialversicherung.value).toBe(4464 + 3650)
+    expect(merged.fields.sozialversicherung.value).toBe(446400 + 365000)
   })
 })
 
@@ -128,7 +128,14 @@ describe('capOcrSourcedExtraction — OCR text is never green', () => {
 
     const capped = capOcrSourcedExtraction(clean)
 
-    expect(capped.fields.bruttoarbeitslohn).toMatchObject({ value: 48000, status: 'pruefen', reason: 'ocr_source' })
+    expect(capped.fields.bruttoarbeitslohn).toMatchObject({ value: 4800000, status: 'pruefen', reason: 'ocr_source' })
     expect(capped.unresolvedFields).toEqual(['bruttoarbeitslohn', 'lohnsteuer', 'sozialversicherung'])
   })
+})
+
+it('rejects a model suggestion differing by less than half a cent from the print', () => {
+  const empty = parseLstbTextDeterministically('')
+  const merged = applyLstbTextFallback(empty, { line3Brutto: 1234.011, line4Lohnsteuer: 10.01, svBreakdown: NO_SV }, 'Brutto 1.234,01\nLohnsteuer 10,01')
+  expect(merged.fields.bruttoarbeitslohn.value).toBeNull()
+  expect(merged.fields.lohnsteuer.value).toBe(1001)
 })

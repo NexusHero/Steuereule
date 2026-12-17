@@ -85,6 +85,25 @@ describe('HistoryAnalysisPanel — why a waterfall is missing, and what a figure
     expect(text('verlauf-auswertung-detail')).toContain('Sozialabgaben mit deinem Durchschnittssatz gerechnet')
   })
 
+  it('distinguishes missing assessment data from a measured saving per hour', async () => {
+    await open('proStunde', without('ohneWerte'))
+    expect(text('verlauf-auswertung-detail')).toContain('Ohne sie gibt es keine Ersparnis pro Stunde')
+  })
+  it('includes the surcharge in the extra salary and shows the measured return on time', async () => {
+    const extraThousand = BASE.extraThousand.map(p => ({ ...p, result: { ...p.result, soliEur: 15, netEur: p.result.netEur - 15 } }))
+    await open('tausend', withAnalysis([{ ...BASE, extraThousand, perHour: { savingEur: 1800, activeMinutes: 120, perHourEur: 900 } }]))
+    expect(text('verlauf-auswertung-detail')).toContain('15')
+    fireEvent.click(screen.getByTestId('verlauf-auswertung-proStunde'))
+    expect(text('verlauf-eule')).toContain('900')
+    expect(tableRows()).toContainEqual(expect.stringContaining('900'))
+  })
+
+  it('keeps all reduction categories distinct on the waterfall', async () => {
+    const steps = (['pauschbetrag', 'aussergewoehnlich', 'splitting'] as const).map(key => ({ key, amountEur: 120, source: 'bescheid' as const }))
+    await open('gesenkt', withAnalysis([{ ...BASE, waterfall: { ...BASE.waterfall!, steps } }]))
+    for (const { key } of steps) expect(text('verlauf-wasserfall-' + key)).toContain('120')
+  })
+
   it('names the other Sonderausgaben as a step of their own', async () => {
     const waterfall = { ...BASE.waterfall!, steps: [...BASE.waterfall!.steps, { key: 'sonderausgaben' as const, amountEur: 90, source: 'bescheid' as const }] }
     await open('gesenkt', withAnalysis([{ ...BASE, waterfall }]))

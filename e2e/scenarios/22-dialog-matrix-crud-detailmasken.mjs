@@ -102,14 +102,20 @@ export async function runScenario22(browser, webOrigin) {
   // --- 2b. RentalScreen: Multi-object creation & AfA chip toggles ---
   await openCockpitTopic(page, 'vermietung')
   await page.locator('[data-testid="objekt-hinzufuegen"]').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.getByTestId('vermietung-objekt-offen').waitFor()
   await page.locator('[data-testid="objekt-hinzufuegen"]').click()
+  await page.getByTestId('vermietung-objekt-offen').waitFor({ state: 'hidden' })
   await page.locator('[data-testid="vermietung-0-mieteinnahmen"]').waitFor({ state: 'visible', timeout: 10_000 })
   const savedRent = await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/vermietung\/objekte\/[^/]+\/mieteinnahmen$/ }, async () => {
     await page.locator('[data-testid="vermietung-0-mieteinnahmen"]').fill('14400')
     await page.locator('[data-testid="vermietung-0-mieteinnahmen"]').blur()
   })
   await page.locator('[data-testid="vermietung-afa-wie-vorjahr-nein"]').click()
+  await page.getByTestId('vermietung-0-afa-beleg').waitFor()
+  await page.getByTestId('vermietung-0-afa-offen').waitFor()
   await page.locator('[data-testid="vermietung-afa-wie-vorjahr-ja"]').click()
+  await page.getByTestId('vermietung-0-afa-beleg').waitFor({ state: 'hidden' })
+  await page.getByTestId('vermietung-0-afa-offen').waitFor({ state: 'hidden' })
   await page.locator('[data-testid="vermietung-weiter"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
   const rental = await readStored(page, 'Scenario 22', savedRent, '/v1/steuerjahre/2025/vermietung')
@@ -133,6 +139,18 @@ export async function runScenario22(browser, webOrigin) {
     await steuerInput.fill('14500')
     await steuerInput.blur()
   })
+
+  for (const [field, text, cents] of [['anrechnung', '9.810,50', 981050], ['erstattung', '-250,01', -25001]]) {
+    const input = page.getByTestId('bescheid-feld-' + field)
+    const saved = await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/bescheid\/feld\/(anrechnung|erstattung)$/ }, async () => {
+      await input.fill(text)
+      await input.blur()
+    })
+    if (saved.request().postDataJSON().value?.cent !== cents) fail('[Scenario 22] lost notice cents before saving ' + field)
+    const fresh = await readStored(page, 'Scenario 22', saved, '/v1/steuerjahre/2025/bescheid')
+    if (fresh.fields.find((item) => item.id === field)?.value !== cents / 100) fail('[Scenario 22] lost notice cents reading ' + field)
+  }
+  console.log('[Scenario 22] Verified: payroll credit and a negative settlement retain both fractional digits.')
 
   // "Unlesbar" on one field is a write of its own.
   await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/bescheid\/feld\/[^/]+$/ }, () => page.locator('text=Unlesbar').first().click())

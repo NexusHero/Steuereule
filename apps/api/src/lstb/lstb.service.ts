@@ -1,10 +1,12 @@
+import { wageColumnIssue } from '../common/wage-columns.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
-  isValidAmount,
+  type Cents,
+  type WageLines,
+  asCents,
   wageTaxCertificateStatus,
-  serializeWageTaxCertificateField,
-  setWageTaxCertificateField,
+  wageCell,
   type WageTaxCertificateData,
   type WageTaxCertificateFieldId,
   type WageTaxCertificateFieldState,
@@ -13,10 +15,10 @@ import {
   provenanceKey,
   LSTB_SOCIAL_LINES,
   type LstbSocialLine,
-  lstbSocialSecurityFromLines,
-  lstbSubsidyHealthPart,
+  socialSecurityCents,
+  healthSubsidyCents,
   lstbSubsidyQuestionOpen,
-  lstbSubsidyTotal,
+  totalSubsidyCents,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { PROVENANCE_REPOSITORY, type ProvenanceRepository } from '../marking/marking.repository.js'
@@ -28,36 +30,38 @@ import type { LstbStatusDto } from './dto/lstb-state.dto.js'
 import type { LstbChurchTaxDto } from './dto/lstb-church-tax.dto.js'
 import type { LstbSubsidiesDto, SetLstbSubsidiesDto } from './dto/lstb-subsidies.dto.js'
 import type { LstbEmployerDto } from './dto/lstb-employer.dto.js'
-import { lstbLineValuesFrom, storeLstbLines, wageTaxCertificateDataFrom } from './lstb-data.js'
+import { storeLstbLines } from './lstb-data.js'
+import { certificateInCents } from '@steuereule/core'
 import type { LstbLinesDto, LstbLinesResponseDto } from './dto/lstb-lines.dto.js'
 import type { LstbLinePatch, WageTaxCertificateRecord } from './lstb.repository.js'
 
+const validCertificateAmount = (value: number) => Number.isSafeInteger(value) && value >= 0
 const LSTB_FIELD_IDS: readonly WageTaxCertificateFieldId[] = ['bruttoarbeitslohn', 'lohnsteuer', 'sozialversicherung']
 
 /**
  * Values read from a scanned LStB. The social insurance may be unreadable (null): it then stays open, and on a
  * further certificate the sum already recorded stands (ADR-0083).
  */
-export type ScannedLstbValues = Readonly<Record<'bruttoarbeitslohn' | 'lohnsteuer', number>> & { readonly sozialversicherung: number | null }
+export type ScannedLstbValues = Readonly<Record<'bruttoarbeitslohn' | 'lohnsteuer', Cents>> & { readonly sozialversicherung: Cents | null }
 
 /** Further lines of a scanned LStB the user confirmed; an absent line was not read and stays as it is. */
-export type ScannedLstbLines = Readonly<Partial<Record<LstbSocialLine | 'kirchensteuer' | 'kirchensteuerEhegatte' | 'zuschuesseKvPv' | 'solidaritaetszuschlag', number>>>
+export type ScannedLstbLines = Readonly<Partial<Record<LstbSocialLine | 'kirchensteuer' | 'kirchensteuerEhegatte' | 'zuschuesseKvPv' | 'solidaritaetszuschlag', Cents>>>
 
 export interface ExistingLstbValues {
   readonly hasExisting: boolean
-  readonly existing: Readonly<Record<WageTaxCertificateFieldId, number | null>>
+  readonly existing: Readonly<Record<WageTaxCertificateFieldId, Cents | null>>
 }
 
-function stateFromDto(dto: LstbFieldDto): WageTaxCertificateFieldState {
+function stateFromDto(dto: LstbFieldDto): WageTaxCertificateFieldState<Cents> {
   if (dto.kind === 'offen') return { kind: 'offen' }
   if (dto.kind === 'unklar') return { kind: 'unklar' }
-  if (dto.value === undefined || !isValidAmount(dto.value)) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', 'kind "erfasst" requires a non-negative whole-euro `wert`.')
+  if (dto.value === undefined || !validCertificateAmount(dto.value)) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', 'A certificate field requires a non-negative amount in whole cents.')
   }
   return { kind: 'erfasst', value: dto.value }
 }
 
-function toFieldDto(state: WageTaxCertificateFieldState): LstbFieldDto {
+function toFieldDto(state: WageTaxCertificateFieldState<Cents>): LstbFieldDto {
   switch (state.kind) {
     case 'offen':
       return { kind: 'offen' }
@@ -68,7 +72,7 @@ function toFieldDto(state: WageTaxCertificateFieldState): LstbFieldDto {
   }
 }
 
-function toConflictDto(w: WageTaxCertificateConflict): LstbConflictDto {
+function toConflictDto(w: WageTaxCertificateConflict<Cents>): LstbConflictDto {
   switch (w.kind) {
     case 'lohnsteuer-uebersteigt-brutto':
       return { kind: 'lohnsteuer-uebersteigt-brutto', lohnsteuer: w.lohnsteuer, bruttoarbeitslohn: w.bruttoarbeitslohn }
@@ -77,7 +81,7 @@ function toConflictDto(w: WageTaxCertificateConflict): LstbConflictDto {
   }
 }
 
-function toStateDto(z: WageTaxCertificateStatus): LstbStatusDto {
+function toStateDto(z: WageTaxCertificateStatus<Cents>): LstbStatusDto {
   switch (z.kind) {
     case 'unvollstaendig':
       return { kind: 'unvollstaendig', open: [...z.open], unclear: [...z.unclear] }
@@ -88,7 +92,7 @@ function toStateDto(z: WageTaxCertificateStatus): LstbStatusDto {
   }
 }
 
-function toResponse(data: WageTaxCertificateData): LstbResponseDto {
+function toResponse(data: WageTaxCertificateData<Cents>): LstbResponseDto {
   return {
     bruttoarbeitslohn: toFieldDto(data.bruttoarbeitslohn),
     lohnsteuer: toFieldDto(data.lohnsteuer),
@@ -111,15 +115,15 @@ export class LstbService {
     if (record !== null) {
       await this.auditService.append({ userId, action: 'READ', resource: 'lstb' })
     }
-    return toResponse(wageTaxCertificateDataFrom(record))
+    return toResponse(certificateInCents(record))
   }
 
   async setField(userId: string, taxYear: number, field: WageTaxCertificateFieldId, dto: LstbFieldDto): Promise<LstbResponseDto> {
     const record = await this.repository.findForUserAndYear(userId, taxYear)
-    const data = wageTaxCertificateDataFrom(record)
+    const data = certificateInCents(record)
     const state = stateFromDto(dto)
-    const next = setWageTaxCertificateField(data, field, state)
-    await this.repository.setField(userId, taxYear, field, serializeWageTaxCertificateField(state))
+    const next = { ...data, [field]: state }
+    await this.repository.setField(userId, taxYear, field, wageCell(state))
     return toResponse(next)
   }
 
@@ -132,14 +136,13 @@ export class LstbService {
 
   async setChurchTax(userId: string, taxYear: number, dto: LstbChurchTaxDto): Promise<LstbChurchTaxDto> {
     for (const value of [dto.kirchensteuer, dto.kirchensteuerEhegatte]) {
-      if (value !== null && value !== undefined && !isValidAmount(value)) {
-        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Kirchensteuer requires a non-negative whole-euro amount or null.')
+      if (value !== null && value !== undefined && !validCertificateAmount(value)) {
+        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Kirchensteuer requires a non-negative amount in whole cents or null.')
       }
     }
-    const serialize = (value: number | null | undefined) => (value === null || value === undefined ? null : String(value))
     const record = await this.repository.setChurchTax(userId, taxYear, {
-      kirchensteuer: serialize(dto.kirchensteuer),
-      kirchensteuerEhegatte: serialize(dto.kirchensteuerEhegatte),
+      kirchensteuer: dto.kirchensteuer ?? null,
+      kirchensteuerEhegatte: dto.kirchensteuerEhegatte ?? null,
     })
     return churchTaxDtoFrom(record)
   }
@@ -166,16 +169,16 @@ export class LstbService {
 
   async setSubsidies(userId: string, taxYear: number, dto: SetLstbSubsidiesDto): Promise<LstbSubsidiesDto> {
     for (const given of [dto.zuschuesseKvPv, dto.zuschussKv]) {
-      if (given !== null && given !== undefined && !isValidAmount(given)) {
-        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Zuschüsse require a non-negative whole-euro amount or null.')
+      if (given !== null && given !== undefined && !validCertificateAmount(given)) {
+        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Zuschüsse require a non-negative amount in whole cents or null.')
       }
     }
     // The health part (24a or 24b) given: the app adds the care part 24c, so nobody sums Zeile 24 by hand.
     const value =
       dto.zuschussKv === undefined
         ? dto.zuschuesseKvPv
-        : lstbSubsidyTotal(dto.zuschussKv, lstbLineValuesFrom(await this.repository.findForUserAndYear(userId, taxYear)).zuschussPv)
-    const record = await this.repository.setSubsidies(userId, taxYear, value === null || value === undefined ? null : String(value))
+        : totalSubsidyCents(dto.zuschussKv, (await this.repository.findForUserAndYear(userId, taxYear))?.zuschussPv)
+    const record = await this.repository.setSubsidies(userId, taxYear, value ?? null)
     return subsidiesDtoFrom(record)
   }
 
@@ -191,13 +194,23 @@ export class LstbService {
     for (const line of LSTB_SOCIAL_LINES) {
       const value = dto[line]
       if (value === undefined) continue
-      if (value !== null && !isValidAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative whole-euro amount or null.`)
-      patch[line] = value === null ? null : String(value)
+      if (value !== null && !validCertificateAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative amount in whole cents or null.`)
+      patch[line] = value
     }
     const soli = dto.solidaritaetszuschlag
     if (soli !== undefined) {
-      if (soli !== null && (!Number.isFinite(soli) || soli < 0)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"solidaritaetszuschlag" requires a non-negative amount or null.')
-      patch.solidaritaetszuschlag = soli === null ? null : String(Math.round(soli * 100) / 100)
+      if (soli !== null && !validCertificateAmount(soli)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"solidaritaetszuschlag" requires a non-negative amount or null.')
+      patch.solidaritaetszuschlag = soli
+    }
+    if (dto.wageColumns !== undefined) {
+      if (dto.wageColumns !== null) {
+        const annual = await this.repository.findForUserAndYear(userId, taxYear)
+        const wageLine = wageColumnIssue(dto.wageColumns, { ...annual, ...patch })
+        if (wageLine !== null) {
+          throw new InvalidInputError('FIELD_VALUE_INVALID', 'The two wage columns must agree with the recorded totals.', { wageLine })
+        }
+      }
+      patch.wageColumns = dto.wageColumns == null ? null : JSON.stringify(dto.wageColumns)
     }
     return linesDtoFrom(await storeLstbLines(this.repository, userId, taxYear, patch, 'mask'))
   }
@@ -214,8 +227,8 @@ export class LstbService {
 
   /** Values already captured for the year — a scan must never overwrite them silently (ADR-0008). */
   async existingValues(userId: string, taxYear: number): Promise<ExistingLstbValues> {
-    const data = wageTaxCertificateDataFrom(await this.repository.findForUserAndYear(userId, taxYear))
-    const valueOf = (id: WageTaxCertificateFieldId): number | null => {
+    const data = certificateInCents(await this.repository.findForUserAndYear(userId, taxYear))
+    const valueOf = (id: WageTaxCertificateFieldId): Cents | null => {
       const state = data[id]
       return state.kind === 'erfasst' ? state.value : null
     }
@@ -247,8 +260,8 @@ export class LstbService {
     for (const id of LSTB_FIELD_IDS) {
       const value = values[id]
       if (id === 'sozialversicherung' && value === null) continue
-      if (value === null || !isValidAmount(value)) {
-        throw new InvalidInputError('FIELD_VALUE_INVALID', `Field "${id}" requires a non-negative whole-euro integer.`)
+      if (value === null || !validCertificateAmount(value)) {
+        throw new InvalidInputError('FIELD_VALUE_INVALID', 'A certificate field requires a non-negative amount in whole cents.')
       }
     }
     const current = await this.existingValues(userId, taxYear)
@@ -257,14 +270,14 @@ export class LstbService {
     if (adding && read.every((id) => current.existing[id] === values[id])) {
       throw new ConflictError('LSTB_SAME_CERTIFICATE', 'Diese Lohnsteuerbescheinigung ist schon erfasst.', { existing: current.existing })
     }
-    const total = (id: WageTaxCertificateFieldId): WageTaxCertificateFieldState => {
+    const total = (id: WageTaxCertificateFieldId): WageTaxCertificateFieldState<Cents> => {
       const value = values[id]
       const before = adding ? current.existing[id] : null
       // An unreadable value adds nothing: the recorded sum stands, or the field stays open.
       if (value === null) return before !== null && before !== undefined ? { kind: 'erfasst', value: before } : { kind: 'offen' }
-      return { kind: 'erfasst', value: value + (before ?? 0) }
+      return { kind: 'erfasst', value: asCents(value + (before ?? 0)) }
     }
-    const candidate: WageTaxCertificateData = {
+    const candidate: WageTaxCertificateData<Cents> = {
       bruttoarbeitslohn: total('bruttoarbeitslohn'),
       lohnsteuer: total('lohnsteuer'),
       sozialversicherung: total('sozialversicherung'),
@@ -289,7 +302,7 @@ export class LstbService {
     for (const id of LSTB_FIELD_IDS) {
       // A further certificate without this value leaves the recorded one and its provenance as they are.
       if (adding && values[id] === null) continue
-      await this.repository.setField(userId, taxYear, id, serializeWageTaxCertificateField(candidate[id]))
+      await this.repository.setField(userId, taxYear, id, wageCell(candidate[id]))
       if (values[id] === null) {
         await this.markings.remove(userId, taxYear, [provenanceKey('lstb', id)])
       } else if (adding) {
@@ -324,26 +337,20 @@ export async function applyScannedLstbLines(
   options: { readonly receiptId: string | null; readonly addToExisting: boolean },
 ): Promise<void> {
   const current = options.addToExisting ? await repository.findForUserAndYear(userId, taxYear) : null
-  const wholeBefore = (value: string | null | undefined): number => (value !== null && value !== undefined && /^\d+$/.test(value) ? Number(value) : 0)
-  const total = (line: keyof ScannedLstbLines, value: number): number => {
-    const before = current?.[line as keyof WageTaxCertificateRecord] as string | null | undefined
-    if (line !== 'solidaritaetszuschlag') return value + wholeBefore(before)
-    const cents = before !== null && before !== undefined && /^\d+(\.\d{1,2})?$/.test(before) ? Math.round(Number(before) * 100) : 0
-    return (cents + Math.round(value * 100)) / 100
-  }
+  const total = (line: keyof ScannedLstbLines, value: Cents): Cents => asCents(value + (current?.[line] ?? 0))
   const written: string[] = []
   const patch: LstbLinePatch = {}
   for (const line of LSTB_SOCIAL_LINES) {
     const value = scanned.lines[line]
     if (value === undefined) continue
-    if (!isValidAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative whole-euro amount.`)
-    patch[line] = String(total(line, value))
+    if (!validCertificateAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative amount in whole cents.`)
+    patch[line] = total(line, value)
     written.push(line)
   }
   const soli = scanned.lines.solidaritaetszuschlag
   if (soli !== undefined) {
-    if (!Number.isFinite(soli) || soli < 0) throw new InvalidInputError('FIELD_VALUE_INVALID', '"solidaritaetszuschlag" requires a non-negative amount.')
-    patch.solidaritaetszuschlag = String(total('solidaritaetszuschlag', Math.round(soli * 100) / 100))
+    if (!validCertificateAmount(soli)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"solidaritaetszuschlag" requires a non-negative amount.')
+    patch.solidaritaetszuschlag = total('solidaritaetszuschlag', soli)
     written.push('solidaritaetszuschlag')
   }
   if (Object.keys(patch).length > 0) await storeLstbLines(repository, userId, taxYear, patch, 'certificate')
@@ -351,19 +358,19 @@ export async function applyScannedLstbLines(
   const church = { kirchensteuer: scanned.lines.kirchensteuer, kirchensteuerEhegatte: scanned.lines.kirchensteuerEhegatte }
   if (church.kirchensteuer !== undefined || church.kirchensteuerEhegatte !== undefined) {
     const stored = await repository.findForUserAndYear(userId, taxYear)
-    const next = (line: 'kirchensteuer' | 'kirchensteuerEhegatte'): string | null => {
+    const next = (line: 'kirchensteuer' | 'kirchensteuerEhegatte'): Cents | null => {
       const value = church[line]
       if (value === undefined) return stored?.[line] ?? null
-      if (!isValidAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative whole-euro amount.`)
+      if (!validCertificateAmount(value)) throw new InvalidInputError('FIELD_VALUE_INVALID', `"${line}" requires a non-negative amount in whole cents.`)
       written.push(line)
-      return String(total(line, value))
+      return total(line, value)
     }
     await repository.setChurchTax(userId, taxYear, { kirchensteuer: next('kirchensteuer'), kirchensteuerEhegatte: next('kirchensteuerEhegatte') })
   }
   const subsidies = scanned.lines.zuschuesseKvPv
   if (subsidies !== undefined) {
-    if (!isValidAmount(subsidies)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"zuschuesseKvPv" requires a non-negative whole-euro amount.')
-    await repository.setSubsidies(userId, taxYear, String(total('zuschuesseKvPv', subsidies)))
+    if (!validCertificateAmount(subsidies)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"zuschuesseKvPv" requires a non-negative amount in whole cents.')
+    await repository.setSubsidies(userId, taxYear, total('zuschuesseKvPv', subsidies))
     written.push('zuschuesseKvPv')
   }
   const employer = scanned.arbeitgeber?.trim() ?? ''
@@ -380,36 +387,31 @@ export async function applyScannedLstbLines(
   }
 }
 
-/** Stored whole-euro strings → numbers; anything unreadable counts as not entered. */
-export function churchTaxDtoFrom(record: { kirchensteuer?: string | null; kirchensteuerEhegatte?: string | null } | null): LstbChurchTaxDto {
-  const parse = (value: string | null | undefined): number | null => {
-    if (value === null || value === undefined || !/^\d+$/.test(value)) return null
-    return Number(value)
-  }
-  return { kirchensteuer: parse(record?.kirchensteuer), kirchensteuerEhegatte: parse(record?.kirchensteuerEhegatte) }
+export function churchTaxDtoFrom(record: WageTaxCertificateRecord | null): LstbChurchTaxDto {
+  return { kirchensteuer: record?.kirchensteuer ?? null, kirchensteuerEhegatte: record?.kirchensteuerEhegatte ?? null }
 }
 
 /** The stored lines with the derived sum and the open Zeile 24 (ADR-0093). */
 export function linesDtoFrom(record: WageTaxCertificateRecord | null): LstbLinesResponseDto {
-  const lines = lstbLineValuesFrom(record)
+  const lines: WageLines = record ?? {}
   const soli = record?.solidaritaetszuschlag
   return {
+    ...(record?.wageColumns ? { wageColumns: JSON.parse(record.wageColumns) } : {}),
     rvArbeitnehmer: lines.rvArbeitnehmer ?? null,
     rvArbeitgeber: lines.rvArbeitgeber ?? null,
     kvArbeitnehmer: lines.kvArbeitnehmer ?? null,
     pvArbeitnehmer: lines.pvArbeitnehmer ?? null,
     avArbeitnehmer: lines.avArbeitnehmer ?? null,
     zuschussPv: lines.zuschussPv ?? null,
-    solidaritaetszuschlag: soli !== null && soli !== undefined && /^\d+(\.\d{1,2})?$/.test(soli) ? Number(soli) : null,
+    solidaritaetszuschlag: soli ?? null,
     zuschuesseKvPv: lines.zuschuesseKvPv ?? null,
-    zuschussKv: lstbSubsidyHealthPart(lines),
-    sozialversicherung: lstbSocialSecurityFromLines(lines),
+    zuschussKv: healthSubsidyCents(lines),
+    sozialversicherung: socialSecurityCents(lines),
     subsidyOpen: lstbSubsidyQuestionOpen(lines),
   }
 }
 
-/** Zeile 24 as a whole-euro number; anything unreadable counts as not entered. */
-export function subsidiesDtoFrom(record: { zuschuesseKvPv?: string | null } | null): LstbSubsidiesDto {
-  const value = record?.zuschuesseKvPv
-  return { zuschuesseKvPv: value !== null && value !== undefined && /^\d+$/.test(value) ? Number(value) : null }
+/** Zeile 24 with cents; anything unreadable counts as not entered. */
+export function subsidiesDtoFrom(record: WageTaxCertificateRecord | null): LstbSubsidiesDto {
+  return { zuschuesseKvPv: record?.zuschuesseKvPv ?? null }
 }

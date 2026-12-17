@@ -18,7 +18,6 @@ import {
   saveMasterData,
 } from './helpers/scenario-harness.mjs'
 import { startPersona, completeLstb, completeCommute, assertComparisonIsOptional } from './helpers/persona-steps.mjs'
-import { openCockpitTopic } from '../harness/flows.mjs'
 
 export async function runScenario04(browser, webOrigin, sql) {
   console.log('\n--- Scenario 04: Thomas & Sabine Weber (married DE, 3 rentals, 50k capital income) ---')
@@ -46,6 +45,55 @@ export async function runScenario04(browser, webOrigin, sql) {
   // Capital and letting are the rare „Weitere Einkünfte“ behind „Mehr anzeigen“; the kind is chosen right there.
   await chooseTopics(page, ['einkuenfte'], { einkuenfte: 'Beides' })
   await fillTopic(page, 'einkuenfte', { 'kap-depot': 'Deutscher Broker', 'vermietung-art': 'Mehrere' })
+  await waitForStromStep(page, 'kapital')
+
+  await page.locator('[data-testid="kapital-inhaber-gemeinsam"]').click()
+  await page.locator('[data-testid="kapital-kapitalertraege"]').fill(String(s.capital.kapitalertraege))
+  await page.locator('[data-testid="kapital-sparerPauschbetrag"]').fill(String(s.capital.sparerPauschbetrag))
+  await page.locator('[data-testid="kapital-kapitalertragsteuer"]').fill(String(s.capital.kapitalertragsteuer))
+  await page.locator('[data-testid="kapital-solidaritaetszuschlag"]').fill(String(s.capital.solidaritaetszuschlag))
+  const churchTax = page.locator('[data-testid="kapital-kirchensteuer"]')
+  await churchTax.fill(String(s.capital.kirchensteuer))
+  await churchTax.blur()
+  await page.waitForFunction(() => document.querySelector('[data-testid="kapital-kirchensteuer"]')?.value === '0,00')
+  await page.locator('[data-testid="kapital-weiter"]').click()
+
+  await waitForStromStep(page, 'vermietung')
+
+  for (let i = 0; i < s.rentals.length; i++) {
+    const r = s.rentals[i]
+    const mieteLocator = page.locator(`[data-testid="vermietung-${i}-mieteinnahmen"]`)
+    if ((await mieteLocator.count()) === 0 || !(await mieteLocator.isVisible())) {
+      await page.locator('[data-testid="objekt-hinzufuegen"]').click()
+      await mieteLocator.waitFor({ state: 'visible', timeout: 10_000 })
+    }
+    await page.locator(`[data-testid="vermietung-${i}-mieteinnahmen"]`).fill(String(r.grossRent))
+    await page.locator(`[data-testid="vermietung-${i}-mieteinnahmen"]`).blur()
+    await page.locator(`[data-testid="vermietung-${i}-werbungskosten"]`).fill(String(r.advertisingCosts))
+    await page.locator(`[data-testid="vermietung-${i}-werbungskosten"]`).blur()
+    await page.locator(`[data-testid="vermietung-${i}-anschaffungskosten"]`).fill(String(r.buildingCost))
+    await page.locator(`[data-testid="vermietung-${i}-anschaffungskosten"]`).blur()
+    await page.locator(`[data-testid="vermietung-${i}-baujahr"]`).fill(String(r.yearOfConstruction))
+    await page.locator(`[data-testid="vermietung-${i}-baujahr"]`).blur()
+    await page.locator(`[data-testid="vermietung-${i}-adresse"]`).fill(r.address.street)
+    await page.locator(`[data-testid="vermietung-${i}-adresse"]`).blur()
+    await page.locator(`[data-testid="vermietung-${i}-plz"]`).fill(r.address.postalCode)
+    await page.locator(`[data-testid="vermietung-${i}-plz"]`).blur()
+    await page.locator(`[data-testid="vermietung-${i}-ort"]`).fill(r.address.city)
+    await page.locator(`[data-testid="vermietung-${i}-ort"]`).blur()
+    await page.locator(`[data-testid="vermietung-${i}-wohnflaeche"]`).fill(r.address.livingArea)
+    await page.locator(`[data-testid="vermietung-${i}-wohnflaeche"]`).blur()
+    await page.locator(`[data-testid="vermietung-${i}-einheiten"]`).fill(r.address.units)
+    await page.locator(`[data-testid="vermietung-${i}-einheiten"]`).blur()
+    const afaBtn = i === 0
+      ? page.locator('[data-testid="vermietung-afa-wie-vorjahr-ja"]')
+      : page.locator(`[data-testid="vermietung-${i}-afa-wie-vorjahr-ja"]`)
+    await afaBtn.click()
+    await page.waitForTimeout(300)
+  }
+
+  await page.locator('[data-testid="vermietung-weiter"]').click()
+
   await waitForStromStep(page, 'fertig')
   await leaveStrom(page)
 
@@ -108,54 +156,6 @@ export async function runScenario04(browser, webOrigin, sql) {
   await page.locator(`[data-testid="arbeitstage-transport-${s.sabine.commute.transport}"]`).click()
   await page.locator('[data-testid="arbeitstage-arbeitsort"]').fill(s.sabine.commute.workplace)
   await page.locator('[data-testid="arbeitstage-weiter"]').click()
-  await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
-
-  await openCockpitTopic(page, 'kapital')
-
-  await page.locator('[data-testid="kapital-inhaber-gemeinsam"]').click()
-  await page.locator('[data-testid="kapital-kapitalertraege"]').fill(String(s.capital.kapitalertraege))
-  await page.locator('[data-testid="kapital-sparerPauschbetrag"]').fill(String(s.capital.sparerPauschbetrag))
-  await page.locator('[data-testid="kapital-kapitalertragsteuer"]').fill(String(s.capital.kapitalertragsteuer))
-  await page.locator('[data-testid="kapital-solidaritaetszuschlag"]').fill(String(s.capital.solidaritaetszuschlag))
-  await page.locator('[data-testid="kapital-kirchensteuer"]').fill(String(s.capital.kirchensteuer))
-  await page.locator('[data-testid="kapital-weiter"]').click()
-  await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
-
-  await openCockpitTopic(page, 'vermietung')
-
-  for (let i = 0; i < s.rentals.length; i++) {
-    const r = s.rentals[i]
-    const mieteLocator = page.locator(`[data-testid="vermietung-${i}-mieteinnahmen"]`)
-    if ((await mieteLocator.count()) === 0 || !(await mieteLocator.isVisible())) {
-      await page.locator('[data-testid="objekt-hinzufuegen"]').click()
-      await mieteLocator.waitFor({ state: 'visible', timeout: 10_000 })
-    }
-    await page.locator(`[data-testid="vermietung-${i}-mieteinnahmen"]`).fill(String(r.grossRent))
-    await page.locator(`[data-testid="vermietung-${i}-mieteinnahmen"]`).blur()
-    await page.locator(`[data-testid="vermietung-${i}-werbungskosten"]`).fill(String(r.advertisingCosts))
-    await page.locator(`[data-testid="vermietung-${i}-werbungskosten"]`).blur()
-    await page.locator(`[data-testid="vermietung-${i}-anschaffungskosten"]`).fill(String(r.buildingCost))
-    await page.locator(`[data-testid="vermietung-${i}-anschaffungskosten"]`).blur()
-    await page.locator(`[data-testid="vermietung-${i}-baujahr"]`).fill(String(r.yearOfConstruction))
-    await page.locator(`[data-testid="vermietung-${i}-baujahr"]`).blur()
-    await page.locator(`[data-testid="vermietung-${i}-adresse"]`).fill(r.address.street)
-    await page.locator(`[data-testid="vermietung-${i}-adresse"]`).blur()
-    await page.locator(`[data-testid="vermietung-${i}-plz"]`).fill(r.address.postalCode)
-    await page.locator(`[data-testid="vermietung-${i}-plz"]`).blur()
-    await page.locator(`[data-testid="vermietung-${i}-ort"]`).fill(r.address.city)
-    await page.locator(`[data-testid="vermietung-${i}-ort"]`).blur()
-    await page.locator(`[data-testid="vermietung-${i}-wohnflaeche"]`).fill(r.address.livingArea)
-    await page.locator(`[data-testid="vermietung-${i}-wohnflaeche"]`).blur()
-    await page.locator(`[data-testid="vermietung-${i}-einheiten"]`).fill(r.address.units)
-    await page.locator(`[data-testid="vermietung-${i}-einheiten"]`).blur()
-    const afaBtn = i === 0
-      ? page.locator('[data-testid="vermietung-afa-wie-vorjahr-ja"]')
-      : page.locator(`[data-testid="vermietung-${i}-afa-wie-vorjahr-ja"]`)
-    await afaBtn.click()
-    await page.waitForTimeout(300)
-  }
-
-  await page.locator('[data-testid="vermietung-weiter"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
 
   await assertEstimate(page, 'Scenario 04', { direction: 'Nachzahlung', shown: '11.846–12.052 €' })

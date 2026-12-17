@@ -1,3 +1,4 @@
+import type { Cents } from '../common/cents'
 import type { Range } from '../common/range'
 import type { YearEndLever } from '../domains/year-end-levers'
 import type { AgentEnginePort, AgentHistoryEntry, AgentStreamEvent, AgentTurnInput, AgentTurnTimings, AgentTurnUsage } from '../common/agent-run'
@@ -39,6 +40,8 @@ export interface AdvisorTurnRequest extends AgentTurnInput {
   readonly chatChoice?: { readonly provider: AdvisorModelProvider; readonly model: string } | undefined
   /** Gründlich (the standard) or Max for this one message (ADR-0094). */
   readonly depth?: AdvisorDepth | undefined
+  /** The previous answer has exactly the two pending Swiss employment choices. */
+  readonly pendingSwissEmployment?: boolean | undefined
   readonly activeScreen?: Screen | undefined
   readonly digest: CaseDigest
   readonly actionIdFactory?: (() => string) | undefined
@@ -103,13 +106,13 @@ export interface AdvisorTurnRequest extends AgentTurnInput {
 }
 
 /** A range in euro; `from` equals `to` where the estimate is exact. */
-export interface AdvisorEuroRange {
-  readonly fromEur: number
-  readonly toEur: number
+export interface AdvisorEuroRange<M extends number = number> {
+  readonly fromEur: M
+  readonly toEur: M
 }
 
 /** One line of the estimate's calculation: a figure, or a range where the estimate is one. */
-export type AdvisorEstimateLine = { readonly label: string } & ({ readonly amountEur: number } | AdvisorEuroRange)
+export type AdvisorEstimateLine<M extends number = number> = { readonly label: string } & ({ readonly amountEur: M } | AdvisorEuroRange<M>)
 
 /** The app's current estimate for the year as the owl may read it: amounts only. */
 /** One person's figure of a Bescheid year in the owl's reading of the Verlauf. */
@@ -155,28 +158,28 @@ export interface AdvisorYearPreviewReading {
   readonly standIns: readonly string[]
   /** `result`: positive = refund, negative = back payment. Without `spanne` there is no figure, only what is missing. */
   readonly estimate:
-    | { readonly kind: 'spanne'; readonly result: Range; readonly incomeTax: Range; readonly taxableIncome: Range; readonly jointAssessment: boolean }
+    | { readonly kind: 'spanne'; readonly result: Range<Cents>; readonly incomeTax: Range<Cents>; readonly taxableIncome: Range<Cents>; readonly jointAssessment: boolean }
     | { readonly kind: 'offen'; readonly missing: readonly string[] }
     | { readonly kind: 'nicht-moeglich'; readonly reason: string }
   /** Room and an example each; empty without an estimate. */
   readonly levers: readonly YearEndLever[]
 }
 
-export type AdvisorEstimateReading =
+export type AdvisorEstimateReading<M extends number = number> =
   | {
       readonly kind: 'computed'
       /** Positive = refund, negative = back payment; prepayments are already counted. */
-      readonly result: AdvisorEuroRange
-      readonly workExpensesEur: number
-      readonly provision: AdvisorEuroRange
-      readonly specialExpensesEur: number
-      readonly taxableIncome: AdvisorEuroRange
-      readonly incomeTax: AdvisorEuroRange
-      readonly solidaritySurcharge: AdvisorEuroRange
+      readonly result: AdvisorEuroRange<M>
+      readonly workExpensesEur: M
+      readonly provision: AdvisorEuroRange<M>
+      readonly specialExpensesEur: M
+      readonly taxableIncome: AdvisorEuroRange<M>
+      readonly incomeTax: AdvisorEuroRange<M>
+      readonly solidaritySurcharge: AdvisorEuroRange<M>
       /** Wage tax or creditable Swiss withholding tax already paid. */
-      readonly creditedTaxEur: number
+      readonly creditedTaxEur: M
       /** Income tax prepayments of the year (§ 37 EStG). */
-      readonly prepaymentsEur: number
+      readonly prepaymentsEur: M
       /** Church tax is not part of the result while its facts are open. */
       readonly churchTaxOpen: boolean
       readonly jointAssessment: boolean
@@ -184,7 +187,7 @@ export type AdvisorEstimateReading =
        * The way from the income to the result as finished lines, in order. A summary quotes these lines;
        * nothing in them is to be added up or subtracted again (a model took § 35a off twice).
        */
-      readonly breakdown?: readonly AdvisorEstimateLine[]
+      readonly breakdown?: readonly AdvisorEstimateLine<M>[]
       /**
        * Why the result is a range, in German, from the estimate's own figures; empty for a point value.
        * The owl names only these causes (real-data run: an invented reason).
@@ -206,6 +209,7 @@ export interface AdvisorPreviewTarget {
 }
 
 export type AdvisorPreviewEffect =
+  | { readonly kind: 'conflict'; readonly hint: string }
   | { readonly kind: 'computed'; readonly beforeRefundEur: number; readonly afterRefundEur: number; readonly deltaEur: number }
   | { readonly kind: 'not-computable'; readonly hint: string }
 

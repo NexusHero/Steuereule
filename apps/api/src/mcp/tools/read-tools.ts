@@ -1,5 +1,8 @@
+import { fieldText } from '../../common/screen-access.js'
+import { reportAmounts } from '../money.js'
+import { maritalStatusFor } from '../../master-data/household.js'
 import { z } from 'zod'
-import { decomposeProvenanceKey, fieldsOfScreen, PERSON_B_INTERVIEW_FIELDS, PERSON_B_SCREENS, provenanceKey, type FieldSpec, type Provenance, type Screen } from '@steuereule/core'
+import { taxWire, decomposeProvenanceKey, fieldsOfScreen, PERSON_B_INTERVIEW_FIELDS, PERSON_B_SCREENS, provenanceKey, type FieldSpec, type Provenance, type Screen } from '@steuereule/core'
 import { OWN_TOOL_SCREENS } from '../../ki/advisor-safety.js'
 import { isOwnProvenance, type AssistantSessionInfo, type McpDeps, type McpSession } from '../mcp-session.js'
 import { instanceArg, personArg, screenArg, taxYearArg } from '../tool-args.js'
@@ -50,7 +53,7 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
       if (reader.specs.some((spec) => spec.perInstance) && instance === undefined) return refused('RECORD_REQUIRED: Diese Maske braucht `instance` (z. B. aus kinder_auflisten).')
 
       const keys = reader.specs.map((spec) => provenanceKey(screen, spec.field, instance))
-      const [values, markings] = await Promise.all([deps.confirmation.readRawValues(reader.dataUserId, taxYear, keys), deps.confirmation.list(reader.dataUserId, taxYear)])
+      const [values, markings] = await Promise.all([deps.confirmation.readMarkedValues(reader.dataUserId, taxYear, keys), deps.confirmation.list(reader.dataUserId, taxYear)])
       const felder = reader.specs.flatMap((spec, index) => {
         const key = keys[index]!
         const raw = values[key] ?? null
@@ -79,31 +82,51 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
     async ({ taxYear }) => {
 
       const person = async (dataUserId: string, label: 'A' | 'B') => {
-        const v = await deps.confirmation.readRawValues(dataUserId, taxYear, ['stammdaten.geburtsdatum', 'stammdaten.plz', 'stammdaten.familienstand', 'stammdaten.religion', 'stammdaten.kirchensteuerpflichtig', 'interview.beruf', 'lstb.bruttoarbeitslohn', 'chLohnausweis.bruttolohn-total'])
+        const v = await deps.confirmation.readMarkedValues(dataUserId, taxYear, ['stammdaten.geburtsdatum', 'stammdaten.plz', 'stammdaten.familienstand', 'stammdaten.religion', 'stammdaten.kirchensteuerpflichtig', 'interview.beruf', 'lstb.bruttoarbeitslohn', 'chLohnausweis.bruttolohn-total'])
         const liable = v['stammdaten.kirchensteuerpflichtig']
         return {
           person: label,
-          alterJahre: ageAtYearEnd(v['stammdaten.geburtsdatum'], taxYear),
-          bundesland: stateOfPostalCode(v['stammdaten.plz']),
-          familienstand: v['stammdaten.familienstand'] ?? null,
+          alterJahre: ageAtYearEnd(fieldText(v['stammdaten.geburtsdatum'] ?? null), taxYear),
+          bundesland: stateOfPostalCode(fieldText(v['stammdaten.plz'] ?? null)),
+          familienstand: fieldText(v['stammdaten.familienstand'] ?? null),
           berufsgruppe: v['interview.beruf'] ?? null,
           // The user's confession wins over the yes/no the assistant may set (amendment 3, 7).
-          kirchensteuerpflichtig: churchTaxLiableFrom(v['stammdaten.religion']) ?? (liable === 'true' ? true : liable === 'false' ? false : null),
-          lohnAus: [...(v['lstb.bruttoarbeitslohn'] ? ['Deutschland'] : []), ...(v['chLohnausweis.bruttolohn-total'] ? ['Schweiz'] : [])],
+          kirchensteuerpflichtig: churchTaxLiableFrom(fieldText(v['stammdaten.religion'] ?? null)) ?? (liable === 'true' ? true : liable === 'false' ? false : null),
+          lohnAus: [...(v['lstb.bruttoarbeitslohn'] != null ? ['Deutschland'] : []), ...(v['chLohnausweis.bruttolohn-total'] != null ? ['Schweiz'] : [])],
         }
       }
-      const [summary, spouse, filing, kinder] = await Promise.all([
+      const [summary, spouse, filing, kinder, marks] = await Promise.all([
         deps.cockpit.getSummary(userId, taxYear),
         deps.link?.spouseForAdvisor(userId, taxYear),
-        deps.confirmation.readRawValues(userId, taxYear, ['kopplung.filingType']),
+        deps.confirmation.readRawValues(userId, taxYear, ['kopplung.filingType', 'interview.familienstand']),
         deps.children?.list(userId, taxYear),
+        deps.confirmation.list(userId, taxYear),
       ])
+      const data = await person(userId, 'A')
+      const confirmed = marks.some(mark => mark.key === 'interview.familienstand' && mark.confirmed)
+      const own = { ...data, familienstand: maritalStatusFor(data.familienstand, filing['interview.familienstand'], confirmed) ?? null }
+      const noChoice = filing['kopplung.filingType'] == null && !spouse
+      const unknownStatus = noChoice && own.familienstand === null
+      const undecided = noChoice && own.familienstand === 'verheiratet'
       return json({
         taxYear,
-        status: summary?.status ?? null,
-        veranlagung: filing['kopplung.filingType'] ?? (spouse ? 'zusammen' : 'einzel'),
+        status: summary ? reportAmounts(taxWire.cockpitStatus(summary.status)) : null,
+        veranlagung: undecided || unknownStatus ? null : filing['kopplung.filingType'] ?? (spouse ? 'zusammen' : 'einzel'),
+        ...(unknownStatus ? {
+          veranlagungFestgelegt: false,
+          naechsterSchritt: {
+            hinweis: 'Frage zuerst nach dem Familienstand für dieses Steuerjahr. Trage nur die ausdrückliche Antwort ein und lies danach den Haushalt erneut. Eine unbestätigte Interviewangabe reicht nicht aus.',
+            werkzeug: 'maske_eintragen', taxYear, screen: 'stammdaten', field: 'familienstand',
+          },
+        } : undecided ? {
+          veranlagungFestgelegt: false,
+          naechsterSchritt: {
+            hinweis: 'Zuerst fragen, ob für dieses Steuerjahr Einzel- oder Zusammenveranlagung gewünscht ist. Nur die bestätigte Wahl eintragen. Danach den Haushalt erneut lesen.',
+            werkzeug: 'maske_eintragen', taxYear, screen: 'kopplung', field: 'filingType', optionen: ['einzel', 'zusammen'],
+          },
+        } : { veranlagungFestgelegt: true }),
         personen: [
-          await person(userId, 'A'),
+          own,
           ...(spouse ? [spouse.recordable ? { ...(await person(spouse.spouseUserId, 'B')), angaben: 'führt der Nutzer' } : { person: 'B', angaben: 'eigenes Konto, hier nicht lesbar' }] : []),
         ],
         kinder: (kinder?.kinder ?? []).map((k) => ({ instance: k.id, nummer: k.sequenceNumber, alterJahre: ageAtYearEnd(k.geburtsdatum, taxYear) })),

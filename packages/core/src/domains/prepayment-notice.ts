@@ -1,4 +1,5 @@
-import { documentLines, documentYear, printedAmountsCents, printedDates, wholeEurosOfCents } from './document-amounts'
+import type { Cents } from '../common/cents'
+import { documentLines, documentYear, printedAmountsCents, printedDates } from './document-amounts'
 
 /**
  * The Finanzamt's Vorauszahlungsbescheid (§ 37 Abs. 3 EStG): the four due dates of the income tax
@@ -25,15 +26,15 @@ export interface PrepaymentNoticeRead {
   readonly taxYear: number | null
   /** The date printed on the notice (ISO), or null. */
   readonly noticeDate: string | null
-  /** Einkommensteuer per due date in whole euros, 10.3. to 10.12.; null where not read. */
-  readonly amountsEur: readonly [number | null, number | null, number | null, number | null]
+  /** Einkommensteuer per due date in cents as printed, 10.3. to 10.12.; null where not read. */
+  readonly amountsCent: readonly [Cents | null, Cents | null, Cents | null, Cents | null]
 }
 
 /** § 37 Abs. 1 EStG: the four income tax prepayments the notice sets for the year. */
 export function parsePrepaymentNotice(text: string): PrepaymentNoticeRead {
   const lines = documentLines(text)
   const year = documentYear(text)
-  const amounts: [number | null, number | null, number | null, number | null] = [null, null, null, null]
+  const amounts: [Cents | null, Cents | null, Cents | null, Cents | null] = [null, null, null, null]
   let noticeDate: string | null = null
   for (const line of lines) {
     const dates = printedDates(line)
@@ -49,8 +50,8 @@ export function parsePrepaymentNotice(text: string): PrepaymentNoticeRead {
       // The first amount after the date, before the next one, is the Einkommensteuer (the notice's first column).
       const after = line.slice(match.index + match[0].length, printed[i + 1]?.index ?? line.length)
       const value = printedAmountsCents(after).find((a) => a >= 0)
-      if (value !== undefined) amounts[quarter] = wholeEurosOfCents(value)
+      if (value !== undefined) amounts[quarter] = value
     })
   }
-  return { taxYear: year, noticeDate, amountsEur: amounts }
+  return { taxYear: year, noticeDate, amountsCent: amounts }
 }

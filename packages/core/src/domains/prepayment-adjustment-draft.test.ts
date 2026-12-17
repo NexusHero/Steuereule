@@ -1,18 +1,19 @@
+import { centsFromEuro } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { prepaymentAdjustment, type PrepaymentNotice } from './prepayment-adjustment'
 import { PREPAYMENT_ADJUSTMENT_DRAFT_BLANKS, prepaymentAdjustmentDraft } from './prepayment-adjustment-draft'
 
-const NOTICE: PrepaymentNotice = { year: 2026, noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2500, 2500] }
+const NOTICE: PrepaymentNotice = { year: 2026, noticeDate: '2025-11-14', amountsEur: [centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2500)] }
 
 function proposal(expectedTax: { from: number; to: number }, today: string, notice: PrepaymentNotice = NOTICE) {
-  const adjustment = prepaymentAdjustment({ notice, expectedTax, today })
+  const adjustment = prepaymentAdjustment({ notice, expectedTax: { from: centsFromEuro(expectedTax.from), to: centsFromEuro(expectedTax.to) }, today })
   if (adjustment.kind === 'none') throw new Error('expected a proposal')
   return adjustment
 }
 
 const REASONS = [
-  { label: 'Gewinn aus selbständiger Arbeit 2026 laut meiner Buchführung', amountEur: 21000 },
-  { label: 'Einkünfte aus Vermietung 2026', amountEur: 3400 },
+  { label: 'Gewinn aus selbständiger Arbeit 2026 laut meiner Buchführung', amountEur: centsFromEuro(21000) },
+  { label: 'Einkünfte aus Vermietung 2026', amountEur: centsFromEuro(3400) },
 ]
 
 describe('the draft of an application to adjust the prepayments', () => {

@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fetchAllowed, writeFileAtomic } from '../lib/download.mjs'
+import { fetchAllowed, readBounded, writeFileAtomic } from '../lib/download.mjs'
 import { readWorkbook } from './xlsx.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -102,11 +102,12 @@ function fromCsv(text) {
 
 async function fetchSource(url) {
   const res = await fetchAllowed(url, { hosts: DESTATIS_HOSTS, init: { headers: { 'user-agent': UA } } })
-  return Buffer.from(await res.arrayBuffer())
+  return readBounded(res)
 }
 
 /** A row the table may carry into the committed file: an 8-digit AGS and a rate a Gemeinde can set (CodeQL #143). */
 function assertPlausible(year, entry) {
+  if (!entry.name || entry.name.length > 256 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(entry.name)) throw new Error(`${year}: invalid municipality name`)
   if (!/^\d{8}$/.test(entry.ags)) throw new Error(`${year}: AGS ${JSON.stringify(entry.ags)} is not 8 digits`)
   if (!(entry.hebesatzGewerbesteuer >= 0 && entry.hebesatzGewerbesteuer <= 2000)) throw new Error(`${year}: Hebesatz ${entry.hebesatzGewerbesteuer} of ${entry.ags} is out of range`)
 }

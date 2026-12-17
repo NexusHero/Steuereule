@@ -7,8 +7,12 @@ function extracted(over: Partial<LstbExtractedFieldDto>): LstbExtractedFieldDto 
 }
 
 describe('buildFieldDraft', () => {
-  it('rounds the read value to whole euros and confirms a green field', () => {
-    expect(buildFieldDraft(extracted({ value: 48000.4 }))).toMatchObject({ text: '48000', status: 'ok', confirmed: true, sourceLines: [], calculation: [], reason: null })
+  it('keeps printed wage tax to the cent for confirmation', () => {
+    expect(buildFieldDraft(extracted({ value: 8350.37 })).text).toBe('8350,37')
+  })
+
+  it('preserves the original cents and confirms a green field', () => {
+    expect(buildFieldDraft(extracted({ value: 48000.4 }))).toMatchObject({ text: '48000,40', status: 'ok', confirmed: true, sourceLines: [], calculation: [], reason: null })
   })
 
   it('leaves an unreadable value empty and asks for a check instead of confirming it', () => {
@@ -79,6 +83,6 @@ describe('rehydrateDraftFromAdvisorMessages (Zero-Write: a reload restores the p
 
 describe('evaluateStagedDraft without a draft', () => {
   it('is not ready and has nothing to confirm', () => {
-    expect(evaluateStagedDraft(null)).toMatchObject({ readyToApply: false, allIntegers: false, socialInsuranceOpen: false, liveStatus: null, hasWiderspruch: false, hasUnconfirmedYellow: false })
+    expect(evaluateStagedDraft(null)).toMatchObject({ readyToApply: false, allAmountsPresent: false, socialInsuranceOpen: false, liveStatus: null, hasWiderspruch: false, hasUnconfirmedYellow: false })
   })
 })

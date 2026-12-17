@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { NavigationHelpers } from '@react-navigation/native'
 import type { Notice } from '@steuereule/core'
 import { defaultTaxYear, selectableTaxYears, useTaxYearClock } from '../config/taxYear'
-import type { FunnelPath } from '../screens/funnel/KontoWandScreen'
+import type { FunnelPath, GuestTopic } from '../screens/funnel/KontoWandScreen'
 import { rememberTaxYear, rememberedTaxYear } from '../screens/funnel/sessionMemory'
 import {
   hasConfirmedAllNotices,
@@ -21,6 +21,8 @@ export interface PartnerTarget {
 export interface ShellStateValue {
   readonly taxYear: number
   readonly setTaxYear: (year: number) => void
+  readonly guestTopics: readonly GuestTopic[]
+  readonly setGuestTopics: (topics: readonly GuestTopic[]) => void
   readonly funnelPath: FunnelPath
   readonly setFunnelPath: (path: FunnelPath) => void
   readonly pendingPath: FunnelPath | null
@@ -30,9 +32,9 @@ export interface ShellStateValue {
   readonly confirmNotices: (year: number, kinds: readonly NoticeKind[]) => void
   readonly areNoticesConfirmed: (year: number, notices: readonly Notice[]) => boolean
   readonly focusedTab: keyof AppTabParamList
-  readonly setFocusedTab: (tab: keyof AppTabParamList) => void
+  readonly setFocusedTab: (tab: keyof AppTabParamList, filter?: 'unassigned') => void
   readonly registerTabNavigator: (nav: NavigationHelpers<AppTabParamList> | null) => void
-  readonly switchToTab: (tab: keyof AppTabParamList) => void
+  readonly switchToTab: (tab: keyof AppTabParamList, filter?: 'unassigned') => void
   readonly openCockpitScreen: <RouteName extends keyof CockpitStackParamList>(
     screen: RouteName,
     ...args: CockpitStackParamList[RouteName] extends undefined ? [] : [params: CockpitStackParamList[RouteName]]
@@ -45,6 +47,7 @@ export interface ShellStateValue {
   readonly onOpenConfirmation: ((year: number) => void) | undefined
 }
 
+const NO_TOPICS: readonly GuestTopic[] = []
 const ShellStateContext = createContext<ShellStateValue | null>(null)
 
 export interface ShellStateProviderProps {
@@ -76,6 +79,9 @@ export function ShellStateProvider({
   useEffect(() => {
     if (!pickedRef.current) setTaxYearState(rememberedTaxYear(defaultTaxYear(), selectableTaxYears()))
   }, [runningYear])
+  const [selection, setSelection] = useState<{ year: number; topics: readonly GuestTopic[] } | null>(null)
+  const guestTopics = selection !== null && selection.year === taxYear ? selection.topics : NO_TOPICS
+  const setGuestTopics = useCallback((topics: readonly GuestTopic[]) => setSelection({ year: taxYear, topics }), [taxYear])
   const [funnelPath, setFunnelPath] = useState<FunnelPath>('angestellte')
   const [pendingPath, setPendingPath] = useState<FunnelPath | null>(null)
   // ADR-0054: Person A records a partner's figures (no own account) without putting the name in the URL.
@@ -121,8 +127,9 @@ export function ShellStateProvider({
     tabNavRef.current = nav
   }, [])
 
-  const switchToTab = useCallback((tab: keyof AppTabParamList) => {
-    tabNavRef.current?.navigate(tab as never)
+  const switchToTab = useCallback((tab: keyof AppTabParamList, filter?: 'unassigned') => {
+    if (tab === 'Receipts') tabNavRef.current?.navigate('Receipts', { unassigned: filter === 'unassigned' })
+    else tabNavRef.current?.navigate(tab as never)
   }, [])
 
   const openCockpitScreen = useCallback<ShellStateValue['openCockpitScreen']>((screen, ...args) => {
@@ -140,8 +147,10 @@ export function ShellStateProvider({
     () => ({
       taxYear,
       setTaxYear,
+      guestTopics,
       funnelPath,
       setFunnelPath,
+      setGuestTopics,
       pendingPath,
       setPendingPath,
       partner,
@@ -163,6 +172,8 @@ export function ShellStateProvider({
     [
       taxYear,
       setTaxYear,
+      guestTopics,
+      setGuestTopics,
       funnelPath,
       pendingPath,
       partner,
@@ -195,7 +206,7 @@ export function useOptionalSetTaxYear(): ((year: number) => void) | null {
 }
 
 /** Switches the bottom tab, or does nothing outside the shell (a screen rendered on its own, in a test). */
-export function useOptionalSwitchToTab(): ((tab: keyof AppTabParamList) => void) | null {
+export function useOptionalSwitchToTab(): ((tab: keyof AppTabParamList, filter?: 'unassigned') => void) | null {
   return useContext(ShellStateContext)?.switchToTab ?? null
 }
 

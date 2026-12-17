@@ -1,9 +1,6 @@
 import { useEffect } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { AssessmentScreen } from '../screens/assessment/AssessmentScreen'
-import { PrepaymentScreen } from '../screens/prepayment/PrepaymentScreen'
-import { CapitalScreen } from '../screens/capital/CapitalScreen'
-import { RentalScreen } from '../screens/rental/RentalScreen'
+import { AssessmentScreen, RentalScreen, CapitalScreen, PrepaymentScreen } from './deferredMasks'
 import { ChildrenScreen } from '../screens/children/ChildrenScreen'
 import { MasterDataScreen } from '../screens/master-data/MasterDataScreen'
 import { LstbScreen } from '../screens/lstb/LstbScreen'
@@ -11,7 +8,6 @@ import { WorkdaysScreen } from '../screens/workdays/WorkdaysScreen'
 import { CrossBorderScreen } from '../screens/cross-border/CrossBorderScreen'
 import { PensionerScreen } from '../screens/pension/PensionerScreen'
 import { isBusinessPage, parentPage } from '../screens/business/businessPages'
-import { OfficialFormScreen } from '../screens/printout/OfficialFormScreen'
 import type { Screen } from '@steuereule/core'
 import { rememberReturnTo } from '../screens/funnel/sessionMemory'
 import { useLinkControllerGet } from '@steuereule/api-client'
@@ -23,6 +19,7 @@ import { useYearGuard } from './guards'
 import { paymentReturnOf, type CockpitStackParamList, type PartnerAreaParam } from './routes'
 import { deferredScreen } from './deferredScreen'
 
+const OfficialFormScreen = deferredScreen('OfficialFormScreen', async () => (await import('../screens/printout/OfficialFormScreen')).OfficialFormScreen)
 const BusinessScreen = deferredScreen('BusinessScreen', async () => (await import('../screens/business/BusinessScreen')).BusinessScreen)
 const YearPreviewScreen = deferredScreen('YearPreviewScreen', async () => (await import('../screens/preview/YearPreviewScreen')).YearPreviewScreen)
 
@@ -36,7 +33,12 @@ export function AssessmentRoute({ navigation, route }: Props<'Assessment'>) {
   const home = () => navigation.navigate('CockpitHome', undefined, { pop: true })
   return (
     <RequiresAccount>
-      <AssessmentScreen taxYear={year} onDone={home} onBack={home} />
+      <AssessmentScreen taxYear={year} onDone={home} onBack={home}
+        onOpenSource={(targetYear, form, commutePerson) => {
+          if (commutePerson === 'B') navigation.navigate('Partner', { year: targetYear, area: 'arbeitsweg' })
+          else if (commutePerson === 'A') navigation.navigate('Workdays', { year: targetYear })
+          else navigation.navigate('OfficialForm', { year: targetYear, form })
+        }} />
     </RequiresAccount>
   )
 }
@@ -110,6 +112,7 @@ export function CockpitMasterDataRoute({ navigation, route }: Props<'CockpitMast
     <RequiresAccount>
       <MasterDataScreen
         taxYear={year}
+        fromCheck={navigation.getState().routes.at(-2)?.name === 'Submission'}
         onBack={() => navigation.getState().routes.at(-2)?.name === 'Submission'
           ? navigation.goBack()
           : navigation.navigate('CockpitHome', undefined, { pop: true })}
@@ -213,7 +216,7 @@ function openMaskFor(navigation: FormNavigation, screen: Screen, person: 'A' | '
     case 'kopplung':
       return navigation.navigate('CockpitMasterData', { year })
     case 'interview':
-      if (person === 'A' && field === 'fortbildung-kosten') return navigation.navigate('Strom', { year, step: 'fortbildung' })
+      if (person === 'A' && field === 'fortbildung-kosten') return navigation.navigate('Strom', { year, step: 'fortbildung', from: 'formular' })
       return navigation.navigate('Interview', { year })
     case 'assessment':
       return navigation.navigate('Assessment', { year })
@@ -229,6 +232,11 @@ export function OfficialFormRoute({ navigation, route }: Props<'OfficialForm'>) 
       <OfficialFormScreen
         taxYear={year}
         initialForm={route.params?.form}
+        position={{
+          page: route.params?.page,
+          scale: route.params?.scale,
+          remember: (form, page, scale) => navigation.setParams({ form, page, scale }),
+        }}
         onBack={back}
         onInspectField={(screen, field, person) => openMaskFor(navigation, screen, person ?? 'A', year, field)}
       />

@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   capOcrSourcedExtraction,
@@ -11,13 +12,13 @@ import {
 
 describe('parseGermanOcrAmount', () => {
   it('parses standard German, spaced thousands, and OCR dot-decimal amounts', () => {
-    expect(parseGermanOcrAmount('54.320,00')).toBe(54320)
-    expect(parseGermanOcrAmount('4.836,40 €')).toBe(4836.4)
-    expect(parseGermanOcrAmount('48 000,50 EUR')).toBe(48000.5)
-    expect(parseGermanOcrAmount('5.051.76')).toBe(5051.76)
-    expect(parseGermanOcrAmount('48.000.00')).toBe(48000)
-    expect(parseGermanOcrAmount('48.000')).toBe(48000)
-    expect(parseGermanOcrAmount('1250')).toBe(1250)
+    expect(parseGermanOcrAmount('54.320,00')).toBe(5432000)
+    expect(parseGermanOcrAmount('4.836,40 €')).toBe(483640)
+    expect(parseGermanOcrAmount('48 000,50 EUR')).toBe(4800050)
+    expect(parseGermanOcrAmount('5.051.76')).toBe(505176)
+    expect(parseGermanOcrAmount('48.000.00')).toBe(4800000)
+    expect(parseGermanOcrAmount('48.000')).toBe(4800000)
+    expect(parseGermanOcrAmount('1250')).toBe(125000)
     expect(parseGermanOcrAmount('0,00')).toBe(0)
   })
 
@@ -61,13 +62,12 @@ describe('parseLstbTextDeterministically', () => {
     ].join('\n')
     const res = parseLstbTextDeterministically(ocr)
     expect(res.fields.sozialversicherung.calculation).toEqual([
-      { line: '23a', amount: 5051.76 },
-      { line: '25', amount: 4182.64 },
-      { line: '26', amount: 977.76 },
-      { line: '27', amount: 706.16 },
+      { line: '23a', amount: 505176 },
+      { line: '25', amount: 418264 },
+      { line: '26', amount: 97776 },
+      { line: '27', amount: 70616 },
     ])
-    // The app's sum of the whole-euro lines (ADR-0093): 5.052 + 4.183 + 978 + 706.
-    expect(res.fields.sozialversicherung.value).toBe(10919)
+    expect(res.fields.sozialversicherung.value).toBe(1091832)
   })
 
   it('extracts a clean official German LStB deterministically without needing LLM fallback', () => {
@@ -89,31 +89,30 @@ describe('parseLstbTextDeterministically', () => {
     expect(res.taxYear).toBe(2025)
     expect(res.unresolvedFields).toEqual([])
     expect(res.fields.bruttoarbeitslohn).toEqual({
-      value: 54320,
+      value: 5432000,
       status: 'ok',
       sourceLines: ['3'],
-      calculation: [{ line: '3', amount: 54320 }],
+      calculation: [{ line: '3', amount: 5432000 }],
       reason: null,
     })
     expect(res.fields.lohnsteuer).toEqual({
-      value: 9810,
+      value: 981000,
       status: 'ok',
       sourceLines: ['4'],
-      calculation: [{ line: '4', amount: 9810 }],
+      calculation: [{ line: '4', amount: 981000 }],
       reason: null,
     })
-    // Sum of the lines in whole euros, as the mask stores it (ADR-0093): 5.052 + 4.183 + 978 + 706 = 10.919 €
-    // (the raw 10.918,32 would round to 10.918, a euro off what taking the lines over stores).
+    // Add the printed employee cents before any form-specific rounding.
     // Does NOT add line 22a (employer share)!
-    expect(res.fields.sozialversicherung.value).toBe(10919)
+    expect(res.fields.sozialversicherung.value).toBe(1091832)
     expect(res.fields.sozialversicherung.status).toBe('ok')
     expect(res.fields.sozialversicherung.sourceLines).toEqual(['23a', '25', '26', '27'])
     expect(res.fields.sozialversicherung.reason).toBeNull()
     expect(res.fields.sozialversicherung.calculation).toEqual([
-      { line: '23a', amount: 5051.76 },
-      { line: '25', amount: 4182.64 },
-      { line: '26', amount: 977.76 },
-      { line: '27', amount: 706.16 },
+      { line: '23a', amount: 505176 },
+      { line: '25', amount: 418264 },
+      { line: '26', amount: 97776 },
+      { line: '27', amount: 70616 },
     ])
     // Zero PII keys exist in result
     expect(JSON.stringify(res)).not.toContain('Rheinpharma')
@@ -140,9 +139,9 @@ describe('parseLstbTextDeterministically', () => {
     const res = parseLstbTextDeterministically(multiline)
     expect(res.taxYear).toBe(2024)
     expect(res.unresolvedFields).toEqual([])
-    expect(res.fields.bruttoarbeitslohn.value).toBe(42000)
-    expect(res.fields.lohnsteuer.value).toBe(6450)
-    expect(res.fields.sozialversicherung.value).toBe(7875) // 3906 + 3255 + 714, ignores line 24a!
+    expect(res.fields.bruttoarbeitslohn.value).toBe(4200000)
+    expect(res.fields.lohnsteuer.value).toBe(645000)
+    expect(res.fields.sozialversicherung.value).toBe(787500) // 3906 + 3255 + 714, ignores line 24a!
     expect(res.fields.sozialversicherung.sourceLines).toEqual(['23', '25', '26'])
   })
 
@@ -166,19 +165,19 @@ describe('parseLstbTextDeterministically', () => {
   it('marks the sum as partial when only health and nursing care were read, the pension line missing (real-data run: about half the sum)', () => {
     const res = evaluateLstbExtraction({
       taxYear: 2024,
-      line3Brutto: 70000,
-      line4Lohnsteuer: 15000,
-      svBreakdown: { line23: null, line23a: null, line23b: null, line25: 5600, line26: 1200, line27: null },
+      line3Brutto: asCents(7000000),
+      line4Lohnsteuer: asCents(1500000),
+      svBreakdown: { line23: null, line23a: null, line23b: null, line25: asCents(560000), line26: asCents(120000), line27: null },
     })
-    expect(res.fields.sozialversicherung).toMatchObject({ value: 6800, status: 'pruefen', reason: 'partial_sv_lines', sourceLines: ['25', '26'] })
+    expect(res.fields.sozialversicherung).toMatchObject({ value: 680000, status: 'pruefen', reason: 'partial_sv_lines', sourceLines: ['25', '26'] })
     expect(res.unresolvedFields).toContain('sozialversicherung')
     const full = evaluateLstbExtraction({
       taxYear: 2024,
-      line3Brutto: 70000,
-      line4Lohnsteuer: 15000,
-      svBreakdown: { line23: 6500, line23a: null, line23b: null, line25: 5600, line26: 1200, line27: 900 },
+      line3Brutto: asCents(7000000),
+      line4Lohnsteuer: asCents(1500000),
+      svBreakdown: { line23: asCents(650000), line23a: null, line23b: null, line25: asCents(560000), line26: asCents(120000), line27: asCents(90000) },
     })
-    expect(full.fields.sozialversicherung).toMatchObject({ value: 14200, status: 'ok', reason: null })
+    expect(full.fields.sozialversicherung).toMatchObject({ value: 1420000, status: 'ok', reason: null })
   })
 
   it('marks single-line SV as partial_sv_lines (pruefen) and missing fields as missing', () => {
@@ -205,13 +204,13 @@ describe('parseLstbTextDeterministically', () => {
   it('evaluateLstbExtraction marks unreadableFields and SV > Brutto as pruefen even on Stage 2 output', () => {
     const res = evaluateLstbExtraction({
       taxYear: 2025,
-      line3Brutto: 10000,
-      line4Lohnsteuer: 1200,
+      line3Brutto: asCents(1000000),
+      line4Lohnsteuer: asCents(120000),
       svBreakdown: {
         line23: null,
-        line23a: 8000,
-        line23b: 500,
-        line25: 3000,
+        line23a: asCents(800000),
+        line23b: asCents(50000),
+        line25: asCents(300000),
         line26: null,
         line27: null,
       },
@@ -221,7 +220,7 @@ describe('parseLstbTextDeterministically', () => {
     expect(res.unresolvedFields.length).toBeGreaterThan(0)
     expect(res.fields.lohnsteuer.status).toBe('pruefen')
     expect(res.fields.lohnsteuer.reason).toBe('unreadable')
-    expect(res.fields.sozialversicherung.value).toBe(11500)
+    expect(res.fields.sozialversicherung.value).toBe(1150000)
     expect(res.fields.sozialversicherung.status).toBe('pruefen')
     expect(res.fields.sozialversicherung.reason).toBe('plausibility_conflict')
   })
@@ -244,16 +243,16 @@ describe('parseLstbTextDeterministically', () => {
 
     const parsed = parseLstbTextDeterministically(keywordsOnly)
     expect(parsed.unresolvedFields).toEqual([])
-    expect(parsed.fields.bruttoarbeitslohn.value).toBe(36000)
-    expect(parsed.fields.lohnsteuer.value).toBe(5100)
-    expect(parsed.fields.sozialversicherung.value).toBe(7150)
+    expect(parsed.fields.bruttoarbeitslohn.value).toBe(3600000)
+    expect(parsed.fields.lohnsteuer.value).toBe(510000)
+    expect(parsed.fields.sozialversicherung.value).toBe(715000)
     expect(parsed.fields.sozialversicherung.sourceLines).toEqual(['23a', '23b', '25', '26', '27'])
 
     const unreadableNonNull = evaluateLstbExtraction({
       taxYear: 2010,
-      line3Brutto: 30000,
-      line4Lohnsteuer: -5,
-      svBreakdown: { line23: null, line23a: 1000, line23b: null, line25: 1000, line26: null, line27: null },
+      line3Brutto: asCents(3000000),
+      line4Lohnsteuer: asCents(-500),
+      svBreakdown: { line23: null, line23a: asCents(100000), line23b: null, line25: asCents(100000), line26: null, line27: null },
       unreadableFields: ['bruttoarbeitslohn', 'lohnsteuer', 'sozialversicherung'],
     })
     expect(unreadableNonNull.taxYear).toBeNull()
@@ -326,21 +325,21 @@ describe('a scanned two-column certificate', () => {
   it('finds the row numbers behind the left column and reads all rows', () => {
     const res = parseLstbTextDeterministically(scan)
     expect(res.taxYear).toBe(2024)
-    expect(res.fields.bruttoarbeitslohn.value).toBe(61235)
-    expect(res.fields.lohnsteuer.value).toBe(12346)
-    expect(res.svBreakdown).toMatchObject({ line23a: 5678.9, line25: 4321.09, line26: 987.65, line27: 765.43 })
-    expect(res.fields.sozialversicherung.value).toBe(Math.round(5678.9 + 4321.09 + 987.65 + 765.43))
+    expect(res.fields.bruttoarbeitslohn.value).toBe(6123456)
+    expect(res.fields.lohnsteuer.value).toBe(1234567)
+    expect(res.svBreakdown).toMatchObject({ line23a: asCents(567890), line25: asCents(432109), line26: asCents(98765), line27: asCents(76543) })
+    expect(res.fields.sozialversicherung.value).toBe(1175307)
   })
 
   it('reads thousands that OCR wrote with a comma', () => {
     const res = parseLstbTextDeterministically(scan.replace('; 61.234,56', 'i 61,234,56'))
-    expect(res.fields.bruttoarbeitslohn.value).toBe(61235)
+    expect(res.fields.bruttoarbeitslohn.value).toBe(6123456)
   })
 
   it('does not take a number from the left column as a row', () => {
     // "8." and "10." in the left text are other rows; "1,0" before row 25 is no amount of row 25.
     const res = parseLstbTextDeterministically(scan)
-    expect(res.svBreakdown.line25).toBe(4321.09)
+    expect(res.svBreakdown.line25).toBe(432109)
   })
 
   it('finds the year when OCR lost the umlaut of "für"', () => {
@@ -386,8 +385,8 @@ describe('parseLstbTextDeterministically – lines 22 to 27 of a form read by po
 
   it('takes the second pension row as line 23a and leaves 22 and 24 out of the sum', () => {
     const res = parseLstbTextDeterministically(rows('5.700,00', '5.678,90'))
-    expect(res.svBreakdown).toMatchObject({ line23a: 5678.9, line23b: null, line25: 4321.09, line26: 987.65, line27: 765.43 })
-    expect(res.fields.sozialversicherung.value).toBe(Math.round(5678.9 + 4321.09 + 987.65 + 765.43))
+    expect(res.svBreakdown).toMatchObject({ line23a: asCents(567890), line23b: null, line25: asCents(432109), line26: asCents(98765), line27: asCents(76543) })
+    expect(res.fields.sozialversicherung.value).toBe(1175307)
     expect(res.fields.sozialversicherung.status).toBe('ok')
   })
 
@@ -395,13 +394,13 @@ describe('parseLstbTextDeterministically – lines 22 to 27 of a form read by po
     const text = rows('5.700,00', '5.678,90')
       .replace('22. Arbeitgeber-\na) zur gesetzlichen Rentenversicherung 5.700,00', '22. Arbeitgeber- a) zur gesetzlichen Rentenversicherung 5.700,00')
       .replace('23. Arbeitnehmer-\na) zur gesetzlichen Rentenversicherung 5.678,90', '23. Arbeiinehmer- a) zur gesetzlichen Rentenversicherung 5.678,90')
-    expect(parseLstbTextDeterministically(text).svBreakdown.line23a).toBe(5678.9)
+    expect(parseLstbTextDeterministically(text).svBreakdown.line23a).toBe(567890)
   })
 
   it('asks for a check when only one pension row could be read: it may be the employer’s', () => {
     const text = rows('5.700,00', '5.678,90').replace('a) zur gesetzlichen Rentenversicherung 5.700,00\n', '').replace('22. Arbeitgeber-\n', '').replace('23. Arbeitnehmer-\n', '')
     const res = parseLstbTextDeterministically(text)
-    expect(res.svBreakdown.line23a).toBe(5678.9)
+    expect(res.svBreakdown.line23a).toBe(567890)
     expect(res.fields.sozialversicherung.status).toBe('pruefen')
   })
 
@@ -424,7 +423,7 @@ describe('parseLstbTextDeterministically – lines 22 to 27 of a form read by po
 
 // Real-data run 4: a certificate read from a PDF or a photo gave the mask only lines 3, 4 and the sum;
 // the user typed Soli, church tax, the insurance lines, the subsidies and the employer. Every line the
-// mask has a field for is read now, rounded to whole euros as the mask rounds (Soli keeps its cents).
+// mask has a field for is read now, with the printed cents.
 // Invented figures and names, numbered as on the printed form.
 describe('parseLstbTextDeterministically – every line of the mask', () => {
   const official = [
@@ -485,16 +484,16 @@ describe('parseLstbTextDeterministically – every line of the mask', () => {
   ].join('\n')
 
   const expected = {
-    solidaritaetszuschlag: 12.34,
-    kirchensteuer: 576,
-    kirchensteuerEhegatte: 121,
-    rvArbeitgeber: 4474,
-    rvArbeitnehmer: 4464,
-    zuschuesseKvPv: 2251,
-    zuschussPv: 451,
-    kvArbeitnehmer: 3651,
-    pvArbeitnehmer: 816,
-    avArbeitnehmer: 624,
+    solidaritaetszuschlag: 1234,
+    kirchensteuer: 57640,
+    kirchensteuerEhegatte: 12050,
+    rvArbeitgeber: 447440,
+    rvArbeitnehmer: 446449,
+    zuschuesseKvPv: 225090,
+    zuschussPv: 45060,
+    kvArbeitnehmer: 365050,
+    pvArbeitnehmer: 81620,
+    avArbeitnehmer: 62400,
   }
 
   for (const [layout, text] of [
@@ -507,14 +506,13 @@ describe('parseLstbTextDeterministically – every line of the mask', () => {
       expect(values).toEqual(expected)
       for (const field of Object.values(res.lines)) expect(field).toMatchObject({ status: 'ok', reason: null })
       expect(res.lines.rvArbeitgeber.calculation).toEqual([
-        { line: '22a', amount: 4464 },
-        { line: '22b', amount: 10.4 },
+        { line: '22a', amount: 446400 },
+        { line: '22b', amount: 1040 },
       ])
       expect(res.lines.zuschussPv.sourceLines).toEqual(['24c'])
-      // The three fields of today stay as they were; the sum is the app's sum of the whole-euro lines.
-      expect(res.fields.bruttoarbeitslohn.value).toBe(48000)
-      expect(res.fields.lohnsteuer.value).toBe(7200)
-      expect(res.fields.sozialversicherung).toMatchObject({ value: 4464 + 3651 + 816 + 624, status: 'ok' })
+      expect(res.fields.bruttoarbeitslohn.value).toBe(4800000)
+      expect(res.fields.lohnsteuer.value).toBe(720000)
+      expect(res.fields.sozialversicherung).toMatchObject({ value: 955519, status: 'ok' })
     })
 
     it(`reads the employer’s name from ${layout}`, () => {
@@ -527,7 +525,7 @@ describe('parseLstbTextDeterministically – every line of the mask', () => {
     expect(res.lines.solidaritaetszuschlag).toMatchObject({ value: null, reason: 'missing' })
     expect(res.lines.kirchensteuer.value).toBeNull()
     expect(res.lines.zuschussPv.value).toBeNull()
-    expect(res.lines.rvArbeitgeber.value).toBe(4464)
+    expect(res.lines.rvArbeitgeber.value).toBe(446400)
   })
 
   // ADR-0093: once line 25 or 26 holds a contribution, line 24 has to be answered, „0, wenn die Zeile leer
@@ -563,10 +561,10 @@ describe('parseLstbTextDeterministically – every line of the mask', () => {
       'c) zur gesetzlichen Pflegeversicherung 493,80',
     ].join('\n')
     const res = parseLstbTextDeterministically(text)
-    expect(res.lines.rvArbeitgeber.value).toBe(5700)
-    expect(res.lines.rvArbeitnehmer.value).toBe(5679)
-    expect(res.lines.zuschuesseKvPv.value).toBe(2654)
-    expect(res.lines.zuschussPv.value).toBe(494)
+    expect(res.lines.rvArbeitgeber.value).toBe(570000)
+    expect(res.lines.rvArbeitnehmer.value).toBe(567890)
+    expect(res.lines.zuschuesseKvPv.value).toBe(265430)
+    expect(res.lines.zuschussPv.value).toBe(49380)
   })
 
   it('still hands the text fallback only rows 3, 4 and 23–27', () => {
@@ -591,15 +589,35 @@ describe('parseLstbTextDeterministically – rows written „22. a)“', () => {
         '24. c) Steuerfreie Arbeitgeberzuschüsse zur gesetzlichen Pflegeversicherung 300,00',
       ].join('\n'),
     )
-    expect(res.lines.rvArbeitgeber.value).toBe(5052)
-    expect(res.lines.rvArbeitnehmer.value).toBe(5052)
-    expect(res.lines.zuschussPv.value).toBe(300)
+    expect(res.lines.rvArbeitgeber.value).toBe(505176)
+    expect(res.lines.rvArbeitnehmer.value).toBe(505176)
+    expect(res.lines.zuschussPv.value).toBe(30000)
   })
 })
 
 describe('conflicting and incomplete wage certificate lines', () => {
+  it('flags a duplicate insurance row even if it differs by only one cent', () => {
+    const result = parseLstbTextDeterministically([
+      '25. Arbeitnehmerbeiträge zur gesetzlichen Krankenversicherung 1.300,21',
+      '25. Arbeitnehmerbeiträge zur gesetzlichen Krankenversicherung 1.300,22',
+    ].join('\n'))
+    expect(result.lines.kvArbeitnehmer).toMatchObject({ value: 130021, status: 'pruefen' })
+    expect(result.fields.sozialversicherung.status).toBe('pruefen')
+  })
+
   const empty = { line23: null, line23a: null, line23b: null, line25: null, line26: null, line27: null }
-  const input = { taxYear: 2025, line3Brutto: 100, line4Lohnsteuer: 101, svBreakdown: empty }
+  const input = { taxYear: 2025, line3Brutto: asCents(10000), line4Lohnsteuer: asCents(10100), svBreakdown: empty }
+
+  it('preserves line 3 cents and compares tax and contributions against the unrounded amount', () => {
+    const gross = { ...input, line3Brutto: asCents(5200050), line4Lohnsteuer: asCents(5200050) }
+    const exact = evaluateLstbExtraction(gross)
+    expect(exact.fields.bruttoarbeitslohn).toMatchObject({ value: 5200050, status: 'ok' })
+    expect(exact.fields.lohnsteuer.status).toBe('ok')
+    const tax = evaluateLstbExtraction({ ...gross, line4Lohnsteuer: asCents(5200051) })
+    expect(tax.fields.lohnsteuer.reason).toBe('plausibility_conflict')
+    const sv = evaluateLstbExtraction({ ...gross, svBreakdown: { ...empty, line23a: asCents(5200051) } })
+    expect(sv.fields.sozialversicherung.reason).toBe('plausibility_conflict')
+  })
 
   it('keeps the ambiguous gross wage distinct from tax that exceeds it', () => {
     const { fields } = evaluateLstbExtraction({ ...input, hasAmbiguity: ['bruttoarbeitslohn', 'lohnsteuer'] })
@@ -609,12 +627,12 @@ describe('conflicting and incomplete wage certificate lines', () => {
   })
 
   it('accepts a printed zero, including a zero without a pension contribution', () => {
-    const { fields } = evaluateLstbExtraction({ ...input, line4Lohnsteuer: 0, svBreakdown: { ...empty, line27: 0 } })
+    const { fields } = evaluateLstbExtraction({ ...input, line4Lohnsteuer: asCents(0), svBreakdown: { ...empty, line27: asCents(0) } })
     expect(fields.sozialversicherung).toMatchObject({ status: 'ok', value: 0, reason: null })
   })
 
   it('accepts exactly two complete contribution categories', () => {
-    const { fields } = evaluateLstbExtraction({ ...input, line4Lohnsteuer: 0, svBreakdown: { ...empty, line23: 8, line27: 2 } })
-    expect(fields.sozialversicherung).toMatchObject({ status: 'ok', value: 10, reason: null })
+    const { fields } = evaluateLstbExtraction({ ...input, line4Lohnsteuer: asCents(0), svBreakdown: { ...empty, line23: asCents(800), line27: asCents(200) } })
+    expect(fields.sozialversicherung).toMatchObject({ status: 'ok', value: 1000, reason: null })
   })
 })

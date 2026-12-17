@@ -142,6 +142,23 @@ describe('skills (#495)', () => {
     expect(questions?.[3]).toEqual({ text: 'Was davon hattest du?', options: ['Handwerker', 'Putzhilfe', 'Nichts davon'], kind: 'fact', multiple: true })
   })
 
+  it('keeps facts about days and unrelated decisions but never recommends a waived deduction', async () => {
+    const questions = [
+      { text: 'Möchtest du die Homeoffice-Pauschale ansetzen?', kind: 'decision', options: ['Ja', 'Nein'], recommended: 'Ja' },
+      { text: 'Soll Person B ihre Homeoffice-Pauschale nutzen?', kind: 'decision', options: ['Ja', 'Nein'] },
+      { text: 'An wie vielen Tagen warst du im Homeoffice?', kind: 'fact', options: ['Nie', '80 Tage'] },
+      { text: 'Zusammen veranlagen?', kind: 'decision', options: ['Ja', 'Nein'] },
+    ]
+    const model = new ScriptedModel([
+      new AIMessage({ content: '', tool_calls: [{ name: 'ask_questions', args: { questions }, id: 'ask', type: 'tool_call' }] }),
+      new AIMessage('Deine nächsten Fragen.'),
+    ])
+    const digest = { ...DIGEST, commuteAndWorkdays: { ...DIGEST.commuteAndWorkdays, claimHomeOffice: false } }
+    const result = await new LangGraphAdvisorEngine(runtime, () => model).runTurn({ message: 'Weiter.', digest, skill: 'berater-interview' })
+    expect(result.meta.questionRound?.questions).toEqual(questions.slice(1))
+    expect(systemText(model.seen[0]!)).toContain('ausdrücklich abgewählt')
+  })
+
   it('refuses a round with too few answers instead of showing it', async () => {
     const model = new ScriptedModel([
       new AIMessage({ content: '', tool_calls: [{ name: 'ask_questions', args: { questions: [{ text: 'Ja?', options: ['Ja'] }] }, id: 'call-2', type: 'tool_call' }] }),

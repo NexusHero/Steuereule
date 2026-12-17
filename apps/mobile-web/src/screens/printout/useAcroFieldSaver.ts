@@ -11,6 +11,7 @@ import {
   getPrintoutControllerLiveValuesQueryKey,
   getRentalControllerGetQueryKey,
   getTaxEstimateControllerGetQueryKey,
+  getConfirmationControllerGetQueryKey,
   getYearHistoryControllerGetQueryKey,
   useCapitalControllerSetField,
   useChSalaryCertificateControllerSetField,
@@ -22,7 +23,7 @@ import {
   useRentalControllerSetAddress,
   type MasterDataResponseDto,
 } from '@steuereule/api-client'
-import { toDraft, zuPutDto, type MasterDataDraft } from '../master-data/masterDataMapping'
+import { toDraft, zuPutDto, type MasterDataDraft } from '../shared/masterDataMapping'
 import {
   acroEditSpec,
   parseAcroInput,
@@ -135,6 +136,7 @@ export function useAcroFieldSaver(context: AcroSaveContext): SaveAcroField {
       queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(year) }),
       queryClient.invalidateQueries({ queryKey: getYearHistoryControllerGetQueryKey() }),
       queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(year) }),
+      queryClient.invalidateQueries({ queryKey: getConfirmationControllerGetQueryKey(year) }),
       queryClient.invalidateQueries({ queryKey: getPrintoutControllerLiveValuesQueryKey(year) }),
     ])
     return { kind: parsed.kind === 'value' ? 'saved' : 'cleared' }

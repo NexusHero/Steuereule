@@ -67,7 +67,16 @@ describe('reading drafts out of the conversation', () => {
 describe('marking a draft after a click', () => {
   const two: AdvisorTwoPathsProposal = { title: 'Zwei Wege', sourceId: 'estg-4-5-6c', safePath: draft('p1'), maxPath: maxPath('p2') }
 
-  it('marks a single draft, one of several, and either path of a comparison', () => {
+  it('restores only reversible alternatives once every conflicting selection has been undone', () => {
+    const blocked = message('m0', { actions: [draft('a'), draft('b', { status: 'superseded' })] })
+    const once = updateActionStatusInMessage(blocked, 'a', 'superseded', 'x')
+    const twice = updateActionStatusInMessage(once, 'a', 'superseded', 'y')
+    const partial = updateActionStatusInMessage(twice, 'x', 'undone')
+    expect(partial.meta?.actions?.[0]?.supersededBy).toEqual(['y'])
+    expect(updateActionStatusInMessage(partial, 'y', 'undone')).toEqual(blocked)
+  })
+
+  it('updates individual cards and both paths of a comparison', () => {
     const single = updateActionStatusInMessage(message('m1', { action: draft('a1') }), 'a1', 'applied')
     expect(single.meta?.action?.status).toBe('applied')
 

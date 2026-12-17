@@ -1,3 +1,4 @@
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsIn, IsInt, IsOptional, IsString, MaxLength } from 'class-validator'
 import { AssessmentFieldDto } from './assessment-field.dto.js'
@@ -8,13 +9,13 @@ export class AssessmentDeviationDto {
   @ApiProperty({ type: String, enum: ['einnahmen', 'vorsorgeaufwand', 'anrechnung'] })
   field!: string
 
-  @ApiProperty({ type: Number, description: 'The Bescheid figure (whole euros).' })
+  @ApiProperty({ ...moneyCount('cent'), description: 'The Bescheid figure at the precision of the notice.' })
   assessment!: number
 
-  @ApiProperty({ type: Number, description: 'The computed figure (whole euros).' })
+  @ApiProperty({ ...moneyCount('cent'), description: 'The computed figure at the precision of the notice.' })
   calculated!: number
 
-  @ApiProperty({ type: Number, description: 'bescheid − berechnet.' })
+  @ApiProperty({ ...moneyCount('cent'), description: 'bescheid − berechnet.' })
   difference!: number
 }
 
@@ -59,7 +60,7 @@ export class AssessmentResponseDto {
   @ApiProperty({ type: String, nullable: true, enum: ['offen', 'stattgegeben', 'teilweise', 'abgelehnt', 'zurueckgenommen'], description: 'How the Einspruch ended; `offen` while undecided, null without an Einspruch.' })
   appealOutcome!: 'offen' | 'stattgegeben' | 'teilweise' | 'abgelehnt' | 'zurueckgenommen' | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 140, description: 'What the outcome changed the refund by, whole euros (negative = less); null when not given.' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 140, description: 'What the outcome changed the refund by, whole euros (negative = less); null when not given.' })
   appealOutcomeAmount!: number | null
 
   @ApiProperty({ type: [AssessmentFieldDto], description: 'The five figures, in paper order.' })
@@ -120,7 +121,7 @@ export class SetAppealOutcomeDto {
   @MaxLength(32)
   outcome!: string
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 140, description: 'What it changed the refund by, whole euros (negative = less); null or absent when not known.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), nullable: true, example: 140, description: 'What it changed the refund by, whole euros (negative = less); null or absent when not known.' })
   @IsOptional()
   @IsInt()
   amount?: number | null

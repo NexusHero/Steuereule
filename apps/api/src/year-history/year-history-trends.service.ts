@@ -67,7 +67,7 @@ export class YearHistoryTrendsService {
       statistics: statisticsYears(years, entries, this.reference.workExpenseAverages),
       balance: taxBalance(
         entries.map((e) => ({ year: e.year, incomeTax: e.steuerquote.incomeTax, refund: e.erstattung.amount })),
-        effects.map((e) => ({ year: e.taxYear, fieldKey: e.fieldKey, effectFromEur: e.effectFromEur, effectToEur: e.effectToEur, day: e.confirmedOn })),
+        effects.map((e) => ({ year: e.taxYear, fieldKey: e.fieldKey, effectFromCent: e.effectFromCent, effectToCent: e.effectToCent, day: e.confirmedOn })),
       ),
       pensionRoom: pension.rooms,
       pensionRoomUnavailable: pension.unavailable,
@@ -101,9 +101,9 @@ export class YearHistoryTrendsService {
             // The lower end of the range: the step claims no more than the estimate is sure of.
             provisionEur: state.provision.from,
             specialExpensesEur: state.specialExpenses,
-            extraordinaryEur: breakdown?.extraordinaryBurdenEur ?? null,
+            extraordinaryEur: breakdown?.extraordinaryBurdenEur === undefined ? null : breakdown.extraordinaryBurdenEur,
             childAllowance: child?.used === true ? { allowanceEur: child.allowanceEur, childBenefitEur: child.childBenefitEur } : null,
-            householdReductionEur: breakdown?.householdReductionEur ?? null,
+            householdReductionEur: breakdown?.householdReductionEur === undefined ? null : breakdown.householdReductionEur,
           })
         } catch {
           // A year without a tariff has no estimate; its waterfall takes what the Bescheid has.

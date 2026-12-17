@@ -1,4 +1,4 @@
-import { ADVISOR_LEGAL_SOURCES, adviceEvidenceForNorm, sourceApplies } from '@steuereule/core'
+import { ADVISOR_LEGAL_SOURCES, adviceEvidenceForNorm, legalSourceForYear, sourceApplies } from '@steuereule/core'
 import { normalizeSourceId, OWL_SOURCE_KEY_SET } from '../advisor-safety.js'
 import { TOOL_ARG_SCHEMAS } from '../advisor-tools.js'
 import { toolHandler } from './tool-call-context.js'
@@ -12,7 +12,7 @@ export const lookupLegalSourceTool = toolHandler(['lookup_legal_source'], (_call
   }
   const year = ctx.request.digest.taxYear
   const sourceId = normalizeSourceId(lookupArgs.sourceId)
-  const source = ADVISOR_LEGAL_SOURCES[sourceId]
+  const source = legalSourceForYear(ADVISOR_LEGAL_SOURCES[sourceId], year)
   const applicable = source.evidenceParagraph ? adviceEvidenceForNorm(year, source.evidenceParagraph) : null
   if (!sourceApplies(source, year)) {
     ctx.answer({ ok: false, error: 'Diese Quelle gilt nicht im angefragten Jahr.', year, applicable })

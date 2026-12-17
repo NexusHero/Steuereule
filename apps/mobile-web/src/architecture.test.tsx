@@ -134,10 +134,10 @@ const CROSS_AREA_BASELINE = JSON.parse(fs.readFileSync(path.join(SRC, 'architect
 
 /**
  * The areas that still import each other round in a circle. Shrink-only like the baseline above: an area that
- * leaves the circle is struck from here, and no area may join it. The advisor shows the masks inline
- * (OwlInlineMask), the cockpit shows the advisor's card, and the strom plan and the cockpit tiles read each other.
+ * leaves the circle is struck from here, and no area may join it. Only the strom plan and
+ * the cockpit tiles still read each other.
  */
-const AREAS_ON_A_CYCLE: readonly string[] = ['advisor', 'assessment', 'capital', 'cockpit', 'history', 'strom']
+const AREAS_ON_A_CYCLE: readonly string[] = ['cockpit', 'strom']
 
 function baselineDiff(actual: readonly string[], baseline: readonly string[]): { added: string[]; removed: string[] } {
   return { added: actual.filter((entry) => !baseline.includes(entry)), removed: baseline.filter((entry) => !actual.includes(entry)) }
@@ -195,7 +195,7 @@ describe('web app screen area rules', () => {
       { from: 'src/screens/business/Upload.tsx', to: 'src/screens/shared/Notice.tsx' },
     ]
     expect(areaCycles(constructed)).toEqual([['advisor', 'business', 'receipts']])
-    expect(baselineDiff(areaCycles([...imports, ...constructed]).flat().sort(), AREAS_ON_A_CYCLE).added).toEqual(['business', 'receipts'])
+    expect(baselineDiff(areaCycles([...imports, ...constructed]).flat().sort(), AREAS_ON_A_CYCLE).added).toEqual(['advisor', 'business', 'receipts'])
   })
 
   it('imports through screens/shared do not make a cycle', () => {

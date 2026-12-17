@@ -11,6 +11,18 @@ describe('checkAdvisorAnswer', () => {
   })
 
   describe('a euro effect the app did not compute', () => {
+    it('distinguishes an expense comparison from a personal tax saving', () => {
+      const replyText = 'Das bringt dir einen Betriebsausgabenabzug von 2.160 €, während die Jahrespauschale bei 1.260 € liegt.'
+      expect(check({ replyText })).toEqual([])
+      const notices = checkAdvisorAnswer({ replyText: replyText + ' Das spart 298 € Steuern.', userMessage: '', drafts: [], notStagedCount: 0, computedFigures: [] })
+      expect(notices[0]?.amounts).toEqual([298])
+    })
+
+    it('does not present an expense threshold as an unverified refund', () => {
+      expect(check({ replyText: 'Erst wenn deine gesamten Werbungskosten zusammen über 1.200 € liegen, führt die Pauschale zu einer Steuerersparnis.' })).toEqual([])
+      expect(check({ replyText: 'Deine Steuerersparnis liegt über 1.200 €.' })).toEqual(['unbacked-amount'])
+    })
+
     it('flags an invented saving', () => {
       const notices = checkAdvisorAnswer({ replyText: 'Das bringt dir etwa 450 € Erstattung.', userMessage: 'Lohnt sich das?', drafts: [], notStagedCount: 0, computedFigures: [] })
       expect(notices).toHaveLength(1)
@@ -22,6 +34,32 @@ describe('checkAdvisorAnswer', () => {
       expect(check({ replyText: 'Deine Erstattung steigt um 341 €, von 2.000 € auf 2.341 €.', drafts: [draft] })).toEqual([])
       expect(check({ replyText: 'Du sparst damit 120 € Steuern.', computedFigures: [120] })).toEqual([])
       expect(check({ replyText: 'Bei 1.000 € Spende sinkt deine Steuerlast, die Ersparnis hängt vom Steuersatz ab; 1.000 € sind voll abziehbar.', userMessage: 'Ich habe 1.000 € gespendet' })).toEqual([])
+    })
+
+    it('separates the user expense and reimbursement from the simulated change', () => {
+      expect(check({ replyText: '600 € Kosten abzüglich 400 € Arbeitgebererstattung ergeben 200 € Eigenanteil und 61 € mehr Erstattung.', computedFigures: [61] })).toEqual([])
+      expect(check({ replyText: '900 € zusätzliche Ausgaben, die Steuerersparnis ist noch offen.' })).toEqual([])
+      expect(check({ replyText: 'Dieser Kostenunterschied von 900 € ist nicht deine Steuerersparnis, sondern mindert deinen steuerlichen Gewinn.' })).toEqual([])
+      const contrast = checkAdvisorAnswer({ replyText: 'Der Kostenunterschied von 900 € bringt dir 250 € Steuerersparnis.', userMessage: '', drafts: [], notStagedCount: 0, computedFigures: [] })
+      expect(contrast[0]?.amounts).toEqual([250])
+      const notices = checkAdvisorAnswer({ replyText: '900 € zusätzliche Ausgaben bringen 222 € Steuerersparnis.', userMessage: '', drafts: [], notStagedCount: 0, computedFigures: [] })
+      expect(notices[0]?.amounts).toEqual([222])
+    })
+
+    it.each([
+      'Die Kosten von 520 € bringen dir 89 € mehr zurück.',
+      'Du sparst 89 € bei 520 € zusätzlichen Ausgaben.',
+      'Für Kosten von 520 € sinkt die Steuerlast um 89 € Erstattung.',
+      'Die Erstattung für deine Kosten beträgt 89 €.',
+      'Die Erstattung  für\tdeine Kosten beträgt  89 €.',
+      'Die Kosten  :  520 € bringen dir 89 € mehr zurück.',
+      'Nach 520 € Arbeitgebererstattung beträgt deine Steuerersparnis 89 €.',
+      '89 € Ersparnis für 520 € Miete.',
+      'Die Ausgaben von 520 € bringen 89 € Steuerersparnis im Jahr.',
+    ])('flags only the uncomputed effect next to an expense in %s', replyText => {
+      const input = { replyText, userMessage: '', drafts: [], notStagedCount: 0 }
+      expect(checkAdvisorAnswer({ ...input, computedFigures: [] })[0]?.amounts).toEqual([89])
+      expect(check({ ...input, computedFigures: [89] })).toEqual([])
     })
 
     it('leaves limits and flat rates alone', () => {

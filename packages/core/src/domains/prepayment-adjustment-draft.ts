@@ -1,3 +1,4 @@
+import { asCents, type Cents, euroFromCents, roundHalfUp, WHOLE_EURO } from '../common/cents'
 import { formatEuro } from '../common/format'
 import { prepaymentMinimums, type PrepaymentAdjustment, type PrepaymentNotice } from './prepayment-adjustment'
 
@@ -13,7 +14,7 @@ import { prepaymentMinimums, type PrepaymentAdjustment, type PrepaymentNotice } 
 export interface PrepaymentReason {
   readonly label: string
   /** Whole euros. */
-  readonly amountEur: number
+  readonly amountEur: Cents
 }
 
 export interface PrepaymentAdjustmentDraftInput {
@@ -36,8 +37,8 @@ const germanDate = (iso: string): string => {
 }
 
 function request(year: number, adjustment: PrepaymentAdjustmentDraftInput['adjustment']): string {
-  const from = formatEuro(adjustment.fixedEur)
-  const to = formatEuro(adjustment.targetEur)
+  const from = formatEuro(euroFromCents(adjustment.fixedEur))
+  const to = formatEuro(euroFromCents(adjustment.targetEur))
   const subject = `die Vorauszahlungen zur Einkommensteuer ${year} (einschließlich Solidaritätszuschlag und Kirchensteuer)`
   if (adjustment.kind === 'increase') return `ich beantrage, ${subject} freiwillig von bisher ${from} auf ${to} zu erhöhen.`
   const line = `ich beantrage, ${subject} von bisher ${from} auf ${to} herabzusetzen.`
@@ -46,9 +47,9 @@ function request(year: number, adjustment: PrepaymentAdjustmentDraftInput['adjus
     : line
 }
 
-function expected({ from, to }: { readonly from: number; readonly to: number }): string {
-  const low = formatEuro(Math.round(from))
-  const high = formatEuro(Math.round(to))
+function expected({ from, to }: { readonly from: Cents; readonly to: Cents }): string {
+  const low = formatEuro(euroFromCents(roundHalfUp(from, WHOLE_EURO)))
+  const high = formatEuro(euroFromCents(roundHalfUp(to, WHOLE_EURO)))
   return low === high ? `voraussichtlich ${high}` : `voraussichtlich zwischen ${low} und ${high}`
 }
 
@@ -58,7 +59,7 @@ export function prepaymentAdjustmentDraft(input: PrepaymentAdjustmentDraftInput)
   const open = adjustment.dates.filter((date) => date.open)
   const paidEur = adjustment.dates.filter((date) => !date.open).reduce((sum, date) => sum + date.fixedEur, 0)
   const refund = paidEur > adjustment.targetEur
-    ? ['', `Die bereits gezahlten Vorauszahlungen von ${formatEuro(paidEur)} übersteigen den neuen Betrag; ich bitte, den Unterschied zu erstatten.`]
+    ? ['', `Die bereits gezahlten Vorauszahlungen von ${formatEuro(euroFromCents(asCents(paidEur)))} übersteigen den neuen Betrag; ich bitte, den Unterschied zu erstatten.`]
     : []
   const title = adjustment.kind === 'reduce' ? 'Herabsetzung' : 'Erhöhung'
   return [
@@ -79,11 +80,11 @@ export function prepaymentAdjustmentDraft(input: PrepaymentAdjustmentDraftInput)
     '',
     open.length === 1 ? 'Für den noch offenen Termin ergibt sich:' : 'Für die noch offenen Termine ergibt sich:',
     '',
-    ...open.map((date) => `- ${germanDate(date.date)}: ${formatEuro(date.proposedEur)} (bisher ${formatEuro(date.fixedEur)})`),
+    ...open.map((date) => `- ${germanDate(date.date)}: ${formatEuro(euroFromCents(date.proposedEur))} (bisher ${formatEuro(euroFromCents(date.fixedEur))})`),
     ...refund,
     '',
     `Begründung: Nach meiner Berechnung beträgt die Einkommensteuer ${notice.year} einschließlich Solidaritätszuschlag und Kirchensteuer nach Anrechnung der Steuerabzugsbeträge ${expected(adjustment.expectedTax)}.`,
-    ...(input.reasons.length === 0 ? [] : ['Die Berechnung beruht auf folgenden Zahlen:', '', ...input.reasons.map((reason) => `- ${reason.label}: ${formatEuro(reason.amountEur)}`)]),
+    ...(input.reasons.length === 0 ? [] : ['Die Berechnung beruht auf folgenden Zahlen:', '', ...input.reasons.map((reason) => `- ${reason.label}: ${formatEuro(euroFromCents(reason.amountEur))}`)]),
     '',
     'Als Nachweis füge ich bei: [Nachweise]',
     '',

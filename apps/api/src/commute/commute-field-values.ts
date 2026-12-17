@@ -1,4 +1,4 @@
-import { fitsPrintBox, GERMAN_DATE_PATTERN, WORKPLACE_WIDTH_PT, type IsoWeekday } from '@steuereule/core'
+import { asCents, type MarkedValue, exactCentsFromText, fitsPrintBox, GERMAN_DATE_PATTERN, WORKPLACE_WIDTH_PT, type IsoWeekday } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import { MEANS_OF_TRANSPORT, WORK_EXPENSE_AMOUNT_FIELDS, WORK_EXPENSE_NOTE_FIELDS, type CommuteInputs, type MeansOfTransport } from './commute.repository.js'
 
@@ -18,6 +18,16 @@ function parseBoundedInt(raw: string | null, min: number, max: number, label: st
     throw new InvalidInputError('FIELD_VALUE_INVALID', `"${label}" must be an integer between ${min} and ${max}.`)
   }
   return n
+}
+
+const workExpense: FieldParser = (value, field) => {
+  if (value === null) return null
+  const raw = value.trim().replace(/^0+(?=\d)/, '')
+  const amount = /^\d{1,7}(?:\.\d{1,2})?$/.test(raw) ? exactCentsFromText(raw) : null
+  if (amount === null || amount > 100_000_000) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', field + ' expects a non-negative amount with at most two decimal places.')
+  }
+  return amount
 }
 
 const integerBetween = (min: number, max: number): FieldParser => (value, field) => parseBoundedInt(value, min, max, field)
@@ -91,18 +101,28 @@ const FIELD_PARSERS: ReadonlyMap<string, FieldParser> = new Map<string, FieldPar
   ...each(['oneWayKm', 'secondOneWayKm'], integerBetween(0, 999)),
   ...each(['transport', 'secondTransport'], parseTransport),
   ['publicHolidays', integerBetween(0, 30)],
-  ['publicHolidayRegion', textUpTo(MAX_REGION_LENGTH)],
+  ...each(['publicHolidayRegion', 'secondPublicHolidayRegion'], textUpTo(MAX_REGION_LENGTH)),
+  ['otherWorkplaceAvailable', parseBoolean],
+  ['claimHomeOffice', parseBoolean],
   ...each(['travelDays', 'secondTravelDays'], integerBetween(0, 366)),
   ...each(['shortestRouteConfirmed', 'secondShortestRouteConfirmed'], parseBoolean),
   ...each(['workplace', 'secondWorkplace'], parseWorkplace),
   ...each(['periodFrom', 'periodTo', 'secondFrom', 'secondTo'], parseGermanDate),
-  ...each(WORK_EXPENSE_AMOUNT_FIELDS, integerBetween(0, 1_000_000)),
+  ...each(WORK_EXPENSE_AMOUNT_FIELDS, workExpense),
   ...each(WORK_EXPENSE_NOTE_FIELDS, textUpTo(MAX_NOTE_LENGTH)),
 ])
 
 /** The inputs with one field replaced by the parsed value; `null` when the commute screen has no such field. */
-export function commuteInputsWith(current: CommuteInputs, field: string, value: string | null): CommuteInputs | null {
+export function commuteInputsWith(current: CommuteInputs, field: string, value: MarkedValue): CommuteInputs | null {
   const parse = FIELD_PARSERS.get(field)
   if (parse === undefined) return null
-  return { ...current, [field]: parse(value, field) }
+  if (typeof value === 'number') {
+    if (parse !== workExpense || value < 0 || value > 100_000_000) throw new InvalidInputError('FIELD_VALUE_INVALID', 'Ungültiger Betrag für dieses Feld.')
+    return { ...current, [field]: asCents(value) }
+  }
+  const parsed = parse(value, field)
+  if (['sickDays', 'vacationDays', 'homeOfficeDays'].includes(field)) {
+    return { ...current, [field]: parsed, [field + 'Known']: !!value?.trim() }
+  }
+  return { ...current, [field]: parsed }
 }

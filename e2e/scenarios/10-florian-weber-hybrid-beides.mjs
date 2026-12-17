@@ -27,7 +27,7 @@ export async function runScenario10(browser, webOrigin) {
 
   await pauseStromAtCommute(page)
   await assertCockpitEstimate(page, 'Scenario 10', {
-    expectedText: 'Die Erstattung rechnen wir bisher nur für Angestellte.',
+    expectedText: 'Für diese Einkünfte liegt noch keine Schätzung der Erstattung oder Nachzahlung vor.',
   })
   console.log('[Scenario 10] PASS: Hybrid "Beides" passable gate and employee calculation verified.')
 

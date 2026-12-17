@@ -107,6 +107,17 @@ function YearProbe() {
   return <Text testID="shell-year">{String(useShellState().taxYear)}</Text>
 }
 
+it('shows only receipts without a confirmed year from the cockpit counter until the filter is cleared', async () => {
+  mockReceipts([ASSIGNED, UNBOUND, CONFLICT])
+  renderWithQuery(<ReceiptsScreen filterRequest={{ unassigned: true }} />)
+  expect(await screen.findByText(UNBOUND.fileName)).toBeTruthy()
+  expect(screen.getByText(CONFLICT.fileName)).toBeTruthy()
+  expect(screen.queryByText(ASSIGNED.fileName)).toBeNull()
+  expect(screen.queryByText(/^\d+ offen$/i)).toBeNull()
+  fireEvent.click(screen.getByTestId('belege-ohne-jahr'))
+  expect(await screen.findByText(ASSIGNED.fileName)).toBeTruthy()
+})
+
 function renderReceipts(opts: { lng?: 'de' | 'en'; shell?: boolean } = {}) {
   return renderWithQuery(
     opts.shell ? (
@@ -287,6 +298,42 @@ describe('BelegeScreen', () => {
     await waitFor(() => expect(parseBodies).toEqual([expect.objectContaining({ receiptId: ASSIGNED.id, deviceReadFailure: 'read_failed' })]))
     expect(screen.getByTestId(`receipt-${ASSIGNED.id}-grund`).textContent).toContain('ließ sich auf deinem Gerät nicht öffnen')
     expect(screen.getByTestId(`receipt-eule-${ASSIGNED.id}`).textContent).toBe('Noch mal lesen')
+  })
+
+  it('asks for a fresh file if a network share is unavailable and never uploads the broken handle', async () => {
+    mockReceipts([])
+    let uploads = 0
+    server.use(http.post('*/v1/belege/upload', () => { uploads++; return HttpResponse.json({}, { status: 500 }) }))
+    renderReceipts()
+    const file = new File(['%PDF'], 'Bu\u0308ro.pdf', { type: 'application/pdf' })
+    vi.spyOn(file, 'slice').mockReturnValue(Object.assign(new Blob(), { arrayBuffer: async () => { throw new DOMException('unavailable', 'NotReadableError') } }))
+    fireEvent.change(await screen.findByTestId('belege-file-input'), { target: { files: [file] } })
+    expect(await screen.findByText(/Netzlaufwerk/)).toBeTruthy()
+    expect(screen.queryByTestId('belege-upload-retry-1')).toBeNull()
+    expect(uploads).toBe(0)
+  })
+
+  it('retries only the failed member of a batch, even with equivalent Unicode filenames', async () => {
+    mockReceipts([])
+    const fetches = vi.spyOn(globalThis, 'fetch')
+    let uploads = 0
+    mockExtractDocumentText.mockResolvedValue({ kind: 'pdf', mimeType: 'application/pdf', text: 'Spende 55 EUR', usedOcrFallback: false, pagesProcessed: 1 })
+    server.use(http.post('*/v1/belege/upload', () => {
+      uploads += 1
+      return uploads === 2 ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json({ ...ASSIGNED, id: 's-' + uploads }, { status: 201 })
+    }), http.post('*/v1/belege/parse', () => HttpResponse.json(parseResponse())))
+    renderReceipts()
+    const files = [new File(['%PDF-1.4'], 'Büro.pdf', { type: 'application/pdf' }), new File(['%PDF-1.4 xyz'], 'Bu\u0308ro.pdf', { type: 'application/pdf' })]
+    fireEvent.change(await screen.findByTestId('belege-file-input'), { target: { files } })
+    const retry = await screen.findByTestId('belege-upload-retry-2')
+    expect(retry.textContent).toContain('Büro.pdf')
+    expect(screen.getByTestId('belege-upload-status').textContent).toContain('2/2 · Büro.pdf')
+    fireEvent.click(retry)
+    await waitFor(() => expect(uploads).toBe(3))
+    const bodies = fetches.mock.calls.filter(([url]) => String(url).endsWith('/v1/belege/upload')).map(([, init]) => init?.body as FormData)
+    expect(bodies.map(body => (body.get('file') as File).size)).toEqual([8, 12, 12])
+    fetches.mockRestore()
+    await waitFor(() => expect(screen.queryByTestId('belege-upload-retry-2')).toBeNull())
   })
 
   it('shows an honest error when multipart upload fails on the server', async () => {
@@ -792,6 +839,7 @@ describe('BelegeScreen', () => {
         read('b-wartet', 'spende.pdf', { state: 'vorschlaege', reason: null, pending: 2, applied: 0, dismissed: 0, draftsTaxYear: 2025, open: true }),
         read('b-fertig', 'arbeitsmittel.pdf', { state: 'uebernommen', reason: null, pending: 0, applied: 3, dismissed: 0, draftsTaxYear: 2025, open: false }),
         read('b-angebot', 'handwerker.pdf', { state: 'nichts_verwertbar', reason: 'keine_rechnung', pending: 0, applied: 0, dismissed: 0, draftsTaxYear: null, open: false }),
+        read('b-abschlag', 'zahlung.pdf', { state: 'nichts_verwertbar', reason: 'abschlag_pruefen', pending: 0, applied: 0, dismissed: 0, draftsTaxYear: null, open: false }),
         read('b-leer', 'zettel.pdf', { state: 'nichts_verwertbar', reason: 'nichts_erkannt', pending: 0, applied: 0, dismissed: 0, draftsTaxYear: null, open: false }),
         read('b-weg', 'verworfen.pdf', { state: 'verworfen', reason: null, pending: 0, applied: 0, dismissed: 1, draftsTaxYear: 2025, open: false }),
         read('b-neu', 'neu.pdf', { state: 'neu', reason: 'entwuerfe_fehlen', pending: 0, applied: 0, dismissed: 0, draftsTaxYear: null, open: true }),
@@ -801,6 +849,8 @@ describe('BelegeScreen', () => {
       expect(screen.getByTestId('receipt-b-fertig-stand').textContent).toBe('Gelesen · 3 Werte übernommen')
       expect(screen.getByTestId('receipt-b-angebot-stand').textContent).toBe('Nichts für die Erklärung: keine Rechnung')
       expect(screen.getByTestId('receipt-b-angebot-grund').textContent).toBe('Das ist eine Auftragsbestätigung oder ein Angebot. Es zählt erst die Rechnung.')
+      expect(screen.getByTestId('receipt-b-abschlag-stand').textContent).toBe('Abschlag und Schlussrechnung gemeinsam prüfen')
+      expect(screen.getByTestId('receipt-b-abschlag-grund').textContent).toContain('Arbeitslohn')
       expect(screen.getByTestId('receipt-b-leer-stand').textContent).toBe('Nichts erkannt')
       expect(screen.getByTestId('receipt-b-weg-stand').textContent).toBe('Gelesen · Vorschläge verworfen')
       expect(screen.getByTestId('receipt-b-neu-stand').textContent).toBe('Gelesen, aber die Vorschläge sind weg')
@@ -811,7 +861,7 @@ describe('BelegeScreen', () => {
     })
 
     it('names a reason for every code in both languages', async () => {
-      const codes = ['nichts_erkannt', 'keine_rechnung', 'nicht_absetzbar', 'schon_gezaehlt', 'dublette', 'blockiert', 'kein_steuerjahr', 'anderes_konto', 'lesefehler', 'unlesbar', 'kein_text', 'nicht_unterstuetzt', 'entwuerfe_fehlen'] as const
+      const codes = ['nichts_erkannt', 'betrag_pruefen', 'abschlag_pruefen', 'keine_rechnung', 'nicht_absetzbar', 'schon_gezaehlt', 'dublette', 'blockiert', 'kein_steuerjahr', 'anderes_konto', 'lesefehler', 'unlesbar', 'kein_text', 'nicht_unterstuetzt', 'entwuerfe_fehlen'] as const
       for (const lng of ['de', 'en'] as const) {
         const i18n = createAppI18n(lng)
         for (const code of codes) {
@@ -848,6 +898,16 @@ describe('BelegeScreen', () => {
       expect((await screen.findByTestId('receipt-b-spende-gefuellt')).textContent).toBe('Beim Import übernommen · Spenden 3.135\u00a0€ · Steuerjahr 2025')
     })
 
+    it('asks once about the contribution when the other receipt remains', async () => {
+      const field = { ...SPENDE_FIELD, label: 'Dieser Beleg 120\u00a0€ · Spendenbeleg', value: '200' }
+      mockReceipts([read('b-share', 'anteil.pdf', { state: 'uebernommen', reason: null, pending: 0, applied: 1, dismissed: 0, draftsTaxYear: 2025, open: false }, { filledFields: [field] })])
+      renderReceipts()
+      fireEvent.click(await screen.findByTestId('receipt-delete-b-share'))
+      const question = screen.getByTestId('receipt-delete-frage-b-share').textContent
+      expect(question).not.toContain('Dieser Beleg hat Dieser Beleg')
+      expect(question).toContain('Dieser Beleg 120\u00a0€ · Spendenbeleg 200\u00a0€ · Steuerjahr 2025. Werte auch entfernen? Die Beträge anderer Belege bleiben erhalten.')
+    })
+
     it('asks on delete whether its values go too, „ja“ first, and says what was taken back', async () => {
       const receipt = read('b-spende', 'spende.pdf', { state: 'uebernommen', reason: null, pending: 0, applied: 1, dismissed: 0, draftsTaxYear: 2025, open: false }, { filledFields: [SPENDE_FIELD] })
       let list: ReceiptResponseDto[] = [receipt]
@@ -862,7 +922,7 @@ describe('BelegeScreen', () => {
       )
       renderReceipts()
       fireEvent.click(await screen.findByTestId('receipt-delete-b-spende'))
-      expect(screen.getByTestId('receipt-delete-frage-b-spende').textContent).toContain('Dieser Beleg hat Spenden 3.135\u00a0€ · Steuerjahr 2025 gefüllt. Werte auch entfernen?')
+      expect(screen.getByTestId('receipt-delete-frage-b-spende').textContent).toContain('Spenden 3.135\u00a0€ · Steuerjahr 2025. Werte auch entfernen?')
       // „Ja, Werte entfernen“ is the primary choice; „Nur den Beleg löschen“ the other one.
       expect(screen.getByTestId('receipt-delete-werte-b-spende').textContent).toBe('Ja, Werte entfernen')
       expect(screen.getByTestId('receipt-delete-nur-beleg-b-spende').textContent).toBe('Nur den Beleg löschen')
@@ -953,7 +1013,7 @@ describe('BelegeScreen', () => {
       renderReceipts()
       await screen.findByTestId('belege-bescheid-check-card')
       fireEvent.change(screen.getByTestId('belege-bescheid-file-input'), { target: { files: [new File(['%PDF-1.4'], 'bescheid-2025.pdf', { type: 'application/pdf' })] } })
-      expect((await screen.findByTestId('belege-bescheid-check-status')).textContent).toContain('gelesen')
+      expect((await screen.findByTestId('belege-bescheid-check-status')).textContent).toContain('nicht eindeutig')
       expect(parseBodies).toEqual([expect.objectContaining({ receiptId: 'b-bescheid', stageDraft: true })])
     })
   })

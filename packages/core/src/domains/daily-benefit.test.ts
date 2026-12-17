@@ -1,8 +1,10 @@
+import { asRappen } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import {
   DAILY_BENEFIT_SOURCES,
   ahvContributionFit,
+  ahvContributionFitRappen,
   ahvContributionFitHint,
   dailyBenefitAmountField,
   dailyBenefitEntry,
@@ -24,7 +26,7 @@ describe('the Swiss social security rates of the year', () => {
 
 describe('where the daily benefit in the gross wage came from: the field it goes to', () => {
   it('offers the six answers of the question', () => {
-    expect(DAILY_BENEFIT_SOURCES).toEqual(['krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'])
+    expect(DAILY_BENEFIT_SOURCES).toEqual(['eigenerAnspruch', 'eigenerAnteil', 'arbeitgeberAnspruch', 'ungeklaert', 'krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'])
   })
 
   it('takes a benefit of the collective sickness insurance out of the wage (sickness field)', () => {
@@ -111,6 +113,12 @@ describe('ahvContributionFit: do the contributions of Ziffer 9 fit the wage with
     expect(ahvContributionFit({ taxYear: 2019, grossWageChf: 90000, ahvContributionsChf: 5380, candidateChf: 6000 })).toBeNull()
   })
 
+  it('rounds combined contributions once and preserves the last rappen in deviations', () => {
+    // At 7.81 CHF the combined 6.4% is 0.49984. One more rappen makes it 0.50048.
+    const fit = ahvContributionFitRappen({ taxYear: 2025, grossWageChf: asRappen(782), ahvContributionsChf: asRappen(51), candidateChf: asRappen(1) })
+    expect(fit).toMatchObject({ expectedWithChf: 100, expectedWithoutChf: 0, deviationWithChf: -49, deviationWithoutChf: 51, toleranceChf: 2500 })
+  })
+
   it('caps the ALV at 148.200 CHF', () => {
     const fit = fitOf({ taxYear: 2025, grossWageChf: 200000, ahvContributionsChf: 0, candidateChf: 20000 })
     // 200.000 × 5,3 % + 148.200 × 1,1 % = 10.600 + 1.630; without: 9.540 + 1.630.
@@ -122,9 +130,9 @@ describe('the source the app recommends when the remark and Ziffer 9 agree', () 
   // A real certificate, amounts only: a collective sickness benefit offset in the wage.
   const offset = ahvContributionFit({ taxYear: 2024, grossWageChf: 102736, ahvContributionsChf: 5205, candidateChf: 20843 })
 
-  it('recommends the insurance for „KK-Taggeld Verrechnung“ when Ziffer 9 fits the wage without the benefit', () => {
+  it('withholds a recommendation for „KK-Taggeld Verrechnung“ when Ziffer 9 fits the wage without the benefit', () => {
     expect(offset).toMatchObject({ verdict: 'without' })
-    expect(recommendedDailyBenefitSource('sickness', offset)).toBe('krankentaggeldversicherung')
+    expect(recommendedDailyBenefitSource('sickness', offset)).toBeNull()
   })
 
   it('recommends the accident insurance for an accident benefit that is not AHV wage', () => {

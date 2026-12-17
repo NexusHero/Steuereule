@@ -88,11 +88,38 @@ function escapeRegExp(value: string): string {
 const IBAN_TEXT_REGEX = /\b[A-Z]{2}\d{2}(?:[\s.-]?[A-Z0-9]{4}){3,7}(?:[\s.-]?[A-Z0-9]{1,4})?\b/gi
 const STEUER_ID_TEXT_REGEX =
   /\b\d{2}[\s.-]?\d{3}[\s.-]?\d{3}[\s.-]?\d{3}\b|\b\d{3}[\s.-]?\d{3}[\s.-]?\d{3}[\s.-]?\d{2}\b|\b\d{11}\b/g
-const STEUERNR_TEXT_REGEX = /\b\d{2,5}\/\d{3,4}\/\d{4,5}\b/g
+// An unlabelled ten-digit amount alone is not a tax number. Use the label
+// for the ambiguous continuous form and recognise the structured forms directly.
+const LABELLED_TAX_NUMBER = /\b((?:steuer[- ]?(?:nummer|nr\.?)|st\.?[- ]?nr\.?)[: \t]{0,6}(?:ist )?)\d{10,13}\b/gi
+const STEUERNR_TEXT_REGEX = /\b(?:\d{2,5} ?\/ ?\d{3,4} ?\/ ?\d{4,5}(?: ?\/ ?\d)?|\d{5} ?\/ ?\d{5}|\d{2,3} \d{3} \d{5}|\d{13})\b/
 // Bounded to the RFC 5321 maxima (local part 64, domain 253): unbounded runs were tried from every word
 // boundary to the end of the text, quadratic in its length (pentest 2026-11-23, ADR-0106 D1).
 const EMAIL_TEXT_REGEX = /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63}\b/g
-const PHONE_TEXT_REGEX = /(?:\+(?:49|41|43)[\s/-]?\d{2,4}|0\d{2,4})[\s/-]?\d{3,4}(?:[\s/-]?\d{2,5})?\b/g
+// Start outside numbers (especially years). Area codes and subscriber
+// numbers have variable groupings. Bound the total digits, not the group size.
+const PHONE_DIGIT = String.raw`[ \t\u00a0\u202f]{0,2}(?:[/-][ \t\u00a0\u202f]{0,2})?\d`
+const PHONE_LABEL = /\b(?:telefon(?:nummer)?|tel\.?|kontakt|handy|fax|ruf|mobil(?:nummer)?)[: \t]{0,16}/i
+const LABELLED_PHONE = new RegExp('(' + PHONE_LABEL.source + ')\\d(?:' + PHONE_DIGIT + '){5,15}\\b', 'gi')
+// Only a complete month or interval is a date. Never expose the prefix of a longer number.
+const MONTH_YEAR = /(?:0[1-9]|1[0-2])[ \t]{0,2}[/-][ \t]{0,2}(?:19|20)\d{2}/
+const MONTH_INTERVAL = new RegExp('^' + MONTH_YEAR.source + '(?:[ \\t]{0,2}[-–][ \\t]{0,2}' + MONTH_YEAR.source + ')?(?:[ \\t\\u00a0\\u202f]{1,2}\\d)?$')
+const PHONE_TEXT_REGEX = new RegExp(
+  '(?<!\\d)(?:(?:\\+|00)(?:49|41|43)(?: ?\\(\\d{1,5}\\))?|\\(0\\d{1,5}\\)|0)(?:' + PHONE_DIGIT + '){5,15}\\b',
+)
+// Consume only the leading date. Let the next token compete again, even in
+// a sequence of months followed by a phone. An attached suffix stays private.
+const LEADING_MONTH = new RegExp('\\b' + MONTH_YEAR.source + '(?=[ \\t\\u00a0\\u202f]{1,2}(?:' + MONTH_YEAR.source + '\\b|' + PHONE_TEXT_REGEX.source + '))')
+const YEAR_AND_COST = /^(?:19|20)\d{2}[ \t\u00a0\u202f]{1,2}\d{1,7}(?:[ \t\u00a0\u202f]\d{3})?$/
+const COST_SUFFIX = /^(?:[.,]\d{1,2})?[ \t\u00a0\u202f]{0,3}(?:€|eur(?:o)?\b|chf\b|fr\.|%)/i
+// Prefer the longest phone at the same offset, then an entire tax number
+// or ID. In particular never remove just the first 11 digits of a phone.
+const PHONE_OR_TAX_ID = new RegExp([
+  LEADING_MONTH.source,
+  '((?=0(?:' + PHONE_DIGIT + '){11})' + PHONE_TEXT_REGEX.source + ')',
+  '(' + STEUERNR_TEXT_REGEX.source + ')',
+  STEUER_ID_TEXT_REGEX.source,
+  '(' + PHONE_TEXT_REGEX.source + ')',
+].join('|'), 'g')
 
 /**
  * Scrubs free-text user chat messages before sending them to an external LLM.
@@ -116,10 +143,26 @@ export function scrubUserMessagePii(
   // 1. Replace structured PII patterns first (so emails like markus.brenner@firma.ch are
   // scrubbed as a complete [KONTAKT-GESCHÜTZT] unit rather than split by name replacement).
   scrubbed = scrubbed.replace(IBAN_TEXT_REGEX, '[IBAN-GESCHÜTZT]')
-  scrubbed = scrubbed.replace(STEUER_ID_TEXT_REGEX, '[STEUER-ID-GESCHÜTZT]')
-  scrubbed = scrubbed.replace(STEUERNR_TEXT_REGEX, '[STEUERNR-GESCHÜTZT]')
+  // Consume the earliest whole token. Starting inside a tax ID would leave its
+  // first digits visible, while replacing an ID inside a phone could expose its tail.
+  scrubbed = scrubbed.replace(LABELLED_TAX_NUMBER, '$1[STEUERNR-GESCHÜTZT]')
   scrubbed = scrubbed.replace(EMAIL_TEXT_REGEX, '[KONTAKT-GESCHÜTZT]')
-  scrubbed = scrubbed.replace(PHONE_TEXT_REGEX, '[KONTAKT-GESCHÜTZT]')
+  scrubbed = scrubbed.replace(LABELLED_PHONE, (match: string, label: string, offset: number, source: string) => {
+    const end = offset + match.length
+    if (YEAR_AND_COST.test(match.slice(label.length)) && COST_SUFFIX.test(source.slice(end, end + 16))) return match
+    return label + '[KONTAKT-GESCHÜTZT]'
+  })
+  scrubbed = scrubbed.replace(PHONE_OR_TAX_ID, (value: string, longPhone: string | undefined, taxNumber: string | undefined, phone: string | undefined, offset: number, source: string) => {
+    if (taxNumber) return '[STEUERNR-GESCHÜTZT]'
+    if (MONTH_INTERVAL.test(value)) return value
+    if (longPhone || phone) return '[KONTAKT-GESCHÜTZT]'
+    const prefix = source.slice(Math.max(0, offset - 40), offset)
+    // An 11-digit number starting with zero can be either. Keep the explicit label.
+    if (value.startsWith('0') && !/steuer[- ]?id(?: ist)?[\s:]{0,8}$/i.test(prefix)) return '[KONTAKT-GESCHÜTZT]'
+    return /\b(?:telefon(?:nummer)?|tel\.?|kontakt|handy|fax|ruf|mobil(?:nummer)?)\s{0,8}:?\s{0,8}$/i.test(prefix)
+      ? '[KONTAKT-GESCHÜTZT]'
+      : '[STEUER-ID-GESCHÜTZT]'
+  })
 
   // 2. Free-text PII the system prompt promises to protect ("Geburtsdaten, Adressen") but the
   // document-only patterns used to miss on the chat path (pentest 2026-11-23, ADR-0107 H2).

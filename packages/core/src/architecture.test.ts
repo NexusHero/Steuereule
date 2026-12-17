@@ -174,10 +174,6 @@ const CENTS_FILE = 'common/cents.ts'
  * list only shrinks: a file that loses its calls is taken out, a new call is written in cents instead.
  */
 const ROUNDING_BASELINE: Readonly<Record<string, number>> = {
-  // Math.ceil of whole euros (Math.round'ed above) times the deductible share of the year.
-  'domains/provision.ts': 1,
-  // Math.floor of the § 32b input, no arithmetic before it.
-  'engine/married-estimate.ts': 1,
 }
 
 const ROUNDING_CALL = /Math\.(?:floor|trunc|ceil)\(/g
@@ -218,49 +214,36 @@ const GENERATED_FILE = /\.(generated|data)\.ts$/
 const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/assessment.ts': 7,
   'domains/business-taxes.ts': 6,
-  'domains/business/company-car.ts': 7,
   'domains/business/depreciation.ts': 9,
   'domains/business/elster-lines/catalogue.ts': 42,
   'domains/business/elster-lines/types.ts': 5,
   'domains/business/input-vat-correction.ts': 3,
-  'domains/business/losses.ts': 3,
+  'domains/business/losses.ts': 1,
   'domains/business/payroll.ts': 11,
-  'domains/business/special-tariffs.ts': 6,
-  'domains/business/trade-tax.ts': 8,
+  'domains/business/special-tariffs.ts': 3,
+  'domains/business/trade-tax.ts': 3,
   'domains/business/vat-prepayment.ts': 4,
   'domains/ch-insurance-letters.ts': 1,
   'domains/ch-salary-certificate-parser.ts': 1,
   'domains/childcare-notice.ts': 7,
   'domains/church-tax.ts': 3,
-  'domains/craftsman-invoice.ts': 4,
-  'domains/cross-border.ts': 2,
   'domains/deadlines.ts': 10,
   'domains/document-kind.ts': 1,
-  'domains/donation-receipt.ts': 1,
-  'domains/exchange-rate.ts': 11,
-  'domains/extraordinary-burdens.ts': 6,
-  'domains/filing-type-comparison.ts': 2,
+  'domains/exchange-rate.ts': 9,
   'domains/gift-tax.ts': 21,
   'domains/history-documents.ts': 1,
-  'domains/history-groups.ts': 6,
+  'domains/history-groups.ts': 5,
   'domains/history-years.ts': 1,
-  'domains/household-services.ts': 6,
-  'domains/ledger/bank-import.ts': 2,
+  'domains/ledger/bank-import.ts': 1,
   'domains/ledger/e-bilanz.ts': 2,
   'domains/ledger/gobd.ts': 4,
-  'domains/ledger/journal.ts': 2,
   'domains/ledger/xml.ts': 2,
-  'domains/lstb-parser.ts': 13,
-  'domains/medical-invoice.ts': 1,
-  'domains/most-favourable-check.ts': 4,
-  'domains/n-gre.ts': 9,
-  'domains/pension.ts': 5,
+  'domains/lstb-parser.ts': 7,
+  'domains/most-favourable-check.ts': 2,
+  'domains/n-gre.ts': 1,
   'domains/provision.ts': 4,
   'domains/receipt-processing.ts': 2,
-  'domains/rental-repairs.ts': 2,
-  'domains/rental.ts': 1,
-  'domains/year-history.ts': 3,
-  'engine/business-income.ts': 2,
+  'domains/year-history.ts': 2,
 }
 
 /** A decimal literal whose value is at least 100: `1260`, `1_000`, `2000.5`; not `99`, `0.91`, `0x100`, `1e3`, `ROW_100`. */

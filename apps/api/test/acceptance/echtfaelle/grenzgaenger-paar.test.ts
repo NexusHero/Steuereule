@@ -41,21 +41,26 @@ describe('Echtfall: Grenzgänger-Ehepaar mit Kind, 2024 und 2025 (ADR-0094)', ()
     return text === '' ? {} : (JSON.parse(text) as Record<string, unknown>)
   }
 
-  /** Uploads one document's text, takes the drafts it stages over, and picks the daily-benefit path the case names. */
+  /** Uploads one document's text, takes the drafts it stages over, and leaves the personal insurance claim to the separate answer. */
   async function upload(cookie: string, year: number, doc: Document): Promise<void> {
     const res = await call(cookie, 'POST', '/v1/belege/parse', { taxYear: year, fileName: doc.fileName, rawText: doc.text, kind: doc.kind, person: doc.person, area: doc.person, textSource: 'pdf_text' })
     const read = (res[doc.kind] ?? {}) as { stagedActionIds?: string[] }
     const meta = (res.assistantMessage as { meta?: AdvisorMessageMeta } | null)?.meta
     const drafts = [...(read.stagedActionIds ?? [])]
-    if (doc.dailyBenefitPath && meta?.twoPaths) drafts.push(doc.dailyBenefitPath === 'max' ? meta.twoPaths.maxPath.actionId : meta.twoPaths.safePath.actionId)
+    expect(meta?.twoPaths, 'A wage remark does not establish a personal insurance claim').toBeUndefined()
+    expect(meta?.actions?.some(a => a.field === 'steuerfreiesKrankentaggeldChf' || a.field === 'taggeldQuelle')).not.toBe(true)
     expect(drafts.length, `${doc.fileName}: no drafts staged`).toBeGreaterThan(0)
     const actions = [meta?.action, ...(meta?.actions ?? []), meta?.twoPaths?.safePath, meta?.twoPaths?.maxPath]
-    // The Swiss certificates flag these employer contributions. Require the exact review set
-    // so a newly uncertain field cannot silently acquire the fixture's approval.
+    // Require the exact review set so no new uncertain field silently acquires approval.
+    // Only A's 2025 statement carries a negative adjustment on line 7.
     const review = actions.filter(a => a?.confidenceStatus === 'pruefen' && drafts.includes(a.actionId))
     const expected = doc.kind === 'chLohnausweis'
       ? ['krankentaggeldArbeitgeberProzent', 'krankentaggeldArbeitgeberChf', 'nbuvArbeitgeberProzent', 'nbuvArbeitgeberChf']
       : []
+    if (doc.kind === 'chLohnausweis' && year === 2025 && doc.person === 'A') {
+      expected.push('andere-leistungen')
+      expect(review.find(a => a?.field === 'andere-leistungen')?.newValue).toBe('-118')
+    }
     expect(review.map(a => a?.field).sort()).toEqual(expected.sort())
     const individual = new Set(review.map(a => a!.actionId))
     const batch = drafts.filter(id => !individual.has(id))

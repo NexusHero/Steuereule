@@ -1,3 +1,6 @@
+import { asCents } from '@steuereule/core'
+import { centsFromEuro } from '@steuereule/core'
+import { exactRappenFromText } from '@steuereule/core'
 // Completeness of the estimate at the service boundary: income a person has recorded is never left out without a word.
 // For every kind of return the service estimates, and for every record of further income, recording it either moves
 // the estimate by the amount the law gives, or leaves the estimate open. A figure that ignores the record is the
@@ -72,7 +75,7 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
     joint: false,
     seed: async (env) => {
       env.interview.seed('u', YEAR, { job: 'Rente', kinder: 'Nein', familienstand: 'Ledig' })
-      env.pension.seed({ userId: 'u', taxYear: YEAR, rentenart: 'GesetzlicheRente', rentenfreibetrag: '7200', jahresbetrag: '24000', rentenbeginnJahr: '2015', alterBeiRentenbeginn: null })
+      env.pension.seed({ userId: 'u', taxYear: YEAR, rentenart: 'GesetzlicheRente', rentenfreibetrag: centsFromEuro(7200), jahresbetrag: centsFromEuro(24000), rentenbeginnJahr: '2015', alterBeiRentenbeginn: null })
       await env.masterData.save('u', NO_CHURCH)
     },
   },
@@ -83,7 +86,7 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
       env.ch.seed({
         userId: 'u',
         taxYear: YEAR,
-        fields: { 'bruttolohn-total': '90000', 'ahv-beitraege': '6660', 'berufliche-vorsorge': '4500', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+        fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'ahv-beitraege': exactRappenFromText('6660'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
         bemerkungen: null,
         saeule3aChf: null,
         krankenkasseChf: null,
@@ -91,7 +94,7 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
         exchangeRateValue: 1.07,
         exchangeRateMode: 'amtlich',
         exchangeRateReceiptId: null,
-        nGre: { familienzulagenChf: '0', krankentaggeldChf: '0', pkArbeitnehmerChf: '4500', pkArbeitgeberChf: '4500' } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+        nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('4500'), pkArbeitgeberChf: exactRappenFromText('4500') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
       })
       await env.masterData.save('u', NO_CHURCH)
     },
@@ -118,11 +121,11 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
 }
 
 // 14.400 rent − 3.200 costs − 2 % AfA of 280.000 (5.600, § 7 Abs. 4 Satz 1 Nr. 2 Buchst. a EStG) = 5.600 € surplus.
-const FLAT = { id: 'o1', userId: 'u', taxYear: YEAR, mieteinnahmen: '14400', anschaffungskosten: '280000', baujahr: '1995', werbungskosten: '3200' }
-const FLAT_SURPLUS_EUR = 5_600
+const FLAT = { id: 'o1', userId: 'u', taxYear: YEAR, mieteinnahmen: asCents(1440000), anschaffungskosten: asCents(28000000), baujahr: '1995', werbungskosten: asCents(320000) }
+const FLAT_SURPLUS_CENTS = 560_000
 // 5.000 € from a depot no bank taxed, less the Sparer-Pauschbetrag (1.000 €, jointly 2.000 €; § 20 Abs. 9 EStG), at 25 %.
-const UNTAXED_CAPITAL_EUR = '5000'
-const flatTaxEur = (joint: boolean) => (joint ? 750 : 1_000)
+const UNTAXED_CAPITAL_CENTS = centsFromEuro(5000)
+const flatTaxCents = (joint: boolean) => (joint ? 75_000 : 100_000)
 
 async function estimate(profile: keyof typeof PROFILES, record: (env: Env) => void | Promise<void> = () => {}): Promise<TaxEstimateStatus> {
   const env = setup()
@@ -153,25 +156,25 @@ describe('the estimate leaves no recorded income out', () => {
 
     it('a recorded rental object raises the taxable income by its surplus (§ 21 EStG)', async () => {
       const plain = range(await estimate(profile))
-      const withRent = range(await estimate(profile, (env) => env.rental.seed(FLAT as never)))
+      const withRent = range(await estimate(profile, (env) => env.rental.seed(FLAT)))
 
-      expect(withRent.taxableIncome).toEqual({ from: plain.taxableIncome.from + FLAT_SURPLUS_EUR, to: plain.taxableIncome.to + FLAT_SURPLUS_EUR })
-      expect(withRent.breakdown?.rentalSurplusEur).toBe(FLAT_SURPLUS_EUR)
+      expect(withRent.taxableIncome).toEqual({ from: plain.taxableIncome.from + FLAT_SURPLUS_CENTS, to: plain.taxableIncome.to + FLAT_SURPLUS_CENTS })
+      expect(withRent.breakdown?.rentalSurplusEur).toBe(FLAT_SURPLUS_CENTS)
       expect(withRent.result.to).toBeLessThan(plain.result.to)
     })
 
     it('a rental object whose AfA cannot be computed leaves the estimate open, it is not skipped', async () => {
-      expect(await estimate(profile, (env) => env.rental.seed({ ...FLAT, baujahr: null } as never))).toEqual({ kind: 'offen', missing: ['baujahr'] })
+      expect(await estimate(profile, (env) => env.rental.seed({ ...FLAT, baujahr: null }))).toEqual({ kind: 'offen', missing: ['baujahr'] })
     })
 
     it('recorded capital income no bank taxed bears the flat tax (§ 32d Abs. 1 EStG)', async () => {
       const joint = PROFILES[profile]!.joint
       const plain = range(await estimate(profile))
-      const withCapital = range(await estimate(profile, async (env) => void (await env.capital.setField('u', YEAR, 'kapitalertraege', UNTAXED_CAPITAL_EUR))))
+      const withCapital = range(await estimate(profile, async (env) => void (await env.capital.setField('u', YEAR, 'kapitalertraege', UNTAXED_CAPITAL_CENTS))))
 
-      expect(withCapital.incomeTax).toEqual({ from: plain.incomeTax.from + flatTaxEur(joint), to: plain.incomeTax.to + flatTaxEur(joint) })
+      expect(withCapital.incomeTax).toEqual({ from: plain.incomeTax.from + flatTaxCents(joint), to: plain.incomeTax.to + flatTaxCents(joint) })
       expect(withCapital.taxableIncome).toEqual(plain.taxableIncome)
-      expect(withCapital.breakdown?.capitalFlatTaxEur).toBe(flatTaxEur(joint))
+      expect(withCapital.breakdown?.capitalFlatTaxEur).toBe(flatTaxCents(joint))
     })
   })
 })

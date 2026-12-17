@@ -1,4 +1,4 @@
-import type { ScreenAccess } from '../common/screen-access.js'
+import { fieldText, type ScreenAccess } from '../common/screen-access.js'
 import { businessOfInstance } from '@steuereule/core'
 import type { BusinessService } from './business.service.js'
 
@@ -19,7 +19,8 @@ export function bookingFieldAccess(service: Pick<BusinessService, 'acceptedDraft
     fields: BOOKING_ACCESS_FIELDS,
     withInstance: true,
     read: async (userId, taxYear, instance) => (instance === null ? null : { entry: await service.acceptedDraft(userId, taxYear, businessOfInstance(instance), instance) }),
-    write: async (userId, taxYear, instance, field, value) => {
+    write: async (userId, taxYear, instance, field, input) => {
+      const value = fieldText(input)
       if (instance === null || field !== 'entry') return false
       await service.applyDraft(userId, taxYear, businessOfInstance(instance), instance, value)
       return true

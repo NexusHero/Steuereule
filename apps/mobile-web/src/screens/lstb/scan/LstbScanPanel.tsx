@@ -38,6 +38,7 @@ export function LstbScanPanel({ scan, taxYear, onSwitchTaxYear }: LstbScanPanelP
       >
         {scan.busyPhase !== null ? tr(`lstb.scan.progress.${scan.busyPhase}`) : tr('lstb.scan.cta')}
       </ReceiptPickerButton>
+      {stagedScan && scan.certificates?.map((certificate, i) => <Text style={styles.scanBody} key={i}>{certificate}</Text>)}
       {scan.error !== null && (
         <Text style={styles.scanErrorText} accessibilityRole="alert" testID="lstb-scan-error">
           {scan.error}

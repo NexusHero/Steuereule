@@ -1,3 +1,4 @@
+import { wageText } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
@@ -84,13 +85,22 @@ export class TakeoverService {
           await this.confirmation.write(userId, taxYear, provenanceKey(screen, field, instance), source[field], provenance)
         }
       }
-      if (lstbSource !== null) await copy('lstb', WAGE_TAX_CERTIFICATE_FIELDS, lstbSource)
-      if (pensionSource !== null) await copy('rente', ['rentenart' as const, ...PENSION_FIELDS], { ...pensionSource, rentenfreibetrag: pensionSource.rentenfreibetrag ?? null })
-      if (capitalSource !== null) await copy('kapital', ['kapitalertraege' as const], capitalSource)
+      if (lstbSource !== null) {
+        for (const field of WAGE_TAX_CERTIFICATE_FIELDS) {
+          await this.confirmation.write(userId, taxYear, provenanceKey('lstb', field), wageText(lstbSource[field]), provenance)
+        }
+      }
+      if (pensionSource !== null) await copy('rente', ['rentenart' as const, ...PENSION_FIELDS], { ...pensionSource, jahresbetrag: wageText(pensionSource.jahresbetrag), rentenfreibetrag: wageText(pensionSource.rentenfreibetrag) })
+      if (capitalSource !== null) await copy('kapital', ['kapitalertraege' as const], { kapitalertraege: wageText(capitalSource.kapitalertraege) })
       for (const property of rentalSources) {
         // The same object as last year's (ADR-0099 §8): its key and purchase date go along, the repairs stay in their year.
         const copied = await this.rentalRepository.create(userId, taxYear, { propertyKey: property.propertyKey ?? property.id, anschaffungsdatum: property.anschaffungsdatum ?? null })
-        await copy('vermietung', RENTAL_FIELDS, property, copied.id)
+        await copy('vermietung', RENTAL_FIELDS, {
+          mieteinnahmen: wageText(property.mieteinnahmen),
+          anschaffungskosten: wageText(property.anschaffungskosten),
+          werbungskosten: wageText(property.werbungskosten),
+          baujahr: property.baujahr,
+        }, copied.id)
       }
 
       return this.markings(userId, taxYear)

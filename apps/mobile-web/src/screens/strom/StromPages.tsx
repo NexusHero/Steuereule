@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { View, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -12,6 +12,7 @@ import {
   answersToPost,
   deselectedWithAnswers,
   initialSelection,
+  isDeferredTopic,
   pageSteps,
   selectionChanges,
   topicEntry,
@@ -28,8 +29,8 @@ import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { QUESTION_COPY } from '../interview/QuestionScreen'
 import { StromFields, type FieldCopy } from './StromFields'
-import { useStromSave, type SaveResult } from './useStromSave'
-import { estimateMidpoint, rememberEffect } from './stromEffects'
+import { useStromSave, type SaveResult } from '../shared/useStromSave'
+import { estimateMidpoint, beginEffect } from './stromEffects'
 import { applicableTopics } from './stromPlan'
 import { useStromOptions } from './stromOptions'
 
@@ -103,16 +104,18 @@ function withoutEmpty(draft: Answers): Answers {
 // ---------------------------------------------------------------------------------------------
 // Basis: only what branches — work, Switzerland, children, marital status (and the partner's work).
 
-export function BasisPage({ taxYear, stored, onSaved }: { readonly taxYear: number; readonly stored: Answers; readonly onSaved: (answers: Answers) => void }) {
+export function BasisPage({ taxYear, stored, onSaved, beforeNext }: { readonly beforeNext?: ReactNode; readonly taxYear: number; readonly stored: Answers; readonly onSaved: (answers: Answers) => void }) {
   const { t: tr } = useTranslation(APP_NS)
   const [draft, setDraft] = useState<Answers>(stored)
   const [missing, setMissing] = useState<ReadonlySet<EntryStepId>>(new Set())
   const [result, setResult] = useState<SaveResult | null>(null)
   const { save, saving } = useStromSave(taxYear)
+  const theme = useTheme()
   const copy = useBasisCopy(taxYear, draft)
   const options = useStromOptions()
   const entry = ENTRIES['minimal-gate']
   const steps = pageSteps(entry, draft, options)
+  const openCount = missing.size ? missingOf(steps, draft).size : 0
 
   async function next() {
     const plan = answersToPost(entry, withoutEmpty(draft), stored, options)
@@ -134,6 +137,8 @@ export function BasisPage({ taxYear, stored, onSaved }: { readonly taxYear: numb
       </Text>
       <SaveNotice result={result} />
       <StromFields steps={steps} draft={draft} onChange={(id, value) => setDraft((d) => ({ ...d, [id]: value }))} copy={copy} idPrefix="interview" missing={missing} />
+      {beforeNext}
+      {openCount > 0 ? <Text style={makeStyles(theme).warn}>{tr('strom.fragenOffen', { count: openCount })}</Text> : null}
       <Button onPress={() => void next()} disabled={saving} testID="strom-weiter">
         {tr('strom.weiter')}
       </Button>
@@ -209,11 +214,13 @@ export function AuswahlPage({ taxYear, stored, onSaved }: { readonly taxYear: nu
               const chosen = selection[id] !== undefined
               const field = id === 'spenden' ? 'spenden-betrag' : id === 'fortbildung' ? 'fortbildung-kosten' : null
               const amount = field && stored[field]
+              const deferred = chosen && isDeferredTopic(id, stored)
               return (
                 <View key={id}>
                   <Option selected={chosen} onPress={() => toggle(id)} testID={`strom-thema-${id}`}>
                     {tr(`strom.thema.${id}`)}
                   </Option>
+                  {deferred ? <Text style={styles.kindQuestion} testID={'strom-vertagt-' + id}>{tr('strom.spaeterMarkiert')}</Text> : null}
                   {chosen && field && amount && amount !== 'spaeter' ? (
                     <Text style={styles.kindQuestion} testID={'strom-bisher-' + id}>{tr('strom.bisher', { wert: formatDraftValue('interview', field, amount) })}</Text>
                   ) : null}
@@ -272,10 +279,11 @@ export interface TopicPageProps {
   /** A Strom topic, or the order-free Alleinerziehend entry. */
   readonly topic: StromTopicId | 'alleinerziehend'
   readonly slug: string
+  readonly correctingForm?: boolean
   readonly onSaved: () => void
 }
 
-export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: TopicPageProps) {
+export function TopicPage({ taxYear, stored, prior, topic, slug, correctingForm = false, onSaved }: TopicPageProps) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -314,11 +322,12 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
       return
     }
     setMissing(new Set())
-    const before = await estimateNow()
+    const finishEffect = topic === 'einkuenfte' ? null : beginEffect(queryClient, taxYear, slug)
+    const before = finishEffect ? await estimateNow() : null
     const saved = await save(plan.posts)
     setResult(saved)
     if (saved !== 'ok') return
-    rememberEffect(taxYear, slug, before, await estimateNow())
+    if (finishEffect) finishEffect(before, await estimateNow())
     onSaved()
   }
 
@@ -348,6 +357,7 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
       ) : null}
       <StromFields
         steps={steps}
+        focusAmount={correctingForm}
         draft={draft}
         onChange={(id, value) => setDraft((d) => ({ ...d, [id]: value }))}
         copy={katalog}
@@ -361,11 +371,11 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
         <Text style={styles.formLineText}>{tr(`strom.formular.${topic}`)}</Text>
       </View>
       <Button onPress={() => void send(draft)} disabled={saving} testID="strom-weiter">
-        {tr('strom.weiter')}
+        {tr(correctingForm ? 'strom.zurueckZumFormular' : 'strom.weiter')}
       </Button>
-      <Button variant="leise" onPress={later} disabled={saving} style={styles.more} testID="strom-spaeter">
+      {!correctingForm ? <Button variant="leise" onPress={later} disabled={saving} style={styles.more} testID="strom-spaeter">
         {tr('strom.spaeter')}
-      </Button>
+      </Button> : null}
     </View>
   )
 }

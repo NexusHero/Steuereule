@@ -1,3 +1,4 @@
+import { asCents, asRappen } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): BestaetigungService against the fake repositories. The
 // real-Postgres proofs live in test/acceptance/req-032-herkunft-bestaetigung.test.ts.
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -75,7 +76,7 @@ describe('BestaetigungService', () => {
   })
 
   it('reads several fields at once, an unknown field or a record not there yet as empty (ADR-0091, Nachtrag)', async () => {
-    await lstb.setField(USER, YEAR, 'bruttoarbeitslohn', '50000')
+    await lstb.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(5000000))
     await interview.write({ userId: USER, taxYear: YEAR, questionId: 'ch-wohnsitz', value: 'Deutschland', openItems: 0 })
     const values = await service.readRawValues(USER, YEAR, ['lstb.bruttoarbeitslohn', 'lstb.lohnsteuer', 'interview.ch-wohnsitz', 'kind:missing.kinship', 'nope.field', 'chLohnausweis.nGreSonderfaelle'])
     expect(values).toEqual({ 'lstb.bruttoarbeitslohn': '50000', 'lstb.lohnsteuer': null, 'interview.ch-wohnsitz': 'Deutschland', 'kind:missing.kinship': null, 'nope.field': null, 'chLohnausweis.nGreSonderfaelle': null })
@@ -90,16 +91,16 @@ describe('BestaetigungService', () => {
 
   it('a non-user write into an empty field writes the value and leaves it unconfirmed', async () => {
     expect(await service.write(USER, YEAR, 'lstb.bruttoarbeitslohn', '50000', CLAUDE)).toBe('geschrieben')
-    expect((await lstb.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('50000')
+    expect((await lstb.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(5000000)
     expect(await service.missing(USER, YEAR)).toEqual(['unbestaetigt.anlageN'])
   })
 
   it('der Nutzer gewinnt: a typed value stays, the new one becomes a proposal', async () => {
-    await lstb.setField(USER, YEAR, 'bruttoarbeitslohn', '4750')
+    await lstb.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(475000))
 
     expect(await service.write(USER, YEAR, 'lstb.bruttoarbeitslohn', '4800', CLAUDE)).toBe('vorschlag')
 
-    expect((await lstb.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('4750')
+    expect((await lstb.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(475000)
     expect(await service.missing(USER, YEAR)).toEqual([])
     const overview = await service.overview(USER, YEAR)
     expect(overview.annexes).toEqual([
@@ -113,10 +114,10 @@ describe('BestaetigungService', () => {
             instance: null,
             instanceLabel: null,
             field: 'bruttoarbeitslohn',
-            value: '4750',
+            value: 475000,
             provenance: { kind: 'nutzer' },
             confirmed: true,
-            proposal: { value: '4800', provenance: { kind: 'assistent', name: 'Claude' } },
+            proposal: { value: 480000, provenance: { kind: 'assistent', name: 'Claude' } },
             version: expect.any(String),
           },
         ],
@@ -176,15 +177,15 @@ describe('BestaetigungService', () => {
   })
 
   it('accepting a proposal writes it into the mask as confirmed; discarding leaves the user value without a marker', async () => {
-    await lstb.setField(USER, YEAR, 'bruttoarbeitslohn', '4750')
-    await lstb.setField(USER, YEAR, 'lohnsteuer', '700')
+    await lstb.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(475000))
+    await lstb.setField(USER, YEAR, 'lohnsteuer', asCents(70000))
     await service.write(USER, YEAR, 'lstb.bruttoarbeitslohn', '4800', CLAUDE)
     await service.write(USER, YEAR, 'lstb.lohnsteuer', '720', CLAUDE)
 
     await service.decideProposal(USER, YEAR, 'lstb.bruttoarbeitslohn', 'annehmen')
     await service.decideProposal(USER, YEAR, 'lstb.lohnsteuer', 'verwerfen')
 
-    expect(await lstb.findForUserAndYear(USER, YEAR)).toMatchObject({ bruttoarbeitslohn: '4800', lohnsteuer: '700' })
+    expect(await lstb.findForUserAndYear(USER, YEAR)).toMatchObject({ bruttoarbeitslohn: 480000, lohnsteuer: 70000 })
     expect(markings.all()).toEqual([
       { userId: USER, taxYear: YEAR, key: 'lstb.bruttoarbeitslohn', provenance: CLAUDE, confirmed: true, proposal: null },
     ])
@@ -203,7 +204,7 @@ describe('BestaetigungService', () => {
       const overview = await svc.overview(USER, YEAR)
       expect(overview.annexes).toHaveLength(1)
       expect(overview.annexes[0]!.unconfirmed).toBe(1)
-      expect(overview.annexes[0]!.values[0]).toMatchObject({ key: 'chLohnausweis.krankenkasseChf', person: 'B', value: '3593' })
+      expect(overview.annexes[0]!.values[0]).toMatchObject({ key: 'chLohnausweis.krankenkasseChf', person: 'B', value: 359300 })
     })
 
     it('confirming an Anlage confirms Person B’s values in it too, so her block lifts', async () => {
@@ -217,10 +218,10 @@ describe('BestaetigungService', () => {
 
     it('decides a proposal on Person B’s field in her data', async () => {
       const svc = withSpouse(true)
-      await lstb.setField(SHADOW_B, YEAR, 'lohnsteuer', '700')
+      await lstb.setField(SHADOW_B, YEAR, 'lohnsteuer', asCents(70000))
       await svc.write(SHADOW_B, YEAR, 'lstb.lohnsteuer', '720', CLAUDE)
       await svc.decideProposal(USER, YEAR, 'lstb.lohnsteuer', 'annehmen', 'B')
-      expect((await lstb.findForUserAndYear(SHADOW_B, YEAR))?.lohnsteuer).toBe('720')
+      expect((await lstb.findForUserAndYear(SHADOW_B, YEAR))?.lohnsteuer).toBe(72000)
     })
 
     it('leaves out a Person B who keeps her data in her own account', async () => {
@@ -242,15 +243,15 @@ describe('BestaetigungService', () => {
     })
 
     it('drops only its proposal on a value the user confirmed, the user value stays', async () => {
-      await lstb.setField(USER, YEAR, 'lohnsteuer', '700')
+      await lstb.setField(USER, YEAR, 'lohnsteuer', asCents(70000))
       await service.write(USER, YEAR, 'lstb.lohnsteuer', '720', CLAUDE)
       expect(await service.withdrawAssistantEntry(USER, YEAR, 'lstb.lohnsteuer', (p) => p?.kind === 'assistent' && p.name === 'Claude')).toBe('vorschlag-entfernt')
-      expect((await lstb.findForUserAndYear(USER, YEAR))?.lohnsteuer).toBe('700')
+      expect((await lstb.findForUserAndYear(USER, YEAR))?.lohnsteuer).toBe(70000)
       expect(markings.all()).toEqual([])
     })
 
     it('refuses a value the user entered or confirmed, and one another assistant wrote', async () => {
-      await lstb.setField(USER, YEAR, 'lohnsteuer', '700')
+      await lstb.setField(USER, YEAR, 'lohnsteuer', asCents(70000))
       await expect(service.withdrawAssistantEntry(USER, YEAR, 'lstb.lohnsteuer', (p) => p?.kind === 'assistent' && p.name === 'Claude')).rejects.toMatchObject({ code: 'NOT_OWN_ENTRY' })
       await service.write(USER, YEAR, 'lstb.bruttoarbeitslohn', '5000', OTHER)
       await expect(service.withdrawAssistantEntry(USER, YEAR, 'lstb.bruttoarbeitslohn', (p) => p?.kind === 'assistent' && p.name === 'Claude')).rejects.toMatchObject({ code: 'NOT_OWN_ENTRY' })
@@ -339,7 +340,7 @@ describe('BestaetigungService', () => {
     expect(await service.write(USER, YEAR, 'chLohnausweis.bruttolohn-total', '120000', CLAUDE)).toBe('geschrieben')
     expect(await service.write(USER, YEAR, 'chLohnausweis.arbeitgeberName', 'Rheinpharma AG', CLAUDE)).toBe('geschrieben')
     const cert = await chSalary.findForUserAndYear(USER, YEAR)
-    expect(cert?.fields['bruttolohn-total']).toBe('120000')
+    expect(cert?.fields['bruttolohn-total']).toBe(12000000)
     expect(cert?.nGre.arbeitgeberName).toBe('Rheinpharma AG')
 
     // 6. kind (with instance)
@@ -349,11 +350,24 @@ describe('BestaetigungService', () => {
     expect(kids[0]?.kinship).toBe('1')
   })
 
+  it('compares, applies and restores the original counts for both currencies', async () => {
+    for (const [key, count] of [['lstb.lohnsteuer', asCents], ['chLohnausweis.bruttolohn-total', asRappen]] as const) {
+      await service.writeConfirmedByAdvisor(USER, YEAR, key, count(123401))
+      const snapshot = await service.writeConfirmedByAdvisor(USER, YEAR, key, count(123402), count(123401))
+      expect(snapshot).toMatchObject({ previousValue: 123401, appliedValue: 123402 })
+      await expect(service.writeConfirmedByAdvisor(USER, YEAR, key, count(123403), count(123401))).rejects.toMatchObject({ code: 'ADVISOR_ACTION_STALE_CONFLICT' })
+      await service.restoreByAdvisor(USER, YEAR, snapshot)
+      expect(await service.readMarkedValue(USER, YEAR, key)).toBe(123401)
+    }
+  })
+
   it('supports advisor-confirmed writes and reads for commute (the workplace only with consent) and assessment', async () => {
     const resKm = await service.writeConfirmedByAdvisor(USER, YEAR, 'commute.oneWayKm', '32')
     expect(resKm.previousValue).toBeNull()
     const resHo = await service.writeConfirmedByAdvisor(USER, YEAR, 'commute.homeOfficeDays', '120')
-    expect(resHo.previousValue).toBe('0')
+    expect(resHo.previousValue).toBeNull()
+    await service.writeConfirmedByAdvisor(USER, YEAR, 'commute.sickDays', '0')
+    expect(await service.readRawValue(USER, YEAR, 'commute.sickDays')).toBe('0')
 
     const savedCommute = await commute.findForUserAndYear(USER, YEAR)
     expect(savedCommute?.oneWayKm).toBe(32)
@@ -374,7 +388,7 @@ describe('BestaetigungService', () => {
     await service.writeConfirmedByAdvisor(USER, YEAR, 'assessment.festgesetzteSteuer', '11450')
     await service.writeConfirmedByAdvisor(USER, YEAR, 'assessment.assessmentDate', '2026-06-15')
     const savedAssessment = await assessment.findForUserAndYear(USER, YEAR)
-    expect(savedAssessment?.fields.festgesetzteSteuer).toBe('11450')
+    expect(savedAssessment?.fields.festgesetzteSteuer).toBe(1145000)
     expect(savedAssessment?.assessmentDate).toBe('2026-06-15')
     expect(await service.readRawValue(USER, YEAR, 'assessment.festgesetzteSteuer')).toBe('11450')
   })
@@ -384,7 +398,7 @@ describe('BestaetigungService', () => {
       await service.writeConfirmedByAdvisor(USER, 2024, 'assessment.homeofficeA', '1080')
       await service.writeConfirmedByAdvisor(USER, 2024, 'assessment.erlaeuterungen', 'Homeoffice an 180 statt 210 Tagen.')
       const saved = await assessment.findForUserAndYear(USER, 2024)
-      expect(saved?.positions?.homeofficeA).toBe('1080')
+      expect(saved?.positions?.homeofficeA).toBe(108000)
       expect(saved?.explanations).toBe('Homeoffice an 180 statt 210 Tagen.')
       await expect(service.writeConfirmedByAdvisor(USER, 2024, 'assessment.homeofficeA', '-5')).rejects.toMatchObject({ code: 'FIELD_VALUE_INVALID' })
     })

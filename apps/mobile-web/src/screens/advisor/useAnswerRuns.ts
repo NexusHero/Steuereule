@@ -1,3 +1,4 @@
+import { classifyApiFailure } from '../../net/apiFailure'
 import { apiFetch } from '../../net/apiFetch'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -6,6 +7,7 @@ import { foldThoughtEvent, type AdvisorChatMessageView, type AdvisorThoughtStep,
 import {
   advisorControllerGetSession,
   advisorControllerStopRun,
+  getAdvisorControllerConnectionQueryKey,
   getAdvisorControllerGetSessionQueryKey,
   getAdvisorControllerRunEventsUrl,
   getAdvisorControllerStreamMessageUrl,
@@ -72,6 +74,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
       setAbortedTurn: (update: StreamUpdate<AbortedTurn | null>) => patchStream(scope.key, 'abortedTurn', update),
       setPlan: (update: StreamUpdate<AdvisorPlanView | null>) => patchStream(scope.key, 'plan', update),
       setPendingUserMessage: (update: StreamUpdate<AdvisorChatMessageView | null>) => patchStream(scope.key, 'pendingUserMessage', update),
+      setChatOffline: (offline: boolean) => patchStream(scope.key, 'chatOffline', offline),
       setReconnecting: (update: StreamUpdate<boolean>) => patchStream(scope.key, 'reconnecting', update),
     }),
     [patchStream],
@@ -86,7 +89,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
     [keyOfOpen],
   )
   const { setChatError: setOpenChatError, setAbortedTurn: setOpenAbortedTurn } = useMemo(() => settersFor(openScope), [settersFor, openScope])
-  const { streaming, streamSteps, streamedText, streamedReasoning, chatError, abortedTurn, plan, pendingUserMessage, reconnecting } = streams[conversationId ?? defaultConversationId ?? PENDING_CONVERSATION] ?? IDLE_STREAM
+  const { streaming, streamSteps, streamedText, streamedReasoning, chatError, abortedTurn, plan, pendingUserMessage, reconnecting, chatOffline = false } = streams[conversationId ?? defaultConversationId ?? PENDING_CONVERSATION] ?? IDLE_STREAM
   const answeringConversationIds = useMemo(() => answeringIds(streams), [streams])
   const settledConversationIds = useMemo(() => settledIds(streams), [streams])
 
@@ -113,7 +116,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
       // The answer belongs to the conversation that is open now, wherever the user goes meanwhile.
       const scope = { key: keyOfOpen() }
       scopesRef.current.add(scope)
-      const { setStreaming, setStreamSteps, setStreamedText, setStreamedReasoning, setChatError, setAbortedTurn, setPlan, setPendingUserMessage, setReconnecting } = settersFor(scope)
+      const { setStreaming, setStreamSteps, setStreamedText, setStreamedReasoning, setChatError, setAbortedTurn, setPlan, setPendingUserMessage, setReconnecting, setChatOffline } = settersFor(scope)
       controllersRef.current.get(scope.key)?.abort()
       const controller = new AbortController()
       controllersRef.current.set(scope.key, controller)
@@ -137,6 +140,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
         return 'aborted'
       }
 
+      setChatOffline(false)
       setChatError(null)
       setAbortedTurn(null)
       setPlan(null)
@@ -189,6 +193,9 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
             break
           case 'done':
             answer.done = decoded.data
+            if (decoded.data.assistantMessage?.meta?.modelFailure) {
+              void queryClient.invalidateQueries({ queryKey: getAdvisorControllerConnectionQueryKey(taxYear) })
+            }
             setBasisMode(decoded.data.mode === 'deterministic_fallback')
             setPlan((prev) => (prev === null ? null : { ...prev, finished: true }))
             break
@@ -222,6 +229,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
         }
         if (result.kind === 'lost') {
           // The answer may well have finished on the server; the stored conversation knows.
+          setChatOffline(true)
           setChatError(tr('advisor.chat.connectionLost'))
           await queryClient.invalidateQueries({ queryKey: sessionKey })
           return null
@@ -243,6 +251,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
       } catch (error) {
         if (controller.signal.aborted) return await endAborted()
         // WEB-14: never "Failed to fetch" in the German UI.
+        setChatOffline(classifyApiFailure(error).kind === 'offline')
         setChatError(advisorFailureText(error, tr, { unknown: tr('advisor.chat.connectionLost') }))
         return null
       } finally {
@@ -333,6 +342,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
     streamedText,
     streamedReasoning,
     chatError,
+    chatOffline: chatOffline && chatError !== null,
     abortedTurn,
     plan,
     pendingUserMessage,

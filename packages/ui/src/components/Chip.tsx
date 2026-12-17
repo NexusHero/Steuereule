@@ -1,5 +1,5 @@
 import { Pressable, Text, type ViewStyle, type TextStyle, type StyleProp } from 'react-native'
-import { type ReactNode } from 'react'
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react'
 import { minTouchHeight } from '../lib/touch-target'
 import { inkOnFunke, useTheme } from '../theme/useTheme'
 import { CheckMark } from './CheckMark'
@@ -7,6 +7,7 @@ import { CheckMark } from './CheckMark'
 export type ChipVariant = 'standard' | 'src' | 'pro'
 
 export interface ChipProps {
+  readonly autoFocus?: boolean
   readonly variant?: ChipVariant
   readonly active?: boolean
   readonly onPress?: () => void
@@ -17,8 +18,12 @@ export interface ChipProps {
 
 const MIN_HEIGHT = 44
 
-export function Chip({ variant = 'standard', active = false, onPress, style, children, testID }: ChipProps) {
+export function Chip({ autoFocus = false, variant = 'standard', active = false, onPress, style, children, testID }: ChipProps) {
   const t = useTheme()
+  const ref = useRef<ComponentRef<typeof Pressable>>(null)
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus()
+  }, [autoFocus])
   // Quiet at rest, the quiet fill (white or the card's graphite) with an outline; a chosen chip is unmistakable: full lime, ink contour and a check mark, so the
   // state never rests on a soft tint alone (WCAG 1.4.1, 1.4.11 — soft lime is ~1.1:1 on a card).
   const night = t.mode === 'dark' ? t.color.flaeche : t.color.nacht
@@ -51,6 +56,7 @@ export function Chip({ variant = 'standard', active = false, onPress, style, chi
 
   return (
     <Pressable
+      ref={ref}
       testID={testID}
       accessibilityRole="button"
       // react-native-web writes nothing for accessibilityState: the attribute is what a screen reader hears.

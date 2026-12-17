@@ -16,7 +16,7 @@ export type PartnerAreaParam = 'lstb' | 'arbeitsweg' | 'schweiz' | 'rente'
 export type CockpitStackParamList = {
   CockpitHome: undefined
   Interview: { year: number }
-  AccountWall: undefined
+  AccountWall: { topic: 'kapital' | 'vermietung' } | undefined
   Lstb: { year: number }
   Pension: { year: number }
   CrossBorder: { year: number }
@@ -35,10 +35,10 @@ export type CockpitStackParamList = {
   Children: { year: number }
   CockpitMasterData: { year: number }
   /** The official Vordrucke on their own screen; `form` opens one first, e.g. `anlage-n`. */
-  OfficialForm: { year: number; form?: string }
+  OfficialForm: { year: number; form?: string; page?: number; scale?: number }
   Partner: { year: number; area: PartnerAreaParam }
   /** The Strom (ADR-0089): one address segment per step, e.g. `spenden` or `auswahl`. */
-  Strom: { year: number; step: string }
+  Strom: { year: number; step: string; from?: 'formular' }
   /** The self-employed area (ADR-0101): `page` is one address segment (`buch`, `bank`, `elster` ...), none is the overview. */
   /** Reached by the Stripe return trip of the self-employment tier: carries the shared return parameter (WEB-1). */
   Business: { year: number; page?: string; person?: 'A' | 'B'; betrieb?: string } & PaymentReturnParams
@@ -83,7 +83,7 @@ export type HistoryStackParamList = {
 export type AppTabParamList = {
   Cockpit: NavigatorScreenParams<CockpitStackParamList> | undefined
   Owl: undefined
-  Receipts: undefined
+  Receipts: { unassigned?: boolean } | undefined
   /** The Verlauf over all years (ADR-0098); it took over the year list. */
   History: NavigatorScreenParams<HistoryStackParamList> | undefined
   Profile: NavigatorScreenParams<ProfileStackParamList> | undefined

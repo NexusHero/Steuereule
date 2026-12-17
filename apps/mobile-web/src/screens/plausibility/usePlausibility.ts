@@ -22,6 +22,8 @@ export type PlausibilityStatus = 'loading' | 'error' | 'ready'
 
 export interface UsePlausibilityOptions {
   readonly enabled?: boolean
+  /** A running year has no forms. Optional checks only add hints outside the filing flow. */
+  readonly printout?: 'required' | 'unavailable' | 'optional'
 }
 
 export interface PlausibilityHookResult {
@@ -84,25 +86,26 @@ export function usePlausibility(
   const enabled = options.enabled ?? true
   const lstbQuery = useLstbControllerGetLstb(taxYear, undefined, { query: { enabled } })
   const interviewQuery = useInterviewControllerGetInterview(taxYear, undefined, { query: { enabled } })
-  const printoutQuery = usePrintoutControllerCheck(taxYear, { query: { enabled } })
+  const checkForms = enabled && options.printout !== 'unavailable'
+  const printoutQuery = usePrintoutControllerCheck(taxYear, { query: { enabled: checkForms, retry: false } })
   const capability = useSelfEmploymentCapability()
 
   const retry = () => {
     void lstbQuery.refetch()
     void interviewQuery.refetch()
-    void printoutQuery.refetch()
+    if (checkForms) void printoutQuery.refetch()
   }
 
   if (!enabled) {
     return { status: 'ready', conflicts: [], notices: [], missingForPrintout: null, missingPrintoutFields: [], printoutHints: [], answers: {}, retry }
   }
 
-  if (lstbQuery.isPending || interviewQuery.isPending || printoutQuery.isPending || (enabled && capability.pending)) {
+  if (lstbQuery.isPending || interviewQuery.isPending || (checkForms && printoutQuery.isPending) || capability.pending) {
     return { status: 'loading', conflicts: [], notices: [], missingForPrintout: null, missingPrintoutFields: [], printoutHints: [], answers: {}, retry }
   }
 
-  if (lstbQuery.isError || interviewQuery.isError) {
-    const error: unknown = lstbQuery.error ?? interviewQuery.error
+  if (lstbQuery.isError || interviewQuery.isError || (options.printout === 'required' && printoutQuery.isError)) {
+    const error: unknown = lstbQuery.error ?? interviewQuery.error ?? printoutQuery.error
     return { status: 'error', conflicts: [], notices: [], missingForPrintout: null, missingPrintoutFields: [], printoutHints: [], answers: {}, retry, error }
   }
 
@@ -110,7 +113,7 @@ export function usePlausibility(
   const answers = interviewQuery.data.data.answers as Answers
   const result = checkPlausibility(foldInputs(data, answers, capability.enabled), { selfEmployment: capability.enabled })
   // The printout check only adds hints; when it fails, the count of missing details stays unknown (null).
-  const printout = printoutQuery.data?.data ?? null
+  const printout = checkForms ? printoutQuery.data?.data ?? null : null
 
   return {
     status: 'ready',

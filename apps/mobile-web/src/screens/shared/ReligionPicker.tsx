@@ -12,7 +12,7 @@ const COMMON_RELIGIONS = ['VD', 'EV', 'RK'] as const
  * The Religion am 31.12. without a wall of fifteen chips (#682): the three common answers, then „Andere“,
  * which folds out the rest. A stored answer from the rest keeps the list open, so it is always visible.
  */
-export function ReligionPicker({ value, onPick, testIDPrefix }: { readonly value: string | null; readonly onPick: (key: (typeof RELIGION_KEYS)[number]) => void; readonly testIDPrefix: string }) {
+export function ReligionPicker({ value, onPick, testIDPrefix, focusFirst = false }: { readonly focusFirst?: boolean; readonly value: string | null; readonly onPick: (key: (typeof RELIGION_KEYS)[number]) => void; readonly testIDPrefix: string }) {
   const theme = useTheme()
   const { t } = useTranslation(APP_NS)
   const isCommon = (key: string) => (COMMON_RELIGIONS as readonly string[]).includes(key)
@@ -22,8 +22,8 @@ export function ReligionPicker({ value, onPick, testIDPrefix }: { readonly value
   return (
     <View style={{ gap: theme.space.s2, marginTop: theme.space.s2 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
-        {RELIGION_KEYS.filter(isCommon).map((key) => (
-          <Chip key={key} active={value === key} onPress={() => onPick(key)} testID={`${testIDPrefix}-religion-${key}`}>
+        {RELIGION_KEYS.filter(isCommon).map((key, index) => (
+          <Chip key={key} autoFocus={focusFirst && index === 0} active={value === key} onPress={() => onPick(key)} testID={`${testIDPrefix}-religion-${key}`}>
             {t(`stammdaten.religionen.${key}`)}
           </Chip>
         ))}

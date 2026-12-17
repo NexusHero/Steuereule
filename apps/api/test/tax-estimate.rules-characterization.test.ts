@@ -1,3 +1,5 @@
+import type { RentalObjectRecord } from '../src/rental/rental.repository.js'
+import { asCents } from '@steuereule/core'
 // What the estimate service does with the tax rules it hands to the core: the rental surplus with the
 // building AfA, the deductible social security, the provision lines of the LStB, the joint § 35a reduction
 // and the cases it does not price. Pinned through the service with fakes, so the move of these rules
@@ -57,47 +59,47 @@ async function couple(env: ReturnType<typeof setup>) {
 }
 
 describe('rental surplus of the couple estimate (§ 21 EStG, AfA § 7 Abs. 4 Satz 1 EStG)', () => {
-  async function surplusOf(rental: Record<string, string | null>) {
+  async function surplusOf(rental: Omit<RentalObjectRecord, 'id' | 'userId' | 'taxYear'>) {
     const env = setup()
     await couple(env)
     env.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '82000', lohnsteuer: '9890', sozialversicherung: '15473' })
     env.lstb.seed({ userId: B, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
-    env.rental.seed({ id: 'o1', userId: 'a', taxYear: 2025, ...rental } as never)
+    env.rental.seed({ id: 'o1', userId: 'a', taxYear: 2025, ...rental })
     return env.service.getState('a', 2025)
   }
 
   it('rent and Umlagen less costs, interest and 2 % AfA for a building completed 1925–2022', async () => {
     // 14.400 + 600 − 3.200 − 1.000 − 2 % of 280.000 (5.600) = 5.200
-    const status = range(await surplusOf({ mieteinnahmen: '14400', umlagen: '600', werbungskosten: '3200', schuldzinsen: '1000', anschaffungskosten: '280000', baujahr: '1995' }))
-    expect(status.breakdown?.rentalSurplusEur).toBe(5200)
+    const status = range(await surplusOf({ mieteinnahmen: asCents(1440000), umlagen: asCents(60000), werbungskosten: asCents(320000), schuldzinsen: asCents(100000), anschaffungskosten: asCents(28000000), baujahr: '1995' }))
+    expect(status.breakdown?.rentalSurplusEur).toBe(520_000)
   })
 
   it('2,5 % for a building completed before 1925 and 3 % from 2023', async () => {
     // 14.400 − 3.200 − 2,5 % of 280.000 (7.000) = 4.200
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1924' })).breakdown?.rentalSurplusEur).toBe(4200)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '1924' })).breakdown?.rentalSurplusEur).toBe(420_000)
     // 14.400 − 3.200 − 3 % of 280.000 (8.400) = 2.800
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '2023' })).breakdown?.rentalSurplusEur).toBe(2800)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '2023' })).breakdown?.rentalSurplusEur).toBe(280_000)
   })
 
   it('building costs without the year of completion: no figure, the AfA rate is open (was an AfA of 0 € before the move)', async () => {
-    expect(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: null })).toEqual({ kind: 'offen', missing: ['baujahr'] })
+    expect(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: null })).toEqual({ kind: 'offen', missing: ['baujahr'] })
   })
 
   it('in the year of acquisition the AfA counts the months from the month of acquisition (§ 7 Abs. 1 Satz 4 EStG)', async () => {
     // bought 15.3.2025: January and February before March, 10/12 of 2 % of 280.000 (5.600) = 4.667 (4.666,67)
     // 14.400 − 3.200 − 4.667 = 6.533
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1995', anschaffungsdatum: '2025-03-15' })).breakdown?.rentalSurplusEur).toBe(6533)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '1995', anschaffungsdatum: '2025-03-15' })).breakdown?.rentalSurplusEur).toBe(653_300)
     // bought in 2024: the whole 5.600, 14.400 − 3.200 − 5.600 = 5.600
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1995', anschaffungsdatum: '2024-03-15' })).breakdown?.rentalSurplusEur).toBe(5600)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '1995', anschaffungsdatum: '2024-03-15' })).breakdown?.rentalSurplusEur).toBe(560_000)
   })
 
   it('a building completed in the tax year without a date of acquisition: the AfA is open', async () => {
-    expect(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '2025', anschaffungsdatum: null })).toEqual({ kind: 'offen', missing: ['anschaffungsdatum'] })
+    expect(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '2025', anschaffungsdatum: null })).toEqual({ kind: 'offen', missing: ['anschaffungsdatum'] })
   })
 
   it('no AfA without acquisition costs', async () => {
     // 14.400 − 3.200 = 11.200
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: null, baujahr: null })).breakdown?.rentalSurplusEur).toBe(11200)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: null, baujahr: null })).breakdown?.rentalSurplusEur).toBe(1_120_000)
   })
 })
 
@@ -108,7 +110,7 @@ describe('deductible social security of an employee (§ 10 Abs. 2 Satz 1 Nr. 1 E
     env.lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '78000', lohnsteuer: '18000', sozialversicherung: '18000', zuschuesseKvPv: '5000' })
     const status = range(await env.service.getState('u', 2025))
     // 18.000 − 5.000 = 13.000; 91 % = 11.830, 93 % = 12.090
-    expect(status.provision).toEqual({ from: 11830, to: 12090 })
+    expect(status.provision).toEqual({ from: 1_183_000, to: 1_209_000 })
   })
 
   it('never lets the subsidies make the contributions negative', async () => {
@@ -130,7 +132,7 @@ describe('provision lines of the German certificates (ADR-0094)', () => {
     const status = range(await env.service.getState('a', 2025))
     // Altersvorsorge 2025 at 100 %: 7.000 + 7.000 + 4.000 + 4.000 − employer 11.000 = 11.000.
     // KV 6.500 − 4 % Krankengeld (160 + 100) + PV 1.500 = 7.740 above the 3.800 cap of Abs. 4: 7.740.
-    expect(status.provision).toEqual({ from: 18740, to: 18740 })
+    expect(status.provision).toEqual({ from: 1_874_000, to: 1_874_000 })
   })
 
   it('keeps the range when a spouse’s employer share (Zeile 22) is not recorded (was taken as the employee share before the move)', async () => {
@@ -140,7 +142,7 @@ describe('provision lines of the German certificates (ADR-0094)', () => {
     env.lstb.seed({ userId: B, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '7700', rvArbeitnehmer: '4000', kvArbeitnehmer: '2500', pvArbeitnehmer: '600', avArbeitnehmer: '600', zuschuesseKvPv: '0' })
     const status = range(await env.service.getState('a', 2025))
     // 91 % / 93 % of each spouse's contributions: 11.739 + 7.007 = 18.746 and 11.997 + 7.161 = 19.158.
-    expect(status.provision).toEqual({ from: 18746, to: 19158 })
+    expect(status.provision).toEqual({ from: 1_874_600, to: 1_915_800 })
   })
 })
 
@@ -154,7 +156,7 @@ describe('joint § 35a reduction of a couple', () => {
     env.lstb.seed({ userId: B, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
     const status = range(await env.service.getState('a', 2025))
     // 20 % of 25.000 = 5.000, capped at 4.000; 20 % of 7.000 = 1.400, capped at 1.200.
-    expect(status.breakdown?.householdReductionEur).toBe(5200)
+    expect(status.breakdown?.householdReductionEur).toBe(520_000)
   })
 })
 
@@ -185,12 +187,12 @@ describe('Bundesland of the church tax from the postal code', () => {
 
   it('a postal code in one Land gives its rate (80331 München: 8 %)', async () => {
     const { due, tax } = await churchTaxOf('80331')
-    expect(due).toEqual({ from: Math.floor(tax.from * 0.08), to: Math.floor(tax.to * 0.08) })
+    expect(due).toEqual({ from: Math.floor(tax.from / 100 * 0.08) * 100, to: Math.floor(tax.to / 100 * 0.08) * 100 })
   })
 
   it('a postal code in two Länder gives no Land, so the rate stays 8–9 % (97896 Freudenberg BW / Collenberg BY)', async () => {
     const { due, tax } = await churchTaxOf('97896')
-    expect(due).toEqual({ from: Math.floor(tax.from * 0.08), to: Math.floor(tax.to * 0.09) })
+    expect(due).toEqual({ from: Math.floor(tax.from / 100 * 0.08) * 100, to: Math.floor(tax.to / 100 * 0.09) * 100 })
   })
 })
 

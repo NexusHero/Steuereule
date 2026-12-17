@@ -1,6 +1,7 @@
+import { asCents } from '../../common/cents'
 import { describe, expect, it } from 'vitest'
 import { estimateTradeTax } from '../business-taxes'
-import { financingAddition, landDeduction, tradeTaxCredit, tradeTaxReturn } from './trade-tax'
+import { financingAddition, landDeduction, tradeTaxCreditCents, tradeTaxCredit, tradeTaxReturn } from './trade-tax'
 
 describe('Hinzurechnungen and Kürzungen (§§ 8, 9 GewStG)', () => {
   it('adds a quarter of the financing components above 200.000 €', () => {
@@ -80,4 +81,13 @@ describe('§ 35 EStG credit', () => {
     // Messbetrag 1.000 € × 4,0 = 4.000 €, but at 380 % only 3.800 € trade tax is due.
     expect(tradeTaxCredit([{ income: { tradeEur: 60_000, otherTypesEur: [] }, businesses: [{ baseAmountEur: 1_000, tradeTaxEur: 3_800 }] }], 20_000).creditEur).toBe(3_800)
   })
+})
+
+it('floors the exact income share once, including a ceiling just short of one cent', () => {
+  const basis = [{
+    income: { tradeEur: asCents(1), otherTypesEur: [asCents(10_000)] },
+    businesses: [{ baseAmountEur: asCents(1), tradeTaxEur: asCents(4) }],
+  }]
+  expect(tradeTaxCreditCents(basis, asCents(10_000)).creditEur).toBe(0)
+  expect(tradeTaxCreditCents(basis, asCents(10_001)).creditEur).toBe(1)
 })

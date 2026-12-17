@@ -1,36 +1,10 @@
 import {
-  EMPTY_WAGE_TAX_CERTIFICATE,
-  LSTB_SOCIAL_LINES,
-  deserializeWageTaxCertificateField,
-  lstbSocialSecurityFromLines,
-  lstbSubsidyHealthPart,
-  lstbSubsidyQuestionOpen,
-  lstbSubsidyTotal,
-  type LstbLineValues,
-  type WageTaxCertificateData,
+  type WageLines,
+  socialSecurityCents,
+  healthSubsidyCents,
+  totalSubsidyCents,
 } from '@steuereule/core'
 import type { LstbLinePatch, WageTaxCertificateRecord, WageTaxCertificateRepository } from './lstb.repository.js'
-
-const wholeEuros = (value: string | null | undefined): number | null => (value !== null && value !== undefined && /^\d+$/.test(value) ? Number(value) : null)
-
-/** Zeilen 22–27, 24c and 24 as numbers; anything unreadable counts as not entered. */
-export function lstbLineValuesFrom(record: WageTaxCertificateRecord | null): LstbLineValues {
-  return {
-    ...Object.fromEntries(LSTB_SOCIAL_LINES.map((line) => [line, wholeEuros(record?.[line])])),
-    zuschuesseKvPv: wholeEuros(record?.zuschuesseKvPv),
-  }
-}
-
-export function wageTaxCertificateDataFrom(record: WageTaxCertificateRecord | null): WageTaxCertificateData {
-  if (record === null) return EMPTY_WAGE_TAX_CERTIFICATE ?? EMPTY_WAGE_TAX_CERTIFICATE
-  return {
-    bruttoarbeitslohn: deserializeWageTaxCertificateField(record.bruttoarbeitslohn),
-    lohnsteuer: deserializeWageTaxCertificateField(record.lohnsteuer),
-    // Zeile 25 or 26 filled without an answer to Zeile 24: the social security is not complete yet,
-    // whatever sum is stored (ADR-0093). The mask, the estimate and the owl's checklist all read this.
-    sozialversicherung: lstbSubsidyQuestionOpen(lstbLineValuesFrom(record)) ? { kind: 'offen' } : deserializeWageTaxCertificateField(record.sozialversicherung),
-  }
-}
 
 /**
  * Where a write comes from decides what a stored Zeile 24 means when Zeile 24c changes.
@@ -55,16 +29,16 @@ export async function storeLstbLines(
   source: LstbWriteSource,
 ): Promise<WageTaxCertificateRecord> {
   const current = await repository.findForUserAndYear(userId, taxYear)
-  const before = lstbLineValuesFrom(current)
-  const merged = lstbLineValuesFrom({ userId, taxYear, bruttoarbeitslohn: null, lohnsteuer: null, sozialversicherung: null, ...current, ...patch })
-  const sum = lstbSocialSecurityFromLines(merged)
+  const before: WageLines = current ?? {}
+  const merged = { ...current, ...patch }
+  const sum = socialSecurityCents(merged)
   // A changed Zeile 24c moves the whole of Zeile 24; its health part (24a or 24b) stays as answered.
   const carePartKnownBefore = before.zuschussPv !== null && before.zuschussPv !== undefined
   const rederive = patch.zuschussPv !== undefined && (source === 'mask' || carePartKnownBefore)
-  const total = rederive ? lstbSubsidyTotal(lstbSubsidyHealthPart(before), merged.zuschussPv) : null
+  const total = rederive ? totalSubsidyCents(healthSubsidyCents(before), merged.zuschussPv) : null
   return repository.setLines(userId, taxYear, {
     ...patch,
-    ...(sum !== null ? { sozialversicherung: String(sum) } : {}),
-    ...(total !== null ? { zuschuesseKvPv: String(total) } : {}),
+    ...(sum !== null ? { sozialversicherung: sum } : {}),
+    ...(total !== null ? { zuschuesseKvPv: total } : {}),
   })
 }

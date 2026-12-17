@@ -255,6 +255,8 @@ and the API refuses to start with a value it would otherwise ignore.
   installed apps off from updates until the store version built with the new certificate replaces them, so the wizard
   keeps an existing pair.
 - Device list: `GEOIP_DATABASE_PATH` (OPS-15, above).
+- Leave `TAX_MONEY_STORAGE` unset for the first release. Enable `minor-v1` only once all readers and rollback
+  versions accept both formats. Follow [the tax money rollout](../apps/api/TAX-MONEY.md) before migrating existing records.
 - Cookies and field keys: `COOKIE_SAME_SITE` (`lax` or `none`; unset: `lax` when API and web app share an
   origin, else `none`), `FIELD_ENCRYPTION_PER_USER` (ADR-0110 stage: `off`, `read` (default) or `write`; see
   "Per-user field keys" below).

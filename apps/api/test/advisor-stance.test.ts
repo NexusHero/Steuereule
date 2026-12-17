@@ -193,3 +193,28 @@ describe('tasks of the owl (#501)', () => {
     expect(buildCaseBlock({ digest: DIGEST })).not.toContain('Aufgabe für diese Antwort')
   })
 })
+
+it('refreshes current interview values after chat history when users change a field by hand', () => {
+  const context = describeTurnContext({ request: {
+    digest: { ...DIGEST, catalogExpenses: { ...DIGEST.catalogExpenses, donationsEur: 185.09 }, interviewChoices: { einkuenfte: 'Beides' } },
+    message: 'Wie ist der aktuelle Stand?',
+    history: [{ role: 'assistant', content: 'Es sind 180 € erfasst.' }],
+  } })
+  expect(context).toContain('"donationsEur":185.09')
+  expect(context).toContain('"einkuenfte":"Beides"')
+  expect(context).not.toContain('180 €')
+})
+
+it('does not infer cash receipts from invoices and a single late payment', () => {
+  const request = {
+    digest: DIGEST,
+    message: 'Ich ermittle per EÜR. Eine Zahlung kam erst im Januar des Folgejahrs.',
+    history: [{ role: 'user' as const, content: 'Ich schrieb Rechnungen über 38.000 Euro. Privattext' }],
+  }
+  const context = describeTurnContext({ request })
+  expect(context).toContain('Restbetrag nur unter der ausdrücklichen Annahme')
+  expect(context).toContain('regelmäßig wiederkehrende')
+  expect(context).toContain('[estg-11-1]')
+  expect(context).not.toMatch(/38.000|Privattext/)
+  expect(describeTurnContext({ request: { ...request, message: 'Mein Weg zur Arbeit?' } })).not.toContain('Restbetrag')
+})

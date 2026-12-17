@@ -1,3 +1,4 @@
+import type { Cents } from '@steuereule/core'
 // The stored facts `printoutValues` reads, as the printout service collects them (ADR-0050).
 import type { CapitalDepotClassification, CapitalFieldId, CrossBorderStatus, HealthInsurance } from '@steuereule/core'
 
@@ -10,7 +11,11 @@ export interface PersonBFacts {
   geburtsdatum: string | null
   religion?: string | null
   beruf?: string | null
+  wageColumns?: string | null
   lohnsteuer?: string | null
+  solidaritaetszuschlag?: string | null
+  kirchensteuer?: string | null
+  kirchensteuerEhegatte?: string | null
   bruttoarbeitslohn?: string | null
   pension?: { rentenart: string | null; jahresbetrag: string | null } | null
   chSalaryCertificate?: ChSalaryCertificateFacts | null
@@ -71,6 +76,8 @@ export interface RentalFacts {
   baujahr: string | null
   werbungskosten: string | null
   depreciationAsLastYear: boolean | null
+  depreciationStatement?: string | null
+  acquisitionDate?: string | null
   umlagen?: string | null
   schuldzinsen?: string | null
   einheiten?: string | null
@@ -125,6 +132,7 @@ export interface RiesterFacts {
 
 /** Anlage N Zeilen 27–31: the facts only — the Finanzamt computes the Entfernungspauschale itself. */
 export interface CommuteFacts {
+  otherWorkplaceAvailable?: boolean | null
   homeOfficeDays?: number
   workdaysPerWeek: number
   daysOff: number
@@ -142,6 +150,7 @@ export interface CommuteFacts {
 }
 
 export interface SecondWayFacts {
+  daysOff: number
   commuteDays: number
   oneWayKm: number
   withCar: boolean
@@ -157,12 +166,12 @@ export interface SecondWayFacts {
 export type WaysInForm = 'all' | 'first' | 'second'
 
 export interface WorkExpenseFacts {
-  professionalBodiesEur: number | null
+  professionalBodiesEur: Cents | null
   professionalBodiesNote: string | null
-  workEquipmentEur: number | null
+  workEquipmentEur: Cents | null
   workEquipmentNote: string | null
-  accountFeesEur: number | null
-  otherWorkExpensesEur: number | null
+  accountFeesEur: Cents | null
+  otherWorkExpensesEur: Cents | null
   otherWorkExpensesNote: string | null
 }
 
@@ -185,7 +194,11 @@ export interface PrintoutFacts {
     finanzamt: string | null
     telefon: string | null
   } | null
+  wageColumns?: string | null
   lohnsteuer?: string | null
+  solidaritaetszuschlag?: string | null
+  kirchensteuer?: string | null
+  kirchensteuerEhegatte?: string | null
   bruttoarbeitslohn: string | null
   pension?: { rentenart: string | null; jahresbetrag: string | null } | null
   link?: LinkFacts | null

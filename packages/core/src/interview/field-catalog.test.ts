@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   AI_FORBIDDEN_FIELDS,
@@ -6,12 +7,37 @@ import {
   OWL_PERSONAL_DATA_CONSENT_VERSION,
   isAiWritableField,
   describeFieldForPrompt,
+  documentFieldCents,
   fieldSpec,
   fieldsOfScreen,
   validateFieldValue,
 } from './field-catalog'
 import { QUESTIONS } from './interview'
 import { SCREENS } from './marking'
+
+describe('whole-euro document proposals', () => {
+  it.each([
+    'spenden-betrag', 'fortbildung-kosten', 'umzug-kosten', 'gesundheit-betrag',
+    'dhf-miete', 'haushalt-dienstleistung-betrag', 'haushalt-handwerker-betrag',
+    'haushalt-handwerker-rechnungsbetrag', 'haushalt-minijob-betrag',
+  ])('rounds an expense up only for the whole-euro proposal in %s', field => {
+    expect(documentFieldCents('interview', field, asCents(25000))).toBe(25000)
+    expect(documentFieldCents('interview', field, asCents(25001))).toBe(25100)
+    expect(documentFieldCents('interview', field, asCents(25049))).toBe(25100)
+    expect(validateFieldValue('interview', field, '250,01 EUR')).toEqual({ ok: true, value: '251' })
+    expect(validateFieldValue('interview', field, '250.49')).toEqual({ ok: true, value: '251' })
+    expect(validateFieldValue('interview', field, '250.00')).toEqual({ ok: true, value: '250' })
+    expect(validateFieldValue('interview', field, '250.01 CHF').ok).toBe(false)
+    expect(validateFieldValue('interview', field, '9'.repeat(32) + '.01').ok).toBe(false)
+  })
+
+  it('keeps expense cents for work equipment and decimal wage lines', () => {
+    expect(documentFieldCents('commute', 'workEquipmentEur', asCents(25001))).toBe(25001)
+    for (const field of ['bruttoarbeitslohn', 'lohnsteuer', 'sozialversicherung']) {
+      expect(documentFieldCents('lstb', field, asCents(25001))).toBe(25001)
+    }
+  })
+})
 
 const ok = (value: string) => ({ ok: true, value })
 
@@ -50,16 +76,24 @@ describe('validateFieldValue', () => {
   })
 
   it('takes amounts the way people and models write them, and stores plain digits', () => {
-    for (const written of ['5000', '5.000', '5 000', '5.000 €', '5000 EUR', '5000,00', "5'000 CHF", ' 5000 ']) {
+    for (const written of ['5000', '5.000', '5 000', '5.000 €', '5000 EUR', "5'000 EUR", ' 5000 ']) {
       expect(validateFieldValue('lstb', 'bruttoarbeitslohn', written), written).toEqual(ok('5000'))
     }
+    expect(validateFieldValue('lstb', 'bruttoarbeitslohn', '5000,00')).toEqual(ok('5000.00'))
     expect(validateFieldValue('lstb', 'bruttoarbeitslohn', '1.234.567')).toEqual(ok('1234567'))
   })
 
-  it('rounds cents and rappen to the whole amount the forms take, half up', () => {
-    const cases: [string, string][] = [['5000,50', '5001'], ['948,60', '949'], ["3'592.80 CHF", '3593'], ['7.021,48 €', '7021'], ['2938.17', '2938'], ['0,49', '0']]
+  it('preserves gross wage cents even when the form later takes whole euros', () => {
+    const cases: [string, string][] = [['5000,50', '5000.50'], ['948,60', '948.60'], ["3'592.80 EUR", '3592.80'], ['7.021,48 €', '7021.48'], ['2938.17', '2938.17'], ['0,49', '0.49']]
     for (const [written, stored] of cases) expect(validateFieldValue('lstb', 'bruttoarbeitslohn', written), written).toEqual(ok(stored))
-    expect(validateFieldValue('chLohnausweis', 'andere-leistungen', '-118,40')).toEqual(ok('-118'))
+    expect(validateFieldValue('chLohnausweis', 'andere-leistungen', '-118,40')).toEqual(ok('-118.40'))
+  })
+
+  it('refuses an explicit currency that does not match the target field', () => {
+    for (const raw of ["5'000 CHF", '5000 Fr.', '19,90 chf']) {
+      expect(validateFieldValue('lstb', 'bruttoarbeitslohn', raw).ok).toBe(false)
+    }
+    expect(validateFieldValue('chLohnausweis', 'krankenkasseChf', '12,30 €').ok).toBe(false)
   })
 
   it('refuses what is not an amount instead of guessing', () => {
@@ -129,7 +163,7 @@ describe('validateFieldValue', () => {
 
 describe('describeFieldForPrompt', () => {
   it('tells the model what a value looks like', () => {
-    expect(describeFieldForPrompt(fieldSpec('lstb', 'bruttoarbeitslohn')!)).toBe('bruttoarbeitslohn (Betrag, ganze Zahl)')
+    expect(describeFieldForPrompt(fieldSpec('lstb', 'bruttoarbeitslohn')!)).toBe('bruttoarbeitslohn (Euro mit Cent)')
     expect(describeFieldForPrompt(fieldSpec('commute', 'transport')!)).toBe('transport („pkw“ | „oepnv“ | „andere“)')
     expect(describeFieldForPrompt(fieldSpec('kind', 'registeredWithMeAllYear')!)).toBe('registeredWithMeAllYear („true“ | „false“)')
     expect(describeFieldForPrompt(fieldSpec('interview', 'weg')!)).toBe('weg (ganze Zahl 0–999)')
@@ -173,10 +207,10 @@ describe('the daily accident benefit (UVG/SUVA) in the catalogue', () => {
 })
 
 describe('where the daily benefit came from (taggeldQuelle)', () => {
-  it('is one of the six answers, which the owl may write, with a hint naming the field of each', () => {
+  it('is one of the current or legacy answers, which the owl may write, with a hint naming the field of each', () => {
     const spec = fieldSpec('chLohnausweis', 'taggeldQuelle')
     expect(spec?.aiWritable).toBe(true)
-    expect(spec?.value).toEqual({ kind: 'enum', values: ['krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'] })
+    expect(spec?.value).toEqual({ kind: 'enum', values: ['eigenerAnspruch', 'eigenerAnteil', 'arbeitgeberAnspruch', 'ungeklaert', 'krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'] })
     expect(validateFieldValue('chLohnausweis', 'taggeldQuelle', 'beides')).toEqual(ok('beides'))
     expect(validateFieldValue('chLohnausweis', 'taggeldQuelle', 'Arbeitgeber').ok).toBe(false)
     const hint = describeFieldForPrompt(spec!)
@@ -320,3 +354,15 @@ describe('the child benefit an assistant enters (ADR-0052 amendment 2)', () => {
     expect(describeFieldForPrompt(spec)).toContain('im Jahr')
   })
 })
+
+it.each([['chLohnausweis', 'krankenkasseChf'], ['lstb', 'lohnsteuer'], ['lstb', 'solidaritaetszuschlag']])(
+  'keeps grouping and hundredths distinct for %s.%s',
+  (screen, field) => {
+    for (const [raw, value] of [['3.593', '3593'], ['1.480,20', '1480.20'], ["1'480.20", '1480.20'], ['1480.2', '1480.2']] as const) {
+      expect(validateFieldValue(screen, field, raw)).toEqual({ ok: true, value })
+    }
+    for (const raw of ['12,345', '5.5.100', '1,22,33', '1480.201', '1e3', '-500']) {
+      expect(validateFieldValue(screen, field, raw).ok).toBe(false)
+    }
+  },
+)

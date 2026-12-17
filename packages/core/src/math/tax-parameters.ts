@@ -8,6 +8,19 @@ import {
   type WageTaxYear,
 } from './tarif'
 
+/** § 6 Abs. 1 Nr. 4 Satz 2 Nr. 1 EStG. Battery deduction by acquisition year, in cents. */
+export const CAR_BATTERY_DEDUCTION = {
+  baseYear: 2013, perKwhCents: 50_000, annualKwhDecreaseCents: 5_000,
+  capCents: 1_000_000, annualCapDecreaseCents: 50_000,
+} as const
+
+/** § 6 Abs. 1 Nr. 4 Satz 2 Nr. 3, § 52 Abs. 12 Satz 5, 6 EStG. Acquisition date governs the cap. */
+export function electricCarCapCents(acquired: string): number {
+  if (acquired <= '2023-12-31') return 6_000_000
+  if (acquired <= '2025-06-30') return 7_000_000
+  return 10_000_000
+}
+
 /** § 9 Abs. 1 Satz 3 Nr. 4 EStG: Entfernungspauschale je Arbeitstag. */
 export interface CommuteParameters {
   readonly firstKmThreshold: number
@@ -416,6 +429,9 @@ export function valueForYear<T>(steps: YearSteps<T>, year: number): T {
 }
 
 /** The first year in which each new rule applies. */
+/** Anlage V, line 33 uses a combined 1/2 code from this form year onwards. */
+export const FIRST_COMBINED_RENTAL_AFA_YEAR = 2023
+
 export const RULE_CHANGE_YEARS = {
   /** JStG 2022: the Arbeitszimmer as a 1.260 € Jahrespauschale; outside the centre of work only the Tagespauschale (§ 4 Abs. 5 Satz 1 Nr. 6b EStG). */
   homeOfficeReform: 2023,
@@ -443,9 +459,9 @@ export function appliesFrom(change: RuleChange, year: number): boolean {
 }
 
 /** § 10 Abs. 1 Nr. 5 EStG: share of Kinderbetreuungskosten and cap per child. */
-export const CHILDCARE_DEDUCTION_STEPS: YearSteps<{ readonly share: number; readonly capEur: number }> = [
-  { from: ALWAYS, value: { share: 2 / 3, capEur: 4000 } },
-  { from: RULE_CHANGE_YEARS.childcareEightyPercent, value: { share: 0.8, capEur: 4800 } },
+export const CHILDCARE_DEDUCTION_STEPS: YearSteps<{ readonly numerator: number; readonly denominator: number; readonly capEur: number }> = [
+  { from: ALWAYS, value: { numerator: 2, denominator: 3, capEur: 4000 } },
+  { from: RULE_CHANGE_YEARS.childcareEightyPercent, value: { numerator: 4, denominator: 5, capEur: 4800 } },
 ]
 
 /**
@@ -733,9 +749,16 @@ export const SWISS_RETURN_RULE = { from: 2026, minimumShare: 0.2 } as const
 
 /** Dates of independently reviewed sources. Separate from the amounts checked by the CI matrix. */
 export const ADVICE_PERIODS = {
+  officeDailyArchiveYear: 2022,
   officeDailyFrom: 2023,
   employeeCurrentFrom: 2023,
   commuteSourcesFrom: 2025,
   uniformCommuteFrom: 2026,
   swissShareFrom: 2026,
+} as const
+
+/** Anlage N-Gre, Zeilen 25 und 78–83. Employee shares in basis points
+ * (BSV Merkblatt 2.01, ALV ceiling per Art. 22 UVV, Art. 15a DBA Schweiz). */
+export const SWISS_WAGE_RATES = {
+  ahvIvBp: 505, eoBp: 25, alvBp: 110, alvLimitChf: 148200, maxWithholdingBp: 450,
 } as const

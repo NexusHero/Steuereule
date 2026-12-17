@@ -1,3 +1,4 @@
+import { centsFromEuro } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { estimateMarriedCouple, type MarriedEstimateInput } from './married-estimate'
 import type { PersonProvision } from '../domains/provision'
@@ -54,7 +55,7 @@ describe('notice parity: a couple of Grenzgänger with one child', () => {
       // Donations 3.135 € and 80 % of 591 € childcare.
       donations: 3135 + 473,
       householdReductionEur: 70,
-      healthExpensesEur: 390,
+      healthExpensesCent: centsFromEuro(390),
       childrenProvision: { healthBasicEur: 0, careEur: 0, otherEur: 556 },
       capitalIncomeEur: 449,
     })

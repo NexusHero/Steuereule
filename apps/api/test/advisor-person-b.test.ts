@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0073: in a joint return the owl drafts Person B's figures for B, through the same write path
 // the masks use for B (LinkService.dataUser), and never as the user's own.
 import { describe, expect, it } from 'vitest'
@@ -67,7 +68,7 @@ describe('the owl drafts the spouse’s figures for Person B', () => {
 
     await kit.service.applyBatch(USER, YEAR, { drafts: actions.map((a) => ({ actionId: a.actionId })) })
     expect((await kit.commuteRepo.findForUserAndYear(spouse, YEAR))?.oneWayKm).toBe(24)
-    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.fields['bruttolohn-total']).toBe('84000')
+    expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.fields['bruttolohn-total']).toBe(8400000)
     expect((await kit.commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(12)
     expect(await kit.chRepo.findForUserAndYear(USER, YEAR)).toBeNull()
 
@@ -215,6 +216,37 @@ describe('the owl refuses a draft for Person B where there is none to write for'
 })
 
 describe('without the model, the rules never put the spouse’s figures into the user’s fields', () => {
+  it.each(['direct', 'engine fallback'])('offers only B’s explicitly named commute and keeps A intact across apply and undo (%s)', async mode => {
+    const kit = buildAdvisorTestKit(mode === 'direct' ? undefined : new LangGraphAdvisorEngine({
+      ...runtime,
+      resolveSlot: async slot => ({ slot, enabled: false, provider: 'deterministic', model: 'deterministic-fallback', apiKey: null }),
+    }, () => null))
+    const spouse = await jointReturn(kit)
+    await kit.commuteRepo.save(USER, YEAR, commute(12))
+    const message = 'Wir sind gemeinsam veranlagt. Person B fährt 24 km zur Arbeit. Bitte erfasse den Arbeitsweg für Person B.'
+    const draft = metaOf(await collect(kit.service.streamMessage(USER, YEAR, { message }))).action
+    expect(draft).toMatchObject({ person: 'B', screen: 'commute', field: 'oneWayKm', newValue: '24' })
+    expect(draft?.label).toContain('Person B')
+    await kit.service.applyAction(USER, YEAR, draft!.actionId)
+    expect((await kit.commuteRepo.findForUserAndYear(spouse, YEAR))?.oneWayKm).toBe(24)
+    expect((await kit.commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(12)
+    await kit.service.undoAction(USER, YEAR, draft!.actionId)
+    expect((await kit.commuteRepo.findForUserAndYear(spouse, YEAR))?.oneWayKm ?? null).toBeNull()
+  })
+
+  it('never sends uncertain or unrecordable commutes to A', async () => {
+    const kit = buildAdvisorTestKit()
+    const turn = async (message: string) => metaOf(await collect(kit.service.streamMessage(USER, YEAR, { message })))
+    const message = 'Person B fährt 24 km zur Arbeit.'
+    expect((await turn(message)).action).toBeUndefined()
+    const link = await kit.linkService.set(USER, YEAR, { filingType: 'zusammen' }, new Date(), STEPPED_UP)
+    for (const text of ['Person A fährt 24 km, Person B fährt 20 km zur Arbeit.', 'Person B fährt nicht 24 km zur Arbeit.', 'Person B fährt 24 km hin und zurück.', 'Person B hat im Jahr 2023 einen Arbeitsweg von 24 km.']) {
+      expect((await turn(text)).action).toBeUndefined()
+    }
+    await kit.linkService.joinWithCode('user-b', YEAR, link.invitationCode!)
+    expect((await turn(message)).action).toBeUndefined()
+  })
+
   it('drafts nothing for „Meine Frau … 24 km“', async () => {
     const kit = buildAdvisorTestKit()
     await jointReturn(kit)
@@ -234,7 +266,7 @@ describe('the spouse in the history the model reads (real-case test)', () => {
 })
 
 describe('a scanned LStB of Person B (escalation case)', () => {
-  const field = (value: number) => ({ value, status: 'ok' as const, sourceLines: ['3'], calculation: [{ line: '3', amount: value }], reason: null })
+  const field = (value: number) => ({ value: centsFromEuro(value), status: 'ok' as const, sourceLines: ['3'], calculation: [{ line: '3', amount: centsFromEuro(value) }], reason: null })
   const scan = (kit: AdvisorTestKit, person: 'A' | 'B', digestUserId: string, gross: number) =>
     kit.service.stageLstbScanBatch(USER, YEAR, {
       digestUserId,
@@ -253,9 +285,10 @@ describe('a scanned LStB of Person B (escalation case)', () => {
     const own = await scan(kit, 'A', USER, 36_000)
     const partner = await scan(kit, 'B', spouse, 21_000)
     expect(partner.actions.map((a) => a.person)).toEqual(['B'])
+    expect([...own.actions, ...partner.actions].map(a => a.sourceId)).toEqual(['estg-41b', 'estg-41b'])
 
     await kit.service.applyBatch(USER, YEAR, { drafts: [...own.actions, ...partner.actions].map((a) => ({ actionId: a.actionId })) })
-    expect((await kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('36000')
-    expect((await kit.lstbRepo.findForUserAndYear(spouse, YEAR))?.bruttoarbeitslohn).toBe('21000')
+    expect((await kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(3600000)
+    expect((await kit.lstbRepo.findForUserAndYear(spouse, YEAR))?.bruttoarbeitslohn).toBe(2100000)
   })
 })

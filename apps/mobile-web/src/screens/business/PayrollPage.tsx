@@ -165,7 +165,10 @@ export function PayrollPage({ taxYear, person, business = 1, onBack }: BusinessP
       <Section title={tr('business.lohn.laeufe')} testID="lohn-laeufe">
         {data.runs.length === 0 ? <Note>{tr('business.lohn.keine')}</Note> : null}
         {data.runs.map((r) => (
-          <Figure key={r.id} label={`${String(r.month).padStart(2, '0')}/${taxYear} · ${r.employee} · ${tr(`business.lohn.art.${r.kind}`)}`} value={plainEuro(r.grossEur)} />
+          <View key={r.id}>
+            <Figure label={`${String(r.month).padStart(2, '0')}/${taxYear} · ${r.employee} · ${tr(`business.lohn.art.${r.kind}`)}`} value={plainEuro(r.grossEur)} />
+            {r.reimbursementEur ? <Note>{tr('business.lohn.erstattung', { betrag: plainEuro(r.reimbursementEur) })}</Note> : null}
+          </View>
         ))}
       </Section>
 

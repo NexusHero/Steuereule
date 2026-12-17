@@ -4,7 +4,7 @@ import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-nat
 import { useTranslation } from 'react-i18next'
 import { Button, Card, hapticSuccess, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import { useQueryClient } from '@tanstack/react-query'
-import { GERMAN_JOB_TOO, type Answers, type Conflict, type Notice } from '@steuereule/core'
+import { GERMAN_JOB_TOO, hasWageJob, partnerDeclaresBusiness, type Answers, type Conflict, type Notice } from '@steuereule/core'
 import {
   useBusinessControllerProfile,
   useCapitalControllerGet,
@@ -51,6 +51,8 @@ export function useCockpitTileFacts(
   // The self-employment tile exists only with the server's switch on and a declared self-employment.
   const capability = useSelfEmploymentCapability()
   const selfEmployment = capability.enabled && declaresSelfEmployment(answers)
+  const partnerBusiness = capability.enabled && partner?.joint === true && partnerDeclaresBusiness(answers)
+  const bookB = useBusinessControllerProfile(year, { person: 'B' }, { query: { enabled: active && partnerBusiness, retry: false } })
   const business = useBusinessControllerProfile(year, undefined, { query: { enabled: active && selfEmployment, retry: false } })
 
   if (!active || path === null) return null
@@ -72,6 +74,7 @@ export function useCockpitTileFacts(
   track('vermietung', true, rental)
   track('kinder', hasChildren, children)
   track('selbststaendig', selfEmployment, business)
+  track('selbststaendig', partnerBusiness, bookB)
 
   return {
     path,
@@ -88,6 +91,7 @@ export function useCockpitTileFacts(
     children: queryValue(children),
     partner,
     ...(selfEmployment ? { selfEmployment: true, business: business.data?.data ?? null } : {}),
+    ...(partnerBusiness ? { partnerBusiness: bookB.data?.data ?? null } : {}),
   }
 }
 
@@ -101,7 +105,7 @@ function usePartnerFacts(year: number, married: boolean, answers: Answers): Part
   const linkData = link.data?.data ?? null
   const joint = linkData !== null && linkData.filingType === 'zusammen' && !linkData.personBHasOwnAccount
   const job = answers['partner-job']
-  const employed = married && joint && job === 'Angestellt'
+  const employed = married && joint && hasWageJob(job)
   const swiss = employed && answers['partner-ausland'] === 'Ja, in die Schweiz'
   const B = { person: 'B' } as const
   const lstb = useLstbControllerGetLstb(year, B, { query: { enabled: employed } })
@@ -162,6 +166,7 @@ export interface CockpitTilesProps {
   /** What the estimate still lacks: the tile that holds it reads „Offen“; the hero names the detail. */
   readonly estimateMissing?: readonly MissingItem[]
   readonly onOpenTile: (tile: TileDefinition, revisit: boolean) => void
+  readonly alreadyFiled?: boolean
   readonly onOpenSubmission?: () => void
   readonly onOpenPartner?: (area: PartnerAreaParam, name: string) => void
 }
@@ -179,6 +184,7 @@ export function CockpitTiles({
   estimateMissing = [],
   onOpenTile,
   onOpenSubmission,
+  alreadyFiled = false,
   onOpenPartner,
 }: CockpitTilesProps) {
   const bp = useBreakpoint()
@@ -221,7 +227,7 @@ export function CockpitTiles({
     const status = tile.status(facts)
     return status === 'erledigt' && missingByTile.has(tile.id) ? 'offen' : status
   }
-  const boosterTitleKey =
+  const boosterTitleKey = () =>
     personas.has('grenzgaenger') && !hasPositiveRefund
       ? 'cockpit.boosterUeberschrift.nachzahlung'
       : 'cockpit.boosterUeberschrift.erstattung'
@@ -353,7 +359,7 @@ export function CockpitTiles({
       {optional.length > 0 || more.length > 0 ? (
         <View style={styles.groupHeadingRow}>
           <Text style={styles.boosterHeading} testID="cockpit-booster-ueberschrift">
-            {tr(boosterTitleKey)}
+            {tr(boosterTitleKey())}
           </Text>
           {optional.length > 0 ? <Text style={styles.groupNote}>{tr('cockpit.gruppe.optional')}</Text> : null}
         </View>
@@ -395,16 +401,18 @@ export function CockpitTiles({
           onOpenPartner={onOpenPartner}
         />
       ) : null}
-      <Pressable
-        accessibilityRole="button"
-        onPress={onOpenSubmission}
-        style={styles.submissionWrap}
-        testID="cockpit-abgabe-vorbereiten"
-      >
-        <Card variant="default" style={styles.card}>
-          <Text style={styles.submissionTitle}>{tr('cockpit.abgabe.titel')}</Text>
-        </Card>
-      </Pressable>
+      {!alreadyFiled ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onOpenSubmission}
+          style={styles.submissionWrap}
+          testID="cockpit-abgabe-vorbereiten"
+        >
+          <Card variant="default" style={styles.card}>
+            <Text style={styles.submissionTitle}>{tr('cockpit.abgabe.titel')}</Text>
+          </Card>
+        </Pressable>
+      ) : null}
     </View>
   )
 }

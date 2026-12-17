@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { HistoryValues } from './HistoryValues'
+import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
@@ -36,6 +37,7 @@ export function HistoryGroupPanel({ data, tab }: { readonly data: YearHistoryRes
 }
 
 const rate = (n: number) => formatNumberIn(GERMAN, n, { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const francs = (n: number) => formatNumberIn(GERMAN, n, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })
 const whole = (n: number) => formatNumberIn(GERMAN, n, { maximumFractionDigits: 0 })
 
 function Card({ title, sub, children, testID }: { readonly title: string; readonly sub?: string | undefined; readonly children: ReactNode; readonly testID: string }) {
@@ -73,26 +75,7 @@ export function GroupTable({ title, heads, rows, testID }: { readonly title: str
         <DisclosureLabel open={open} style={s.link}>{tr(open ? 'verlauf.datentabelle.zu' : 'verlauf.datentabelle.auf')}</DisclosureLabel>
       </Pressable>
       {open ? (
-        <ScrollView horizontal>
-          <View role="table" accessibilityLabel={tr('verlauf.datentabelle.a11y', { titel: title })} testID={testID}>
-            <View role="row" style={s.dataRow}>
-              {heads.map((h) => (
-                <Text key={h} role="columnheader" style={[s.dataCell, s.dataHead]}>
-                  {h}
-                </Text>
-              ))}
-            </View>
-            {rows.map((r, i) => (
-              <View key={`${r[0]}-${i}`} role="row" style={s.dataRow}>
-                {r.map((c, j) => (
-                  <Text key={heads[j]} role={j === 0 ? 'rowheader' : 'cell'} style={s.dataCell}>
-                    {c}
-                  </Text>
-                ))}
-              </View>
-            ))}
-          </View>
-        </ScrollView>
+        <HistoryValues title={title} heads={heads} rows={rows} testID={testID} />
       ) : null}
     </View>
   )
@@ -141,7 +124,7 @@ function CrossBorderPanel({ group }: { readonly group: CrossBorderGroupDto }) {
         <LabelValueRows
           rows={group.years.map((y) => ({
             label: who(String(y.year), y.person),
-            value: tr('verlauf.gruppe.schweiz.kursZeile', { kurs: rate(y.rate), chf: whole(y.grossChf), eur: formatEuro(Math.round(y.grossEur)) }),
+            value: tr('verlauf.gruppe.schweiz.kursZeile', { kurs: rate(y.rate), chf: francs(y.grossChf), eur: formatEuro(Math.round(y.grossEur)) }),
             note: y.rateChangePercent !== null ? tr('verlauf.gruppe.schweiz.kursAenderung', { prozent: signedPercent(y.rateChangePercent) }) : undefined,
           }))}
           style={s.cardRows}
@@ -154,7 +137,7 @@ function CrossBorderPanel({ group }: { readonly group: CrossBorderGroupDto }) {
           .filter((y) => y.creditCapped)
           .map((y) => (
             <Text key={`cap-${y.year}-${y.person}`} style={s.hint}>
-              {who(tr('verlauf.gruppe.schweiz.gekappt', { jahr: y.year, chf: whole(y.withholdingTaxChf) }), y.person)}
+              {who(tr('verlauf.gruppe.schweiz.gekappt', { jahr: y.year, chf: francs(y.withholdingTaxChf) }), y.person)}
             </Text>
           ))}
       </Card>
@@ -174,7 +157,7 @@ function CrossBorderPanel({ group }: { readonly group: CrossBorderGroupDto }) {
           tr('verlauf.gruppe.schweiz.qstChf'),
           tr('verlauf.gruppe.schweiz.angerechnet'),
         ]}
-        rows={group.years.map((y) => [String(y.year), tr(`verlauf.person.${y.person ?? 'A'}`), rate(y.rate), whole(y.grossChf), whole(y.grossEur), whole(y.withholdingTaxChf), whole(y.creditedEur)])}
+        rows={group.years.map((y) => [String(y.year), tr(`verlauf.person.${y.person ?? 'A'}`), rate(y.rate), francs(y.grossChf), whole(y.grossEur), francs(y.withholdingTaxChf), whole(y.creditedEur)])}
         testID="verlauf-gruppe-tabelle"
       />
     </View>
@@ -329,8 +312,5 @@ function makeStyles(t: UiTheme) {
   const tableWrap: ViewStyle = { gap: t.space.s2 }
   const tableToggle: ViewStyle = { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }
   const link: TextStyle = { ...t.type.small, color: t.color.kiTinte }
-  const dataRow: ViewStyle = { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }
-  const dataCell: TextStyle = { ...t.type.meta, color: t.color.tinte, width: 112, paddingHorizontal: t.space.s2, paddingVertical: 6, fontVariant: ['tabular-nums'] }
-  const dataHead: TextStyle = { color: t.color.tinte2, fontWeight: t.weight.schwer }
-  return { ...base, section, entry, hintBad, tableWrap, tableToggle, link, dataRow, dataCell, dataHead }
+  return { ...base, section, entry, hintBad, tableWrap, tableToggle, link }
 }

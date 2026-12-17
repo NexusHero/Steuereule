@@ -2,10 +2,11 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import {
   ASSESSMENT_POSITION_IDS,
   assessmentPosition,
-  parseAssessmentNotice,
+  parseAssessmentNotice, asCents, majorText, euroFromCents, formatEuroCents,
   receiptFilingYear,
   scrubDocumentTextPii,
   type AssessmentPositionId,
+  type Cents,
 } from '@steuereule/core'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { ASSESSMENT_REPOSITORY, type AssessmentRepository } from '../assessment/assessment.repository.js'
@@ -43,7 +44,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
     const read = parseAssessmentNotice(dto.rawText ?? '')
     await this.auditService.append({ userId, action: 'READ', resource: 'beleg_analyse' })
 
-    const filingYear = receiptFilingYear(read.taxYear, dto.taxYear)
+    const filingYear = read.taxYear === null ? null : receiptFilingYear(read.taxYear, dto.taxYear)
     // Only a PDF text layer is read as is; a scan's figures are offered to be checked (ADR-0060).
     const status = isFromOcr(dto) ? ('pruefen' as const) : ('ok' as const)
     const readIds = ASSESSMENT_POSITION_IDS.filter((id) => read.positions[id] !== undefined)
@@ -53,7 +54,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
 
     const staged =
       (dto.stageDraft ?? true) && filingYear !== null && fields.length > 0
-        ? await this.stageDrafts(userId, dto, filingYear, { fields, fromScan: status === 'pruefen', createsEckjahr })
+        ? await this.stageDrafts(userId, dto, filingYear, { fields, fromScan: status === 'pruefen', createsEckjahr, warning: reviewNote(read) })
         : NOTHING_STAGED
 
     const assessmentNotice: ParsedAssessmentNoticeResponseDto = {
@@ -69,7 +70,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
     return {
       mode: 'deterministic_fallback',
       securityBlocked: explanations === null && read.explanations.length > 0,
-      parsed: assessmentSummary(read, readIds, filingYear ?? dto.taxYear, dto.taxYear),
+      parsed: assessmentSummary(read, readIds, dto.taxYear),
       stagedAction: staged.stagedAction,
       assistantMessage: staged.assistantMessage,
       assessmentNotice,
@@ -79,7 +80,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
   }
 
   /** Each read position as an owl draft for the year the Bescheid is for (Zero-Write). */
-  private async stageDrafts(userId: string, dto: ParseReceiptDto, filingYear: number, input: { fields: AssessmentDraftField[]; fromScan: boolean; createsEckjahr: boolean }): Promise<StagedDrafts> {
+  private async stageDrafts(userId: string, dto: ParseReceiptDto, filingYear: number, input: { fields: AssessmentDraftField[]; fromScan: boolean; createsEckjahr: boolean; warning: string }): Promise<StagedDrafts> {
     const staged = await this.staging.stageDocumentDrafts(userId, filingYear, {
       screen: 'assessment',
       person: 'A',
@@ -88,11 +89,15 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
       engine: DETERMINISTIC_ENGINE,
       summaryText: [
         `Ich habe den Steuerbescheid für ${filingYear} gelesen.`,
+        ...(filingYear !== dto.taxYear ? [`Geöffnet ist ${dto.taxYear}. Bitte prüfe vor der Übernahme das Jahr auf dem Bescheid. Diese Vorschläge gehören zu ${filingYear}.`] : []),
+        ...(input.warning ? [input.warning] : []),
         ...(input.fromScan ? [SCAN_CHECK_NOTE] : []),
         ...(input.createsEckjahr ? [`Für ${filingYear} gibt es in der App keine Erklärung: Übernimmst du die Werte, steht ${filingYear} im Verlauf als extern erledigt.`] : []),
       ].join('\n'),
       sourceId: 'ao-355',
-      fields: input.fields,
+      fields: input.fields.map(field => ({
+        ...field, value: typeof field.value === 'number' ? majorText(field.value) : field.value,
+      })),
     })
     return stagedDraftsOf(staged)
   }
@@ -119,10 +124,16 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
 
 type AssessmentRead = ReturnType<typeof parseAssessmentNotice>
 
+function reviewNote(read: AssessmentRead): string {
+  if (!read.review?.length) return ''
+  const lines = read.review.map(({ field, amount }) => assessmentPosition(field).label + ' ' + formatEuroCents(euroFromCents(amount)))
+  return 'Bitte am Bescheid prüfen. Diese Zeilen enthalten unerwartet Cent und wurden nicht übernommen. ' + lines.join(' · ')
+}
+
 export interface AssessmentDraftField {
   readonly field: string
   readonly label: string
-  readonly value: number | string
+  readonly value: Cents | string
   readonly status: 'ok' | 'pruefen'
   readonly reason: null
 }
@@ -142,16 +153,16 @@ export function assessmentDraftFields(
 }
 
 /** The receipt-level summary every reader returns, pointing at the first position read. */
-function assessmentSummary(read: AssessmentRead, readIds: readonly AssessmentPositionId[], year: number, activeYear: number): ParseReceiptResponseDto['parsed'] {
+function assessmentSummary(read: AssessmentRead, readIds: readonly AssessmentPositionId[], activeYear: number): ParseReceiptResponseDto['parsed'] {
   const first: AssessmentPositionId | undefined = readIds[0]
   return {
     vendorCategory: 'sonstiges',
     receiptDate: read.assessmentDate,
-    amountEur: read.positions.erstattung === undefined ? null : Math.abs(read.positions.erstattung),
+    amountEur: read.positions.erstattung === undefined ? null : asCents(Math.abs(read.positions.erstattung)),
     suggestedScreen: 'assessment',
     suggestedField: first ?? null,
-    suggestedValue: first === undefined ? null : String(read.positions[first]),
-    summary: `Steuerbescheid ${read.taxYear ?? year} gelesen.`,
+    suggestedValue: first === undefined ? null : read.positions[first]!,
+    summary: [read.taxYear == null ? 'Das Steuerjahr auf dem Bescheid ist nicht eindeutig. Bitte einzeln prüfen.' : `Steuerbescheid ${read.taxYear} gelesen.`, reviewNote(read)].filter(Boolean).join(' '),
     taxYear: read.taxYear ?? activeYear,
   }
 }

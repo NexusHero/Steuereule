@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, shareHalfUp, type Cents } from './cents'
+import { cappedRappenShare, sumChfAmounts, scaleCents, convertRappen, rappenFromChf, sumEuroAmounts, centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, shareHalfUp, type Cents } from './cents'
+
+describe('cappedRappenShare', () => {
+  it('respects fractional franc ceilings up to the last rappen', () => {
+    expect(cappedRappenShare(rappenFromChf(19900), 450, 10000)).toBe(89550)
+    expect(cappedRappenShare(rappenFromChf(19900.01), 450, 10000)).toBe(89550)
+    expect(cappedRappenShare(rappenFromChf(0), 450, 10000)).toBe(0)
+    for (const [base, numerator, denominator] of [[-1, 1, 1], [1, -1, 1], [1, 0.1, 1], [1, 1, 0], [1, 1, 0.1]] as const) {
+      expect(() => cappedRappenShare(rappenFromChf(base), numerator, denominator)).toThrow(RangeError)
+    }
+  })
+})
 
 describe('roundToCents', () => {
   it('drops the float noise of a sum', () => {
@@ -68,6 +79,14 @@ describe('floorToUnit', () => {
 })
 
 describe('floorShare', () => {
+  it('keeps the remainder when the intermediate product exceeds safe integer precision', () => {
+    expect(floorShare(c(99_999_999), 100_000_001, 100_000_000, 1)).toBe(99_999_999)
+    expect(floorShare(c(99_999_999), 100_000_001, 100_000_000, 100)).toBe(99_999_900)
+    expect(floorShare(c(-99_999_999), 99_999_999, 100_000_000, 1)).toBe(-99_999_999)
+    expect(floorShare(c(-100), 1, 1, 100)).toBe(-100)
+    expect(() => floorShare(c(Number.MAX_SAFE_INTEGER), 2, 1, 1)).toThrow(RangeError)
+  })
+
   const c = (v: number) => v as Cents
 
   it('takes a share in integer arithmetic and rounds it down to the unit', () => {
@@ -133,4 +152,25 @@ describe('shareHalfUp', () => {
     expect(() => shareHalfUp(c(100), 1.5)).toThrow(RangeError)
     expect(() => shareHalfUp(c(100), 0.000_000_1)).toThrow(RangeError)
   })
+})
+
+it('keeps German and Swiss minor units exact including half cents and non-terminating binary fractions', () => {
+  expect(centsFromEuro(1.005)).toBe(101)
+  expect(centsFromEuro(-1.005)).toBe(-101)
+  expect(rappenFromChf(19.99)).toBe(1999)
+  expect(convertRappen(rappenFromChf(10.1), 1.05)).toBe(1061)
+  expect(convertRappen(rappenFromChf(100), 1.005, 100)).toBe(10100)
+  expect(convertRappen(rappenFromChf(200), 1.065)).toBe(21300)
+  expect(sumEuroAmounts(8350.37, 0.1, 0.2, -8350.37)).toBe(0.3)
+  expect(sumEuroAmounts(223.01, -123.01)).toBe(100)
+  expect(() => centsFromEuro(Number.MAX_SAFE_INTEGER)).toThrow(RangeError)
+  expect(() => rappenFromChf(Infinity)).toThrow(RangeError)
+})
+
+it('adds rounded line items in rappen and scales cents with a single rounding', () => {
+  expect(sumChfAmounts(1.005, -0.004, 0.1, 0.2)).toBe(1.31)
+  expect(sumChfAmounts(10.03, -9.98)).toBe(0.05)
+  expect(scaleCents(centsFromEuro(-0.01), 12, 8)).toBe(-2)
+  expect(() => scaleCents(centsFromEuro(1), 12, 0)).toThrow()
+  expect(() => scaleCents(centsFromEuro(1), 1.1, 12)).toThrow()
 })

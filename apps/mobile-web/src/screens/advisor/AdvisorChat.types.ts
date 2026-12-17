@@ -89,6 +89,9 @@ export interface AdvisorChatReceipts {
 }
 
 export interface AdvisorChatPanelProps {
+  readonly householdContext?: { year: number; conversation: string | null } | undefined
+  readonly householdOffer?: ReactNode
+  readonly householdSetup?: ReactNode
   /** The model picker; absent offers none. */
   readonly model?: AdvisorChatModel | undefined
   /** The running answer; absent is an idle chat. */

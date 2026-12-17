@@ -1,3 +1,4 @@
+import { asCents, type Cents, centsFromEuro, scaleCents } from '../common/cents'
 import { calculate, type CalculationStatus, type Item } from './calculation'
 import type { IncomeType } from './income-types'
 import type { IncomeTaxYear } from '../math/tarif'
@@ -40,6 +41,11 @@ export const CAPITAL_FIELDS: readonly CapitalFieldId[] = [
   'kirchensteuer',
 ]
 
+/** Anlage KAP, Kz 280, 281 and 282 each have a separate cent box. */
+export const CAPITAL_TAX_FIELDS = ['kapitalertragsteuer', 'solidaritaetszuschlag', 'kirchensteuer'] as const satisfies readonly CapitalFieldId[]
+/** @pure-helper Select the three Anlage KAP fields which accept cents. */
+export const isWithheldCapitalTax = (field: CapitalFieldId) => CAPITAL_TAX_FIELDS.some(tax => tax === field)
+
 /** @pure-helper — the fields the capital mask asks for per kind of depot; no tax rule. */
 export function mandatoryCapitalFields(depot: CapitalDepotClassification['kind']): readonly CapitalFieldId[] {
   if (depot === 'deutscher-broker') return CAPITAL_FIELDS
@@ -47,12 +53,12 @@ export function mandatoryCapitalFields(depot: CapitalDepotClassification['kind']
   return ['kapitalertraege']
 }
 
-export type CapitalFieldState =
+export type CapitalFieldState<T extends number = number> =
   | { readonly kind: 'offen' }
   | { readonly kind: 'unklar' }
-  | { readonly kind: 'erfasst'; readonly value: number }
-export type CapitalData = { readonly [feld in CapitalFieldId]: CapitalFieldState }
-export const EMPTY_CAPITAL: CapitalData = {
+  | { readonly kind: 'erfasst'; readonly value: T }
+export type CapitalData<T extends number = number> = { readonly [feld in CapitalFieldId]: CapitalFieldState<T> }
+export const EMPTY_CAPITAL: CapitalData<Cents> = {
   kapitalertraege: { kind: 'offen' },
   sparerPauschbetrag: { kind: 'offen' },
   kapitalertragsteuer: { kind: 'offen' },
@@ -121,24 +127,24 @@ export function capitalStatus(capital: CapitalData, gated: readonly (IncomeType 
 export type DepotOwner = 'A' | 'B' | 'gemeinsam'
 
 /** The capital record of a couple as the Anlage KAP carries it, in whole euros. */
-export interface CoupleCapitalInput {
+export interface CoupleCapitalInput<Amount extends number = number> {
   /** All capital income of the year, before the Sparer-Pauschbetrag. */
-  readonly incomeEur: number
-  readonly capitalGainsTaxWithheldEur: number
-  readonly soliWithheldEur: number
-  readonly churchTaxWithheldEur: number
+  readonly incomeEur: Amount
+  readonly capitalGainsTaxWithheldEur: Amount
+  readonly soliWithheldEur: Amount
+  readonly churchTaxWithheldEur: Amount
   /** null = not recorded: counted as A's, as the depot is held in A's account. */
   readonly owner: DepotOwner | null
 }
 
-export interface CoupleCapital {
+export interface CoupleCapital<Amount extends number = number> {
   /** Income the return taxes at the flat rate (§ 32d Abs. 1 EStG), after the joint Sparer-Pauschbetrag. */
-  readonly incomeEur: number
+  readonly incomeEur: Amount
   /** Kapitalertragsteuer and Soli withheld, credited against the tax (§ 36 Abs. 2 Nr. 2 EStG). */
-  readonly withheldEur: number
+  readonly withheldEur: Amount
   /** The part of `incomeEur` that is B's: all of B's own depot, half of a joint one. It bears B's church tax. */
-  readonly incomeOfBEur: number
-  readonly churchTaxWithheldEur: number
+  readonly incomeOfBEur: Amount
+  readonly churchTaxWithheldEur: Amount
 }
 
 /**
@@ -160,12 +166,12 @@ export function coupleFlatRateCapital(year: IncomeTaxYear, input: CoupleCapitalI
 /** The capital record of one single person as the Anlage KAP carries it, in whole euros. */
 export type SingleCapitalInput = Omit<CoupleCapitalInput, 'owner'>
 
-export interface SingleCapital {
+export interface SingleCapital<Amount extends number = number> {
   /** Income the return taxes at the flat rate (§ 32d Abs. 1 EStG), after the Sparer-Pauschbetrag of one person. */
-  readonly incomeEur: number
+  readonly incomeEur: Amount
   /** Kapitalertragsteuer and Soli withheld, credited against the tax (§ 36 Abs. 2 Nr. 2 EStG). */
-  readonly withheldEur: number
-  readonly churchTaxWithheldEur: number
+  readonly withheldEur: Amount
+  readonly churchTaxWithheldEur: Amount
 }
 
 /**
@@ -179,5 +185,18 @@ export function singleFlatRateCapital(year: IncomeTaxYear, input: SingleCapitalI
     incomeEur: Math.max(0, input.incomeEur - getTaxYearParameters(year).lumpSums.saverSingle),
     withheldEur: input.capitalGainsTaxWithheldEur + input.soliWithheldEur,
     churchTaxWithheldEur: input.churchTaxWithheldEur,
+  }
+}
+
+/** § 20 Abs. 9 EStG, § 36 Abs. 2 Nr. 2 EStG. The allowance applies once, before the joint depot is split. */
+export function capitalInCents(year: IncomeTaxYear, input: CoupleCapitalInput<Cents> | null, joint: boolean): CoupleCapital<Cents> {
+  const sums = getTaxYearParameters(year).lumpSums
+  const allowance = centsFromEuro(joint ? sums.saverJoint : sums.saverSingle)
+  const incomeEur = asCents(Math.max(0, (input?.incomeEur ?? 0) - allowance))
+  const share = input?.owner === 'B' ? incomeEur : input?.owner === 'gemeinsam' ? scaleCents(incomeEur, 1, 2) : asCents(0)
+  return {
+    incomeEur, incomeOfBEur: joint ? share : asCents(0),
+    withheldEur: asCents((input?.capitalGainsTaxWithheldEur ?? 0) + (input?.soliWithheldEur ?? 0)),
+    churchTaxWithheldEur: input?.churchTaxWithheldEur ?? asCents(0),
   }
 }

@@ -99,19 +99,11 @@ async function uploadPdf(page, inputId, fileName) {
   return body
 }
 
-/** The Eule's draft stage: picks the recommended path of every two-path card, then takes every draft over. */
-async function takeOverDrafts(page, fileName, dailyBenefitPath) {
+/** The Eule's draft stage: takes over the certificate only. The claim needs an independent answer. */
+async function takeOverDrafts(page, fileName) {
   await visible(page, 'eule-draft-stage', 30_000).catch(() => fail(`[${TAG}] ${fileName}: the read values should wait as drafts in the Eule`))
   const choices = page.locator('[data-testid^="draft-choose-"]')
-  if ((await choices.count()) > 0) {
-    if (!dailyBenefitPath) fail(`[${TAG}] ${fileName}: a two-path card appeared where the case expects none`)
-    const pick = page.locator(`[data-testid^="draft-choose-"][data-testid$="-${dailyBenefitPath}"]`).first()
-    const chosenId = await pick.getAttribute('data-testid')
-    await pick.click()
-    await page.locator(tid(chosenId)).waitFor({ state: 'detached' })
-  } else if (dailyBenefitPath) {
-    fail(`[${TAG}] ${fileName}: the daily benefit should offer its two paths`)
-  }
+  if (await choices.count()) fail(`[${TAG}] ${fileName}: a wage remark alone must not suggest a deduction`)
   // Confirm uncertain readings separately. Each action must leave the pending list.
   const reviews = page.locator('[data-testid^="draft-review-"]')
   while (await reviews.count()) {
@@ -125,6 +117,27 @@ async function takeOverDrafts(page, fileName, dailyBenefitPath) {
   await apply.click()
   const res = await applied
   if (!res.ok()) fail(`[${TAG}] ${fileName}: taking the drafts over answered ${res.status()}: ${(await res.text()).slice(0, 300)}`)
+  await waitForNetworkQuiet(page)
+}
+
+/** A single rappen must survive a save and reload before restoring the fixture for the comparison. */
+async function verifyRappen(page) {
+  const field = 'ch-feld-quellensteuer'
+  const original = await page.getByTestId(field).inputValue()
+  if (!original) fail(`[${TAG}] no withholding tax from the certificate`)
+  async function save(text) {
+    const saved = page.waitForResponse(r => r.url().includes('/ch-lohnausweis/quellensteuer') && r.request().method() === 'PUT')
+    await type(page, field, text)
+    const response = await saved
+    if (!response.ok()) fail(`[${TAG}] withholding tax: HTTP ${response.status()}`)
+    return response.request().postDataJSON().value
+  }
+  const value = await save("1'234.01")
+  if (value?.rappen !== 123401) fail(`[${TAG}] expected 123401 rappen`)
+  await page.reload({ waitUntil: 'networkidle' })
+  await visible(page, field)
+  if (!/^1234[.,]01$/.test(await page.getByTestId(field).inputValue())) fail(`[${TAG}] one rappen was lost on reload`)
+  await save(original)
   await waitForNetworkQuiet(page)
 }
 
@@ -144,7 +157,7 @@ async function swissMask(page, webOrigin, c, book, person) {
   await uploadPdf(page, 'ch-lohnausweis-upload-btn-input', doc.fileName)
   await visible(page, 'ch-lohnausweis-ergebnis-zu-vorschlaegen', 30_000)
   await page.locator(tid('ch-lohnausweis-ergebnis-zu-vorschlaegen')).click()
-  await takeOverDrafts(page, doc.fileName, doc.dailyBenefitPath)
+  await takeOverDrafts(page, doc.fileName)
   await goStrom(page, webOrigin, y, slug)
   if (await present(page, 'ch-tage-input', 2_000)) {
     await page.locator(tid('ch-wohnsitz-deutschland')).click().catch(() => {})
@@ -152,9 +165,11 @@ async function swissMask(page, webOrigin, c, book, person) {
     await page.locator(tid('ch-tage-weiter')).click()
   }
   await visible(page, 'ch-feld-lohn')
+  if (person === 'A' && y === 2025) await verifyRappen(page)
 
   // What the certificate does not say: chips first (they open or close fields), then the amounts.
   const chips = {
+    taggeldQuelle: { eigenerAnspruch: 'ch-ngre-taggeldQuelle-eigenerAnspruch' },
     familienzulagenImBruttolohn: { true: 'ch-ngre-familienzulagen-im-brutto-ja', false: 'ch-ngre-familienzulagen-im-brutto-nein' },
     kvZuschussAnspruch: { true: 'ch-ngre-kv-zuschuss-ja', false: 'ch-ngre-kv-zuschuss-nein' },
     nGreSonderfaelle: { true: 'ch-ngre-sonderfaelle-ja', false: 'ch-ngre-sonderfaelle-nein' },
@@ -196,6 +211,7 @@ async function commuteMask(page, webOrigin, c, book, person) {
   if (await extras.isVisible()) await extras.click()
   const fields = { travelDays: 'arbeitstage-fahrtage', homeOfficeDays: 'arbeitstage-homeoffice', workEquipmentEur: 'werbungskosten-arbeitsmittel', accountFeesEur: 'werbungskosten-kontofuehrung' }
   for (const [field, id] of Object.entries(fields)) {
+    if (c.year === 2024 && field === 'travelDays') continue // Complete each spouse separately from the summary.
     const value = book.take('commute', field, person)
     if (value !== undefined) await type(page, id, value)
   }
@@ -321,11 +337,12 @@ async function selectionAndTopics(page, webOrigin, c, book) {
     for (const field of topic.options ?? []) await page.locator(tid(`katalog-option-${field}-${book.take('interview', field)}`)).click()
     await page.locator(tid('strom-weiter')).click()
   }
+  if (chosen.includes('einkuenfte')) await capitalMask(page, book)
   await waitForStromStep(page, 'fertig')
 }
 
-async function capitalMask(page, webOrigin, c, book) {
-  await page.goto(`${webOrigin}/app/steuerjahr/${c.year}/kapital`, { waitUntil: 'networkidle' })
+async function capitalMask(page, book) {
+  await waitForStromStep(page, 'kapital')
   await visible(page, 'kapital-kapitalertraege')
   await page.locator(tid(`kapital-inhaber-${book.take('kapital', 'inhaber')}`)).click()
   for (const field of book.of('kapital')) await type(page, `kapital-${field}`, book.take('kapital', field))
@@ -347,9 +364,26 @@ async function occupation(page, webOrigin, book) {
   if (!(await saved)?.ok()) fail(`[${TAG}] the occupation was not saved`)
 }
 
+async function correctTravelDays(page, webOrigin, year, book, distances) {
+  await goStrom(page, webOrigin, year, 'fertig')
+  for (const person of ['A', 'B']) {
+    await page.getByTestId(`strom-fahrten-${person}`).click()
+    const input = page.locator('[data-testid="arbeitstage-fahrtage"]:focus')
+    await input.waitFor({ state: 'visible', timeout: 10_000 })
+    const distance = await page.getByTestId('arbeitstage-km').inputValue()
+    if (distance !== distances[person]) fail(`[${TAG}] wrong commute for person ${person}: ${distance} km`)
+    await input.fill(book.take('commute', 'travelDays', person))
+    await page.getByTestId('arbeitstage-weiter').click()
+    await waitForStromStep(page, 'fertig')
+    await page.getByTestId(`strom-fahrten-${person}`).waitFor({ state: 'hidden', timeout: 10_000 })
+  }
+  await visible(page, 'strom-fertig-erstattung')
+}
+
 async function runYear(browser, webOrigin, c) {
   const y = c.year
   const book = ledger(c.answers)
+  const distances = { A: book.peek('commute', 'oneWayKm', 'A'), B: book.peek('commute', 'oneWayKm', 'B') }
   const ctx = await newContextAtBreakpoint(browser, 'l')
   const page = await ctx.newPage()
   guardAgainst429(page, fail)
@@ -375,23 +409,32 @@ async function runYear(browser, webOrigin, c) {
   await commuteMask(page, webOrigin, c, book, 'B')
   await childMask(page, webOrigin, c, book)
   await selectionAndTopics(page, webOrigin, c, book)
-  await capitalMask(page, webOrigin, c, book)
   await occupation(page, webOrigin, book)
 
+  if (y === 2024) await correctTravelDays(page, webOrigin, y, book, distances)
   const left = book.rest()
   if (left.length > 0) fail(`[${TAG}] ${y}: case fields not entered through a mask: ${left.join(', ')}`)
 
-  // The Strom's summary: its estimate, read from the response the page itself loads.
-  const estimateRes = page.waitForResponse((r) => r.url().includes(`/steuerjahre/${y}/steuerschaetzung`) && r.request().method() === 'GET', { timeout: 30_000 })
-  await page.goto(`${webOrigin}/app/steuerjahr/${y}/strom/fertig`, { waitUntil: 'networkidle' })
-  const estimate = await (await estimateRes).json()
+  // Match a request that starts in the summary, not a late response from the previous
+  // document. Chromium discards the latter's body on navigation.
+  const summaryUrl = `${webOrigin}/app/steuerjahr/${y}/strom/fertig`
+  const [estimate] = await Promise.all([
+    page.waitForRequest(req => req.method() === 'GET' && req.url().includes(`/steuerjahre/${y}/steuerschaetzung`) &&
+      req.frame().url().startsWith(summaryUrl), { timeout: 30_000 }).then(async req => {
+      const response = await req.response()
+      if (!response?.ok()) fail(`[${TAG}] ${y}: estimate request failed (${response?.status() ?? 'cancelled'})`)
+      if (response.headers()['x-tax-money'] !== 'minor-v1') fail('The estimate must identify the monetary units')
+      return response.json()
+    }),
+    page.goto(summaryUrl, { waitUntil: 'networkidle' }),
+  ])
   console.log(`[${TAG}] ${y} estimate: ${JSON.stringify({ kind: estimate.kind, taxableIncome: estimate.taxableIncome, result: estimate.result, anrechnung: estimate.anrechnung })}`)
   const zvE = c.target.taxableIncome + c.appDeviations.reduce((sum, d) => sum + d.taxableIncomeEur, 0)
   const expected = Math.round((c.target.resultAfterPrepayments + c.appDeviations.reduce((sum, d) => sum + d.resultEur, 0)) * 100) / 100
   if (estimate.kind !== 'spanne') fail(`[${TAG}] ${y}: expected a computed estimate, got ${estimate.kind}`)
-  if (estimate.taxableIncome?.from !== zvE || estimate.taxableIncome?.to !== zvE) fail(`[${TAG}] ${y}: zvE should be ${zvE}, got ${JSON.stringify(estimate.taxableIncome)}`)
-  const result = Math.round(estimate.result.from * 100) / 100
-  if (result !== expected || estimate.result.to !== estimate.result.from) fail(`[${TAG}] ${y}: the result should be ${expected} €, got ${JSON.stringify(estimate.result)}`)
+  if (estimate.taxableIncome?.from?.cent !== zvE * 100 || estimate.taxableIncome?.to?.cent !== zvE * 100) fail(`[${TAG}] ${y}: zvE should be ${zvE}, got ${JSON.stringify(estimate.taxableIncome)}`)
+  const result = estimate.result.from?.cent
+  if (result !== Math.round(expected * 100) || estimate.result.to?.cent !== result) fail(`[${TAG}] ${y}: the result should be ${expected} €, got ${JSON.stringify(estimate.result)}`)
   // And the summary says it to the cent, in the right direction.
   await visible(page, 'strom-fertig-erstattung')
   const shown = await page.locator(tid('strom-fertig-erstattung')).innerText()

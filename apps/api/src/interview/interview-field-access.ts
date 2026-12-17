@@ -1,4 +1,5 @@
-import { QUESTIONS, isValidAnswer, type EntryStepId } from '@steuereule/core'
+import { acceptsAnswer, answerFromText } from './answers.js'
+import { asCents, isValidAnswer, QUESTIONS, type StepId } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { ScreenAccess } from '../common/screen-access.js'
 import type { InterviewAnswerRepository } from './interview-answer.repository.js'
@@ -18,14 +19,18 @@ export function interviewFieldAccess(interview: InterviewAnswerRepository): Scre
       // The interview's own endpoint checks every answer; this path did not. One value outside
       // the accepted set (say „angestellt“ for „Angestellt“) made every later read of that
       // user's interview fail (#476). Null and '' take an answer back and stay allowed.
-      if (value !== null && value !== '' && !isValidAnswer(field as EntryStepId, value)) {
+      if (typeof value === 'string' && value !== '' && !isValidAnswer(field as StepId, value)) {
+        throw new InvalidInputError('FIELD_VALUE_INVALID', `"${value}" is not an accepted answer for "${field}".`)
+      }
+      const stored = typeof value === 'number' ? asCents(value) : answerFromText(field, value ?? '')
+      if (typeof stored === 'number' && !acceptsAnswer(field, stored)) {
         throw new InvalidInputError('FIELD_VALUE_INVALID', `"${value}" is not an accepted answer for "${field}".`)
       }
       await interview.write({
         userId,
         taxYear,
         questionId: field,
-        value: value ?? '',
+        value: stored,
         openItems: 0,
       })
       return true

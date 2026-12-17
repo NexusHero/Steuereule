@@ -1,3 +1,4 @@
+import { moneyCount, moneyUnit } from '../../common/money-unit.js'
 import { YearTrendsDto } from './year-history-trends.dto.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { AssessmentDiffDto, AssessmentLessonDto } from '../../assessment/dto/assessment-diff.dto.js'
@@ -15,14 +16,14 @@ import {
 } from './year-history-insights.dto.js'
 
 const TIERS = ['bescheid', 'schaetzung', 'offen'] as const
-const SOURCES = ['bescheid', 'lohnsteuerbescheinigung', 'lohnausweis', 'erklaerung', 'schaetzung'] as const
+const SOURCES = ['bescheid', 'lohnsteuerbescheinigung', 'lohnausweis', 'lohn_de_ch', 'erklaerung', 'schaetzung'] as const
 
 /** The change to the year before (ADR-0098 §2, §3). Only the fields of the given `kind` are set. */
 export class HistoryDeltaDto {
   @ApiProperty({ enum: ['exact', 'range', 'none'], description: '`range` when either year is a range; `none` with a `reason`.' })
   kind!: 'exact' | 'range' | 'none'
 
-  @ApiPropertyOptional({ type: Number, description: 'kind `exact`: the change in euros (percentage points for a quote).' })
+  @ApiPropertyOptional({ ...moneyUnit('context'), type: Number, description: 'kind `exact`: the change in euros (percentage points for a quote).' })
   absolute?: number
 
   @ApiPropertyOptional({ type: Number, nullable: true, description: 'kind `exact`: the change in %; null for a quote or a previous value ≤ 0.' })
@@ -31,7 +32,7 @@ export class HistoryDeltaDto {
   @ApiPropertyOptional({ type: () => RangeDto, description: 'kind `range`: low = current low − previous high, high = current high − previous low.' })
   absoluteRange?: RangeDto
 
-  @ApiPropertyOptional({ type: () => RangeDto, nullable: true, description: 'kind `range`: the change in %, as a range.' })
+  @ApiPropertyOptional({ ...moneyUnit('percent'), type: () => RangeDto, nullable: true, description: 'kind `range`: the change in %, as a range.' })
   percentRange?: RangeDto | null
 
   @ApiPropertyOptional({ enum: ['kein-vorjahr', 'offen', 'veranlagungsart-gewechselt'], description: 'kind `none`: why there is no change to show.' })
@@ -46,7 +47,7 @@ export class HistoryFigureDto {
   @ApiProperty({ enum: TIERS })
   tier!: (typeof TIERS)[number]
 
-  @ApiPropertyOptional({ type: Number, description: 'tier `bescheid`: the exact value (euros, or % for a quote).' })
+  @ApiPropertyOptional({ ...moneyUnit('context'), type: Number, description: 'tier `bescheid`: the exact value (euros, or % for a quote).' })
   value?: number
 
   @ApiPropertyOptional({ type: () => RangeDto, description: 'tier `schaetzung`: the range (from = to where one number).' })
@@ -77,7 +78,7 @@ export class NetFiguresDto {
   @ApiProperty({ type: HistoryFigureDto }) kirchensteuer!: HistoryFigureDto
   @ApiProperty({ type: HistoryFigureDto, description: 'Sozialversicherung, Arbeitnehmeranteil.' }) sozialversicherung!: HistoryFigureDto
   @ApiProperty({ type: HistoryFigureDto }) netto!: HistoryFigureDto
-  @ApiProperty({ type: HistoryFigureDto, description: 'Netto ÷ Brutto in %, one decimal; its delta is in percentage points.' }) nettoQuote!: HistoryFigureDto
+  @ApiProperty({ ...moneyUnit('percent'), type: HistoryFigureDto, description: 'Netto ÷ Brutto in %, one decimal; its delta is in percentage points.' }) nettoQuote!: HistoryFigureDto
   @ApiProperty({ type: [ExchangeRateNoteDto], description: 'The CHF rates Swiss wages went in at (tooltip).' }) exchangeRates!: ExchangeRateNoteDto[]
 }
 
@@ -87,10 +88,10 @@ export class HouseholdNetFiguresDto extends NetFiguresDto {
 }
 
 export class WorkExpensePartsDto {
-  @ApiProperty({ type: Number }) fahrtweg!: number
-  @ApiProperty({ type: Number }) homeoffice!: number
-  @ApiProperty({ type: Number }) arbeitsmittel!: number
-  @ApiProperty({ type: Number }) sonstiges!: number
+  @ApiProperty({ ...moneyCount('cent') }) fahrtweg!: number
+  @ApiProperty({ ...moneyCount('cent') }) homeoffice!: number
+  @ApiProperty({ ...moneyCount('cent') }) arbeitsmittel!: number
+  @ApiProperty({ ...moneyCount('cent') }) sonstiges!: number
 }
 
 export class WorkExpenseFiguresDto {
@@ -106,7 +107,7 @@ export class WorkExpenseFiguresDto {
   @ApiProperty({ type: String, enum: ['bescheid', 'erklaerung'], nullable: true })
   partsSource!: 'bescheid' | 'erklaerung' | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 1230, description: 'The year’s Arbeitnehmer-Pauschbetrag times the persons shown (the line in the chart).' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 1230, description: 'The year’s Arbeitnehmer-Pauschbetrag times the persons shown (the line in the chart).' })
   pauschbetrag!: number | null
 
   @ApiProperty({ type: Boolean, nullable: true, description: 'The sum stayed below the Pauschbetrag, so the Pauschbetrag counted.' })
@@ -117,10 +118,10 @@ export class RefundFiguresDto {
   @ApiProperty({ type: HistoryFigureDto, description: 'Positive = Erstattung, negative = Nachzahlung; household only.' })
   amount!: HistoryFigureDto
 
-  @ApiProperty({ type: Number, nullable: true, description: 'The refund of the version filed in the app (the mark at the bar).' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'The refund of the version filed in the app (the mark at the bar).' })
   declared!: number | null
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Assessed − declared (the cut area).' })
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Assessed − declared (the cut area).' })
   difference!: number | null
 
   @ApiProperty({ type: () => RangeDto, nullable: true, description: 'The last estimate before the Bescheid (detail only, not in the chart).' })
@@ -134,10 +135,10 @@ export class TaxRateFiguresDto {
   @ApiProperty({ type: HistoryFigureDto, description: 'Festgesetzte (or estimated) Einkommensteuer.' })
   incomeTax!: HistoryFigureDto
 
-  @ApiProperty({ type: HistoryFigureDto, description: 'Income tax ÷ household gross, in %.' })
+  @ApiProperty({ ...moneyUnit('percent'), type: HistoryFigureDto, description: 'Income tax ÷ household gross, in %.' })
   effective!: HistoryFigureDto
 
-  @ApiProperty({ type: HistoryFigureDto, nullable: true, description: 'Grenzsteuersatz in whole % (splitting); null for single returns.' })
+  @ApiProperty({ ...moneyUnit('percent'), type: HistoryFigureDto, nullable: true, description: 'Grenzsteuersatz in whole % (splitting); null for single returns.' })
   marginal!: HistoryFigureDto | null
 }
 
@@ -190,9 +191,9 @@ export class YearListItemDto {
   kind!: 'eckjahr' | 'bescheid' | 'eingereicht' | 'offen'
 
   @ApiProperty({ enum: ['einzel', 'zusammen'] }) filingType!: 'einzel' | 'zusammen'
-  @ApiProperty({ type: Number, nullable: true }) declaredRefund!: number | null
-  @ApiProperty({ type: Number, nullable: true }) assessedRefund!: number | null
-  @ApiProperty({ type: Number, nullable: true, description: 'Assessed − declared.' }) difference!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) declaredRefund!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) assessedRefund!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Assessed − declared.' }) difference!: number | null
   @ApiProperty({ type: Number, description: 'Own deviations of the Bescheid-Abgleich(e).' }) deviations!: number
 
   @ApiProperty({ type: String, nullable: true, enum: ['eckjahr', 'kein-bescheid', 'keine-eingereichte-fassung'], description: 'Why there is no Abgleich (a sentence says why); null when there is one.' })
@@ -229,7 +230,7 @@ export class OpenItemDto {
   @ApiProperty({ type: Boolean, description: 'Shown first and highlighted (a Bescheid with deviations and a running Einspruchsfrist).' })
   highlighted!: boolean
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: -92, description: 'kind `einspruchsfrist`: assessed − declared refund in euros.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), nullable: true, example: -92, description: 'kind `einspruchsfrist`: assessed − declared refund in euros.' })
   refundDifference?: number | null
 
   @ApiPropertyOptional({ type: Number, description: 'kind `einspruchsfrist`: the number of own deviations.' })

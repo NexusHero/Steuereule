@@ -4,7 +4,7 @@
 // Kapital-Posten / Günstigerprüfung are left to KapitalService (as in production, the
 // repository stores facts, never the derived state — ADR-014/048).
 import type { CapitalFieldId } from '@steuereule/core'
-import type { CapitalOwner, CapitalRecord, CapitalRepository } from '../../src/capital/capital.repository.js'
+import type { CapitalCell, CapitalOwner, CapitalRecord, CapitalRepository } from '../../src/capital/capital.repository.js'
 
 function key(userId: string, taxYear: number): string {
   return `${userId}::${taxYear}`
@@ -21,7 +21,7 @@ export class FakeCapitalRepository implements CapitalRepository {
     return Promise.resolve(taxYears.flatMap((taxYear) => this.store.get(key(userId, taxYear)) ?? []))
   }
 
-  setField(userId: string, taxYear: number, field: CapitalFieldId, value: string | null): Promise<CapitalRecord> {
+  setField(userId: string, taxYear: number, field: CapitalFieldId, value: CapitalCell): Promise<CapitalRecord> {
     const k = key(userId, taxYear)
     const existing = this.store.get(k)
     const record: CapitalRecord = existing ?? {

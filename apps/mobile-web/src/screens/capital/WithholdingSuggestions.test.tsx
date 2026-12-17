@@ -43,7 +43,7 @@ describe('WithholdingSuggestions', () => {
     const puts = serve(base, { religion: 'EV', plz: '10115' })
     renderWithQuery(<CapitalScreen taxYear={TAX_YEAR} />)
     const soli = await screen.findByTestId('kapital-soli-berechnet')
-    expect(soli.textContent).toMatch(/28\s€/) // 5,5 % of 500 € = 27,50 €, whole euros rounded half up
+    expect(soli.textContent).toMatch(/27,50\s€/)
     const church = await screen.findByTestId('kapital-kirchensteuer-berechnet')
     expect(church.textContent).toContain('9 %')
     fireEvent.click(church)

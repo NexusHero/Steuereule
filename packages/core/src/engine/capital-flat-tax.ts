@@ -1,4 +1,5 @@
-import { centsFromEuro, euroFromCents, floorToUnit, WHOLE_EURO } from '../common/cents'
+import { centsFromEuro, type Cents } from '../common/cents'
+import { tariffEuros } from './estimate-money'
 import type { Range } from '../common/range'
 import type { GermanState } from '../common/postal-codes'
 import { churchTaxRate, flatRateTaxWithChurchTax, type ChurchMembership } from '../domains/church-tax'
@@ -21,7 +22,7 @@ export function flatTaxOnCapital(
   parts: readonly CapitalPart[],
   residence: { readonly state: GermanState | null; readonly postalCode: string | null } | undefined,
   settled: boolean,
-): { readonly incomeTax: Range; readonly churchTax: Range } {
+): { readonly incomeTax: Range<Cents>; readonly churchTax: Range<Cents> } {
   let plain = 0
   const incomeTax = { from: 0, to: 0 }
   const churchTax = { from: 0, to: 0 }
@@ -32,7 +33,7 @@ export function flatTaxOnCapital(
     }
     const rate = churchTaxRate(residence.state, membership.church, residence.postalCode)
     // The flat rate is measured on whole euros of capital income, as the plain 25 % are.
-    const wholeEur = euroFromCents(floorToUnit(centsFromEuro(amountEur), WHOLE_EURO))
+    const wholeEur = tariffEuros(amountEur)
     const low = flatRateTaxWithChurchTax(wholeEur, rate.from)
     const high = flatRateTaxWithChurchTax(wholeEur, rate.to)
     incomeTax.from += high.incomeTax
@@ -40,6 +41,9 @@ export function flatTaxOnCapital(
     churchTax.from += low.churchTax
     churchTax.to += high.churchTax
   }
-  const plainTax = capitalFlatTax(plain, year)
-  return { incomeTax: { from: incomeTax.from + plainTax, to: incomeTax.to + plainTax }, churchTax }
+  const plainTax = capitalFlatTax(tariffEuros(plain), year)
+  return {
+    incomeTax: { from: centsFromEuro(incomeTax.from + plainTax), to: centsFromEuro(incomeTax.to + plainTax) },
+    churchTax: { from: centsFromEuro(churchTax.from), to: centsFromEuro(churchTax.to) },
+  }
 }

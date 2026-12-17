@@ -1,3 +1,5 @@
+import type { Rappen, Cents } from '@steuereule/core'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { SalaryCertificateFieldDto } from './salary-certificate-field.dto.js'
 import { ExchangeRateDto } from './exchange-rate.dto.js'
@@ -8,14 +10,14 @@ export class CalculationStatusDto {
   @ApiProperty({ enum: ['bestimmt', 'offen'], description: 'Determined, or open (naming what blocks).' })
   kind!: 'bestimmt' | 'offen'
 
-  @ApiProperty({ type: Number, description: 'Sum of Einnahme Posten (whole euros).' })
-  einnahmen!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Sum of Einnahme Posten (whole euros).' })
+  einnahmen!: Cents
 
-  @ApiProperty({ type: Number, description: 'Sum of Vorsorgeaufwand Posten (whole euros).' })
-  vorsorgeaufwand!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Sum of Vorsorgeaufwand Posten (whole euros).' })
+  vorsorgeaufwand!: Cents
 
-  @ApiProperty({ type: Number, description: 'Sum of Anrechnung Posten (whole euros).' })
-  anrechnung!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Sum of Anrechnung Posten (whole euros).' })
+  anrechnung!: Cents
 
   @ApiPropertyOptional({ type: Number, description: 'Required-but-empty line items (only when offen).' })
   openItems?: number
@@ -48,6 +50,12 @@ export class ChSalaryCertificateResponseDto {
 
   @ApiPropertyOptional({ type: Boolean })
   needsReturnFacts?: boolean
+
+  @ApiPropertyOptional({ ...moneyCount('rappen'), description: 'Recorded health premiums in CHF, available even before conversion.' })
+  krankenkasseChf?: Rappen
+
+  @ApiPropertyOptional({ ...moneyCount('rappen'), description: 'Recorded pillar 3a contributions in CHF, available even before conversion.' })
+  saeule3aChf?: Rappen
 
   @ApiProperty({ type: [ChItemDto], description: 'The folded CH line items (empty until the Kurs + status exist).' })
   items!: ChItemDto[]

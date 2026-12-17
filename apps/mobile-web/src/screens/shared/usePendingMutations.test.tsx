@@ -80,7 +80,7 @@ describe('usePendingMutations with saves held back', () => {
   })
 
   it('stays once when a held-back save fails', async () => {
-    const { result } = renderHook(() => usePendingMutations({ flushHeld: () => result.current.track(Promise.reject(new Error('HTTP 500'))) }))
+    const { result } = renderHook(() => usePendingMutations({ flushHeld: (): void => result.current.track(Promise.reject(new Error('HTTP 500'))) }))
     const leave = vi.fn()
     act(() => result.current.flushThen(leave))
     await waitFor(() => expect(result.current.saveFailed).toBe(true))

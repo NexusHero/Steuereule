@@ -1,3 +1,5 @@
+import { centsFromEuro } from '@steuereule/core'
+import { exactRappenFromText } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): KapitalService against FakeKapitalRepository +
 // FakeInterviewAnswerRepository + FakeLstbRepository + FakeTaxYearRepository + FakeAuditRepository.
 // Mirrors rente.service.test.ts. The full real-Postgres proof (ciphertext at rest, audit
@@ -35,7 +37,7 @@ const NO_COMMUTE: CommuteRepository = { findForUserAndYear: async () => null, sa
 const swissCertificate = (userId: string, grossChf: string, withholdingChf: string): CrossBorderSalaryStatementRecord => ({
   userId,
   taxYear: 2025,
-  fields: { 'bruttolohn-total': grossChf, 'ahv-beitraege': String(Math.round(Number(grossChf) * 0.074)), 'berufliche-vorsorge': '4500', quellensteuer: withholdingChf } as CrossBorderSalaryStatementRecord['fields'],
+  fields: { 'bruttolohn-total': exactRappenFromText(grossChf), 'ahv-beitraege': exactRappenFromText(String(Math.round(Number(grossChf) * 0.074))), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText(withholdingChf) } as CrossBorderSalaryStatementRecord['fields'],
   bemerkungen: null,
   saeule3aChf: null,
   krankenkasseChf: null,
@@ -43,7 +45,7 @@ const swissCertificate = (userId: string, grossChf: string, withholdingChf: stri
   exchangeRateValue: 1.07,
   exchangeRateMode: 'amtlich',
   exchangeRateReceiptId: null,
-  nGre: { familienzulagenChf: '0', krankentaggeldChf: '0', pkArbeitnehmerChf: '4500', pkArbeitgeberChf: '4500' } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+  nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('4500'), pkArbeitgeberChf: exactRappenFromText('4500') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
 })
 
 describe('KapitalService', () => {
@@ -93,20 +95,20 @@ describe('KapitalService', () => {
     })
 
     it('re-entry reflects stored facts and appends a READ audit entry', async () => {
-      repository.seed({ userId: USER_ID, taxYear: TAX_YEAR, kapitalertraege: '2500' })
+      repository.seed({ userId: USER_ID, taxYear: TAX_YEAR, kapitalertraege: centsFromEuro(2500) })
       interviewRepository.seed(USER_ID, TAX_YEAR, { 'kap-depot': 'Deutscher Broker' })
 
       const state = await service.getState(USER_ID, TAX_YEAR)
 
-      expect(state.kapitalertraege).toEqual({ kind: 'erfasst', value: 2500 })
+      expect(state.kapitalertraege).toEqual({ kind: 'erfasst', value: centsFromEuro(2500) })
       expect(state.depot).toEqual({ kind: 'deutscher-broker' })
-      expect(state.items).toEqual([{ id: 'kapital', amount: 2500, provenance: 'eingabe' }])
-      expect(state.status).toEqual({ kind: 'bestimmt', einnahmen: 2500, vorsorgeaufwand: 0, anrechnung: 0 })
+      expect(state.items).toEqual([{ id: 'kapital', amount: centsFromEuro(2500), provenance: 'eingabe' }])
+      expect(state.status).toEqual({ kind: 'bestimmt', einnahmen: centsFromEuro(2500), vorsorgeaufwand: 0, anrechnung: 0 })
       expect(auditRepository.all()).toMatchObject([{ userId: USER_ID, action: 'READ', resource: 'kapital' }])
     })
 
     it('is scoped strictly to userId and steuerjahr', async () => {
-      repository.seed({ userId: 'someone-else', taxYear: TAX_YEAR, kapitalertraege: '1' })
+      repository.seed({ userId: 'someone-else', taxYear: TAX_YEAR, kapitalertraege: centsFromEuro(1) })
 
       const state = await service.getState(USER_ID, TAX_YEAR)
       expect(state.kapitalertraege).toEqual({ kind: 'offen' })
@@ -115,11 +117,11 @@ describe('KapitalService', () => {
 
   describe('setFeld — the guided mask', () => {
     it('captures the Kapitalerträge and folds them through the core', async () => {
-      const state = await service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst', value: 2500 })
+      const state = await service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst', value: centsFromEuro(2500) })
 
-      expect(state.kapitalertraege).toEqual({ kind: 'erfasst', value: 2500 })
-      expect(state.items).toEqual([{ id: 'kapital', amount: 2500, provenance: 'eingabe' }])
-      expect(state.status).toEqual({ kind: 'bestimmt', einnahmen: 2500, vorsorgeaufwand: 0, anrechnung: 0 })
+      expect(state.kapitalertraege).toEqual({ kind: 'erfasst', value: centsFromEuro(2500) })
+      expect(state.items).toEqual([{ id: 'kapital', amount: centsFromEuro(2500), provenance: 'eingabe' }])
+      expect(state.status).toEqual({ kind: 'bestimmt', einnahmen: centsFromEuro(2500), vorsorgeaufwand: 0, anrechnung: 0 })
     })
 
     it('accepts unklar — the field stays honestly unreadable, the fold stays offen', async () => {
@@ -131,14 +133,14 @@ describe('KapitalService', () => {
     })
 
     it('rejects an erfasst without a valid amount (400)', async () => {
-      await expect(service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst' })).rejects.toThrow('requires a non-negative integer')
-      await expect(service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst', value: -1 })).rejects.toThrow('requires a non-negative integer')
+      await expect(service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst' })).rejects.toThrow('must be non-negative')
+      await expect(service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst', value: centsFromEuro(-1) })).rejects.toThrow('must be non-negative')
     })
 
     it('a Krypto-Anleger reads offen with the gate named (ADR-032)', async () => {
       interviewRepository.seed(USER_ID, TAX_YEAR, { einkuenfte: 'Kapitalerträge', 'kap-depot': 'Krypto' })
 
-      const state = await service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst', value: 2500 })
+      const state = await service.setField(USER_ID, TAX_YEAR, 'kapitalertraege', { kind: 'erfasst', value: centsFromEuro(2500) })
 
       expect(state.depot).toEqual({ kind: 'krypto' })
       expect(state.status).toMatchObject({ kind: 'offen', gated: ['Kapital'] })
@@ -164,7 +166,7 @@ describe('KapitalService', () => {
 
     it('a single employee with a German wage: basic tariff on the estimate’s taxable income, the flat tax wins', async () => {
       seedTaxYear()
-      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: '20000' })
+      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: centsFromEuro(20000) })
       interviewRepository.seed(USER_ID, YEAR, { ...BROKER, job: 'Angestellt', familienstand: 'Ledig', kinder: 'Nein', ausland: 'Nein', lohnersatz: 'Nein' })
       lstbRepository.seed({ userId: USER_ID, taxYear: YEAR, bruttoarbeitslohn: '60000', lohnsteuer: '9500', sozialversicherung: '12000' })
 
@@ -174,21 +176,21 @@ describe('KapitalService', () => {
       expect(result?.kind).toBe('eindeutig')
       if (result?.kind === 'eindeutig') expect(result.recommendation).toBe('abgeltung')
       // 19.000 € × 25 % = 4.750 € plus 5,5 % Soli.
-      expect(result?.flatRateTax).toBe(5011.25)
+      expect(result?.flatRateTax).toBe(centsFromEuro(5011.25))
       // The other income is the estimate's, and so is the tariff on it.
       expect(result?.provenance).toEqual({
-        kapitalertraege: 20000,
+        kapitalertraege: centsFromEuro(20000),
         remainingZvE: estimate.taxableIncome.to,
         remainingZvEFrom: estimate.taxableIncome.from,
-        saversAllowance: 1000,
+        saversAllowance: centsFromEuro(1000),
         assessmentType: 'einzel',
         components: ['einkommensteuer', 'solidaritaetszuschlag'],
       })
-      expect(incomeTax(estimate.taxableIncome.to, YEAR)).toBe(estimate.breakdown?.tariffTax.to)
-      const withCapital = incomeTax(estimate.taxableIncome.to + 19000, YEAR)
+      expect(incomeTax(estimate.taxableIncome.to / 100, YEAR) * 100).toBe(estimate.breakdown?.tariffTax.to)
+      const withCapital = incomeTax(estimate.taxableIncome.to / 100 + 19000, YEAR)
       const limit = soliExemptionLimits(YEAR).single
-      expect(result?.personal).toBe(withCapital - estimate.breakdown!.tariffTax.to + solidaritaetszuschlag(withCapital, limit) - solidaritaetszuschlag(estimate.breakdown!.tariffTax.to, limit))
-      expect(result?.delta).toBe(Math.round((result!.personal! - 5011.25) * 100) / 100)
+      expect(result?.personal).toBe(centsFromEuro(withCapital - estimate.breakdown!.tariffTax.to / 100 + solidaritaetszuschlag(withCapital, limit) - solidaritaetszuschlag(estimate.breakdown!.tariffTax.to / 100, limit)))
+      expect(result?.delta).toBe(result!.personal! - 501125)
       // The withheld flat tax is final; the single estimate does not carry the capital income.
       expect(result?.estimateTreatment).toBe('quelle')
     })
@@ -196,7 +198,7 @@ describe('KapitalService', () => {
     it('a married couple, both with Swiss wages, joint: splitting tariff over the couple’s taxable income', async () => {
       const crossBorder = { 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' }
       seedTaxYear('a')
-      repository.seed({ userId: 'a', taxYear: YEAR, kapitalertraege: '9000' })
+      repository.seed({ userId: 'a', taxYear: YEAR, kapitalertraege: centsFromEuro(9000) })
       interviewRepository.seed('a', YEAR, { ...BROKER, ...crossBorder, job: 'Angestellt', familienstand: 'Verheiratet', kinder: 'Nein', ausland: 'Ja, in die Schweiz' })
       interviewRepository.seed('b', YEAR, crossBorder)
       await masterData.save('a', { familienstand: 'verheiratet' } as MasterDataRecord)
@@ -208,50 +210,50 @@ describe('KapitalService', () => {
       const estimate = await estimateOf('a')
 
       expect(estimate.jointAssessment).toBe(true)
-      expect(result?.provenance).toMatchObject({ assessmentType: 'zusammen', saversAllowance: 2000, remainingZvE: estimate.taxableIncome.to, remainingZvEFrom: estimate.taxableIncome.from })
-      expect(splittingTariff(estimate.taxableIncome.to, 0, YEAR)).toBe(estimate.breakdown?.tariffTax.to)
+      expect(result?.provenance).toMatchObject({ assessmentType: 'zusammen', saversAllowance: centsFromEuro(2000), remainingZvE: estimate.taxableIncome.to, remainingZvEFrom: estimate.taxableIncome.from })
+      expect(splittingTariff(estimate.taxableIncome.to / 100, 0, YEAR) * 100).toBe(estimate.breakdown?.tariffTax.to)
       // The flat tax is the one the estimate charges: 7.000 € × 25 % = 1.750 € plus 96,25 € Soli.
-      expect(estimate.breakdown?.capitalFlatTaxEur).toBe(1750)
-      expect(result?.flatRateTax).toBe(1846.25)
-      const withCapital = splittingTariff(estimate.taxableIncome.to + 7000, 0, YEAR)
+      expect(estimate.breakdown?.capitalFlatTaxEur).toBe(175_000)
+      expect(result?.flatRateTax).toBe(centsFromEuro(1846.25))
+      const withCapital = splittingTariff(estimate.taxableIncome.to / 100 + 7000, 0, YEAR)
       const limit = soliExemptionLimits(YEAR).joint
-      const without = estimate.breakdown!.tariffTax.to
-      expect(result?.personal).toBe(withCapital - without + (solidaritaetszuschlagInCents(withCapital, limit) - solidaritaetszuschlagInCents(without, limit)) / 100)
+      const without = estimate.breakdown!.tariffTax.to / 100
+      expect(result?.personal).toBe(centsFromEuro(withCapital - without + (solidaritaetszuschlagInCents(withCapital, limit) - solidaritaetszuschlagInCents(without, limit)) / 100))
       expect(result?.estimateTreatment).toBe('abgeltung')
     })
 
     it('a pensioner: the taxable share of the pension is the other income', async () => {
       seedTaxYear()
-      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: '5000' })
+      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: centsFromEuro(5000) })
       interviewRepository.seed(USER_ID, YEAR, { ...BROKER, job: 'Rente', familienstand: 'Ledig', kinder: 'Nein', ausland: 'Nein' })
-      pension.seed({ userId: USER_ID, taxYear: YEAR, rentenart: 'GesetzlicheRente', rentenfreibetrag: '5280', jahresbetrag: '24000', rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
+      pension.seed({ userId: USER_ID, taxYear: YEAR, rentenart: 'GesetzlicheRente', rentenfreibetrag: centsFromEuro(5280), jahresbetrag: centsFromEuro(24000), rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
 
       const result = await service.getMostFavourableCheck(USER_ID, YEAR, 0)
       const estimate = await estimateOf()
 
-      expect(result?.provenance).toMatchObject({ assessmentType: 'einzel', saversAllowance: 1000, remainingZvE: estimate.taxableIncome.to })
+      expect(result?.provenance).toMatchObject({ assessmentType: 'einzel', saversAllowance: centsFromEuro(1000), remainingZvE: estimate.taxableIncome.to })
       expect(estimate.taxableIncome.to).toBeGreaterThan(0)
-      expect(incomeTax(estimate.taxableIncome.to, YEAR)).toBe(estimate.breakdown?.tariffTax.to)
-      expect(result?.flatRateTax).toBe(1055)
+      expect(incomeTax(estimate.taxableIncome.to / 100, YEAR) * 100).toBe(estimate.breakdown?.tariffTax.to)
+      expect(result?.flatRateTax).toBe(centsFromEuro(1055))
       expect(result?.kind).toBe('eindeutig')
       if (result?.kind === 'eindeutig') expect(result.recommendation).toBe('persoenlich')
     })
 
     it('a low income: the tariff wins, the difference is the flat tax saved', async () => {
       seedTaxYear()
-      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: '4000' })
+      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: centsFromEuro(4000) })
       interviewRepository.seed(USER_ID, YEAR, { ...BROKER, job: 'Angestellt', familienstand: 'Ledig', kinder: 'Nein', ausland: 'Nein', lohnersatz: 'Nein' })
       lstbRepository.seed({ userId: USER_ID, taxYear: YEAR, bruttoarbeitslohn: '9000', lohnsteuer: '0', sozialversicherung: '1800' })
 
       const result = await service.getMostFavourableCheck(USER_ID, YEAR, 0)
 
       // 3.000 € on a taxable income far below the Grundfreibetrag: no tariff tax, 791,25 € flat tax saved.
-      expect(result).toMatchObject({ kind: 'eindeutig', recommendation: 'persoenlich', flatRateTax: 791.25, personal: 0, delta: -791.25 })
+      expect(result).toMatchObject({ kind: 'eindeutig', recommendation: 'persoenlich', flatRateTax: centsFromEuro(791.25), personal: 0, delta: centsFromEuro(-791.25) })
     })
 
     it('where the estimate lacks inputs, it names the estimate’s own missing list instead of a number', async () => {
       seedTaxYear()
-      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: '20000' })
+      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: centsFromEuro(20000) })
       interviewRepository.seed(USER_ID, YEAR, { ...BROKER, job: 'Angestellt', familienstand: 'Ledig', kinder: 'Nein', ausland: 'Nein', lohnersatz: 'Nein' })
 
       const estimate = await estimates.getState(USER_ID, YEAR)
@@ -266,7 +268,7 @@ describe('KapitalService', () => {
 
     it('where the estimate cannot price the case, it says so with the estimate’s reason', async () => {
       seedTaxYear()
-      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: '20000' })
+      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: centsFromEuro(20000) })
       interviewRepository.seed(USER_ID, YEAR, BROKER)
 
       expect(await service.getMostFavourableCheck(USER_ID, YEAR, 0)).toEqual({ kind: 'nicht-anwendbar', reason: 'schaetzung-nicht-moeglich', estimateReason: 'nur-angestellte' })
@@ -274,7 +276,7 @@ describe('KapitalService', () => {
 
     it('a foreign broker withheld no Abgeltungsteuer — KAP-Pflicht, never a guessed comparison', async () => {
       seedTaxYear()
-      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: '20000' })
+      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: centsFromEuro(20000) })
       interviewRepository.seed(USER_ID, YEAR, { 'kap-depot': 'Ausländischer Broker' })
 
       const result = await service.getMostFavourableCheck(USER_ID, YEAR, 0)
@@ -284,7 +286,7 @@ describe('KapitalService', () => {
 
     it('Krypto is gated, an unanswered kap-depot is never guessed, missing Kapitalerträge are named', async () => {
       seedTaxYear()
-      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: '20000' })
+      repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: centsFromEuro(20000) })
       interviewRepository.seed(USER_ID, YEAR, { 'kap-depot': 'Krypto' })
       expect(await service.getMostFavourableCheck(USER_ID, YEAR, 0)).toEqual({ kind: 'nicht-anwendbar', reason: 'krypto-gegated' })
 

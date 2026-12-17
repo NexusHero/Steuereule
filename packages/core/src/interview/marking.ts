@@ -1,3 +1,7 @@
+import type { Cents, Rappen } from '../common/cents'
+
+export type MarkedValue = string | Cents | Rappen | null
+
 export type Provenance =
   | { readonly kind: 'nutzer' }
   | { readonly kind: 'uebernahme'; readonly lastYear: number }
@@ -8,7 +12,7 @@ export type Provenance =
   | { readonly kind: 'finanzamt'; readonly reportId: string }
 
 export interface Proposal {
-  readonly value: string | null
+  readonly value: MarkedValue
   readonly provenance: Provenance
 }
 
@@ -16,7 +20,7 @@ export interface Marking {
   readonly key: string
   readonly provenance: Provenance
   readonly confirmed: boolean
-  readonly value: string | null
+  readonly value: MarkedValue
   readonly proposal: Proposal | null
 }
 
@@ -90,8 +94,8 @@ export type WriteDecision =
 export interface WriteAttempt {
   readonly key: string
   readonly existing: Marking | null
-  readonly currentValue: string | null
-  readonly newValue: string | null
+  readonly currentValue: MarkedValue
+  readonly newValue: MarkedValue
   readonly provenance: Provenance
 }
 
@@ -110,7 +114,7 @@ export function decideWriting({ key, existing, currentValue, newValue, provenanc
  * A report never replaces a value of another origin, confirmed or not (ADR-0121 rule 3): it is offered
  * beside it. Only its own unconfirmed value gives way, to the corrected report.
  */
-function protectedFromReport(existing: Marking | null, currentValue: string | null): boolean {
+function protectedFromReport(existing: Marking | null, currentValue: MarkedValue): boolean {
   if (currentValue === null) return existing?.confirmed ?? false
   return existing === null || existing.confirmed || existing.provenance.kind !== 'finanzamt'
 }

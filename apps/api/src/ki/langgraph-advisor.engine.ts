@@ -1,15 +1,17 @@
+import { previewRuleTurn } from '@steuereule/core/advisor-effect'
 import { newActionId } from '../common/action-id.js'
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { AIMessage, HumanMessage, SystemMessage, type BaseMessage } from '@langchain/core/messages'
 import { END, START, StateGraph } from '@langchain/langgraph'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import {
+  advisorChoices,
   checkAdvisorAnswer,
   routeAdvisorBoundary,
+  reviewSwissEmployment,
   describeModelFailure,
   evaluateAdvisorTurn,
   preparedDraftsSentence,
-  withPreviewedEffects,
   topicRefusal,
   type AdvisorActionProposal,
   type AdvisorEnginePort,
@@ -191,14 +193,23 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
     const rules = override
       ? undefined
       : evaluateAdvisorTurn({
+          household: request.household,
           message: request.message,
           activeScreen: request.activeScreen,
           digest: request.digest,
           actionIdFactory: request.actionIdFactory,
         })
     // The rules' drafts name the effect the real estimate computes, or none (K3).
-    const evaluated = override ?? { ...rules!, meta: await withPreviewedEffects(rules!.meta, request.previewEffect) }
-    const turn = failure ? { ...evaluated, meta: { ...evaluated.meta, modelFailure: failure } } : evaluated
+    const evaluated = override ?? await previewRuleTurn(rules!, request.previewEffect)
+    const { choices } = evaluated.meta
+    const turn = {
+      ...evaluated,
+      meta: {
+        ...evaluated.meta,
+        ...(choices ? { choices: advisorChoices(choices, request.message, request.digest) } : {}),
+        ...(failure ? { modelFailure: failure } : {}),
+      },
+    }
 
     yield { event: 'token', data: { text: turn.replyText } }
     if (turn.meta.choices && turn.meta.choices.length > 0) {
@@ -235,6 +246,13 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       return
     }
 
+    if (request.pendingSwissEmployment) {
+      const review = reviewSwissEmployment(request.message, request.digest.taxYear)
+      if (review) {
+        yield* this.emitFallbackTurn(request, review)
+        return
+      }
+    }
     const primary = await this.slots.primary(request)
     if (primary.kind === 'rules') {
       yield* this.emitFallbackTurn(request, undefined, primary.failure)
@@ -289,7 +307,8 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       return
     }
 
-    const { pendingActions, rejectedDrafts, noteChanges, interviewChanges, consentRequested, pendingTwoPaths, choices, questionRound, situationSuggestions, sources } = found
+    const { pendingActions, rejectedDrafts, noteChanges, interviewChanges, consentRequested, pendingTwoPaths, questionRound, situationSuggestions, sources } = found
+    const choices = advisorChoices(found.choices, request.message, request.digest)
     let replyText = (progress.streamedText || lastModelText(progress.messages)).trim()
 
     // Found in the real case: a turn came back with nothing at all, not even after the nudge, and the stock
@@ -386,15 +405,10 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
 
     async function* recover(this: LangGraphAdvisorEngine, error: unknown): AsyncIterable<AdvisorStreamEvent> {
       const aborted = budget.abortReason()
-      // A failed model call used to vanish into the fallback; operations need to see why (#476).
-      if (aborted !== 'client') {
-        this.logger.warn(
-          `advisor turn failed (${slotConfig.provider}/${slotConfig.model}, ${aborted ?? 'error'}): ${error instanceof Error ? error.message.slice(0, 500) : String(error).slice(0, 500)}`,
-        )
-      }
-      // Nobody is listening any more; persisting a turn for a closed connection would only cost money.
       if (aborted === 'client') return
       const failure = classifyModelFailure(error, aborted === 'timeout' ? 'timeout' : 'error', slotConfig.provider)
+      // A provider exception may echo the full prompt. Only allow classified values into diagnostics.
+      this.logger.warn(`advisor turn failed (${failure.detail}, ${failure.reason})`)
       if (progress.streamedTokenCount === 0 && canFailOver && failure.reason !== 'blocked') {
         const next = await this.slots.failover(slotConfig, request.depth)
         if (next) {
@@ -452,7 +466,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       checkPiiFree({ summary: text })
       return text.slice(0, SUMMARY_MAX_CHARS)
     } catch (error) {
-      this.logger.warn(`conversation summary failed: ${error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300)}`)
+      this.logger.warn(`conversation summary failed (${classifyModelFailure(error, 'error', 'summary').reason})`)
       return null
     }
   }
@@ -466,6 +480,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
     }
     if (!finalResult) {
       const fallback = evaluateAdvisorTurn({
+        household: request.household,
         message: request.message,
         activeScreen: request.activeScreen,
         digest: request.digest,

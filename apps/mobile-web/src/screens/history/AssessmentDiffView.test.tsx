@@ -146,13 +146,28 @@ describe('AssessmentDiffView — the receipt', () => {
     expect(text('abgleich-formular')).toBe('Formularansicht ausblenden')
   })
 
+  it('opens the source in the compared year, even when lessons refer to a later year', () => {
+    const open = vi.fn()
+    renderInApp(<AssessmentDiffView diff={DIFF_2024} deadline={null} onOpenSource={open} maskYear={2026} testID="abgleich" />)
+    fireEvent.click(within(screen.getByTestId('abgleich-zeile-homeofficeA')).getByRole('button'))
+    fireEvent.click(screen.getByTestId('abgleich-quelle-homeofficeA-anlage-n'))
+    expect(open).toHaveBeenCalledWith(2024, 'anlage-n', 'A')
+  })
+
+  it('a change in the balance without a recognised single effect is not shown as agreement', () => {
+    const diff = { ...DIFF_2024, counts: { ...DIFF_2024.counts, deviations: 0 }, ownDeviations: [], singleEffectsSum: 0, totalRefundEffect: 0.29 }
+    renderInApp(<AssessmentDiffView diff={diff} deadline={null} testID="abgleich" />)
+    expect(text('abgleich-rest')).toContain('0,29 €')
+    expect(screen.queryByTestId('abgleich-gleich')).toBeNull()
+  })
+
   it('explains behind a small info icon why the single effects do not add up, only when they do not', () => {
     renderInApp(<AssessmentDiffView diff={DIFF_2024} deadline={null} testID="abgleich" />)
     expect(screen.queryByTestId('abgleich-nichtlinear')).toBeNull()
     const info = screen.getByTestId('abgleich-nichtlinear-umschalten')
     expect(label(info)).toBe('Warum die Summe abweicht')
     fireEvent.click(info)
-    expect(text('abgleich-nichtlinear')).toContain('Die Summe (−93 €) weicht um 1 € von der Gesamtwirkung (−92 €) ab, weil der Tarif nicht linear ist.')
+    expect(text('abgleich-nichtlinear')).toContain('Die Summe (−93 €) weicht um 1 € von der Gesamtwirkung (−92 €) ab.')
   })
 
   it('has no info icon when the single effects add up', () => {

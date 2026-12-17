@@ -5,10 +5,11 @@ import { Button, useTheme, type Breakpoint } from '@steuereule/ui'
 import { SALARY_CERTIFICATE_FIELDS } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto, PutNGreDto, PutProvisionDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
+import { parseGermanDecimal } from '../shared/germanNumber'
 import { integerFrom } from '../shared/integer'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { makeStyles } from './CrossBorderScreen.styles'
-import { GROSS_COMPONENT_IDS, grossComponentSum, isAdditionalGrossComponent, movesNetWage, netWageFrom, salaryAmountFrom, valueFromResponse } from './salaryCertificateAmounts'
+import { grossComponentSum, isAdditionalGrossComponent, movesNetWage, netWageFrom, salaryAmountFrom, salaryInputText, valueFromResponse } from './salaryCertificateAmounts'
 import type { SetExchangeRateVars, SetFieldVars } from './useCrossBorder'
 import { ChFieldInput } from './ChFieldInput'
 import { CrossBorderReceiptUpload } from './CrossBorderReceiptUpload'
@@ -96,7 +97,7 @@ export function SalaryCertificateStep({
     {
       id: 'wechselkurs',
       label: tr('grenzgaenger.lohnausweis.wechselkurs.title'),
-      open: salaryCertificate.exchangeRate === null && rate.trim() === '',
+      open: salaryCertificate.exchangeRate == null || salaryCertificate.exchangeRate.month !== month || salaryCertificate.exchangeRate.rate !== parseGermanDecimal(rate),
     },
   ]
   const openRequiredFields = requiredFieldDefs.filter((f) => f.open)
@@ -111,17 +112,14 @@ export function SalaryCertificateStep({
       if (fieldId === 'bruttolohn-total') {
         setManualGrossOverride(nextText.trim() !== '')
       } else if (isAdditionalGrossComponent(fieldId) && !manualGrossOverride) {
-        const sum = GROSS_COMPONENT_IDS.reduce((acc, id) => {
-          const v = salaryAmountFrom(id === fieldId ? nextText : next[id] ?? '', id)
-          return acc + (v ?? 0)
-        }, 0)
+        const sum = grossComponentSum(next)
         if (sum > 0) {
-          next['bruttolohn-total'] = String(sum)
+          next['bruttolohn-total'] = salaryInputText(sum)
         }
       }
       if (movesNetWage(fieldId) && !manualNetOverride) {
         const net = netWageFrom(next)
-        if (net !== null) next['nettolohn'] = String(net)
+        if (net !== null) next['nettolohn'] = salaryInputText(net)
       }
       return next
     })
@@ -130,7 +128,7 @@ export function SalaryCertificateStep({
   function applyCalculatedGrossSum() {
     if (calculatedGrossSum <= 0) return
     setManualGrossOverride(false)
-    setDrafts((prev) => ({ ...prev, 'bruttolohn-total': String(calculatedGrossSum) }))
+    setDrafts((prev) => ({ ...prev, 'bruttolohn-total': salaryInputText(calculatedGrossSum) }))
     onSetField({ jahr: taxYear, feld: 'bruttolohn-total', data: { kind: 'erfasst', value: calculatedGrossSum } })
   }
 
@@ -175,7 +173,6 @@ export function SalaryCertificateStep({
               digit={field.digit}
               required={isRequired}
               value={drafts[field.id] ?? ''}
-              initial={valueFromResponse(salaryCertificate, field.id)}
               onChangeText={(next) => handleFieldTextChange(field.id, next)}
               onCommit={(value) => {
                 onSetField({ jahr: taxYear, feld: field.id, data: value })
@@ -185,7 +182,7 @@ export function SalaryCertificateStep({
                 }
                 // Likewise Ziffer 11, derived from 8, 9 and 10, unless it was typed by hand.
                 const net = netWageFrom(drafts)
-                if (movesNetWage(field.id) && !manualNetOverride && net !== null && String(net) !== valueFromResponse(salaryCertificate, 'nettolohn')) {
+                if (movesNetWage(field.id) && !manualNetOverride && net !== null && salaryInputText(net) !== valueFromResponse(salaryCertificate, 'nettolohn')) {
                   onSetField({ jahr: taxYear, feld: 'nettolohn', data: { kind: 'erfasst', value: net } })
                 }
               }}

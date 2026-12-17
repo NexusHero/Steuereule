@@ -350,6 +350,7 @@ export type AdvisorModelFailureDtoReason = typeof AdvisorModelFailureDtoReason[k
 
 export const AdvisorModelFailureDtoReason = {
   'not-configured': 'not-configured',
+  billing: 'billing',
   quota: 'quota',
   unavailable: 'unavailable',
   timeout: 'timeout',
@@ -432,8 +433,22 @@ export type AdvisorActionProposalDtoSourceId = typeof AdvisorActionProposalDtoSo
 
 
 export const AdvisorActionProposalDtoSourceId = {
+  'estg-4-5-6b': 'estg-4-5-6b',
+  'estg-4-4': 'estg-4-4',
+  'estg-11-1': 'estg-11-1',
+  'estg-2': 'estg-2',
+  'estg-41b': 'estg-41b',
+  'estg-19': 'estg-19',
+  'estg-22': 'estg-22',
+  'estg-32': 'estg-32',
+  'estg-10a': 'estg-10a',
+  'estg-32b': 'estg-32b',
+  'estg-34': 'estg-34',
+  'estg-10': 'estg-10',
+  'estg-18-1-1': 'estg-18-1-1',
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',
@@ -441,9 +456,10 @@ export const AdvisorActionProposalDtoSourceId = {
   'estg-10b': 'estg-10b',
   'estg-10-1-5': 'estg-10-1-5',
   'estg-35a': 'estg-35a',
-  'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
+  'estg-10-1-3': 'estg-10-1-3',
   'ao-355': 'ao-355',
+  'estg-4-3': 'estg-4-3',
   'estg-22a': 'estg-22a',
   'estg-45a': 'estg-45a',
   'estg-37': 'estg-37',
@@ -505,6 +521,8 @@ export interface AdvisorActionProposalDto {
   appliedAt?: string;
   /** When the applied draft was last undone. */
   undoneAt?: string;
+  /** Applied alternatives that must be undone before this draft is available again. */
+  supersededBy?: string[];
   label: string;
   /** @nullable */
   previousValue?: string | null;
@@ -623,8 +641,22 @@ export type AdvisorMaxPathProposalDtoSourceId = typeof AdvisorMaxPathProposalDto
 
 
 export const AdvisorMaxPathProposalDtoSourceId = {
+  'estg-4-5-6b': 'estg-4-5-6b',
+  'estg-4-4': 'estg-4-4',
+  'estg-11-1': 'estg-11-1',
+  'estg-2': 'estg-2',
+  'estg-41b': 'estg-41b',
+  'estg-19': 'estg-19',
+  'estg-22': 'estg-22',
+  'estg-32': 'estg-32',
+  'estg-10a': 'estg-10a',
+  'estg-32b': 'estg-32b',
+  'estg-34': 'estg-34',
+  'estg-10': 'estg-10',
+  'estg-18-1-1': 'estg-18-1-1',
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',
@@ -632,9 +664,10 @@ export const AdvisorMaxPathProposalDtoSourceId = {
   'estg-10b': 'estg-10b',
   'estg-10-1-5': 'estg-10-1-5',
   'estg-35a': 'estg-35a',
-  'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
+  'estg-10-1-3': 'estg-10-1-3',
   'ao-355': 'ao-355',
+  'estg-4-3': 'estg-4-3',
   'estg-22a': 'estg-22a',
   'estg-45a': 'estg-45a',
   'estg-37': 'estg-37',
@@ -691,6 +724,8 @@ export interface AdvisorMaxPathProposalDto {
   appliedAt?: string;
   /** When the applied draft was last undone. */
   undoneAt?: string;
+  /** Applied alternatives that must be undone before this draft is available again. */
+  supersededBy?: string[];
   label: string;
   /** @nullable */
   previousValue?: string | null;
@@ -720,8 +755,22 @@ export type AdvisorTwoPathsProposalDtoSourceId = typeof AdvisorTwoPathsProposalD
 
 
 export const AdvisorTwoPathsProposalDtoSourceId = {
+  'estg-4-5-6b': 'estg-4-5-6b',
+  'estg-4-4': 'estg-4-4',
+  'estg-11-1': 'estg-11-1',
+  'estg-2': 'estg-2',
+  'estg-41b': 'estg-41b',
+  'estg-19': 'estg-19',
+  'estg-22': 'estg-22',
+  'estg-32': 'estg-32',
+  'estg-10a': 'estg-10a',
+  'estg-32b': 'estg-32b',
+  'estg-34': 'estg-34',
+  'estg-10': 'estg-10',
+  'estg-18-1-1': 'estg-18-1-1',
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',
@@ -729,9 +778,10 @@ export const AdvisorTwoPathsProposalDtoSourceId = {
   'estg-10b': 'estg-10b',
   'estg-10-1-5': 'estg-10-1-5',
   'estg-35a': 'estg-35a',
-  'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
+  'estg-10-1-3': 'estg-10-1-3',
   'ao-355': 'ao-355',
+  'estg-4-3': 'estg-4-3',
   'estg-22a': 'estg-22a',
   'estg-45a': 'estg-45a',
   'estg-37': 'estg-37',
@@ -748,8 +798,22 @@ export type AdvisorMessageMetaDtoSourcesItem = typeof AdvisorMessageMetaDtoSourc
 
 
 export const AdvisorMessageMetaDtoSourcesItem = {
+  'estg-4-5-6b': 'estg-4-5-6b',
+  'estg-4-4': 'estg-4-4',
+  'estg-11-1': 'estg-11-1',
+  'estg-2': 'estg-2',
+  'estg-41b': 'estg-41b',
+  'estg-19': 'estg-19',
+  'estg-22': 'estg-22',
+  'estg-32': 'estg-32',
+  'estg-10a': 'estg-10a',
+  'estg-32b': 'estg-32b',
+  'estg-34': 'estg-34',
+  'estg-10': 'estg-10',
+  'estg-18-1-1': 'estg-18-1-1',
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',
@@ -757,9 +821,10 @@ export const AdvisorMessageMetaDtoSourcesItem = {
   'estg-10b': 'estg-10b',
   'estg-10-1-5': 'estg-10-1-5',
   'estg-35a': 'estg-35a',
-  'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
+  'estg-10-1-3': 'estg-10-1-3',
   'ao-355': 'ao-355',
+  'estg-4-3': 'estg-4-3',
   'estg-22a': 'estg-22a',
   'estg-45a': 'estg-45a',
   'estg-37': 'estg-37',
@@ -856,8 +921,22 @@ export type AdvisorLegalSourceDtoSourceId = typeof AdvisorLegalSourceDtoSourceId
 
 
 export const AdvisorLegalSourceDtoSourceId = {
+  'estg-4-5-6b': 'estg-4-5-6b',
+  'estg-4-4': 'estg-4-4',
+  'estg-11-1': 'estg-11-1',
+  'estg-2': 'estg-2',
+  'estg-41b': 'estg-41b',
+  'estg-19': 'estg-19',
+  'estg-22': 'estg-22',
+  'estg-32': 'estg-32',
+  'estg-10a': 'estg-10a',
+  'estg-32b': 'estg-32b',
+  'estg-34': 'estg-34',
+  'estg-10': 'estg-10',
+  'estg-18-1-1': 'estg-18-1-1',
   'estg-4-5-6c': 'estg-4-5-6c',
   'estg-9-1': 'estg-9-1',
+  'estg-3c-1': 'estg-3c-1',
   'estg-9-1-4a': 'estg-9-1-4a',
   'estg-9-1-6': 'estg-9-1-6',
   'estg-9-4a': 'estg-9-4a',
@@ -865,9 +944,10 @@ export const AdvisorLegalSourceDtoSourceId = {
   'estg-10b': 'estg-10b',
   'estg-10-1-5': 'estg-10-1-5',
   'estg-35a': 'estg-35a',
-  'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
+  'estg-10-1-3': 'estg-10-1-3',
   'ao-355': 'ao-355',
+  'estg-4-3': 'estg-4-3',
   'estg-22a': 'estg-22a',
   'estg-45a': 'estg-45a',
   'estg-37': 'estg-37',
@@ -1139,6 +1219,8 @@ export type ApplyBatchActionItemDtoAcknowledgedCurrentValues = {[key: string]: s
 
 export interface ApplyBatchActionItemDto {
   actionId: string;
+  /** Reviewed journal entry for a single pending booking only. The original book and source remain fixed. */
+  reviewedBooking?: string;
   /** Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set. */
   acknowledgedCurrentValues?: ApplyBatchActionItemDtoAcknowledgedCurrentValues;
 }
@@ -1370,6 +1452,8 @@ export type ParseReceiptResponseDtoNoValuesReason = typeof ParseReceiptResponseD
 
 export const ParseReceiptResponseDtoNoValuesReason = {
   nichts_erkannt: 'nichts_erkannt',
+  betrag_pruefen: 'betrag_pruefen',
+  abschlag_pruefen: 'abschlag_pruefen',
   keine_rechnung: 'keine_rechnung',
   nicht_absetzbar: 'nicht_absetzbar',
   schon_gezaehlt: 'schon_gezaehlt',
@@ -1421,12 +1505,31 @@ export const ParsedReceiptDataDtoSuggestedScreen = {
   vorauszahlung: 'vorauszahlung',
 } as const;
 
+/**
+ * Unrounded amount on the source invoice. Exactly one integer, never converted between currencies.
+ */
+export type ParsedReceiptDataDtoOriginalAmount = {
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  cent: number;
+} | {
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  rappen: number;
+};
+
 export interface ParsedReceiptDataDto {
   vendorCategory: ParsedReceiptDataDtoVendorCategory;
   /** @nullable */
   receiptDate: string | null;
   /** @nullable */
   amountEur: number | null;
+  /** Unrounded amount on the source invoice. Exactly one integer, never converted between currencies. */
+  originalAmount?: ParsedReceiptDataDtoOriginalAmount;
   /** @nullable */
   suggestedScreen: ParsedReceiptDataDtoSuggestedScreen;
   /** @nullable */
@@ -1944,6 +2047,8 @@ export type ParsedReceiptProcessingDtoReason = typeof ParsedReceiptProcessingDto
 
 export const ParsedReceiptProcessingDtoReason = {
   nichts_erkannt: 'nichts_erkannt',
+  betrag_pruefen: 'betrag_pruefen',
+  abschlag_pruefen: 'abschlag_pruefen',
   keine_rechnung: 'keine_rechnung',
   nicht_absetzbar: 'nicht_absetzbar',
   schon_gezaehlt: 'schon_gezaehlt',

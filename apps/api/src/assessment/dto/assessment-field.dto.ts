@@ -1,3 +1,4 @@
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsIn, IsInt, IsOptional } from 'class-validator'
 
@@ -9,10 +10,9 @@ export class AssessmentFieldDto {
   @ApiProperty({ enum: ['erfasst', 'offen', 'unklar'], description: 'The field’s capture state.' })
   kind!: 'erfasst' | 'offen' | 'unklar'
 
-  @ApiPropertyOptional({
-    type: Number,
+  @ApiPropertyOptional({ ...moneyCount('cent'),
     example: 50000,
-    description: 'The whole-euro amount — present only when kind === "erfasst" (erstattung may be negative).',
+    description: 'The amount at the precision of the notice (credit, settlement, solidarity surcharge and church tax allow cents) — present only when kind === "erfasst" (erstattung may be negative).',
   })
   value?: number
 }
@@ -23,10 +23,9 @@ export class PutAssessmentFieldDto {
   @IsIn(['erfasst', 'offen', 'unklar'])
   kind!: 'erfasst' | 'offen' | 'unklar'
 
-  @ApiPropertyOptional({
-    type: Number,
+  @ApiPropertyOptional({ ...moneyCount('cent'),
     example: 50000,
-    description: 'The whole-euro amount — present only when kind === "erfasst". Sign/validity per field is validated via @steuereule/core (erstattung may be negative).',
+    description: 'The amount at the precision of the notice (credit, settlement, solidarity surcharge and church tax allow cents) — present only when kind === "erfasst". Sign/validity per field is validated via @steuereule/core (erstattung may be negative).',
   })
   @IsOptional()
   @IsInt()

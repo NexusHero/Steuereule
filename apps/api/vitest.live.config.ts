@@ -7,7 +7,10 @@ import { defineConfig } from 'vitest/config'
 //
 //   DATABASE_URL=… AI_EVAL_GEMINI_API_KEY=… pnpm --filter @steuereule/api test:live
 //
-// Without the key every scenario is skipped.
+// The failover check needs only AI_EVAL_ANTHROPIC_API_KEY (optional AI_EVAL_ANTHROPIC_MODEL).
+// It simulates the Gemini timeout locally, then checks Claude's real response:
+//   pnpm --filter @steuereule/api test:live test/live/owl-failover.live.test.ts
+// Each scenario is skipped without its provider's evaluation key.
 export default defineConfig({
   plugins: [swc.vite()],
   test: {

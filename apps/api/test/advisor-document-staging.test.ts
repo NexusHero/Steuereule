@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 // Drafts staged from an uploaded document (real-data run, Lauf 4): the effect a card names comes from
 // the app's estimate, and a Swiss wage statement asks for what the certificate does not say.
 import { describe, expect, it } from 'vitest'
@@ -33,7 +34,7 @@ describe('the effect on a card read from a receipt', () => {
       summaryText: 'Rechnung gelesen.',
       engine: RULES,
     })
-    expect(action).toMatchObject({ effect: 'computed', beforeRefundEur: -4, afterRefundEur: 201, deltaEur: 205 })
+    expect(action).toMatchObject({ effect: 'computed', beforeRefundEur: -400, afterRefundEur: 20100, deltaEur: 20500 })
     // The preview writes what „Übernehmen“ would write: the companions first, the amount last.
     expect(seen[0]!.values.map(([field]) => field)).toEqual(['haushalt-gate', 'haushalt-handwerker-rechnungsbetrag', 'haushalt-handwerker-betrag'])
   })
@@ -56,8 +57,8 @@ describe('the effect on a card read from a receipt', () => {
       ],
     })
     expect(actions.map((a) => [a.field, a.effect, a.beforeRefundEur, a.afterRefundEur])).toEqual([
-      ['krankenkasseChf', 'computed', -4, 310],
-      ['quellensteuer', 'computed', -4, -4],
+      ['krankenkasseChf', 'computed', -400, 31000],
+      ['quellensteuer', 'computed', -400, -400],
     ])
   })
 })
@@ -69,12 +70,12 @@ describe('a Swiss wage statement read from a document', () => {
       fields: [{ field: 'bruttolohn-total', label: 'Bruttolohn (Ziffer 8)', value: 98000, status: 'ok', reason: null }],
     })
 
-  it('asks where a daily benefit in the gross wage came from, with the six answers', async () => {
+  it('asks where a daily benefit in the gross wage came from, with a question about entitlement', async () => {
     const kit = buildAdvisorTestKit()
     const { assistantMessage } = await wage(kit)
     expect(assistantMessage.content).toContain('Lohnausweis gelesen.')
     expect(assistantMessage.content).toContain('Woher kam das Taggeld im Bruttolohn (Ziffer 8)')
-    expect(assistantMessage.content).toContain('Krankentaggeldversicherung (mit dem Lohn verrechnet)')
+    expect(assistantMessage.content).toContain('eigener Anspruch gegen die Versicherung')
     expect(assistantMessage.content).toContain('Lohnfortzahlung des Arbeitgebers ohne Versicherung')
   })
 
@@ -95,12 +96,9 @@ describe('a Swiss wage statement read from a document', () => {
       ],
       dailyBenefit: { kind: 'sickness', amountChf: 6000 },
     })
-    // The owl proposes, the user picks (ADR-0093): taking the deduction records the answer „Versicherung“ too.
-    expect(assistantMessage.meta?.twoPaths).toMatchObject({
-      safePath: { field: 'steuerfreiesKrankentaggeldChf', newValue: '0' },
-      maxPath: { field: 'steuerfreiesKrankentaggeldChf', newValue: '6000', companionFields: { taggeldQuelle: 'krankentaggeldversicherung' } },
-    })
-    expect(assistantMessage.meta?.twoPaths?.safePath.companionFields).toBeUndefined()
+    expect(assistantMessage.meta?.twoPaths).toBeUndefined()
+    expect(assistantMessage.content).toContain('Anspruch')
+    expect(assistantMessage.content).not.toContain('Empfehlung: abziehen')
     expect(assistantMessage.content).toContain('Woher kam das Taggeld')
     expect(assistantMessage.content).toContain('Hinweis zur Plausibilität (keine Entscheidung)')
     expect(assistantMessage.content).toContain('ohne das Taggeld')
@@ -108,14 +106,14 @@ describe('a Swiss wage statement read from a document', () => {
 
   it('does not ask again once the answer is recorded, also as 0', async () => {
     const kit = buildAdvisorTestKit()
-    await kit.chRepo.setNGre(USER, YEAR, { steuerfreiesKrankentaggeldChf: '0' })
+    await kit.chRepo.setNGre(USER, YEAR, { steuerfreiesKrankentaggeldChf: exactRappenFromText('0') })
     const { assistantMessage } = await wage(kit)
     expect(assistantMessage.content).toBe('Lohnausweis gelesen.')
   })
 
   it('does not ask again once an accident benefit (UVG/SUVA) is recorded on its own field', async () => {
     const kit = buildAdvisorTestKit()
-    await kit.chRepo.setNGre(USER, YEAR, { steuerfreiesUnfalltaggeldChf: '2250' })
+    await kit.chRepo.setNGre(USER, YEAR, { steuerfreiesUnfalltaggeldChf: exactRappenFromText('2250') })
     const { assistantMessage } = await wage(kit)
     expect(assistantMessage.content).toBe('Lohnausweis gelesen.')
   })
@@ -128,8 +126,8 @@ describe('a Swiss wage statement read from a document', () => {
       dailyBenefit: { kind: 'accident', amountChf: 2250 },
     })
     expect(assistantMessage.meta?.twoPaths).toMatchObject({
-      safePath: { field: 'steuerfreiesUnfalltaggeldChf', newValue: '0', label: 'Unfalltaggeld nicht abziehen' },
-      maxPath: { field: 'steuerfreiesUnfalltaggeldChf', newValue: '2250' },
+      safePath: { field: 'steuerfreiesUnfalltaggeldChf', newValue: 0, label: 'Unfalltaggeld nicht abziehen' },
+      maxPath: { field: 'steuerfreiesUnfalltaggeldChf', newValue: 225000 },
     })
     expect(assistantMessage.meta?.twoPaths?.maxPath.evidenceHint).toContain('Bescheinigung des Arbeitgebers')
     expect(assistantMessage.meta?.twoPaths?.maxPath.companionFields).toEqual({ taggeldQuelle: 'unfallversicherung' })

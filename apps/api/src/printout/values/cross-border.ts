@@ -1,9 +1,23 @@
 // Anlage N-Gre: the Swiss wage of a Grenzgänger from the Lohnausweis, one form per commuting spouse.
-import { annexNGreAmounts, isDailyBenefitSource, type DailyBenefitSource, type NGreRow } from '@steuereule/core'
+import { annexNGreMinor, asRappen, exactRappenFromText, euroFromCents, majorText, wholeFrancShare, type Rappen, sicknessClaimOpen, swissContributionConflict, swissPremiumMissing, isDailyBenefitSource, type DailyBenefitSource, type NGreRow } from '@steuereule/core'
 import type { ChSalaryCertificateFacts, CommuteFacts, PrintoutFacts } from './facts.js'
 import { addLifeSituationWorkExpenses } from './life-situations.js'
 import { germanWages, integer, jointPersonB, optionalNumber, type Fields, type Section } from './section.js'
 import { addOtherWorkExpense, commuteValues, waysInNGre } from './work-expenses.js'
+
+function rappen(value: string | null): Rappen | null {
+  if (value === null || !/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) return null
+  return exactRappenFromText(value)
+}
+
+function wholeFrancs(value: Rappen): string {
+  return majorText(wholeFrancShare(value, 1, 1))
+}
+
+function hundredths(value: number): string {
+  const [whole, fraction = ''] = majorText(value).split('.')
+  return whole + ',' + fraction.padEnd(2, '0')
+}
 
 /**
  * Who pays a premium must be stated once the employee pays some of it (otherwise Z. 18/19 and 95–98
@@ -12,7 +26,7 @@ import { addOtherWorkExpense, commuteValues, waysInNGre } from './work-expenses.
 function premiumClarified(employeeChf: number | null, percent: string | null, employerChf: string | null): boolean {
   const share = integer(percent)
   if (share === null) return employeeChf === 0
-  return share < 100 || integer(employerChf) !== null
+  return share < 100 || rappen(employerChf) !== null
 }
 
 function dailyBenefitSourceOf(ch: ChSalaryCertificateFacts): DailyBenefitSource | null {
@@ -20,20 +34,20 @@ function dailyBenefitSourceOf(ch: ChSalaryCertificateFacts): DailyBenefitSource 
 }
 
 function nbuvEmployeeChf(ch: ChSalaryCertificateFacts): number | null {
-  const ahv = integer(ch.ahvContributionsChf)
-  const gross = integer(ch.grossWageChf)
-  const allowances = integer(ch.familienzulagenChf)
+  const ahv = rappen(ch.ahvContributionsChf)
+  const gross = rappen(ch.grossWageChf)
+  const allowances = rappen(ch.familienzulagenChf)
   if (ahv === null || gross === null || allowances === null || ch.rate === null) return null
-  return annexNGreAmounts({
+  return annexNGreMinor({
     grossWageChf: gross,
     familienzulagenChf: allowances,
     ahvContributionsChf: ahv,
-    withholdingTaxChf: 0,
-    krankentaggeldChf: 0,
-    pkArbeitnehmerChf: 0,
-    pkArbeitgeberChf: 0,
-    steuerfreiesKrankentaggeldChf: optionalNumber(ch.steuerfreiesKrankentaggeldChf),
-    steuerfreiesUnfalltaggeldChf: optionalNumber(ch.steuerfreiesUnfalltaggeldChf),
+    withholdingTaxChf: asRappen(0),
+    krankentaggeldChf: asRappen(0),
+    pkArbeitnehmerChf: asRappen(0),
+    pkArbeitgeberChf: asRappen(0),
+    steuerfreiesKrankentaggeldChf: rappen(ch.steuerfreiesKrankentaggeldChf) ?? undefined,
+    steuerfreiesUnfalltaggeldChf: rappen(ch.steuerfreiesUnfalltaggeldChf) ?? undefined,
     taggeldQuelle: dailyBenefitSourceOf(ch),
     nbuvArbeitgeberProzent: optionalNumber(ch.nbuvArbeitgeberProzent),
     rate: ch.rate,
@@ -51,13 +65,16 @@ const employerAddressGiven = (ch: ChSalaryCertificateFacts): boolean => Boolean(
 function nGreAmountsGap(ch: ChSalaryCertificateFacts): string | null {
   if (ch.status === 'kein-grenzgaenger') return 'anlageNGreKeinGrenzgaenger'
   if (ch.specialCases) return 'anlageNGreSonderfall'
+  if (sicknessClaimOpen(ch.taggeldQuelle, ch.steuerfreiesKrankentaggeldChf)) return 'taggeldAnspruch'
+  if (swissPremiumMissing(ch)) return 'beitragFehlt'
+  if (swissContributionConflict(ch)) return 'beitragPruefen'
   const amounts = [ch.grossWageChf, ch.ahvContributionsChf, ch.withholdingTaxChf, ch.familienzulagenChf, ch.krankentaggeldChf, ch.pkArbeitnehmerChf, ch.pkArbeitgeberChf]
   const complete =
     ch.status !== null &&
     ch.specialCases === false &&
     ch.rate !== null &&
-    amounts.every((value) => integer(value) !== null) &&
-    premiumClarified(integer(ch.krankentaggeldChf), ch.krankentaggeldArbeitgeberProzent, ch.krankentaggeldArbeitgeberChf) &&
+    amounts.every((value) => rappen(value) !== null) &&
+    premiumClarified(rappen(ch.krankentaggeldChf), ch.krankentaggeldArbeitgeberProzent, ch.krankentaggeldArbeitgeberChf) &&
     premiumClarified(nbuvEmployeeChf(ch), ch.nbuvArbeitgeberProzent, ch.nbuvArbeitgeberChf)
   return complete ? null : 'grenzgaenger'
 }
@@ -82,7 +99,11 @@ export function nGreValues(
   const amountsGap = nGreAmountsGap(ch)
   // A missing employer address still keeps the paper printout back, but the amounts are shown.
   const gap = amountsGap ?? (employerAddressGiven(ch) ? null : 'grenzgaenger')
-  const gapFor = (code: string) => (role === 'B' && code === 'grenzgaenger' ? 'grenzgaengerPersonB' : code)
+  const gapFor = (code: string) => {
+    if (role !== 'B') return code
+    if (code === 'grenzgaenger') return 'grenzgaengerPersonB'
+    return code === 'taggeldAnspruch' || code === 'beitragPruefen' || code === 'beitragFehlt' ? code + 'B' : code
+  }
   if (amountsGap) return { values: {}, gap: gapFor(amountsGap) }
   const values: Fields = {}
   const set = (id: string, value: string | null) => {
@@ -94,30 +115,30 @@ export function nGreValues(
   set('anlNGre.steuernummer', header.steuernummer)
   values['anlNGre.kz117'] = '3'
   set('anlNGre.beruf', header.beruf)
-  const { chf, eur, split, nbuvWorkExpenses } = annexNGreAmounts({
-    grossWageChf: Number(ch.grossWageChf),
-    familienzulagenChf: Number(ch.familienzulagenChf),
-    ahvContributionsChf: Number(ch.ahvContributionsChf),
-    withholdingTaxChf: Number(ch.withholdingTaxChf),
-    krankentaggeldChf: Number(ch.krankentaggeldChf),
-    pkArbeitnehmerChf: Number(ch.pkArbeitnehmerChf),
-    pkArbeitgeberChf: Number(ch.pkArbeitgeberChf),
-    pkArbeitnehmerGesamtChf: optionalNumber(ch.pkArbeitnehmerGesamtChf),
-    pkArbeitgeberGesamtChf: optionalNumber(ch.pkArbeitgeberGesamtChf),
-    steuerfreiesKrankentaggeldChf: optionalNumber(ch.steuerfreiesKrankentaggeldChf),
-    steuerfreiesUnfalltaggeldChf: optionalNumber(ch.steuerfreiesUnfalltaggeldChf),
+  const { chf, eur, split, nbuvWorkExpenses } = annexNGreMinor({
+    grossWageChf: rappen(ch.grossWageChf)!,
+    familienzulagenChf: rappen(ch.familienzulagenChf)!,
+    ahvContributionsChf: rappen(ch.ahvContributionsChf)!,
+    withholdingTaxChf: rappen(ch.withholdingTaxChf)!,
+    krankentaggeldChf: rappen(ch.krankentaggeldChf)!,
+    pkArbeitnehmerChf: rappen(ch.pkArbeitnehmerChf)!,
+    pkArbeitgeberChf: rappen(ch.pkArbeitgeberChf)!,
+    pkArbeitnehmerGesamtChf: rappen(ch.pkArbeitnehmerGesamtChf) ?? undefined,
+    pkArbeitgeberGesamtChf: rappen(ch.pkArbeitgeberGesamtChf) ?? undefined,
+    steuerfreiesKrankentaggeldChf: rappen(ch.steuerfreiesKrankentaggeldChf) ?? undefined,
+    steuerfreiesUnfalltaggeldChf: rappen(ch.steuerfreiesUnfalltaggeldChf) ?? undefined,
     taggeldQuelle: dailyBenefitSourceOf(ch),
     rate: ch.rate!,
     krankentaggeldArbeitgeberProzent: optionalNumber(ch.krankentaggeldArbeitgeberProzent),
-    krankentaggeldArbeitgeberChf: optionalNumber(ch.krankentaggeldArbeitgeberChf),
+    krankentaggeldArbeitgeberChf: rappen(ch.krankentaggeldArbeitgeberChf) ?? undefined,
     nbuvArbeitgeberProzent: optionalNumber(ch.nbuvArbeitgeberProzent),
-    nbuvArbeitgeberChf: optionalNumber(ch.nbuvArbeitgeberChf),
+    nbuvArbeitgeberChf: rappen(ch.nbuvArbeitgeberChf) ?? undefined,
   })
   for (const row of Object.keys(chf) as NGreRow[]) {
     // Z. 9, 10 and 18–20 only apply when there is such an amount; an empty line stays empty.
     if ((row === 'z9' || row === 'z10' || row === 'z18' || row === 'z19' || row === 'z20') && chf[row] === 0) continue
-    values[`anlNGre.${row}Chf`] = String(chf[row])
-    values[`anlNGre.${row}Eur`] = String(eur[row])
+    values[`anlNGre.${row}Chf`] = row === 'z25' ? hundredths(chf[row]) : wholeFrancs(chf[row])
+    values[`anlNGre.${row}Eur`] = row === 'z25' ? hundredths(eur[row]) : majorText(eur[row])
   }
   for (const [rows, teil] of [
     [['z95', 'z96'], split.dailySicknessAllowance],
@@ -126,15 +147,20 @@ export function nGreValues(
     if (teil.employerChf + teil.employeeChf === 0) continue
     values[`anlNGre.${rows[0]}Arbeitgeber`] = String(teil.employerPercent)
     values[`anlNGre.${rows[0]}Arbeitnehmer`] = String(teil.employeePercent)
-    values[`anlNGre.${rows[1]}Arbeitgeber`] = String(teil.employerChf)
-    values[`anlNGre.${rows[1]}Arbeitnehmer`] = String(teil.employeeChf)
+    values[`anlNGre.${rows[1]}Arbeitgeber`] = wholeFrancs(teil.employerChf)
+    values[`anlNGre.${rows[1]}Arbeitnehmer`] = wholeFrancs(teil.employeeChf)
+  }
+  // In mixed years the annual days were already included in Anlage N.
+  if (!hasGermanWage && commute?.homeOfficeDays) {
+    const field = commute.otherWorkplaceAvailable === false ? 'anlNGre.kz336' : 'anlNGre.kz335'
+    values[field] = String(commute.homeOfficeDays)
   }
   Object.assign(values, commuteValues(commute, 'anlNGre', waysInNGre(commute, hasGermanWage)))
-  addOtherWorkExpense(values, 'anlNGre', '50 % der Beiträge zur Nichtberufsunfallversicherung', nbuvWorkExpenses.eur)
+  addOtherWorkExpense(values, 'anlNGre', '50 % der Beiträge zur Nichtberufsunfallversicherung', euroFromCents(nbuvWorkExpenses.eur))
   set('anlNGre.arbeitgeberName', ch.arbeitgeberName)
   set('anlNGre.arbeitgeberStrasse', ch.arbeitgeberStrasse)
   set('anlNGre.arbeitgeberPlzOrt', ch.arbeitgeberPlzOrt)
-  return { values, gap: gap && gapFor(gap), accidentBenefitEur: eur.z10 }
+  return { values, gap: gap && gapFor(gap), accidentBenefitEur: euroFromCents(eur.z10) }
 }
 
 const hasAmounts = (n: NGreResult): boolean => Object.keys(n.values).length > 0

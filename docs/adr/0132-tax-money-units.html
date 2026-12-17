@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0132 — Explicit units for tax amounts — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0132</p>
+        <h1>Explicit units for tax amounts <span class="status status-open">Draft</span></h1>
+      </header>
+      <article class="prose">
+<p>Proposed on 15 December 2026 for the tax return API, the browser, MCP and encrypted storage.</p>
+<h2 id="decision">Decision</h2>
+<p>A tax amount consists of a signed safe integer and a currency-specific unit. EUR uses cents and CHF uses rappen. Import decimal text exactly once. Reject an unknown currency, an ambiguous number or a fraction of a minor unit. A change in scale never implies an exchange rate. A conversion to a different currency requires an explicit quote in the relevant calculation.</p>
+<p>The core defines <code>Cents</code> and <code>Rappen</code> in <code>common/cents.ts</code>. Use the exact text readers for external data. Calculation helpers that round are reserved for named calculation steps. A whole-euro input requires a multiple of 100 cents. Keep missing, zero, pending and unreadable values distinct.</p>
+<h2 id="contracts">Contracts and sources of units</h2>
+<ul>
+<li>The tax field catalog and the required money flag on integer questions determine polymorphic answers. A proposal carries its own screen and field. An undo operation resolves each of its entries separately.</li>
+<li>Tax DTOs declare <code>x-money-unit</code>. The API spec generator compiles the browser and server lookup using the route, containing property and field. For example, <code>prefill.grossA</code> is an amount and <code>source.grossA</code> is a source label. Percentage subtrees can reuse the same range schema. A contract test walks numeric, text and enum fields in both directions and checks that the generated lookup matches the specification.</li>
+<li>On supported routes clients send <code>x-tax-money: minor-v1</code> for both directions. The original OpenAPI type describes the existing unversioned representation. A money field on the new wire has exactly one integer member, <code>cent</code> or <code>rappen</code>. Monetary query keys have a <code>Cent</code> suffix. Each comparison declares the allowed step. Reject mixed representations.</li>
+<li>MCP v2 accepts tagged values. Reports expose unit-suffixed integer keys. Shared history and preview projections use the same metadata as HTTP. A percentage, rate, count or date does not become an amount when returned next to one.</li>
+<li>Prisma field documentation declares <code>@money</code> beside <code>@encrypted</code>. The repository for each record owns the conversion on read and write. The generated schema drives the migration and export. The unit stays inside the ciphertext. Historical submissions remain immutable.</li>
+</ul>
+<h2 id="release">Release and rollback</h2>
+<p>Follow <a href="0055-zero-downtime-database-migrations-expand-contract.html">ADR-0055</a>. Release one reads both storage formats and writes the old format. Ship readers to every instance, worker and rollback candidate before activating writers. Release two sets <code>TAX_MONEY_STORAGE=minor-v1</code>. Run the read-only inventory, resolve unreadable rows, then explicitly migrate eligible records. Recheck under concurrent writes. Roll back only to a dual reader after the first tagged write. Unsetting the switch does not undo a migration.</p>
+<p>German wage certificates, Swiss salary statements, commuting and work expenses, prepayments, children, pensions, capital, rental properties and assessments now validate integer DTOs and read and write branded amounts in both storage modes. Their canonical OpenAPI schemas are checked before projecting them into the numeric or text legacy contract used by installed apps. Tagged writes enter the service without a decimal round trip. Legacy amounts are converted in the HTTP adapter. Each validation failure identifies the input path. The N-Gre calculation uses separate rappen and cent values and an explicit rate. Account exports format decoded amounts in JSON and PDF.</p>
+<p>The suffixes <code>Eur</code> and <code>Chf</code> identify currencies. TypeScript types <code>Cents</code> and <code>Rappen</code> identify the units of the integer counts. For example, <code>professionalBodiesEur</code> contains cents and <code>saeule3aChf</code> contains rappen. The property names stay stable for installed applications. The negotiated wire representation names each unit explicitly.</p>
+<h2 id="retirement">Removing the transitional adapters</h2>
+<p>Each of the 104 encrypted fields with a money annotation now has an explicit repository reader and writer. For <code>PrefillReport.content</code>, <code>pf1:</code> marks a report with all monetary fields in cents, leaving tax years and versions untouched. The previous cross-model Prisma money interceptor has been removed. The field catalogue resolves the currency of monetary interview answers, proposals, companion fields and undo entries. Chat labels stay text. The interval attributed to an accepted draft is signed cents. Pension, prepayment and capital readers preserve the original cents before applying the field's entry step.</p>
+<p>Annual VAT, advance returns, § 15a corrections and EU sales lists keep ledger cents. For a mixed § 13b line, truncate the combined net amount toward zero for the single reported base (Kz 46 or 84). For Kz 47 and 85 calculate each rate from its own whole-euro base. A cent carry in the combined figure must never be treated as an additional standard-rate euro. See <a href="https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_ustva_2025">USt 1 A 2025, lines 30 and 32</a>. Shares for the annual correction are accumulated as decimal ratios. The amount is rounded only after summing the monthly changes. Additional optional metadata describes the existing EU and reverse-charge fields so tagged clients get the units of every nested amount.</p>
+<p>Closing, restricted expenses and asset schedules now consume the ledger counts directly. The special depreciation record already held the per-year amounts and cost reduction in cents. For the prior profit only, <code>afa1:</code> distinguishes cents from legacy euros. Both storage modes and the installed JSON response use the same unit-aware conversion at their respective boundaries.</p>
+<p>Bank imports retain the original signed count and currency. A CHF line enters the euro journal only with an explicit EUR per CHF rate. The server converts the stored rappen through <code>convertRappen</code>, records the rate with the original statement and never accepts a converted total from the browser. The installed request schema adds the optional decimal string <code>eurPerChf</code>. Existing EUR requests and integer journal amounts are unchanged. Cash entries, journal, posting, locks and the bank use integer validation for both client versions.</p>
+<p>Year history reads wage, filing and assessment amounts in cents. Swiss statements enter in rappen and retain their rate for comparison. Amounts and percentage points can occur in the same kind of figure. The parent field determines the unit. The installed API and the advisor tool render euro amounts at their output boundary, while MCP and minor-v1 keep counts. The employee, cross-border, pension, business and joint estimates take integer inputs directly. The same breakdown in cents supplies history, capital, advance payments, the wage tax allowance, filing, the annual preview and MCP. A joint estimate uses A’s household prepayment for both views. The advisor’s display and the printout format the amounts at their output boundaries. The exported euro helpers remain for installed core callers.</p>
+<p>The annual preview keeps the entered contribution and unused room in cents. The JSON endpoints for receipt parsing, reassignment, chat responses, session history, confirmation and undo keep currency counts through the response DTO. The same field catalogue applies to companions and nested cards. The installed JSON shape is produced at the HTTP boundary. The replayable event stream retains its existing presentation.</p>
+<p>Personal and business invoice readers share the currency parser. A booking draft requires a labelled euro total. For UBL and CII, the document code and currency attributes must agree. A CHF total remains available as <code>originalAmount.rappen</code> and cannot populate a euro booking. Ambiguous totals require review. The handcraft, medical and donation readers keep the original cents separate from any whole-euro form proposal.</p>
+<p>Employee payroll uses cents from the request through the journal, payroll return and storage. The encrypted JSON prefix <code>pay1:</code> distinguishes integer amounts from prior euro rows. The names of the fields remain unchanged. Two payroll return fields, 86 and 90, count employees.</p>
+<p>Screen access returns monetary counts. MCP validates the unit, range and step before forwarding a count. Confirmation, proposals, simulation and readback use the same value. The MCP report formatter renames currency keys on counts without scaling them again. The old text view still serves draft compatibility and display.</p>
+<p>Preview, apply, conflict detection and undo for stored drafts operate on counts, including companion fields and dependent depreciation statements. The chat card and MCP simulation use the same midpoint rounded to a cent. The frozen filing comparison retains its historic whole-euro precision. Both chat and MCP plan printout questions from counts. The Swiss plausibility check combines the unrounded contribution components before rounding its estimate once.</p>
+<p>Draft creation, model and event-stream presentation, historical snapshots and parts of shared reports still have major-unit projections. These are independent of the storage rollout.</p>
+<p>The PostgreSQL acceptance tests in <code>apps/api/test/acceptance/tax-money.test.ts</code> check the ten masks across HTTP, persistence, authenticated MCP, estimates and reopened AcroForms. The checks include wages, Swiss certificates, children, prepayments, assessments, pensions, capital, rentals, commuting and interview answers. Fields accepting hundredths preserve them. Whole-euro fields reject a cent beyond the step. The tests distinguish the assessment from the return and prepayments from employer withholding.</p>
+<p>The storage setting controls encrypted writes independently of the HTTP version. Existing readers support both formats, including archived tax years.</p>
+<h2 id="legacy-support">Legacy client support</h2>
+<p>Proposed sunset for unversioned money writes is 30 June 2027, subject to client adoption and maintainer approval. Before removal, verify that supported app versions send the header, announce the retirement, and observe 30 days without legacy money writes using aggregate counters. No automatic cutoff is configured. Keep historical readers for archived tax returns.</p>
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0131-consistent-drafts-and-receipt-pages.html"><span class="eyebrow">Previous</span><span>ADR-0131</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

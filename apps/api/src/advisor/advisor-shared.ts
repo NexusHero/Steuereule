@@ -1,3 +1,4 @@
+import { displayMeta, type StoredMeta, type StoredDraft } from '../common/draft-money.js'
 // Pure helpers and types the parts of the owl service share: mapping records to what the API
 // returns, and the small rules about titles, search and context. No state, no dependencies on the
 // service itself.
@@ -10,6 +11,7 @@ import {
   type AdvisorActionProposal,
   type AdvisorHistoryEntry,
   type AdvisorMessageMeta,
+  type AdvisorChatMessageView,
   type AdvisorPlanStep,
   summaryCut,
   type AdvisorHistorySource,
@@ -25,7 +27,7 @@ import type { SendAdvisorMessageDto } from './dto/advisor-message.dto.js'
 
 export interface ResolvedDraft {
   readonly messageRecord: AdvisorChatMessageRecord
-  readonly action: AdvisorActionProposal
+  readonly action: StoredDraft
   /** The field key the draft writes (screen, instance, field), the same for A and B. */
   readonly key: string
   /** Whose data the draft writes: the user, or Person B's record that A keeps (ADR-0073). */
@@ -33,19 +35,21 @@ export interface ResolvedDraft {
 }
 
 export function parseNum(raw: string | null | undefined): number | null {
-  if (!raw || raw === 'unklar') return null
-  const n = Number.parseInt(raw, 10)
+  if (!raw || !/^-?\d+(?:\.\d+)?$/.test(raw)) return null
+  const n = Number(raw)
   return Number.isFinite(n) ? n : null
 }
 
 /** Strips the server-internal undo snapshot; the client never needs prior provenance rows. */
-export function toPublicAction<T extends AdvisorActionProposal>(action: T): T {
+export function toPublicAction<T extends AdvisorActionProposal | StoredDraft>(action: T): T {
   if (action.undoSnapshot === undefined && action.countedItems === undefined && action.receiptMark === undefined) return action
   const { undoSnapshot: _internal, countedItems: _items, receiptMark: _mark, ...rest } = action
   return rest as T
 }
 
-export function toPublicMeta(meta: AdvisorMessageMeta): AdvisorMessageMeta {
+export function toPublicMeta(meta: StoredMeta): StoredMeta
+export function toPublicMeta(meta: AdvisorMessageMeta): AdvisorMessageMeta
+export function toPublicMeta(meta: StoredMeta | AdvisorMessageMeta) {
   const { engine: _internal, printoutGapsAsked: _asked, ...rest } = meta
   return {
     ...rest,
@@ -61,6 +65,11 @@ export function toPublicMeta(meta: AdvisorMessageMeta): AdvisorMessageMeta {
         }
       : {}),
   }
+}
+
+/** The replayable event stream retains its installed wire representation. */
+export function streamMessageView(message: AdvisorChatMessageDto): AdvisorChatMessageView {
+  return { ...message, meta: message.meta ? displayMeta(message.meta) : null }
 }
 
 export function toMessageDto(record: AdvisorChatMessageRecord): AdvisorChatMessageDto {
@@ -101,6 +110,7 @@ export interface PreparedAdvisorTurn {
   /** Without that consent, the message carried personal data that was masked: the answer offers the consent card. */
   readonly maskedPersonalData?: boolean | undefined
   /** The previous answer of this conversation: whether its drafts were taken over and which printout gaps it asked (ADR-0091, Nachtrag). */
+  readonly pendingSwissEmployment?: boolean
   readonly previousAnswer?: { readonly draftsApplied: boolean; readonly printoutGapsAsked?: readonly string[] | undefined } | undefined
   /** The conversation's newest plan, from the newest answer that kept one; its open steps carry over. */
   readonly previousPlan?: readonly AdvisorPlanStep[] | undefined
@@ -159,7 +169,7 @@ export function historySources(
   return records.map((msg) => ({
     role: msg.role,
     content: personalDataConsent ? msg.content : masked(msg.content),
-    meta: personalDataConsent ? msg.meta : maskedDrafts(msg.meta, masked),
+    meta: msg.meta === null ? null : personalDataConsent ? displayMeta(msg.meta) : maskedDrafts(displayMeta(msg.meta), masked),
     status: msg.status,
   }))
 }
@@ -260,4 +270,19 @@ export function parseChatModel(stored: string | null): { readonly provider: Advi
   const provider = stored.slice(0, at)
   const model = stored.slice(at + 1)
   return at > 0 && model !== '' && (ADVISOR_MODEL_PROVIDERS as readonly string[]).includes(provider) ? { provider: provider as AdvisorModelProvider, model } : null
+}
+
+// Review the actual live draft, never text copied from an older conversation.
+export function pendingSwissEmployment(meta: StoredMeta | null | undefined): boolean {
+  if (!meta || meta.twoPaths) return false
+  const actions = meta.action ? [meta.action] : meta.actions ?? []
+  const fields = new Map<string, unknown>()
+  for (const draft of actions) {
+    if (draft.screen !== 'interview' || draft.status !== 'pending' || draft.person === 'B') return false
+    for (const [field, value] of [[draft.field, draft.newValue] as const, ...Object.entries(draft.companionFields ?? {})]) {
+      if (fields.has(field) && fields.get(field) !== value) return false
+      fields.set(field, value)
+    }
+  }
+  return fields.size === 2 && fields.get('job') === 'Angestellt' && fields.get('ausland') === 'Ja, in die Schweiz'
 }

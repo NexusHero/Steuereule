@@ -47,7 +47,7 @@ async function setUp(withRate = true) {
   return { kit, strategy, childId: child.id }
 }
 
-type Drafts = { field: string; newValue: string; person?: string; instance: string | null; screen: string; actionId: string }[]
+type Drafts = { field: string; newValue: string | number; person?: string; instance: string | null; screen: string; actionId: string }[]
 const parse = async (strategy: ChHealthStatementParseStrategy, rawText: string) => {
   const res = (await strategy.parse(USER, { taxYear: YEAR, fileName: 'kk.pdf', rawText, textSource: 'pdf_text' } as never)) as unknown as {
     parsed: { summary: string }
@@ -62,13 +62,53 @@ describe('the health insurer’s statement', () => {
     const res = await parse(strategy, family)
     const all = (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => m.meta?.actions ?? [])
     expect(all.map((d) => [d.screen, d.field, d.newValue, d.person ?? 'A', d.instance])).toEqual([
-      ['chLohnausweis', 'krankenkasseChf', '1400', 'A', null],
-      ['kind', 'healthBasicEur', '315', 'A', childId],
+      ['chLohnausweis', 'krankenkasseChf', 140000, 'A', null],
+      ['kind', 'healthBasicEur', 31500, 'A', childId],
       // A Swiss insurer is foreign: the child's premium goes into Anlage Kind Kz 89 (ADR-0090).
       ['kind', 'healthInsuranceAbroad', 'true', 'A', childId],
-      ['chLohnausweis', 'krankenkasseChf', '1400', 'B', null],
+      ['chLohnausweis', 'krankenkasseChf', 140000, 'B', null],
     ])
     expect(res.assistantMessage?.content).toContain('Grundversicherung')
+  })
+
+  it('keeps premiums from two insurers across both family years, including copies and a second holder', async () => {
+    const { kit, strategy } = await setUp()
+    await kit.linkService.set(USER, 2024, { filingType: 'zusammen' })
+    await kit.linkService.updatePersonB(USER, 2024, { firstName: 'Anna', lastName: 'Muster' })
+    await kit.childRepo.create(USER, 2024, { firstName: 'Lea', lastName: 'Muster', geburtsdatum: '2022-01-01' })
+    await kit.chRepo.setExchangeRate(USER, 2024, { month: '2024', rate: 1.05, mode: 'jahresdurchschnitt' })
+    for (const taxYear of [2024, 2025]) {
+      const first = perPerson('Kemal Muster', '2000.15').replaceAll('2025', String(taxYear))
+      const second = family.replaceAll('Prämien Grundversicherung/', '01.07.2025 - 31.12.2025 Prämien Grundversicherung/').replaceAll('2025', String(taxYear))
+      const read = (rawText: string) => strategy.parse(USER, { taxYear, fileName: 'kvg.pdf', rawText, textSource: 'pdf_text' })
+      const pending = async () => (await kit.advisorRepo.listForUserAndYear(USER, taxYear)).flatMap(m => m.meta?.actions ?? []).filter(a => a.status === 'pending')
+      await read(first)
+      await kit.service.applyBatch(USER, taxYear, { drafts: (await pending()).map(({ actionId }) => ({ actionId })) })
+      await read(second)
+      const batch = await pending()
+      expect(batch.filter(a => a.field === 'krankenkasseChf').map(a => [a.person ?? 'A', a.newValue])).toEqual([['A', 340015], ['B', 140000]])
+      expect(batch.find(a => a.field === 'healthBasicEur')?.newValue).toBe(31500)
+      expect(batch.find(a => a.field === 'krankenkasseChf')?.label).toContain('01.07.' + taxYear)
+      await kit.service.applyBatch(USER, taxYear, { drafts: batch.map(({ actionId }) => ({ actionId })) })
+      await read(first)
+      await read(second)
+      expect(await pending()).toEqual([])
+    }
+    for (const year of [2024, 2025]) {
+      expect((await kit.chRepo.findForUserAndYear(USER, year))?.krankenkasseChf).toBe(340015)
+    }
+  })
+
+  it('retains the rappen when applying premiums from two documents', async () => {
+    const { kit, strategy } = await setUp()
+    await parse(strategy, perPerson('Kemal Muster', "2'000.10"))
+    const pending = async () => (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap(m => m.meta?.actions ?? [])
+      .filter(d => d.status === 'pending' && d.field === 'krankenkasseChf' && !d.person)
+    const first = await pending()
+    expect(first[0]?.newValue).toBe(200010)
+    await kit.service.applyBatch(USER, YEAR, { drafts: first.map(({ actionId }) => ({ actionId })) })
+    await parse(strategy, family.replaceAll("1'400.00", "1'400.20"))
+    expect((await pending())[0]?.newValue).toBe(340030)
   })
 
   it('adds a second insurer in the year to the first, and counts the same statement only once', async () => {
@@ -76,7 +116,7 @@ describe('the health insurer’s statement', () => {
     await parse(strategy, perPerson('Kemal Muster', "2'000.00"))
     const drafts = (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => m.meta?.actions ?? [])
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
-    expect((await kit.chRepo.findForUserAndYear(USER, YEAR))?.krankenkasseChf).toBe('2000')
+    expect((await kit.chRepo.findForUserAndYear(USER, YEAR))?.krankenkasseChf).toBe(200000)
 
     const again = await parse(strategy, perPerson('Kemal Muster', "2'000.00"))
     expect(again.assistantMessage).toBeNull()
@@ -84,7 +124,7 @@ describe('the health insurer’s statement', () => {
 
     await parse(strategy, family)
     const latest = (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => m.meta?.actions ?? []).filter((d) => d.status === 'pending')
-    expect(latest.find((d) => d.field === 'krankenkasseChf' && !d.person)?.newValue).toBe('3400')
+    expect(latest.find((d) => d.field === 'krankenkasseChf' && !d.person)?.newValue).toBe(340000)
   })
 
   // Real-data run: a family statement did not assign the spouse; Person B had no name on record yet.
@@ -97,7 +137,7 @@ describe('the health insurer’s statement', () => {
     const strategy = new ChHealthStatementParseStrategy(new DocumentParseRegistry(), kit.staging, new AuditService(new FakeAuditRepository()), kit.linkService, kit.chRepo, kit.childRepo)
     const res = await parse(strategy, family)
     const drafts = (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => m.meta?.actions ?? [])
-    expect(drafts.find((d) => d.field === 'krankenkasseChf' && d.person === 'B')?.newValue).toBe('1400')
+    expect(drafts.find((d) => d.field === 'krankenkasseChf' && d.person === 'B')?.newValue).toBe(140000)
     expect(res.assistantMessage?.content).toContain('Person B zugeordnet')
     expect(res.assistantMessage?.content).not.toContain('niemandem im Haushalt zuordnen')
   })
@@ -121,20 +161,31 @@ describe('the health insurer’s statement', () => {
       const { kit, strategy } = await firstApplied()
       await parse(strategy, secondHalf("1'800.00"))
       const pending = await pendingPremiums(kit)
-      expect(pending.map((d) => d.newValue)).toEqual(['3800'])
+      expect(pending.map((d) => d.newValue)).toEqual([380000])
       expect(pending[0]!.reason).toContain('anderen Zeitraum')
+    })
+
+    it('sums equal premiums for separate half years and retains each coverage period exactly once', async () => {
+      const { kit, strategy } = await firstApplied()
+      await parse(strategy, secondHalf("2'000.00"))
+      const pending = await pendingPremiums(kit)
+      expect(pending.map(d => d.newValue)).toEqual([400000])
+      expect(pending[0]!.label).toContain('01.07.2025')
+      expect(pending[0]!.countedItems).toHaveLength(2)
+      await parse(strategy, secondHalf("2'000.00"))
+      expect((await pendingPremiums(kit)).map(d => d.newValue)).toEqual([400000])
     })
 
     it('still offers both ways when the periods overlap', async () => {
       const { kit, strategy } = await firstApplied()
       await parse(strategy, secondHalf("1'800.00", '01.03.2025', '31.12.2025'))
-      expect((await pendingPremiums(kit)).map((d) => d.newValue).sort()).toEqual(['1800', '3800'])
+      expect((await pendingPremiums(kit)).map((d) => d.newValue).sort()).toEqual([180000, 380000])
     })
 
     it('still offers both ways when a statement names no period (N2: never added silently)', async () => {
       const { kit, strategy } = await firstApplied()
       await parse(strategy, secondHalf("1'800.00").replace('01.07.2025 - 31.12.2025 ', ''))
-      expect((await pendingPremiums(kit)).map((d) => d.newValue).sort()).toEqual(['1800', '3800'])
+      expect((await pendingPremiums(kit)).map((d) => d.newValue).sort()).toEqual([180000, 380000])
     })
   })
 
@@ -143,7 +194,7 @@ describe('the health insurer’s statement', () => {
     const res = await parse(strategy, family)
     const child = (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => m.meta?.actions ?? []).find((d) => d.field === 'healthBasicEur')
     // 300 CHF at the 2025 annual average 1,065.
-    expect(child).toMatchObject({ newValue: '320', confidenceStatus: 'pruefen' })
+    expect(child).toMatchObject({ newValue: 32000, confidenceStatus: 'pruefen' })
     expect(res.assistantMessage?.content).toContain('amtlichen Jahresdurchschnitt')
   })
 
@@ -156,7 +207,7 @@ describe('the health insurer’s statement', () => {
     // 300 CHF at 1,05.
     expect(drafts.filter((d) => d.screen === 'interview').map((d) => [d.field, d.newValue])).toEqual([
       ['gesundheit-gate', 'Ja'],
-      ['gesundheit-betrag', '315'],
+      ['gesundheit-betrag', 31500],
     ])
     expect(res.assistantMessage?.content).toContain('zu euren Krankheitskosten gerechnet')
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
@@ -193,7 +244,7 @@ describe('the health insurer’s statement', () => {
       engine: { mode: 'deterministic_fallback', provider: 'deterministic' },
     })
     // 300 CHF at 1,05 = 315 € waiting, plus 1.700 € for the invoice: a sum of receipts adds up.
-    expect(invoice.action).toMatchObject({ field: 'gesundheit-betrag', newValue: '2015' })
+    expect(invoice.action).toMatchObject({ field: 'gesundheit-betrag', newValue: 201500 })
     expect(invoice.action.combination).toBeUndefined()
     const counted = await kit.service.countedReceiptItems(USER, YEAR, { screen: 'interview', field: 'gesundheit-betrag' })
     expect(counted.map((c) => c.ref)).toContain('0invoice')
@@ -221,7 +272,7 @@ describe('the health insurer’s statement', () => {
     await kit.service.applyBatch(USER, YEAR, { drafts: statementDrafts.map((d) => ({ actionId: d.actionId })) })
     await kit.service.applyAction(USER, YEAR, invoice.action.actionId)
     const answers = Object.fromEntries((await kit.interviewRepo.findAllForUserAndYear(USER, YEAR)).map((a) => [a.questionId, a.value]))
-    expect(answers).toMatchObject({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': '2015' })
+    expect(answers).toMatchObject({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': 201500 })
   })
 
   describe('a statement the app could not match by name (real-data run: „Nichts erkannt“ beside the amount it had read)', () => {
@@ -233,7 +284,7 @@ describe('the health insurer’s statement', () => {
       // Person B is on record with the first name only: the full name on the statement fits nobody.
       await kit.linkService.updatePersonB(USER, YEAR, { firstName: 'Anna', lastName: '' })
       const res = await forHolder(strategy, perPerson('Anna-Lena Beispiel', "2'115.00"), 'B')
-      expect(res.stagedAction).toMatchObject({ field: 'krankenkasseChf', newValue: '2115', person: 'B' })
+      expect(res.stagedAction).toMatchObject({ field: 'krankenkasseChf', newValue: 211500, person: 'B' })
     })
 
     it('matches a member known by the first name only when nobody else fits', async () => {
@@ -241,7 +292,7 @@ describe('the health insurer’s statement', () => {
       await kit.linkService.updatePersonB(USER, YEAR, { firstName: 'Anna', lastName: '' })
       await parse(strategy, family)
       const all = (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => m.meta?.actions ?? [])
-      expect(all.filter((d) => d.field === 'krankenkasseChf').map((d) => [d.newValue, d.person ?? 'A'])).toEqual([['1400', 'A'], ['1400', 'B']])
+      expect(all.filter((d) => d.field === 'krankenkasseChf').map((d) => [d.newValue, d.person ?? 'A'])).toEqual([[140000, 'A'], [140000, 'B']])
     })
 
     it('says why nothing was prepared instead of staying silent', async () => {

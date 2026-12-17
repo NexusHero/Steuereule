@@ -102,7 +102,7 @@ describe('conversations of a tax year (#481)', () => {
     // Applied while the other conversation is the open one.
     await service.applyAction(USER, YEAR, 'act-1')
     const answers = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(answers.find((a) => a.questionId === 'spenden-betrag')?.value).toBe('300')
+    expect(answers.find((a) => a.questionId === 'spenden-betrag')?.value).toBe(30000)
   })
 
   it('refuses a conversation of another user or another year', async () => {

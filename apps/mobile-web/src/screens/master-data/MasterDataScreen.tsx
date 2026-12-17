@@ -7,18 +7,20 @@ import { APP_NS } from '../../i18n/resources'
 import { makePrivacyStyles } from '../privacy/styles'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
 import { fieldsOf } from './mergeDraft'
-import { type MasterDataDraft } from './masterDataMapping'
+import { type MasterDataDraft } from '../shared/masterDataMapping'
 import { PostalCodeHint } from '../shared/PostalCodeHint'
 import { useMasterDataEditor } from './useMasterDataEditor'
 import { AddressSearch } from '../shared/AddressSearch'
 import { todayIso } from '../shared/today'
 import { useKnownEmployers } from './employersStore'
 import { BackButton } from '../shared/BackButton'
-import { ReligionPicker } from './ReligionPicker'
-import { TaxYearLinkSection, type PartnerArea } from './TaxYearLinkSection'
+import { ReligionPicker } from '../shared/ReligionPicker'
+import { TaxYearLinkSection, type PartnerArea } from '../shared/TaxYearLinkSection'
 
 export interface MasterDataScreenProps {
   readonly onBack: () => void
+  /** A correction from the submission check returns there after a successful manual save. */
+  readonly fromCheck?: boolean
   /** The Veranlagungsart and the partner belong to one tax year — the one the cockpit shows. */
   /** The tax year of the context (WEB-43): required, so no caller falls back to a default year. */
   readonly taxYear: number
@@ -48,7 +50,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
   const theme = useTheme()
   const styles = makePrivacyStyles(theme)
   const { t } = useTranslation(APP_NS)
-  const { query, editor } = useMasterDataEditor()
+  const { query, editor } = useMasterDataEditor(props.taxYear, props.fromCheck ? onBack : undefined)
   const [onlyMissing, setOnlyMissing] = useState(false)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   useEffect(() => {
@@ -57,8 +59,9 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
   if (query.isError && !editor) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
   if (!editor) return <LoadingState bp={bp} label={t('stammdaten.loading')} />
   const { conflict, status, message, leaveWarned, leaveOrWarn, submit, saving } = editor
+  const feedback = saveFeedback(editor, styles)
   const readerOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const
-  const fields = formFields(editor, onlyMissing, t, theme)
+  const fields = formFields(editor, onlyMissing, t, theme, props.fromCheck)
   const { compact, show, sectionHeading, dateField, textField } = fields
   return (
     <ScrollView ref={scroll} contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
@@ -72,6 +75,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
           <Button disabled={query.isFetching} onPress={() => void query.refetch()}>{t('stammdaten.refresh')}</Button>
         </View>
       ) : <SaveSettings editor={editor} />}
+      {feedback.top}
       {message && (conflict || message.kind === 'review') ? (
         <Text style={styles.hint} accessibilityLiveRegion="polite">{message.text}</Text>
       ) : null}
@@ -103,14 +107,10 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
 
       {!compact ? <EmployersMasterDataSection /> : null}
 
-      {message && !conflict && message.kind !== 'review' && !saving ? (
-        <Text style={message.kind === 'ok' ? styles.successNote : styles.errorNote} accessibilityLiveRegion="polite">
-          {message.text}
-        </Text>
-      ) : null}
+      {feedback.bottom}
       <View style={styles.buttonSpacer}>
         <Button onPress={submit} disabled={saving || conflict} testID="stammdaten-speichern">
-          {t('stammdaten.speichern')}
+          {t(props.fromCheck ? 'stammdaten.zurueckZurPruefung' : 'stammdaten.speichern')}
         </Button>
       </View>
     </ScrollView>
@@ -210,6 +210,23 @@ function ConflictComparison({ editor, reloading }: { editor: Editor; reloading: 
   )
 }
 
+// Confirm next to the control that initiated this write, even if the
+// switch changed while the request was in flight. One live region only.
+function saveFeedback({ message, conflict, saving }: Editor, styles: ReturnType<typeof makePrivacyStyles>) {
+  if (!message || conflict || saving || message.kind === 'review') return { top: null, bottom: null }
+  const automatic = 'automatic' in message && message.automatic
+  const note = (
+    <Text
+      testID={automatic ? 'stammdaten-autosave-status' : 'stammdaten-save-status'}
+      style={message.kind === 'ok' ? styles.successNote : styles.errorNote}
+      accessibilityLiveRegion="polite"
+    >
+      {message.text}
+    </Text>
+  )
+  return automatic ? { top: note, bottom: null } : { top: null, bottom: note }
+}
+
 function SaveSettings({ editor }: { editor: Editor }) {
   const { t } = useTranslation(APP_NS)
   const theme = useTheme()
@@ -252,12 +269,15 @@ function IbanHint({ iban }: { iban: string }) {
 type Translate = ReturnType<typeof useTranslation>['t']
 type Theme = ReturnType<typeof useTheme>
 
-function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: Theme) {
+function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: Theme, fromCheck = false) {
   const { form, status, set } = editor
   const styles = makePrivacyStyles(theme)
   // A needed detail that is neither saved nor typed yet: its field says „fehlt“, its section counts it.
   const compact = onlyMissing && status.missing.length > 0
   const show = (field: DetailField) => !compact || status.missing.includes(field)
+  const firstMissing = fromCheck
+    ? (['geburtsdatum', 'strasse', 'hausnummer', 'plz', 'wohnort', 'familienstand', 'religion', 'iban', 'finanzamt'] as const).find(field => status.missing.includes(field))
+    : undefined
   const lacks = (field: DetailField) => status.missing.includes(field) && (form[field] ?? '') === ''
   const missingMark = (field: DetailField) => (lacks(field) ? { missing: t('stammdaten.fehlt') } : {})
   const sectionHeadingRow = { flexDirection: 'row', alignItems: 'center', gap: theme.space.s2, marginTop: theme.space.s5 } as const
@@ -280,6 +300,7 @@ function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: T
     <Feld label={t(`stammdaten.${field}`)} {...missingMark(field)}>
       <Input
         type={type}
+        autoFocus={firstMissing === field}
         value={form[field]}
         onChange={(value) => set({ [field]: value })}
         accessibilityLabel={t(`stammdaten.${field}`)}
@@ -293,6 +314,7 @@ function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: T
     <Feld label={t(`stammdaten.${field}`)} {...missingMark(field)}>
       <DateInput
         showFormatHint={false}
+        autoFocus={firstMissing === field}
         value={form[field]}
         onChange={(value) => set({ [field]: value })}
         calendarLabel={t('datum.kalender')}
@@ -309,7 +331,7 @@ function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: T
     </Feld>
   )
 
-  return { compact, show, sectionHeading, missingMark, dateField, textField }
+  return { compact, show, sectionHeading, missingMark, dateField, textField, firstMissing }
 }
 
 type SectionProps = { editor: Editor; fields: ReturnType<typeof formFields> }
@@ -380,8 +402,8 @@ function FamilySection({ editor, fields, navigation }: SectionProps & { navigati
         <>
           <Feld label={t('stammdaten.familienstand')} {...missingMark('familienstand')}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
-              {MARITAL_STATUSES.map((status_) => (
-                <Chip key={status_} active={form.familienstand === status_} onPress={() => set({ familienstand: status_ })} testID={`stammdaten-familienstand-${status_}`}>
+              {MARITAL_STATUSES.map((status_, index) => (
+                <Chip autoFocus={fields.firstMissing === 'familienstand' && index === 0} key={status_} active={form.familienstand === status_} onPress={() => set({ familienstand: status_ })} testID={`stammdaten-familienstand-${status_}`}>
                   {t(`stammdaten.familienstaende.${status_}`)}
                 </Chip>
               ))}
@@ -406,7 +428,7 @@ function FamilySection({ editor, fields, navigation }: SectionProps & { navigati
         <>
           <Feld label={t('stammdaten.religion')} {...missingMark('religion')}>
             <Text style={styles.hint}>{t('stammdaten.religionHinweis')}</Text>
-            <ReligionPicker value={form.religion} onPick={(key) => set({ religion: key })} testIDPrefix="stammdaten" />
+            <ReligionPicker focusFirst={fields.firstMissing === 'religion'} value={form.religion} onPick={(key) => set({ religion: key })} testIDPrefix="stammdaten" />
           </Feld>
           {form.religion !== null ? (
             <Option
@@ -441,6 +463,7 @@ function PaymentSection({ editor, fields }: SectionProps) {
             <Input
               mono
               autoCapitalize="characters"
+              autoFocus={fields.firstMissing === 'iban'}
               value={form.iban}
               onChange={(value) => set({ iban: formatIban(value) })}
               placeholder={IBAN_PLACEHOLDER}

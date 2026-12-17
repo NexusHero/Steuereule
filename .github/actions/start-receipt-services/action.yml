@@ -14,27 +14,32 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Route the Compose images through the Docker Hub cache
+      shell: bash
+      run: |
+        docker compose --profile '*' -f docker-compose.yml config --no-interpolate --format json |
+          jq -e -f scripts/ci/compose-images.jq > "$RUNNER_TEMP/registry-images.json"
     # First, as it takes longest: compose starts it in the background and the bucket steps run while clamd loads its
     # signatures. The API needs no MALWARE_SCAN_* value: it defaults to 127.0.0.1:3310.
     - name: ClamAV starting
       shell: bash
-      run: docker compose -f docker-compose.yml up -d clamav
+      run: docker compose -f docker-compose.yml -f "$RUNNER_TEMP/registry-images.json" up -d clamav
     # GitHub service containers cannot pass a command to an image, and MinIO needs `server /data`; compose can, and
     # its healthcheck is what --wait waits for.
     - name: MinIO up and healthy
       shell: bash
-      run: docker compose -f docker-compose.yml up -d --wait minio
+      run: docker compose -f docker-compose.yml -f "$RUNNER_TEMP/registry-images.json" up -d --wait minio
     # `run` returns the exit code of mc, so a bucket that could not be created fails the step here, not a test later.
     - name: Receipt bucket exists and is private
       shell: bash
-      run: docker compose -f docker-compose.yml run --rm --no-deps minio-init
+      run: docker compose -f docker-compose.yml -f "$RUNNER_TEMP/registry-images.json" run --rm --no-deps minio-init
     - name: GCS emulator up and healthy (contract test)
       if: inputs.gcs-emulator == 'true'
       shell: bash
-      run: docker compose -f docker-compose.yml --profile contract up -d --wait fake-gcs
+      run: bash scripts/ci/start-gcs.sh
     - name: ClamAV healthy (signatures loaded)
       shell: bash
-      run: docker compose -f docker-compose.yml up -d --wait clamav
+      run: docker compose -f docker-compose.yml -f "$RUNNER_TEMP/registry-images.json" up -d --wait clamav
     - name: Bucket and emulator answer on the runner's loopback
       shell: bash
       env:

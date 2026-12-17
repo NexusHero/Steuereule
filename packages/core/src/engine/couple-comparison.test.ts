@@ -1,3 +1,4 @@
+import { centsFromEuro as eur } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { incomeTax, splittingTariff } from '../math/tarif'
 import { coupleComparison } from './couple-comparison'
@@ -6,24 +7,24 @@ import { coupleComparison } from './couple-comparison'
 // directions. Exact only for two single returns; a joint Bescheid is split by the filed facts, „etwa“.
 
 const filedJoint = {
-  bruttoarbeitslohnA: 54_900,
-  werbungskostenA: 2_960,
-  bruttoarbeitslohnB: 39_000,
-  werbungskostenB: 1_930,
-  vorsorgeaufwand: 17_968,
-  sonderausgaben: 72,
+  bruttoarbeitslohnA: eur(54_900),
+  werbungskostenA: eur(2_960),
+  bruttoarbeitslohnB: eur(39_000),
+  werbungskostenB: eur(1_930),
+  vorsorgeaufwand: eur(17_968),
+  sonderausgaben: eur(72),
 }
 
 describe('coupleComparison', () => {
   it('compares two single returns exactly on the assessed zvE', () => {
-    const result = coupleComparison({ year: 2022, filedAs: 'einzel', zveA: 36_000, zveB: 26_000, progressionClause: { kind: 'keine' } })
-    const single = incomeTax(36_000, 2022) + incomeTax(26_000, 2022)
-    const joint = splittingTariff(36_000, 26_000, 2022)
+    const result = coupleComparison({ year: 2022, filedAs: 'einzel', zveA: eur(36_000), zveB: eur(26_000), progressionClause: { kind: 'keine' } })
+    const single = eur(incomeTax(36_000, 2022) + incomeTax(26_000, 2022))
+    const joint = eur(splittingTariff(36_000, 26_000, 2022))
     expect(result).toMatchObject({ status: 'gerechnet', filedAs: 'einzel', approximate: false, singleTax: single, jointTax: joint, jointSaving: single - joint, jointSavingRange: null })
   })
 
   it('splits a joint Bescheid by the filed facts and says it is approximate', () => {
-    const result = coupleComparison({ year: 2024, filedAs: 'zusammen', zvE: 71_271, split: filedJoint, progressionClause: { kind: 'keine' } })
+    const result = coupleComparison({ year: 2024, filedAs: 'zusammen', zvE: eur(71_271), split: filedJoint, progressionClause: { kind: 'keine' } })
     expect(result.status).toBe('gerechnet')
     if (result.status !== 'gerechnet') return
     expect(result.approximate).toBe(true)
@@ -50,21 +51,21 @@ describe('coupleComparison', () => {
     //
     // Split 1 is the central value: 7.979 + 4.321 = 12.300 €, saving 12.300 − 12.170 = 130 €.
     // Split 2: 8.478 + 3.894 = 12.372 €, saving 202 €. The range spans both.
-    expect(result.singleTax).toBe(12_300)
-    expect(result.jointTax).toBe(12_170)
-    expect(result.jointSaving).toBe(130)
-    expect(result.jointSavingRange).toEqual({ from: 130, to: 202 })
+    expect(result.singleTax).toBe(eur(12_300))
+    expect(result.jointTax).toBe(eur(12_170))
+    expect(result.jointSaving).toBe(eur(130))
+    expect(result.jointSavingRange).toEqual({ from: eur(130), to: eur(202) })
   })
 
   it('is open without a split of the joint Bescheid', () => {
-    expect(coupleComparison({ year: 2024, filedAs: 'zusammen', zvE: 71_271, split: null, progressionClause: { kind: 'keine' } })).toEqual({ year: 2024, status: 'unvollstaendig', missing: ['aufteilung'] })
+    expect(coupleComparison({ year: 2024, filedAs: 'zusammen', zvE: eur(71_271), split: null, progressionClause: { kind: 'keine' } })).toEqual({ year: 2024, status: 'unvollstaendig', missing: ['aufteilung'] })
   })
 
   it('is open without the assessed zvE', () => {
-    expect(coupleComparison({ year: 2022, filedAs: 'einzel', zveA: 36_000, zveB: undefined, progressionClause: { kind: 'keine' } })).toEqual({ year: 2022, status: 'unvollstaendig', missing: ['personB.zuVersteuerndesEinkommen'] })
+    expect(coupleComparison({ year: 2022, filedAs: 'einzel', zveA: eur(36_000), zveB: undefined, progressionClause: { kind: 'keine' } })).toEqual({ year: 2022, status: 'unvollstaendig', missing: ['personB.zuVersteuerndesEinkommen'] })
   })
 
   it('says so for a year without a tariff', () => {
-    expect(coupleComparison({ year: 2021, filedAs: 'einzel', zveA: 36_000, zveB: 26_000, progressionClause: { kind: 'keine' } })).toEqual({ year: 2021, status: 'tarif-fehlt' })
+    expect(coupleComparison({ year: 2021, filedAs: 'einzel', zveA: eur(36_000), zveB: eur(26_000), progressionClause: { kind: 'keine' } })).toEqual({ year: 2021, status: 'tarif-fehlt' })
   })
 })

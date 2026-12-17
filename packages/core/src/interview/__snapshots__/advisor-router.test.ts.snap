@@ -48,6 +48,28 @@ exports[`the fallback dialogue router (characterization) > children: the active 
 }
 `;
 
+exports[`the fallback dialogue router (characterization) > commute: asks for a plausible distance 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Wie lang ist der einfache Arbeitsweg? Bitte gib die Entfernung in vollen Kilometern an, zum Beispiel 24 km.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > commute: asks for distance when only a price is given 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Wie lang ist der einfache Arbeitsweg? Bitte gib die Entfernung in vollen Kilometern an, zum Beispiel 24 km.",
+}
+`;
+
 exports[`the fallback dialogue router (characterization) > commute: kilometer keyword 1`] = `
 {
   "meta": {
@@ -57,14 +79,14 @@ exports[`the fallback dialogue router (characterization) > commute: kilometer ke
       "beforeRefundEur": 874,
       "deltaEur": -33,
       "expectedPreviousValue": "20",
-      "field": "weg",
+      "field": "oneWayKm",
       "instance": null,
       "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
       "newValue": "12",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "20 km",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
-      "screen": "interview",
+      "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
+      "screen": "commute",
       "sourceId": "estg-9-1",
       "status": "pending",
     },
@@ -72,7 +94,7 @@ exports[`the fallback dialogue router (characterization) > commute: kilometer ke
       "estg-9-1",
     ],
   },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 12 km einfachen Arbeitsweg für dich durchgerechnet:",
+  "replyText": "Bitte prüfe, ob 12 km die einfache Strecke zur Arbeit sind [estg-9-1]. Ergänze unter „Arbeitsweg“ noch die Fahrtage und das Verkehrsmittel.",
 }
 `;
 
@@ -80,15 +102,15 @@ exports[`the fallback dialogue router (characterization) > commute: no distance 
 {
   "meta": {
     "choices": [
-      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Krankenkasse prüfen",
       "Homeoffice-Pauschale prüfen",
       "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+  "replyText": "Welchen Posten aus deinem Schweizer Lohnausweis oder deiner Krankenversicherung möchtest du prüfen?",
 }
 `;
 
@@ -106,35 +128,7 @@ exports[`the fallback dialogue router (characterization) > commute: no distance 
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
-}
-`;
-
-exports[`the fallback dialogue router (characterization) > commute: number with a euro sign as distance 1`] = `
-{
-  "meta": {
-    "action": {
-      "actionId": "act-fixed",
-      "afterRefundEur": 1627,
-      "beforeRefundEur": 874,
-      "deltaEur": 753,
-      "expectedPreviousValue": "20",
-      "field": "weg",
-      "instance": null,
-      "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
-      "newValue": "45",
-      "paragraph": "§ 9 Abs. 1 EStG",
-      "previousValue": "20 km",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
-      "screen": "interview",
-      "sourceId": "estg-9-1",
-      "status": "pending",
-    },
-    "sources": [
-      "estg-9-1",
-    ],
-  },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 45 km einfachen Arbeitsweg für dich durchgerechnet:",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -147,14 +141,14 @@ exports[`the fallback dialogue router (characterization) > commute: stated kilom
       "beforeRefundEur": 874,
       "deltaEur": 453,
       "expectedPreviousValue": "20",
-      "field": "weg",
+      "field": "oneWayKm",
       "instance": null,
       "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
       "newValue": "35",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "20 km",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
-      "screen": "interview",
+      "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
+      "screen": "commute",
       "sourceId": "estg-9-1",
       "status": "pending",
     },
@@ -162,25 +156,7 @@ exports[`the fallback dialogue router (characterization) > commute: stated kilom
       "estg-9-1",
     ],
   },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 35 km einfachen Arbeitsweg für dich durchgerechnet:",
-}
-`;
-
-exports[`the fallback dialogue router (characterization) > commute: too far falls through 1`] = `
-{
-  "meta": {
-    "choices": [
-      "Homeoffice-Pauschale (6 €/Tag) prüfen",
-      "Fortbildung & Reisekosten klären",
-      "Erklärung vor Abgabe prüfen",
-    ],
-    "sources": [
-      "estg-4-5-6c",
-      "estg-9-1-6",
-      "estg-10b",
-    ],
-  },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Bitte prüfe, ob 35 km die einfache Strecke zur Arbeit sind [estg-9-1]. Ergänze unter „Arbeitsweg“ noch die Fahrtage und das Verkehrsmittel.",
 }
 `;
 
@@ -193,14 +169,14 @@ exports[`the fallback dialogue router (characterization) > commute: wins over th
       "beforeRefundEur": 874,
       "deltaEur": 303,
       "expectedPreviousValue": "20",
-      "field": "weg",
+      "field": "oneWayKm",
       "instance": null,
       "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
       "newValue": "30",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "20 km",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
-      "screen": "interview",
+      "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
+      "screen": "commute",
       "sourceId": "estg-9-1",
       "status": "pending",
     },
@@ -208,7 +184,7 @@ exports[`the fallback dialogue router (characterization) > commute: wins over th
       "estg-9-1",
     ],
   },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 30 km einfachen Arbeitsweg für dich durchgerechnet:",
+  "replyText": "Bitte prüfe, ob 30 km die einfache Strecke zur Arbeit sind [estg-9-1]. Ergänze unter „Arbeitsweg“ noch die Fahrtage und das Verkehrsmittel.",
 }
 `;
 
@@ -226,7 +202,7 @@ exports[`the fallback dialogue router (characterization) > default: another acti
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -244,7 +220,7 @@ exports[`the fallback dialogue router (characterization) > default: nothing matc
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -252,7 +228,7 @@ exports[`the fallback dialogue router (characterization) > donations: check the 
 {
   "meta": {
     "choices": [
-      "Wie im Vorjahr (200 €) übernehmen",
+      "Spende wie im Vorjahr (200 €) übernehmen",
       "120 € Spenden eintragen",
       "300 € Spenden eintragen",
     ],
@@ -260,7 +236,7 @@ exports[`the fallback dialogue router (characterization) > donations: check the 
       "estg-10b",
     ],
   },
-  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
 }
 `;
 
@@ -268,7 +244,7 @@ exports[`the fallback dialogue router (characterization) > donations: clarify th
 {
   "meta": {
     "choices": [
-      "Wie im Vorjahr (200 €) übernehmen",
+      "Spende wie im Vorjahr (200 €) übernehmen",
       "120 € Spenden eintragen",
       "300 € Spenden eintragen",
     ],
@@ -276,7 +252,7 @@ exports[`the fallback dialogue router (characterization) > donations: clarify th
       "estg-10b",
     ],
   },
-  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
 }
 `;
 
@@ -284,7 +260,7 @@ exports[`the fallback dialogue router (characterization) > donations: gemeinnüt
 {
   "meta": {
     "choices": [
-      "Wie im Vorjahr (200 €) übernehmen",
+      "Spende wie im Vorjahr (200 €) übernehmen",
       "120 € Spenden eintragen",
       "300 € Spenden eintragen",
     ],
@@ -292,7 +268,7 @@ exports[`the fallback dialogue router (characterization) > donations: gemeinnüt
       "estg-10b",
     ],
   },
-  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
 }
 `;
 
@@ -353,7 +329,7 @@ exports[`the fallback dialogue router (characterization) > donations: stated amo
       "estg-10b",
     ],
   },
-  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 400 € vorbereitet:",
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 400 € vorbereitet:",
 }
 `;
 
@@ -384,7 +360,7 @@ exports[`the fallback dialogue router (characterization) > donations: take over 
       "estg-10b",
     ],
   },
-  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 200 € vorbereitet:",
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 200 € vorbereitet:",
 }
 `;
 
@@ -415,7 +391,7 @@ exports[`the fallback dialogue router (characterization) > donations: wins over 
       "estg-10b",
     ],
   },
-  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 100 € vorbereitet:",
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 100 € vorbereitet:",
 }
 `;
 
@@ -757,10 +733,10 @@ exports[`the fallback dialogue router (characterization) > other person: a Swiss
 {
   "meta": {
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Das klingt nach Angaben für deine Partnerin oder deinen Partner (Person B) oder für ein Kind. Gerade antworte ich nur mit meinen einfachen Regeln, und die tragen nichts für eine andere Person vor, damit nichts in deinen eigenen Feldern landet. Frag mich gleich noch einmal, oder trag es selbst in der Maske für Person B bzw. beim Kind ein.",
+  "replyText": "Die Angabe kann zu Person B oder einem Kind gehören. Damit sie nicht in deinen eigenen Feldern landet, habe ich nichts eingetragen. Öffne den passenden Bereich für die Person und prüfe dort die Angabe.",
 }
 `;
 
@@ -771,7 +747,7 @@ exports[`the fallback dialogue router (characterization) > other person: a draft
       "estg-9-1",
     ],
   },
-  "replyText": "Das klingt nach Angaben für deine Partnerin oder deinen Partner (Person B) oder für ein Kind. Gerade antworte ich nur mit meinen einfachen Regeln, und die tragen nichts für eine andere Person vor, damit nichts in deinen eigenen Feldern landet. Frag mich gleich noch einmal, oder trag es selbst in der Maske für Person B bzw. beim Kind ein.",
+  "replyText": "Bitte gib die einfachen Arbeitswege getrennt an und nenne jeweils die Person. Schreib zum Beispiel „Person B fährt 24 km zur Arbeit.“ Ich habe keine Strecke eingetragen.",
 }
 `;
 
@@ -789,7 +765,7 @@ exports[`the fallback dialogue router (characterization) > other person: an answ
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -809,21 +785,14 @@ exports[`the fallback dialogue router (characterization) > other person: the chi
 }
 `;
 
-exports[`the fallback dialogue router (characterization) > relocation: amount of another part falls through 1`] = `
+exports[`the fallback dialogue router (characterization) > relocation: asks instead of taking the amount of another clause 1`] = `
 {
   "meta": {
-    "choices": [
-      "Homeoffice-Pauschale (6 €/Tag) prüfen",
-      "Fortbildung & Reisekosten klären",
-      "Erklärung vor Abgabe prüfen",
-    ],
     "sources": [
-      "estg-4-5-6c",
-      "estg-9-1-6",
-      "estg-10b",
+      "estg-9-1",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Ich konnte den Betrag nicht sicher lesen. Kannst du ihn direkt hinter das Stichwort schreiben? Zum Beispiel „Umzug 1250,00 €“.",
 }
 `;
 
@@ -854,7 +823,7 @@ exports[`the fallback dialogue router (characterization) > relocation: stated am
       "estg-9-1",
     ],
   },
-  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1800 € vorbereitet:",
+  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1.800 € vorbereitet:",
 }
 `;
 
@@ -885,7 +854,7 @@ exports[`the fallback dialogue router (characterization) > relocation: wins over
       "estg-9-1",
     ],
   },
-  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 500 € vorbereitet:",
+  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 500 € vorbereitet:",
 }
 `;
 
@@ -903,7 +872,7 @@ exports[`the fallback dialogue router (characterization) > relocation: without a
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+  "replyText": "Welche Ausgaben hattest du 2025? Du kannst mir zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildungen ([estg-9-1-4a]), Arbeitsmittel ([estg-9-1-6]) oder Spenden ([estg-10b]) nennen. Wenn die Angaben reichen, schätze ich die Steuerwirkung.",
 }
 `;
 
@@ -920,7 +889,7 @@ exports[`the fallback dialogue router (characterization) > review: Swiss wage 1`
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Schweizer Lohnausweis: Bruttolohn (98.000 CHF) ist erfasst.
 • Pflichtfelder für den Ausdruck: Alle formalen Pflichtangaben sind vollständig.
@@ -941,7 +910,7 @@ exports[`the fallback dialogue router (characterization) > review: endpruefung s
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -964,7 +933,7 @@ exports[`the fallback dialogue router (characterization) > review: nothing enter
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Einkommen: Lohnsteuerbescheinigung bzw. Lohnausweis ist noch nicht vollständig eingetragen.
 • Pflichtfelder für den Ausdruck: Alle formalen Pflichtangaben sind vollständig.
@@ -985,7 +954,7 @@ exports[`the fallback dialogue router (characterization) > review: ready for the
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -1006,7 +975,7 @@ exports[`the fallback dialogue router (characterization) > review: wage, missing
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -1027,7 +996,7 @@ exports[`the fallback dialogue router (characterization) > review: wins over don
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
+  "replyText": "Das ist der gespeicherte Stand für 2025. Originale und Abgabebereitschaft musst du noch prüfen.
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -1052,18 +1021,18 @@ exports[`the fallback dialogue router (characterization) > stored: Swiss health 
       "instance": null,
       "label": "Schweizer Krankenversicherung (CHF)",
       "newValue": "4000",
-      "paragraph": "§ 9 Abs. 1 EStG",
+      "paragraph": "§ 10 Abs. 1 Nr. 3 EStG",
       "previousValue": "3600 CHF",
       "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
       "screen": "chLohnausweis",
-      "sourceId": "estg-9-1",
+      "sourceId": "estg-10-1-3",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (4000 CHF):",
+  "replyText": "Ich habe 4.000 CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.",
 }
 `;
 
@@ -1076,14 +1045,14 @@ exports[`the fallback dialogue router (characterization) > stored: commute witho
       "beforeRefundEur": 841,
       "deltaEur": 0,
       "expectedPreviousValue": null,
-      "field": "weg",
+      "field": "oneWayKm",
       "instance": null,
       "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
       "newValue": "18",
       "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "Nicht erfasst",
-      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
-      "screen": "interview",
+      "reason": "Für die Entfernungspauschale zählen die einfache Strecke und die tatsächlichen Fahrtage.",
+      "screen": "commute",
       "sourceId": "estg-9-1",
       "status": "pending",
     },
@@ -1091,7 +1060,7 @@ exports[`the fallback dialogue router (characterization) > stored: commute witho
       "estg-9-1",
     ],
   },
-  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 18 km einfachen Arbeitsweg für dich durchgerechnet:",
+  "replyText": "Bitte prüfe, ob 18 km die einfache Strecke zur Arbeit sind [estg-9-1]. Ergänze unter „Arbeitsweg“ noch die Fahrtage und das Verkehrsmittel.",
 }
 `;
 
@@ -1122,7 +1091,7 @@ exports[`the fallback dialogue router (characterization) > stored: donations nam
       "estg-10b",
     ],
   },
-  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 250 € vorbereitet:",
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 250 € vorbereitet:",
 }
 `;
 
@@ -1153,7 +1122,7 @@ exports[`the fallback dialogue router (characterization) > stored: relocation na
       "estg-9-1",
     ],
   },
-  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1100 € vorbereitet:",
+  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1.100 € vorbereitet:",
 }
 `;
 
@@ -1173,19 +1142,18 @@ exports[`the fallback dialogue router (characterization) > stored: training cost
       "instance": null,
       "label": "Fortbildungskosten",
       "newValue": "600",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "400",
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1-4a",
-      "estg-9-4a",
+      "estg-9-1",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Den selbst getragenen Betrag für die berufliche Fortbildung habe ich als Werbungskosten vorbereitet [estg-9-1]. Die Ausgaben und die Änderung der Steuer sind zwei unterschiedliche Beträge.",
 }
 `;
 
@@ -1202,11 +1170,11 @@ exports[`the fallback dialogue router (characterization) > stored: training with
       "instance": null,
       "label": "Berufliche Fortbildung vermerken",
       "newValue": "Ja",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "Ja",
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
@@ -1214,7 +1182,7 @@ exports[`the fallback dialogue router (characterization) > stored: training with
       "estg-9-4a",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Ich habe die Fortbildung vorgemerkt. Welche Kosten hast du selbst getragen? Fahrten [estg-9-1-4a] und Verpflegung bei einer Auswärtstätigkeit [estg-9-4a] prüfen wir getrennt.",
 }
 `;
 
@@ -1250,28 +1218,11 @@ exports[`the fallback dialogue router (characterization) > stored: work tools ov
 exports[`the fallback dialogue router (characterization) > swiss: amount for the screen, no keyword 1`] = `
 {
   "meta": {
-    "action": {
-      "actionId": "act-fixed",
-      "afterRefundEur": 874,
-      "beforeRefundEur": 874,
-      "deltaEur": 0,
-      "expectedPreviousValue": null,
-      "field": "krankenkasseChf",
-      "instance": null,
-      "label": "Schweizer Krankenversicherung (CHF)",
-      "newValue": "300",
-      "paragraph": "§ 9 Abs. 1 EStG",
-      "previousValue": "Nicht erfasst",
-      "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
-      "screen": "chLohnausweis",
-      "sourceId": "estg-9-1",
-      "status": "pending",
-    },
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (300 CHF):",
+  "replyText": "Wie hoch waren deine eigenen Beiträge zur Schweizer Grundversicherung (KVG) in CHF? Lass Zusatzversicherungen und Taggeld bitte weg. Nenne zum Beispiel „KVG 1234,50 CHF“.",
 }
 `;
 
@@ -1279,15 +1230,24 @@ exports[`the fallback dialogue router (characterization) > swiss: asks which ite
 {
   "meta": {
     "choices": [
-      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Krankenkasse prüfen",
       "Homeoffice-Pauschale prüfen",
       "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+  "replyText": "Welchen Posten aus deinem Schweizer Lohnausweis oder deiner Krankenversicherung möchtest du prüfen?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > swiss: clarifies daily sickness benefit 1`] = `
+{
+  "meta": {
+    "sources": [],
+  },
+  "replyText": "Meinst du die Prämie für die Krankentaggeldversicherung oder eine Auszahlung während einer Krankheit? Ich habe den Betrag nicht als Beitrag zur Grundversicherung eingetragen.",
 }
 `;
 
@@ -1295,43 +1255,15 @@ exports[`the fallback dialogue router (characterization) > swiss: cross-border k
 {
   "meta": {
     "choices": [
-      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Krankenkasse prüfen",
       "Homeoffice-Pauschale prüfen",
       "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
-}
-`;
-
-exports[`the fallback dialogue router (characterization) > swiss: daily sickness benefit amount 1`] = `
-{
-  "meta": {
-    "action": {
-      "actionId": "act-fixed",
-      "afterRefundEur": 874,
-      "beforeRefundEur": 874,
-      "deltaEur": 0,
-      "expectedPreviousValue": null,
-      "field": "krankenkasseChf",
-      "instance": null,
-      "label": "Schweizer Krankenversicherung (CHF)",
-      "newValue": "800",
-      "paragraph": "§ 9 Abs. 1 EStG",
-      "previousValue": "Nicht erfasst",
-      "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
-      "screen": "chLohnausweis",
-      "sourceId": "estg-9-1",
-      "status": "pending",
-    },
-    "sources": [
-      "estg-9-1",
-    ],
-  },
-  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (800 CHF):",
+  "replyText": "Welchen Posten aus deinem Schweizer Lohnausweis oder deiner Krankenversicherung möchtest du prüfen?",
 }
 `;
 
@@ -1348,18 +1280,18 @@ exports[`the fallback dialogue router (characterization) > swiss: health insuran
       "instance": null,
       "label": "Schweizer Krankenversicherung (CHF)",
       "newValue": "4500",
-      "paragraph": "§ 9 Abs. 1 EStG",
+      "paragraph": "§ 10 Abs. 1 Nr. 3 EStG",
       "previousValue": "Nicht erfasst",
       "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
       "screen": "chLohnausweis",
-      "sourceId": "estg-9-1",
+      "sourceId": "estg-10-1-3",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (4500 CHF):",
+  "replyText": "Ich habe 4.500 CHF für deine Schweizer Grundversicherung vorbereitet [estg-10-1-3]. Bitte prüfe, ob der Betrag nur deine eigenen Beiträge zur Grundversicherung enthält.",
 }
 `;
 
@@ -1367,15 +1299,15 @@ exports[`the fallback dialogue router (characterization) > swiss: the active scr
 {
   "meta": {
     "choices": [
-      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Krankenkasse prüfen",
       "Homeoffice-Pauschale prüfen",
       "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
-      "estg-9-1",
+      "estg-10-1-3",
     ],
   },
-  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+  "replyText": "Welchen Posten aus deinem Schweizer Lohnausweis oder deiner Krankenversicherung möchtest du prüfen?",
 }
 `;
 
@@ -1392,7 +1324,7 @@ exports[`the fallback dialogue router (characterization) > training: asks for th
       "estg-9-4a",
     ],
   },
-  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+  "replyText": "Was hast du für die berufliche Fortbildung selbst gezahlt? Gab es eine Erstattung? Bei einer Auswärtstätigkeit prüfen wir Fahrtkosten [estg-9-1-4a] und Verpflegungspauschalen [estg-9-4a] getrennt.",
 }
 `;
 
@@ -1409,7 +1341,7 @@ exports[`the fallback dialogue router (characterization) > training: business tr
       "estg-9-4a",
     ],
   },
-  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+  "replyText": "Was hast du für die berufliche Fortbildung selbst gezahlt? Gab es eine Erstattung? Bei einer Auswärtstätigkeit prüfen wir Fahrtkosten [estg-9-1-4a] und Verpflegungspauschalen [estg-9-4a] getrennt.",
 }
 `;
 
@@ -1426,11 +1358,11 @@ exports[`the fallback dialogue router (characterization) > training: more than 8
       "instance": null,
       "label": "Berufliche Fortbildung vermerken",
       "newValue": "Ja",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "Nein",
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
@@ -1438,7 +1370,7 @@ exports[`the fallback dialogue router (characterization) > training: more than 8
       "estg-9-4a",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Ich habe die Fortbildung vorgemerkt. Welche Kosten hast du selbst getragen? Fahrten [estg-9-1-4a] und Verpflegung bei einer Auswärtstätigkeit [estg-9-4a] prüfen wir getrennt.",
 }
 `;
 
@@ -1458,19 +1390,18 @@ exports[`the fallback dialogue router (characterization) > training: online cour
       "instance": null,
       "label": "Fortbildungskosten",
       "newValue": "350",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": null,
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1-4a",
-      "estg-9-4a",
+      "estg-9-1",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Den selbst getragenen Betrag für die berufliche Fortbildung habe ich als Werbungskosten vorbereitet [estg-9-1]. Die Ausgaben und die Änderung der Steuer sind zwei unterschiedliche Beträge.",
 }
 `;
 
@@ -1487,11 +1418,11 @@ exports[`the fallback dialogue router (characterization) > training: overnight s
       "instance": null,
       "label": "Berufliche Fortbildung vermerken",
       "newValue": "Ja",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": "Nein",
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
@@ -1499,7 +1430,7 @@ exports[`the fallback dialogue router (characterization) > training: overnight s
       "estg-9-4a",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Ich habe die Fortbildung vorgemerkt. Welche Kosten hast du selbst getragen? Fahrten [estg-9-1-4a] und Verpflegung bei einer Auswärtstätigkeit [estg-9-4a] prüfen wir getrennt.",
 }
 `;
 
@@ -1519,19 +1450,18 @@ exports[`the fallback dialogue router (characterization) > training: stated cost
       "instance": null,
       "label": "Fortbildungskosten",
       "newValue": "1250",
-      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "paragraph": "§ 9 Abs. 1 EStG",
       "previousValue": null,
-      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "reason": "Beruflich veranlasste Fortbildung als Werbungskosten nach § 9 Abs. 1 EStG.",
       "screen": "interview",
-      "sourceId": "estg-9-1-4a",
+      "sourceId": "estg-9-1",
       "status": "pending",
     },
     "sources": [
-      "estg-9-1-4a",
-      "estg-9-4a",
+      "estg-9-1",
     ],
   },
-  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+  "replyText": "Den selbst getragenen Betrag für die berufliche Fortbildung habe ich als Werbungskosten vorbereitet [estg-9-1]. Die Ausgaben und die Änderung der Steuer sind zwei unterschiedliche Beträge.",
 }
 `;
 
@@ -1548,7 +1478,7 @@ exports[`the fallback dialogue router (characterization) > training: travel cost
       "estg-9-4a",
     ],
   },
-  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+  "replyText": "Was hast du für die berufliche Fortbildung selbst gezahlt? Gab es eine Erstattung? Bei einer Auswärtstätigkeit prüfen wir Fahrtkosten [estg-9-1-4a] und Verpflegungspauschalen [estg-9-4a] getrennt.",
 }
 `;
 
@@ -1565,7 +1495,7 @@ exports[`the fallback dialogue router (characterization) > training: wins over w
       "estg-9-4a",
     ],
   },
-  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+  "replyText": "Was hast du für die berufliche Fortbildung selbst gezahlt? Gab es eine Erstattung? Bei einer Auswärtstätigkeit prüfen wir Fahrtkosten [estg-9-1-4a] und Verpflegungspauschalen [estg-9-4a] getrennt.",
 }
 `;
 

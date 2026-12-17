@@ -26,7 +26,7 @@ describe('fixed rules for drafts (ADR-0093)', () => {
 
   it('takes paid-out Krankentaggeld only as two paths', () => {
     expect(stage('chLohnausweis', { steuerfreiesKrankentaggeldChf: '2900' })).toMatchObject({ ok: false, code: 'TWO_PATHS_REQUIRED' })
-    expect(checkDraftRules({ screen: 'chLohnausweis', values: { steuerfreiesKrankentaggeldChf: '2900' }, tool: 'two-paths', others: [] }).ok).toBe(true)
+    expect(checkDraftRules({ screen: 'chLohnausweis', values: { steuerfreiesKrankentaggeldChf: '2900' }, tool: 'two-paths', others: [] })).toMatchObject({ ok: false, code: 'CONFIRMATION_REQUIRED' })
     expect(stage('chLohnausweis', { steuerfreiesKrankentaggeldChf: '0' }).ok).toBe(true)
   })
 
@@ -39,10 +39,10 @@ describe('fixed rules for drafts (ADR-0093)', () => {
     expect(stage('chLohnausweis', { steuerfreiesUnfalltaggeldChf: '0' }).ok).toBe(true)
   })
 
-  it('asks where the daily benefit came from, with the six answers, before any amount', () => {
+  it('asks where the daily benefit came from, with the entitlement choices, before any amount', () => {
     const asks = draftFollowUps('chLohnausweis', { 'bruttolohn-total': '98000' }).join(' ')
-    expect(asks).toContain('woher das Taggeld')
-    for (const answer of ['Krankentaggeldversicherung (mit dem Lohn verrechnet)', 'Lohnfortzahlung des Arbeitgebers ohne Versicherung', 'beides (Versicherung zahlt einen Teil, der Arbeitgeber stockt auf)', 'Unfallversicherung (UVG/SUVA)', 'Mutterschaft / IV', 'kein Taggeld']) {
+    expect(asks).toContain('Vertragsanspruch')
+    for (const answer of ['eigener Anspruch gegen die Versicherung', 'Lohnfortzahlung des Arbeitgebers ohne Versicherung', 'eigener Anspruch mit Aufstockung des Arbeitgebers', 'Unfallversicherung (UVG/SUVA)', 'Mutterschaft / IV', 'kein Taggeld']) {
       expect(asks).toContain(answer)
     }
     expect(asks).toContain('chLohnausweis.taggeldQuelle')
@@ -213,7 +213,9 @@ describe('the source of a daily benefit decides its field (ADR-0072, Punkt 5)', 
     expect(sourced('unfallversicherung', { steuerfreiesKrankentaggeldChf: '2250' })).toMatchObject({ ok: false, code: 'SOURCE_MISMATCH' })
     expect(sourced('unfallversicherung', { steuerfreiesUnfalltaggeldChf: '2250' }).ok).toBe(true)
     expect(sourced('krankentaggeldversicherung', { steuerfreiesUnfalltaggeldChf: '2250' })).toMatchObject({ ok: false, code: 'SOURCE_MISMATCH' })
-    expect(sourced('krankentaggeldversicherung', { steuerfreiesKrankentaggeldChf: '4200' }).ok).toBe(true)
+    expect(sourced('krankentaggeldversicherung', { steuerfreiesKrankentaggeldChf: '4200' })).toMatchObject({ ok: false, code: 'CONFIRMATION_REQUIRED' })
+    expect(sourced('ungeklaert', { steuerfreiesKrankentaggeldChf: '2900' })).toMatchObject({ ok: false, code: 'CONFIRMATION_REQUIRED' })
+    expect(sourced('eigenerAnspruch', { steuerfreiesKrankentaggeldChf: '4200' }).ok).toBe(true)
   })
 
   it('checks a path against the answer drafted in the same turn', () => {
@@ -222,14 +224,15 @@ describe('the source of a daily benefit decides its field (ADR-0072, Punkt 5)', 
   })
 
   it('still takes a positive amount only as two paths', () => {
-    expect(sourced('krankentaggeldversicherung', { steuerfreiesKrankentaggeldChf: '4200' }, 'stage')).toMatchObject({ ok: false, code: 'TWO_PATHS_REQUIRED' })
+    expect(sourced('krankentaggeldversicherung', { steuerfreiesKrankentaggeldChf: '4200' }, 'stage')).toMatchObject({ ok: false, code: 'CONFIRMATION_REQUIRED' })
+    expect(sourced('eigenerAnspruch', { steuerfreiesKrankentaggeldChf: '4200' }, 'stage')).toMatchObject({ ok: false, code: 'TWO_PATHS_REQUIRED' })
   })
 
   it('asks for the amount that fits the answer, for „beides“ the insurer’s part only', () => {
     const insurance = draftFollowUps('chLohnausweis', { taggeldQuelle: 'krankentaggeldversicherung' }).join(' ')
     expect(insurance).toContain('steuerfreiesKrankentaggeldChf')
     expect(insurance).toContain('propose_two_paths')
-    const both = draftFollowUps('chLohnausweis', { taggeldQuelle: 'beides' }).join(' ')
+    const both = draftFollowUps('chLohnausweis', { taggeldQuelle: 'eigenerAnteil' }).join(' ')
     expect(both).toContain('nur den Teil der Versicherung')
     expect(both).toContain('Aufstockung')
     expect(both).toContain('bleibt Lohn')
@@ -247,17 +250,18 @@ describe('the source of a daily benefit decides its field (ADR-0072, Punkt 5)', 
     expect(plain).toContain('kein Taggeld')
     const remark = { kind: 'sickness' as const, amountChf: 6000 }
     const withHint = sickPayQuestionForUser(remark, { taxYear: 2025, grossWageChf: 90000, ahvContributionsChf: 5380 })
-    expect(withHint).toContain('beide Wege')
+    expect(withHint).toContain('eigen')
     expect(withHint).toContain('Hinweis zur Plausibilität (keine Entscheidung)')
     expect(withHint).toContain('ohne das Taggeld')
     expect(sickPayQuestionForUser(remark)).not.toContain('Plausibilität')
   })
 
-  it('recommends the insurance in the question when the remark and Ziffer 9 agree, and warns against keeping it as wage', () => {
+  it('requires proof of a personal claim even if the offset and AHV amounts agree', () => {
     const question = sickPayQuestionForUser({ kind: 'sickness', amountChf: 20843 }, { taxYear: 2024, grossWageChf: 102736, ahvContributionsChf: 5205 })
-    expect(question).toContain('Empfehlung: abziehen (Krankentaggeldversicherung)')
+    expect(question).not.toContain('Empfehlung: abziehen')
+    expect(question).toContain('Anspruch')
     expect(question).toContain('Bemerkung')
-    expect(question).toContain('Taggeld-Abrechnung')
+    expect(question).toContain('Police')
     expect(sickPayQuestionForUser({ kind: 'sickness', amountChf: 3853 }, { taxYear: 2025, grossWageChf: 115603, ahvContributionsChf: 7257 })).not.toContain('Empfehlung')
   })
 })

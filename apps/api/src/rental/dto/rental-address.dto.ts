@@ -1,12 +1,16 @@
+import { WHOLE_EURO, type Cents } from '@steuereule/core'
+import { moneyCount, moneyTextCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsDivisibleBy, Min, Max, IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator'
 
 /** One repair of the year (ADR-0099 §8): its net amount and, if known, when the work was done. */
 export class RentalRepairDto {
-  @ApiProperty({ type: Number, example: 4300, description: 'Erhaltungsaufwand net of VAT, whole euros.' })
+  @ApiProperty({ ...moneyCount('cent'), example: 4300, description: 'Erhaltungsaufwand net of VAT, whole euros.' })
   @IsInt()
-  betrag!: number
+  @Min(0)
+  @IsDivisibleBy(WHOLE_EURO)
+  betrag!: Cents
 
   @ApiPropertyOptional({ type: String, nullable: true, example: '2026-05-02', description: 'When the work was done (ISO yyyy-mm-dd), within the tax year; absent or null when not known.' })
   @IsOptional()
@@ -51,15 +55,29 @@ export class PutRentalAddressDto {
   @IsBoolean()
   depreciationAsLastYear?: boolean
 
-  @ApiPropertyOptional({ type: String, example: '2400', description: 'Anlage V Zeile 20: laufende Umlagen / Nebenkosten received, whole euros.' })
+  @ApiPropertyOptional({ ...moneyTextCount('cent'), nullable: true, description: 'Annual linear building depreciation per separate statement, whole euros.' })
   @IsOptional()
-  @Matches(/^\d{1,7}$/)
-  umlagen?: string
+  @IsInt()
+  @IsDivisibleBy(WHOLE_EURO)
+  @Min(WHOLE_EURO)
+  @Max(999_999_999 * WHOLE_EURO)
+  depreciationStatement?: Cents | null
 
-  @ApiPropertyOptional({ type: String, example: '3100', description: 'Anlage V Zeilen 46/48: Schuldzinsen (without repayment), whole euros.' })
+  @ApiPropertyOptional({ ...moneyTextCount('cent'), example: '2400', description: 'Anlage V Zeile 20: laufende Umlagen / Nebenkosten received, whole euros.' })
   @IsOptional()
-  @Matches(/^\d{1,7}$/)
-  schuldzinsen?: string
+  @IsInt()
+  @IsDivisibleBy(WHOLE_EURO)
+  @Min(0)
+  @Max(9_999_999 * WHOLE_EURO)
+  umlagen?: Cents
+
+  @ApiPropertyOptional({ ...moneyTextCount('cent'), example: '3100', description: 'Anlage V Zeilen 46/48: Schuldzinsen (without repayment), whole euros.' })
+  @IsOptional()
+  @IsInt()
+  @IsDivisibleBy(WHOLE_EURO)
+  @Min(0)
+  @Max(9_999_999 * WHOLE_EURO)
+  schuldzinsen?: Cents
 
   @ApiPropertyOptional({ type: String, example: '3', description: 'Number of flats let in this building (Anlage V Zeile 13).' })
   @IsOptional()

@@ -1,10 +1,13 @@
+import { InvalidInputError } from '../common/domain-error.js'
 // Pure helpers between the stored book and the core (no I/O): integrity, VAT figures from the
 // journal, EÜR amounts in euros, fixed assets as the core's two views of them.
 import {
   accountFor,
-  assetSchedule,
+  asCents,
+  type Cents,
+  assetScheduleCents,
   buildingRate,
-  inputVatCorrection,
+  inputVatCorrectionCents,
   type InputVatCorrectionYear,
   chartAccounts,
   checkNumbering,
@@ -43,27 +46,19 @@ export function bookIntegrity(ledger: Ledger, log: readonly LogRecord[]): BookIn
   return { ok: true, entries: ledger.entries.length, headHash: chain.count === 0 ? null : chain.headHash }
 }
 
-export const eur = (cents: number): number => Math.round(cents) / 100
-export const cents = (euros: number): number => Math.round(euros * 100)
-
-/** The EÜR totals of the core in euros, for the tax rules which count in euros. */
-export function byKeyInEuros(byKey: Readonly<Partial<Record<EuerKey, number>>>): Partial<Record<EuerKey, number>> {
-  return Object.fromEntries(Object.entries(byKey).map(([key, value]) => [key, eur(value ?? 0)])) as Partial<Record<EuerKey, number>>
-}
-
 /**
- * The EÜR totals in euros with the non-deductible bookings of the restricted expenses taken out: an
+ * The EÜR totals in cents with the non-deductible bookings of the restricted expenses taken out: an
  * entry on „Geschenke über der Freigrenze“ or „Bewirtung (nicht abziehbarer Teil)“ is listed in the
  * book but must not lower the profit (§ 4 Abs. 5 EStG). The fully non-deductible keys (Gewerbesteuer,
  * § 4 Abs. 4a, fines) are counted 0 by `euerProfit` already and stay as they are.
  */
-export function deductibleByKeyInEuros(totals: { readonly byKey: Readonly<Partial<Record<EuerKey, number>>>; readonly nonDeductible: Readonly<Partial<Record<EuerKey, number>>> }): Partial<Record<EuerKey, number>> {
+export function deductibleByKeyInCents(totals: { readonly byKey: Readonly<Partial<Record<EuerKey, number>>>; readonly nonDeductible: Readonly<Partial<Record<EuerKey, number>>> }): Partial<Record<EuerKey, Cents>> {
   const out = { ...totals.byKey }
   for (const [key, amount] of Object.entries(totals.nonDeductible) as [EuerKey, number][]) {
     // Bewirtung: euerProfit takes 70 % of the whole amount, so a booking split 70/30 must stay whole here.
     if (key.startsWith('beschraenkt_') && key !== 'beschraenkt_bewirtung') out[key] = Math.max(0, (out[key] ?? 0) - amount)
   }
-  return byKeyInEuros(out)
+  return Object.fromEntries(Object.entries(out).map(([key, amount]) => [key, asCents(amount)]))
 }
 
 /** The first account of the chart that lands on an EÜR key: the target of a quick-path total. */
@@ -75,21 +70,21 @@ export function accountForEuerKey(chart: ChartOfAccounts, key: EuerKey): string 
 export const bankAccountOf = (chart: ChartOfAccounts): string => accountFor(chart, 'bank').number
 
 export interface VatFigures {
-  readonly taxableNetEur: NetByRate
+  readonly taxableNetEur: NetByRate<Cents>
   /** § 13b and ig. Erwerb together, as the annual return's computation takes them. */
-  readonly reverseChargeNetEur: NetByRate
-  readonly taxFreeWithDeductionEur: number
-  readonly taxFreeWithoutDeductionEur: number
-  readonly smallBusinessTurnoverEur: number
-  readonly inputVatEur: number
+  readonly reverseChargeNetEur: NetByRate<Cents>
+  readonly taxFreeWithDeductionEur: Cents
+  readonly taxFreeWithoutDeductionEur: Cents
+  readonly smallBusinessTurnoverEur: Cents
+  readonly inputVatEur: Cents
   /** The parts of `reverseChargeNetEur` as the Voranmeldung lists them (ADR-0101 §22). */
-  readonly intraEuAcquisitionNetEur: NetByRate
-  readonly reverseChargeEuServicesNetEur: number
-  readonly reverseChargeOtherNetEur: number
-  readonly reverseChargeEuServicesReducedNetEur: number
-  readonly reverseChargeOtherReducedNetEur: number
+  readonly intraEuAcquisitionNetEur: NetByRate<Cents>
+  readonly reverseChargeEuServicesNetEur: Cents
+  readonly reverseChargeOtherNetEur: Cents
+  readonly reverseChargeEuServicesReducedNetEur: Cents
+  readonly reverseChargeOtherReducedNetEur: Cents
   /** B2B services to EU businesses, taxable there (§ 3a Abs. 2 UStG; Kz 21, Zusammenfassende Meldung). */
-  readonly euServicesNetEur: number
+  readonly euServicesNetEur: Cents
 }
 
 /**
@@ -138,24 +133,24 @@ export function vatFiguresOf(entries: readonly JournalEntry[], year: number, per
     }
   }
   return {
-    taxableNetEur: { standard: eur(standard), reduced: eur(reduced), zero: eur(zero) },
-    reverseChargeNetEur: { standard: eur(rcEu + rcOther + igStandard), reduced: eur(igReduced + rcEu7 + rcOther7) },
-    taxFreeWithDeductionEur: eur(withDeduction),
-    taxFreeWithoutDeductionEur: eur(withoutDeduction),
-    smallBusinessTurnoverEur: eur(small),
-    inputVatEur: eur(input),
-    intraEuAcquisitionNetEur: { standard: eur(igStandard), reduced: eur(igReduced) },
+    taxableNetEur: { standard: asCents(standard), reduced: asCents(reduced), zero: asCents(zero) },
+    reverseChargeNetEur: { standard: asCents(rcEu + rcOther + igStandard), reduced: asCents(igReduced + rcEu7 + rcOther7) },
+    taxFreeWithDeductionEur: asCents(withDeduction),
+    taxFreeWithoutDeductionEur: asCents(withoutDeduction),
+    smallBusinessTurnoverEur: asCents(small),
+    inputVatEur: asCents(input),
+    intraEuAcquisitionNetEur: { standard: asCents(igStandard), reduced: asCents(igReduced) },
     // The Voranmeldung lists each § 13b base once (Kz 46, 84) and taxes its 7 % part at 7 %.
-    reverseChargeEuServicesNetEur: eur(rcEu + rcEu7),
-    reverseChargeOtherNetEur: eur(rcOther + rcOther7),
-    reverseChargeEuServicesReducedNetEur: eur(rcEu7),
-    reverseChargeOtherReducedNetEur: eur(rcOther7),
-    euServicesNetEur: eur(euServices),
+    reverseChargeEuServicesNetEur: asCents(rcEu + rcEu7),
+    reverseChargeOtherNetEur: asCents(rcOther + rcOther7),
+    reverseChargeEuServicesReducedNetEur: asCents(rcEu7),
+    reverseChargeOtherReducedNetEur: asCents(rcOther7),
+    euServicesNetEur: asCents(euServices),
   }
 }
 
 /** Per foreign VAT id the net amounts of the Zusammenfassende Meldung (§ 18a Abs. 7 UStG) in a period. */
-export function ecSalesListOf(entries: readonly JournalEntry[], period: { readonly from: string; readonly to: string }): { vatId: string | null; goodsEur: number; servicesEur: number }[] {
+export function ecSalesListOf(entries: readonly JournalEntry[], period: { readonly from: string; readonly to: string }): { vatId: string | null; goodsEur: Cents; servicesEur: Cents }[] {
   const byId = new Map<string, { goods: number; services: number }>()
   for (const entry of entries) {
     if (entry.date < period.from || entry.date > period.to) continue
@@ -171,14 +166,14 @@ export function ecSalesListOf(entries: readonly JournalEntry[], period: { readon
   }
   return [...byId.entries()]
     .filter(([, r]) => r.goods !== 0 || r.services !== 0)
-    .map(([id, r]) => ({ vatId: id === '' ? null : id, goodsEur: eur(r.goods), servicesEur: eur(r.services) }))
+    .map(([id, r]) => ({ vatId: id === '' ? null : id, goodsEur: asCents(r.goods), servicesEur: asCents(r.services) }))
     .sort((a, b) => (a.vatId ?? '').localeCompare(b.vatId ?? ''))
 }
 
 interface SpecialDepreciationFacts {
   readonly byYear?: Readonly<Record<string, number>>
   readonly costReduction?: number
-  readonly priorYearProfitEur?: number
+  readonly priorYearProfitEur?: Cents
 }
 
 interface BuildingFacts {
@@ -210,30 +205,33 @@ function parse<T>(value: string | null): T | null {
   }
 }
 
-/** The stored asset as the tax rules' depreciation takes it (euros). */
-export function depreciableOf(record: FixedAssetRecord): DepreciableAsset {
+/** The stored asset as the tax rules' depreciation takes it (cents). */
+export function depreciableOf(record: FixedAssetRecord): DepreciableAsset<Cents> {
+  if (record.specialDepreciationNeedsReview) throw new InvalidInputError('ASSET_REVIEW_REQUIRED', 'Bitte korrigiere zuerst die markierte Sonderabschreibung unter Anlagen.')
   const special = parse<SpecialDepreciationFacts>(record.specialDepreciation)
+  if (special?.byYear && Object.keys(special.byYear).some(key => !/^\d{4}$/.test(key))) throw new RangeError('Jahr der Sonderabschreibung bitte vierstellig angeben.')
+  if (special?.byYear && Object.values(special.byYear).some(v => !Number.isSafeInteger(v) || v < 0)) throw new RangeError('Bitte gib die Sonderabschreibung in ganzen Cent ohne Minuszeichen an.')
   const disposal = parse<DisposalFacts>(record.disposal)
   const method = (['linear', 'degressive', 'elektrofahrzeug', 'gwg', 'sofort', 'building', 'building_degressive'].includes(record.method) ? record.method : 'linear') as DepreciableAsset['method']
   const building = parse<BuildingFacts>(record.buildingFacts)
   return {
     id: record.id,
     acquired: record.acquisitionDate,
-    netCostEur: eur(record.acquisitionCost),
+    netCostEur: asCents(record.acquisitionCost),
     method,
     ...(record.usefulLifeYears !== null ? { usefulLifeYears: record.usefulLifeYears } : {}),
-    ...(special?.costReduction ? { iabCostReductionEur: eur(special.costReduction) } : {}),
-    ...(special?.priorYearProfitEur !== undefined ? { priorYearProfitEur: special.priorYearProfitEur } : {}),
+    ...(special?.costReduction ? { iabCostReductionEur: asCents(special.costReduction) } : {}),
+    ...(special?.priorYearProfitEur != null ? { priorYearProfitEur: special.priorYearProfitEur } : {}),
     // § 7 Abs. 4 EStG: the rate from the building's facts; Abs. 5a needs living use and the start or contract date.
     ...(building ? { buildingRate: buildingRate(building.use, building.completed, building.applicationFiled), buildingUse: building.use, constructionStarted: building.constructionStarted, contractSigned: building.contractSigned } : {}),
-    ...(special?.byYear ? { specialDepreciation: Object.entries(special.byYear).map(([year, amount]) => ({ year: Number(year), amountEur: eur(amount) })) } : {}),
-    ...(disposal ? { disposal: { date: disposal.date, proceedsEur: eur(disposal.proceedsCents ?? 0) } } : {}),
+    ...(special?.byYear ? { specialDepreciation: Object.entries(special.byYear).map(([year, amount]) => ({ year: Number(year), amountEur: asCents(amount) })) } : {}),
+    ...(disposal ? { disposal: { date: disposal.date, proceedsEur: asCents(disposal.proceedsCents ?? 0) } } : {}),
   }
 }
 
 /** The stored asset as the book's register takes it: cents and the yearly depreciation the rules computed. */
 export function registerAssetOf(record: FixedAssetRecord, throughYear: number): FixedAsset {
-  const schedule = assetSchedule(depreciableOf(record), throughYear)
+  const schedule = assetScheduleCents(depreciableOf(record), throughYear)
   const disposal = parse<DisposalFacts>(record.disposal)
   return {
     id: record.id,
@@ -241,7 +239,7 @@ export function registerAssetOf(record: FixedAssetRecord, throughYear: number): 
     account: record.account,
     acquisitionDate: record.acquisitionDate,
     acquisitionCost: record.acquisitionCost,
-    depreciationByYear: Object.fromEntries(schedule.map((row) => [row.year, cents(row.depreciationEur + row.specialDepreciationEur + row.costReductionEur)])),
+    depreciationByYear: Object.fromEntries(schedule.map((row) => [row.year, asCents(row.depreciationEur + row.specialDepreciationEur + row.costReductionEur)])),
     ...(disposal ? { disposal: { date: disposal.date, ...(disposal.proceedsCents ? { proceedsNet: disposal.proceedsCents } : {}) } } : {}),
   }
 }
@@ -266,12 +264,12 @@ export function vatEntriesOf(chart: ChartOfAccounts, entries: readonly JournalEn
  * The Vorsteuerberichtigung of an asset by year (§ 15a UStG, §§ 44, 45 UStDV): ten years for a building, five
  * otherwise, from the acquisition date as the first use; a disposal within the period at its share.
  */
-export function vatCorrectionOf(record: FixedAssetRecord): readonly InputVatCorrectionYear[] {
+export function vatCorrectionOf(record: FixedAssetRecord): readonly InputVatCorrectionYear<Cents>[] {
   const facts = parse<VatCorrectionFacts>(record.vatCorrection)
   if (facts === null) return []
   const disposal = parse<DisposalFacts>(record.disposal)
-  return inputVatCorrection({
-    inputVatEur: eur(facts.inputVatCents),
+  return inputVatCorrectionCents({
+    inputVatEur: asCents(facts.inputVatCents),
     firstUse: record.acquisitionDate,
     realEstate: record.method === 'building' || record.method === 'building_degressive',
     originalShare: facts.originalShare,

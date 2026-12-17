@@ -35,6 +35,41 @@ export function mutateRanges(diff) {
   return ranges
 }
 
+// Keep all ranges of a file together so Stryker sees the same multiline mutations. Large
+// diffs run on independent checkouts, with the largest files assigned first. The number of
+// changed lines is a scheduling hint only. No ranges or static mutants are dropped.
+export function mutationMatrix(ranges) {
+  if (ranges.length === 0) return { include: [] }
+  const files = new Map()
+  let total = 0
+  for (const range of ranges) {
+    const match = /^(.+):(\d+)-(\d+)$/.exec(range)
+    const start = Number(match?.[2])
+    const end = Number(match?.[3])
+    if (!match || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start) {
+      throw new RangeError('Invalid mutation range: ' + range)
+    }
+    const name = match[1]
+    const file = files.get(name) ?? { lines: 0, ranges: [] }
+    const lines = end - start + 1
+    file.lines += lines
+    file.ranges.push(range)
+    files.set(name, file)
+    total += lines
+  }
+  const count = Math.min(6, files.size, Math.ceil(total / 600))
+  if (count === 1) return { include: [{ suffix: '', ranges: ranges.join(',') }] }
+  const groups = Array.from({ length: count }, () => ({ lines: 0, ranges: [] }))
+  for (const file of [...files.values()].sort((a, b) => b.lines - a.lines)) {
+    const next = groups.reduce((a, b) => a.lines <= b.lines ? a : b, groups[0])
+    next.lines += file.lines
+    next.ranges.push(...file.ranges)
+  }
+  return { include: groups.map((group, i) => ({
+    suffix: ` [${i + 1}/${count}]`, ranges: group.ranges.join(','),
+  })) }
+}
+
 const escape = (text) => String(text).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
 
 /** The same mutants as a Markdown table, for the step summary: GitHub shows only the first annotations of a step. */
@@ -73,6 +108,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const input = () => readFileSync(0, 'utf8')
   if (command === 'ranges') {
     process.stdout.write(mutateRanges(input()).join(','))
+  } else if (command === 'matrix') {
+    const matrix = mutationMatrix(mutateRanges(input()))
+    if (matrix.include.length) process.stdout.write(JSON.stringify(matrix))
   } else if (command === 'annotate') {
     const report = JSON.parse(input())
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryTable(report))
@@ -80,7 +118,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const line of lines) console.log(line)
     console.log(`${lines.length} mutant(s) on the changed lines that no test kills`)
   } else {
-    console.error('usage: git diff -U0 … | mutation-diff.mjs ranges, or mutation-diff.mjs annotate < report.json')
+    console.error('usage: git diff -U0 … | mutation-diff.mjs ranges|matrix, or mutation-diff.mjs annotate < report.json')
     process.exit(2)
   }
 }

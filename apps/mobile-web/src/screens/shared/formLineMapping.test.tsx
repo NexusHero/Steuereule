@@ -12,6 +12,23 @@ describe('formLineForField („Glas-Erklärung“)', () => {
     expect(formLineForField('commute', 'workEquipmentEur').label).toBe('Anlage N · Zeilen 42–43 (Arbeitsmittel)')
   })
 
+  it('uses the printed line for the year, including the CHF and EUR boxes for Kz 135', () => {
+    for (const [year, line] of [[2022, 23], [2023, 24], [2024, 24], [2025, 25]] as const) {
+      for (const currency of ['Chf', 'Eur']) {
+        const target = maskTargetForAcroField('anlNGre.z25' + currency, year)
+        expect(target.field).toBe('withholdingTaxChf')
+        expect(target.label).toContain('Zeile ' + line)
+        expect(target.label).toContain('Kz 135')
+      }
+    }
+    expect(maskTargetForAcroField('anlNGre.z8Chf', 2024).label).toContain('Zeile 7')
+    expect(maskTargetForAcroField('anlNGre.z9Eur', 2024).label).toContain('Zeile 8')
+    expect(maskTargetForAcroField('anlNGre.z10Chf', 2025).label).toContain('Zeile 10')
+    expect(maskTargetForAcroField('anlNGre.z96Arbeitgeber').field).toBe('krankentaggeldArbeitgeberChf')
+    expect(maskTargetForAcroField('anlNGre.z98Arbeitgeber').field).toBe('nbuvArbeitgeberChf')
+    expect(maskTargetForAcroField('anlNGre.z84Chf').field).toBe('pkArbeitnehmerChf')
+  })
+
   it('maps interview questions to their target annex and line', () => {
     expect(formLineForField('interview', 'spenden-betrag').label).toBe('Anlage Sonderausgaben · Zeile 5')
     expect(formLineForField('interview', 'fortbildung-kosten').label).toBe('Anlage N · Kz 330 (Fortbildung)')
@@ -27,7 +44,7 @@ describe('formLineForField („Glas-Erklärung“)', () => {
     expect(formLineForField('lstb', 'bruttoarbeitslohn').label).toBe('Anlage N · Zeile 6 (Kz 110)')
     expect(formLineForField('lstb', 'sozialversicherung').label).toBe('Anlage Vorsorgeaufwand · Zeilen 12–28')
     expect(formLineForField('chLohnausweis', 'withholdingTaxChf').label).toBe(
-      'Anlage N-Gre · Zeile 24 (Quellensteuer)',
+      'Anlage N-Gre · Kz 135 (Quellensteuer)',
     )
     expect(formLineForField('vermietung', 'mieteinnahmen').label).toBe('Anlage V · Zeile 9 (Kaltmiete)')
     expect(formLineForField('vermietung', 'anteilA').label).toBe('Anlage V · Zeile 86 (Miteigentumsanteil)')

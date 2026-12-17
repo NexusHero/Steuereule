@@ -18,7 +18,7 @@ function splittingOf(year: number, couples: CoupleAdvantageSeries): ReadingYear[
   return point.advantage.kind === 'exact' ? { better: point.better, advantageEur: point.advantage.value } : { better: point.better, fromEur: point.advantage.range.from, toEur: point.advantage.range.to }
 }
 
-/** The owl's reading of one Bescheid year: the trends' figures, renamed to the euro keys the owl's answer is checked against. */
+/** The owl's reading of one Bescheid year: values stay in cents until the tool formats the model's euro amounts. */
 export function readingYearOf(a: YearAnalysis, history: YearHistory): ReadingYear {
   return {
     year: a.year,
@@ -35,6 +35,10 @@ export function readingYearOf(a: YearAnalysis, history: YearHistory): ReadingYea
 /** Builds the Verlauf once and hands its analyses on (ADR-0126 §8): the same figures the Verlauf shows. */
 @Injectable()
 export class YearHistoryAnalysisReader implements HistoryAnalysisReader {
+  filingState(userId: string, year: number) {
+    return this.history.filingState(userId, year)
+  }
+
   constructor(@Inject(YearHistoryService) private readonly history: YearHistoryService) {}
 
   async read(userId: string): Promise<AdvisorHistoryAnalysisReading> {

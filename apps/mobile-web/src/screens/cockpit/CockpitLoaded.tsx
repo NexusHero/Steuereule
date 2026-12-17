@@ -1,18 +1,18 @@
+import { CapitalEstimateForYear } from '../shared/CapitalEstimateNotice'
 import { useYearNotices } from './useYearNotices'
-import { RefreshControl, ScrollView, View, Text } from 'react-native'
+import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme } from '@steuereule/ui'
 import { useTaxEstimateControllerGet, type TaxEstimateDto, useConfirmationControllerGet, type CockpitSummaryDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { SubmissionMarker } from './SubmissionMarker'
 import { isRunningTaxYear } from '../../config/taxYear'
-import { tileRevisitFlag } from './CockpitTiles'
 import { tileById } from './tiles'
 import { makeStyles } from './CockpitScreen.styles'
 import { CockpitTask } from './CockpitTask'
-import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
+import { ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
-import { GatedHero, NumericHero } from './CockpitHero'
+import { DirectIncome, renderAssetIncome, GatedHero, NumericHero } from './CockpitHero'
 import { MasterDataBadge } from './MasterDataBadge'
 import { Refund, RefundHeadline } from './CockpitRefund'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
@@ -26,23 +26,26 @@ export interface CockpitLoadedProps extends CockpitEmptyProps {
 }
 
 export function CockpitLoaded(props: CockpitLoadedProps) {
-  const { summary, year, onYearChange, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, progress, bp } = props
+  const { summary, year, onOpenConfirmation, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, progress, bp } = props
   const confirmation = useConfirmation(year, summary.status, onOpenConfirmation)
-  const { deadlineAnswers, deadlineFacts, assessed, wageTaxAllowance } = useYearNotices(year, props.isSignedIn, props.answers)
+  const { deadlineAnswers, deadlineFacts, assessed, filed: filedInHistory, wageTaxAllowance } = useYearNotices(year, props.isSignedIn, props.answers)
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t, bp)
   const { openItems, status } = summary
   const hasOpenItems = openItems > 0
   const estimateQuery = useTaxEstimateControllerGet(year)
-  const estimate: TaxEstimateDto | null = estimateQuery.data?.data ?? null
+  const estimate: TaxEstimateDto | null = estimateQuery.isError || estimateQuery.isFetching ? null : estimateQuery.data?.data ?? null
   // UX review H1: as soon as there is a range, the refund is the headline and the income the detail.
   const refundFirst = estimate?.kind === 'spanne'
 
-  const filed = summary.submission != null
-  const marker = submissionMarker(props)
+  const filed = summary.submission != null || filedInHistory
+  const marker = submissionMarker(props, filedInHistory)
 
-  const income = (
+  const assetIncome = props.isSignedIn && status.kind === 'bestimmt' && status.value === 0
+    ? tileFacts ? renderAssetIncome(tileFacts, tr, styles) : <DirectIncome year={year} />
+    : null
+  const income = assetIncome ?? (
     <>
       {refundFirst && status.kind !== 'gated' ? null : <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>}
       {status.kind === 'gated' ? (
@@ -53,15 +56,38 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
     </>
   )
 
-  return (
-    <ScrollView
-      contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen}
-      refreshControl={<RefreshControl refreshing={refresh.pulling} onRefresh={refresh.onPull} />}
-      testID="screen-container"
-    >
-      <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
-      {filed ? marker : null}
-      <EuleBannerNotice />
+  function renderNextSteps() {
+    const field = props.lastQuestionId
+    const saved = field && props.answers && Object.hasOwn(props.answers, field)
+      ? tr(`bestaetigung.fragen.${field}`, { defaultValue: '' }) || tr(`katalog.questions.${field}`, { defaultValue: '' })
+      : ''
+    return (
+      <>
+        {filed && props.masterData ? (
+          <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-stammdaten">
+            {tr('cockpit.filedDetails')}
+          </Button>
+        ) : null}
+        {!filed ? <ProgressLine progress={progress} /> : null}
+        {!filed && saved ? <Text style={styles.openItems}>{tr('cockpit.lastInterview', { field: saved })}</Text> : null}
+        {filed ? null : next ? (
+          <CockpitTask next={next} />
+        ) : hasOpenItems && tileFacts === null ? (
+          <Button onPress={onOpenInterview} style={styles.cta} testID="cockpit-interview">
+            {tr('cockpit.answerQuestions')}
+          </Button>
+        ) : null}
+        {!filed && props.filedViaElster ? (
+          <Text style={styles.elsterHint} testID="cockpit-elster-hinweis">
+            {tr('cockpit.elsterHinweis')}
+          </Text>
+        ) : null}
+      </>
+    )
+  }
+
+  function renderEstimate() {
+    return (
       <View style={styles.hero}>
         {/* What is still missing stands level with the figure it belongs to. */}
         <View style={styles.heroTop}>
@@ -76,42 +102,44 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         ) : null}
         {/* One count of what is left: the progress line has it once the steps are known, this line before that. */}
         {hasOpenItems && progress === null ? <Text style={styles.openItems}>{tr('cockpit.hero.openItems', { count: openItems })}</Text> : null}
+        {refundFirst && tileFacts?.capital?.kapitalertraege?.kind === 'erfasst' ? <CapitalEstimateForYear year={year} style={styles.openItems} /> : null}
+        {estimate?.kind === 'offen' && estimate.missing?.includes('veranlagungsart') && props.masterData ? (
+          <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-veranlagungsart">{tr('verlauf.wahlOffen')}</Button>
+        ) : null}
         <Refund
           year={year}
           hideRange={refundFirst}
+          tileFacts={tileFacts}
           partnerName={props.partnerName}
           onOpenMissing={(target) => {
             if (target.kind === 'partner') props.onOpenPartner?.(target.area, props.partnerName)
-            else props.onOpenTile(tileById(target.tile), tileFacts !== null && tileRevisitFlag(tileById(target.tile), tileFacts.answers))
+            else {
+              // A correction may already have an answer even before the interview supplies tile facts.
+              // CatalogScreen resumes unanswered steps and reopens the amount on a completed entry.
+              const tile = tileById(target.tile)
+              props.onOpenTile(tile, tile.route.screen === 'Catalog')
+            }
           }}
         />
       </View>
-      <YearNotices assessed={assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
-      {filed && props.masterData ? (
-        <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-stammdaten">
-          {tr('cockpit.filedDetails')}
-        </Button>
-      ) : null}
-      <ProgressLine progress={progress} />
-      {next ? (
-        <CockpitTask next={next} />
-      ) : hasOpenItems && tileFacts === null ? (
-        <Button onPress={onOpenInterview} style={styles.cta} testID="cockpit-interview">
-          {tr('cockpit.answerQuestions')}
-        </Button>
-      ) : null}
-      {props.filedViaElster ? (
-        <Text style={styles.elsterHint} testID="cockpit-elster-hinweis">
-          {tr('cockpit.elsterHinweis')}
-        </Text>
-      ) : null}
+    )
+  }
+
+  return (
+    <>
+      {summary.submission ? marker : null}
+      <EuleBannerNotice />
+      {renderEstimate()}
+      <YearNotices filed={filed} showFiledMarker={!summary.submission} assessed={assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
+      {renderNextSteps()}
       <CockpitNoticeStack
         wageTaxAllowance={wageTaxAllowance}
         {...props}
         confirmation={confirmation}
-        invitePrepayments={(estimate?.prepayments ?? 0) > 0}
+        checkPaidAmount={!filed && props.answers?.['vorauszahlungen-betrag'] !== undefined}
+        invitePrepayments={!filed && (estimate?.prepayments ?? 0) > 0}
       />
-      <CockpitWorkArea {...props} hasPositiveRefund={estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0} estimateMissing={estimateMissingItems(estimate)} />
+      <CockpitWorkArea {...props} alreadyFiled={filed} hasPositiveRefund={estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0} estimateMissing={estimateMissingItems(estimate)} />
       <SecondaryActions
         tileFacts={tileFacts}
         onOpenAssessment={onOpenAssessment}
@@ -119,18 +147,18 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         onOpenCapital={onOpenCapital}
         onOpenRental={onOpenRental}
         onOpenKinder={onOpenKinder}
-        onOpenPrintout={onOpenPrintout}
+        onOpenPrintout={filed ? undefined : onOpenPrintout}
         kinderTestID="cockpit-kinder"
       />
       {/* After printing: the year is marked as filed, so the Verlauf shows it waiting for its Bescheid (ADR-0098). */}
-      {!filed ? marker : null}
-    </ScrollView>
+      {!summary.submission ? marker : null}
+    </>
   )
 }
 
-function submissionMarker({ isSignedIn, onOpenPrintout, year, summary }: CockpitLoadedProps) {
+function submissionMarker({ isSignedIn, onOpenPrintout, year, summary }: CockpitLoadedProps, filedInHistory: boolean) {
   if (!isSignedIn || !onOpenPrintout || isRunningTaxYear(year)) return null
-  return <SubmissionMarker key={year} year={year} submission={summary.submission ?? null} />
+  return <SubmissionMarker key={year} filedInHistory={filedInHistory} year={year} submission={summary.submission ?? null} />
 }
 
 function useConfirmation(year: number, status: CockpitSummaryDto['status'], onOpenConfirmation: CockpitLoadedProps['onOpenConfirmation']) {

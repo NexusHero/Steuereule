@@ -32,6 +32,7 @@ describe('the company car', () => {
     fireEvent.click(screen.getByTestId('kfz-buchen'))
     await waitFor(() => expect(booked).toBe(1))
     expect(await screen.findByTestId('kfz-gebucht')).toBeTruthy()
+    expect(screen.queryByTestId('kfz-buchen')).toBeNull()
   })
 
   it('asks the battery of an electric car bought before 2023, the AfA for the cap, and by logbook the leasing', async () => {
@@ -100,8 +101,18 @@ describe('the company car', () => {
     fireEvent.change(screen.getByTestId('kfz-totalKm'), { target: { value: '20000' } })
     fireEvent.change(screen.getByTestId('kfz-privateKm'), { target: { value: '4680' } })
     expect(screen.getByTestId('kfz-privatanteil-berechnet').textContent).toContain('23,4 %')
+    const percent = screen.getByTestId('kfz-privatePercent')
+    expect(percent.getAttribute('placeholder')).toBe('23,4')
+    fireEvent.change(percent, { target: { value: '12' } })
+    expect(screen.queryByTestId('kfz-privatanteil-berechnet')).toBeNull()
     fireEvent.click(screen.getByTestId('kfz-berechnen'))
-    await waitFor(() => expect(sent[0]).toMatchObject({ totalKm: 20_000, privateShare: 0.234 }))
+    expect(await screen.findByText(/Entweder private Kilometer/)).toBeTruthy()
+    expect(sent).toHaveLength(0)
+    fireEvent.change(percent, { target: { value: '' } })
+    expect(percent.getAttribute('placeholder')).toBe('23,4')
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    await waitFor(() => expect(sent[0]).toMatchObject({ totalKm: 20_000, privateKm: 4680 }))
+    expect(sent[0]).not.toHaveProperty('privateShare')
   })
 
   it('asks for the list price and the date before it computes', async () => {
@@ -109,6 +120,36 @@ describe('the company car', () => {
     renderBusiness('firmenwagen')
     fireEvent.click(await screen.findByTestId('kfz-berechnen'))
     expect(await screen.findByText(/Listenpreis und Anschaffungsdatum/)).toBeTruthy()
+    expect(screen.getByTestId('kfz-listPriceGrossEur').getAttribute('placeholder')).toBe('–')
+  })
+
+  it('retains cents from the register and manual input and requires another preview after editing', async () => {
+    useBusinessDefaults()
+    const sent: unknown[] = []
+    server.use(
+      http.get(`${BASE_URL}/firmenwagen/buchwerte`, () => HttpResponse.json({ kind: 'buch', totalCostsEur: 2468.01, depreciationEur: 0, leasingEur: 0, costsWithInputVatEur: 0, acquired: '2025-05-01' })),
+      http.post(`${BASE_URL}/firmenwagen`, async ({ request }) => {
+        sent.push(await request.json())
+        return HttpResponse.json({ kind: 'berechnet', privateUseEur: 1234.01 })
+      }),
+    )
+    renderBusiness('firmenwagen')
+    await waitFor(() => expect((screen.getByTestId('kfz-totalCostsEur') as HTMLInputElement).value).toBe('2468,01'))
+    fireEvent.click(screen.getByTestId('kfz-methode-fahrtenbuch'))
+    const change = (key: string, value: string) => fireEvent.change(screen.getByTestId('kfz-' + key), { target: { value } })
+    change('listPriceGrossEur', '45.000,01')
+    change('privatePercent', '50')
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    expect((await screen.findByTestId('kfz-privatanteil')).textContent?.replace(/\s/g, ' ')).toContain('1.234,01 €')
+    expect(sent[0]).toMatchObject({ listPriceGrossEur: 45000.01, totalCostsEur: 2468.01, privateShare: 0.5 })
+    expect(screen.getByTestId('kfz-buchen')).toBeTruthy()
+    change('totalCostsEur', '2468,02')
+    expect(screen.queryByTestId('kfz-privatanteil')).toBeNull()
+    expect(screen.queryByTestId('kfz-buchen')).toBeNull()
+    change('monthsInBusiness', '3,5')
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    expect(await screen.findByText(/1 bis 12 Monate/)).toBeTruthy()
+    expect(sent).toHaveLength(1)
   })
 
   it('says the 1 % rule needs more than half business use', async () => {
@@ -126,7 +167,7 @@ describe('the company car', () => {
     useBusinessDefaults()
     const sent: unknown[] = []
     server.use(
-      http.get(`${BASE_URL}/firmenwagen/buchwerte`, () => HttpResponse.json({ kind: 'buch', totalCostsEur: 8_400, depreciationEur: 6_000, leasingEur: 500, costsWithInputVatEur: 1_500, acquired: '2025-01-02' })),
+      http.get(`${BASE_URL}/firmenwagen/buchwerte`, () => HttpResponse.json({ kind: 'buch', totalCostsEur: 8_400, depreciationEur: 6_000, leasingEur: 500, costsWithInputVatEur: 1_500, acquired: '2025-05-01' })),
       http.post(`${BASE_URL}/firmenwagen`, async ({ request }) => {
         sent.push(await request.json())
         return HttpResponse.json({ kind: 'offen', method: 'fahrtenbuch' })
@@ -136,12 +177,18 @@ describe('the company car', () => {
     fireEvent.click(await screen.findByTestId('kfz-methode-fahrtenbuch'))
     await waitFor(() => expect((screen.getByTestId('kfz-totalCostsEur') as HTMLInputElement).value).toBe('8400'))
     expect((screen.getByTestId('kfz-depreciationEur') as HTMLInputElement).value).toBe('6000')
-    expect((screen.getByTestId('kfz-acquired') as HTMLInputElement).value).toBe('2025-01-02')
+    expect((screen.getByTestId('kfz-acquired') as HTMLInputElement).value).toBe('2025-05-01')
+    const months = screen.getByTestId('kfz-monthsInBusiness') as HTMLInputElement
+    expect(months.value).toBe('8')
     expect(screen.getByTestId('kfz-aus-dem-buch').textContent).toContain('Buch')
     fireEvent.change(screen.getByTestId('kfz-leasingEur'), { target: { value: '450' } })
     fireEvent.change(screen.getByTestId('kfz-listPriceGrossEur'), { target: { value: '40000' } })
     fireEvent.click(screen.getByTestId('kfz-berechnen'))
-    await waitFor(() => expect(sent[0]).toMatchObject({ totalCostsEur: 8_400, depreciationEur: 6_000, leasingEur: 450, costsWithInputVatEur: 1_500, acquired: '2025-01-02' }))
+    await waitFor(() => expect(sent[0]).toMatchObject({ totalCostsEur: 8_400, depreciationEur: 6_000, leasingEur: 450, costsWithInputVatEur: 1_500, acquired: '2025-05-01', monthsInBusiness: 8 }))
+    fireEvent.change(months, { target: { value: '' } })
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    expect(await screen.findByText(/1 bis 12 Monate/)).toBeTruthy()
+    expect(sent).toHaveLength(1)
   })
 
   it('says the costs need splitting when the register holds two cars', async () => {

@@ -38,6 +38,7 @@ export async function runScenario20(browser, webOrigin) {
   await page.locator('[data-testid="katalog-input-dhf-miete"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.getByLabel('Zurück').click()
   await page.locator('[data-testid="katalog-option-dhf-Nein"]').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.getByTestId('katalog-status-dhf').filter({ hasText: /Ja/ }).waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="katalog-option-dhf-Nein"]').click()
 
   // Umzug = Ja -> enter 1800 -> lands on abfindung -> Back to umzug-kosten -> Später -> abfindung -> Back -> Back to umzug -> Nein

@@ -1,7 +1,7 @@
-import { SALARY_CERTIFICATE_AMOUNT_FIELDS, type SalaryCertificateAmountFieldId } from '@steuereule/core'
+import { asRappen, exactRappenFromText, type MarkedValue, SALARY_CERTIFICATE_AMOUNT_FIELDS, type SalaryCertificateAmountFieldId } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
-import type { ScreenAccess } from '../common/screen-access.js'
-import { N_GRE_BOOLEAN_FIELDS, type CrossBorderSalaryStatementRepository, type NGreDetails } from './ch-salary-certificate.repository.js'
+import { fieldText, type ScreenAccess } from '../common/screen-access.js'
+import { N_GRE_AMOUNTS, N_GRE_BOOLEAN_FIELDS, type CrossBorderSalaryStatementRepository, type NGreDetails } from './ch-salary-certificate.repository.js'
 
 const NGRE_FIELDS: readonly (keyof NGreDetails)[] = [
   'arbeitgeberName',
@@ -74,6 +74,15 @@ function parseBoolean(value: string | null): boolean | null {
   return value === null ? null : value === 'true'
 }
 
+function rappen(value: MarkedValue) {
+  if (value == null) return null
+  try {
+    return typeof value === 'number' ? asRappen(value) : exactRappenFromText(value)
+  } catch {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', 'Expected an exact amount in francs.')
+  }
+}
+
 /** The confirmation path's view of the screen `chLohnausweis` (ADR-0066): the Swiss certificate and the Anlage N-Gre. */
 export function chSalaryCertificateFieldAccess(repository: CrossBorderSalaryStatementRepository): ScreenAccess {
   return {
@@ -81,14 +90,14 @@ export function chSalaryCertificateFieldAccess(repository: CrossBorderSalaryStat
     withInstance: false,
     async read(userId, taxYear) {
       const r = await repository.findForUserAndYear(userId, taxYear)
-      const nGreFields: Record<string, string | null> = {}
+      const nGreFields: Record<string, MarkedValue> = {}
       if (r?.nGre) {
         for (const [k, v] of Object.entries(r.nGre)) {
-          nGreFields[k] = v === null ? null : typeof v === 'boolean' ? String(v) : v
+          nGreFields[k] = v === null ? null : typeof v === 'number' ? asRappen(v) : String(v)
         }
       }
       return {
-        ...(r?.fields),
+        ...Object.fromEntries(Object.entries(r?.fields ?? {}).map(([id, value]) => [id, value ?? null])),
         wechselkurs: r?.exchangeRateValue === null || r?.exchangeRateValue === undefined ? null : String(r.exchangeRateValue),
         wechselkursMonat: r?.exchangeRateMonth ?? null,
         bemerkungen: r?.bemerkungen ?? null,
@@ -99,17 +108,17 @@ export function chSalaryCertificateFieldAccess(repository: CrossBorderSalaryStat
     },
     async write(userId, taxYear, _instance, field, value) {
       if (isOneOf(SALARY_CERTIFICATE_AMOUNT_FIELDS, field)) {
-        await repository.setField(userId, taxYear, field as SalaryCertificateAmountFieldId, value)
+        await repository.setField(userId, taxYear, field as SalaryCertificateAmountFieldId, value === 'unklar' ? value : rappen(value))
       } else if (field === 'bemerkungen') {
-        await repository.setRemarks(userId, taxYear, value)
+        await repository.setRemarks(userId, taxYear, fieldText(value))
       } else if (isOneOf(EXCHANGE_RATE_FIELDS, field)) {
-        await storeExchangeRate(repository, userId, taxYear, field as ExchangeRateField, value)
+        await storeExchangeRate(repository, userId, taxYear, field as ExchangeRateField, fieldText(value))
       } else if (field === 'saeule3aChf' || field === 'krankenkasseChf') {
-        await repository.setProvision(userId, taxYear, { [field]: value })
+        await repository.setProvision(userId, taxYear, { [field]: rappen(value) })
       } else if (isOneOf(NGRE_FIELDS, field)) {
-        await repository.setNGre(userId, taxYear, { [field]: value })
+        await repository.setNGre(userId, taxYear, { [field]: isOneOf(N_GRE_AMOUNTS, field) ? rappen(value) : fieldText(value) })
       } else if (isOneOf(N_GRE_BOOLEAN_FIELDS, field)) {
-        await repository.setNGre(userId, taxYear, { [field]: parseBoolean(value) })
+        await repository.setNGre(userId, taxYear, { [field]: parseBoolean(fieldText(value)) })
       } else {
         return false
       }

@@ -211,7 +211,7 @@ export function BookPage({ taxYear, person, business = 1, onBack }: BusinessPage
       </View>
 
       <Section>
-        <BusinessReceiptUpload taxYear={taxYear} business={business} />
+        <BusinessReceiptUpload key={`${taxYear}-${person}-${business}`} taxYear={taxYear} person={person} business={business} />
       </Section>
 
       <Section title={tr('business.buch.festschreiben')}>

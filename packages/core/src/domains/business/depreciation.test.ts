@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  assetSchedule,
+  assetSchedule, assetScheduleCents,
   buildingDegressiveAllowed,
   buildingRate,
   degressiveRate,
@@ -12,6 +12,18 @@ import {
   settleInvestmentDeduction,
   USEFUL_LIVES,
 } from './depreciation'
+
+import { asCents } from '../../common/cents'
+
+it('preserves the final cent over multiple years and checks the prior profit without rounding to whole euros', () => {
+  const asset = { id: 'm', acquired: '2025-01-03', netCostEur: asCents(123401), method: 'linear', usefulLifeYears: 2 } as const
+  const rows = assetScheduleCents(asset, 2026)
+  expect(rows.map(row => row.depreciationEur)).toEqual([61701, 61700])
+  expect(rows.at(-1)?.closingBookValueEur).toBe(0)
+  const specialDepreciation = [{ year: 2025, amountEur: asCents(1) }]
+  expect(() => assetScheduleCents({ ...asset, specialDepreciation, priorYearProfitEur: asCents(20000001) }, 2026)).toThrow(RangeError)
+  expect(() => assetScheduleCents({ ...asset, specialDepreciation, priorYearProfitEur: asCents(20000000) }, 2026)).not.toThrow()
+})
 
 describe('low value assets (§ 6 Abs. 2, 2a EStG)', () => {
   it('sorts by the year choice: 250 € at once, GWG up to 800 €, pool up to 1.000 €', () => {

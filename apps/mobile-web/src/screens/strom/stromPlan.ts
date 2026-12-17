@@ -1,11 +1,14 @@
+import { hasWageJob } from '@steuereule/core'
 // The order of the Strom (ADR-0089): basis page, the masks of the user's path (documents first),
 // the selection, one page per chosen topic, Alleinerziehend where it applies, then the summary.
 // Each step has its own address segment (/app/steuerjahr/:year/strom/:step).
 import {
   ENTRIES,
+  incomeTypesFromAnswers,
   STROM_TOPICS,
   isTopicApplicable,
   isTopicOpen,
+  isDeferredTopic,
   nextStepFor,
   type InterviewOptions,
   topicPageSteps,
@@ -16,7 +19,7 @@ import { GERMAN_JOB_TOO } from '@steuereule/core'
 import { crossBorderWithGermanJob, hasGermanJobToo, tileById, visibleTiles, type PartnerFacts, type TileFacts, type TileId } from '../cockpit/tiles'
 import type { FunnelPath } from '../funnel/KontoWandScreen'
 
-export type StromMaskId = 'lstb' | 'ch' | 'rente' | 'arbeitsweg' | 'kinder'
+export type StromMaskId = 'lstb' | 'ch' | 'rente' | 'arbeitsweg' | 'kinder' | 'kapital' | 'vermietung'
 
 export type StromStep =
   | { readonly kind: 'basis' }
@@ -60,6 +63,8 @@ const MASK_SLUGS: Readonly<Record<StromMaskId, string>> = {
   rente: 'rente',
   arbeitsweg: 'arbeitsweg',
   kinder: 'kinder',
+  kapital: 'kapital',
+  vermietung: 'vermietung',
 }
 
 export function slugOf(step: StromStep): string {
@@ -85,7 +90,7 @@ export function stepFromSlug(slug: string | undefined): StromStep | null {
   if (slug === 'basis' || slug === 'partner' || slug === 'auswahl' || slug === 'alleinerziehend' || slug === 'fertig') return { kind: slug }
   if (slug?.startsWith('partner-')) {
     const own = slug.slice('partner-'.length)
-    const id = (Object.keys(MASK_SLUGS) as StromMaskId[]).find((mask) => MASK_SLUGS[mask] === own && mask !== 'kinder')
+    const id = (Object.keys(MASK_SLUGS) as StromMaskId[]).find((mask) => MASK_SLUGS[mask] === own && mask !== 'kinder' && mask !== 'kapital' && mask !== 'vermietung')
     return id === undefined ? null : { kind: 'maske', id, person: 'B' }
   }
   const mask = (Object.keys(MASK_SLUGS) as StromMaskId[]).find((id) => MASK_SLUGS[id] === slug)
@@ -128,7 +133,7 @@ function jointPartner(answers: Answers, facts: TileFacts): PartnerFacts | null {
 function partnerMasks(answers: Answers, partner: PartnerFacts): readonly StromMaskId[] {
   const job = answers['partner-job']
   if (job === 'Rente') return ['rente']
-  if (job !== 'Angestellt') return []
+  if (!hasWageJob(job)) return []
   if (answers['partner-ausland'] !== 'Ja, in die Schweiz') return ['lstb', 'arbeitsweg']
   const german = answers['partner-de-job'] === GERMAN_JOB_TOO || hasGermanJobToo(partner.commute, partner.lstb)
   return german ? ['ch', 'arbeitsweg', 'lstb'] : ['ch', 'arbeitsweg']
@@ -164,6 +169,7 @@ export function stromSteps(answers: Answers, facts: TileFacts | null, options: I
   const partner = jointPartner(answers, facts)
   const own = masksFor(facts)
   const beforeChildren = own.filter((id) => id !== 'kinder')
+  const incomeTypes = incomeTypesFromAnswers(answers)
   const bMasks = partner === null ? [] : partnerMasks(answers, partner)
   return [
     { kind: 'basis' },
@@ -176,6 +182,8 @@ export function stromSteps(answers: Answers, facts: TileFacts | null, options: I
     ...applicableTopics(answers)
       .filter((id) => hasTopicPage(id, answers))
       .map((id) => ({ kind: 'thema', id }) as const),
+    ...(incomeTypes.includes('Kapital') ? [{ kind: 'maske', id: 'kapital' } as const] : []),
+    ...(incomeTypes.includes('Vermietung') ? [{ kind: 'maske', id: 'vermietung' } as const] : []),
     ...(tiles.has('alleinerziehend') ? [{ kind: 'alleinerziehend' } as const] : []),
     { kind: 'fertig' },
   ]
@@ -219,7 +227,7 @@ export function nextOpenStep(answers: Answers, facts: TileFacts | null, options:
   for (const step of stromSteps(answers, facts, options)) {
     if (isStepPending(step, facts)) return null
     if (!isStepOpen(step, answers, facts, options)) continue
-    if (step.kind === 'thema' && topicPageSteps(step.id, answers).some((id) => answers[id] === 'spaeter')) {
+    if (step.kind === 'thema' && isDeferredTopic(step.id, answers)) {
       deferred ??= step
       continue
     }
@@ -244,6 +252,11 @@ export function stepAfter(current: StromStep, answers: Answers, facts: TileFacts
   const steps = stromSteps(answers, facts, options)
   const index = steps.findIndex((s) => sameStep(s, current))
   if (index === -1) return nextOpenStep(answers, facts, options) ?? { kind: 'fertig' }
+  // Returning from a correction should not replay completed masks and topics.
+  if (facts && current.kind === 'maske' && !isStepOpen({ kind: 'auswahl' }, answers, facts, options)) {
+    const next = steps.slice(index + 1).find((s) => isStepPending(s, facts) || isStepOpen(s, answers, facts, options))
+    return next ?? { kind: 'fertig' }
+  }
   return steps[index + 1] ?? { kind: 'fertig' }
 }
 

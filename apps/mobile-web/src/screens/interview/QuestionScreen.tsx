@@ -8,6 +8,8 @@ import {
   MARITAL_STATUS_VALUES,
   KINDER_VALUES,
   PARTNER_JOB_VALUES,
+  hasWageJob,
+  isBusinessJob,
   PARTNER_FOREIGN_VALUES,
   GERMAN_JOB_VALUES,
   QUESTION_ORDER,
@@ -56,6 +58,7 @@ const PENSION_BUSINESS_OPTIONS: ReadonlyArray<OptionSpec<'Ja' | 'Nein'>> = [
 
 const PARTNER_JOB_OPTIONS: ReadonlyArray<OptionSpec<(typeof PARTNER_JOB_VALUES)[number]>> = [
   { value: 'Angestellt', labelKey: 'interview.partnerJob.options.angestellt' },
+  ...JOB_OPTIONS.filter(({ value }) => isBusinessJob(value)),
   { value: 'Rente', labelKey: 'interview.partnerJob.options.rente' },
   { value: 'Nicht berufstätig', labelKey: 'interview.partnerJob.options.keine' },
 ]
@@ -92,7 +95,7 @@ export function interviewProgress(questionId: QuestionId, answers: Answers): { r
   const partnerSteps: readonly QuestionId[] =
     answers.familienstand !== 'Verheiratet'
       ? []
-      : answers['partner-job'] !== undefined && answers['partner-job'] !== 'Angestellt'
+      : answers['partner-job'] !== undefined && !hasWageJob(answers['partner-job'])
         ? ['partner-job']
         : answers['partner-ausland'] === 'Ja, in die Schweiz'
           ? ['partner-job', 'partner-ausland', 'partner-de-job']
@@ -108,6 +111,7 @@ export function interviewProgress(questionId: QuestionId, answers: Answers): { r
 }
 
 interface QuestionScreenProps {
+  readonly selfEmployment?: boolean
   readonly questionId: QuestionId
   /** The answers so far — they decide the count and the wording (e.g. a pensioner's foreign question). */
   readonly answers?: Answers
@@ -121,7 +125,7 @@ interface QuestionScreenProps {
   readonly onChangeYear?: (year: number) => void
 }
 
-export function QuestionScreen({ questionId, answers = {}, canGoBack, onAnswer, onBack, bp, notice, taxYear, onChangeYear }: QuestionScreenProps) {
+export function QuestionScreen({ selfEmployment, questionId, answers = {}, canGoBack, onAnswer, onBack, bp, notice, taxYear, onChangeYear }: QuestionScreenProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeInterviewStyles(t)
@@ -157,7 +161,7 @@ export function QuestionScreen({ questionId, answers = {}, canGoBack, onAnswer, 
       <Text style={styles.help}>{tr(copy.helpKey)}</Text>
       {questionId === 'job' && onChangeYear ? <YearSwitch taxYear={taxYear} onChangeYear={onChangeYear} /> : null}
 
-      {copy.options.map((opt) => (
+      {copy.options.filter((opt) => questionId !== 'partner-job' || selfEmployment || !isBusinessJob(opt.value)).map((opt) => (
         <Option key={opt.value} onPress={() => onAnswer(opt.value)} testID={`interview-option-${questionId}-${opt.value}`}>
           {tr(opt.labelKey)}
         </Option>

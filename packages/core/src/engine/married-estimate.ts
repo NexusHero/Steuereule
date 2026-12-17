@@ -1,6 +1,8 @@
-import { soliWithheldCredit, type SoliWithheld, type SoliWithheldCredit, type TaxEstimate } from './tax-estimate'
+import { legacyEstimate, sumCents, tariffEuros, type EstimateCounts } from './estimate-money'
+import { asCents, centsFromEuro, floorToUnit, WHOLE_EURO, type Cents } from '../common/cents'
+import { soliWithheldCreditCents, type SoliWithheld, type SoliWithheldCredit, type TaxEstimate } from './tax-estimate'
 import type { Range } from '../common/range'
-import { churchTaxMixedMarriage, churchTaxOnIncome, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
+import { churchTaxMixedMarriageCents, churchTaxOnIncomeCents, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
 import type { GermanState } from '../common/postal-codes'
 import { incomeTax as basicTariff } from '../math/tarif'
 import { childTaxAllowance } from '../domains/children'
@@ -8,12 +10,12 @@ import type { BurdenChildrenBracket } from '../domains/extraordinary-burdens'
 import type { SpecialTariffFacts } from '../domains/business/special-tariffs'
 import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
-import { deductibleProvision, type ChildrenProvision, type PersonProvision } from '../domains/provision'
+import { deductibleProvisionCents, type ChildrenProvision, type PersonProvision } from '../domains/provision'
 import type { ChildAllowanceClaim } from './assess-income'
 import { estimateCase, type IncomeFacts } from './estimate-case'
 import { flatTaxOnCapital } from './capital-flat-tax'
 import { crossBorderOtherProvision, socialSecurityProvision } from './estimate-parts'
-import { businessTotal, creditBasis, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
+import { businessTotal, creditBasisCents, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** One spouse's wage income, as either the German Lohnsteuerbescheinigung or the Swiss Anlage N-Gre gives it. */
 export type SpouseIncome =
@@ -98,7 +100,7 @@ export interface MarriedEstimateInput {
   /** § 35a EStG joint tax reduction in EUR (optional, defaults to 0). */
   readonly householdReductionEur?: number | undefined
   /** § 33 EStG joint medical expenses in EUR (optional, defaults to 0). */
-  readonly healthExpensesEur?: number | undefined
+  readonly healthExpensesCent?: Cents | undefined
   /** Optional § 33 Abs. 3 children bracket override when count distinguishes 2 from 3+ elsewhere. */
   readonly childrenBracket?: BurdenChildrenBracket | undefined
   /** Wage replacement benefits of both spouses under the progression clause (§ 32b EStG). A negative amount is the balance of benefits repaid above those received in the year (R 32b Abs. 3 EStR). */
@@ -161,46 +163,46 @@ interface SpouseFigures {
   /** The person's wages and the wage tax credited without Soli (Bescheid's „Anrechnung“); absent without a wage. */
   readonly wage?: { readonly grossEur: number; readonly wageTaxEur: number }
   /** The provision lines when the caller gave them; null for a pension, which has none. */
-  readonly detail: PersonProvision | null | undefined
+  readonly detail: PersonProvision<Cents> | null | undefined
   /** The Soli credited as withheld with a German wage; absent without one. */
-  readonly soliWithheld?: SoliWithheldCredit
+  readonly soliWithheld?: SoliWithheldCredit<Cents>
 }
 
-function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
+function spouseFigures(s: EstimateCounts<SpouseIncome>, year: IncomeTaxYear): SpouseFigures {
   const params = getTaxYearParameters(year)
   if (s.kind === 'selfEmployed') {
-    const deduction = deductibleProvision(year, [s.provision]).totalEur
+    const deduction = deductibleProvisionCents(year, [s.provision]).totalEur
     return { werbungskosten: 0, income: 0, provision: { from: deduction, to: deduction }, credit: 0, detail: s.provision }
   }
   if (s.kind === 'pension') {
-    const werbungskosten = Math.min(params.lumpSums.pension, s.taxablePensionEur)
+    const werbungskosten = Math.min(centsFromEuro(params.lumpSums.pension), s.taxablePensionEur)
     return { werbungskosten, income: s.taxablePensionEur - werbungskosten, provision: { from: 0, to: 0 }, credit: 0, detail: null }
   }
   if (s.kind === 'employee') {
-    const soliWithheld = soliWithheldCredit(s.soliWithheldEur, s.wageTax, year)
-    const werbungskosten = Math.max(params.lumpSums.employee, s.commuteAllowance)
+    const soliWithheld = soliWithheldCreditCents(s.soliWithheldEur, s.wageTax, year)
+    const werbungskosten = Math.max(centsFromEuro(params.lumpSums.employee), s.commuteAllowance)
     const social = socialSecurityProvision(s.socialSecurity, year)
     return {
       werbungskosten,
       income: s.grossWage - werbungskosten,
-      provision: { from: social.from + s.selfPaidHealthCare, to: social.to + s.selfPaidHealthCare },
-      credit: s.wageTax + soliWithheld.eur,
-      wage: { grossEur: s.grossWage, wageTaxEur: s.wageTax },
+      provision: { from: sumCents(social.from, s.selfPaidHealthCare), to: sumCents(social.to, s.selfPaidHealthCare) },
+      credit: sumCents(s.wageTax, soliWithheld.eur),
+      wage: { grossEur: s.grossWage, wageTaxEur: asCents(s.wageTax) },
       detail: s.provision,
       soliWithheld,
     }
   }
   const other = crossBorderOtherProvision(s.selfPaidHealthCare, s.otherProvisionEur, year)
-  const werbungskosten = Math.max(params.lumpSums.employee, s.commuteAllowance)
+  const werbungskosten = Math.max(centsFromEuro(params.lumpSums.employee), s.commuteAllowance)
   if (s.kind === 'mixed') {
-    const soliWithheld = soliWithheldCredit(s.soliWithheldEur, s.wageTax, year)
+    const soliWithheld = soliWithheldCreditCents(s.soliWithheldEur, s.wageTax, year)
     const social = socialSecurityProvision(s.socialSecurity, year)
     return {
       werbungskosten,
-      income: s.grossWage + s.wageEur - werbungskosten,
-      provision: { from: social.from + s.pensionContributionsEur + s.selfPaidHealthCare, to: social.to + s.pensionContributionsEur + other },
-      credit: s.wageTax + soliWithheld.eur + s.swissWithholdingEur,
-      wage: { grossEur: s.grossWage + s.wageEur, wageTaxEur: s.wageTax + s.swissWithholdingEur },
+      income: sumCents(s.grossWage, s.wageEur, -werbungskosten),
+      provision: { from: sumCents(social.from, s.pensionContributionsEur, s.selfPaidHealthCare), to: sumCents(social.to, s.pensionContributionsEur, other) },
+      credit: sumCents(s.wageTax, soliWithheld.eur, s.swissWithholdingEur),
+      wage: { grossEur: sumCents(s.grossWage, s.wageEur), wageTaxEur: sumCents(s.wageTax, s.swissWithholdingEur) },
       detail: s.provision,
       soliWithheld,
     }
@@ -208,29 +210,29 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
   return {
     werbungskosten,
     income: s.wageEur - werbungskosten,
-    provision: { from: s.pensionContributionsEur + s.selfPaidHealthCare, to: s.pensionContributionsEur + other },
+    provision: { from: sumCents(s.pensionContributionsEur, s.selfPaidHealthCare), to: sumCents(s.pensionContributionsEur, other) },
     credit: s.swissWithholdingEur,
-    wage: { grossEur: s.wageEur, wageTaxEur: s.swissWithholdingEur },
+    wage: { grossEur: s.wageEur, wageTaxEur: asCents(s.swissWithholdingEur) },
     detail: s.provision,
   }
 }
 
-function jointProvision(input: MarriedEstimateInput, spouses: readonly SpouseFigures[]) {
+function jointProvision(input: EstimateCounts<MarriedEstimateInput>, spouses: readonly SpouseFigures[]) {
   // With the lines of every spouse the deduction is the one on the notice; otherwise the range (ADR-0094).
   const details = spouses.map((s) => s.detail).filter((d) => d !== null)
-  const provisionLines = details.length > 0 && details.every((d) => d !== undefined) ? deductibleProvision(input.year, details as PersonProvision[], input.childrenProvision) : null
+  const provisionLines = details.length > 0 && details.every((d) => d !== undefined) ? deductibleProvisionCents(input.year, details as PersonProvision<Cents>[], input.childrenProvision) : null
   const exact = provisionLines?.totalEur ?? null
   const provision =
     exact !== null
       ? { from: exact, to: exact }
       : {
-          from: spouses.reduce((sum, s) => sum + s.provision.from, 0),
-          to: spouses.reduce((sum, s) => sum + s.provision.to, 0),
+          from: sumCents(...spouses.map(s => s.provision.from)),
+          to: sumCents(...spouses.map(s => s.provision.to)),
         }
   return { provision, provisionLines }
 }
 
-function jointIncome(input: MarriedEstimateInput, year: IncomeTaxYear, spouses: readonly SpouseFigures[], withheld: number | null) {
+function jointIncome(input: EstimateCounts<MarriedEstimateInput>, year: IncomeTaxYear, spouses: readonly SpouseFigures[], withheld: number | null) {
   const params = getTaxYearParameters(year)
   const businessA = input.business?.a
   const businessB = input.business?.b
@@ -238,31 +240,32 @@ function jointIncome(input: MarriedEstimateInput, year: IncomeTaxYear, spouses: 
     input.childrenBracket ?? (input.children >= 3 ? '3+' : input.children >= 1 ? '1-2' : '0')
   // § 32b EStG: wage replacement benefits raise the rate on the splitting tariff as for a single person; a negative
   // balance (benefits repaid, R 32b Abs. 3 EStR) lowers it.
-  const progression = Math.trunc(input.wageReplacementEur ?? 0)
+  const benefit = input.wageReplacementEur ?? 0
+  const progression = asCents(Math.sign(benefit) * floorToUnit(asCents(Math.abs(benefit)), WHOLE_EURO))
   const claims = input.childAllowances
   return {
     year,
     filing: 'zusammen',
     // The rental surplus is not split, so it counts as A's for § 35 (BMF 3.11.2016 Rn. 10, 16).
     people: [
-      { incomeEur: spouses[0]?.income ?? 0, business: businessA },
-      { incomeEur: spouses[1]?.income ?? 0, business: businessB },
+      { incomeEur: asCents(spouses[0]?.income ?? 0), business: businessA },
+      { incomeEur: asCents(spouses[1]?.income ?? 0), business: businessB },
     ] as const,
     rentalSurplusEur: input.rentalSurplus,
-    singleParentReliefEur: 0,
+    singleParentReliefEur: asCents(0),
     losses: input.losses,
-    healthExpensesEur: input.healthExpensesEur,
+    healthExpensesCent: input.healthExpensesCent,
     childrenBracket: bracket,
-    specialExpensesEur: (input.childcareDeductionEur ?? 0) + (withheld ?? 0),
-    specialExpensesLumpSum: params.lumpSums.specialExpensesJoint,
+    specialExpensesEur: sumCents(input.childcareDeductionEur ?? 0, withheld ?? 0),
+    specialExpensesLumpSum: centsFromEuro(params.lumpSums.specialExpensesJoint),
     donationsEur: input.donations,
     turnoverAndPayrollEur: input.turnoverAndPayrollEur,
     // § 34 / § 34a parts of either spouse come out of the splitting tariff (ADR-0101 §22).
     special: mergedSpecial(businessA?.special, businessB?.special),
     progressionEur: progression,
     // Without the children one by one the comparison is made once over all of them.
-    childClaims: claims ?? [{ allowanceEur: input.childAllowanceEur ?? input.children * childTaxAllowance(year), childBenefitEur: input.childBenefit }],
-    householdReductionEur: input.householdReductionEur ?? 0,
+    childClaims: claims ?? [{ allowanceEur: input.childAllowanceEur ?? centsFromEuro(input.children * childTaxAllowance(year)), childBenefitEur: input.childBenefit }],
+    householdReductionEur: input.householdReductionEur ?? asCents(0),
   } satisfies IncomeFacts
 }
 
@@ -272,6 +275,11 @@ function jointIncome(input: MarriedEstimateInput, year: IncomeTaxYear, spouses: 
  * Kirchensteuer as a range. Never a point value (product ADR-015).
  */
 export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstimate {
+  return legacyEstimate<MarriedEstimateInput, MarriedEstimate>(input, estimateMarriedCoupleCents)
+}
+
+/** §§ 26b, 32a EStG: both spouses and all credits in integer cents. */
+export function estimateMarriedCoupleCents(input: EstimateCounts<MarriedEstimateInput>): EstimateCounts<MarriedEstimate> {
   const year = input.year
   if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const spouses = [input.a, ...(input.b ? [input.b] : [])].map((s) => spouseFigures(s, year))
@@ -285,21 +293,21 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const businessA = a.business
   const businessB = b.business
   // Each spouse's own Summe der Einkünfte: wage or pension plus the business; the rental surplus counts as A's, as for § 35.
-  const ownIncomes = [a.incomeEur + businessTotal(businessA) + input.rentalSurplus, b.incomeEur + businessTotal(businessB)]
+  const ownIncomes = [sumCents(a.incomeEur, businessTotal(businessA), input.rentalSurplus), sumCents(b.incomeEur, businessTotal(businessB))]
   const prepaidSoli = input.prepayments?.soliEur ?? 0
-  const credit = spouses.reduce((sum, s) => sum + s.credit, 0) + (input.capitalTaxWithheldEur ?? 0) + (input.prepayments?.incomeTaxEur ?? 0)
+  const credit = sumCents(...spouses.map(s => s.credit), input.capitalTaxWithheldEur ?? 0, input.prepayments?.incomeTaxEur ?? 0)
   const { assessment: assessed, capital, settlement } = estimateCase({
     provision,
     capitalTax: () => capitalFlatTaxOfCouple(input, year),
     bankChurchTax: input.capitalChurchTaxWithheldEur,
-    balanceBeforeSoli: tax => credit + prepaidSoli - tax,
+    balanceBeforeSoli: tax => sumCents(credit, prepaidSoli, -tax),
     churchOnIncome: liability => {
       const { zve, allowanceEur: allowance } = liability
       // Kirchensteuer is measured on the tax after the child allowances, without the § 35 credit (§ 51a Abs. 2 Satz 3 EStG).
       return coupleChurchTax(input, year, ownIncomes, {
         basis: { from: liability.churchBasisAt(zve.from), to: liability.churchBasisAt(zve.to) },
         zvE: zve,
-        kirchgeldBase: { from: Math.max(0, zve.from - allowance), to: Math.max(0, zve.to - allowance) },
+        kirchgeldBase: { from: asCents(Math.max(0, zve.from - allowance)), to: asCents(Math.max(0, zve.to - allowance)) },
         withheld,
       })
     },
@@ -313,7 +321,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   return {
     kind: 'spanne',
     // What was deducted for both spouses together; it was a fixed 0 before (real-case test).
-    werbungskosten: spouses.reduce((sum, s) => sum + s.werbungskosten, 0),
+    werbungskosten: sumCents(...spouses.map(s => s.werbungskosten)),
     provision,
     specialExpenses: assessed.specialExpenses,
     taxableIncome: assessed.taxableIncome,
@@ -324,7 +332,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     childAllowanceUsed,
     churchTax,
     breakdown: {
-      persons: spouses.map((s) => ({ incomeEur: s.income, workExpensesEur: s.werbungskosten, creditedTaxEur: s.credit, ...(s.wage ? { grossWageEur: s.wage.grossEur, wageTaxEur: s.wage.wageTaxEur } : {}), ...(s.soliWithheld ? { soliWithheld: s.soliWithheld } : {}) })),
+      persons: spouses.map((s, i) => ({ incomeEur: asCents(s.income), separateProvisionEur: s.detail ? deductibleProvisionCents(year, [s.detail]).totalEur : asCents(s.provision.from), ...(facts.people[i]?.business ? { businessIncomeEur: asCents(businessTotal(facts.people[i]?.business)) } : {}), workExpensesEur: asCents(s.werbungskosten), creditedTaxEur: asCents(s.credit), ...(s.wage ? { grossWageEur: asCents(s.wage.grossEur), wageTaxEur: asCents(s.wage.wageTaxEur) } : {}), ...(s.soliWithheld ? { soliWithheld: s.soliWithheld } : {}) })),
       ...(input.rentalSurplus !== 0 ? { rentalSurplusEur: input.rentalSurplus } : {}),
       totalIncomeEur: income,
       ...(provisionLines ? { provision: provisionLines } : {}),
@@ -332,21 +340,21 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
       // What was deducted and added back; without a deduction the claims as a whole.
       childAllowance: childAllowanceUsed
         ? { allowanceEur: usedAllowance, childBenefitEur: usedBenefit, used: true }
-        : { allowanceEur: allowance, childBenefitEur: claims ? claims.reduce((sum, c) => sum + c.childBenefitEur, 0) : input.childBenefit, used: false },
+        : { allowanceEur: allowance, childBenefitEur: claims ? sumCents(...claims.map(c => c.childBenefitEur)) : input.childBenefit, used: false },
       tariffTax: assessed.tariffTax,
-      householdReductionEur: assessed.credited.to.taxEur - assessed.reducedTax.to,
+      householdReductionEur: asCents(assessed.credited.to.taxEur - assessed.reducedTax.to),
       ...(capital.incomeTax.to > 0 ? { capitalFlatTaxEur: capital.incomeTax.to } : {}),
       ...(progression !== 0 ? { progressionIncomeEur: progression } : {}),
     },
     ...(withBusiness
       ? {
           business: {
-            selfEmployedEur: (businessA?.selfEmployedEur ?? 0) + (businessB?.selfEmployedEur ?? 0),
-            tradeEur: (businessA?.tradeEur ?? 0) + (businessB?.tradeEur ?? 0),
+            selfEmployedEur: asCents((businessA?.selfEmployedEur ?? 0) + (businessB?.selfEmployedEur ?? 0)),
+            tradeEur: asCents((businessA?.tradeEur ?? 0) + (businessB?.tradeEur ?? 0)),
             gdeEur: income,
             losses,
             tradeTaxCredit: { from: assessed.credited.from.creditEur, to: assessed.credited.to.creditEur },
-            ...creditBasis(assessed.persons),
+            ...creditBasisCents(assessed.persons),
           },
         }
       : {}),
@@ -358,16 +366,16 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
  * falls by the church tax it carries (Satz 3–5: e / (4 + k)) and that church tax is due on it. Each spouse's
  * part follows its owner (`capitalIncomeOfBEur`); while a membership is unknown the plain 25 % stand.
  */
-function capitalFlatTaxOfCouple(input: MarriedEstimateInput, year: IncomeTaxYear): { readonly incomeTax: Range; readonly churchTax: Range } {
+function capitalFlatTaxOfCouple(input: EstimateCounts<MarriedEstimateInput>, year: IncomeTaxYear): { readonly incomeTax: Range<Cents>; readonly churchTax: Range<Cents> } {
   const total = Math.max(0, input.capitalIncomeEur ?? 0)
   const ofB = Math.min(total, Math.max(0, input.capitalIncomeOfBEur ?? 0))
   const church = input.churchTax
   const settled = church !== undefined && church.a.membership.kind !== 'unknown' && church.b.membership.kind !== 'unknown'
-  return flatTaxOnCapital(year, [{ amountEur: total - ofB, membership: church?.a.membership }, { amountEur: ofB, membership: church?.b.membership }], church, settled)
+  return flatTaxOnCapital(year, [{ amountEur: sumCents(total, -ofB), membership: church?.a.membership }, { amountEur: ofB, membership: church?.b.membership }], church, settled)
 }
 
 /** Church tax withheld from both spouses' wages (LStB Zeilen 6 + 7); null when a member employee has not entered it. */
-function withheldChurchTax(input: MarriedEstimateInput): number | null {
+function withheldChurchTax(input: EstimateCounts<MarriedEstimateInput>): number | null {
   const church = input.churchTax
   if (!church) return 0
   let sum = 0
@@ -385,10 +393,10 @@ function withheldChurchTax(input: MarriedEstimateInput): number | null {
   return sum
 }
 
-function toEstimate(amount: ChurchTaxAmount, withheld: number | null): EstimateChurchTax {
+function toEstimate(amount: ChurchTaxAmount<Cents>, withheld: number | null): EstimateChurchTax<Cents> {
   if (amount.kind !== 'spanne') return amount
   if (withheld === null) return { kind: 'offen', reason: 'einbehalt-fehlt' }
-  return { kind: 'spanne', due: amount.due, withheld, capOnApplication: amount.capOnApplication }
+  return { kind: 'spanne', due: amount.due, withheld: asCents(withheld), capOnApplication: amount.capOnApplication }
 }
 
 /**
@@ -398,11 +406,11 @@ function toEstimate(amount: ChurchTaxAmount, withheld: number | null): EstimateC
  * their own Einkünfte of every kind (`ownIncomes`), not on the wage alone.
  */
 function coupleChurchTax(
-  input: MarriedEstimateInput,
+  input: EstimateCounts<MarriedEstimateInput>,
   year: IncomeTaxYear,
   ownIncomes: readonly number[],
-  amounts: { readonly basis: Range; readonly zvE: Range; readonly kirchgeldBase: Range; readonly withheld: number | null },
-): EstimateChurchTax {
+  amounts: { readonly basis: Range<Cents>; readonly zvE: Range<Cents>; readonly kirchgeldBase: Range<Cents>; readonly withheld: number | null },
+): EstimateChurchTax<Cents> {
   const church = input.churchTax
   if (!church) return { kind: 'none' }
   const { a, b } = church
@@ -410,14 +418,14 @@ function coupleChurchTax(
   if (a.membership.kind === 'none' && b.membership.kind === 'none') return { kind: 'none' }
   const common = { year: input.year, state: church.state, postalCode: church.postalCode, basis: amounts.basis, zvE: amounts.zvE }
   if (a.membership.kind === 'member' && b.membership.kind === 'member') {
-    const forA = churchTaxOnIncome({ ...common, membership: a.membership })
-    const forB = churchTaxOnIncome({ ...common, membership: b.membership })
+    const forA = churchTaxOnIncomeCents({ ...common, membership: a.membership })
+    const forB = churchTaxOnIncomeCents({ ...common, membership: b.membership })
     if (forA.kind !== 'spanne') return toEstimate(forA, amounts.withheld)
     if (forB.kind !== 'spanne') return toEstimate(forB, amounts.withheld)
     return toEstimate(
       {
         kind: 'spanne',
-        due: { from: Math.min(forA.due.from, forB.due.from), to: Math.max(forA.due.to, forB.due.to) },
+        due: { from: asCents(Math.min(forA.due.from, forB.due.from)), to: asCents(Math.max(forA.due.to, forB.due.to)) },
         capOnApplication: forA.capOnApplication || forB.capOnApplication,
       },
       amounts.withheld,
@@ -425,12 +433,12 @@ function coupleChurchTax(
   }
   const memberIsA = a.membership.kind === 'member'
   const membership = memberIsA ? a.membership : b.membership
-  const ownTax = (index: number) => basicTariff(Math.max(0, ownIncomes[index] ?? 0), year)
+  const ownTax = (index: number) => basicTariff(tariffEuros(Math.max(0, ownIncomes[index] ?? 0)), year)
   const taxA = ownTax(0)
   const taxB = ownTax(1)
   const share = taxA + taxB === 0 ? 0.5 : (memberIsA ? taxA : taxB) / (taxA + taxB)
   return toEstimate(
-    churchTaxMixedMarriage({ ...common, membership, memberShare: { from: share, to: share }, kirchgeldBase: amounts.kirchgeldBase }),
+    churchTaxMixedMarriageCents({ ...common, membership, memberShare: { from: share, to: share }, kirchgeldBase: amounts.kirchgeldBase }),
     amounts.withheld,
   )
 }
@@ -439,22 +447,22 @@ function coupleChurchTax(
  * The special tariffs of a couple: the retained profits add up. Of the § 16 gains one takes the reduced
  * rate (the largest that asks for it; the tariff models one per year), every other the Fünftelregelung.
  */
-function mergedSpecial(a: SpecialTariffFacts | undefined, b: SpecialTariffFacts | undefined): SpecialTariffFacts | undefined {
+function mergedSpecial(a: SpecialTariffFacts<Cents> | undefined, b: SpecialTariffFacts<Cents> | undefined): SpecialTariffFacts<Cents> | undefined {
   if (!a && !b) return undefined
   const gains = [a?.extraordinary, b?.extraordinary].filter((x): x is NonNullable<typeof x> => x !== undefined)
   const retained = [a?.retained, b?.retained].filter((x): x is NonNullable<typeof x> => x !== undefined)
   return {
     ...(gains.length > 0 ? { extraordinary: coupleGains(gains) } : {}),
     ...(retained.length > 0
-      ? { retained: { favouredEur: retained.reduce((s, r) => s + r.favouredEur, 0), taxEur: retained.reduce((s, r) => s + r.taxEur, 0), recaptureEur: retained.reduce((s, r) => s + r.recaptureEur, 0) } }
+      ? { retained: { favouredEur: asCents(retained.reduce((s, r) => s + r.favouredEur, 0)), taxEur: asCents(retained.reduce((s, r) => s + r.taxEur, 0)), recaptureEur: asCents(retained.reduce((s, r) => s + r.recaptureEur, 0)) } }
       : {}),
   }
 }
 
-function coupleGains(gains: readonly NonNullable<SpecialTariffFacts['extraordinary']>[]): NonNullable<SpecialTariffFacts['extraordinary']> {
+function coupleGains(gains: readonly NonNullable<SpecialTariffFacts<Cents>['extraordinary']>[]): NonNullable<SpecialTariffFacts<Cents>['extraordinary']> {
   const total = gains.reduce((s, g) => s + g.gainEur + (g.fifthGainEur ?? 0), 0)
   const reduced = gains.filter((g) => g.method === 'ermaessigt').sort((a, b) => b.gainEur - a.gainEur)[0]
-  if (!reduced) return { gainEur: total, method: 'fuenftel' }
+  if (!reduced) return { gainEur: asCents(total), method: 'fuenftel' }
   const rest = total - reduced.gainEur
-  return { gainEur: reduced.gainEur, method: 'ermaessigt', ...(rest > 0 ? { fifthGainEur: rest } : {}) }
+  return { gainEur: reduced.gainEur, method: 'ermaessigt', ...(rest > 0 ? { fifthGainEur: asCents(rest) } : {}) }
 }

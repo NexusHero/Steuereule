@@ -1,16 +1,16 @@
-import type { IsoWeekday } from '@steuereule/core'
+import type { Cents, IsoWeekday } from '@steuereule/core'
 
 export type MeansOfTransport = 'pkw' | 'oepnv' | 'andere'
 export const MEANS_OF_TRANSPORT: readonly MeansOfTransport[] = ['pkw', 'oepnv', 'andere']
 
 /** Further Werbungskosten of this person (ADR-0076); on save, undefined keeps what is stored. */
 export interface WorkExpenses {
-  readonly professionalBodiesEur?: number | null
+  readonly professionalBodiesEur?: Cents | null
   readonly professionalBodiesNote?: string | null
-  readonly workEquipmentEur?: number | null
+  readonly workEquipmentEur?: Cents | null
   readonly workEquipmentNote?: string | null
-  readonly accountFeesEur?: number | null
-  readonly otherWorkExpensesEur?: number | null
+  readonly accountFeesEur?: Cents | null
+  readonly otherWorkExpensesEur?: Cents | null
   readonly otherWorkExpensesNote?: string | null
 }
 
@@ -19,6 +19,12 @@ export interface WorkExpenses {
  * Dates as DD.MM.YYYY; on save, undefined keeps what is stored.
  */
 export interface WaysToWork {
+  readonly otherWorkplaceAvailable?: boolean | null
+  readonly claimHomeOffice?: boolean | null
+  readonly vacationDaysKnown?: boolean | null
+  readonly sickDaysKnown?: boolean | null
+  readonly homeOfficeDaysKnown?: boolean | null
+  readonly secondPublicHolidayRegion?: string | null
   readonly periodFrom?: string | null
   readonly periodTo?: string | null
   readonly secondOneWayKm?: number | null
@@ -35,9 +41,9 @@ export interface WaysToWork {
 }
 
 /** The facts of a way stored as they are (numbers, yes/no); on save, undefined keeps what is stored. */
-export const WAY_FACT_FIELDS = ['secondOneWayKm', 'travelDays', 'secondTravelDays', 'shortestRouteConfirmed', 'secondShortestRouteConfirmed'] as const
+export const WAY_FACT_FIELDS = ['otherWorkplaceAvailable', 'claimHomeOffice', 'vacationDaysKnown', 'sickDaysKnown', 'homeOfficeDaysKnown', 'secondOneWayKm', 'travelDays', 'secondTravelDays', 'shortestRouteConfirmed', 'secondShortestRouteConfirmed'] as const
 
-export const WAY_TEXT_FIELDS = ['periodFrom', 'periodTo', 'secondTransport', 'secondWorkplace', 'secondFrom', 'secondTo'] as const
+export const WAY_TEXT_FIELDS = ['secondPublicHolidayRegion', 'periodFrom', 'periodTo', 'secondTransport', 'secondWorkplace', 'secondFrom', 'secondTo'] as const
 
 export const WORK_EXPENSE_AMOUNT_FIELDS = ['professionalBodiesEur', 'workEquipmentEur', 'accountFeesEur', 'otherWorkExpensesEur'] as const
 export const WORK_EXPENSE_NOTE_FIELDS = ['professionalBodiesNote', 'workEquipmentNote', 'otherWorkExpensesNote'] as const

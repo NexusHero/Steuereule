@@ -1,5 +1,6 @@
+import type { Cents } from '../common/cents'
 import type { PensionFieldId, PensionType } from './pension'
-import { documentLines, documentYear, printedAmountsCents, printedDates, wholeEurosOfCents } from './document-amounts'
+import { documentLines, documentYear, printedAmountsCents, printedDates } from './document-amounts'
 
 /**
  * The pension payer's statement for the tax return (Mitteilung über die an die Finanzverwaltung
@@ -18,8 +19,8 @@ export function looksLikePensionNotice(text: string): boolean {
 export interface PensionNoticeRead {
   readonly taxYear: number | null
   readonly kind: PensionType | null
-  /** Whole euros / the year; absent = not read. */
-  readonly fields: Partial<Record<PensionFieldId, number>>
+  /** Original cents for money fields. The year and age are counts. */
+  readonly fields: { [K in PensionFieldId]?: K extends 'jahresbetrag' | 'rentenfreibetrag' ? Cents : number }
 }
 
 /** The amount lines: the year's gross pension with its adjustment amount, as § 22a EStG reports it. */
@@ -35,12 +36,12 @@ function kindOf(text: string): PensionType | null {
 
 /** § 22a EStG: the reported yearly amount and the start year, the two figures the pension mask asks. */
 export function parsePensionNotice(text: string): PensionNoticeRead {
-  const fields: Partial<Record<PensionFieldId, number>> = {}
+  const fields: PensionNoticeRead['fields'] = {}
   for (const line of documentLines(text)) {
     // The adjustment amount and the contributions are their own lines; they are not the yearly amount.
     if (fields.jahresbetrag === undefined && AMOUNT_LINE.test(line) && !/anpassungsbetrag|beitr(?:ä|ae)ge|kranken|pflege|nachzahlung/i.test(line)) {
       const amounts = printedAmountsCents(line).filter((a) => a > 0)
-      if (amounts.length > 0) fields.jahresbetrag = wholeEurosOfCents(amounts[amounts.length - 1]!)
+      if (amounts.length > 0) fields.jahresbetrag = amounts[amounts.length - 1]!
     }
     if (fields.rentenbeginnJahr === undefined && START_LINE.test(line)) {
       const date = printedDates(line)[0]

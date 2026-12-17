@@ -1,5 +1,8 @@
 import {
   advisorOpeningStage,
+  formatEuro,
+  formatEuroRange,
+  euroFromCents,
   caseFingerprint,
   openingFigures,
   openingGaps,
@@ -79,9 +82,38 @@ export class AdvisorOpening {
     let estimate: OpeningEstimate | null = null
     const status = await this.taxEstimate.getState(userId, taxYear).catch(() => null)
     if (status?.kind === 'spanne') {
-      estimate = { resultFromEur: status.result.from, resultToEur: status.result.to, incomeRelatedExpensesEur: status.werbungskosten }
+      estimate = { resultFromEur: euroFromCents(status.result.from), resultToEur: euroFromCents(status.result.to), incomeRelatedExpensesEur: euroFromCents(status.werbungskosten) }
     }
     return { stage, gaps: openingGaps(context.digest), figures: openingFigures(context.digest, estimate) }
+  }
+}
+
+function resultSummary(from: number, to: number) {
+  if (from === 0 && to === 0) return 'Die Schätzung ist ausgeglichen.'
+  if (from >= 0) return 'Die App schätzt eine Erstattung von ' + formatEuroRange(from, to) + '.'
+  if (to <= 0) return 'Die App schätzt eine Nachzahlung von ' + formatEuroRange(-to, -from) + '.'
+  return 'Die Schätzung reicht von ' + formatEuro(-from) + ' Nachzahlung bis ' + formatEuro(to) + ' Erstattung.'
+}
+
+// A saved opt-out is a decision, not a new optimisation opportunity. The
+// opening has no user question yet. Use only amounts in the checked brief.
+function openingAfterWaiver(digest: CaseDigest, brief: AdvisorOpeningBrief): AdvisorTurnResult | null {
+  if (digest.commuteAndWorkdays?.claimHomeOffice !== false || brief.stage !== 'ready') return null
+  const amount = (id: string) => brief.figures.find(item => item.id === id)?.amountEur
+  const from = amount('ergebnis-von')
+  const to = amount('ergebnis-bis')
+  const expenses = amount('werbungskosten')
+  const commute = amount('entfernungspauschale')
+  const replyText = [
+    from != null && to != null ? resultSummary(from, to) : 'Derzeit liegt keine Schätzung vor.',
+    expenses != null && commute != null && expenses >= commute
+      ? 'Von ' + formatEuro(expenses) + ' Werbungskosten entfallen ' + formatEuro(commute) + ' auf den Arbeitsweg.'
+      : expenses != null ? 'Die Werbungskosten betragen ' + formatEuro(expenses) + '.' : '',
+    'Die Homeoffice-Pauschale bleibt abgewählt.',
+  ].filter(Boolean).join(' ')
+  return {
+    replyText: digest.taxYear + ' · ' + replyText, mode: 'deterministic_fallback', provider: 'deterministic', model: 'deterministic-fallback',
+    meta: { choices: ['Was fehlt noch für den Ausdruck?', 'Wie ist mein Arbeitsweg berücksichtigt?'] },
   }
 }
 
@@ -97,6 +129,13 @@ function unbackedAmountsOf(result: AdvisorTurnResult): number[] {
  * opening; they come from the user's answer.
  */
 export async function* openingStream(engine: AdvisorEnginePort, request: AdvisorTurnRequest, brief: AdvisorOpeningBrief): AsyncIterable<AdvisorStreamEvent> {
+  const local = openingAfterWaiver(request.digest, brief)
+  if (local) {
+    yield { event: 'token', data: { text: local.replyText } }
+    yield { event: 'choices', data: { choices: local.meta.choices ?? [] } }
+    yield { event: 'done', data: local }
+    return
+  }
   let attemptBrief = brief
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let done: AdvisorTurnResult | null = null

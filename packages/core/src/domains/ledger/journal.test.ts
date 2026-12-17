@@ -11,6 +11,7 @@ import {
   reverseEntry,
   validateDraft,
   vatFromGross,
+  vatOnNet,
   type EntryDraft,
   type JournalEntry,
   type Ledger,
@@ -134,6 +135,7 @@ describe('postEntry', () => {
 
   it('rounds VAT from gross to the nearest cent', () => {
     expect(vatFromGross(100, 19)).toBe(16) // 100 × 19/119 = 15,97 → 16
+    expect(vatOnNet(-50, 19)).toBe(-10)
     expect(vatFromGross(1, 7)).toBe(0)
   })
 })

@@ -114,8 +114,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Actionlint — Lint .github/workflows/*.yml
         run: |
-          scripts/ci/pull-image.sh rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
-          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+          scripts/ci/pull-image.sh mirror.gcr.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          docker run --rm -v "$PWD:/repo" -w /repo mirror.gcr.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
   iac:
     name: 'security: iac scan (trivy — terraform, dockerfiles, compose, k8s)'
@@ -163,10 +163,10 @@ jobs:
       # up to 20,000 characters made a rule time out and skip the file. The generated client and schemas are scanned.
       # Pulled with retries: a registry that hiccups must not fail the scan (scripts/ci/pull-image.sh).
       - name: Pull the Semgrep image
-        run: scripts/ci/pull-image.sh semgrep/semgrep:1.110.0
+        run: scripts/ci/pull-image.sh mirror.gcr.io/semgrep/semgrep:1.110.0@sha256:a147965cd455dd773f639b09c53b1428aa2d24f1c3459ca203a8ce84845e8f18
       - name: Semgrep SAST (own rules and registry packs)
         run: >-
-          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.110.0 semgrep scan --metrics=off --error
+          docker run --rm -v "$PWD:/src" -w /src mirror.gcr.io/semgrep/semgrep:1.110.0@sha256:a147965cd455dd773f639b09c53b1428aa2d24f1c3459ca203a8ce84845e8f18 semgrep scan --metrics=off --error
           --config .semgrep.yml --config p/javascript --config p/typescript --config p/nodejs --config p/react
           --config p/jwt --config p/owasp-top-ten --exclude finanzo-funke-design-system
           --exclude 'packages/api-client/src/generated/*.faker.ts' --exclude 'packages/api-client/src/generated/*.msw.ts'

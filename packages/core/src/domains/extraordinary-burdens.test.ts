@@ -1,11 +1,21 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   burdenChildrenBracket,
+  burdenInCents,
   calculateExtraordinaryBurden,
-  extraordinaryBurdenFromAnswers,
+  netHealthExpensesCent,
 } from './extraordinary-burdens'
 
 describe('extraordinary burdens / medical costs (§ 33 Abs. 3 EStG, BFH VI R 75/14)', () => {
+  it('rounds a half cent within its tier and preserves the remaining single cent', () => {
+    const input = { year: 2025, filing: 'einzel', gdeCents: asCents(1010), expensesCents: asCents(52) } as const
+    expect(burdenInCents(input)).toEqual({ reasonableBurdenCents: 51, deductibleCents: 1 })
+    expect(() => burdenInCents({ ...input, gdeCents: asCents(-1) })).toThrow(RangeError)
+    expect(() => burdenInCents({ ...input, expensesCents: asCents(-1) })).toThrow(RangeError)
+    expect(burdenInCents({ ...input, expensesCents: asCents(0), gdeCents: asCents(0) }).deductibleCents).toBe(0)
+  })
+
   it('matches the mandatory staged reference case: GdE 51.835 €, 2 children -> 1.408,70 €', () => {
     const res = calculateExtraordinaryBurden({
       year: 2025,
@@ -70,12 +80,14 @@ describe('extraordinary burdens / medical costs (§ 33 Abs. 3 EStG, BFH VI R 75/
   })
 
   it('extracts health expenses from catalogue answers safely', () => {
-    expect(extraordinaryBurdenFromAnswers({ 'gesundheit-gate': 'Nein' })).toBe(0)
-    expect(extraordinaryBurdenFromAnswers({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': '1850' })).toBe(1850)
+    expect(netHealthExpensesCent({ 'gesundheit-gate': 'Nein', 'gesundheit-betrag': asCents(300) })).toBe(0)
+    expect(netHealthExpensesCent({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': 'spaeter' })).toBe(0)
+    expect(netHealthExpensesCent({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': asCents(90001), 'gesundheit-erstattung': asCents(90000) })).toBe(1)
+    expect(netHealthExpensesCent({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': asCents(185000) })).toBe(185000)
     // What the health insurer reimbursed is not a burden (real case 2024): costs less reimbursement, never below 0.
-    expect(extraordinaryBurdenFromAnswers({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': '1850', 'gesundheit-erstattung': '600' })).toBe(1250)
-    expect(extraordinaryBurdenFromAnswers({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': '170', 'gesundheit-erstattung': '170' })).toBe(0)
-    expect(extraordinaryBurdenFromAnswers({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': '170', 'gesundheit-erstattung': '400' })).toBe(0)
+    expect(netHealthExpensesCent({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': asCents(185000), 'gesundheit-erstattung': asCents(60000) })).toBe(125000)
+    expect(netHealthExpensesCent({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': asCents(17000), 'gesundheit-erstattung': asCents(17000) })).toBe(0)
+    expect(netHealthExpensesCent({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': asCents(17000), 'gesundheit-erstattung': asCents(40000) })).toBe(0)
   })
 })
 

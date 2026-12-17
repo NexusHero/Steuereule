@@ -1,3 +1,5 @@
+import { routeAdvisorBoundary } from './advisor-router'
+import { asCents } from '../common/cents'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { evaluateAdvisorTurn, type CaseDigest } from './advisor'
 import type { Screen } from './marking'
@@ -43,7 +45,7 @@ const baseDigest: CaseDigest = {
       title: 'Spenden wie im Vorjahr?',
       message: 'Im Vorjahr hattest du 200 € Spenden abgesetzt.',
       sourceId: 'estg-10b',
-      amountEur: 60,
+      amountCent: asCents(6000),
     },
   ],
   printoutMissingFields: ['stammdaten.iban', 'stammdaten.steuernummer', 'kind.1.name', 'vorsorge.kv'],
@@ -157,19 +159,19 @@ const CASES: Readonly<Record<string, RouterCase>> = {
   // 7. relocation
   'relocation: stated amount': { message: 'Beruflicher Umzug wegen Jobwechsel hat 1.800 € gekostet' },
   'relocation: without an amount falls through to the default': { message: 'Ich bin beruflich umgezogen, der Umzug war teuer.' },
-  'relocation: amount of another part falls through': { message: 'Umzug geplant. Spesen 300 €' },
+  'relocation: asks instead of taking the amount of another clause': { message: 'Umzug geplant. Spesen 300 €' },
   'relocation: wins over the commute': { message: 'Umzug für 500 € und 30 km Arbeitsweg' },
   // 8. commute
   'commute: stated kilometers': { message: 'Mein einfacher Arbeitsweg beträgt 35 km' },
-  'commute: number with a euro sign as distance': { message: 'Pendlerpauschale für 45 €' },
+  'commute: asks for distance when only a price is given': { message: 'Pendlerpauschale für 45 €' },
   'commute: kilometer keyword': { message: 'Es sind 12 Kilometer bis zur Arbeit' },
   'commute: no distance falls through to the default': { message: 'Wie hoch ist die Entfernungspauschale?' },
-  'commute: too far falls through': { message: 'Mein Arbeitsweg ist 5000 km pro Tag' },
+  'commute: asks for a plausible distance': { message: 'Mein Arbeitsweg ist 5000 km pro Tag' },
   'commute: wins over the Swiss rules': { message: 'Arbeitsweg 30 km in die Schweiz' },
   'commute: no distance falls through to the Swiss rules': { message: 'Arbeitsweg in die Schweiz' },
   // 9. Swiss cross-border commuter
   'swiss: health insurance amount': { message: 'Schweizer Krankenkasse 4500 CHF eintragen' },
-  'swiss: daily sickness benefit amount': { message: 'Krankentaggeld 800 CHF' },
+  'swiss: clarifies daily sickness benefit': { message: 'Krankentaggeld 800 CHF' },
   'swiss: asks which item': { message: 'Worauf muss ich beim Schweizer Lohnausweis achten?' },
   'swiss: cross-border keyword asks': { message: 'Ich bin Grenzgänger' },
   'swiss: the active screen alone routes here': { message: 'Was noch?', activeScreen: 'chLohnausweis' },
@@ -216,5 +218,106 @@ describe('the fallback dialogue router (characterization)', () => {
     vi.setSystemTime(new Date('2026-03-01T10:00:00Z'))
     const turn = evaluateAdvisorTurn({ message: 'Mein einfacher Arbeitsweg beträgt 35 km', digest: baseDigest })
     expect(turn.meta.action?.actionId).toBe(`act-${Date.parse('2026-03-01T10:00:00Z')}`)
+  })
+})
+
+describe('the business book in the rules chat', () => {
+  it.each([
+    'Ich bin 2023 selbstständig. Wo kann ich eine Rechnung für mein Büro buchen?',
+    'Wie buche ich den Laptop für 600 Euro als Betriebsausgabe?',
+    'Kann ich den gesamten Jahresumsatz als eine Buchung eintragen?',
+  ])('directs a single receipt to the book without preparing an employee or bulk entry for %s', message => {
+    const turn = evaluateAdvisorTurn({ message, digest: { ...emptyDigest, taxYear: 2023 } })
+    expect(turn.replyText).toContain('Betrieb für 2023')
+    expect(turn.replyText).toContain('Beleg hochladen')
+    expect(turn.replyText).toContain('Jahressumme')
+    expect(turn.replyText).not.toContain('Homeoffice')
+    expect(turn.meta).toEqual({ sources: [] })
+  })
+
+  it('asks for a year change before opening the wrong book', () => {
+    const turn = evaluateAdvisorTurn({ message: 'Wie kann ich eine Rechnung für 2023 buchen?', digest: emptyDigest })
+    expect(turn.replyText).toContain('wechsle')
+    expect(turn.replyText).toContain('2023')
+    expect(turn.meta.action).toBeUndefined()
+  })
+})
+
+describe('reading the saved commute in the estimate', () => {
+  const message = 'Wie ist mein Arbeitsweg in der Schätzung berücksichtigt?'
+  const route = { ...baseDigest.commuteAndWorkdays, storedWays: 1 as const, distanceKm: 30 }
+  const ask = (commuteAndWorkdays: CaseDigest['commuteAndWorkdays'], query = message) =>
+    evaluateAdvisorTurn({ message: query, digest: { ...baseDigest, commuteAndWorkdays } })
+
+  it('asks for missing transport without suggesting a deduction or a write', () => {
+    const reply = ask({ ...route, meansOfTransport: { transport: null, secondTransport: null } })
+    expect(reply.replyText).toContain('Verkehrsmittel')
+    expect(reply.replyText).not.toContain('€')
+    expect(reply.meta.action).toBeUndefined()
+  })
+
+  it('reads the priced mask without simulating a new distance, even when the question mentions home office', () => {
+    const saved = { ...route, meansOfTransport: { transport: 'pkw' as const, secondTransport: null },
+      savedAllowance: { commuteDays: 137, commuteCents: asCents(134300), homeOfficeCents: asCents(48000) } }
+    for (const query of [message, 'Wie werden Arbeitsweg und Homeoffice berechnet?']) {
+      const reply = ask(saved, query)
+      expect(reply.replyText).toMatch(/30 km.*137 Fahrtage.*1\.343.*480.*Werbungskosten/)
+      expect(reply.meta.action).toBeUndefined()
+    }
+    for (const other of ['meiner Frau', 'meines Mannes', 'meines Partners', 'für 2024']) {
+      expect(ask(saved, `Wie ist der Arbeitsweg ${other} in der Schätzung berücksichtigt?`).replyText).not.toContain('1.343')
+    }
+  })
+})
+
+describe('current interview state after a manual edit', () => {
+  it.each([
+    [2024, 'Welches Steuerjahr ist in meiner Steuerakte aktiv? Bitte antworte kurz.'],
+    [2025, 'In welchem Steuerjahr sind wir gerade? Antworte nur mit der Jahreszahl.'],
+    [2025, 'Welches Steuerjahr ist geöffnet?'],
+  ] as const)('reports the active year %s when both providers are offline', (taxYear, message) => {
+    const turn = evaluateAdvisorTurn({ message, digest: { ...baseDigest, taxYear } })
+    expect(turn).toEqual({ replyText: String(taxYear), meta: {} })
+  })
+
+  it('does not replace a question about allocating expenses with an active-year lookup', () => {
+    const turn = evaluateAdvisorTurn({ message: 'In welchem Steuerjahr sind Spenden abziehbar?', digest: baseDigest })
+    expect(turn.replyText).not.toBe('2025')
+  })
+
+  const request = 'Welcher Spendenbetrag ist jetzt für 2025 gespeichert und welche beiden weiteren Einkunftsarten sind markiert?'
+  const saved = { ...baseDigest, interviewChoices: { einkuenfte: 'Beides' }, catalogExpenses: { ...baseDigest.catalogExpenses, donationsEur: 185.09 } }
+  it('reads the new amount including cents and the two choices, without making a draft', () => {
+    expect(routeAdvisorBoundary(request, saved)).toEqual({ replyText: expect.stringMatching(/2025.*185,09.*Kapitalerträge und Vermietung/s), meta: {} })
+    expect(routeAdvisorBoundary('Welche Spenden sind erfasst?', baseDigest)?.replyText).toMatch(/kein Spendenbetrag/)
+  })
+  it.each([
+    ['Kapitalerträge', 'Kapitalerträge ausgewählt'],
+    ['Vermietung', 'Vermietung ausgewählt'],
+    ['Nein', 'keine weiteren Einkünfte'],
+    [undefined, 'noch offen'],
+  ])('names the specific income choice %s', (choice, expected) => {
+    const digest = { ...baseDigest, interviewChoices: choice ? { einkuenfte: choice } : {} }
+    expect(routeAdvisorBoundary('Welche weiteren Einkünfte habe ich schon ausgewählt?', digest)?.replyText).toContain(expected)
+  })
+  it.each(['Welche Einkünfte sind gespeichert?', 'Wie viel Spende ist gespeichert und ändere sie auf 120 €?', 'Welche Spenden sind 2024 gespeichert?', 'Welcher Spendenbetrag ist gespeichert und was kann ich absetzen?', 'Welche Spenden sind für meine Frau erfasst?'])('leaves mixed or other requests alone: %s', message => {
+    expect(routeAdvisorBoundary(message, saved)).toBeNull()
+  })
+})
+
+describe('business study when the model cannot answer', () => {
+  const message = 'Ich mache eine EÜR und hatte ganzjährig ein Arbeitszimmer. Welche Variante ist besser? Eine Rechnung wurde erst im Januar gezahlt.'
+  it('distinguishes the two room methods and asks about receipts instead of offering employee days', () => {
+    const turn = evaluateAdvisorTurn({ message, digest: { ...baseDigest, taxYear: 2023 } })
+    expect(turn.replyText).toMatch(/anteilig.*Jahrespauschale.*1\.260/s)
+    expect(turn.replyText).toContain('Zahlungseingänge')
+    expect(turn.meta.sources).toEqual(['estg-4-5-6b', 'estg-11-1'])
+    expect(turn.meta.action).toBeUndefined()
+  })
+  it('does not apply the later annual allowance to 2022', () => {
+    const turn = evaluateAdvisorTurn({ message, digest: { ...baseDigest, taxYear: 2022 } })
+    expect(turn.replyText).toContain('1.250')
+    expect(turn.replyText).not.toContain('1.260')
+    expect(turn.meta.sources).not.toContain('estg-4-5-6c')
   })
 })

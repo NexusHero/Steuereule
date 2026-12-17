@@ -77,6 +77,18 @@ describe('the workbench never applies alternatives together (K1)', () => {
     await waitFor(() => expect(onApply).toHaveBeenCalledWith('receipt-1'))
   })
 
+  it('counts hidden conflicting companion answers equally in the chat and the workbench', () => {
+    renderScreen([assistant('a1', { actions: [
+      draft('d1', 'spenden-betrag', '100', { companionFields: { spenden: 'Ja' } }),
+      draft('d2', 'spenden', 'Nein'), draft('other', 'fortbildung-kosten', '300'),
+    ] })])
+    const count = screen.getByTestId('chat-review-count').textContent
+    expect(count).toContain('2 von 3')
+    expect(screen.getByTestId('eule-review-count').textContent).toBe(count)
+    const batch = screen.getByTestId('eule-batch-apply-btn')
+    expect(batch.getAttribute('aria-disabled') === 'true' || batch.hasAttribute('disabled')).toBe(true)
+  })
+
   it('disables the batch button and says to pick one of the paths', () => {
     renderScreen([TWO_PATHS])
     const batch = screen.getByTestId('eule-batch-apply-btn')
@@ -110,6 +122,29 @@ describe('the workbench never applies alternatives together (K1)', () => {
     expect(screen.queryByTestId('draft-choose-d1')).toBeNull()
     fireEvent.click(screen.getByTestId('draft-review-d2'))
     expect(apply).toHaveBeenCalledWith('d2')
+  })
+
+  it('only applies selected drafts and never falls back to all on an empty selection', async () => {
+    const apply = renderScreen([assistant('a1', {
+      actions: [draft('course', 'fortbildung-kosten', '300'), draft('other', 'spenden-betrag', '100')],
+    })])
+    const course = screen.getByTestId('draft-select-course')
+    expect(course.getAttribute('role')).toBe('checkbox')
+    expect(course.getAttribute('aria-checked')).toBe('true')
+    // The test SVG stub renders a View. The tick is decorative inside the labelled checkbox.
+    const mark = course.querySelector('[aria-hidden="true"]')
+    expect(mark?.childElementCount).toBe(1)
+    fireEvent.click(course)
+    expect(course.getAttribute('aria-checked')).toBe('false')
+    expect(mark?.childElementCount).toBe(0)
+    fireEvent.click(screen.getByTestId('draft-select-other'))
+    fireEvent.click(screen.getByTestId('eule-batch-apply-btn'))
+    expect(apply).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('draft-select-other'))
+    fireEvent.click(screen.getByTestId('eule-batch-apply-btn'))
+    expect(screen.getByTestId('draft-select-other').getAttribute('aria-checked')).toBe('true')
+    await waitFor(() => expect(apply).toHaveBeenCalledWith('other'))
+    expect(apply).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the batch button for drafts that go together, and shows an open effect as open', () => {

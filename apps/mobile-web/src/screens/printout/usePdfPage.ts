@@ -53,12 +53,15 @@ export function usePdfPage(
   const [image, setImage] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!doc) return
-    let cancelled = false
-    setOpening(true)
+    setAnnotations([])
+    setPageSize(A4)
+    setOpening(Boolean(doc))
+    setDrawing(false)
     setError(null)
     setPage(null)
     setImage(null)
+    if (!doc) return
+    let cancelled = false
     void (async () => {
       try {
         const opened = await doc.getPage(pageNumber)

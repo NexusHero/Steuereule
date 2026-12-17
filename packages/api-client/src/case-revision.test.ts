@@ -11,6 +11,15 @@ const header = 'x-case-revision'
 const url = '/v1/steuerjahre/2025/kinder'
 const reply = (token: string, status = 200) => new Response('{}', { status, headers: { [header]: token } })
 
+it('pins the first timeline read on direct entry until the filing answer is saved', async () => {
+  const send = vi.fn().mockResolvedValueOnce(reply('first')).mockResolvedValueOnce(reply('later')).mockResolvedValueOnce(reply('saved'))
+  vi.stubGlobal('fetch', send)
+  await httpClient('/v1/verlauf')
+  await httpClient('/v1/verlauf')
+  await httpClient('/v1/steuerjahre/2023/abgabe-anderswo', { method: 'PUT' })
+  expect(new Headers(send.mock.calls[2]![1].headers).get(header)).toBe('first')
+})
+
 it('pins the editing revision across background reads and chains queued saves including multipart', async () => {
   const tokens: (string | null)[] = []
   vi.stubGlobal('fetch', async (_: string, options: RequestInit) => {

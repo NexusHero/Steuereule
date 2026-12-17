@@ -1,6 +1,8 @@
 // A business receipt (Rechnung, Quittung) read into a booking draft (ADR-0101 §6, §18, ADR-0097): the
 // one receipt pipeline reads the text, this module turns what it found into a draft the user takes or not.
 // It guesses nothing it cannot read: without a total there is no draft; the account is a proposal.
+import type { Cents, Rappen } from '../common/cents'
+import { invoiceMoney } from './invoice-money'
 import { USEFUL_LIVES, type AssetCategory } from '../domains/business/depreciation'
 import { accountFor, type AccountConceptId, type BookingTaxKey, type ChartOfAccounts } from '../domains/ledger/accounts'
 import { isBookingDate, vatFromGross, type IsoDate } from '../domains/ledger/journal'
@@ -9,7 +11,9 @@ import { looksLikeEInvoice, readEInvoice } from './e-invoice'
 
 export interface BusinessReceiptRead {
   /** The total to pay in cents (gross). */
-  readonly grossCents: number | null
+  readonly grossCents: Cents | null
+  /** A CHF original can be shown, but never posted as the euro amount of the book. */
+  readonly grossRappen?: Rappen
   /** The VAT rate the receipt states; 0 for an invoice without VAT (Kleinunternehmer, § 19 UStG). */
   readonly vatRate: 19 | 7 | 0 | null
   readonly date: IsoDate | null
@@ -20,26 +24,58 @@ export interface BusinessReceiptRead {
 
 export type ReceiptDirection = 'ausgabe' | 'einnahme'
 
-// Either grouped thousands („1.234,56“, „1 234,56“) or plain digits („1234,56“, „12.34“); the two branches
-// cannot both match the same digits, and bounded repeats (up to 999 Mrd. €) keep the pattern linear on long text.
-const AMOUNT = String.raw`(\d{1,3}(?:[.\s]\d{3}){1,4},\d{2}|\d{1,12}[.,]\d{2})`
 const TOTAL_LABELS = /(gesamtbetrag|rechnungsbetrag|zu\s+zahlen(?:der\s+betrag)?|endbetrag|summe\s+brutto|bruttobetrag|gesamt\s*\(brutto\)|gesamtsumme|gesamt\b|brutto\b|summe|total|betrag)/i
 
-function cents(raw: string): number {
-  const normalized = raw.includes(',') ? raw.replaceAll(/[.\s]/g, '').replace(',', '.') : raw
-  return Math.round(Number(normalized) * 100)
+function businessTotal(line: string): boolean {
+  return TOTAL_LABELS.test(line) && !/netto|zwischensumme|mwst|ust\b|umsatzsteuer|rabatt/i.test(line)
 }
 
-function readTotal(lines: readonly string[]): number | null {
-  // The last labelled amount wins: invoices list Netto, USt and then the Gesamtbetrag.
-  let found: number | null = null
-  for (const line of lines) {
-    if (!TOTAL_LABELS.test(line) || /netto|zwischensumme|mwst|ust\b|umsatzsteuer|rabatt/i.test(line)) continue
-    const amounts = [...line.matchAll(new RegExp(AMOUNT, 'g'))].map((m) => cents(m[1]!))
-    const last = amounts.at(-1)
-    if (last !== undefined && last > 0) found = last
+// A labelled final total takes precedence over intermediate sums. Equally strong totals must agree.
+const FINAL_TOTAL = /^(?:gesamtbetrag|rechnungsbetrag|zu\s+zahlen(?:der\s+betrag)?|endbetrag|summe\s+brutto|bruttobetrag|brutto|gesamt|gesamtsumme|total)\b/i
+// An explicit price column or currency declaration can supply a missing marker.
+// Never pick up the currency from just one item or guess between two numbers.
+const CURRENCY_NOTICE = /^(?:(?:alle )?(?:beträge|preise) in |währung ?:? ?)(eur(?:o)?|€|chf|sfr\.?|franken|fr\.)(?: (?:inkl|zzgl|exkl)\.? (?:\d{1,2}(?:,\d{1,2})? ?% )?(?:mwst|ust|mehrwertsteuer)\.?)?$/i
+const COLUMN = /^(?:pos\.?|position|artikel|artikelnr\.?|bezeichnung|beschreibung|menge|einheit|anzahl|stück|rabatt|mwst\.?)$/i
+const PRICE_COLUMN = /^(?:(?:einzel|gesamt)?preis|betrag)$/i
+const UNIT = /^(?:eur(?:o)?|€|chf|sfr\.?|franken|fr\.)$/i
+
+function headingCurrency(line: string): string | undefined {
+  const clean = line.replace(/\s+/g, ' ')
+  const notice = CURRENCY_NOTICE.exec(clean)
+  if (notice) return notice[1]
+  // Accept only column names, never line items, amounts or prose mentioning a price.
+  const tokens = clean.split(' ')
+  let marker: string | undefined
+  for (let i = 0; i < tokens.length; i++) {
+    const column = tokens[i]!
+    if (COLUMN.test(column)) continue
+    if (!PRICE_COLUMN.test(column)) return undefined
+    if (tokens[i + 1]?.toLowerCase() === 'in') i++
+    const unit = tokens[++i]?.replace(/^\(([^()]+)\)$/, '$1')
+    if (!unit || !UNIT.test(unit)) return undefined
+    marker = unit
   }
-  return found
+  return marker
+}
+
+function labelFinalAmount(line: string, marker: string): string {
+  const title = FINAL_TOTAL.exec(line)
+  if (!title) return line
+  const rest = line.slice(title[0].length).trim()
+  return /^:?\s{0,8}\d[\d.,’' \u00a0\u202f]{0,28}$/.test(rest) ? line + ' ' + marker : line
+}
+
+function businessMoney(lines: readonly string[]) {
+  const hasFinal = lines.some(line => businessTotal(line) && FINAL_TOTAL.test(line) && /\d/.test(line))
+  const relevant = (line: string) => businessTotal(line) && (!hasFinal || FINAL_TOTAL.test(line))
+  // Retain every other line so a conflicting currency anywhere else still forces review.
+  let marker: string | undefined
+  for (const line of lines) {
+    marker = headingCurrency(line)
+    if (marker) break
+  }
+  const labelled = marker ? lines.map(line => labelFinalAmount(line, marker)) : lines
+  return invoiceMoney(labelled.join('\n'), relevant)
 }
 
 function readRate(text: string): 19 | 7 | 0 | null {
@@ -77,8 +113,11 @@ export function readBusinessReceipt(text: string): BusinessReceiptRead {
   const candidate = (l: string) => /[a-zäöü]{4,}/i.test(l) && !TOTAL_LABELS.test(l) && !/rechnung|quittung|datum|nr\.|ust-id|steuernummer|iban|bic|straße|str\.|\d{5}\s|gmbh|\bag\b|\bkg\b|e\.\s?k\.|danke|netto|mwst|ust\b/i.test(l)
   // An item that names an asset or a known expense says more than the issuer's line.
   const item = lines.find((l) => candidate(l) && (ASSET_WORDS.some(([re]) => re.test(l)) || KNOWN_EXPENSES.test(l))) ?? lines.find(candidate)
+  const total = businessMoney(lines)
+  const amount = total.kind === 'exact' ? total.amount : null
   return {
-    grossCents: readTotal(lines),
+    grossCents: amount && 'cent' in amount && amount.cent > 0 ? amount.cent : null,
+    ...(amount && 'rappen' in amount && { grossRappen: amount.rappen }),
     vatRate: readRate(text),
     date: readDate(text),
     invoiceNumber: readInvoiceNumber(text),
@@ -114,7 +153,9 @@ export function bookingDraftFromReceipt(
   read: BusinessReceiptRead,
   context: { readonly chart: ChartOfAccounts; readonly smallBusiness: boolean; readonly year: number; readonly direction: ReceiptDirection; readonly receiptRef?: string | undefined },
 ): ReceiptDraftResult {
-  if (read.grossCents === null || read.grossCents <= 0) return { ok: false, reason: 'Auf dem Beleg steht kein lesbarer Gesamtbetrag.' }
+  if (read.grossRappen !== undefined) return { ok: false, reason: 'Der Beleg ist in CHF ausgestellt. Bitte den Eurobetrag für die Buchung prüfen.' }
+  if (read.grossCents === null) return { ok: false, reason: 'Bitte Gesamtbetrag und Währung am Original prüfen. Für die Buchung ist ein eindeutiger Eurobetrag erforderlich.' }
+  if (read.grossCents <= 0 || !Number.isSafeInteger(read.grossCents)) return { ok: false, reason: 'Auf dem Beleg steht kein lesbarer Gesamtbetrag.' }
   const notes: string[] = []
   const date = read.date !== null && Number(read.date.slice(0, 4)) === context.year ? read.date : `${context.year}-12-31`
   if (read.date === null) notes.push('Das Belegdatum war nicht lesbar; bitte das Zahlungsdatum eintragen.')

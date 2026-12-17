@@ -1,21 +1,23 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
-  ecSalesListInQuarter,
-  specialPrepayment,
-  vatFilingPeriod,
-  vatPeriodReturn,
+  asCents, scaleCents, type Cents,
+  ecSalesListInQuarterCents,
+  specialPrepaymentCents,
+  vatFilingPeriodCents,
+  vatPeriodReturnCents,
   vatPeriodsOf,
-  vatAnnualReturn,
-  cashAccountingAllowed,
+  vatAnnualReturnCents,
+  declaredVatFigures,
+  cashAccountingAllowedCents,
   type JournalEntry,
   type Ledger,
   type VatAnnualResult,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { BUSINESS_REPOSITORY, type BusinessPerson, type BusinessRef, FIRST_BUSINESS, type BusinessProfileRecord, type BusinessRepository } from './business.repository.js'
-import { ecSalesListOf, eur, vatCorrectionOf, vatFiguresOf, type VatFigures } from './business-ledger.js'
+import { ecSalesListOf, vatCorrectionOf, vatFiguresOf, type VatFigures } from './business-ledger.js'
 import { BusinessContext } from './business-context.js'
-import { parseJson, round2, smallBusinessCheckOf, turnoverOf } from './business-helpers.js'
+import { parseJson, smallBusinessCheckOf, turnoverOf } from './business-helpers.js'
 import type { InputVatCorrectionLine, SmallBusinessCheck, VatPeriodFacts, VatPrepaymentOverview } from './views.js'
 
 /**
@@ -34,7 +36,7 @@ export class VatService {
     userId: string,
     year: number,
     ref: BusinessRef,
-  ): Promise<{ readonly figures: VatFigures; readonly result: VatAnnualResult; readonly cashAccountingAllowed: boolean; readonly smallBusiness: SmallBusinessCheck; readonly inputVatCorrections: readonly InputVatCorrectionLine[] }> {
+  ): Promise<{ readonly figures: VatFigures; readonly result: VatAnnualResult<Cents>; readonly cashAccountingAllowed: boolean; readonly smallBusiness: SmallBusinessCheck; readonly inputVatCorrections: readonly InputVatCorrectionLine[] }> {
     await this.context.assertOpen(userId, year)
     const [vat, prior] = await Promise.all([this.personVat(userId, year, ref.person), this.context.businessesOf(userId, year - 1, ref.person)])
     const { profile, startDate, freelanceOnly } = vat
@@ -47,7 +49,7 @@ export class VatService {
     // § 20 Satz 1 Nr. 1 UStG: the Gesamtumsatz of the year before; in the founding year the running one.
     const basis = priorTurnoverEur ?? turnoverOf(vat.figures)
     const facts = parseJson<VatPeriodFacts>(profile?.vatPeriodFacts ?? null, {})
-    return { figures: vat.figures, result: vat.result, cashAccountingAllowed: cashAccountingAllowed(year, basis, freelanceOnly, facts.exemptFromBookkeeping === true), smallBusiness, inputVatCorrections: vat.corrections }
+    return { figures: vat.figures, result: vat.result, cashAccountingAllowed: cashAccountingAllowedCents(year, basis, freelanceOnly, facts.exemptFromBookkeeping === true), smallBusiness, inputVatCorrections: vat.corrections }
   }
 
   /**
@@ -79,8 +81,8 @@ export class VatService {
       const lastMonth = Math.max(Number(start?.slice(5, 7) ?? 1), ...entries.filter((e) => e.date.startsWith(String(year))).map((e) => Number(e.date.slice(5, 7))))
       const monthsSoFar = Math.max(1, lastMonth - Number(start?.slice(5, 7) ?? 1) + 1)
       return founding
-        ? vatFilingPeriod({ year, founding: { expectedVatEur: (this.vatOf({ chart: 'SKR03', mode: 'euer', entries, lockedThrough: null }, profile, year).result.vatOfYearEur * 12) / monthsSoFar } })
-        : vatFilingPeriod({ year, priorYearVatEur: priorVat ?? 0, priorYearMonthsActive: priorMonths, chooseMonthly: facts.chooseMonthly })
+        ? vatFilingPeriodCents({ year, founding: { expectedVatEur: scaleCents(this.vatOf({ chart: 'SKR03', mode: 'euer', entries, lockedThrough: null }, profile, year).result.vatOfYearEur, 12, monthsSoFar) } })
+        : vatFilingPeriodCents({ year, priorYearVatEur: priorVat ?? asCents(0), priorYearMonthsActive: priorMonths, chooseMonthly: facts.chooseMonthly })
     }
     const derived = filingPeriod()
     const period = facts.period ?? derived.period
@@ -91,22 +93,22 @@ export class VatService {
       return (
         period === 'monat' && extension && facts.specialPrepaymentEur === undefined && prior.length > 0 && depth === 0
           ? priorProfile?.vatPrepayments
-            ? eur(Number(priorProfile.vatPrepayments))
+            ? asCents(Number(priorProfile.vatPrepayments))
             : await this.priorPrepaymentsTotal(userId, year - 1, person, depth + 1)
           : null
       )
     }
     const specialPrepaymentBasis = await priorPrepaymentBasis()
     // § 47 Abs. 1 UStDV: 1/11 of the sum of last year's Vorauszahlungen: as entered for that year, else its Voranmeldungen.
-    const priorPrepaymentsEur = specialPrepaymentBasis ?? Math.max(0, priorVat ?? 0)
-    const specialPrepaymentEur = period === 'monat' && extension ? (facts.specialPrepaymentEur ?? specialPrepayment({ priorYearPrepaymentsEur: priorPrepaymentsEur, priorYearMonthsActive: priorMonths })) : null
+    const priorPrepaymentsEur = specialPrepaymentBasis ?? asCents(Math.max(0, priorVat ?? 0))
+    const specialPrepaymentEur = period === 'monat' && extension ? (facts.specialPrepaymentEur !== undefined ? facts.specialPrepaymentEur : specialPrepaymentCents({ priorYearPrepaymentsEur: priorPrepaymentsEur, priorYearMonthsActive: priorMonths })) : null
     const list = vatPeriodsOf(year, period, extension)
     const periods = list.map((p, index) => {
       const figures = vatFiguresOf(entries, year, p)
-      const r = vatPeriodReturn({ figures, regime, year, ...(index === list.length - 1 && specialPrepaymentEur !== null ? { specialPrepaymentDeductionEur: specialPrepaymentEur } : {}) })
+      const r = vatPeriodReturnCents({ figures, regime, year, ...(index === list.length - 1 && specialPrepaymentEur !== null ? { specialPrepaymentDeductionEur: specialPrepaymentEur } : {}) })
       return { ...p, kennzahlen: r.kennzahlen, vatDueEur: r.vatDueEur }
     })
-    const totalEur = round2(periods.reduce((sum, p) => sum + p.vatDueEur, 0) + (specialPrepaymentEur ?? 0))
+    const totalEur = asCents(periods.reduce((sum, p) => sum + p.vatDueEur, 0) + (specialPrepaymentEur ?? 0))
     return { period, periodSource: facts.period ? 'angabe' : derived.reason, extension, specialPrepaymentEur, periods, totalEur, ecSalesList: this.ecSalesListsOf(year, entries, priorEntries) }
   }
 
@@ -114,7 +116,7 @@ export class VatService {
    * The year before's Vorauszahlungen as its Voranmeldungen give them; null when it had none in the app
    * (the year before that has no book, so its period reads „befreit“): then the annual VAT stands in.
    */
-  private async priorPrepaymentsTotal(userId: string, year: number, person: BusinessPerson, depth: number): Promise<number | null> {
+  private async priorPrepaymentsTotal(userId: string, year: number, person: BusinessPerson, depth: number): Promise<Cents | null> {
     const overview = await this.prepaymentsOf(userId, year, person, depth)
     return overview.periods.length > 0 ? overview.totalEur : null
   }
@@ -128,7 +130,7 @@ export class VatService {
     const all = [...priorEntries, ...entries]
     const quarters = vatPeriodsOf(year, 'quartal', false)
     const months = vatPeriodsOf(year, 'monat', false)
-    const goodsOf = (p: { from: string; to: string }) => ecSalesListOf(all, p).reduce((sum, r) => sum + r.goodsEur, 0)
+    const goodsOf = (p: { from: string; to: string }) => asCents(ecSalesListOf(all, p).reduce((sum, r) => sum + r.goodsEur, 0))
     const byQuarter = [...vatPeriodsOf(year - 1, 'quartal', false), ...quarters].map(goodsOf)
     const due25 = (to: string) => {
       const y = Number(to.slice(0, 4))
@@ -138,7 +140,7 @@ export class VatService {
     let monthly = false
     const periods = quarters.flatMap((q, i) => {
       const inQuarter = months.slice(i * 3, i * 3 + 3)
-      const r = ecSalesListInQuarter({ goodsByMonthEur: inQuarter.map(goodsOf), fourQuartersBeforeEur: byQuarter.slice(i, i + 4) })
+      const r = ecSalesListInQuarterCents({ goodsByMonthEur: inQuarter.map(goodsOf), fourQuartersBeforeEur: byQuarter.slice(i, i + 4) })
       if (r.period === 'quartal') return [q]
       monthly = true
       if (r.reason === 'vorquartale') return inQuarter
@@ -161,7 +163,7 @@ export class VatService {
     person: BusinessPerson,
   ): Promise<{
     figures: VatFigures
-    result: VatAnnualResult
+    result: VatAnnualResult<Cents>
     profile: BusinessProfileRecord | null
     startDate: string | null
     freelanceOnly: boolean
@@ -179,7 +181,7 @@ export class VatService {
       const row = vatCorrectionOf(a).find((r) => r.year === year)
       return row && row.correctionEur !== 0 ? [{ assetId: a.id, label: a.label, correctionEur: row.correctionEur, inPrepayment: row.inPrepayment }] : []
     })
-    const correctionEur = round2(corrections.reduce((s, c) => s + c.correctionEur, 0))
+    const correctionEur = asCents(corrections.reduce((s, c) => s + c.correctionEur, 0))
     const { figures, result } = this.vatOf({ chart, mode: 'euer', entries, lockedThrough: null }, profile, year, derivedPrepayments, correctionEur)
     const starts = businesses.map((b) => b.profile?.startDate ?? null).filter((d): d is string => d !== null).sort((a, b) => a.localeCompare(b))
     const freelanceOnly = businesses.length > 0 && businesses.every((b) => b.profile?.kind === 'freiberuf')
@@ -187,18 +189,19 @@ export class VatService {
   }
 
   /** `derivedPrepaymentsEur`: the Voranmeldungen's total, used when the user entered no sum of his own. */
-  vatOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number, derivedPrepaymentsEur: number | null = null, inputVatCorrectionEur = 0): { figures: VatFigures; result: VatAnnualResult } {
+  vatOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number, derivedPrepaymentsEur: Cents | null = null, inputVatCorrectionEur = asCents(0)): { figures: VatFigures; result: VatAnnualResult<Cents> } {
     const figures = vatFiguresOf(ledger.entries, year)
-    const result = vatAnnualReturn({
+    const declared = declaredVatFigures(figures)
+    const result = vatAnnualReturnCents({
       year,
       method: profile?.vatMethod ?? 'ist',
       regime: profile?.smallBusiness ? 'klein' : 'regel',
-      taxableNetEur: figures.taxableNetEur,
-      taxFreeWithDeductionEur: figures.taxFreeWithDeductionEur,
-      taxFreeWithoutDeductionEur: figures.taxFreeWithoutDeductionEur,
-      reverseChargeNetEur: figures.reverseChargeNetEur,
+      taxableNetEur: declared.taxableNetEur,
+      taxFreeWithDeductionEur: declared.taxFreeWithDeductionEur,
+      taxFreeWithoutDeductionEur: declared.taxFreeWithoutDeductionEur,
+      reverseChargeNetEur: declared.reverseChargeNetEur,
       inputVatEur: figures.inputVatEur,
-      prepaymentsEur: profile?.vatPrepayments ? eur(Number(profile.vatPrepayments)) : (derivedPrepaymentsEur ?? 0),
+      prepaymentsEur: profile?.vatPrepayments ? asCents(Number(profile.vatPrepayments)) : (derivedPrepaymentsEur ?? asCents(0)),
       inputVatCorrectionEur,
     })
     return { figures, result }

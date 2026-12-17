@@ -65,6 +65,38 @@ const PDF = [
 ].join('\n')
 
 describe('parseChSalaryCertificateText', () => {
+  it('keeps printed amounts in Rappen including a spaced thousands group, a sign and a paid benefit', () => {
+    const read = parseChSalaryCertificateText([
+      '1. Lohn 85 000.01 CHF', '7. Andere Leistungen -118,40', '8. Bruttolohn total 84 881,61',
+      '15. Bemerkungen', 'KK-Taggeld Verrechnung 4’820.60 CHF', 'Kinderzulagen 200,01',
+    ].join('\n'))
+    expect(read.amounts).toMatchObject({ lohn: 8500001, 'andere-leistungen': -11840, 'bruttolohn-total': 8488161 })
+    expect(read.fields['andere-leistungen']).toMatchObject({ value: -11840, reason: 'negative' })
+    expect(read.checks.gross).toBe('ok')
+    expect(read.dailyBenefit).toEqual({ kind: 'sickness', amountRappen: 482060 })
+    expect(read.familyAllowancesRappen).toBe(20001)
+    expect(parseChSalaryCertificateText('1. Lohn für 2025 85\u202f000.01').amounts.lohn).toBe(8500001)
+    expect(parseChSalaryCertificateText('1. Lohn 85\u00a0000.01').amounts.lohn).toBe(8500001)
+  })
+
+  it('keeps the existing one-franc tolerance and checks a model amount against the printed Rappen', () => {
+    const read = parseChSalaryCertificateText('1. Lohn 1’234.01\n8. Bruttolohn total 1’235.01')
+    expect(read.checks.gross).toBe('ok')
+    expect(parseChSalaryCertificateText('1. Lohn 1’234.01\n8. Bruttolohn total 1’235.02').checks.gross).toBe('conflict')
+    const merged = applyChCertificateTextFallback(read, { quellensteuer: 55.01, nettolohn: 55.001 }, 'Steuer 55,01')
+    expect(merged.fields.quellensteuer).toEqual({ value: 5501, status: 'pruefen', reason: 'llm_suggested' })
+    expect(merged.fields.nettolohn).toBeUndefined()
+  })
+
+  it('keeps printed rappen for both Swiss and German notation, including pension subtotals', () => {
+    const form = PDF.replace('103.800', "103'800.01").replace('6.000', '6.000,10').replace('1.000', "1'000.20")
+    const read = parseChSalaryCertificateText(form)
+    expect(read.amounts['bruttolohn-total']).toBe(10380001)
+    expect(read.amounts['berufliche-vorsorge']).toBe(700030)
+    expect(familyAllowancesIn(["Kinderzulagen 1'234.01", 'Ausbildungszulagen 200,10'])).toBe(143411)
+    expect(familyAllowancesIn(['Kinderzulagen 1234.01'])).toBe(123401)
+  })
+
   it('reads the head and every Ziffer of a PDF text layer', () => {
     const read = parseChSalaryCertificateText(PDF)
     expect(read.taxYear).toBe(2025)
@@ -73,23 +105,23 @@ describe('parseChSalaryCertificateText', () => {
     expect(read.freeTransport).toBe(false)
     expect(read.holder).toBe('Muster Anna')
     expect(read.amounts).toEqual({
-      lohn: 100000,
-      gehaltsnebenleistungen: 2400,
-      'unregelmaessige-leistungen': 1500,
-      'andere-leistungen': -100,
-      'bruttolohn-total': 103800,
-      'ahv-beitraege': 6900,
-      'berufliche-vorsorge': 7000,
-      nettolohn: 89900,
-      quellensteuer: 4321,
+      lohn: 10000000,
+      gehaltsnebenleistungen: 240000,
+      'unregelmaessige-leistungen': 150000,
+      'andere-leistungen': -10000,
+      'bruttolohn-total': 10380000,
+      'ahv-beitraege': 690000,
+      'berufliche-vorsorge': 700000,
+      nettolohn: 8990000,
+      quellensteuer: 432100,
     })
-    expect(read.pension).toEqual({ ordinary: 6000, buyIn: 1000 })
+    expect(read.pension).toEqual({ ordinary: 600000, buyIn: 100000 })
   })
 
   it('checks itself: Ziffer 8 is 1 to 7, Ziffer 11 is 8 less 9 and 10', () => {
     const read = parseChSalaryCertificateText(PDF)
     expect(read.checks).toEqual({ gross: 'ok', net: 'ok' })
-    expect(read.fields['bruttolohn-total']).toMatchObject({ value: 103800, status: 'ok' })
+    expect(read.fields['bruttolohn-total']).toMatchObject({ value: 10380000, status: 'ok' })
   })
 
   it('marks the figures of a sum that does not add up for checking', () => {
@@ -101,9 +133,9 @@ describe('parseChSalaryCertificateText', () => {
     expect(read.fields.lohn?.status).toBe('ok')
   })
 
-  it('never offers a negative figure as done: the mask holds none', () => {
+  it('requires confirmation of signed line 7 before any transfer', () => {
     const read = parseChSalaryCertificateText(PDF)
-    expect(read.fields['andere-leistungen']).toMatchObject({ value: -100, status: 'pruefen', reason: 'negative' })
+    expect(read.fields['andere-leistungen']).toMatchObject({ value: -10000, status: 'pruefen', reason: 'negative' })
   })
 
   it('reads amounts with an apostrophe and amounts OCR moved to the next line', () => {
@@ -120,7 +152,7 @@ describe('parseChSalaryCertificateText', () => {
     const read = parseChSalaryCertificateText(ocr)
     expect(read.taxYear).toBe(2024)
     // The withholding tax is a deduction: its "-" is no negative figure (the adviser files 896).
-    expect(read.amounts).toMatchObject({ lohn: 19900, 'bruttolohn-total': 19900, 'ahv-beitraege': 1347, 'berufliche-vorsorge': 1181, nettolohn: 17372, quellensteuer: 896 })
+    expect(read.amounts).toMatchObject({ lohn: 1990000, 'bruttolohn-total': 1990000, 'ahv-beitraege': 134700, 'berufliche-vorsorge': 118100, nettolohn: 1737200, quellensteuer: 89600 })
     expect(read.checks).toEqual({ gross: 'ok', net: 'ok' })
   })
 
@@ -157,14 +189,14 @@ describe('parseChSalaryCertificateText', () => {
     expect(read.canteen).toBe(true)
     expect(read.holder).toBe('Muster Anna')
     expect(read.amounts).toEqual({
-      lohn: 100500,
-      'unregelmaessige-leistungen': 3000,
-      'andere-leistungen': 500,
-      'bruttolohn-total': 104000,
-      'ahv-beitraege': 6500,
-      'berufliche-vorsorge': 4500,
-      nettolohn: 93000,
-      quellensteuer: 4800,
+      lohn: 10050000,
+      'unregelmaessige-leistungen': 300000,
+      'andere-leistungen': 50000,
+      'bruttolohn-total': 10400000,
+      'ahv-beitraege': 650000,
+      'berufliche-vorsorge': 450000,
+      nettolohn: 9300000,
+      quellensteuer: 480000,
     })
     expect(read.checks).toEqual({ gross: 'ok', net: 'ok' })
   })
@@ -213,16 +245,16 @@ describe('parseChSalaryCertificateText', () => {
     const read = parseChSalaryCertificateText(text)
     expect(read).toMatchObject({ taxYear: 2025, period: { from: '2025-01-01', to: '2025-12-31' }, canteen: true, freeTransport: false, holder: 'Muster Anna' })
     expect(read.amounts).toEqual({
-      lohn: 100000,
-      'unregelmaessige-leistungen': 1500,
-      'andere-leistungen': -100,
-      'bruttolohn-total': 101400,
-      'ahv-beitraege': 6900,
-      'berufliche-vorsorge': 6000,
-      nettolohn: 88500,
-      quellensteuer: 4321,
+      lohn: 10000000,
+      'unregelmaessige-leistungen': 150000,
+      'andere-leistungen': -10000,
+      'bruttolohn-total': 10140000,
+      'ahv-beitraege': 690000,
+      'berufliche-vorsorge': 600000,
+      nettolohn: 8850000,
+      quellensteuer: 432100,
     })
-    expect(read.pension).toEqual({ ordinary: 6000, buyIn: null })
+    expect(read.pension).toEqual({ ordinary: 600000, buyIn: null })
     expect(read.checks).toEqual({ gross: 'ok', net: 'ok' })
     expect(read.missing).toEqual([])
   })
@@ -253,7 +285,7 @@ describe('parseChSalaryCertificateText', () => {
     ].join('\n')
     const read = parseChSalaryCertificateText(text)
     expect(read).toMatchObject({ taxYear: 2025, period: { from: '2025-01-01', to: '2025-12-31' }, canteen: true, freeTransport: false, holder: 'Muster Anna' })
-    expect(read.amounts).toMatchObject({ lohn: 100500, 'bruttolohn-total': 100500 })
+    expect(read.amounts).toMatchObject({ lohn: 10050000, 'bruttolohn-total': 10050000 })
   })
 
   // Real-data run: margin noise before „14.“ hid the heading, and a figure of the pages behind the form
@@ -271,7 +303,7 @@ describe('parseChSalaryCertificateText', () => {
     const read = parseChSalaryCertificateText(text)
     expect(read.amounts.spesen).toBeUndefined()
     expect(read.amounts['weitere-nebenleistungen']).toBeUndefined()
-    expect(read.amounts.quellensteuer).toBe(4321)
+    expect(read.amounts.quellensteuer).toBe(432100)
   })
 
   it('reads the cross of box F where it stands beside the free transport', () => {
@@ -282,7 +314,7 @@ describe('parseChSalaryCertificateText', () => {
 
   it('repairs a torn figure only when the form’s sum asks for exactly its digits', () => {
     const torn = PDF.replace('100.000', '1 0 0 000')
-    expect(parseChSalaryCertificateText(torn).amounts.lohn).toBe(100000)
+    expect(parseChSalaryCertificateText(torn).amounts.lohn).toBe(10000000)
     const wrong = PDF.replace('100.000', '1 0 7 000')
     const read = parseChSalaryCertificateText(wrong)
     expect(read.amounts.lohn).toBe(0)
@@ -308,13 +340,32 @@ describe('selectChCertificateRelevantLines', () => {
 })
 
 describe('applyChCertificateTextFallback', () => {
+  it('repairs torn digits with a CHF suffix only if the other rows corroborate them', () => {
+    const read = parseChSalaryCertificateText('1. Lohn 1 23 456.01 CHF\n8. Bruttolohn total 123 456.01 CHF')
+    expect(read.amounts.lohn).toBe(12345601)
+    expect(read.checks.gross).toBe('ok')
+    expect(parseChSalaryCertificateText('1. Lohn 1 24 456.01 CHF\n8. Bruttolohn total 123 456.01 CHF').checks.gross).toBe('conflict')
+  })
+
+  it('requires the printed sign of a suggested line 7 and keeps it for review', () => {
+    const empty = parseChSalaryCertificateText('')
+    const suggested = (value: number, printed: string) => applyChCertificateTextFallback(empty, { 'andere-leistungen': value }, printed).fields['andere-leistungen']
+    for (const printed of ['-118.40', '−118,40', '118.40-']) {
+      expect(suggested(-118.4, printed)).toEqual({ value: -11840, status: 'pruefen', reason: 'llm_suggested' })
+      expect(suggested(118.4, printed)).toBeUndefined()
+    }
+    expect(suggested(-118.4, '118.40')).toBeUndefined()
+    expect(applyChCertificateTextFallback(empty, { lohn: -118.4 }, '-118.40').amounts.lohn).toBeUndefined()
+    expect(applyChCertificateTextFallback(empty, { 'ahv-beitraege': 118.4 }, '-118.40').amounts['ahv-beitraege']).toBe(11840)
+  })
+
   it('fills only empty Ziffern, only with amounts printed in the text it saw, never as done', () => {
     const read = parseChSalaryCertificateText(PDF.replace(/^12\..*$/m, '12. Quellensteuerabzug'))
     const grounding = `${selectChCertificateRelevantLines(PDF)}`
     const merged = applyChCertificateTextFallback(read, { quellensteuer: 4321, lohn: 1, nettolohn: 99999 }, grounding)
-    expect(merged.fields.quellensteuer).toMatchObject({ value: 4321, status: 'pruefen', reason: 'llm_suggested' })
-    expect(merged.fields.lohn).toMatchObject({ value: 100000 })
-    expect(merged.amounts.nettolohn).toBe(89900)
+    expect(merged.fields.quellensteuer).toMatchObject({ value: 432100, status: 'pruefen', reason: 'llm_suggested' })
+    expect(merged.fields.lohn).toMatchObject({ value: 10000000 })
+    expect(merged.amounts.nettolohn).toBe(8990000)
   })
 })
 
@@ -339,9 +390,9 @@ describe('certificateHolderPerson', () => {
 
 describe('familyAllowancesIn (both parents Grenzgänger, ADR-0088)', () => {
   it('reads the allowances the remarks name, and adds several up', () => {
-    expect(familyAllowancesIn(['15. Bemerkungen   Kinderzulagen CHF 2\'580, im Lohn enthalten'])).toBe(2580)
-    expect(familyAllowancesIn(['Familienzulagen: 3\'870.00', 'davon Ausbildungszulagen 1\'200'])).toBe(3870)
-    expect(familyAllowancesIn(['Kinderzulagen 2\'400', 'Ausbildungszulagen 1\'200'])).toBe(3600)
+    expect(familyAllowancesIn(['15. Bemerkungen   Kinderzulagen CHF 2\'580, im Lohn enthalten'])).toBe(258000)
+    expect(familyAllowancesIn(['Familienzulagen: 3\'870.00', 'davon Ausbildungszulagen 1\'200'])).toBe(387000)
+    expect(familyAllowancesIn(['Kinderzulagen 2\'400', 'Ausbildungszulagen 1\'200'])).toBe(360000)
   })
   it('gives nothing when the remark only says they are included', () => {
     expect(familyAllowancesIn(['15. Bemerkungen   Kinderzulagen im Lohn enthalten'])).toBeNull()
@@ -350,24 +401,24 @@ describe('familyAllowancesIn (both parents Grenzgänger, ADR-0088)', () => {
 })
 
 describe('dailyBenefitIn: a paid-out daily benefit named in the remarks (real-data run)', () => {
-  it('reads a sickness benefit with its amount in whole francs', () => {
-    expect(dailyBenefitIn(["15. Bemerkungen   KK-Taggeld Verrechnung: 12'345.00 CHF"])).toEqual({ kind: 'sickness', amountChf: 12345 })
-    expect(dailyBenefitIn(['Krankentaggeld CHF 4’820.60 in Ziffer 1 enthalten'])).toEqual({ kind: 'sickness', amountChf: 4821 })
-    expect(dailyBenefitIn(['Bemerkungen', 'Taggelder 3100'])).toEqual({ kind: 'sickness', amountChf: 3100 })
-    // German grouping (real case): „3.853,10“ is 3.853 CHF, not 3,85.
-    expect(dailyBenefitIn(['KK-Taggeld Verrechnung: 3.853,10 CHF'])).toEqual({ kind: 'sickness', amountChf: 3853 })
-    expect(dailyBenefitIn(['KK-Taggeld Verrechnung: 20.843 CHF'])).toEqual({ kind: 'sickness', amountChf: 20843 })
-    expect(dailyBenefitIn(['KK-Taggeld Verrechnung 3853.10'])).toEqual({ kind: 'sickness', amountChf: 3853 })
+  it('reads a sickness benefit with its exact amount including rappen', () => {
+    expect(dailyBenefitIn(["15. Bemerkungen   KK-Taggeld Verrechnung: 12'345.00 CHF"])).toEqual({ kind: 'sickness', amountRappen: 1234500 })
+    expect(dailyBenefitIn(['Krankentaggeld CHF 4’820.60 in Ziffer 1 enthalten'])).toEqual({ kind: 'sickness', amountRappen: 482060 })
+    expect(dailyBenefitIn(['Bemerkungen', 'Taggelder 3100'])).toEqual({ kind: 'sickness', amountRappen: 310000 })
+    // German grouping (real case): „3.853,10“ includes ten rappen.
+    expect(dailyBenefitIn(['KK-Taggeld Verrechnung: 3.853,10 CHF'])).toEqual({ kind: 'sickness', amountRappen: 385310 })
+    expect(dailyBenefitIn(['KK-Taggeld Verrechnung: 20.843 CHF'])).toEqual({ kind: 'sickness', amountRappen: 2084300 })
+    expect(dailyBenefitIn(['KK-Taggeld Verrechnung 3853.10'])).toEqual({ kind: 'sickness', amountRappen: 385310 })
   })
 
   it('tells an accident benefit apart', () => {
-    expect(dailyBenefitIn(["Unfalltaggeld 2'250.00"])).toEqual({ kind: 'accident', amountChf: 2250 })
-    expect(dailyBenefitIn(['UVG-Taggeld CHF 900'])).toEqual({ kind: 'accident', amountChf: 900 })
-    expect(dailyBenefitIn(['Taggeld SUVA verrechnet'])).toEqual({ kind: 'accident', amountChf: null })
+    expect(dailyBenefitIn(["Unfalltaggeld 2'250.00"])).toEqual({ kind: 'accident', amountRappen: 225000 })
+    expect(dailyBenefitIn(['UVG-Taggeld CHF 900'])).toEqual({ kind: 'accident', amountRappen: 90000 })
+    expect(dailyBenefitIn(['Taggeld SUVA verrechnet'])).toEqual({ kind: 'accident', amountRappen: null })
   })
 
   it('keeps the kind when no amount is readable', () => {
-    expect(dailyBenefitIn(['KK-Taggeld Verrechnung'])).toEqual({ kind: 'sickness', amountChf: null })
+    expect(dailyBenefitIn(['KK-Taggeld Verrechnung'])).toEqual({ kind: 'sickness', amountRappen: null })
   })
 
   it('reads nothing from a premium, an insurance or an ordinary certificate', () => {
@@ -377,7 +428,7 @@ describe('dailyBenefitIn: a paid-out daily benefit named in the remarks (real-da
   })
 
   it('is part of what the parser reads', () => {
-    expect(parseChSalaryCertificateText("15. Bemerkungen\nKK-Taggeld Verrechnung: 12'345 CHF").dailyBenefit).toEqual({ kind: 'sickness', amountChf: 12345 })
+    expect(parseChSalaryCertificateText("15. Bemerkungen\nKK-Taggeld Verrechnung: 12'345 CHF").dailyBenefit).toEqual({ kind: 'sickness', amountRappen: 1234500 })
     expect(parseChSalaryCertificateText('15. Bemerkungen').dailyBenefit).toBeNull()
   })
 })
@@ -386,12 +437,12 @@ describe('dailyBenefitIn: a paid-out daily benefit named in the remarks (real-da
 // übernommen“ were not read. The employer's premiums are wage to add back (N-Gre Zeilen 18/19).
 describe('employerPremiumsIn: premiums the employer paid for the employee, named in the remarks', () => {
   it('reads the daily sickness insurance and the NBU premium the employer took over', () => {
-    expect(employerPremiumsIn(['15. Bemerkungen', 'Krankentaggeld 6.382,35 vom Arbeitgeber übernommen', 'NBU 608,40 vom Arbeitgeber übernommen'])).toEqual({ krankentaggeldArbeitgeberChf: 6382, nbuvArbeitgeberChf: 608 })
-    expect(employerPremiumsIn(["Prämie Nichtberufsunfallversicherung CHF 1'204.00 durch Arbeitgeber bezahlt"])).toEqual({ krankentaggeldArbeitgeberChf: null, nbuvArbeitgeberChf: 1204 })
+    expect(employerPremiumsIn(['15. Bemerkungen', 'Krankentaggeld 6.382,35 vom Arbeitgeber übernommen', 'NBU 608,40 vom Arbeitgeber übernommen'])).toEqual({ krankentaggeldArbeitgeberRappen: 638235, nbuvArbeitgeberRappen: 60840 })
+    expect(employerPremiumsIn(["Prämie Nichtberufsunfallversicherung CHF 1'204.00 durch Arbeitgeber bezahlt"])).toEqual({ krankentaggeldArbeitgeberRappen: null, nbuvArbeitgeberRappen: 120400 })
   })
 
   it('reads nothing from a remark without the employer, or from a paid-out benefit', () => {
-    expect(employerPremiumsIn(['NBU 608,40', "KK-Taggeld Verrechnung: 12'345.00 CHF"])).toEqual({ krankentaggeldArbeitgeberChf: null, nbuvArbeitgeberChf: null })
+    expect(employerPremiumsIn(['NBU 608,40', "KK-Taggeld Verrechnung: 12'345.00 CHF"])).toEqual({ krankentaggeldArbeitgeberRappen: null, nbuvArbeitgeberRappen: null })
   })
 
   it('is no paid-out daily benefit either', () => {

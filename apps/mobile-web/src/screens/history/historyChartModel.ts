@@ -1,3 +1,4 @@
+import { sumEuroAmounts } from '@steuereule/core'
 import type { NetFiguresDto, WorkExpenseFiguresDto, YearHistoryEntryDto } from '@steuereule/api-client'
 import { bounds, exactValue, isHouseholdOnly, percent, signedEuro, thousands, type HistoryMetric, type HistoryPerson } from './historyFormat'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
@@ -85,14 +86,14 @@ export function niceTicks(lo: number, hi: number): number[] {
   return ticks
 }
 
-function netColumn(entry: YearHistoryEntryDto, person: HistoryPerson): ChartColumn {
+function netColumn(entry: YearHistoryEntryDto, person: HistoryPerson, language: string): ChartColumn {
   const net = netFor(entry, person)
   const brutto = exactValue(net?.brutto)
   const netto = exactValue(net?.netto)
   if (net === null || brutto === null || netto === null) {
     return { year: entry.year, kind: 'gap', reason: entry.eckjahr ? 'nichtAblesbar' : 'offen' }
   }
-  const taxes = (exactValue(net.lohnsteuer) ?? 0) + (exactValue(net.solidaritaetszuschlag) ?? 0) + (exactValue(net.kirchensteuer) ?? 0)
+  const taxes = sumEuroAmounts(exactValue(net.lohnsteuer) ?? 0, exactValue(net.solidaritaetszuschlag) ?? 0, exactValue(net.kirchensteuer) ?? 0)
   const social = exactValue(net.sozialversicherung) ?? 0
   const quote = exactValue(net.nettoQuote)
   return {
@@ -104,12 +105,12 @@ function netColumn(entry: YearHistoryEntryDto, person: HistoryPerson): ChartColu
       { kind: 'steuern', value: taxes },
       { kind: 'sozialversicherung', value: social },
     ],
-    label: quote === null ? thousands(netto) : percent(quote),
+    label: quote === null ? thousands(netto, language) : percent(quote, language),
     line: null,
   }
 }
 
-function workColumn(entry: YearHistoryEntryDto, person: HistoryPerson): ChartColumn {
+function workColumn(entry: YearHistoryEntryDto, person: HistoryPerson, language: string): ChartColumn {
   const work = workFor(entry, person)
   const total = bounds(work?.total)
   if (work === null || total === null) return { year: entry.year, kind: 'gap', reason: 'offen' }
@@ -123,17 +124,17 @@ function workColumn(entry: YearHistoryEntryDto, person: HistoryPerson): ChartCol
       ]
     : [{ kind: 'summeLautBescheid', value: total.to }]
   // The assessment may give a total without a full breakdown of the original claims.
-  const sum = segments.reduce((a, s) => a + s.value, 0)
+  const sum = sumEuroAmounts(...segments.map(segment => segment.value))
   if (work.total.tier === 'bescheid' && sum > total.to) {
     segments.splice(0, segments.length, { kind: 'summeLautBescheid', value: total.to })
   }
   if (work.total.tier === 'bescheid' && sum < total.to) {
     segments.push({ kind: 'summeLautBescheid', value: total.to - sum })
   }
-  return { year: entry.year, kind: 'stack', estimated, segments, label: thousands(work.total.tier === 'bescheid' ? total.to : sum), line: work.pauschbetrag }
+  return { year: entry.year, kind: 'stack', estimated, segments, label: thousands(work.total.tier === 'bescheid' ? total.to : sum, language), line: work.pauschbetrag }
 }
 
-function refundColumn(entry: YearHistoryEntryDto): ChartColumn {
+function refundColumn(entry: YearHistoryEntryDto, language: string): ChartColumn {
   const amount = entry.erstattung.amount
   const value = exactValue(amount)
   if (value !== null) {
@@ -144,46 +145,46 @@ function refundColumn(entry: YearHistoryEntryDto): ChartColumn {
       kind: 'refund',
       value,
       declared,
-      label: signedEuro(value),
-      cutLabel: difference !== null && difference !== 0 ? signedEuro(difference) : null,
+      label: signedEuro(value, language),
+      cutLabel: difference !== null && difference !== 0 ? signedEuro(difference, language) : null,
     }
   }
   const range = bounds(amount)
-  if (range !== null) return { year: entry.year, kind: 'range', from: range.from, to: range.to, label: rangeLabel(range.from, range.to) }
+  if (range !== null) return { year: entry.year, kind: 'range', from: range.from, to: range.to, label: rangeLabel(range.from, range.to, language) }
   return { year: entry.year, kind: 'gap', reason: 'offen' }
 }
 
 /** A span in thousands. Two back payments share one minus sign (`−45,5–45,7k`), as the Verlauf's list writes them. */
-export function rangeLabel(from: number, to: number): string {
-  if (thousands(from) === thousands(to)) {
-    const exact = (n: number) => formatNumberIn(GERMAN, Math.round(n)).replace('-', '−')
+export function rangeLabel(from: number, to: number, language: string = GERMAN): string {
+  if (thousands(from, language) === thousands(to, language)) {
+    const exact = (n: number) => formatNumberIn(language, n, { maximumFractionDigits: 2 }).replace('-', '−')
     return exact(from) === exact(to) ? exact(from) : `${exact(from)}–${exact(to)}`
   }
   if (from < 0 && to < 0) {
     const [near, far] = [Math.abs(from), Math.abs(to)].sort((a, b) => a - b)
-    return `−${thousands(near!).replace(/k$/, '')}–${thousands(far!)}`
+    return `−${thousands(near!, language).replace(/k$/, '')}–${thousands(far!, language)}`
   }
-  return `${thousands(from)}–${thousands(to)}`
+  return `${thousands(from, language)}–${thousands(to, language)}`
 }
 
-function quoteColumn(entry: YearHistoryEntryDto): ChartColumn {
+function quoteColumn(entry: YearHistoryEntryDto, language: string): ChartColumn {
   const effective = bounds(entry.steuerquote.effective)
   if (effective === null) return { year: entry.year, kind: 'gap', reason: entry.eckjahr ? 'nichtAblesbar' : 'offen' }
   const marginal = exactValue(entry.steuerquote.marginal) ?? bounds(entry.steuerquote.marginal)?.to ?? null
-  const label = effective.from === effective.to ? percent(effective.from) : `${formatNumberIn(GERMAN, effective.from, { maximumFractionDigits: 1 })}–${percent(effective.to)}`
+  const label = effective.from === effective.to ? percent(effective.from, language) : `${formatNumberIn(language, effective.from, { maximumFractionDigits: 1 })}–${percent(effective.to, language)}`
   return { year: entry.year, kind: 'quote', from: effective.from, to: effective.to, marginal, label }
 }
 
-function columnFor(entry: YearHistoryEntryDto, metric: HistoryMetric, person: HistoryPerson): ChartColumn {
+function columnFor(entry: YearHistoryEntryDto, metric: HistoryMetric, person: HistoryPerson, language: string): ChartColumn {
   switch (metric) {
     case 'netto':
-      return netColumn(entry, person)
+      return netColumn(entry, person, language)
     case 'werbungskosten':
-      return workColumn(entry, person)
+      return workColumn(entry, person, language)
     case 'erstattung':
-      return refundColumn(entry)
+      return refundColumn(entry, language)
     case 'steuerquote':
-      return quoteColumn(entry)
+      return quoteColumn(entry, language)
   }
 }
 
@@ -193,7 +194,7 @@ function extentOf(column: ChartColumn): number[] {
     case 'gap':
       return []
     case 'stack':
-      return [0, column.segments.reduce((a, s) => a + s.value, 0), ...(column.line === null ? [] : [column.line])]
+      return [0, sumEuroAmounts(...column.segments.map(segment => segment.value)), ...(column.line === null ? [] : [column.line])]
     case 'range':
       return [0, column.from, column.to]
     case 'refund':
@@ -228,9 +229,9 @@ function withoutOutliers(columns: readonly ChartColumn[]): { readonly values: nu
 }
 
 /** The chart of one key figure over the years (mock `chart()`): one column per year, oldest first. */
-export function buildChart(entries: readonly YearHistoryEntryDto[], metric: HistoryMetric, person: HistoryPerson): ChartModel {
+export function buildChart(entries: readonly YearHistoryEntryDto[], metric: HistoryMetric, person: HistoryPerson, language: string = GERMAN): ChartModel {
   const who = effectivePerson(metric, person)
-  const columns = entries.map((e) => columnFor(e, metric, who))
+  const columns = entries.map((e) => columnFor(e, metric, who, language))
   const values = columns.flatMap(extentOf)
   const unit = metric === 'steuerquote' ? 'percent' : 'euro'
   let ticks: number[]

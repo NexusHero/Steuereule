@@ -67,6 +67,7 @@ function HistoryLoaded({ data, openYear, onOpenYearDetail, onOpenDevelopment, on
       body={tr('verlauf.upload.text')}
       cta={tr('verlauf.upload.cta')}
       onOpenDrafts={onOpenDrafts}
+      onReviewed={onOpenYearDetail}
       testID="verlauf-upload"
     />
   )

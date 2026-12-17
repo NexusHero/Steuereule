@@ -1,6 +1,7 @@
+import { moneyCount, moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
-import { RECEIPT_READ_REASONS, SCREENS, type LstbFieldReason, type ReceiptReadReason, type Screen } from '@steuereule/core'
+import { RECEIPT_READ_REASONS, SCREENS, type Cents, type Rappen, type WireMoney, type LstbFieldReason, type ReceiptReadReason, type Screen } from '@steuereule/core'
 import { AdvisorActionProposalDto, AdvisorChatMessageDto, CalculationTermDto } from '../../common/dto/advisor-chat-message.dto.js'
 import { ReceiptDuplicateDto, ReceiptProcessingDto } from './receipt-response.dto.js'
 
@@ -53,6 +54,9 @@ export class ParseReceiptDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
+  // Parser metadata is a display name, never a path. Keep Unicode and ordinary punctuation.
+  @Matches(/^[^/\\\p{Cc}]+$/u)
+  @Matches(/[^.\s]/u)
   fileName!: string
 
   @ApiPropertyOptional({
@@ -229,8 +233,19 @@ export class ParsedReceiptDataDto {
   @ApiProperty({ type: String, nullable: true, example: '2025-05-10' })
   receiptDate!: string | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 480 })
-  amountEur!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 480 })
+  amountEur!: Cents | null
+
+  @ApiPropertyOptional({ ...moneyUnit('minor'),
+    type: 'object',
+    additionalProperties: true,
+    description: 'Unrounded amount on the source invoice. Exactly one integer, never converted between currencies.',
+    oneOf: ['cent', 'rappen'].map(unit => ({
+      type: 'object' as const, additionalProperties: false, required: [unit],
+      properties: { [unit]: { type: 'integer' as const, minimum: 0, maximum: Number.MAX_SAFE_INTEGER } },
+    })),
+  })
+  originalAmount?: WireMoney
 
   @ApiProperty({ type: String, nullable: true, enum: SCREENS, example: 'interview' })
   suggestedScreen!: Screen | null
@@ -238,8 +253,8 @@ export class ParsedReceiptDataDto {
   @ApiProperty({ type: String, nullable: true, example: 'fortbildung' })
   suggestedField!: string | null
 
-  @ApiProperty({ type: String, nullable: true, example: 'Ja' })
-  suggestedValue!: string | null
+  @ApiProperty({ ...moneyUnit('catalog'), type: String, nullable: true, example: 'Ja' })
+  suggestedValue!: string | Cents | Rappen | null
 
   @ApiProperty({ type: String, example: 'Arbeitsmittel-Rechnung über 480 € erkannt.' })
   summary!: string
@@ -249,8 +264,8 @@ export class ParsedReceiptDataDto {
 }
 
 export class LstbExtractedFieldDto {
-  @ApiProperty({ type: Number, nullable: true, example: 54320 })
-  value!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 54320 })
+  value!: Cents | null
 
   @ApiProperty({ type: String, enum: ['ok', 'pruefen'], example: 'ok' })
   status!: 'ok' | 'pruefen'
@@ -335,14 +350,14 @@ export class LstbYearConflictDto {
 }
 
 export class LstbExistingValuesDto {
-  @ApiProperty({ type: Number, nullable: true, example: 50000 })
-  bruttoarbeitslohn!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 50000 })
+  bruttoarbeitslohn!: Cents | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 9000 })
-  lohnsteuer!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 9000 })
+  lohnsteuer!: Cents | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 10000 })
-  sozialversicherung!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 10000 })
+  sozialversicherung!: Cents | null
 }
 
 export class LstbExistingConflictDto {
@@ -401,8 +416,8 @@ export class ChCertificateFieldDto {
   @ApiProperty({ type: String, example: '8' })
   digit!: string
 
-  @ApiProperty({ type: Number, example: 121022, description: 'CHF as printed; negative where the certificate prints one.' })
-  value!: number
+  @ApiProperty({ ...moneyCount('rappen'), example: 121022, description: 'CHF as printed; negative where the certificate prints one.' })
+  value!: Rappen
 
   @ApiProperty({ type: String, enum: ['ok', 'pruefen'] })
   status!: 'ok' | 'pruefen'
@@ -423,8 +438,8 @@ export class ChDailyBenefitDto {
   @ApiProperty({ type: String, enum: ['sickness', 'accident'], description: 'Krankentaggeld, or a benefit after an accident (Unfalltaggeld, UVG, SUVA), which is taxed differently.' })
   kind!: 'sickness' | 'accident'
 
-  @ApiProperty({ type: Number, nullable: true, example: 12345, description: 'Whole CHF as the remark prints it; null when it names no amount.' })
-  amountChf!: number | null
+  @ApiProperty({ ...moneyCount('rappen'), nullable: true, example: 12345, description: 'Whole CHF as the remark prints it; null when it names no amount.' })
+  amountChf!: Rappen | null
 }
 
 export class ParsedChCertificateResponseDto {
@@ -482,8 +497,8 @@ export class ChLetterFieldDto {
   @ApiProperty({ type: String, example: 'pkArbeitgeberGesamtChf' })
   field!: string
 
-  @ApiProperty({ type: Number, example: 7362 })
-  value!: number
+  @ApiProperty({ ...moneyCount('rappen'), example: 7362 })
+  value!: Rappen
 
   @ApiProperty({ type: String, enum: ['ok', 'pruefen'] })
   status!: 'ok' | 'pruefen'

@@ -3,14 +3,18 @@
 // concrete fields of a person, a child or a rental object that would close it, reads which of them
 // are still empty, and says for each whether the owl may prepare it or where the user enters it.
 // Deterministic: the model gets it as a checklist, and the app asks it itself when the model does not.
+import { FIRST_COMBINED_RENTAL_AFA_YEAR } from '../math/tax-parameters'
 import { mandatoryCapitalFields, classifyCapitalDepot } from '../domains/capital'
+import { asCents, asRappen, exactCentsFromText, exactRappenFromText } from '../common/cents'
+import { buildingDepreciationCents, depreciationMonths } from '../domains/rental'
 import { lstbSubsidyQuestionOpen } from '../domains/lstb'
-import { dailyBenefitAmountField, isDailyBenefitSource } from '../domains/daily-benefit'
-import { DAILY_BENEFIT_GAP_QUESTION, dailyBenefitHint } from './entry-rules'
-import { AMOUNT_LATER } from '../domains/answers'
+import { ahvContributionHintRappen, dailyBenefitAmountField, isDailyBenefitSource, needsClaimClarification, sicknessClaimOpen } from '../domains/daily-benefit'
+import { benefitEnquiry } from './advisor-request'
+import { DAILY_BENEFIT_GAP_QUESTION } from './entry-rules'
+import { isValidAnswer } from './interview'
 import { PERSON_B_HANDLE, PERSON_B_SCREENS, PERSON_B_INTERVIEW_FIELDS, type AdvisorPerson } from './advisor-household'
 import { isAiWritableField } from './field-catalog'
-import type { Screen } from './marking'
+import type { MarkedValue, Screen } from './marking'
 
 /** One field the plan reads to decide what to ask: whose, which mask, which record. */
 export interface PrintoutGapTarget {
@@ -60,7 +64,8 @@ export interface PrintoutGapPlan {
   readonly unplanned: readonly string[]
 }
 
-export type PrintoutGapValues = Readonly<Record<string, string | null | undefined>>
+type GapValue = MarkedValue | undefined
+export type PrintoutGapValues = Readonly<Record<string, GapValue>>
 
 export function printoutGapKey(target: Pick<PrintoutGapTarget, 'person' | 'screen' | 'field' | 'record'>): string {
   return `${target.person}|${target.screen}${target.record ? `:${target.record}` : ''}.${target.field}`
@@ -138,6 +143,8 @@ const TEXTS: Readonly<Record<string, FieldText>> = {
   'vermietung.hausnummer': { question: 'Hausnummer des Objekts?', keywords: ['adresse', 'anschrift', 'hausnummer'] },
   'vermietung.plz': { question: 'Postleitzahl des Objekts?', keywords: ['adresse', 'anschrift', 'postleitzahl'] },
   'vermietung.city': { question: 'Ort des Objekts?', keywords: ['adresse', 'anschrift', 'ort'] },
+  'vermietung.anschaffungsdatum': { question: 'Wann hast du das Mietobjekt angeschafft?', keywords: ['anschaffung', 'datum'] },
+  'vermietung.depreciationStatement': { question: 'Welcher Jahresbetrag steht in der gesonderten Aufstellung zur Gebäude-AfA?', keywords: ['afa', 'aufstellung'] },
   'vermietung.depreciationAsLastYear': { question: 'Läuft die Abschreibung (AfA) wie im Vorjahr weiter?', keywords: ['afa', 'abschreibung'] },
   // The fixed rules (ADR-0093): asked while the stored values leave them open.
   'lstb.zuschuesseKvPv': { question: 'Lohnsteuerbescheinigung Zeile 24: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung (auch 0)? Zeile 25 oder 26 ist gefüllt, ohne Zeile 24 ist die Sozialversicherung nicht vollständig.', keywords: ['zeile 24', 'arbeitgeberzusch'] },
@@ -239,7 +246,7 @@ const CHILD_FIELDS = [
   'childBenefitToMeAllYear',
   'swissFamilyAllowancePayer',
 ] as const
-const RENTAL_FIELDS = ['mieteinnahmen', 'werbungskosten', 'anschaffungskosten', 'baujahr', 'strasse', 'hausnummer', 'plz', 'city', 'depreciationAsLastYear'] as const
+const RENTAL_FIELDS = ['mieteinnahmen', 'werbungskosten', 'anschaffungskosten', 'baujahr', 'strasse', 'hausnummer', 'plz', 'city', 'depreciationAsLastYear', 'anschaffungsdatum', 'depreciationStatement'] as const
 const PERSON_B_FIELDS: readonly (readonly [Screen, string, boolean])[] = [
   ['profil', 'firstName', true],
   ['profil', 'lastName', true],
@@ -271,7 +278,7 @@ export function printoutGapReads(missing: readonly string[], ctx: PrintoutGapCon
       for (const person of ['A', 'B'] as const) add(code, person, 'chLohnausweis', 'familienzulagenChf')
     } else if (code === 'personB') {
       for (const [screen, field] of PERSON_B_FIELDS) add(code, 'B', screen, field)
-    } else if (code === 'vermietung') {
+    } else if (code === 'vermietung' || code === 'anlageVAfaNeu') {
       for (const handle of ctx.rentals) for (const field of RENTAL_FIELDS) add(code, 'A', 'vermietung', field, handle)
     } else if (code === 'riester') {
       add(code, 'A', 'interview', 'riester-art')
@@ -341,8 +348,11 @@ const RULE_READS: Readonly<Record<string, readonly (readonly [Screen, string])[]
 }
 
 /** The fields a fixed rule still needs, from the values read for it; a third element is added to the question. */
-function ruleGaps(code: string, read: (screen: Screen, field: string) => string | null | undefined, taxYear: number | undefined): [Screen, string, string?][] {
-  const amount = (screen: Screen, field: string): number | null => (isInteger(read(screen, field)) ? Number(read(screen, field)) : null)
+function ruleGaps(code: string, read: (screen: Screen, field: string) => GapValue, taxYear: number | undefined): [Screen, string, string?][] {
+  const amount = (screen: Screen, field: string): number | null => {
+    const value = read(screen, field)
+    return isInteger(value) ? Number(value) : null
+  }
   const out: [Screen, string, string?][] = []
   if (code.startsWith('regelLstb')) {
     if (lstbSubsidyQuestionOpen({ kvArbeitnehmer: amount('lstb', 'kvArbeitnehmer'), pvArbeitnehmer: amount('lstb', 'pvArbeitnehmer'), zuschuesseKvPv: amount('lstb', 'zuschuesseKvPv') })) {
@@ -369,7 +379,7 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
     const gate = read('interview', 'vorauszahlungen-gate')
     const paid = read('interview', 'vorauszahlungen-betrag')
     if (gate !== 'Ja' && gate !== 'Nein') out.push(['interview', 'vorauszahlungen-gate'])
-    else if (gate === 'Ja' && !isInteger(paid) && paid !== AMOUNT_LATER) out.push(['interview', 'vorauszahlungen-betrag'])
+    else if (gate === 'Ja' && !(typeof paid === 'number' ? isInteger(paid) : typeof paid === 'string' && isValidAnswer('vorauszahlungen-betrag', paid))) out.push(['interview', 'vorauszahlungen-betrag'])
   }
   return out
 
@@ -389,10 +399,17 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
     // Where the money came from decides the field (ADR-0072, Punkt 5): first the source, then the amount it needs.
     const gross = amount('chLohnausweis', 'bruttolohn-total')
     if ((gross ?? 0) <= 0) return
-    const source = read('chLohnausweis', 'taggeldQuelle')
+    const source = textOf(read('chLohnausweis', 'taggeldQuelle'))
+    if (needsClaimClarification(source)) {
+      out.push(['chLohnausweis', 'taggeldQuelle'])
+      return
+    }
     if (isDailyBenefitSource(source)) {
       const field = dailyBenefitAmountField(source)
-      if (field !== null && amount('chLohnausweis', field) === null) out.push(['chLohnausweis', field])
+      if (field !== null) {
+        const value = amount('chLohnausweis', field)
+        if (value === null || sicknessClaimOpen(source, value)) out.push(['chLohnausweis', field])
+      }
       return
     }
     // Recorded before the question existed: 0 deducts nothing, an accident benefit names its source. A sickness
@@ -400,8 +417,14 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
     const sickness = amount('chLohnausweis', 'steuerfreiesKrankentaggeldChf')
     const accident = amount('chLohnausweis', 'steuerfreiesUnfalltaggeldChf')
     if (sickness === 0 || (sickness === null && accident !== null)) return
-    const allowances = read('chLohnausweis', 'familienzulagenImBruttolohn') === 'true' ? (amount('chLohnausweis', 'familienzulagenChf') ?? 0) : 0
-    const hint = taxYear === undefined ? null : dailyBenefitHint(sickness, { taxYear, grossWageChf: gross, ahvContributionsChf: amount('chLohnausweis', 'ahv-beitraege'), familyAllowancesChf: allowances })
+    const allowances = read('chLohnausweis', 'familienzulagenImBruttolohn') === 'true' ? read('chLohnausweis', 'familienzulagenChf') : null
+    const contributions = read('chLohnausweis', 'ahv-beitraege')
+    const candidate = read('chLohnausweis', 'steuerfreiesKrankentaggeldChf')
+    const wage = read('chLohnausweis', 'bruttolohn-total')
+    const hint = taxYear === undefined || !isInteger(candidate) || !isInteger(wage) || !isInteger(contributions) ? null : ahvContributionHintRappen({
+      taxYear, grossWageChf: rappen(wage), ahvContributionsChf: rappen(contributions), candidateChf: rappen(candidate),
+      familyAllowancesChf: isInteger(allowances) ? rappen(allowances) : asRappen(0),
+    })
     out.push(hint === null ? ['chLohnausweis', 'taggeldQuelle'] : ['chLohnausweis', 'taggeldQuelle', hint])
   }
 
@@ -417,8 +440,12 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
   }
 }
 
-const empty = (value: string | null | undefined): boolean => value === null || value === undefined || value.trim() === ''
-const isInteger = (value: string | null | undefined): boolean => value !== null && value !== undefined && /^\d+$/.test(value)
+const textOf = (value: GapValue) => typeof value === 'string' ? value : null
+const empty = (value: GapValue): boolean => value == null || (typeof value === 'string' && value.trim() === '')
+const isInteger = (value: GapValue): value is Extract<MarkedValue, number> | `${number}` =>
+  typeof value === 'number' ? Number.isSafeInteger(value) && value >= 0 : typeof value === 'string' && /^\d+$/.test(value)
+const rappen = (value: NonNullable<MarkedValue>) => typeof value === 'number' ? asRappen(value) : exactRappenFromText(value)
+const cents = (value: NonNullable<MarkedValue>) => typeof value === 'number' ? asCents(value) : exactCentsFromText(value)
 
 /** Whether the owl may draft this field for this person, as the write path would allow it. */
 function owlMayDraft(ctx: PrintoutGapContext, target: PrintoutGapTarget): boolean {
@@ -452,7 +479,7 @@ function questionFor(ctx: PrintoutGapContext, target: PrintoutGapTarget, require
 }
 
 /** The fields of one Grenzgänger that the N-Gre still lacks (`nGreGap` in the printout, field by field). */
-function crossBorderGaps(read: (screen: Screen, field: string) => string | null | undefined): [Screen, string][] {
+function crossBorderGaps(read: (screen: Screen, field: string) => GapValue): [Screen, string][] {
   const out: [Screen, string][] = []
   const residence = read('interview', 'ch-wohnsitz')
   if (empty(residence)) out.push(['interview', 'ch-wohnsitz'])
@@ -466,7 +493,7 @@ function crossBorderGaps(read: (screen: Screen, field: string) => string | null 
   // something; an employer paying all of it gives its CHF amount too.
   const sickPay = read('chLohnausweis', 'krankentaggeldChf')
   const sickShare = read('chLohnausweis', 'krankentaggeldArbeitgeberProzent')
-  if (empty(sickShare) && isInteger(sickPay) && sickPay !== '0') out.push(['chLohnausweis', 'krankentaggeldArbeitgeberProzent'])
+  if (empty(sickShare) && isInteger(sickPay) && Number(sickPay) > 0) out.push(['chLohnausweis', 'krankentaggeldArbeitgeberProzent'])
   if (sickShare === '100' && !isInteger(read('chLohnausweis', 'krankentaggeldArbeitgeberChf'))) out.push(['chLohnausweis', 'krankentaggeldArbeitgeberChf'])
   const accidentShare = read('chLohnausweis', 'nbuvArbeitgeberProzent')
   if (empty(accidentShare)) out.push(['chLohnausweis', 'nbuvArbeitgeberProzent'])
@@ -475,7 +502,7 @@ function crossBorderGaps(read: (screen: Screen, field: string) => string | null 
 }
 
 /** The fields of one child the Anlage Kind still lacks (`childGap` in the printout); soft ones last. */
-function childGaps(ctx: PrintoutGapContext, read: (field: string) => string | null | undefined, swissAllowance: boolean): { hard: string[]; soft: string[] } {
+function childGaps(ctx: PrintoutGapContext, read: (field: string) => GapValue, swissAllowance: boolean): { hard: string[]; soft: string[] } {
   const hard: string[] = []
   const soft: string[] = []
   const residence = read('domesticResidenceAllYear')
@@ -498,11 +525,28 @@ function childGaps(ctx: PrintoutGapContext, read: (field: string) => string | nu
   return { hard, soft }
 }
 
-function rentalGaps(read: (field: string) => string | null | undefined): string[] {
+type RentalRead = (field: string) => GapValue
+
+function differsFromStatement(read: RentalRead, year: number | undefined): boolean {
+  const built = read('baujahr')
+  const cost = read('anschaffungskosten')
+  const date = textOf(read('anschaffungsdatum'))
+  const statement = read('depreciationStatement')
+  if (!year || year < FIRST_COMBINED_RENTAL_AFA_YEAR || !date || !isInteger(built) || !isInteger(cost) || !isInteger(statement)) return false
+  const months = depreciationMonths(year, Number(built), date)
+  if (!months || Number(date.slice(0, 4)) < Number(built)) return false
+  const amount = buildingDepreciationCents(cents(cost), Number(built), months)
+  return amount !== null && amount !== cents(statement)
+}
+
+function rentalGaps(read: RentalRead, year: number | undefined): string[] {
   const out: string[] = []
   for (const field of ['mieteinnahmen', 'werbungskosten'] as const) if (!isInteger(read(field))) out.push(field)
   for (const field of ['anschaffungskosten', 'baujahr'] as const) if (read(field) === 'unklar') out.push(field)
   for (const field of ['strasse', 'hausnummer', 'plz', 'city'] as const) if (empty(read(field))) out.push(field)
+  if (read('depreciationAsLastYear') === 'false' && (year === undefined || year >= FIRST_COMBINED_RENTAL_AFA_YEAR)) {
+    for (const field of ['anschaffungskosten', 'baujahr', 'anschaffungsdatum', 'depreciationStatement']) if (empty(read(field))) out.push(field)
+  }
   if (isInteger(read('anschaffungskosten')) && isInteger(read('baujahr')) && empty(read('depreciationAsLastYear'))) out.push('depreciationAsLastYear')
   return out
 }
@@ -532,8 +576,8 @@ export function planPrintoutGaps(missing: readonly string[], ctx: PrintoutGapCon
       for (const [screen, field] of crossBorderGaps((onScreen, name) => valueOf(person, onScreen, name))) ask({ code, person, screen, field })
     } else if (code === 'kinder') {
       askChildQuestions(code)
-    } else if (code === 'vermietung') {
-      for (const record of ctx.rentals) for (const field of rentalGaps((name) => valueOf('A', 'vermietung', name, record))) ask({ code, person: 'A', screen: 'vermietung', field, record })
+    } else if (code === 'vermietung' || code === 'anlageVAfaNeu') {
+      askRentalQuestions(code)
     } else if (code === 'riester') {
       askRiesterQuestions(code)
     } else if (code === 'regelKindergeld') {
@@ -548,6 +592,20 @@ export function planPrintoutGaps(missing: readonly string[], ctx: PrintoutGapCon
     }
   }
   return { questions: [...questions.values()], unplanned }
+
+  function askRentalQuestions(code: string) {
+    for (const record of ctx.rentals) {
+      const read: RentalRead = name => valueOf('A', 'vermietung', name, record)
+      if (read('depreciationAsLastYear') === 'false') {
+        const blocker = ctx.taxYear !== undefined && ctx.taxYear < FIRST_COMBINED_RENTAL_AFA_YEAR ? 'anlageVAfa2022'
+          : differsFromStatement(read, ctx.taxYear) ? 'anlageVAfaAbweichung' : null
+        if (blocker && !unplanned.includes(blocker)) unplanned.push(blocker)
+      } else if (read('depreciationAsLastYear') === 'true' && ctx.taxYear && (Number(read('baujahr')) === ctx.taxYear || Number(textOf(read('anschaffungsdatum'))?.slice(0, 4)) === ctx.taxYear)) {
+        if (!unplanned.includes('anlageVAfaVorjahr')) unplanned.push('anlageVAfaVorjahr')
+      }
+      for (const field of rentalGaps(read, ctx.taxYear)) ask({ code, person: 'A', screen: 'vermietung', field, record })
+    }
+  }
 
   function askChildQuestions(code: string) {
     if (ctx.children.length === 0) {
@@ -653,6 +711,7 @@ export interface PrintoutGapFollowUpInput {
  * asked now (by the model or here); `text` is what the app adds, empty when the model asked it all.
  */
 export function printoutGapFollowUp(input: PrintoutGapFollowUpInput): { readonly text: string; readonly asked: readonly string[] } | null {
+  if (benefitEnquiry(input.message)) return null
   const staged = new Set(input.stagedKeys)
   const open = input.plan.questions.filter((q) => !staged.has(q.key))
   const asks = asksWhatIsMissing(input.message)

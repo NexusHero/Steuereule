@@ -1,8 +1,8 @@
 import {
-  calculateFactor,
-  calculateWageTax,
+  calculateFactorFromCents,
+  calculateWageTaxInCents,
   isWageTaxYear,
-  kirchensteuer,
+  isChurchTaxFactor,
   soliExemptionLimits,
   solidaritaetszuschlagInCents,
   type CareInsurance,
@@ -10,9 +10,9 @@ import {
   type TaxClass,
   type WageTaxYear,
 } from '../math/tarif'
-import { centsFromEuro, euroFromCents, floorShare, WHOLE_EURO, type Cents } from '../common/cents'
+import { asCents, minorAmount, euroFromCents, floorShare, FULL_PERCENT, WHOLE_EURO, type Cents } from '../common/cents'
 import { AVERAGE_HEALTH_ADDITIONAL_RATE } from '../math/tax-parameters'
-import { employeeContributions } from './social-contributions'
+import { employeeContributionsInCents } from './social-contributions'
 
 /**
  * The tax class calculator for spouses and registered partners (#651): what each partner keeps a month in III/V, V/III,
@@ -31,9 +31,9 @@ import { employeeContributions } from './social-contributions'
 export const TAX_CLASS_COMBINATIONS = ['III/V', 'V/III', 'IV/IV', 'IV/IV-Faktor'] as const
 export type TaxClassCombination = (typeof TAX_CLASS_COMBINATIONS)[number]
 
-export interface TaxClassPartnerInput {
-  /** Voraussichtlicher Jahresarbeitslohn in euros. */
-  readonly annualGross: number
+export interface TaxClassPartnerInput<Amount extends number = number> {
+  /** Voraussichtlicher Jahresarbeitslohn in the input unit. */
+  readonly annualGross: Amount
   /** Default 0. */
   readonly churchTaxRate?: ChurchTaxFactor
   /** Zusatzbeitragssatz in percent; default the average of the year (§ 242a SGB V). */
@@ -41,57 +41,57 @@ export interface TaxClassPartnerInput {
   readonly care?: CareInsurance
 }
 
-export interface TaxClassComparisonInput {
+export interface TaxClassComparisonInput<Amount extends number = number> {
   readonly year: WageTaxYear
   /** Person A: in III/V the partner in class III. */
-  readonly partnerA: TaxClassPartnerInput
-  readonly partnerB: TaxClassPartnerInput
+  readonly partnerA: TaxClassPartnerInput<Amount>
+  readonly partnerB: TaxClassPartnerInput<Amount>
   /** The combination the couple has now, to mark it. */
   readonly current?: TaxClassCombination
 }
 
-export interface PartnerMonth {
+export interface PartnerMonth<Amount extends number = number> {
   readonly taxClass: TaxClass
   /** The § 39f factor in IV/IV with factor, else null. */
   readonly factor: number | null
-  readonly gross: number
-  readonly wageTax: number
-  readonly solidaritySurcharge: number
-  readonly churchTax: number
+  readonly gross: Amount
+  readonly wageTax: Amount
+  readonly solidaritySurcharge: Amount
+  readonly churchTax: Amount
   /** The employee's social contributions; null in the Übergangsbereich, where they are not modelled. */
-  readonly socialContributions: number | null
+  readonly socialContributions: Amount | null
   /** Gross minus taxes minus contributions; null where the contributions are. */
-  readonly net: number | null
+  readonly net: Amount | null
 }
 
-export interface TaxClassVariant {
+export interface TaxClassVariant<Amount extends number = number> {
   readonly combination: TaxClassCombination
   /** False only for the factor variant when the factor would not be below 1 (§ 39f Abs. 1 Satz 1 EStG). */
   readonly available: boolean
-  readonly partnerA: PartnerMonth
-  readonly partnerB: PartnerMonth
+  readonly partnerA: PartnerMonth<Amount>
+  readonly partnerB: PartnerMonth<Amount>
   /** Lohnsteuer, Soli and church tax of both over twelve months. */
-  readonly withheldPerYear: number
+  readonly withheldPerYear: Amount
   /** Annual tax minus withheld: above 0 a back payment, below 0 a refund. */
-  readonly settlement: number
+  readonly settlement: Amount
   /** § 46 Abs. 2 Nr. 3a EStG: both earn wages and one is in class V, or the factor is entered. */
   readonly filingMandatory: boolean
 }
 
-export interface AnnualTax {
+export interface AnnualTax<Amount extends number = number> {
   /** Y of § 39f Abs. 1 Satz 3 EStG, whole euros. */
-  readonly incomeTax: number
-  readonly solidaritySurcharge: number
-  readonly churchTax: number
-  readonly total: number
+  readonly incomeTax: Amount
+  readonly solidaritySurcharge: Amount
+  readonly churchTax: Amount
+  readonly total: Amount
 }
 
-export interface TaxClassComparison {
+export interface TaxClassComparison<Amount extends number = number> {
   readonly year: WageTaxYear
-  readonly annualTax: AnnualTax
+  readonly annualTax: AnnualTax<Amount>
   /** The factor of the Finanzamt, or null when it would not be below 1. */
   readonly factor: number | null
-  readonly variants: readonly TaxClassVariant[]
+  readonly variants: readonly TaxClassVariant<Amount>[]
   readonly current: TaxClassCombination | null
 }
 
@@ -106,12 +106,9 @@ const MONTHS = 12
 const CENT = 1
 
 /** Cents dropped: the employer pays the monthly wage, the annual figure is twelve of them. */
-function monthly(annualGross: number): number {
-  return euroFromCents(floorShare(centsFromEuro(annualGross), 1, MONTHS, CENT))
+function monthly(annualGross: Cents): Cents {
+  return floorShare(annualGross, 1, MONTHS, CENT)
 }
-
-const cents = centsFromEuro
-const euros = (c: number): number => euroFromCents(c as Cents)
 
 /**
  * Compares the Steuerklassenkombinationen of § 38b Abs. 1 Satz 2 Nr. 3 to 5 EStG and the Faktorverfahren of § 39f EStG
@@ -120,53 +117,79 @@ const euros = (c: number): number => euroFromCents(c as Cents)
  * @throws RangeError for a year without a wage tax PAP or a negative or non-finite wage.
  */
 export function compareTaxClasses(input: TaxClassComparisonInput): TaxClassComparison {
+  const partner = (p: TaxClassPartnerInput): TaxClassPartnerInput<Cents> => ({ ...p, annualGross: asCents(minorAmount(p.annualGross)) })
+  const r = compareTaxClassesInCents({ ...input, partnerA: partner(input.partnerA), partnerB: partner(input.partnerB) })
+  const month = (m: PartnerMonth<Cents>): PartnerMonth => ({
+    ...m, gross: euroFromCents(m.gross), wageTax: euroFromCents(m.wageTax),
+    solidaritySurcharge: euroFromCents(m.solidaritySurcharge), churchTax: euroFromCents(m.churchTax),
+    socialContributions: m.socialContributions === null ? null : euroFromCents(m.socialContributions),
+    net: m.net === null ? null : euroFromCents(m.net),
+  })
+  return {
+    ...r,
+    annualTax: {
+      incomeTax: euroFromCents(r.annualTax.incomeTax), solidaritySurcharge: euroFromCents(r.annualTax.solidaritySurcharge),
+      churchTax: euroFromCents(r.annualTax.churchTax), total: euroFromCents(r.annualTax.total),
+    },
+    variants: r.variants.map((v) => ({
+      ...v, partnerA: month(v.partnerA), partnerB: month(v.partnerB),
+      withheldPerYear: euroFromCents(v.withheldPerYear), settlement: euroFromCents(v.settlement),
+    })),
+  }
+}
+
+/** Integer payroll for the class combinations and the factor under § 39f EStG. */
+export function compareTaxClassesInCents(input: TaxClassComparisonInput<Cents>): TaxClassComparison<Cents> {
   const { year, partnerA, partnerB } = input
   if (!isWageTaxYear(year)) throw new RangeError(`No tax class comparison for ${String(year)}`)
   for (const p of [partnerA, partnerB]) {
-    if (!Number.isFinite(p.annualGross) || p.annualGross < 0) throw new RangeError('annualGross must be a finite amount ≥ 0')
+    if (!Number.isSafeInteger(p.annualGross) || p.annualGross < 0) throw new RangeError('annualGross must be a finite amount ≥ 0')
   }
-  const rate = (p: TaxClassPartnerInput) => p.healthAdditionalRate ?? AVERAGE_HEALTH_ADDITIONAL_RATE[year]
-  const care = (p: TaxClassPartnerInput) => (p.care ? { care: p.care } : {})
+  const rate = (p: TaxClassPartnerInput<Cents>) => p.healthAdditionalRate ?? AVERAGE_HEALTH_ADDITIONAL_RATE[year]
+  const care = (p: TaxClassPartnerInput<Cents>) => (p.care ? { care: p.care } : {})
 
-  const factorResult = calculateFactor({
+  const factorResult = calculateFactorFromCents({
     year,
-    partnerA: { annualGross: partnerA.annualGross, healthAdditionalRate: rate(partnerA), ...care(partnerA) },
-    partnerB: { annualGross: partnerB.annualGross, healthAdditionalRate: rate(partnerB), ...care(partnerB) },
+    partnerA: { annualGrossCent: partnerA.annualGross, healthAdditionalRate: rate(partnerA), ...care(partnerA) },
+    partnerB: { annualGrossCent: partnerB.annualGross, healthAdditionalRate: rate(partnerB), ...care(partnerB) },
   })
   const annualTax = jointAnnualTax(year, factorResult.expectedIncomeTax, partnerA, partnerB, rate)
 
-  const month = (p: TaxClassPartnerInput, taxClass: TaxClass, factor: number | null): PartnerMonth => {
+  const month = (p: TaxClassPartnerInput<Cents>, taxClass: TaxClass, factor: number | null): PartnerMonth<Cents> => {
     const gross = monthly(p.annualGross)
-    const tax = calculateWageTax({
+    const tax = calculateWageTaxInCents({
       year,
       taxClass,
       ...(factor === null ? {} : { factor }),
-      gross,
+      grossCent: gross,
       healthAdditionalRate: rate(p),
       churchTaxRate: p.churchTaxRate ?? 0,
       ...care(p),
     })
-    const contributions = employeeContributions({ year, monthlyGross: gross, healthAdditionalRate: rate(p), ...care(p) })
+    const contributions = employeeContributionsInCents({ year, monthlyGross: gross, healthAdditionalRate: rate(p), ...care(p) })
     const socialContributions = contributions?.total ?? null
-    const net = socialContributions === null ? null : euros(cents(gross) - cents(tax.wageTax) - cents(tax.solidaritySurcharge) - cents(tax.churchTax) - cents(socialContributions))
-    return { taxClass, factor, gross, wageTax: tax.wageTax, solidaritySurcharge: tax.solidaritySurcharge, churchTax: tax.churchTax, socialContributions, net }
+    const wageTax = asCents(tax.wageTaxCent)
+    const solidaritySurcharge = asCents(tax.solidaritySurchargeCent)
+    const churchTax = asCents(tax.churchTaxCent)
+    const net = socialContributions === null ? null : asCents(gross - wageTax - solidaritySurcharge - churchTax - socialContributions)
+    return { taxClass, factor, gross, wageTax, solidaritySurcharge, churchTax, socialContributions, net }
   }
 
   const bothEarn = partnerA.annualGross > 0 && partnerB.annualGross > 0
-  const variants = TAX_CLASS_COMBINATIONS.map((combination): TaxClassVariant => {
+  const variants = TAX_CLASS_COMBINATIONS.map((combination): TaxClassVariant<Cents> => {
     const [classA, classB] = CLASSES[combination]
     const withFactor = combination === 'IV/IV-Faktor'
     const factor = withFactor ? factorResult.factor : null
     const a = month(partnerA, classA, factor)
     const b = month(partnerB, classB, factor)
-    const withheldCents = MONTHS * [a, b].reduce((sum, p) => sum + cents(p.wageTax) + cents(p.solidaritySurcharge) + cents(p.churchTax), 0)
+    const withheldCents = MONTHS * [a, b].reduce((sum, p) => sum + p.wageTax + p.solidaritySurcharge + p.churchTax, 0)
     return {
       combination,
       available: !withFactor || factorResult.factor !== null,
       partnerA: a,
       partnerB: b,
-      withheldPerYear: euros(withheldCents),
-      settlement: euros(cents(annualTax.total) - withheldCents),
+      withheldPerYear: asCents(withheldCents),
+      settlement: asCents(annualTax.total - withheldCents),
       filingMandatory: bothEarn && (classA === 5 || classB === 5 || factor !== null),
     }
   })
@@ -182,22 +205,27 @@ export function compareTaxClasses(input: TaxClassComparisonInput): TaxClassCompa
 function jointAnnualTax(
   year: WageTaxYear,
   incomeTax: number,
-  a: TaxClassPartnerInput,
-  b: TaxClassPartnerInput,
-  rate: (p: TaxClassPartnerInput) => number,
-): AnnualTax {
+  a: TaxClassPartnerInput<Cents>,
+  b: TaxClassPartnerInput<Cents>,
+  rate: (p: TaxClassPartnerInput<Cents>) => number,
+): AnnualTax<Cents> {
   const soliCents = solidaritaetszuschlagInCents(incomeTax, soliExemptionLimits(year).joint)
   const churchA = a.churchTaxRate ?? 0
   const churchB = b.churchTaxRate ?? 0
-  let church: number
-  if (churchA === churchB) church = kirchensteuer(incomeTax, churchA)
+  const income = asCents(incomeTax * WHOLE_EURO)
+  const churchOn = (base: Cents, fraction: ChurchTaxFactor) => {
+    if (!isChurchTaxFactor(fraction)) throw new RangeError('Unsupported church tax rate')
+    return floorShare(base, Math.round(fraction * FULL_PERCENT), FULL_PERCENT, WHOLE_EURO)
+  }
+  let church: Cents
+  if (churchA === churchB) church = churchOn(income, churchA)
   else {
-    const own = (p: TaxClassPartnerInput) =>
-      calculateWageTax({ year, taxClass: 4, gross: p.annualGross, period: 'year', healthAdditionalRate: rate(p), ...(p.care ? { care: p.care } : {}) }).wageTax
+    const own = (p: TaxClassPartnerInput<Cents>) =>
+      calculateWageTaxInCents({ year, taxClass: 4, grossCent: p.annualGross, period: 'year', healthAdditionalRate: rate(p), ...(p.care ? { care: p.care } : {}) }).wageTaxCent
     const ownA = own(a)
     const ownB = own(b)
-    const shareA = ownA + ownB === 0 ? 0 : euros(floorShare(cents(incomeTax), cents(ownA), cents(ownA) + cents(ownB), WHOLE_EURO))
-    church = kirchensteuer(shareA, churchA) + kirchensteuer(incomeTax - shareA, churchB)
+    const shareA = ownA + ownB === 0 ? asCents(0) : floorShare(income, ownA, ownA + ownB, WHOLE_EURO)
+    church = asCents(churchOn(shareA, churchA) + churchOn(asCents(income - shareA), churchB))
   }
-  return { incomeTax, solidaritySurcharge: euros(soliCents), churchTax: church, total: euros(cents(incomeTax) + soliCents + cents(church)) }
+  return { incomeTax: income, solidaritySurcharge: asCents(soliCents), churchTax: church, total: asCents(income + soliCents + church) }
 }

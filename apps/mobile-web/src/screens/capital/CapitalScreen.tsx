@@ -1,3 +1,5 @@
+import { CapitalEstimateNotice } from '../shared/CapitalEstimateNotice'
+import { CertificateEdits, commitAll, patchQueue } from '../shared/certificateEdits'
 import { useState } from 'react'
 import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -17,7 +19,7 @@ import {
   type KapitalResponseDto,
   type GuenstigerpruefungDto,
 } from '@steuereule/api-client'
-import { formatEuro, type CapitalFieldId } from '@steuereule/core'
+import { formatEuro, isWithheldCapitalTax, type CapitalFieldId } from '@steuereule/core'
 import { TaxDocumentUpload } from '../shared/TaxDocumentUpload'
 import { WithholdingSuggestions } from './WithholdingSuggestions'
 import { APP_NS } from '../../i18n/resources'
@@ -51,7 +53,17 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   const setField = useCapitalControllerSetField()
   const setOwner = useCapitalControllerSetOwner()
   const link = useLinkControllerGet(taxYear)
-  const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations()
+  const [edits] = useState(() => new Set<() => boolean>())
+  const [queue] = useState(() => patchQueue<Partial<Record<CapitalFieldId, KapitalFeldDto>>>())
+  const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations({
+    requireSuccess: true,
+    flushHeld: () => {
+      if (!commitAll(edits)) return false
+      const retry = queue.retry(write)
+      if (retry) trackField('amounts', retry)
+      return true
+    },
+  })
   const trackField = useTrackField(track, clearSaveError)
   const joint = link.data?.data.filingType === 'zusammen'
 
@@ -70,7 +82,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       setQuestionOpen(false)
       void query.refetch()
     }
-    return <CatalogScreen taxYear={taxYear} entry="einkuenfte" onDone={back} onBack={back} />
+    return <CatalogScreen taxYear={taxYear} entry="einkuenfte" revisit focusStep="kap-depot" onDone={back} onBack={back} />
   }
 
   function invalidate() {
@@ -81,7 +93,14 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   }
 
   function send(field: CapitalFieldId, data: KapitalFeldDto) {
-    trackField(field, watchSaveResult(setField.mutateAsync({ jahr: taxYear, feld: field, data })).then(invalidate))
+    trackField('amounts', queue.enqueue({ [field]: data }, write))
+  }
+
+  async function write(values: Partial<Record<CapitalFieldId, KapitalFeldDto>>) {
+    for (const [field, data] of Object.entries(values)) {
+      await watchSaveResult(setField.mutateAsync({ jahr: taxYear, feld: field as CapitalFieldId, data }))
+    }
+    invalidate()
   }
 
   return (
@@ -121,9 +140,11 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
         </Feld>
       ) : null}
 
+      <CertificateEdits.Provider value={edits}>
       {response.requiredFields.map((field) => (
         <UnclearableNumberField
           key={field}
+          cents={isWithheldCapitalTax(field)}
           label={field === 'kapitalertraege' ? tr('kapital.feld.label') : tr(`kapital.felder.${field}`)}
           state={response[field]}
           placeholder={tr('kapital.feld.placeholder')}
@@ -134,7 +155,13 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
         />
       ))}
 
+      </CertificateEdits.Provider>
       <WithholdingSuggestions response={response} taxYear={taxYear} joint={joint} send={send} />
+
+      <SaveFailedNotice visible={saveFailed || saveError !== null} error={saveError} />
+      <Button onPress={() => flushThen(onDone)} style={styles.cta} testID="kapital-weiter">
+        {tr('kapital.weiter')}
+      </Button>
 
       <NetIncomeHint response={response} />
 
@@ -146,11 +173,6 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       />
 
       <MostFavourableCheckSection taxYear={taxYear} />
-
-      <SaveFailedNotice visible={saveFailed || saveError !== null} error={saveError} />
-      <Button onPress={() => flushThen(onDone)} style={styles.cta} testID="kapital-weiter">
-        {tr('kapital.weiter')}
-      </Button>
     </ScrollView>
   )
 }
@@ -263,24 +285,20 @@ function Result({ dto }: { readonly dto: GuenstigerpruefungDto }) {
 
       <Card>
         <Text style={s.zahlLabel}>{tr('kapital.guenstigerpruefung.abgeltung')}</Text>
-        <Text style={s.zahl} testID="guenstigerpruefung-abgeltung">{formatEuro(dto.flatRateTax ?? 0)}</Text>
+        <Text style={s.zahl} testID="guenstigerpruefung-abgeltung">{dto.flatRateTax == null ? '—' : formatEuro(dto.flatRateTax)}</Text>
       </Card>
 
       <Card>
         <Text style={s.zahlLabel}>{tr('kapital.guenstigerpruefung.persoenlich')}</Text>
-        <Text style={s.zahl} testID="guenstigerpruefung-persoenlich">{formatEuro(dto.personal ?? 0)}</Text>
+        <Text style={s.zahl} testID="guenstigerpruefung-persoenlich">{dto.personal == null ? '—' : formatEuro(dto.personal)}</Text>
       </Card>
 
       <Card>
         <Text style={s.zahlLabel}>{tr('kapital.guenstigerpruefung.unterschied')}</Text>
-        <Text style={s.zahl} testID="guenstigerpruefung-unterschied">{formatEuro(Math.abs(dto.delta ?? 0))}</Text>
+        <Text style={s.zahl} testID="guenstigerpruefung-unterschied">{dto.delta == null ? '—' : formatEuro(Math.abs(dto.delta))}</Text>
       </Card>
 
-      {dto.estimateTreatment ? (
-        <Text style={s.hinweis}>
-          {tr(`kapital.guenstigerpruefung.${dto.estimateTreatment === 'abgeltung' ? 'schaetzungAbgeltung' : 'schaetzungQuelle'}${estimateSide(dto)}`)}
-        </Text>
-      ) : null}
+      <CapitalEstimateNotice dto={dto} style={s.hinweis} />
 
       {dto.uncertainty?.kind === 'unbestimmt' ? (
         <Text style={s.hinweis}>{tr('kapital.guenstigerpruefung.progressionsvorbehaltHinweis')}</Text>
@@ -326,14 +344,4 @@ function makeStyles(t: UiTheme) {
     hinweis: notice,
     cta,
   }
-}
-
-/**
- * Whether the estimate's treatment is the cheaper side: the line about the estimate names the tariff as the
- * cheaper one only when it is (real-data run: „Die Abgeltungsteuer ist günstiger“ beside „… nicht mit dem
- * günstigeren Tarif“). '' keeps the line that says the cheaper tariff is left out.
- */
-function estimateSide(dto: { readonly kind: string; readonly recommendation?: string | undefined }): '' | 'Guenstiger' | 'Neutral' {
-  if (dto.kind !== 'eindeutig') return 'Neutral'
-  return dto.recommendation === 'persoenlich' ? '' : 'Guenstiger'
 }

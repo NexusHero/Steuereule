@@ -142,6 +142,10 @@ export type NGreDetailsDtoTaggeldQuelle = typeof NGreDetailsDtoTaggeldQuelle[key
 
 
 export const NGreDetailsDtoTaggeldQuelle = {
+  eigenerAnspruch: 'eigenerAnspruch',
+  eigenerAnteil: 'eigenerAnteil',
+  arbeitgeberAnspruch: 'arbeitgeberAnspruch',
+  ungeklaert: 'ungeklaert',
   krankentaggeldversicherung: 'krankentaggeldversicherung',
   lohnfortzahlung: 'lohnfortzahlung',
   beides: 'beides',
@@ -219,6 +223,10 @@ export interface ChSalaryCertificateResponseDto {
      */
   status: ChSalaryCertificateResponseDtoStatus;
   needsReturnFacts?: boolean;
+  /** Recorded health premiums in CHF, available even before conversion. */
+  krankenkasseChf?: number;
+  /** Recorded pillar 3a contributions in CHF, available even before conversion. */
+  saeule3aChf?: number;
   /** The folded CH line items (empty until the Kurs + status exist). */
   items: ChItemDto[];
   /**
@@ -264,20 +272,24 @@ export interface PutProvisionDto {
      */
   saeule3aChf?: number | null;
   /**
-     * Krankenkasse whole-CHF amount, or null to clear.
+     * Krankenkasse in CHF including rappen, or null to clear.
      * @nullable
      */
   krankenkasseChf?: number | null;
 }
 
 /**
- * Where a daily benefit in Ziffer 8 came from: the collective sickness insurance (deducted in steuerfreiesKrankentaggeldChf), the employer’s continued pay (wage, nothing deducted), both (only the insurer’s part deducted), the accident insurance (steuerfreiesUnfalltaggeldChf), maternity / IV, or none.
+ * Source and contractual entitlement to a payment included in gross wages. A remark alone cannot confirm entitlement.
  * @nullable
  */
 export type PutNGreDtoTaggeldQuelle = typeof PutNGreDtoTaggeldQuelle[keyof typeof PutNGreDtoTaggeldQuelle] | null;
 
 
 export const PutNGreDtoTaggeldQuelle = {
+  eigenerAnspruch: 'eigenerAnspruch',
+  eigenerAnteil: 'eigenerAnteil',
+  arbeitgeberAnspruch: 'arbeitgeberAnspruch',
+  ungeklaert: 'ungeklaert',
   krankentaggeldversicherung: 'krankentaggeldversicherung',
   lohnfortzahlung: 'lohnfortzahlung',
   beides: 'beides',
@@ -344,7 +356,7 @@ export interface PutNGreDto {
      */
   steuerfreiesUnfalltaggeldChf?: number | null;
   /**
-     * Where a daily benefit in Ziffer 8 came from: the collective sickness insurance (deducted in steuerfreiesKrankentaggeldChf), the employer’s continued pay (wage, nothing deducted), both (only the insurer’s part deducted), the accident insurance (steuerfreiesUnfalltaggeldChf), maternity / IV, or none.
+     * Source and contractual entitlement to a payment included in gross wages. A remark alone cannot confirm entitlement.
      * @nullable
      */
   taggeldQuelle?: PutNGreDtoTaggeldQuelle;

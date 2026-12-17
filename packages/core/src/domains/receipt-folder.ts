@@ -7,7 +7,7 @@ export type ReceiptFolder = (typeof RECEIPT_FOLDERS)[number]
 
 /** The document kinds each named folder holds; `weitere` is everything else, a Beleg without a kind included. */
 export const RECEIPT_FOLDER_KINDS = {
-  einkuenfte: ['Lohnausweis', 'Quellensteuer', 'Rentenbezugsmitteilung', 'Familienzulage'],
+  einkuenfte: ['Lohnausweis', 'Lohnsteuerbescheinigung', 'Quellensteuer', 'Rentenbezugsmitteilung', 'Familienzulage'],
   vorsorge: ['Pensionskasse', 'Saeule3a', 'Krankenkasse'],
   bescheide: ['Steuerbescheid', 'Steuerbescheinigung'],
 } as const satisfies Readonly<Record<Exclude<ReceiptFolder, 'weitere'>, readonly ReceiptType[]>>

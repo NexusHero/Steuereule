@@ -1,3 +1,4 @@
+import { readMeta } from '../src/common/draft-money.js'
 import { describe, expect, it } from 'vitest'
 import type { AdvisorActionProposal, AdvisorMessageMeta } from '@steuereule/core'
 import { InMemoryAdvisorRepository } from '../src/advisor/advisor.repository.js'
@@ -90,7 +91,7 @@ describe('DocumentDraftLookup', () => {
 
   async function withDrafts(actions: AdvisorActionProposal[], stored: { value: string | null; receiptId: string | null } = { value: null, receiptId: null }) {
     const repo = new InMemoryAdvisorRepository()
-    await repo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'x', meta: { sources: ['estg-10b'], actions } })
+    await repo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'x', meta: readMeta({ sources: ['estg-10b'], actions }) })
     const confirmation = { valueWithSource: async () => stored } as unknown as ConfirmationService
     return new DocumentDraftLookup(repo, confirmation)
   }
@@ -131,6 +132,9 @@ describe('document amounts', () => {
     const first = [{ period: '01.01.2025 - 30.06.2025' }] as never
     expect(periodsApart(first, [{ period: '01.07.2025 - 31.12.2025' }] as never)).toBe(true)
     expect(periodsApart(first, [{ period: '01.06.2025 - 31.12.2025' }] as never)).toBe(false)
+    for (const period of ['01.07.2024 - 31.12.2024', '31.12.2025 - 01.07.2025', '01.07.2025 - 31.11.2025', '01.07.2025 - 31.01.2026']) {
+      expect(periodsApart(first, [{ period }] as never, 2025)).toBe(false)
+    }
     expect(periodsApart(first, [{}] as never)).toBe(false)
     expect(periodsApart([], [{ period: '01.07.2025 - 31.12.2025' }] as never)).toBe(false)
   })

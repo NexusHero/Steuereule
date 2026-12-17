@@ -60,6 +60,41 @@ describe('KapitalScreen', () => {
     expect(screen.getByText(/ob dein Depot bei einem deutschen oder ausländischen Broker liegt/)).toBeTruthy()
   })
 
+  it.each(['kapitalertragsteuer', 'solidaritaetszuschlag', 'kirchensteuer'])('saves the cents from the certificate for %s', async field => {
+    const saved: unknown[] = []
+    server.use(
+      http.get(CAPITAL_URL, () => HttpResponse.json(GERMAN_BROKER)),
+      http.get(GP_URL, () => HttpResponse.json(null)),
+      http.put(`${CAPITAL_URL}/${field}`, async ({ request }) => {
+        saved.push(await request.json())
+        return HttpResponse.json(GERMAN_BROKER)
+      }),
+    )
+    renderCapital()
+    const input = await screen.findByTestId('kapital-' + field)
+    fireEvent.change(input, { target: { value: '308,64' } })
+    fireEvent.blur(input)
+    await waitFor(() => expect(saved).toEqual([{ kind: 'erfasst', value: 308.64 }]))
+  })
+
+  it('commits the final field exactly once even without blur before Weiter', async () => {
+    const saved: unknown[] = []
+    const done = vi.fn()
+    server.use(
+      http.get(CAPITAL_URL, () => HttpResponse.json(GERMAN_BROKER)),
+      http.get(GP_URL, () => HttpResponse.json(null)),
+      http.put(`${CAPITAL_URL}/kirchensteuer`, async ({ request }) => {
+        saved.push(await request.json())
+        return HttpResponse.json(GERMAN_BROKER)
+      }),
+    )
+    renderCapital(done)
+    fireEvent.change(await screen.findByTestId('kapital-kirchensteuer'), { target: { value: '0' } })
+    fireEvent.click(screen.getByTestId('kapital-weiter'))
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(saved).toEqual([{ kind: 'erfasst', value: 0 }])
+  })
+
   it('asks a couple whose depot it is and saves the answer (ADR-0054)', async () => {
     const bodies: unknown[] = []
     server.use(

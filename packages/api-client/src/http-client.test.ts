@@ -1,3 +1,11 @@
+import { getMasterDataControllerReadUrl } from './generated/stammdaten'
+import { getCapabilitiesControllerGetCapabilitiesUrl } from './generated/capabilities'
+import { getLinkControllerGetUrl } from './generated/kopplung'
+import { getTaxEstimateControllerGetUrl } from './generated/steuerschaetzung'
+import { getLstbControllerGetLstbUrl } from './generated/lstb'
+import { getInterviewControllerGetInterviewUrl } from './generated/interview'
+import { getUnlockControllerStatusUrl } from './generated/freischaltung'
+import { getPrintoutControllerCheckUrl } from './generated/ausdruck'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
@@ -23,6 +31,32 @@ describe('httpClient', () => {
   afterEach(() => {
     resetApiClientConfig()
     vi.unstubAllGlobals()
+  })
+
+  it.each([
+    getMasterDataControllerReadUrl(),
+    getCapabilitiesControllerGetCapabilitiesUrl(),
+    getLinkControllerGetUrl(2023),
+    getTaxEstimateControllerGetUrl(2023),
+    getLstbControllerGetLstbUrl(2023, { person: 'B' }),
+    getInterviewControllerGetInterviewUrl(2023),
+    getUnlockControllerStatusUrl(2023),
+    getPrintoutControllerCheckUrl(2023),
+  ])('ends the stalled check for %s with a retryable network error and allows a new read', async url => {
+    vi.useFakeTimers()
+    try {
+      vi.stubGlobal('fetch', vi.fn((_url, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+      })))
+      const outcome = httpClient(url).catch(isNetworkError)
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(await outcome).toBe(true)
+      vi.stubGlobal('fetch', fakeFetch({ status: 200, body: { missing: [] } }))
+      expect(await httpClient(url)).toMatchObject({ status: 200, data: { missing: [] } })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('prefixes the configured base URL onto the request path', async () => {

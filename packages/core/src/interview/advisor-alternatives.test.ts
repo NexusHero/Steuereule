@@ -33,6 +33,16 @@ describe('alternative drafts', () => {
     expect(conflictingAlternatives([draft('a'), draft('b', { person: 'B' })])).toEqual([])
   })
 
+  it('surfaces conflicting companion answers even when primary fields differ', () => {
+    const one = draft('one', { companionFields: { spenden: 'Ja' } })
+    const two = draft('two', { field: 'spenden', newValue: 'Nein' })
+    const other = draft('other', { field: 'weg', companionFields: { spenden: 'Ja' } })
+    const b = draft('b', { field: 'spenden', newValue: 'Nein', person: 'B' })
+    expect(conflictingAlternatives([one, two, b])).toEqual([[one, two]])
+    expect(conflictingAlternatives([one, other, b])).toEqual([])
+    expect(withoutAlternativesOf([one, two, other, b], one)).toEqual([other, b])
+  })
+
   it('treats an explicit group as exclusive even across fields', () => {
     const groups = conflictingAlternatives([draft('a', { alternativeGroup: 'g' }), draft('b', { field: 'weg', alternativeGroup: 'g' })])
     expect(groups).toHaveLength(1)

@@ -21,7 +21,12 @@ export const MAX_VALUE_LENGTH = 2000
 export const screenArg = (description = 'Die Erfassungsmaske; ihre Felder nennt maske_felder') => z.enum(SCREENS).describe(description)
 export const instanceArg = (description: string) => z.string().trim().min(1).max(MAX_ID_LENGTH).describe(description)
 export const fieldArg = (description = 'Der Feldbezeichner, wie maske_felder ihn nennt') => z.string().max(MAX_FIELD_LENGTH).describe(description)
-export const valueArg = (description: string) => z.string().max(MAX_VALUE_LENGTH).describe(description)
+const units = z.number().int().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER)
+export const valueArg = (description: string) => z.union([
+  z.string().max(MAX_VALUE_LENGTH),
+  z.strictObject({ cent: units }),
+  z.strictObject({ rappen: units }),
+]).describe(description)
 export const receiptIdArg = () => z.string().trim().min(1).max(MAX_ID_LENGTH).describe('Die belegId eines eigenen Belegs aus belege_auflisten oder beleg_hochladen, als Herkunftsnachweis')
 export const monthArg = (description: string) => z.string().length(7).regex(/^\d{4}-(0[1-9]|1[0-2])$/).describe(description)
 export const PERSON_HINT = 'Bei Zusammenveranlagung: A der Nutzer, B Ehegatte oder Ehegattin. Pflicht in den Masken lstb, chLohnausweis, commute, rente, profil, stammdaten, sobald es Person B gibt.'

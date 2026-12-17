@@ -47,7 +47,7 @@ export async function skipSplash(page, webOrigin) {
 /** Fills the login form the page is showing and submits it; the caller waits for where it leads. */
 export async function submitLogin(page, email, password) {
   await revealLogin(page)
-  await page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder).fill(email)
+  await page.getByTestId('login-email').and(page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder)).fill(email)
   await page.getByTestId('login-password').fill(password)
   await page.getByRole('button', { name: FLOW_COPY.loginSubmit }).click()
 }

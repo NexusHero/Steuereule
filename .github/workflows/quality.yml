@@ -305,43 +305,55 @@ jobs:
   # The Google way of showing mutation results (code review, not a score): Stryker mutates only the lines this pull
   # request added to packages/core/src, and each mutant no test kills appears as a warning on its line in the diff.
   # Advisory; the score gate is the job above. Nothing to do when the pull request does not touch the core.
-  mutation-diff:
-    name: 'correctness: mutation testing (changed core lines)'
+  mutation-diff-plan:
+    name: 'correctness: plan changed-line mutation tests'
     if: github.event_name == 'pull_request'
     needs: validate-compose
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The base commit is needed for the diff.
           fetch-depth: 0
       - name: Changed lines of packages/core/src
-        id: ranges
+        id: plan
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          ranges="$(git diff -U0 --no-color "$BASE_SHA...HEAD" -- packages/core/src | node scripts/ci/mutation-diff.mjs ranges)"
-          echo "ranges=$ranges" >> "$GITHUB_OUTPUT"
-          if [ -z "$ranges" ]; then echo "::notice::This pull request adds no lines to packages/core/src."; fi
+          set -o pipefail
+          node --test scripts/ci/mutation-diff.test.mjs
+          matrix="$(git diff -U0 --no-color "$BASE_SHA...HEAD" -- packages/core/src | node scripts/ci/mutation-diff.mjs matrix)"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          if [ -z "$matrix" ]; then echo "::notice::This pull request adds no lines to packages/core/src."; fi
+
+  mutation-diff:
+    name: 'correctness: mutation testing (changed core lines)${{ matrix.suffix }}'
+    needs: mutation-diff-plan
+    if: needs.mutation-diff-plan.outputs.matrix != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.mutation-diff-plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up pnpm
-        if: steps.ranges.outputs.ranges != ''
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Set up Node
-        if: steps.ranges.outputs.ranges != ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
       - name: Install dependencies
-        if: steps.ranges.outputs.ranges != ''
         run: pnpm install --frozen-lockfile
       - name: Stryker on the changed lines, surviving mutants as warnings on the diff
-        if: steps.ranges.outputs.ranges != ''
         env:
-          STRYKER_MUTATE: ${{ steps.ranges.outputs.ranges }}
+          STRYKER_MUTATE: ${{ matrix.ranges }}
         run: |
-          node --test scripts/ci/mutation-diff.test.mjs
           pnpm --filter @steuereule/core exec stryker run stryker.diff.config.mjs
           node scripts/ci/mutation-diff.mjs annotate < packages/core/reports/mutation-diff/mutation.json
 
@@ -410,7 +422,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: steuereule
           POSTGRES_PASSWORD: steuereule
@@ -424,7 +436,7 @@ jobs:
           --health-retries=10
       # The cluster runs the owl's run log on Redis (ADR-0064); one step below exercises that path.
       redis:
-        image: redis:7-alpine
+        image: mirror.gcr.io/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
@@ -530,7 +542,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: steuereule
           POSTGRES_PASSWORD: steuereule
@@ -555,6 +567,8 @@ jobs:
       - name: Seed the database (synthetic data only)
         run: pnpm --filter @steuereule/api exec prisma db seed
       - name: Back up, restore into an empty database, compare
+        env:
+          PG_IMAGE: mirror.gcr.io/library/postgres:16
         run: scripts/ci/restore-test.sh
 
   docs-consistency:
@@ -629,7 +643,7 @@ jobs:
           node scripts/checks/workflow-actions-check.mjs
       - name: pipeline-health self-test — the weekly report's arithmetic
         if: '!cancelled()'
-        run: node --test scripts/ci/pipeline-health.test.mjs
+        run: node --test scripts/ci/pipeline-health.test.mjs scripts/ci/registry.test.mjs
       - name: security-report self-test — statuses, scan parsing, and the CRA catalogue against workflows and files
         if: '!cancelled()'
         run: |

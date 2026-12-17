@@ -1,35 +1,36 @@
-import { applyLosses, type LossYearResult } from '../domains/business/losses'
-import { tradeTaxCredit, tradeTaxCreditBasis, type TradeTaxCreditBasis, type TradeTaxCreditPerson } from '../domains/business/trade-tax'
+import { asCents, sumEuroAmounts, type Cents } from '../common/cents'
+import { applyLossesCents, applyLosses, type LossYearResult } from '../domains/business/losses'
+import { tradeTaxCreditCents, tradeTaxCreditBasisCents, tradeTaxCredit, tradeTaxCreditBasis, type TradeTaxCreditBasis, type TradeTaxCreditPerson } from '../domains/business/trade-tax'
 import type { SpecialTariffFacts } from '../domains/business/special-tariffs'
 
 /**
  * Gewinneinkünfte of one person as the estimate takes them (ADR-0101): the profit of the Anlage S
  * and of the Anlage G each as its own Einkunftsart, both may be negative.
  */
-export interface BusinessIncome {
+export interface BusinessIncome<M extends number = number> {
   /** Einkünfte aus selbständiger Arbeit (§ 18 EStG, Anlage S). */
-  readonly selfEmployedEur?: number | undefined
+  readonly selfEmployedEur?: M | undefined
   /** Einkünfte aus Gewerbebetrieb (§ 15 EStG, Anlage G). */
-  readonly tradeEur?: number | undefined
+  readonly tradeEur?: M | undefined
   /** Messbetrag and Gewerbesteuer of each trade (from `tradeTaxReturn`), for the § 35 EStG credit. */
-  readonly tradeTax?: readonly { readonly baseAmountEur: number; readonly tradeTaxEur: number }[] | undefined
+  readonly tradeTax?: readonly { readonly baseAmountEur: M; readonly tradeTaxEur: M }[] | undefined
   /**
    * A § 16 gain (after the allowance, inside `tradeEur` or `selfEmployedEur`) and a § 34a retained profit
    * (ADR-0101 §22): taxed by § 34 or § 34a instead of the tariff.
    */
-  readonly special?: SpecialTariffFacts | undefined
+  readonly special?: SpecialTariffFacts<M> | undefined
   /** The part of `tradeEur` that bears no trade tax (a sole trader's § 16 gain, § 7 Satz 2 GewStG): out of the § 35 numerator. */
-  readonly tradeWithoutTradeTaxEur?: number | undefined
+  readonly tradeWithoutTradeTaxEur?: M | undefined
 }
 
 /** § 10d EStG facts of the year (see `applyLosses`). */
-export interface LossCarry {
+export interface LossCarry<M extends number = number> {
   /** Verbleibender Verlustvortrag from the last Feststellungsbescheid. */
-  readonly carriedForwardEur?: number | undefined
+  readonly carriedForwardEur?: M | undefined
   /** A later year's loss carried back into this year. */
-  readonly carriedBackEur?: number | undefined
+  readonly carriedBackEur?: M | undefined
   /** In a loss year: what of this year's loss went back into the two years before. */
-  readonly carriedBackOfThisLossEur?: number | undefined
+  readonly carriedBackOfThisLossEur?: M | undefined
 }
 
 /** ESt and Soli prepaid by Vorauszahlungsbescheid (§ 37 EStG), credited like the wage tax (§ 36 Abs. 2 Nr. 1). */
@@ -86,5 +87,34 @@ export function creditBasis(persons: readonly TradeTaxCreditPerson[]): { readonl
 export function afterTradeTaxCredit(persons: readonly TradeTaxCreditPerson[], tariffTaxEur: number): { readonly taxEur: number; readonly creditEur: number } {
   if (!hasCredit(persons)) return { taxEur: tariffTaxEur, creditEur: 0 }
   const { creditEur } = tradeTaxCredit(persons, tariffTaxEur)
-  return { taxEur: Math.round((tariffTaxEur - creditEur) * 100) / 100, creditEur }
+  return { taxEur: sumEuroAmounts(tariffTaxEur, -creditEur), creditEur }
+}
+
+/** § 10d EStG: keep all five components of the loss calculation in cents. */
+export function lossesInCents(year: number, joint: boolean, gdeEur: Cents, losses: LossCarry<Cents> | undefined) {
+  return applyLossesCents({ year, joint, gdeEur, ...losses, carriedForwardEur: losses?.carriedForwardEur ?? asCents(0) })
+}
+
+/** § 35 EStG: creditable trade income and other income for this person. */
+export function creditPersonCents(business: BusinessIncome<Cents> | undefined, otherTypesEur: readonly Cents[]): TradeTaxCreditPerson<Cents> {
+  const total = business?.tradeEur ?? asCents(0)
+  return {
+    income: {
+      tradeEur: asCents(total - Math.max(0, business?.tradeWithoutTradeTaxEur ?? 0)),
+      tradeTypeTotalEur: total,
+      otherTypesEur: [business?.selfEmployedEur ?? asCents(0), ...otherTypesEur],
+    },
+    businesses: business?.tradeTax ?? [],
+  }
+}
+
+/** § 35 EStG: record the three amounts needed by the capital comparison. */
+export function creditBasisCents(persons: readonly TradeTaxCreditPerson<Cents>[]) {
+  return hasCredit(persons) ? { tradeTaxCreditBasis: tradeTaxCreditBasisCents(persons) } : {}
+}
+
+/** § 35 EStG: subtract the credit without rounding its fractional euros. */
+export function creditedCents(persons: readonly TradeTaxCreditPerson<Cents>[], tariffTaxEur: Cents) {
+  const creditEur = hasCredit(persons) ? tradeTaxCreditCents(persons, tariffTaxEur).creditEur : asCents(0)
+  return { taxEur: asCents(tariffTaxEur - creditEur), creditEur }
 }

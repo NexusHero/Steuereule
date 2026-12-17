@@ -1,3 +1,4 @@
+import { appResources, APP_NS } from '../../i18n/resources'
 // German by design: the names and line references of the official BMF Vordrucke ("Anlage N · Zeile 41 (Kz 310
 // Berufsverbände)") as the printed forms carry them. The tax office only knows these German forms and lines, so
 // the app names them the same way in every language (i18n/germanCopy.test.tsx lists this module as deliberately
@@ -70,19 +71,23 @@ export interface AcroFieldJumpTarget {
  * `anlKind.*`, `anlV.*`, `anlKap.*`, `anlVor.*`, `anlSo.*`, `anlAgB.*`, `anlHha.*`,
  * `anlAv.*`, `anlR.*` — the ids of apps/api/src/printout/felder-*.json) to the input mask and field the Power-User jumps to on click.
  */
-export function maskTargetForAcroField(acroFieldId: string): AcroFieldJumpTarget {
+export function maskTargetForAcroField(acroFieldId: string, year?: number, language = 'de'): AcroFieldJumpTarget {
   const cleanId = acroFieldId.split('#')[0] ?? acroFieldId
   const [prefix, key = ''] = cleanId.split('.')
 
+  if (prefix === 'anlN' || prefix === 'anlNGre') {
+    const commute = commuteTarget(prefix, key, year, language)
+    if (commute) return commute
+  }
   switch (prefix) {
     case 'est1a':
       return mainFormTarget(key)
 
     case 'anlN':
-      return employmentTarget(key)
+      return employmentTarget(key, year, language)
 
     case 'anlNGre':
-      return swissWageTarget(key)
+      return swissWageTarget(key, year)
 
     case 'anlKind':
       return childTarget(key)
@@ -151,29 +156,31 @@ function commuteLine(f: string): FormLineInfo {
   return { form: 'Anlage N', line: 'Zeilen 31–39', label: 'Anlage N · Zeilen 31–39 (Arbeitsweg)' }
 }
 
-function swissWageLine(f: string): FormLineInfo {
-  if (f === 'withholdingTaxChf') {
-    return { form: 'Anlage N-Gre', line: 'Zeile 24 (Kz 169)', label: 'Anlage N-Gre · Zeile 24 (Quellensteuer)' }
+// The AcroForm ids stay stable while the printed line moves between years.
+// A card without a year uses the official caption or code, never a guessed line.
+export function swissWageLine(f: string, year?: number): FormLineInfo {
+  const form = 'Anlage N-Gre'
+  const known = year !== undefined && [2022, 2023, 2024, 2025].includes(year)
+  const info = (title: string, row?: number): FormLineInfo => {
+    const line = known && row ? 'Zeile ' + (year === 2025 ? row : row - 1) : title
+    return { form, line, label: form + ' · ' + (line === title ? title : line + ' (' + title + ')') }
   }
-  if (
-    f === 'ahvContributionsChf' ||
-    f === 'pkArbeitnehmerChf' ||
-    f === 'pkArbeitgeberChf' ||
-    f === 'pkArbeitnehmerGesamtChf' ||
-    f === 'pkArbeitgeberGesamtChf'
-  ) {
-    return { form: 'Anlage N-Gre', line: 'Zeilen 81–93', label: 'Anlage N-Gre · Zeilen 81–93 (Vorsorge CH)' }
+  if (f === 'krankenkasseChf') {
+    const line = 'Kz 333/334 oder 433/434'
+    return { form: 'Anlage Vorsorgeaufwand', line, label: 'Anlage Vorsorgeaufwand · Grundversicherung (' + line + ')' }
   }
-  if (f === 'steuerfreiesUnfalltaggeldChf') {
-    return { form: 'Anlage N-Gre', line: 'Zeile 10', label: 'Anlage N-Gre · Zeile 10 (SUVA-Geld)' }
+  if (f === 'withholdingTaxChf' || f === 'quellensteuer') {
+    const number = year === 2022 ? 23 : year === 2025 ? 25 : 24
+    const line = known ? 'Zeile ' + number + ' (Kz 135)' : 'Kz 135'
+    return { form, line, label: form + ' · ' + line + ' (Quellensteuer)' }
   }
-  if (f.startsWith('krankentaggeld') || f.startsWith('nbuv') || f === 'steuerfreiesKrankentaggeldChf') {
-    return { form: 'Anlage N-Gre', line: 'Zeilen 94–98', label: 'Anlage N-Gre · Zeilen 94–98 (NBUV / KTG)' }
-  }
-  if (f === 'familienzulagenChf') {
-    return { form: 'Anlage N-Gre', line: 'Zeile 8', label: 'Anlage N-Gre · Zeile 8 (Familienzulagen)' }
-  }
-  return { form: 'Anlage N-Gre', line: 'Zeilen 6–24', label: 'Anlage N-Gre · Zeilen 6–24' }
+  if (f === 'grossWageChf' || f === 'bruttolohn-total') return info('Bruttoarbeitslohn', 6)
+  if (f === 'familienzulagenChf') return info('Familienzulagen', 8)
+  if (f === 'steuerfreiesKrankentaggeldChf') return info('Steuerfreies Krankentaggeld', 9)
+  if (f === 'steuerfreiesUnfalltaggeldChf') return info('SUVA-Geld', 10)
+  if (f.startsWith('krankentaggeld') || f.startsWith('nbuv')) return info('Versicherungsprämien')
+  if (f === 'ahvContributionsChf' || f === 'ahv-beitraege' || f.startsWith('pkArbeit') || f === 'berufliche-vorsorge') return info('Vorsorge CH')
+  return info('Schweizer Lohnausweis')
 }
 
 function interviewLine(f: string): FormLineInfo {
@@ -205,7 +212,7 @@ function interviewLine(f: string): FormLineInfo {
     return { form: 'Anlage Haushaltsnahe Aufwendungen', line: 'Zeilen 4–6', label: 'Anlage Haushaltsnahe Aufwendungen · Zeilen 4–6' }
   }
   if (f.startsWith('gesundheit-')) {
-    return { form: 'Anlage Außerg. Belastungen', line: 'Zeile 13', label: 'Anlage Außerg. Belastungen · Zeile 13' }
+    return { form: 'Anlage Außergewöhnliche Belastungen', line: 'Zeile 13', label: 'Anlage Außerg. Belastungen · Zeile 13' }
   }
   if (f.startsWith('ae-')) {
     return { form: 'Anlage Kind', line: 'Zeilen 44–49', label: 'Anlage Kind · Zeilen 44–49 (Alleinerziehend)' }
@@ -273,18 +280,48 @@ function mainFormTarget(key: string): AcroFieldJumpTarget {
   return { screen: 'stammdaten', field: key, person: 'A', label: `Hauptvordruck ESt 1 A · ${key}` }
 }
 
-function employmentTarget(key: string): AcroFieldJumpTarget {
-  if (key === 'kz110') {
-    return { screen: 'lstb', field: 'bruttoarbeitslohn', label: 'Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)' }
+// Only years with verified form layouts have a printed line number.
+export function homeOfficeLine(year: number | undefined, abroad: boolean, ordinary: boolean): number | null {
+  if (!year || year < 2022 || year > 2025) return null
+  if (year === 2022) return ordinary ? (abroad ? 41 : 45) : null
+  return (abroad ? 53 : year === 2025 ? 58 : 61) + (ordinary ? 0 : 1)
+}
+
+function commuteTarget(prefix: 'anlN' | 'anlNGre', key: string, year: number | undefined, language: string): AcroFieldJumpTarget | null {
+  const labels = appResources[language.startsWith('en') ? 'en' : 'de'][APP_NS].commuteForm
+  const labelFor = (id: `commuteForm.${keyof typeof labels}`) => labels[id.slice('commuteForm.'.length) as keyof typeof labels]
+  const abroad = prefix === 'anlNGre'
+  const form = abroad ? 'Anlage N-Gre' : 'Anlage N'
+  if (key === 'kz335' || key === 'kz336') {
+    const number = homeOfficeLine(year, abroad, key === 'kz335')
+    const line = number === null ? '' : labelFor('commuteForm.line') + ' ' + number + ' · '
+    return { screen: 'commute', field: 'homeOfficeDays', label: `${form} · ${line}${labelFor('commuteForm.home')} (Kz ${key.slice(2)})` }
   }
-  if (key === 'kz140') {
-    return { screen: 'lstb', field: 'lohnsteuer', label: 'Anlage N · Zeile 7 (Kz 140 Lohnsteuer)' }
-  }
-  if (key === 'kz150') {
-    return { screen: 'lstb', field: 'solidaritaetszuschlag', label: 'Anlage N · Zeile 8 (Kz 150 Solidaritätszuschlag)' }
-  }
-  if (key === 'kz142' || key === 'kz143') {
-    return { screen: 'lstb', field: 'kirchensteuer', label: 'Anlage N · Zeilen 9–10 (Kirchensteuer)' }
+  const index = ['kz110Tage','kz111','kz112','kz130Tage','kz131','kz132'].indexOf(key)
+  if (index < 0) return null
+  const offset = index % 3
+  const second = index >= 3
+  const line = year === 2022 ? (second ? 36 : 35) : (abroad ? 34 : year === 2025 ? 29 : 32) + offset + (second ? 8 : 0)
+  const fields = second ? ['secondTravelDays','secondOneWayKm','secondTransport'] : ['travelDays','oneWayKm','transport']
+  const label = [labelFor('commuteForm.days'), labelFor('commuteForm.distance'), labelFor('commuteForm.car')][offset]
+  return { screen: 'commute', field: fields[offset], label: `${form} · ${year && year >= 2022 && year <= 2025 ? labelFor('commuteForm.line') + ' ' + line + ' · ' : ''}${label} (Kz ${key.slice(2, 5)})` }
+}
+
+type WageTitle = keyof typeof appResources.de[typeof APP_NS]['wageForm']
+const WAGE_TARGETS: Record<string, readonly [string, number, `wageForm.${WageTitle}`]> = {
+  kz168: ['wageColumns', 4, 'wageForm.class'], kz110: ['bruttoarbeitslohn', 5, 'wageForm.gross'], kz111Brutto: ['wageColumns', 5, 'wageForm.gross'],
+  kz140: ['lohnsteuer', 6, 'wageForm.tax'], kz141: ['wageColumns', 6, 'wageForm.tax'], kz150: ['solidaritaetszuschlag', 7, 'wageForm.soli'],
+  kz151: ['wageColumns', 7, 'wageForm.soli'], kz142: ['kirchensteuer', 8, 'wageForm.church'], kz143: ['wageColumns', 8, 'wageForm.church'],
+  kz144: ['kirchensteuerEhegatte', 9, 'wageForm.spouse'], kz145: ['wageColumns', 9, 'wageForm.spouse'],
+}
+
+function employmentTarget(key: string, year: number | undefined, language: string): AcroFieldJumpTarget {
+  const wage = Object.hasOwn(WAGE_TARGETS, key) ? WAGE_TARGETS[key] : undefined
+  if (wage) {
+    const [field, base, title] = wage
+    const copy = appResources[language.startsWith('en') ? 'en' : 'de'][APP_NS]
+    const line = year && year >= 2022 && year <= 2025 ? ' · ' + copy.commuteForm.line + ' ' + (year === 2022 ? base + 1 : base) : ''
+    return { screen: 'lstb', field, label: `Anlage N${line} (Kz ${key.slice(2, 5)} ${copy.wageForm[title.slice('wageForm.'.length) as WageTitle]})` }
   }
   if (key === 'kz335' || key.toLowerCase().includes('homeoffice')) {
     return { screen: 'commute', field: 'homeOfficeDays', label: 'Anlage N · Zeile 45 (Kz 335 Homeoffice-Tage)' }
@@ -310,27 +347,24 @@ function employmentTarget(key: string): AcroFieldJumpTarget {
   return { screen: 'lstb', field: 'bruttoarbeitslohn', label: `Anlage N · ${key}` }
 }
 
-function swissWageTarget(key: string): AcroFieldJumpTarget {
-  if (key === 'kz169') {
-    return { screen: 'chLohnausweis', field: 'withholdingTaxChf', label: 'Anlage N-Gre · Zeile 24 (Kz 169 Quellensteuer)' }
-  }
-  // „SUVA – Geld“: the daily benefit of the accident insurance, the line below the sickness benefit.
-  if (key === 'z10' || key === 'z10Chf' || key === 'z10Eur') {
-    return { screen: 'chLohnausweis', field: 'steuerfreiesUnfalltaggeldChf', label: 'Anlage N-Gre · Zeile 10 (SUVA-Geld)' }
-  }
-  if (key.startsWith('z8') && !key.startsWith('z80') && !key.startsWith('z81') && !key.startsWith('z82') && !key.startsWith('z86') && !key.startsWith('z87')) {
-    return { screen: 'chLohnausweis', field: 'familienzulagenChf', label: 'Anlage N-Gre · Zeile 8 (Familienzulagen)' }
-  }
-  if (key.startsWith('z9') && !key.startsWith('z93') && !key.startsWith('z94') && !key.startsWith('z98')) {
-    return { screen: 'chLohnausweis', field: 'steuerfreiesKrankentaggeldChf', label: 'Anlage N-Gre · Zeile 9 (Krankentaggeld)' }
-  }
-  if (key.startsWith('z80') || key.startsWith('z81') || key.startsWith('z18') || key.startsWith('z19') || key.startsWith('z94') || key.startsWith('z98')) {
-    return { screen: 'chLohnausweis', field: 'krankentaggeldChf', label: 'Anlage N-Gre · KTG / NBUV' }
-  }
-  if (key.startsWith('z82') || key.startsWith('z86') || key.startsWith('z87') || key.startsWith('z93') || key.startsWith('z20')) {
-    return { screen: 'chLohnausweis', field: 'ahvContributionsChf', label: 'Anlage N-Gre · Zeilen 81–93 (AHV / Pensionskasse)' }
-  }
-  return { screen: 'chLohnausweis', field: 'grossWageChf', label: `Anlage N-Gre · ${key}` }
+const swissSources: Readonly<Record<string, string>> = {
+  kz169: 'withholdingTaxChf', // previously used by the preview
+  kz135: 'withholdingTaxChf', z25: 'withholdingTaxChf',
+  z8: 'familienzulagenChf', z9: 'steuerfreiesKrankentaggeldChf', z10: 'steuerfreiesUnfalltaggeldChf',
+  z18: 'krankentaggeldChf', z19: 'nbuvArbeitgeberChf', z20: 'pkArbeitgeberGesamtChf',
+  z80: 'krankentaggeldChf', z81: 'nbuvArbeitgeberChf', z82: 'ahvContributionsChf',
+  z83: 'ahvContributionsChf', z84: 'pkArbeitnehmerChf', z86: 'ahvContributionsChf', z87: 'pkArbeitgeberChf',
+  z93: 'ahvContributionsChf', z94: 'krankentaggeldChf',
+  z95Arbeitgeber: 'krankentaggeldArbeitgeberProzent', z95Arbeitnehmer: 'krankentaggeldArbeitgeberProzent',
+  z96Arbeitgeber: 'krankentaggeldArbeitgeberChf', z96Arbeitnehmer: 'krankentaggeldChf',
+  z97Arbeitgeber: 'nbuvArbeitgeberProzent', z97Arbeitnehmer: 'nbuvArbeitgeberProzent',
+  z98Arbeitgeber: 'nbuvArbeitgeberChf', z98Arbeitnehmer: 'ahvContributionsChf',
+}
+
+function swissWageTarget(key: string, year?: number): AcroFieldJumpTarget {
+  const source = key.replace(/(?:Eur|Chf)$/, '')
+  const field = Object.hasOwn(swissSources, source) ? swissSources[source]! : 'grossWageChf'
+  return { screen: 'chLohnausweis', field, label: swissWageLine(field, year).label }
 }
 
 function childTarget(key: string): AcroFieldJumpTarget {

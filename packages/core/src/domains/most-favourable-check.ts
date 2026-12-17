@@ -1,4 +1,4 @@
-import { roundToCents } from '../common/cents'
+import { asCents, centsFromEuro, type Cents, floorToUnit, WHOLE_EURO, euroFromCents, sumEuroAmounts } from '../common/cents'
 import { flatRateTaxWithChurchTax } from './church-tax'
 import {
   capitalFlatTax,
@@ -15,7 +15,7 @@ import {
 } from '../math/tarif'
 import type { Range } from '../common/range'
 import { getTaxYearParameters } from '../math/tax-parameters'
-import { taxAfterTradeTaxCredit, type TradeTaxCreditBasis } from './business/trade-tax'
+import { taxAfterTradeTaxCreditCents, type TradeTaxCreditBasis } from './business/trade-tax'
 import {
   progressionClauseLimit,
   type ProgressionClauseInput,
@@ -33,41 +33,41 @@ export interface MostFavourableCheckInput {
 }
 
 /** Herkunfts-Metadaten an beiden Zahlen: beide tragen dieselben Eingaben und Bestandteile — die Unschärfe steckt im `unschaerfe`-Feld. */
-export interface MostFavourableCheckSource {
-  readonly kapitalertraege: number
-  readonly remainingZvE: number
-  readonly saversAllowance: number
+export interface MostFavourableCheckSource<Amount extends number = number> {
+  readonly kapitalertraege: Amount
+  readonly remainingZvE: Amount
+  readonly saversAllowance: Amount
   readonly assessmentType: 'einzel' | 'zusammen'
   readonly components: readonly TariffComponent[]
   /** On the estimate's figures: the lower end of its taxable income (`remainingZvE` is the upper end). */
-  readonly remainingZvEFrom?: number
+  readonly remainingZvEFrom?: Amount
 }
 
-export type MostFavourableCheck =
+export type MostFavourableCheck<Amount extends number = number> =
   | {
       readonly statement: 'eindeutig'
       readonly recommendation: 'abgeltung' | 'persoenlich'
-      readonly flatRateTax: number
-      readonly personal: number
-      readonly delta: number
-      readonly uncertainty: Uncertainty
-      readonly provenance: MostFavourableCheckSource
+      readonly flatRateTax: Amount
+      readonly personal: Amount
+      readonly delta: Amount
+      readonly uncertainty: Uncertainty<Amount>
+      readonly provenance: MostFavourableCheckSource<Amount>
     }
   | {
       readonly statement: 'zu-knapp'
-      readonly flatRateTax: number
-      readonly personal: number
-      readonly delta: number
-      readonly uncertainty: Uncertainty
-      readonly provenance: MostFavourableCheckSource
+      readonly flatRateTax: Amount
+      readonly personal: Amount
+      readonly delta: Amount
+      readonly uncertainty: Uncertainty<Amount>
+      readonly provenance: MostFavourableCheckSource<Amount>
     }
   | {
       readonly statement: 'unbestimmt'
-      readonly flatRateTax: number
-      readonly personal: number
-      readonly delta: number
-      readonly uncertainty: Uncertainty
-      readonly provenance: MostFavourableCheckSource
+      readonly flatRateTax: Amount
+      readonly personal: Amount
+      readonly delta: Amount
+      readonly uncertainty: Uncertainty<Amount>
+      readonly provenance: MostFavourableCheckSource<Amount>
     }
 
 function validate(input: MostFavourableCheckInput): void {
@@ -104,7 +104,7 @@ function personalTax(input: MostFavourableCheckInput, assessmentBase: number, ye
   const soliDifference = (solidaritaetszuschlagInCents(incomeTaxWith, exemptionLimit) - solidaritaetszuschlagInCents(incomeTaxWithout, exemptionLimit)) / 100
   const kist = kirchensteuer(incomeTaxDifference, factor)
 
-  return roundToCents(incomeTaxDifference + soliDifference + kist)
+  return sumEuroAmounts(incomeTaxDifference, soliDifference, kist)
 }
 
 export function mostFavourableCheck(input: MostFavourableCheckInput): MostFavourableCheck {
@@ -126,11 +126,11 @@ export function mostFavourableCheck(input: MostFavourableCheckInput): MostFavour
 
   // § 3 Abs. 3 Satz 2 SolZG: the tax under § 32d Abs. 1 is left out of the exemption limit, so its Soli is
   // 5,5 % from the first euro (as the estimate charges it); the limit applies on the tariff side only.
-  const flatRateTax = roundToCents(flatRateTaxAmount + flatRate.churchTax + soliOnFlatTax(flatRateTaxAmount) / 100)
+  const flatRateTax = sumEuroAmounts(flatRateTaxAmount, flatRate.churchTax, soliOnFlatTax(flatRateTaxAmount) / 100)
 
   const personal = personalTax(input, assessmentBase, year, factor)
 
-  const delta = personal - flatRateTax
+  const delta = sumEuroAmounts(personal, -flatRateTax)
 
   const components: TariffComponent[] =
     factor === 0 ? ['einkommensteuer', 'solidaritaetszuschlag'] : ['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer']
@@ -184,40 +184,49 @@ export interface EstimateCapitalCheckInput {
  * the estimate is a range, the figures are those of its upper end and the spread is the margin. With a trade
  * the § 35 credit comes off both tariff taxes, its ceiling widened by the capital income on the one side.
  */
-export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput): MostFavourableCheck {
+export function capitalCheckInCents(input: Omit<EstimateCapitalCheckInput, 'kapitalertraege' | 'taxableIncome' | 'progressionIncomeEur' | 'tradeTaxCredit'> & {
+  tradeTaxCredit?: TradeTaxCreditBasis<Cents> | undefined
+  kapitalertraege: Cents
+  taxableIncome: { from: Cents; to: Cents }
+  progressionIncomeEur: Cents
+}): MostFavourableCheck<Cents> {
   const { kapitalertraege, assessmentType, taxableIncome } = input
-  if (!Number.isInteger(kapitalertraege) || kapitalertraege < 0) throw new RangeError('kapitalertraege must be a non-negative whole euro amount')
+  if (!Number.isSafeInteger(kapitalertraege) || kapitalertraege % WHOLE_EURO !== 0 || kapitalertraege < 0) throw new RangeError('kapitalertraege must be a non-negative whole euro amount')
   if (!isSupportedIncomeTaxYear(input.year)) throw new RangeError(`Unsupported tax year for §32a EStG: ${input.year}`)
   const year: IncomeTaxYear = input.year
   const factor = input.churchTaxFactor ?? 0
   const params = getTaxYearParameters(year)
   const joint = assessmentType === 'zusammen'
-  const saversAllowance = joint ? params.lumpSums.saverJoint : params.lumpSums.saverSingle
-  const base = Math.max(0, kapitalertraege - saversAllowance)
+  const saversAllowance = centsFromEuro(joint ? params.lumpSums.saverJoint : params.lumpSums.saverSingle)
+  // The tariff package only accepts whole euros. Keep cents until this boundary.
+  const tariffAmount = (amount: Cents) => euroFromCents(floorToUnit(amount, WHOLE_EURO))
+  const base = tariffAmount(asCents(Math.max(0, kapitalertraege - saversAllowance)))
 
   const flat = factor === 0 ? { incomeTax: capitalFlatTax(base, year), churchTax: 0 } : flatRateTaxWithChurchTax(base, factor)
-  const flatRateTax = roundToCents(flat.incomeTax + flat.churchTax + soliOnFlatTax(flat.incomeTax) / 100)
+  const flatRateTax = asCents(centsFromEuro(flat.incomeTax) + centsFromEuro(flat.churchTax) + soliOnFlatTax(flat.incomeTax))
 
-  const progression = input.progressionIncomeEur
+  const progression = tariffAmount(input.progressionIncomeEur)
   const tariff = (z: number) =>
     progression !== 0 ? progressionClauseTax(z, progression, year, joint) : joint ? splittingTariff(z, 0, year) : incomeTax(z, year)
   const limits = soliExemptionLimits(year)
   const soliInCents = (tax: number) => solidaritaetszuschlagInCents(tax, joint ? limits.joint : limits.single)
-  const personalAt = (z: number) => {
-    const zvE = Math.max(0, z)
+  const personalAt = (z: Cents) => {
+    const zvE = Math.max(0, tariffAmount(z))
     const tariffWithCapital = tariff(zvE + base)
     const tariffWithout = tariff(zvE)
     // § 35: the capital income joins the positive income of the ceiling; the Soli follows the tax after the credit
     // (§ 3 Abs. 2 SolZG), the church tax the tax before it (§ 51a Abs. 2 Satz 3 EStG).
     const credit = input.tradeTaxCredit
-    const withCapital = credit ? taxAfterTradeTaxCredit(credit, tariffWithCapital, base) : tariffWithCapital
-    const without = credit ? taxAfterTradeTaxCredit(credit, tariffWithout) : tariffWithout
-    return roundToCents(withCapital - without + (soliInCents(withCapital) - soliInCents(without)) / 100 + kirchensteuer(tariffWithCapital - tariffWithout, factor))
+    const withCapital = credit ? taxAfterTradeTaxCreditCents(credit, centsFromEuro(tariffWithCapital), centsFromEuro(base)) : centsFromEuro(tariffWithCapital)
+    const without = credit ? taxAfterTradeTaxCreditCents(credit, centsFromEuro(tariffWithout)) : centsFromEuro(tariffWithout)
+    return asCents(withCapital - without + soliInCents(tariffAmount(withCapital)) - soliInCents(tariffAmount(without)) +
+      centsFromEuro(kirchensteuer(tariffWithCapital - tariffWithout, factor)))
   }
   const personal = personalAt(taxableIncome.to)
-  const delta = roundToCents(personal - flatRateTax)
-  const uncertainty: Uncertainty = { kind: 'bestimmt', upperLimit: Math.ceil(Math.abs(personal - personalAt(taxableIncome.from))) }
-  const provenance: MostFavourableCheckSource = {
+  const delta = asCents(personal - flatRateTax)
+  const spread = Math.abs(personal - personalAt(taxableIncome.from))
+  const uncertainty: Uncertainty<Cents> = { kind: 'bestimmt', upperLimit: asCents(-floorToUnit(asCents(-spread), WHOLE_EURO)) }
+  const provenance: MostFavourableCheckSource<Cents> = {
     kapitalertraege,
     remainingZvE: taxableIncome.to,
     remainingZvEFrom: taxableIncome.from,
@@ -229,4 +238,26 @@ export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput):
     return { statement: 'eindeutig', recommendation: delta < 0 ? 'persoenlich' : 'abgeltung', flatRateTax, personal, delta, uncertainty, provenance }
   }
   return { statement: 'zu-knapp', flatRateTax, personal, delta, uncertainty, provenance }
+}
+
+/** @pure-helper Project a legacy estimate to cents and render the result for euro consumers. */
+export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput): MostFavourableCheck {
+  const credit = input.tradeTaxCredit
+  const result = capitalCheckInCents({
+    ...input,
+    tradeTaxCredit: credit && { tradeIncomeEur: centsFromEuro(credit.tradeIncomeEur), totalIncomeEur: centsFromEuro(credit.totalIncomeEur), volumeEur: centsFromEuro(credit.volumeEur) },
+    kapitalertraege: centsFromEuro(input.kapitalertraege), progressionIncomeEur: centsFromEuro(input.progressionIncomeEur),
+    taxableIncome: { from: centsFromEuro(input.taxableIncome.from), to: centsFromEuro(input.taxableIncome.to) },
+  })
+  const { provenance: source, uncertainty } = result
+  return {
+    ...result,
+    flatRateTax: euroFromCents(result.flatRateTax), personal: euroFromCents(result.personal), delta: euroFromCents(result.delta),
+    uncertainty: uncertainty.kind === 'bestimmt' ? { kind: 'bestimmt', upperLimit: euroFromCents(uncertainty.upperLimit) } : uncertainty,
+    provenance: {
+      assessmentType: source.assessmentType, components: source.components, kapitalertraege: euroFromCents(source.kapitalertraege),
+      remainingZvE: euroFromCents(source.remainingZvE), saversAllowance: euroFromCents(source.saversAllowance),
+      ...(source.remainingZvEFrom === undefined ? {} : { remainingZvEFrom: euroFromCents(source.remainingZvEFrom) }),
+    },
+  }
 }

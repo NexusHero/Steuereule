@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { AiChip, Card, useTheme } from '@steuereule/ui'
 import { StrokeIcon } from '../../icons/StrokeIcon'
-import { thoughtStepsOf, type AdvisorChatMessageView } from '@steuereule/core'
+import { QUESTIONS, thoughtStepsOf, type AdvisorChatMessageView } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { MarkdownMessage } from './chat/MarkdownMessage'
 import { MaskedNote, MaskedText } from './chat/MaskedText'
@@ -56,6 +56,13 @@ export function AdvisorChatMessage({ msg, index, chat, drafts, model, stream, st
     )
   }
 
+  // Translate only quoted interview identifiers in the assistant's answer. User text and wire data stay intact.
+  const readable = msg.content.replace(/`(?:interview\.)?([a-z][a-z0-9-]{0,80})(?=`|:|\s*=)/g, (original, id: string) => {
+    if (!Object.hasOwn(QUESTIONS, id)) return original
+    const label = tr(`strom.thema.${id}`, { defaultValue: '' }) || tr(`katalog.questions.${id}`, { defaultValue: '' })
+    return label ? '`' + label : original
+  })
+
   if (msg.status === 'aborted' || msg.status === 'failed') {
     return (
       <Card style={styles.assistantBubble} testID={msg.status === 'aborted' ? 'advisor-message-aborted' : 'advisor-message-failed'}>
@@ -64,7 +71,7 @@ export function AdvisorChatMessage({ msg, index, chat, drafts, model, stream, st
           <Text style={styles.abortedBadge}>{tr(msg.status === 'aborted' ? 'advisor.chat.aborted' : 'advisor.chat.failed')}</Text>
         </View>
         <ThoughtBlock reasoning={msg.reasoning} steps={thoughtStepsOf(msg.meta)} durationMs={msg.durationMs} />
-        {msg.content.length > 0 ? <MarkdownMessage content={msg.content} onSelectSource={setSelectedSource} /> : null}
+        {msg.content.length > 0 ? <MarkdownMessage content={readable} onSelectSource={setSelectedSource} /> : null}
         {msg.meta?.modelFailure ? <ModelFailureNotice failure={msg.meta.modelFailure} answeredByRules={false} /> : null}
         {isLast && canReplace ? (
           <Pressable accessibilityRole="button" onPress={regenerate} style={styles.choicePill} testID="advisor-retry">
@@ -83,13 +90,13 @@ export function AdvisorChatMessage({ msg, index, chat, drafts, model, stream, st
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={tr(copied ? 'advisor.chat.copied' : 'advisor.chat.copyAria')}
-        onPress={() => void copyMessage(msg.id, msg.content)}
+        onPress={() => void copyMessage(msg.id, readable)}
         style={styles.messageSymbol}
         testID="advisor-message-copy"
       >
         <StrokeIcon name={copied ? 'check' : 'copy'} size={16} color={copied ? t.color.kiTinte : t.color.tinte2} />
       </Pressable>
-      <ReadAloudButton id={msg.id} content={msg.content} style={styles.messageSymbol} />
+      <ReadAloudButton id={msg.id} content={readable} style={styles.messageSymbol} />
       {index === lastAssistantIndex && lastAssistantIndex > lastUserIndex && canReplace ? (
         <Pressable
           accessibilityRole="button"
@@ -112,7 +119,7 @@ export function AdvisorChatMessage({ msg, index, chat, drafts, model, stream, st
           <AiChip>{tr('advisor.chat.sender')}</AiChip>
         </View>
         <ThoughtBlock reasoning={msg.reasoning} steps={thoughtStepsOf(msg.meta)} durationMs={msg.durationMs} />
-        <MarkdownMessage content={msg.content} onSelectSource={setSelectedSource} />
+        <MarkdownMessage content={readable} onSelectSource={setSelectedSource} />
 
         <AdvisorChatAnswerExtras msg={msg} isLast={isLast} chat={chat} drafts={drafts} model={model} stream={stream} styles={styles} />
 

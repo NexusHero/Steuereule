@@ -1,6 +1,7 @@
 // The legal sources the owl cites: one plain-language summary per norm, with its link and the date
 // it was last checked against the wording of the law.
-import { ADVICE_PERIODS } from '../math/tax-parameters'
+import { formatEur } from '../common/format'
+import { ADVICE_PERIODS, CHILDCARE_DEDUCTION_STEPS, RULE_CHANGE_YEARS, valueForYear } from '../math/tax-parameters'
 import { ADVICE_SOURCES } from './advisor-evidence'
 import type { OwlSourceId } from './owl-mode'
 
@@ -9,6 +10,8 @@ import type { OwlSourceId } from './owl-mode'
  * nightly law watch (apps/api/scripts/check-law-changes.ts) notices when one of these norms changes.
  */
 export const LEGAL_SOURCES_CHECKED_ON = '13.11.2026'
+/** Only the N-Gre instructions were checked again at this date. */
+export const N_GRE_SOURCES_CHECKED_ON = '15.12.2026'
 
 export interface AdvisorLegalSource {
   readonly validFrom?: number
@@ -23,14 +26,119 @@ export interface AdvisorLegalSource {
 }
 
 export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSource>> = {
+  'estg-4-5-6b': {
+    sourceId: 'estg-4-5-6b',
+    validFrom: ADVICE_PERIODS.officeDailyFrom,
+    paragraph: '§ 4 Abs. 5 Nr. 6b EStG',
+    title: 'Arbeitszimmer und Jahrespauschale',
+    summary: 'Bildet das häusliche Arbeitszimmer den Mittelpunkt der gesamten betrieblichen und beruflichen Tätigkeit, kannst du die anteiligen tatsächlichen Kosten oder die Jahrespauschale von 1.260 € ansetzen. Für jeden vollen Monat ohne die Voraussetzungen entfällt ein Zwölftel der Pauschale.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__4.html',
+  },
+  'estg-4-4': {
+    sourceId: 'estg-4-4',
+    paragraph: '§ 4 Abs. 4 EStG',
+    title: 'Betriebsausgaben',
+    summary: 'Aufwendungen, die durch den Betrieb veranlasst sind, sind Betriebsausgaben. Besondere Abzugsbeschränkungen bleiben zu prüfen.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__4.html',
+  },
+  'estg-11-1': {
+    sourceId: 'estg-11-1',
+    paragraph: '§ 11 Abs. 1 EStG',
+    title: 'Zeitpunkt des Zuflusses',
+    summary: 'Bei der EÜR zählt grundsätzlich das Jahr des Zahlungseingangs. Für regelmäßig wiederkehrende Einnahmen kurz um den Jahreswechsel gelten besondere Regeln.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__11.html',
+  },
+  'estg-2': {
+    sourceId: 'estg-2',
+    paragraph: '§ 2 Abs. 1 EStG',
+    title: 'Einkunftsarten',
+    summary: 'Im Interview grenzt die Tätigkeit die möglichen Einkunftsarten ein. Bei mehreren Tätigkeiten prüfst du jede für sich. Ob eine selbstständige Tätigkeit freiberuflich oder gewerblich ist, hängt von der konkreten Arbeit ab.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__2.html',
+  },
+  'estg-41b': {
+    sourceId: 'estg-41b',
+    paragraph: '§ 41b Abs. 1 EStG',
+    title: 'Lohnsteuerbescheinigung',
+    summary: 'Auf der Lohnsteuerbescheinigung weist der Arbeitgeber unter anderem Arbeitslohn, einbehaltene Steuern und Sozialversicherungsbeiträge aus. Überprüfe die Werte anhand der angegebenen Zeilen.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__41b.html',
+  },
+  'estg-19': {
+    sourceId: 'estg-19',
+    paragraph: '§ 19 Abs. 1 EStG',
+    title: 'Arbeitslohn aus einer Beschäftigung',
+    summary: 'Gehälter und Löhne aus einem Dienstverhältnis zählen zu den Einkünften aus nichtselbständiger Arbeit. Bei Arbeit im Ausland sind das Besteuerungsrecht und ein möglicher Grenzgängerstatus gesondert zu prüfen.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__19.html',
+  },
+  'estg-22': {
+    sourceId: 'estg-22',
+    paragraph: '§ 22 EStG',
+    title: 'Renten und andere Leistungen',
+    summary: 'Gesetzliche Altersrenten zählen zu den sonstigen Einkünften. Wie viel davon steuerpflichtig ist, hängt unter anderem von der Rentenart und dem Rentenbeginn ab.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__22.html',
+  },
+  'estg-32': {
+    sourceId: 'estg-32',
+    paragraph: '§ 32 EStG',
+    title: 'Kinder und Freibeträge',
+    summary: 'Ob ein Kind berücksichtigt wird, hängt unter anderem von Alter, Verwandtschaft und bei volljährigen Kindern von weiteren Voraussetzungen ab. Für berücksichtigte Kinder kommen Freibeträge in Betracht.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__32.html',
+  },
+  'estg-10a': {
+    sourceId: 'estg-10a',
+    paragraph: '§ 10a EStG',
+    title: 'Riester-Beiträge',
+    summary: 'Für begünstigte Personen können zusätzliche Altersvorsorgebeiträge einschließlich Zulagen als Sonderausgaben berücksichtigt werden. Das Finanzamt prüft, ob der Abzug günstiger ist als die Zulage.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__10a.html',
+  },
+  'estg-32b': {
+    sourceId: 'estg-32b',
+    paragraph: '§ 32b EStG',
+    title: 'Progressionsvorbehalt',
+    summary: 'Bestimmte Lohnersatzleistungen wie Arbeitslosengeld und bestimmte nach einem Doppelbesteuerungsabkommen steuerfreie Einkünfte können den Steuersatz auf das übrige steuerpflichtige Einkommen beeinflussen. Prüfe dafür die Leistungsart oder das anwendbare Abkommen.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__32b.html',
+  },
+  'estg-34': {
+    sourceId: 'estg-34',
+    paragraph: '§ 34 EStG',
+    title: 'Außerordentliche Einkünfte',
+    summary: 'Für bestimmte Entschädigungen kann eine ermäßigte Besteuerung in Betracht kommen. Prüfe dafür insbesondere den Zahlungszeitpunkt und ob die Einkünfte zusammengeballt zufließen.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__34.html',
+  },
+  'estg-10': {
+    sourceId: 'estg-10',
+    paragraph: '§ 10 Abs. 1 EStG',
+    title: 'Vorsorgeaufwendungen',
+    summary: 'Je nach Versicherungsart können Beiträge zur Altersvorsorge oder zu weiteren Versicherungen als Sonderausgaben berücksichtigt werden. Die jeweiligen Voraussetzungen und Höchstbeträge sind gesondert zu prüfen.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__10.html',
+  },
+  'estg-18-1-1': {
+    sourceId: 'estg-18-1-1',
+    paragraph: '§ 18 Abs. 1 Nr. 1 EStG',
+    title: 'Freie Berufe',
+    summary: 'Eine selbständig ausgeübte Übersetzungstätigkeit gehört zu den freien Berufen.',
+    legalStatusDate: '16.12.2026',
+    url: 'https://www.gesetze-im-internet.de/estg/__18.html',
+  },
   'estg-4-5-6c': {
     sourceId: 'estg-4-5-6c',
     validFrom: ADVICE_PERIODS.officeDailyFrom,
     evidenceParagraph: '4',
     paragraph: '§ 4 Abs. 5 Nr. 6c EStG',
-    title: 'Homeoffice-Tagespauschale & Arbeitszimmer',
+    title: 'Homeoffice-Tagespauschale',
     summary:
-      'Für jeden Kalendertag, an dem du überwiegend zu Hause arbeitest und keine erste Tätigkeitsstätte aufsuchst, sind 6 € pro Tag (maximal 1.260 € für bis zu 210 Tage im Jahr) als Werbungskosten abziehbar.',
+      'Für Tage mit überwiegender Tätigkeit zu Hause ohne Besuch der ersten Tätigkeitsstätte kommen 6 € je Tag in Betracht, höchstens 1.260 € im Jahr. Steht dauerhaft kein anderer Arbeitsplatz zur Verfügung, gelten Ausnahmen. Für denselben Zeitraum darfst du keine Arbeitszimmerkosten oder Jahrespauschale ansetzen.',
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__4.html',
   },
@@ -43,6 +151,14 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
       'Werbungskosten sind Aufwendungen zur Erwerbung, Sicherung und Erhaltung der Einnahmen. Bei Anstellung sind sie mit dem Arbeitnehmer-Pauschbetrag des jeweiligen Jahres zu vergleichen.',
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__9.html',
+  },
+  'estg-3c-1': {
+    sourceId: 'estg-3c-1',
+    paragraph: '§ 3c Abs. 1 EStG',
+    title: 'Ausgaben im Zusammenhang mit steuerfreien Einnahmen',
+    summary: 'Soweit Kosten unmittelbar wirtschaftlich mit steuerfreien Einnahmen zusammenhängen, sind sie grundsätzlich nicht abziehbar. Ob die Erstattung steuerfrei war, ist gesondert zu klären.',
+    legalStatusDate: N_GRE_SOURCES_CHECKED_ON,
+    url: 'https://www.gesetze-im-internet.de/estg/__3c.html',
   },
   'estg-9-1-4a': {
     sourceId: 'estg-9-1-4a',
@@ -139,7 +255,7 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
     paragraph: '§ 4 Abs. 3 EStG',
     title: 'Gewinn als Überschuss der Betriebseinnahmen über die Betriebsausgaben',
     summary:
-      'Wer nicht bilanzieren muss, ermittelt den Gewinn als Überschuss der Betriebseinnahmen über die Betriebsausgaben; jede Einnahme und Ausgabe wird mit Beleg gebucht (ADR-0101).',
+      'Wer weder zur Buchführung mit regelmäßigen Abschlüssen verpflichtet ist noch freiwillig entsprechende Bücher und Abschlüsse führt, kann den Gewinn als Überschuss der Betriebseinnahmen über die Betriebsausgaben ermitteln.',
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__4.html',
   },
@@ -170,6 +286,29 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__37.html',
   },
+}
+
+/** Both the draft and the opened citation describe the tax year of the case. */
+export function childcareLimitText(year: number): string {
+  const rule = valueForYear(CHILDCARE_DEDUCTION_STEPS, year)
+  const share = rule.denominator === 3 ? 'zwei Drittel' : (100 * rule.numerator / rule.denominator) + ' %'
+  return share + ', höchstens ' + formatEur(rule.capEur) + ' je Kind'
+}
+
+export function legalSourceForYear(source: AdvisorLegalSource, year: number | undefined): AdvisorLegalSource {
+  if (source.sourceId === 'estg-4-5-6b' && year === ADVICE_PERIODS.officeDailyArchiveYear) {
+    return {
+      ...source, validFrom: year, validTo: year, title: 'Arbeitszimmer und Homeoffice 2022',
+      summary: '2022 waren für einen Tag ausschließlich zu Hause ohne Besuch einer auswärtigen Tätigkeitsstätte 5 € möglich, höchstens 600 € im Jahr. Das galt ohne häusliches Arbeitszimmer oder beim Verzicht auf den Abzug seiner Kosten.',
+      url: 'https://esth.bundesfinanzministerium.de/lsth/2022/A-Einkommensteuergesetz/II-Einkommen/3-Gewinn/Paragraf-4/inhalt.html',
+    }
+  }
+  if (source.sourceId !== 'estg-10-1-5' || year === undefined) return source
+  return {
+    ...source,
+    summary: 'Für die Betreuung von Kindern unter 14 Jahren sind ' + year + ' ' + childcareLimitText(year) + ' als Sonderausgaben abziehbar. Dafür brauchst du eine Rechnung und einen Nachweis der unbaren Zahlung.',
+    ...(year < RULE_CHANGE_YEARS.childcareEightyPercent ? { url: 'https://amtliche-handbuecher.bundesfinanzministerium.de/esth/2024/A-Einkommensteuergesetz/II-Einkommen-2-24b/5-Sonderausgaben-10-10g/Paragraf-10/inhalt.html' } : {}),
+  }
 }
 
 export function sourceApplies(source: AdvisorLegalSource, year: number): boolean {

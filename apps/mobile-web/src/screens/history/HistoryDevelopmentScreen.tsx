@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { ScrollView, Text, View, type ScrollViewInstance, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -41,7 +42,10 @@ function DevelopmentLoaded({ data, openYear, onBack, onOpenYearDetail, onOpenDra
   const { t: tr } = useTranslation(APP_NS)
   const years = data.years
   const [person, setPerson] = useState<HistoryPerson>('beide')
-  const [selected, setSelected] = useState<number | null>(() => initialYear(data))
+  const client = useQueryClient()
+  const yearKey = ['history-selected-year', openYear] as const
+  const [choice, setSelected] = useState(() => client.getQueryData<number>(yearKey))
+  const selected = choice !== undefined && years.some((entry) => entry.year === choice) ? choice : initialYear(data)
   const household = years.some((y) => y.persons.includes('B'))
   const back = <BackButton accessibilityLabel={tr('verlauf.zurueck')} onPress={onBack} testID="verlauf-entwicklung-zurueck" />
 
@@ -76,7 +80,10 @@ function DevelopmentLoaded({ data, openYear, onBack, onOpenYearDetail, onOpenDra
         onPersonChange={setPerson}
         showPersonToggle={!wide && household}
         selectedYear={selected ?? years[years.length - 1]!.year}
-        onSelectYear={setSelected}
+        onSelectYear={(year) => {
+          client.setQueryData(yearKey, year)
+          setSelected(year)
+        }}
         onOpenDiff={(year) => onOpenYearDetail?.(year)}
         openYear={openYear}
         onOpenDrafts={onOpenDrafts}
@@ -85,10 +92,10 @@ function DevelopmentLoaded({ data, openYear, onBack, onOpenYearDetail, onOpenDra
   )
 }
 
-/** The year the detail opens with, as the tab did: the highlighted deadline, else the newest year with an Abgleich. */
+/** The year the detail opens with, as the tab did: the highlighted deadline if a figure is available, else the newest year with an Abgleich. */
 function initialYear(data: YearHistoryResponseDto): number | null {
   const highlighted = data.openItems.find((o) => o.highlighted)
-  if (highlighted) return highlighted.year
+  if (highlighted && data.years.some((entry) => entry.year === highlighted.year && entry.erstattung.amount.tier !== 'offen')) return highlighted.year
   return [...data.diffs].sort((a, b) => b.year - a.year)[0]?.year ?? data.years.filter((entry) => entry.erstattung.amount.tier === 'bescheid').at(-1)?.year ?? null
 }
 

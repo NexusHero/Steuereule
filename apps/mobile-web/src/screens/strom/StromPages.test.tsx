@@ -1,12 +1,13 @@
 // The Strom's own pages (ADR-0089): the basis page, the selection page and a topic page. Each one
 // answers through the same interview endpoint as the catalogues, in the order the server admits.
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { Answers } from '@steuereule/core'
 import { server } from '../../../test/test-msw-server'
+import { StromOptionsContext } from './stromOptions'
 import { AuswahlPage, BasisPage, TopicPage } from './StromPages'
-import { effectOf, forgetEffects } from './stromEffects'
+import { effectOf } from './stromEffects'
 import { renderWithQuery } from '../../../test/test-render'
 
 const YEAR = 2025
@@ -28,7 +29,6 @@ function recordPosts(): { readonly questionId: string; readonly value: string }[
   return posts
 }
 
-beforeEach(() => forgetEffects())
 
 describe('the basis page', () => {
   it('asks only what branches, on one page, and sends it top-down on Weiter', async () => {
@@ -57,13 +57,37 @@ describe('the basis page', () => {
     ])
   })
 
+  it('offers the second business only with support enabled and drops stale wage questions on a switch', async () => {
+    const posts = recordPosts()
+    const onSaved = vi.fn()
+    const page = (enabled: boolean) => <StromOptionsContext.Provider value={{ selfEmployment: enabled }}>
+      <BasisPage taxYear={YEAR} stored={{ ...BASIS, familienstand: 'Verheiratet' }} onSaved={onSaved} />
+    </StromOptionsContext.Provider>
+    const { rerender } = wrap(page(false))
+    expect(screen.queryByTestId('interview-option-partner-job-Beides')).toBeNull()
+    rerender(page(true))
+    fireEvent.click(screen.getByTestId('interview-option-partner-job-Beides'))
+    fireEvent.click(screen.getByTestId('interview-option-partner-ausland-Ja, in die Schweiz'))
+    fireEvent.click(screen.getByTestId('interview-option-partner-job-Selbstständig'))
+    expect(screen.queryByTestId('interview-option-partner-ausland-Nein')).toBeNull()
+    fireEvent.click(screen.getByTestId('strom-weiter'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(posts).toEqual([{ questionId: 'partner-job', value: 'Selbstständig' }])
+  })
+
   it('names what is still missing instead of sending half a page', async () => {
     const posts = recordPosts()
     wrap(<BasisPage taxYear={YEAR} stored={{}} onSaved={() => {}} />)
     fireEvent.click(screen.getByTestId('interview-option-job-Angestellt'))
     fireEvent.click(screen.getByTestId('strom-weiter'))
-    expect(await screen.findByTestId('strom-fehlt-ausland')).toBeTruthy()
+    expect((await screen.findByTestId('strom-fehlt-ausland')).textContent).toBe('Bitte wähle eine Antwort aus.')
+    expect(screen.getByText('Noch 3 Fragen offen')).toBeTruthy()
     expect(document.activeElement?.id).toBe('strom-label-ausland')
+    fireEvent.click(screen.getByTestId('interview-option-ausland-Ja, in die Schweiz'))
+    expect(screen.queryByTestId('strom-fehlt-ausland')).toBeNull()
+    expect(screen.getByText('Noch 3 Fragen offen')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('interview-option-ausland-Nein'))
+    expect(screen.getByText('Noch 2 Fragen offen')).toBeTruthy()
     expect(posts).toEqual([])
   })
 })
@@ -126,6 +150,14 @@ describe('the selection page', () => {
 })
 
 describe('a topic page', () => {
+  it('focuses the stored amount and labels the return to the official form', async () => {
+    wrap(<TopicPage taxYear={YEAR} topic="fortbildung" slug="fortbildung" stored={{ fortbildung: 'Ja', 'fortbildung-kosten': '595' }} prior={{}} onSaved={vi.fn()} correctingForm />)
+    const amount = await screen.findByTestId('katalog-input-fortbildung-kosten')
+    expect(document.activeElement === amount).toBe(true)
+    expect(screen.getByTestId('strom-weiter').textContent).toBe('Speichern und zum Formular zurück')
+    expect(screen.queryByTestId('strom-spaeter')).toBeNull()
+  })
+
   function estimateOf(from: number) {
     return HttpResponse.json({ kind: 'spanne', result: { from, to: from } }, { status: 200 })
   }
@@ -135,7 +167,7 @@ describe('a topic page', () => {
     let refund = 500
     server.use(http.get(`*/v1/steuerjahre/${YEAR}/steuerschaetzung`, () => estimateOf(refund)))
     const onSaved = vi.fn(() => {})
-    wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, 'kv-pv': 'Ja' }} prior={{}} topic="kv-pv" slug="krankenversicherung" onSaved={onSaved} />)
+    const { client } = wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, 'kv-pv': 'Ja' }} prior={{}} topic="kv-pv" slug="krankenversicherung" onSaved={onSaved} />)
 
     expect(screen.getByTestId('katalog-input-kv-pv-betrag')).toBeTruthy()
     expect(screen.getByTestId('katalog-input-pv-betrag')).toBeTruthy()
@@ -157,7 +189,7 @@ describe('a topic page', () => {
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(posts.map((p) => p.questionId)).toEqual(['kv-pv-art', 'kv-pv-betrag', 'pv-betrag', 'kv-wahl-betrag'])
-    expect(effectOf(YEAR, 'krankenversicherung')).toBe(840)
+    expect(effectOf(client, YEAR, 'krankenversicherung')).toBe(840)
   })
 
   it.each(['haushalt-dienstleistung-betrag', 'haushalt-minijob-betrag'])('protects an entered %s from the trades shortcut', (id) => {
@@ -180,6 +212,36 @@ describe('a topic page', () => {
       { questionId: 'haushalt-handwerker-rechnungsbetrag', value: '800' },
       { questionId: 'haushalt-minijob-betrag', value: '0' },
     ])
+  })
+
+  it('keeps a malformed edit visible and never saves the preceding valid prefix', async () => {
+    const posts = recordPosts()
+    const saved = vi.fn()
+    wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, spenden: 'Ja' }} prior={{}} topic="spenden" slug="spenden" onSaved={saved} />)
+    const field = screen.getByTestId('katalog-input-spenden-betrag') as HTMLInputElement
+    fireEvent.change(field, { target: { value: '245' } })
+    fireEvent.change(field, { target: { value: '245,391' } })
+    fireEvent.blur(field)
+    fireEvent.click(screen.getByTestId('strom-weiter'))
+    expect(field.value).toBe('245,391')
+    expect(screen.getByText(/Das ist kein Betrag/)).toBeTruthy()
+    expect(posts).toEqual([])
+    expect(saved).not.toHaveBeenCalled()
+    fireEvent.change(field, { target: { value: '245,39' } })
+    fireEvent.blur(field)
+    expect(field.value).toBe('246')
+    expect(screen.getByText(/Für das Formular auf 246/)).toBeTruthy()
+    fireEvent.click(screen.getByTestId('strom-weiter'))
+    await waitFor(() => expect(posts).toEqual([{ questionId: 'spenden-betrag', value: '246' }]))
+  })
+
+  it('defers a missing course amount and keeps a recorded donation intact', async () => {
+    const posts = recordPosts()
+    const onSaved = vi.fn()
+    wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, fortbildung: 'Ja', spenden: 'Ja', 'spenden-betrag': '180' }} prior={{}} topic="fortbildung" slug="fortbildung" onSaved={onSaved} />)
+    fireEvent.click(screen.getByTestId('strom-spaeter'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(posts).toEqual([{ questionId: 'fortbildung-kosten', value: 'spaeter' }])
   })
 
   it('"Später" marks the amounts that may wait and moves on', async () => {

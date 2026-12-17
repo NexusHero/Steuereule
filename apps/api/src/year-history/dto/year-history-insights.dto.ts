@@ -1,3 +1,4 @@
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsIn } from 'class-validator'
 import { RangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
@@ -92,9 +93,9 @@ export class RecurringItemDto {
   @ApiProperty({ type: String, example: 'kontofuehrung' }) id!: string
   @ApiProperty({ type: String, example: 'Kontoführung' }) label!: string
   @ApiProperty({ type: Number, example: 2025, description: 'The latest of the last two years that had the item.' }) lastYear!: number
-  @ApiProperty({ type: Number, nullable: true, example: 32, description: 'That year’s amount, as a hint.' }) lastAmount!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 32, description: 'That year’s amount, as a hint.' }) lastAmount!: number | null
   @ApiProperty({ type: RecurringDetailDto, nullable: true, description: 'Kilometres and days of a way to work, days of Homeoffice.' }) lastDetail!: RecurringDetailDto | null
-  @ApiProperty({ type: Number, nullable: true, description: 'What the open year itself has entered; null while nothing (never last year’s value).' }) currentAmount!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'What the open year itself has entered; null while nothing (never last year’s value).' }) currentAmount!: number | null
   @ApiProperty({ type: RecurringDetailDto, nullable: true }) currentDetail!: RecurringDetailDto | null
   @ApiProperty({ enum: ['erledigt', 'offen'] }) status!: 'erledigt' | 'offen'
   @ApiProperty({ type: String, nullable: true, enum: ['uebernommen', 'vorschlag'], description: 'What the open year’s receipts did for the item (ADR-0097).' }) receipt!: 'uebernommen' | 'vorschlag' | null
@@ -111,9 +112,9 @@ export class RecurringChecklistDto {
 
 export class PrepaymentYearDto {
   @ApiProperty({ type: Number }) year!: number
-  @ApiProperty({ type: Number, description: 'Abschlusszahlung laut Bescheid: positive = Erstattung, negative = Nachzahlung.' }) refund!: number
-  @ApiProperty({ type: Number, nullable: true, description: 'The Nachzahlung as a positive amount.' }) backPayment!: number | null
-  @ApiProperty({ type: Number, nullable: true, description: 'The prepayments the year’s answers name.' }) prepayments!: number | null
+  @ApiProperty({ ...moneyCount('cent'), description: 'Abschlusszahlung laut Bescheid: positive = Erstattung, negative = Nachzahlung.' }) refund!: number
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'The Nachzahlung as a positive amount.' }) backPayment!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'The prepayments the year’s answers name.' }) prepayments!: number | null
   @ApiProperty({ type: Boolean, description: 'Show „Vorauszahlungen anpassen lassen“.' }) adjustPrepayments!: boolean
 }
 
@@ -122,16 +123,16 @@ export class PrepaymentSeriesDto {
   @ApiProperty({ type: [PrepaymentYearDto] }) years!: PrepaymentYearDto[]
   @ApiProperty({ type: Number }) backPaymentYears!: number
   @ApiProperty({ type: Number, description: 'Nachzahlungen in a row up to the latest Bescheid.' }) consecutiveBackPayments!: number
-  @ApiProperty({ type: Number, nullable: true }) averageBackPayment!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) averageBackPayment!: number | null
   @ApiProperty({ type: String, nullable: true, example: 'Vorauszahlungen anpassen lassen (Antrag beim Finanzamt)' }) hint!: string | null
 }
 
 export class RepeatedCutYearDto {
   @ApiProperty({ type: Number }) year!: number
-  @ApiProperty({ type: Number }) declared!: number
-  @ApiProperty({ type: Number }) assessed!: number
-  @ApiProperty({ type: Number }) difference!: number
-  @ApiProperty({ type: Number, nullable: true }) refundEffect!: number | null
+  @ApiProperty({ ...moneyCount('cent') }) declared!: number
+  @ApiProperty({ ...moneyCount('cent') }) assessed!: number
+  @ApiProperty({ ...moneyCount('cent') }) difference!: number
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) refundEffect!: number | null
 }
 
 /** A position the Finanzamt cut in at least two Bescheid years (ADR-0099 §5). */
@@ -157,13 +158,13 @@ export class CoupleComparisonDto {
   @ApiPropertyOptional({ type: Boolean, description: 'status `gerechnet`: true for a joint Bescheid split by the filed facts („Rechnung der App, etwa“).' })
   approximate?: boolean
 
-  @ApiPropertyOptional({ type: Number, description: 'status `gerechnet`: ESt + Soli (+ KiSt) of two single returns.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'status `gerechnet`: ESt + Soli (+ KiSt) of two single returns.' })
   singleTax?: number
 
-  @ApiPropertyOptional({ type: Number, description: 'status `gerechnet`: the same, joint.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'status `gerechnet`: the same, joint.' })
   jointTax?: number
 
-  @ApiPropertyOptional({ type: Number, example: 1120, description: 'status `gerechnet`: singleTax − jointTax; > 0 the joint return is (or would have been) cheaper.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), example: 1120, description: 'status `gerechnet`: singleTax − jointTax; > 0 the joint return is (or would have been) cheaper.' })
   jointSaving?: number
 
   @ApiPropertyOptional({ type: () => RangeDto, nullable: true, description: 'status `gerechnet`: the saving over the ways to split a joint Bescheid; null when it is one number.' })
@@ -181,13 +182,13 @@ export class CrossBorderYearDto {
   @ApiProperty({ type: String, enum: ['A', 'B'] }) person!: 'A' | 'B'
   @ApiProperty({ type: Number, example: 1.065, description: 'EUR per CHF.' }) rate!: number
   @ApiProperty({ type: String, example: '2025', description: '`yyyy` or `yyyy-mm`.' }) period!: string
-  @ApiProperty({ type: Number }) grossChf!: number
-  @ApiProperty({ type: Number }) grossEur!: number
-  @ApiProperty({ type: Number, description: 'The employee’s contributions of the Lohnausweis (Ziffer 9 and 10).' }) socialChf!: number
-  @ApiProperty({ type: Number, description: 'The part of them deducted as basic pension (N-Gre Zeile 85).' }) pensionChf!: number
+  @ApiProperty({ ...moneyCount('rappen') }) grossChf!: number
+  @ApiProperty({ ...moneyCount('cent') }) grossEur!: number
+  @ApiProperty({ ...moneyCount('rappen'), description: 'The employee’s contributions of the Lohnausweis (Ziffer 9 and 10).' }) socialChf!: number
+  @ApiProperty({ ...moneyCount('rappen'), description: 'The part of them deducted as basic pension (N-Gre Zeile 85).' }) pensionChf!: number
   @ApiProperty({ type: Number, nullable: true, example: 1.4, description: 'Change of the rate to the year before in %.' }) rateChangePercent!: number | null
-  @ApiProperty({ type: Number }) withholdingTaxChf!: number
-  @ApiProperty({ type: Number, description: 'Credited in Germany (N-Gre Zeile 25): at most 4,5 % of the gross wage.' }) creditedEur!: number
+  @ApiProperty({ ...moneyCount('rappen') }) withholdingTaxChf!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Credited in Germany (N-Gre Zeile 25): at most 4,5 % of the gross wage.' }) creditedEur!: number
   @ApiProperty({ type: Boolean, description: 'More was withheld than can be credited.' }) creditCapped!: boolean
 }
 
@@ -203,24 +204,24 @@ export class CrossBorderGroupDto {
 
 export class RentalPropertyYearDto {
   @ApiProperty({ type: Number }) year!: number
-  @ApiProperty({ type: Number, nullable: true, description: 'Mieten + Umlagen − Werbungskosten − Schuldzinsen − AfA; null while a part is missing.' }) result!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Mieten + Umlagen − Werbungskosten − Schuldzinsen − AfA; null while a part is missing.' }) result!: number | null
   @ApiProperty({ type: [String], example: ['werbungskosten'] }) missing!: string[]
-  @ApiProperty({ type: Number, nullable: true }) depreciation!: number | null
-  @ApiProperty({ type: Number, nullable: true, description: 'Remaining book value at year end; null without the purchase date.' }) bookValueEnd!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) depreciation!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Remaining book value at year end; null without the purchase date.' }) bookValueEnd!: number | null
 }
 
 export class RentalDepreciationRateDto {
-  @ApiProperty({ type: Number, example: 4200 }) annual!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 4200 }) annual!: number
   @ApiProperty({ type: Number, example: 2 }) ratePercent!: number
 }
 
 /** The 15 % limit of § 6 Abs. 1 Nr. 1a EStG in the three years after the purchase. */
 export class AcquisitionRelatedDto {
   @ApiProperty({ type: String, example: '2026-04-01' }) windowEnd!: string
-  @ApiProperty({ type: Number }) limitEur!: number
-  @ApiProperty({ type: Number }) withinWindowEur!: number
+  @ApiProperty({ ...moneyCount('cent') }) limitEur!: number
+  @ApiProperty({ ...moneyCount('cent') }) withinWindowEur!: number
   @ApiProperty({ type: Boolean }) exceeds!: boolean
-  @ApiProperty({ type: Number }) roomLeftEur!: number
+  @ApiProperty({ ...moneyCount('cent') }) roomLeftEur!: number
   @ApiProperty({ type: Boolean, description: 'The window still runs.' }) windowOpen!: boolean
   @ApiProperty({ type: Number, description: 'Number of repairs without a date counted in the window to be safe (a count, not an amount).' }) undatedCounted!: number
 }
@@ -231,7 +232,7 @@ export class RentalGroupPropertyDto {
   @ApiProperty({ type: String, nullable: true }) acquiredOn!: string | null
   @ApiProperty({ type: RentalDepreciationRateDto, nullable: true }) depreciation!: RentalDepreciationRateDto | null
   @ApiProperty({ type: [RentalPropertyYearDto] }) years!: RentalPropertyYearDto[]
-  @ApiProperty({ type: Number, nullable: true }) bookValue!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) bookValue!: number | null
   @ApiProperty({ type: Number, nullable: true }) yearsLeft!: number | null
   @ApiProperty({ type: AcquisitionRelatedDto, nullable: true }) acquisitionRelated!: AcquisitionRelatedDto | null
 }
@@ -242,16 +243,16 @@ export class RentalGroupDto {
 
 export class CapitalFavourableCheckDto {
   @ApiProperty({ enum: ['eindeutig', 'zu-knapp', 'unbestimmt'] }) statement!: 'eindeutig' | 'zu-knapp' | 'unbestimmt'
-  @ApiProperty({ type: Number, description: 'Personal rate minus flat rate tax; > 0 the flat rate is cheaper.' }) delta!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Personal rate minus flat rate tax; > 0 the flat rate is cheaper.' }) delta!: number
   @ApiProperty({ type: String, nullable: true, enum: ['abgeltung', 'persoenlich'] }) recommendation!: 'abgeltung' | 'persoenlich' | null
 }
 
 export class CapitalYearDto {
   @ApiProperty({ type: Number }) year!: number
-  @ApiProperty({ type: Number }) income!: number
-  @ApiProperty({ type: Number }) allowanceLimit!: number
-  @ApiProperty({ type: Number }) allowanceUsed!: number
-  @ApiProperty({ type: Number }) aboveAllowance!: number
+  @ApiProperty({ ...moneyCount('cent') }) income!: number
+  @ApiProperty({ ...moneyCount('cent') }) allowanceLimit!: number
+  @ApiProperty({ ...moneyCount('cent') }) allowanceUsed!: number
+  @ApiProperty({ ...moneyCount('cent') }) aboveAllowance!: number
   @ApiProperty({ type: Boolean }) fullyUsed!: boolean
   @ApiProperty({ type: CapitalFavourableCheckDto, nullable: true, description: 'The Günstigerprüfung on the Bescheid’s zvE; null without one.' }) favourableCheck!: CapitalFavourableCheckDto | null
 }
@@ -262,14 +263,14 @@ export class CapitalGroupDto {
 
 export class PensionYearDto {
   @ApiProperty({ type: Number }) year!: number
-  @ApiProperty({ type: Number, nullable: true }) amount!: number | null
-  @ApiProperty({ type: Number, nullable: true }) taxablePart!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) amount!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true }) taxablePart!: number | null
 }
 
 export class PensionGroupDto {
   @ApiProperty({ type: Number, nullable: true }) startYear!: number | null
   @ApiProperty({ type: Number, nullable: true, example: 82.5, description: 'Besteuerungsanteil of the start year.' }) sharePercent!: number | null
-  @ApiProperty({ type: Number, nullable: true, description: 'Rentenfreibetrag, fixed from the first full year.' }) allowance!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Rentenfreibetrag, fixed from the first full year.' }) allowance!: number | null
   @ApiProperty({ type: Number, nullable: true }) allowanceYear!: number | null
   @ApiProperty({ type: [PensionYearDto] }) years!: PensionYearDto[]
 }
@@ -307,7 +308,7 @@ export class AppealHistoryEntryDto {
   @ApiProperty({ type: String, nullable: true, example: '2023-07-03' }) date!: string | null
   @ApiProperty({ type: String, nullable: true, enum: ['betrag-falsch', 'beleg-nicht-beruecksichtigt', 'sonstiges'] }) reason!: string | null
   @ApiProperty({ type: String, nullable: true, enum: ['offen', 'stattgegeben', 'teilweise', 'abgelehnt', 'zurueckgenommen'] }) outcome!: string | null
-  @ApiProperty({ type: Number, nullable: true, example: 140 }) amount!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 140 }) amount!: number | null
 }
 
 /** One year of „Unterlagen“ (ADR-0099 §9). */

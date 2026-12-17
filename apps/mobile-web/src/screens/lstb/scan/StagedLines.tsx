@@ -108,7 +108,7 @@ function StagedLine({
         {status === 'pruefen' && confirmed && <Text style={s.confirmed}>{tr('lstb.scan.field.confirmed')}</Text>}
       </View>
       <Input
-        {...(numeric ? { type: 'numeric' as const, mono: true } : {})}
+        {...(numeric ? { type: 'decimal' as const, mono: true } : {})}
         value={text}
         onChange={onChange}
         placeholder={numeric ? tr('lstb.feld.placeholder') : ''}

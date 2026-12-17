@@ -1,3 +1,4 @@
+import { readMeta } from '../src/common/draft-money.js'
 // ADR-0091: without the consent to personal data the model reads the history masked again on every read. An
 // answer's drafts are part of that history: each one is appended as „[Vorschlag „label“ → value: status]“.
 // A draft made while the consent stood (a first name, a birthdate, an address, the religion) must not carry
@@ -11,7 +12,7 @@ const draft = (screen: string, field: string, label: string, newValue: string): 
   ({ actionId: `${screen}-${field}`, status: 'applied', screen, field, instance: null, label, previousValue: null, newValue, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 }) as unknown as AdvisorActionProposal
 
 const answer = (meta: AdvisorMessageMeta): AdvisorChatMessageRecord =>
-  ({ role: 'assistant', content: 'Ich habe es vorbereitet.', meta, status: 'complete' }) as unknown as AdvisorChatMessageRecord
+  ({ role: 'assistant', content: 'Ich habe es vorbereitet.', meta: readMeta(meta), status: 'complete' }) as unknown as AdvisorChatMessageRecord
 
 const KNOWN_NAMES = ['Erika', 'Mustermann', 'Lena']
 

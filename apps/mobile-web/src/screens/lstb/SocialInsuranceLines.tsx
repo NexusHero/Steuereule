@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { LSTB_EMPLOYEE_SOCIAL_LINES } from '@steuereule/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import {
@@ -15,9 +16,11 @@ import { APP_NS } from '../../i18n/resources'
 import { watchSaveResult } from '../shared/saveFeedback'
 import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 import { eurosWithCentsOrUnreadable } from '../shared/amountField'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount, wageInputText } from '../shared/germanNumber'
 import { LineInput, makeStyles } from './ChurchTaxLines'
-import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
+import { formatMoneyIn } from '../../i18n/localeFormat'
+
+const WageColumnEditor = lazy(async () => ({ default: (await import('./WageColumnEditor')).WageColumnEditor }))
 
 type WholeLine = 'rvArbeitgeber' | 'rvArbeitnehmer' | 'kvArbeitnehmer' | 'pvArbeitnehmer' | 'avArbeitnehmer' | 'zuschussPv'
 const WHOLE_LINES: readonly WholeLine[] = ['rvArbeitgeber', 'rvArbeitnehmer', 'kvArbeitnehmer', 'pvArbeitnehmer', 'avArbeitnehmer', 'zuschussPv']
@@ -37,16 +40,23 @@ export interface SocialInsuranceLinesProps {
 
 /** LStB Zeilen 22–27, 24c and 5 (ADR-0093): the single social-security lines; the app sums 23+25+26+27. */
 export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: SocialInsuranceLinesProps) {
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
+  const euro = (amount: number) => formatMoneyIn(i18n.language, amount, 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
   const s = makeStyles(useTheme())
   const queryClient = useQueryClient()
   const query = useLstbControllerGetLines(taxYear, params)
   const save = useLstbControllerSetLines()
+  const [split, setSplit] = useState(false)
   const [expanded, setExpanded] = useState<boolean | null>(null)
 
   if (query.isPending) return <Text style={s.help}>{tr('lstb.zeilen.loading')}</Text>
   if (query.isError) return <InlineLoadFailure what={tr('lstb.zeilen.loadError')} error={query.error} onRetry={() => void query.refetch()} testID="lstb-zeilen-ladefehler" />
   const stored = query.data.data
+  const lines = [23, 25, 26, 27]
+  const terms = LSTB_EMPLOYEE_SOCIAL_LINES.map((line, i) => {
+    const value = stored[line]
+    return `${lines[i]} · ${value == null ? '…' : euro(value)}`
+  })
   // Preserve partial entries and the editable source of an automatically summed amount.
   const showLines = expanded ?? (!hasTotal || WHOLE_LINES.some((line) => stored[line] != null))
 
@@ -66,6 +76,15 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
     <View style={s.section}>
       <Text style={s.heading}>{tr('lstb.zeilen.heading')}</Text>
       <Text style={s.help}>{tr('lstb.zeilen.help')}</Text>
+      {LSTB_EMPLOYEE_SOCIAL_LINES.some(line => stored[line] != null) ? (
+        <View accessibilityLiveRegion="polite" testID="lstb-zeilen-summe">
+          <Text style={s.heading}>{stored.sozialversicherung == null
+            ? tr('lstb.zeilen.summeOffen')
+            : tr('lstb.zeilen.summe', { betrag: euro(stored.sozialversicherung) })}</Text>
+          <Text style={s.help}>{terms.join(' + ')}</Text>
+          <Text style={s.help}>{tr('lstb.zeilen.summeHinweis')}</Text>
+        </View>
+      ) : null}
       <Button variant="ghost" testID="lstb-lines-toggle" onPress={() => setExpanded(!showLines)}>
         {tr(showLines ? 'lstb.zeilen.collapse' : 'lstb.zeilen.expand')}
       </Button>
@@ -86,21 +105,21 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
         onCommit={(v) => commit('solidaritaetszuschlag', v)}
         testID="lstb-zeilen-solidaritaetszuschlag"
       />
-      {stored.sozialversicherung !== null ? (
-        <Text style={s.help} testID="lstb-zeilen-summe">
-          {tr('lstb.zeilen.summe', { betrag: formatNumberIn(GERMAN, stored.sozialversicherung) })} ({tr('lstb.zeilen.summeHinweis')})
-        </Text>
-      ) : null}
+      {split ? (
+        <Suspense fallback={<Text style={s.help}>{tr('lstb.zeilen.loading')}</Text>}>
+          <WageColumnEditor key={taxYear + (params?.person ?? 'A')} taxYear={taxYear} params={params} track={track}
+            stored={stored.wageColumns ?? null} close={() => setSplit(false)} />
+        </Suspense>
+      ) : <Button variant="ghost" onPress={() => setSplit(true)}>{tr(stored.wageColumns ? 'lstb.columns.edit' : 'lstb.columns.start')}</Button>}
     </View>
   )
 }
 
 function EuroCentsInput({ label, stored, onCommit, testID }: { label: string; stored: number | null; onCommit: (value: number | null) => void; testID: string }) {
   const { t: tr } = useTranslation(APP_NS)
-  const format = (v: number | null) => (v === null ? '' : String(v).replace('.', ','))
-  const [text, setText] = useState(format(stored))
+  const [text, setText] = useState(wageInputText(stored))
   const [unreadable, setUnreadable] = useState(false)
-  useEffect(() => setText(format(stored)), [stored])
+  useEffect(() => setText(wageInputText(stored)), [stored])
   const commit = () => {
     const value = eurosWithCentsOrUnreadable(text)
     setUnreadable(value === 'unreadable')
@@ -109,7 +128,7 @@ function EuroCentsInput({ label, stored, onCommit, testID }: { label: string; st
   return (
     <Feld label={label} {...(unreadable ? { error: tr('betrag.unlesbar') } : {})}>
       <Input
-        type="numeric"
+        type="decimal"
         mono
         value={text}
         onChange={(next) => {

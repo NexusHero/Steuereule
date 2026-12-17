@@ -6,7 +6,11 @@
     "eas-cli": "27.11.0"
   },
   "pnpm": {
+    "patchedDependencies": {
+      "eas-cli@27.11.0": "patches/eas-cli@27.11.0.patch"
+    },
     "overrides": {
+      "ts-deepmerge@<8.0.0": "8.0.0",
       "tar@<8.0.2": "^8.0.2",
       "glob@>=9.0.0 <14.0.6": "^14.0.6",
       "minimatch@>=7.0.0 <11.0.10": "^11.0.10",

@@ -1,3 +1,5 @@
+import { asCents } from '../common/cents'
+import { applyCandidateToDigest } from './advisor-simulation'
 import { describe, expect, it } from 'vitest'
 import {
   commuterAllowanceFrom,
@@ -81,6 +83,19 @@ describe('commuterAllowanceFrom', () => {
 })
 
 describe('workAllowancesOf', () => {
+  it('uses the saved amounts at chat opening and reprices a changed route with rounding and the non-car cap', () => {
+    const saved = withWork({
+      storedWays: 1, travelDays: 137, distanceKm: 30, homeOfficeDays: 80,
+      meansOfTransport: { transport: 'oepnv', secondTransport: null },
+      savedAllowance: { commuteDays: 137, commuteCents: asCents(134300), homeOfficeCents: asCents(48000) },
+    })
+    expect(workAllowancesOf(saved)).toMatchObject({ commuteDays: 137, commuteEur: 1343, homeOfficeEur: 480 })
+    const changed = (km: string) => workAllowancesOf(applyCandidateToDigest(saved, 'commute', 'oneWayKm', km))
+    expect(changed('160').commuteEur).toBe(4500)
+    expect(changed('11').commuteEur).toBe(453)
+    expect(workAllowancesOf(withWork({ storedWays: 1, travelDays: 137, distanceKm: 30 })).commuteEur).toBeNull()
+  })
+
   it('splits the workdays into commute days and the stated home-office days', () => {
     const work = workAllowancesOf(withWork({ workdays: 200, homeOfficeDays: 50, distanceKm: 10 }))
     expect(work.homeOfficeDays).toBe(50)
@@ -477,4 +492,13 @@ describe('the home-office fallback turn', () => {
     const turn = evaluateAdvisorTurn({ message: 'Ich war an 80 Tagen im Homeoffice', digest: grenz })
     expect(turn.replyText).not.toContain('Arbeitnehmer-Pauschbetrag')
   })
+})
+
+it('previews decimal money at the recorded scale and leaves an unreadable draft alone', () => {
+  expect(applyCandidateToDigest(base, 'lstb', 'lohnsteuer', '8.134,09').lstbPersonA.wageTaxEur).toBe(8134.09)
+  expect(applyCandidateToDigest(base, 'chLohnausweis', 'krankenkasseChf', '3.593').crossBorder.healthInsuranceChf).toBe(3593)
+  expect(applyCandidateToDigest(base, 'lstb', 'lohnsteuer', '8134.09').lstbPersonA.wageTaxEur).toBe(8134.09)
+  expect(applyCandidateToDigest(base, 'chLohnausweis', 'krankentaggeldChf', '412,35').crossBorder.dailySicknessBenefitChf).toBe(412.35)
+  expect(applyCandidateToDigest(base, 'chLohnausweis', 'krankenkasseChf', '1480,20').crossBorder.healthInsuranceChf).toBe(1480.2)
+  expect(applyCandidateToDigest(base, 'lstb', 'lohnsteuer', 'unlesbar')).toBe(base)
 })

@@ -2,6 +2,7 @@
 import { downloadWithStepUp } from '../harness/step-up.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { openCockpitTopic } from '../harness/flows.mjs'
 import { fileURLToPath } from 'node:url'
 import {
   newContextAtBreakpoint,
@@ -21,7 +22,6 @@ import {
   waitForStromStep,
   saveMasterData,
 } from './helpers/scenario-harness.mjs'
-import { openCockpitTopic } from '../harness/flows.mjs'
 
 export async function runScenario05(browser, webOrigin, sql) {
   console.log('\n--- Scenario 05: Hans Meyer (Retiree / Pensioner with statutory pension & capital income) ---')
@@ -78,6 +78,15 @@ export async function runScenario05(browser, webOrigin, sql) {
 
   await chooseTopics(page, ['einkuenfte'], { einkuenfte: 'Kapitalerträge' })
   await fillTopic(page, 'einkuenfte', { 'kap-depot': 'Deutscher Broker' })
+  await waitForStromStep(page, 'kapital')
+  await page.locator('[data-testid="kapital-sparerPauschbetrag"]').waitFor({ state: 'visible', timeout: 15_000 })
+  await page.locator('[data-testid="kapital-kapitalertraege"]').fill('8000')
+  await page.locator('[data-testid="kapital-sparerPauschbetrag"]').fill('1000')
+  await page.locator('[data-testid="kapital-kapitalertragsteuer"]').fill('1750')
+  await page.locator('[data-testid="kapital-solidaritaetszuschlag"]').fill('96')
+  await page.locator('[data-testid="kapital-kirchensteuer"]').fill('0')
+  await page.locator('[data-testid="kapital-weiter"]').click()
+
   await waitForStromStep(page, 'fertig')
   await leaveStrom(page)
 
@@ -89,33 +98,10 @@ export async function runScenario05(browser, webOrigin, sql) {
   await page.locator('[data-testid="cockpit-kachel-arbeitsweg"]').waitFor({ state: 'visible', timeout: 10_000 })
 
   await openCockpitTopic(page, 'kapital')
-
-  const answerPrompt = page.locator('[data-testid="kapital-frage-beantworten"]')
-  const firstField = page.locator('[data-testid="kapital-kapitalertraege"]')
-  await Promise.race([
-    answerPrompt.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {}),
-    firstField.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {}),
-  ])
-
-  if (await answerPrompt.isVisible()) {
-    await answerPrompt.click()
-    const optKap = page.locator('[data-testid="katalog-option-einkuenfte-Kapitalerträge"]')
-    await optKap.waitFor({ state: 'visible', timeout: 10_000 })
-    await optKap.click()
-    const optBroker = page.locator('[data-testid="katalog-option-kap-depot-Deutscher Broker"]')
-    await optBroker.waitFor({ state: 'visible', timeout: 10_000 })
-    await optBroker.click()
-    await page.waitForTimeout(600)
-  }
-
-  await page.locator('[data-testid="kapital-sparerPauschbetrag"]').waitFor({ state: 'visible', timeout: 15_000 })
-  await page.locator('[data-testid="kapital-kapitalertraege"]').fill('8000')
-  await page.locator('[data-testid="kapital-sparerPauschbetrag"]').fill('1000')
-  await page.locator('[data-testid="kapital-kapitalertragsteuer"]').fill('1750')
-  await page.locator('[data-testid="kapital-solidaritaetszuschlag"]').fill('96')
-  await page.locator('[data-testid="kapital-kirchensteuer"]').fill('0')
+  const stored = await page.locator('[data-testid="kapital-kapitalertraege"]').inputValue()
+  if (Number(stored.replace(/\./g, '').replace(',', '.')) !== 8000) fail('Scenario 05: the interview did not retain the capital income')
   await page.locator('[data-testid="kapital-weiter"]').click()
-  await page.waitForTimeout(500)
+  await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached' })
 
   // UX review K3: a pensioner is estimated now — nothing withheld from 24.000 € pension, so a back payment.
   await assertCockpitEstimate(page, 'Scenario 05', { direction: 'Nachzahlung', shown: '727–834 €' })

@@ -8,6 +8,7 @@ import { InterviewScreen } from '../screens/interview/InterviewScreen'
 import { StromScreen } from '../screens/strom/StromScreen'
 import { slugOf } from '../screens/strom/stromPlan'
 import { AccountWallScreen, pathFromAnswers } from '../screens/funnel/KontoWandScreen'
+import { rememberReturnTo } from '../screens/funnel/sessionMemory'
 import { readPendingVerification } from '../auth/pendingVerification'
 import { useShellState } from './ShellState'
 import { RequiresAccount } from './RequiresAccount'
@@ -124,23 +125,31 @@ function InterviewRoute({ navigation, route }: Props<'Interview'>) {
 
 function StromRoute({ navigation, route }: Props<'Strom'>) {
   const year = useYearGuard(route.params?.year, navigation)
-  const { setFunnelPath, setPendingPath } = useShellState()
+  const { setFunnelPath, setPendingPath, guestTopics, setGuestTopics } = useShellState()
   const { state: sessionState } = useAccountSession()
   if (year === null || sessionState.status === 'loading') return null
+  const correctingForm = route.params?.from === 'formular' && route.params.step === 'fortbildung' && navigation.canGoBack() &&
+    ['OfficialForm', 'Printout'].includes(navigation.getState().routes.at(-2)?.name ?? '')
   const screen = (
     <StromScreen
       key={year}
       taxYear={year}
+      correctingForm={correctingForm}
       slug={route.params?.step}
       isSignedIn={sessionState.status === 'signed-in'}
-      onGo={(step) => navigation.navigate('Strom', { year, step: slugOf(step) })}
-      onExit={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
+      onGo={(step) => correctingForm ? navigation.goBack() : navigation.navigate('Strom', { year, step: slugOf(step) })}
+      onExit={() => correctingForm ? navigation.goBack() : navigation.navigate('CockpitHome', undefined, { pop: true })}
       onOpenSubmission={() => navigation.navigate('Submission', { year })}
       onAnswerTaxClasses={() => navigation.navigate('Catalog', { year, entry: 'steuerklassen' })}
-      onGuestBasisDone={(path) => {
-        // As after the interview: a guest goes on to the account wall (the masks need an account).
+      onOpenIncome={topic => {
+        if (topic === 'kapital') navigation.navigate('Capital', { year })
+        else navigation.navigate('Rental', { year })
+      }}
+      initialGuestTopics={guestTopics}
+      onGuestBasisDone={(path, topics) => {
+        setGuestTopics(topics ?? [])
         navigation.navigate('CockpitHome', undefined, { pop: true })
-        setFunnelPath(path)
+        if (path !== null) setFunnelPath(path)
         setPendingPath(path)
       }}
     />
@@ -150,16 +159,33 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
   return route.params?.step === 'basis' ? screen : <RequiresAccount>{screen}</RequiresAccount>
 }
 
-function AccountWallRoute({ navigation }: Props<'AccountWall'>) {
-  const { funnelPath, taxYear, onRegister, onLogin } = useShellState()
+function AccountWallRoute({ navigation, route }: Props<'AccountWall'>) {
+  const { funnelPath, taxYear, onRegister, onLogin, guestTopics } = useShellState()
+  const topic = route.params?.topic
+  const direct = topic === 'kapital' || topic === 'vermietung' ? topic : null
+  function proceed(go: () => void) {
+    // RequiresAccount already recorded the exact tile. Keep it ahead of a prior basis selection.
+    if (!direct && guestTopics?.length) rememberReturnTo(`/app/steuerjahr/${taxYear}/katalog/einkuenfte`)
+    go()
+  }
   const answers = useInterviewControllerGetInterview(taxYear).data?.data.answers as Record<string, string> | undefined
   return (
     <AccountWallScreen
-      path={funnelPath}
+      path={answers?.job ? pathFromAnswers(answers) : direct ? 'angestellte' : funnelPath}
       job={answers?.job}
-      onRegister={onRegister}
-      onLogin={onLogin}
-      onLater={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
+      household={answers}
+      germanJob={answers?.['de-job']}
+      topics={direct ? [direct] : guestTopics}
+      onEdit={() => {
+        rememberReturnTo(null)
+        navigation.replace('Strom', { year: taxYear, step: 'basis' })
+      }}
+      onRegister={() => proceed(onRegister)}
+      onLogin={() => proceed(onLogin)}
+      onLater={() => {
+        rememberReturnTo(null)
+        navigation.navigate('CockpitHome', undefined, { pop: true })
+      }}
       pendingVerificationEmail={readPendingVerification()}
     />
   )

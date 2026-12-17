@@ -33,7 +33,7 @@ export async function runScenario06(browser, webOrigin) {
   await chooseTopics(page, ['umzug', 'riester'])
 
   // Defer the relocation costs with „Später“ (AMOUNT_LATER) -> the summary lists the move as open ->
-  // the cockpit tile shows "Betrag offen" -> „Weiter“ in the cockpit returns to it -> 1500 -> "Erledigt".
+  // the cockpit tile shows "Betrag offen" -> the dedicated resume action in the cockpit returns to it -> 1500 -> "Erledigt".
   await waitForStromStep(page, 'umzug')
   // Each topic page names the form line its amounts go to.
   await page.locator('[data-testid="strom-wirkungszeile"]').waitFor({ state: 'visible', timeout: 10_000 })
@@ -41,6 +41,7 @@ export async function runScenario06(browser, webOrigin) {
   await fillTopic(page, 'riester', { 'riester-betrag': 1200, 'riester-art': 'Unmittelbar', 'riester-einnahmen-vorjahr': 60000 })
 
   await waitForStromStep(page, 'fertig')
+  await page.getByTestId('strom-druck-zugang').filter({ hasText: /PDF-Download.*Druckprüfung ist kostenlos/ }).waitFor({ state: 'visible' })
   await page.locator('[data-testid="strom-offen-umzug"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="strom-uebernommen-riester"]').waitFor({ state: 'visible', timeout: 10_000 })
   // The open entry leads straight to its page; pausing there leaves the amount open.
@@ -58,7 +59,10 @@ export async function runScenario06(browser, webOrigin) {
   // placeholder text under the hero carries the same test id. `cockpit-erstattung-betrag` exists only in the
   // hero, i.e. once the range is on screen; clicking on before that leaves nothing to compare with.
   await page.locator('[data-testid="cockpit-erstattung-betrag"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.getByTestId('cockpit-task').getByTestId('cockpit-weiter').click()
+  // Required details stay the primary task while the intentionally deferred amount is a separate link.
+  const task = page.getByTestId('cockpit-task')
+  await task.getByTestId('cockpit-weiter').waitFor({ state: 'visible' })
+  await task.getByTestId('cockpit-vertagt').filter({ hasText: /Umzug/i }).click()
   await fillTopic(page, 'umzug', { 'umzug-kosten': 1500 })
   await fillTopic(page, 'riester', {})
   await waitForStromStep(page, 'fertig')

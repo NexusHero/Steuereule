@@ -189,6 +189,12 @@ describe('applying, dismissing and undoing', () => {
     expect(screen.queryByTestId('advisor-action-dismiss-btn')).toBeNull()
   })
 
+  it('distinguishes an excluded alternative from a newer suggestion', () => {
+    renderInApp(<Card action={draft({ status: 'superseded', supersededBy: ['choice'] })} />)
+    expect(screen.getByTestId('advisor-action-superseded-badge').textContent).toContain('andere Angabe')
+    expect(screen.queryByTestId('advisor-action-apply-btn')).toBeNull()
+  })
+
   it('shows a replaced draft as replaced', () => {
     renderInApp(<Card action={draft({ status: 'superseded' })} />)
     expect(screen.getByTestId('advisor-action-superseded-badge')).toBeDefined()

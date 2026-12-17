@@ -1,7 +1,7 @@
+import { readMeta, type StoredDraft } from '../../common/draft-money.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
   applyInterviewChanges,
-  type AdvisorActionProposal,
   type AdvisorMessageMeta,
   type AdvisorNoteChange,
   type AdvisorPlanStep,
@@ -64,7 +64,7 @@ export class TurnRecorder {
     }
     const record = await this.advisorRepo.finishMessage(assistantMessageId, this.userId, {
       content,
-      meta: Object.keys(fullMeta).length > 0 ? fullMeta : null,
+      meta: Object.keys(fullMeta).length > 0 ? readMeta(fullMeta) : null,
       status,
       reasoning: this.reasoning.length > 0 ? this.reasoning : null,
       usage: usageRecord,
@@ -139,7 +139,7 @@ export class TurnPersistence {
     if (lastUserIndex === -1 || visible[lastUserIndex]!.id !== userMessageId) {
       throw new InvalidInputError('ADVISOR_REPLACE_NOT_LATEST', 'Nur die letzte Frage lässt sich neu stellen oder bearbeiten.')
     }
-    const dismiss = <A extends AdvisorActionProposal>(a: A): A => (a.status === 'pending' ? { ...a, status: 'dismissed' } : a)
+    const dismiss = <A extends StoredDraft>(a: A): A => (a.status === 'pending' ? { ...a, status: 'dismissed' } : a)
     await this.transactions.run(async () => {
       for (const record of visible.slice(lastUserIndex)) {
         const meta = record.meta ?? {}

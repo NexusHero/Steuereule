@@ -1,3 +1,4 @@
+import type { MarkedValue } from '@steuereule/core'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { YEAR_INDEPENDENT, decomposeProvenanceKey, isYearIndependent, provenanceKey, type Screen } from '@steuereule/core'
 import { KEYED_LOCK, type KeyedLock } from '../common/keyed-lock.js'
@@ -9,7 +10,7 @@ import { FIELD_ACCESS, type FieldAccess } from './field-access.js'
 const UNREADABLE = Symbol('unreadable')
 
 /** `undefined`: the record the field belongs to does not exist. */
-type FieldValue = string | null | undefined | typeof UNREADABLE
+type FieldValue = MarkedValue | undefined | typeof UNREADABLE
 
 /** What a field held before the user's write, and the marking on it then. */
 interface Before {
@@ -118,7 +119,7 @@ export class UserWriteMarkings {
 
   /** The field's value under a marking, each record read once per pass. */
   private reader(owner: string): (record: ProvenanceRecord) => Promise<FieldValue> {
-    const cache = new Map<string, Promise<Readonly<Record<string, string | null>> | null | typeof UNREADABLE>>()
+    const cache = new Map<string, Promise<Readonly<Record<string, MarkedValue>> | null | typeof UNREADABLE>>()
     return async (record) => {
       const { screen, instance, field } = decomposeProvenanceKey(record.key)
       const access = this.access[screen]

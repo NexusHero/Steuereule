@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Real-Postgres cascade (ADR-0004), run via `pnpm --filter @steuereule/api test:integration` against a
 // migrated database. Proves what the fakes cannot: the Abgabe writes the FilingVersion encrypted at rest
 // (ADR-0008), replaces it on a corrected return, flips TaxYear.status and logs the write, all in one
@@ -5,7 +6,7 @@
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { PrismaClient } from '@prisma/client'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from '../src/app.module.js'
 import { FILING_VERSION_REPOSITORY, type FilingVersionRepository } from '../src/assessment/filing-version.repository.js'
 import { PrismaService } from '../src/prisma/prisma.service.js'
@@ -42,9 +43,24 @@ describe('PrismaSubmissionRepository — real Postgres (ADR-0098 §8)', () => {
     await app.close()
   })
 
+  it.each([undefined, 'minor-v1'])('reads a frozen cent remainder across rollout changes (writer %s)', async (mode) => {
+    await prisma.taxYear.create({ data: { userId: USER, taxYear: YEAR, baseEstimate: 0, openItems: 0 } })
+    const positions = { bruttoarbeitslohnA: centsFromEuro(48200.01), anrechnung: centsFromEuro(7457.99), erstattung: centsFromEuro(-50.01) }
+    const estimateAtSubmission = { from: centsFromEuro(-51.02), to: centsFromEuro(25.99) }
+    try {
+      vi.stubEnv('TAX_MONEY_STORAGE', mode)
+      await submissions.record({ userId: USER, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-03-14', positions, estimateAtSubmission })
+      vi.stubEnv('TAX_MONEY_STORAGE', mode ? undefined : 'minor-v1')
+      expect(await versions.findLatest(USER, YEAR)).toMatchObject({ positions, estimateAtSubmission })
+      expect(await versions.listLatestForUser(USER)).toMatchObject([{ positions, estimateAtSubmission }])
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('API-24: the submitted version in force carries the legal hold; the withdrawal takes it away', async () => {
     await prisma.taxYear.create({ data: { userId: USER, taxYear: YEAR, baseEstimate: 0, openItems: 0 } })
-    const version = { userId: USER, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-03-14', positions: { bruttoarbeitslohnA: 48_200 }, estimateAtSubmission: null } as const
+    const version = { userId: USER, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-03-14', positions: { bruttoarbeitslohnA: centsFromEuro(48_200) }, estimateAtSubmission: null } as const
     await submissions.record(version)
     await submissions.record({ ...version, submittedOn: '2026-04-02' })
     const [current] = await prisma.filingVersion.findMany({ where: { userId: USER } })
@@ -61,16 +77,16 @@ describe('PrismaSubmissionRepository — real Postgres (ADR-0098 §8)', () => {
     await prisma.taxYear.create({ data: { userId: USER, taxYear: YEAR, baseEstimate: 0, openItems: 0 } })
     expect(await submissions.yearStatus(USER, YEAR)).toBe('entwurf')
 
-    const first = await submissions.record({ userId: USER, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-03-14', positions: { bruttoarbeitslohnA: 48_200, erstattung: 904 }, estimateAtSubmission: { from: 829, to: 979 } })
+    const first = await submissions.record({ userId: USER, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-03-14', positions: { bruttoarbeitslohnA: centsFromEuro(48_200), erstattung: centsFromEuro(904) }, estimateAtSubmission: { from: centsFromEuro(829), to: centsFromEuro(979) } })
     expect(first).toEqual({ replacedPrevious: false })
     expect(await submissions.yearStatus(USER, YEAR)).toBe('eingereicht')
     const raw = await prisma.$queryRawUnsafe<{ positionen: string }[]>(`SELECT "positionen" FROM "Fassung" WHERE "userId" = $1`, USER)
     expect(raw[0]!.positionen).not.toContain('48200')
 
-    const second = await submissions.record({ userId: USER, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-04-02', positions: { bruttoarbeitslohnA: 48_200, erstattung: 950 }, estimateAtSubmission: null })
+    const second = await submissions.record({ userId: USER, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-04-02', positions: { bruttoarbeitslohnA: centsFromEuro(48_200), erstattung: centsFromEuro(950) }, estimateAtSubmission: null })
     expect(second).toEqual({ replacedPrevious: true })
     expect(await prisma.filingVersion.count({ where: { userId: USER } })).toBe(1)
-    expect(await versions.findLatest(USER, YEAR)).toMatchObject({ number: 2, submittedOn: '2026-04-02', positions: { erstattung: 950 }, estimateAtSubmission: null })
+    expect(await versions.findLatest(USER, YEAR)).toMatchObject({ number: 2, submittedOn: '2026-04-02', positions: { erstattung: centsFromEuro(950) }, estimateAtSubmission: null })
 
     await submissions.withdraw(USER, YEAR)
     expect(await versions.findLatest(USER, YEAR)).toBeNull()

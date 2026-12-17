@@ -1,3 +1,5 @@
+import { asCents, BASIS_POINTS_PER_UNIT, exactCentsFromText, FULL_PERCENT, scaleCents, type Cents } from '../common/cents'
+
 /**
  * Reads a craftsman's invoice for § 35a Abs. 3 EStG: only labour, machine and travel costs count,
  * including VAT; material never does (ADR-0078). Real invoices say it in one of two ways:
@@ -10,14 +12,24 @@
 export interface LabourPosition {
   /** The position line as printed, for the user to check. */
   readonly text: string
-  readonly netEur: number
+  readonly netCents: Cents
+}
+
+interface GrossCosts {
+  readonly labour: Cents
+  readonly travel: Cents
+  readonly material: Cents | null
 }
 
 export interface CraftsmanInvoiceRead {
-  /** Labour share including VAT, whole euros; null when the invoice shows none. */
-  readonly labourEur: number | null
-  /** The invoice total including VAT, whole euros. */
-  readonly invoiceTotalEur: number | null
+  /** Printed gross amounts only. Never infer materials from an unexplained difference. */
+  readonly grossCosts: GrossCosts | null
+  /** A settlement or advance must be reconciled with previous payments before adding it. */
+  readonly settlement: boolean
+  /** Labour share including VAT, cents; null when the invoice shows none. */
+  readonly labourCents: Cents | null
+  /** The invoice total including VAT, cents. */
+  readonly invoiceTotalCents: Cents | null
   readonly source: 'stated' | 'positions' | null
   readonly vatRate: number | null
   readonly labourPositions: readonly LabourPosition[]
@@ -28,15 +40,15 @@ export interface CraftsmanInvoiceRead {
   readonly notAnInvoice: boolean
 }
 
-const AMOUNT = /\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)|(?<!\d)\d{4,},\d{2}(?!\d)/g
+const AMOUNT = /(?<![\d.,'’])(?:\d{1,3}(?:\.\d{3}){1,3}|\d{1,12}),\d{2}(?!\d)/g
 
-function euros(token: string): number {
-  return Number(token.replace(/\./g, '').replace(',', '.'))
+function cents(token: string): Cents {
+  return exactCentsFromText(token.replace(/\./g, '').replace(',', '.'))
 }
 
-function lastAmount(line: string): number | null {
+function lastAmount(line: string): Cents | null {
   const all = [...line.matchAll(AMOUNT)]
-  return all.length > 0 ? euros(all.at(-1)![0]) : null
+  return all.length > 0 ? cents(all.at(-1)![0]) : null
 }
 
 // The prefixes of compound words ("Kernbohrung", "Wiederherstellung") are bounded: an unbounded `\S*` is
@@ -68,8 +80,8 @@ function labourBlocks(lines: readonly string[]): LabourPosition[] {
   for (const block of units) {
     const heading = block[0]!
     if (!LABOUR.test(heading) || MATERIAL.test(heading) || SUMMARY.test(heading)) continue
-    const amount = block.map(lastAmount).filter((a): a is number => a !== null).at(-1)
-    if (amount !== undefined && amount > 0) positions.push({ text: heading.replace(/\s{2,}/g, ' ').trim(), netEur: amount })
+    const amount = block.map(lastAmount).filter((a): a is Cents => a !== null).at(-1)
+    if (amount !== undefined && amount > 0) positions.push({ text: heading.replace(/\s{2,}/g, ' ').trim(), netCents: amount })
   }
   return positions
 }
@@ -80,35 +92,56 @@ const NET = /netto-?summe|nettosumme|gesamt\s*netto|summe\s*netto|\(netto\)/i
 
 // Only combine two distinct gross lines. An inclusive summary could already include travel.
 // A PDF table may put the amount on the next nonempty line.
-function separateGrossCosts(text: string): number | null {
+function separateGrossCosts(text: string): GrossCosts | null {
   if (/rabatt|nachlass|davon\s+(?:anfahrt|fahrtkosten)|lohnanteil/i.test(text)) return null
   const lines = text.split('\n').map((line) => line.trim().replace(/\s+/g, ' ')).filter(Boolean)
-  const costs = new Map<string, number>()
+  const costs = new Map<string, Cents>()
   for (const [index, line] of lines.entries()) {
-    const label = /^(Arbeitslohn|Anfahrt|Fahrtkosten) inkl\.? MwSt\.?:?(?: |$)/i.exec(line)
+    const label = /^(Arbeitslohn|Anfahrt|Fahrtkosten|Material) (?:inkl\.? MwSt\.?|brutto):?(?: |$)/i.exec(line)
     if (!label) continue
-    const kind = label[1]!.toLowerCase() === 'arbeitslohn' ? 'labour' : 'travel'
+    const type = label[1]!.toLowerCase()
+    const kind = type === 'arbeitslohn' ? 'labour' : type === 'material' ? 'material' : 'travel'
     if (costs.has(kind)) return null
     const value = line.slice(label[0].length) || lines[index + 1] || ''
     const amount = /^(\d{1,9}|\d{1,3}(?:\.\d{3}){1,2}),(\d{2})(?: ?(?:EUR|€))?$/i.exec(value)
     if (!amount) return null
-    costs.set(kind, euros(amount[1] + ',' + amount[2]))
+    costs.set(kind, cents(amount[1] + ',' + amount[2]))
   }
   const labour = costs.get('labour')
   const travel = costs.get('travel')
-  return labour !== undefined && travel !== undefined ? Math.round(labour + travel) : null
+  return labour !== undefined && travel !== undefined ? { labour, travel, material: costs.get('material') ?? null } : null
 }
 
-function statedLabour(text: string): number | null {
-  const gross = separateGrossCosts(text)
-  if (gross !== null) return gross
+function statedLabour(text: string): Cents | null {
   const flat = text.replace(/\s+/g, ' ')
   // OCR may drop the decimal comma („1.234 56 €“).
-  const amount = String.raw`(\d{1,3}(?:\.\d{3})*[,\s]\d{2})`
+  const amount = String.raw`(?<![\d.,'’])((?:\d{1,3}(?:\.\d{3}){1,3}|\d{1,12})[,\s]\d{2})(?!\d)`
   const before = new RegExp(`${amount}\\s*€?\\s*(?:inkl\\.?[^€]{0,30}?)?\\s*(?:lohnkosten|lohnanteil|arbeitskosten|arbeitslohn)`, 'i').exec(flat)
   const after = new RegExp(`(?:lohnkosten|lohnanteil|arbeitskosten|arbeitslohn)[^\\d]{0,40}${amount}`, 'i').exec(flat)
   const hit = before ?? after
-  return hit?.[1] ? Math.round(euros(hit[1].replace(/\s(\d{2})$/, ',$1'))) : null
+  return hit?.[1] ? cents(hit[1].replace(/\s(\d{2})$/, ',$1')) : null
+}
+
+// Terms offering instalments or a discount are not evidence of a payment.
+function hasSettlement(line: string): boolean {
+  if (/\b(?:abschlags|anzahlungs|teilzahlungs|vorauszahlungs|schluss|end)[ -]?rechnung\b/i.test(line)) return true
+  const payments = /\b(?:abschl(?:ag(?:s?zahlung(?:en)?)?|äge)|akonto(?:zahlung(?:en)?)?|(?:an|teil|voraus)zahlung(?:en)?)\b/gi
+  let hasAmount: boolean | undefined
+  for (const payment of line.matchAll(payments)) {
+    // Limit negation to this payment. „kein Skonto“ or „ohne Abzug“ in
+    // another clause says nothing about an advance already credited.
+    const before = line.slice(Math.max(0, payment.index - 50), payment.index)
+    // Normalize spacing once so an omitted currency cannot leave two
+    // adjacent whitespace repetitions competing for the same characters.
+    const start = payment.index + payment[0].length
+    const after = line.slice(start, start + 85).trimStart().replace(/\s+/g, ' ')
+    if (/\b(?:ohne|kein(?:e|en|er)?|nicht|optionale[nr]?)(?:\s+eine[nr]?)?\s*$/i.test(before)) continue
+    if (/^(?:(?:wurden?|ist|sind|war|bisher|noch) ){0,3}(?:nicht|keine?) (?:geleistet|erhalten|verrechnet|bezahlt|gezahlt|erforderlich|vereinbart)\b/i.test(after)) continue
+    if (/^(?:von )?(?:[\d.,]+ ?(?:(?:EUR|€) ?)?)?(?:ist )?(?:nach Absprache )?(?:möglich|optional)\b/i.test(after)) continue
+    hasAmount ??= lastAmount(line) !== null
+    if (hasAmount || /\b(?:abzüglich|abzgl|geleistete[nr]?)\b/i.test(before) || /\b(?:geleistet|erhalten|verrechnet|bezahlt|gezahlt)\b/i.test(after)) return true
+  }
+  return false
 }
 
 export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {
@@ -118,17 +151,24 @@ export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {
 
   const labourPositions = labourBlocks(lines)
 
-  const stated = statedLabour(text ?? '')
+  const grossCosts = separateGrossCosts(text ?? '')
+  const stated = grossCosts ? asCents(grossCosts.labour + grossCosts.travel) : statedLabour(text ?? '')
   // A discount on the whole invoice („abzgl. 2,00 % Rabatt“) lowers the labour as well.
-  const discount = /(\d{1,2})(?:[,.]\d{1,2})?\s*%\s*(?:rabatt|nachlass)/i.exec(text ?? '')?.[1] ?? /(?:rabatt|nachlass)[^%\n]{0,20}?(\d{1,2})(?:[,.]\d{1,2})?\s*%/i.exec(text ?? '')?.[1]
-  const afterDiscount = 1 - (discount ? Number(discount) / 100 : 0)
-  const fromPositions =
-    labourPositions.length > 0 ? Math.round(labourPositions.reduce((s, p) => s + p.netEur, 0) * afterDiscount * (1 + (vatRate ?? 0.19))) : null
-  const labourEur = stated ?? fromPositions
+  const discount = /(\d{1,2}(?:[,.]\d{1,2})?)\s*%\s*(?:rabatt|nachlass)/i.exec(text ?? '')?.[1] ?? /(?:rabatt|nachlass)[^%\n]{0,20}?(\d{1,2}(?:[,.]\d{1,2})?)\s*%/i.exec(text ?? '')?.[1]
+  const [whole, fraction = ''] = (discount ?? '0').split(/[.,]/)
+  const discountPoints = Number(whole) * FULL_PERCENT + Number(fraction.padEnd(2, '0'))
+  const net = asCents(labourPositions.reduce((sum, p) => sum + p.netCents, 0))
+  const vatPercent = Math.round((vatRate ?? 0.19) * FULL_PERCENT)
+  // Apply both factors before rounding once to the cent. A printed gross amount takes priority.
+  const fromPositions = labourPositions.length === 0 ? null
+    : scaleCents(net, (BASIS_POINTS_PER_UNIT - discountPoints) * (FULL_PERCENT + vatPercent), BASIS_POINTS_PER_UNIT * FULL_PERCENT)
+  const labourCents = stated ?? fromPositions
   const dateYear = /(?:vom|datum)\s*(?::\s*)?\d{1,2}\.\d{1,2}\.(20\d{2})/i.exec(text ?? '')?.[1] ?? /\b\d{2}\.\d{2}\.(20\d{2})\b/.exec(text ?? '')?.[1]
   return {
-    labourEur,
-    invoiceTotalEur: total !== null ? Math.round(total) : null,
+    labourCents,
+    grossCosts,
+    settlement: lines.some(hasSettlement),
+    invoiceTotalCents: total,
     source: stated !== null ? 'stated' : fromPositions !== null ? 'positions' : null,
     vatRate,
     labourPositions,
@@ -140,9 +180,9 @@ export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {
 
 /** A craftsman's invoice: labour stated, or a labour position with an amount and an invoice total. */
 export function looksLikeCraftsmanInvoice(text: string): boolean {
-  if (!text) return false
+  if (!text || !/\d/.test(text)) return false
   const read = parseCraftsmanInvoice(text)
-  return read.labourEur !== null && read.invoiceTotalEur !== null
+  return read.labourCents !== null && read.invoiceTotalCents !== null
 }
 
 function invoiceTotals(lines: string[]) {
@@ -154,9 +194,9 @@ function invoiceTotals(lines: string[]) {
   const printedRate = /(\d{1,2})[,.]00\s*%/.exec(lines.filter((l) => /ust|mwst|mehrwert/i.test(l) && !/\b0[,.]00\s*%/.test(l)).join(' '))
   const vatRate =
     total !== null && net !== null && net > 0
-      ? Math.max(0, Math.round((total / net - 1) * 100) / 100)
+      ? scaleCents(asCents(Math.max(0, total - net)), FULL_PERCENT, net) / FULL_PERCENT
       : printedRate?.[1]
-        ? Number(printedRate[1]) / 100
+        ? Number(printedRate[1]) / FULL_PERCENT
         : null
   return { total, vatRate }
 }

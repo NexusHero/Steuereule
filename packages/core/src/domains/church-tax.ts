@@ -1,4 +1,4 @@
-import { centsFromEuro, euroFromCents, floorShare, WHOLE_EURO } from '../common/cents'
+import { asCents, type Cents, floorRateCents, floorToUnit, centsFromEuro, euroFromCents, floorShare, WHOLE_EURO } from '../common/cents'
 import { appliesFrom } from '../math/tax-parameters'
 // Kirchensteuer (#450 Teil 6F, ADR-0063): rate by Bundesland, Kappung, besonderes Kirchgeld in
 // glaubensverschiedener Ehe and the church tax on capital income. All amounts as ranges (ADR-015).
@@ -39,12 +39,12 @@ export function churchMembership(religion: string | null | undefined, liable?: b
   return { kind: 'member', church: 'other' }
 }
 
-export type ChurchTaxAmount =
+export type ChurchTaxAmount<M extends number = number> =
   | { readonly kind: 'none' }
   | { readonly kind: 'offen'; readonly reason: 'konfession-fehlt' | 'kappung-unbekannt' | 'kirchgeld-unbekannt' }
   | {
       readonly kind: 'spanne'
-      readonly due: ChurchTaxRange
+      readonly due: Range<M>
       /** The church would cap the tax on application (Kappung auf Antrag), and the cap could bite. */
       readonly capOnApplication: boolean
     }
@@ -70,39 +70,51 @@ function rulesFor(state: GermanState | null, church: ChurchKind | 'other'): Chur
   return CHURCH_RULES[state][church]
 }
 
-export interface ChurchTaxOnIncomeInput {
+export interface ChurchTaxOnIncomeInput<M extends number = number> {
   readonly year: number
   readonly membership: ChurchMembership
   readonly state: GermanState | null
   readonly postalCode: string | null
   /** Einkommensteuer as the § 51a Abs. 2 EStG basis (after the child allowances). */
-  readonly basis: ChurchTaxRange
+  readonly basis: Range<M>
   /** zu versteuerndes Einkommen the Kappung refers to. */
-  readonly zvE: ChurchTaxRange
+  readonly zvE: Range<M>
 }
 
-/**
- * Kirchensteuer on the income tax: rate, then the Kappung where the Land has one.
- * Basis: the income tax as § 51a Abs. 2 EStG sets it (after the child allowances); Kappung and its source per Land in church-tax.data.ts.
- */
+function centsRange(value: ChurchTaxRange) {
+  return { from: centsFromEuro(value.from), to: centsFromEuro(value.to) }
+}
+
+function churchEuro(amount: ChurchTaxAmount<Cents>): ChurchTaxAmount {
+  return amount.kind === 'spanne' ? { ...amount, due: { from: euroFromCents(amount.due.from), to: euroFromCents(amount.due.to) } } : amount
+}
+
+/** § 51a Abs. 2 EStG: income tax after child allowances. State caps and sources in church-tax.data.ts. */
 export function churchTaxOnIncome(input: ChurchTaxOnIncomeInput): ChurchTaxAmount {
+  return churchEuro(churchTaxOnIncomeCents({ ...input, basis: centsRange(input.basis), zvE: centsRange(input.zvE) }))
+}
+
+const annualShare = (base: Cents, rate: number) => floorToUnit(floorRateCents(asCents(Math.max(0, base)), rate), WHOLE_EURO)
+
+/** § 51a EStG: compute tax and the cap from cents, each rounded down to whole euros. */
+export function churchTaxOnIncomeCents(input: ChurchTaxOnIncomeInput<Cents>): ChurchTaxAmount<Cents> {
   if (input.membership.kind === 'none') return { kind: 'none' }
   if (input.membership.kind === 'unknown') return { kind: 'offen', reason: 'konfession-fehlt' }
   const church = input.membership.church
   const rate = churchTaxRate(input.state, church, input.postalCode)
   const uncapped = {
-    from: Math.floor(Math.max(0, input.basis.from) * rate.from),
-    to: Math.floor(Math.max(0, input.basis.to) * rate.to),
+    from: annualShare(input.basis.from, rate.from),
+    to: annualShare(input.basis.to, rate.to),
   }
-  const capCouldBite = uncapped.to > Math.floor(LOWEST_CAP_SHARE * input.zvE.to) || uncapped.from > Math.floor(LOWEST_CAP_SHARE * input.zvE.from)
+  const capCouldBite = uncapped.to > annualShare(input.zvE.to, LOWEST_CAP_SHARE) || uncapped.from > annualShare(input.zvE.from, LOWEST_CAP_SHARE)
   const cap = rulesFor(input.state, church)?.cap ?? { kind: 'unknown' as const }
   switch (cap.kind) {
     case 'automatic':
       return {
         kind: 'spanne',
         due: {
-          from: Math.min(uncapped.from, Math.floor(cap.share.from * input.zvE.from)),
-          to: Math.min(uncapped.to, Math.floor(cap.share.to * input.zvE.to)),
+          from: asCents(Math.min(uncapped.from, annualShare(input.zvE.from, cap.share.from))),
+          to: asCents(Math.min(uncapped.to, annualShare(input.zvE.to, cap.share.to))),
         },
         capOnApplication: false,
       }
@@ -135,11 +147,11 @@ function kirchgeldStatus(year: number, state: GermanState | null, church: Church
   return rules.kirchgeld.some((rule) => rule.kind === 'levied' && year >= rule.fromYear && year <= rule.toYear) ? 'levied' : 'unknown'
 }
 
-export interface MixedMarriageInput extends ChurchTaxOnIncomeInput {
+export interface MixedMarriageInput<M extends number = number> extends ChurchTaxOnIncomeInput<M> {
   /** The member's share of the joint income tax (ratio of the spouses' tax on their own income). */
   readonly memberShare: ChurchTaxRange
   /** Gemeinsam zu versteuerndes Einkommen after § 51a Abs. 2 EStG — the Kirchgeld basis. */
-  readonly kirchgeldBase: ChurchTaxRange
+  readonly kirchgeldBase: Range<M>
 }
 
 /**
@@ -148,20 +160,27 @@ export interface MixedMarriageInput extends ChurchTaxOnIncomeInput {
  * Basis as § 51a Abs. 2 EStG; the besonderes Kirchgeld by the Kirchensteuergesetze of the Länder (§ 51a Abs. 6 EStG).
  */
 export function churchTaxMixedMarriage(input: MixedMarriageInput): ChurchTaxAmount {
-  const onShare = churchTaxOnIncome({
+  return churchEuro(churchTaxMixedMarriageCents({
+    ...input, basis: centsRange(input.basis), zvE: centsRange(input.zvE), kirchgeldBase: centsRange(input.kirchgeldBase),
+  }))
+}
+
+/** § 51a EStG: the member's share and the Kirchgeld table use separate bases. */
+export function churchTaxMixedMarriageCents(input: MixedMarriageInput<Cents>): ChurchTaxAmount<Cents> {
+  const onShare = churchTaxOnIncomeCents({
     ...input,
-    basis: { from: input.basis.from * input.memberShare.from, to: input.basis.to * input.memberShare.to },
-    zvE: { from: input.zvE.from * input.memberShare.from, to: input.zvE.to * input.memberShare.to },
+    basis: { from: floorRateCents(input.basis.from, input.memberShare.from), to: floorRateCents(input.basis.to, input.memberShare.to) },
+    zvE: { from: floorRateCents(input.zvE.from, input.memberShare.from), to: floorRateCents(input.zvE.to, input.memberShare.to) },
   })
   if (onShare.kind !== 'spanne' || input.membership.kind !== 'member') return onShare
-  const kirchgeld = { from: kirchgeldFor(input.year, input.kirchgeldBase.from), to: kirchgeldFor(input.year, input.kirchgeldBase.to) }
+  const kirchgeld = { from: centsFromEuro(kirchgeldFor(input.year, floorToUnit(input.kirchgeldBase.from, WHOLE_EURO) / WHOLE_EURO)), to: centsFromEuro(kirchgeldFor(input.year, floorToUnit(input.kirchgeldBase.to, WHOLE_EURO) / WHOLE_EURO)) }
   if (kirchgeld.to === 0) return onShare
   const status = kirchgeldStatus(input.year, input.state, input.membership.church)
   if (status === 'not-levied') return onShare
   if (status === 'unknown') return { kind: 'offen', reason: 'kirchgeld-unbekannt' }
   return {
     kind: 'spanne',
-    due: { from: Math.max(onShare.due.from, kirchgeld.from), to: Math.max(onShare.due.to, kirchgeld.to) },
+    due: { from: asCents(Math.max(onShare.due.from, kirchgeld.from)), to: asCents(Math.max(onShare.due.to, kirchgeld.to)) },
     capOnApplication: onShare.capOnApplication,
   }
 }
@@ -184,7 +203,7 @@ export function flatRateTaxWithChurchTax(
 }
 
 /** Kirchensteuer in the estimate (#450 Teil 6F, ADR-0063). */
-export type EstimateChurchTax =
+export type EstimateChurchTax<Amount extends number = number> =
   | { readonly kind: 'none' }
   | {
       readonly kind: 'offen'
@@ -192,8 +211,8 @@ export type EstimateChurchTax =
     }
   | {
       readonly kind: 'spanne'
-      readonly due: Range
+      readonly due: Range<Amount>
       /** Church tax already withheld (LStB Zeilen 6 und 7) — credited like the wage tax. */
-      readonly withheld: number
+      readonly withheld: Amount
       readonly capOnApplication: boolean
     }

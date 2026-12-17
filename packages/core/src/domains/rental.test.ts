@@ -1,5 +1,8 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
+  shareOfRental,
+  depreciationReset,
   depreciationRatePercent,
   isValidRentalAmount,
   isRentalCalculable,
@@ -189,5 +192,31 @@ describe('istGueltigerVermietungBetrag — the one amount guard', () => {
     expect(isValidRentalAmount(-1)).toBe(false)
     expect(isValidRentalAmount(1.5)).toBe(false)
     expect(isValidRentalAmount(Number.NaN)).toBe(false)
+  })
+})
+
+it('invalidates an old depreciation statement only when its basis changes without a new statement', () => {
+  const property = {
+    anschaffungskosten: asCents(12340001), anschaffungsdatum: '2024-07-01',
+    baujahr: '1980', depreciationAsLastYear: false, depreciationStatement: asCents(123400),
+  }
+  for (const change of [{ anschaffungskosten: asCents(12340002) }, { anschaffungsdatum: null }, { baujahr: '1981' }, { depreciationAsLastYear: true }]) {
+    expect(depreciationReset(property, change)).toEqual({ depreciationStatement: null })
+    expect(depreciationReset(property, { ...change, depreciationStatement: asCents(123401) })).toEqual({})
+    expect(depreciationReset(property, { ...change, depreciationStatement: null })).toEqual({})
+  }
+  expect(depreciationReset(property, {})).toEqual({})
+  expect(depreciationReset(property, { anschaffungskosten: asCents(12340001), depreciationAsLastYear: false })).toEqual({})
+  expect(depreciationReset({}, { baujahr: null })).toEqual({})
+})
+
+describe('rental share for reporting and the filing comparison', () => {
+  it.each([
+    [355000, undefined, 177500], [-785000, null, -392500],
+    [123400, '75', 92600], [-123400, '75', -92500],
+    [-123500, '50', -61700], [123500, '50', 61800],
+    [45600, '0', 0], [-45600, '100', -45600],
+  ] as const)('splits %i cents at %s percent consistently with Anlage V', (amount, share, expected) => {
+    expect(shareOfRental(asCents(amount), share)).toBe(expected)
   })
 })

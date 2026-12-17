@@ -3,6 +3,7 @@ import { AuditModule } from '../audit/audit.module.js'
 import { AssessmentModule } from '../assessment/assessment.module.js'
 import { InterviewModule } from '../interview/interview.module.js'
 import { KiModule } from '../ki/ki.module.js'
+import { CommuteModule } from '../commute/commute.module.js'
 import { ChildrenModule } from '../children/children.module.js'
 import { PrismaModule } from '../prisma/prisma.module.js'
 import { OwlModeController } from './owl-mode.controller.js'
@@ -20,7 +21,7 @@ import {
 } from './owl-mode.repository.prisma.js'
 
 @Module({
-  imports: [PrismaModule, AuditModule, ChildrenModule, InterviewModule, AssessmentModule, KiModule],
+  imports: [PrismaModule, AuditModule, CommuteModule, ChildrenModule, InterviewModule, AssessmentModule, KiModule],
   controllers: [OwlModeController],
   providers: [
     OwlModeService,

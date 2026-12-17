@@ -88,6 +88,20 @@ export interface MarkdownMessageProps {
   readonly testID?: string | undefined
 }
 
+// Leave unsupported expressions intact, including their delimiters.
+function readableCalculations(text: string): string {
+  return text.replace(/\$\$([^$]{1,600})\$\$|\$([^$\n]{1,240})\$/g, (original, block: string | undefined, inline: string) => {
+    const body = block ?? inline
+    if (!block && !/\\text\{|[<>×=]/.test(body)) return original
+    const plain = body.replace(/\\text\{([^{}]*)\}/g, '$1')
+      .replace(/\\mathbf\{([^{}]*)\}/g, '$1')
+      .replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '$1/$2')
+      .replace(/\\[ ,]/g, ' ').replace(/\\(?:times|cdot)\b/g, '×')
+      .replace(/\\%/g, '%')
+    return /[\\{}^_]/.test(plain) ? original : plain.trim()
+  })
+}
+
 function MarkdownMessageView({ content, onSelectSource, testID }: MarkdownMessageProps) {
   const t = useTheme()
   const styles = useMemo(() => makeStyles(t), [t])
@@ -97,7 +111,7 @@ function MarkdownMessageView({ content, onSelectSource, testID }: MarkdownMessag
     () => new ChatMarkdownRenderer(onSelectSource, styles.chip, styles.chipText, setPending),
     [onSelectSource, styles],
   )
-  const value = useMemo(() => linkLegalSources(content), [content])
+  const value = useMemo(() => linkLegalSources(readableCalculations(content)), [content])
   const elements = useMarkdown(value, { renderer, styles: styles.markdown })
   return (
     <View style={styles.box} testID={testID}>

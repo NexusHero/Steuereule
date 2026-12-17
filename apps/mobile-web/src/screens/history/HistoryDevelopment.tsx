@@ -1,5 +1,6 @@
 import { isValidElement, useState, type ReactElement, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { HistoryValues } from './HistoryValues'
+import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Polyline, Svg } from 'react-native-svg'
 import { useTranslation } from 'react-i18next'
 import { useBreakpoint, useTheme, type UiTheme, controlLine } from '@steuereule/ui'
@@ -36,7 +37,7 @@ import { HistoryAnalysisPanel } from './HistoryAnalysisPanel'
 import { ActiveTimeNotice } from '../shared/ActiveTimeNotice'
 import { HistoryChips } from './HistoryChips'
 import type { AnalysisMetric, HistoryView } from './historyAnalysis'
-import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
+import { formatNumberIn } from '../../i18n/localeFormat'
 import { DisclosureLabel } from '../shared/Glyphs'
 
 export interface HistoryDevelopmentProps {
@@ -64,7 +65,7 @@ export function HistoryDevelopment({ onViewChange, data, person, onPersonChange,
   const bp = useBreakpoint()
   const t = useTheme()
   const s = makeStyles(t)
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const [metric, setMetric] = useState<HistoryMetric>('erstattung')
   // One of the six analyses of ADR-0126 replaces the key figure's chart while it is picked.
   const [analysis, setAnalysis] = useState<AnalysisMetric | null>(null)
@@ -87,7 +88,8 @@ export function HistoryDevelopment({ onViewChange, data, person, onPersonChange,
   const tiles = bp !== 's' && kpiYear(data.years, person) !== null
   const [tableOpen, setTableOpen] = useState(false)
   const who = effectivePerson(metric, person)
-  const model = buildChart(data.years, metric, person)
+  const model = buildChart(data.years, metric, person, i18n.language)
+  const hasValues = model.columns.some((column) => column.kind !== 'gap')
   const years = data.years
   const range = `${years[0]!.year}–${years[years.length - 1]!.year}`
   const personSuffix = who === 'beide' ? '' : ` · ${tr(`verlauf.person.${who}`)}`
@@ -105,25 +107,27 @@ export function HistoryDevelopment({ onViewChange, data, person, onPersonChange,
           {tr('verlauf.hinweisHaushalt')}
         </Text>
       ) : null}
-      <HistoryChart
-        model={model}
-        selectedYear={entry.year}
-        onSelectYear={onSelectYear}
-        accessibilityLabel={tr('verlauf.chart.a11y', { titel: title, zeitraum: range })}
-        height={bp === 's' ? 230 : 260}
-        testID="verlauf-diagramm"
-      />
-      <Legend metric={metric} showChange={who === 'beide' && model.filingTypeChanges.length > 0} />
+      {hasValues ? <>
+        <HistoryChart
+          model={model}
+          selectedYear={entry.year}
+          onSelectYear={onSelectYear}
+          accessibilityLabel={tr('verlauf.chart.a11y', { titel: title, zeitraum: range })}
+          height={bp === 's' ? 230 : 260}
+          testID="verlauf-diagramm"
+        />
+        <Legend metric={metric} showChange={who === 'beide' && model.filingTypeChanges.length > 0} />
+      </> : <Text style={s.hint} testID="verlauf-ohne-werte">{tr('verlauf.ohneWerte')}</Text>}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: tableOpen }} onPress={() => setTableOpen((v) => !v)} style={s.tableToggle} testID="verlauf-datentabelle-umschalten">
         <DisclosureLabel open={tableOpen} style={s.link}>{tr(tableOpen ? 'verlauf.datentabelle.zu' : 'verlauf.datentabelle.auf')}</DisclosureLabel>
       </Pressable>
       {tableOpen ? <DataTable entries={years} metric={metric} person={who} /> : null}
-      <View style={s.tiers}>
+      {hasValues ? <View style={s.tiers}>
         <Text style={s.muted}>{tr('verlauf.tippeJahr')}</Text>
-      </View>
+      </View> : null}
     </View>
   )
-  const detail = <YearDetail entry={entry} entries={years} data={data} metric={metric} person={who} onOpenDiff={onOpenDiff} openYear={openYear} onOpenDrafts={onOpenDrafts} />
+  const detail = <YearDetail key={entry.year} entry={entry} entries={years} data={data} metric={metric} person={who} onOpenDiff={onOpenDiff} openYear={openYear} onOpenDrafts={onOpenDrafts} />
   const owl = (
     <View style={s.owlBox} testID="verlauf-eule">
       <Text style={s.owlLabel}>{tr('verlauf.eule.label')}</Text>
@@ -299,6 +303,7 @@ function TierPill({ entry, figure, metric }: { readonly entry: YearHistoryEntryD
   if (entry.eckjahr) return <Text style={[s.pill, s.pillEck]}>{tr('verlauf.stufe.eckjahrBescheid')}</Text>
   if (!figure || figure.tier === 'offen') return <Text style={[s.pill, s.pillOffen]}>{tr('verlauf.stufe.offen')}</Text>
   if (metric === 'netto' && figure.source === 'lohnsteuerbescheinigung') return <Text style={[s.pill, s.pillLstb]}>{tr('verlauf.stufe.lstb')}</Text>
+  if (metric === 'netto' && figure.source === 'lohn_de_ch') return <Text style={[s.pill, s.pillLstb]}>{tr('verlauf.stufe.lohnDeCh')}</Text>
   if (metric === 'netto' && figure.source === 'lohnausweis') return <Text style={[s.pill, s.pillLstb]}>{tr('verlauf.stufe.lohnausweis')}</Text>
   return figure.tier === 'bescheid' ? <Text style={[s.pill, s.pillBescheid]}>{tr('verlauf.stufe.bescheid')}</Text> : <Text style={[s.pill, s.pillSchaetzung]}>{tr('verlauf.stufe.schaetzung')}</Text>
 }
@@ -324,7 +329,7 @@ function YearDetail({
 }) {
   const t = useTheme()
   const s = makeStyles(t)
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const open = tr('verlauf.nochOffenKurz')
   const year = entry.year
   const who =
@@ -442,7 +447,7 @@ function YearDetail({
       for (const rate of net.exchangeRates) {
         rows.push(
           <Text key={`kurs${rate.period}`} style={s.muted}>
-            {tr('verlauf.detail.kurs', { kurs: formatNumberIn(GERMAN, rate.rate, { maximumFractionDigits: 4 }), zeitraum: rate.period })}
+            {tr('verlauf.detail.kurs', { kurs: formatNumberIn(i18n.language, rate.rate, { maximumFractionDigits: 4 }), zeitraum: rate.period })}
           </Text>,
         )
       }
@@ -509,7 +514,7 @@ function YearDetail({
         <Text style={s.detailYear}>{year}</Text>
         <TierPill entry={entry} figure={figure} metric={metric} />
       </View>
-      <Text style={s.muted}>{who}</Text>
+      <Text style={s.muted}>{person === 'beide' && entry.missing.includes('veranlagungsart') ? tr('verlauf.wahlOffen') : who}</Text>
       <DetailParts parts={rows} />
       {diffButton}
     </View>
@@ -518,8 +523,6 @@ function YearDetail({
 
 /** The numbers behind the chart, as a table (ADR-0098 Umsetzung 3): every chart has one. */
 function DataTable({ entries, metric, person }: { readonly entries: readonly YearHistoryEntryDto[]; readonly metric: HistoryMetric; readonly person: HistoryPerson }) {
-  const t = useTheme()
-  const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
   const open = tr('verlauf.nochOffenKurz')
   const tier = (f: HistoryFigureDto | null | undefined) => tr(`verlauf.stufe.${f?.tier ?? 'offen'}`)
@@ -550,26 +553,7 @@ function DataTable({ entries, metric, person }: { readonly entries: readonly Yea
       break
   }
   return (
-    <ScrollView horizontal>
-      <View role="table" accessibilityLabel={tr('verlauf.datentabelle.a11y', { titel: tr(`verlauf.kennzahl.${metric}.titel`) })} testID="verlauf-datentabelle">
-        <View role="row" style={s.dataRow}>
-          {heads.map((h) => (
-            <Text key={h} role="columnheader" style={[s.dataCell, s.dataHead]}>
-              {h}
-            </Text>
-          ))}
-        </View>
-        {rows.map((r) => (
-          <View key={r[0]} role="row" style={s.dataRow}>
-            {r.map((c, i) => (
-              <Text key={heads[i]} role={i === 0 ? 'rowheader' : 'cell'} style={s.dataCell}>
-                {c}
-              </Text>
-            ))}
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+    <HistoryValues title={tr(`verlauf.kennzahl.${metric}.titel`)} heads={heads} rows={rows} testID="verlauf-datentabelle" />
   )
 }
 
@@ -600,9 +584,6 @@ function makeStyles(t: UiTheme) {
   const tiers: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space.s2, borderTopWidth: 1, borderTopColor: t.color.linieWeich, paddingTop: t.space.s2 }
   const tableToggle: ViewStyle = { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' }
   const link: TextStyle = { ...t.type.small, color: t.color.kiTinte }
-  const dataRow: ViewStyle = { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }
-  const dataCell: TextStyle = { ...t.type.meta, color: t.color.tinte, width: 112, paddingHorizontal: t.space.s2, paddingVertical: 6, fontVariant: ['tabular-nums'] }
-  const dataHead: TextStyle = { color: t.color.tinte2, fontWeight: t.weight.schwer }
   const openDiff: ViewStyle = { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: t.space.s2, borderWidth: t.space.kontur, borderColor: controlLine(t), backgroundColor: t.color.karte, borderRadius: t.radius.pille, paddingHorizontal: t.space.s3, paddingVertical: 6, minHeight: 36, ...t.shadow.hartS }
   const openDiffLabel: TextStyle = { flexShrink: 1 }
   const counter: TextStyle = { ...t.type.captionStrong, color: t.color.karte, borderRadius: t.radius.pille, paddingHorizontal: 7, overflow: 'hidden', flexShrink: 0 }
@@ -611,6 +592,6 @@ function makeStyles(t: UiTheme) {
   const counterOk: TextStyle = { backgroundColor: t.color.ok }
   return {
     ...base, section, kpis, kpi, kpiActive, kpiValue, raster, rasterMain, rasterSide, legend, legendItem, legendText, swatch,
-    swatchLine, tiers, tableToggle, link, dataRow, dataCell, dataHead, openDiff, openDiffLabel, counter, counterBad, counterOk,
+    swatchLine, tiers, tableToggle, link, openDiff, openDiffLabel, counter, counterBad, counterOk,
   }
 }

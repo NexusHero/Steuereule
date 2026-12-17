@@ -1,5 +1,13 @@
 export interface ApiClientConfig {
   readonly baseUrl: string
+  readonly taxWire?: {
+    readonly header: string
+    readonly version: string
+    requestUrl?(url: string): string
+    applies(url: string): boolean
+    encode(url: string, value: unknown): unknown
+    decode(url: string, value: unknown): unknown
+  }
   /**
    * Called with every ApiError before it is thrown, whichever screen or hook made the request — the one
    * place the app can react to a failure no single screen owns, e.g. an expired session (WEB-24).
@@ -127,6 +135,30 @@ function parseBody(text: string | null): unknown {
   }
 }
 
+// A hung read must not leave the return check spinning. Writes retain their original
+// cancellation semantics because a lost acknowledgement is not a failed save.
+function checkDeadline(url: string, options: RequestInit) {
+  if ((options.method ?? 'GET') !== 'GET' ||
+      !/^\/v1\/(?:stammdaten|capabilities|steuerjahre\/\d{4}\/(?:ausdruck\/pruefung|lstb|interview|kopplung|freischaltung|steuerschaetzung))(?:\?|$)/.test(url)) return null
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  if (options.signal?.aborted) cancel()
+  else options.signal?.addEventListener('abort', cancel, { once: true })
+  let timedOut = false
+  const timeout = setTimeout(() => {
+    timedOut = true
+    cancel()
+  }, 20_000)
+  return {
+    signal: controller.signal,
+    timedOut: () => timedOut,
+    clear: () => {
+      clearTimeout(timeout)
+      options.signal?.removeEventListener('abort', cancel)
+    },
+  }
+}
+
 const NO_BODY_STATUSES = new Set([204, 205, 304])
 
 /**
@@ -135,19 +167,33 @@ const NO_BODY_STATUSES = new Set([204, 205, 304])
  * An aborted request rethrows the AbortError unchanged (React Query cancels with it).
  */
 export const httpClient = async <T>(url: string, options: RequestInit = {}): Promise<T> => {
+  const wire = config.taxWire?.applies(url) ? config.taxWire : undefined
+  if (wire) {
+    url = wire.requestUrl?.(url) ?? url
+    const headers = new Headers(options.headers)
+    headers.set(wire.header, wire.version)
+    options = { ...options, headers }
+    if (typeof options.body === 'string' && options.body && headers.get('content-type')?.includes('application/json')) {
+      options.body = JSON.stringify(wire.encode(url, JSON.parse(options.body)))
+    }
+  }
   let response: Response
+  const deadline = checkDeadline(url, options)
   let bodyText: string | null
   try {
     const active = session
     response = await active.send(url, {
       ...options,
+      ...(deadline ? { signal: deadline.signal } : {}),
       credentials: 'include',
     })
     if (response.status === 428) active.requireUpdate()
     bodyText = NO_BODY_STATUSES.has(response.status) ? null : await response.text()
   } catch (error) {
-    if (isAbort(error)) throw error
+    if (!deadline?.timedOut() && isAbort(error)) throw error
     throw new NetworkError(error)
+  } finally {
+    deadline?.clear()
   }
 
   if (response.status >= 400) {
@@ -157,7 +203,8 @@ export const httpClient = async <T>(url: string, options: RequestInit = {}): Pro
   }
 
   const data: unknown = bodyText ? JSON.parse(bodyText) : null
-  return { data, status: response.status, headers: response.headers } as T
+  const decoded = wire && response.headers.get(wire.header) === wire.version ? wire.decode(url, data) : data
+  return { data: decoded, status: response.status, headers: response.headers } as T
 }
 
 export default httpClient
@@ -195,7 +242,7 @@ class CaseSession {
 
   async send(url: string, options: RequestInit, baseUrl = config.baseUrl) {
     const target = baseUrl + url
-    if (!/^\/v1\/(profile|belege|steuerjahre)(\/|\?|$)/.test(url)) return fetch(target, options)
+    if (!/^\/v1\/(profile|belege|steuerjahre|verlauf)(\/|\?|$)/.test(url)) return fetch(target, options)
     if (!options.method || options.method === 'GET') {
       const response = await fetch(target, options)
       // A background refetch must never upgrade a draft based on an older snapshot.

@@ -35,6 +35,13 @@ describe('anlageNSection', () => {
     commuterAllowance: 780,
   } as unknown as CommuteResponseDto
 
+  it('keeps cents and the older line numbers for each 2022 wage', () => {
+    const paid = { ...lstb, lohnsteuer: { kind: 'erfasst' as const, value: 1432.09 } }
+    const section = anlageNSection({ lstb: paid, lstbB: paid, commute: null, commuteB: null, answers: {} }, noLive, { ...ctx(true), year: 2022 })
+    expect(section?.rows.map(r => r.line)).toEqual(['Zeile 6 (Kz 110)', 'Zeile 7 (Kz 140)', 'Zeile 6 (Kz 110, Person B)', 'Zeile 7 (Kz 140, Person B)'])
+    for (const index of [1, 3]) expect(section?.rows[index]?.value).toContain('1.432,09')
+  })
+
   it('is no section without any data', () => {
     expect(anlageNSection({ lstb: null, lstbB: null, commute: null, commuteB: null, answers: {} }, noLive, ctx(false))).toBeNull()
   })

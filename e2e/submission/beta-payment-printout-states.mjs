@@ -211,7 +211,15 @@ async function main() {
     if (refused.status() !== 413 || refusal.code !== 'RECEIPT_FILE_TOO_LARGE') fail(`a file over 10 MB must be refused with 413 RECEIPT_FILE_TOO_LARGE, got ${refused.status()} ${JSON.stringify(refusal).slice(0, 200)}`)
     if ((await receiptCount()) !== before) fail('a file over the limit must not be stored')
     // WEB-10: the refusal names the limit, not "check the marked fields".
-    await expectText('belege-upload-status', DE.zuGross)
+    await expectText('belege-upload-status', `zu-gross.png ${DE.zuGross} „zu-gross.png“ erneut hochladen`)
+    const retry = byId('belege-upload-retry-1')
+    if (!(await retry.isEnabled())) fail('only the rejected receipt should be offered for retry')
+    const [repeated] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith('/v1/belege/upload') && r.request().method() === 'POST', { timeout: 60_000 }),
+      retry.click(),
+    ])
+    if (repeated.status() !== 413 || (await receiptCount()) !== before) fail('retry must respect the same limit and store nothing')
+    await expectText('belege-upload-status', `zu-gross.png ${DE.zuGross} „zu-gross.png“ erneut hochladen`)
     console.log(`[${TAG}] ✅ belege-upload-grenze — the hint, the picker's types and the server's 10 MB limit agree`)
 
     const parse = /\/v1\/belege\/parse$/

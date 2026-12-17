@@ -1,3 +1,4 @@
+import { OpenBusiness } from '../screens/advisor/BusinessLink'
 import { guardedRoute } from './guardedRoute'
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,7 +21,7 @@ import { ErrorState, LoadingState } from '../screens/shared/ScreenState'
 import { OwlModeScreen } from '../screens/advisor/OwlModeScreen'
 import { setOwlVisible, useOwlUnread, useOwlVisible } from '../screens/advisor/owlUnread'
 import { useOwlUnreadOnServer } from '../screens/advisor/owlUnreadOnServer'
-import { ReceiptsScreen } from '../screens/receipts/ReceiptsScreen'
+import { deferredScreen } from './deferredScreen'
 import { CockpitStack } from './CockpitStack'
 import { HistoryStack } from './HistoryStack'
 import { ProfileStack } from './ProfileStack'
@@ -45,6 +46,8 @@ const TAB_ID_FOR_ROUTE: Readonly<Record<TabRouteName, TabId>> = {
   History: 'verlauf',
   Profile: 'profil',
 }
+
+const ReceiptsScreen = deferredScreen<{ filterRequest: AppTabParamList['Receipts'] }>('ReceiptsScreen', async () => (await import('../screens/receipts/ReceiptsScreen')).ReceiptsScreen)
 
 const Tab = createBottomTabNavigator<AppTabParamList>()
 
@@ -219,6 +222,9 @@ function OwlRoute({ navigation }: BottomTabScreenProps<AppTabParamList, 'Owl'>) 
     )
   }
   return (
+    <OpenBusiness.Provider value={(year, target) => navigation.navigate('Cockpit', {
+      screen: 'Business', params: { year, ...(target ? { page: 'buch', person: target.person, betrieb: String(target.business) } : {}) },
+    })}>
     <OwlModeScreen
       taxYear={taxYear}
       isGuest={sessionState.status !== 'signed-in'}
@@ -226,7 +232,12 @@ function OwlRoute({ navigation }: BottomTabScreenProps<AppTabParamList, 'Owl'>) 
       onLogin={onLogin}
       onDone={() => navigation.navigate('Cockpit')}
     />
+    </OpenBusiness.Provider>
   )
+}
+
+function ReceiptRoute({ route }: BottomTabScreenProps<AppTabParamList, 'Receipts'>) {
+  return <ReceiptsScreen filterRequest={route.params} />
 }
 
 export function AppTabs() {
@@ -270,7 +281,7 @@ export function AppTabs() {
     >
       <Tab.Screen name="Cockpit" component={CockpitStack} />
       <Tab.Screen name="Owl" component={OwlRoute} />
-      <Tab.Screen name="Receipts" component={ReceiptsScreen} />
+      <Tab.Screen name="Receipts" component={ReceiptRoute} />
       <Tab.Screen name="History" component={HistoryStack} />
       <Tab.Screen name="Profile" component={ProfileStack} />
     </Tab.Navigator>

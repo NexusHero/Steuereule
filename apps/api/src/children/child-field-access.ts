@@ -1,5 +1,22 @@
-import type { ScreenAccess } from '../common/screen-access.js'
+import { type MarkedValue } from '@steuereule/core'
+import { InvalidInputError } from '../common/domain-error.js'
+import { fieldCents, fieldText, type ScreenAccess } from '../common/screen-access.js'
 import type { ChildRepository } from './child.repository.js'
+
+const childAmounts = new Set(['childBenefitClaimEur', 'healthBasicEur', 'careEur', 'swissFamilyAllowanceEur', 'childcareEur'])
+function parseAmount(field: string, value: MarkedValue) {
+  if (value === null) return null
+  if (typeof value === 'number' ? value < 0 || value % 100 !== 0 || (field !== 'childBenefitClaimEur' && value > 999_999_900)
+    : !/^\d+$/.test(value) || (field !== 'childBenefitClaimEur' && value.length > 7)) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', field + ' expects whole euros.')
+  }
+  try {
+    return fieldCents(value)
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error
+    throw new InvalidInputError('FIELD_VALUE_INVALID', field + ' exceeds the supported range.')
+  }
+}
 
 export const CHILD_ACCESS_FIELDS = [
   'firstName',
@@ -45,7 +62,7 @@ export function childFieldAccess(child: ChildRepository): ScreenAccess {
         lastName: c.lastName,
         geburtsdatum: c.geburtsdatum,
         taxId: c.taxId,
-        childBenefitClaimEur: c.childBenefitClaimEur,
+        childBenefitClaimEur: c.childBenefitClaimEur ?? null,
         kinship: c.kinship,
         kinshipB: c.kinshipB,
         familyBenefitsOffice: c.familyBenefitsOffice,
@@ -58,9 +75,9 @@ export function childFieldAccess(child: ChildRepository): ScreenAccess {
         otherParentDiedOn: c.otherParentDiedOn,
         registeredWithMeAllYear: c.registeredWithMeAllYear === null ? null : String(c.registeredWithMeAllYear),
         childBenefitToMeAllYear: c.childBenefitToMeAllYear === null ? null : String(c.childBenefitToMeAllYear),
-        healthBasicEur: c.healthBasicEur,
-        careEur: c.careEur,
-        swissFamilyAllowanceEur: c.swissFamilyAllowanceEur,
+        healthBasicEur: c.healthBasicEur ?? null,
+        careEur: c.careEur ?? null,
+        swissFamilyAllowanceEur: c.swissFamilyAllowanceEur ?? null,
         childcareEur: c.childcareEur ?? null,
         childcareProvider: c.childcareProvider ?? null,
         childcareFrom: c.childcareFrom ?? null,
@@ -72,7 +89,7 @@ export function childFieldAccess(child: ChildRepository): ScreenAccess {
     async write(userId, taxYear, instance, field, value) {
       if (instance === null) return false
       const boolFields = ['domesticResidenceAllYear', 'registeredWithMeAllYear', 'childBenefitToMeAllYear', 'healthInsuranceAbroad']
-      const parsedValue = boolFields.includes(field) ? (value === 'true' ? true : value === 'false' ? false : null) : value
+      const parsedValue = childAmounts.has(field) ? parseAmount(field, value) : boolFields.includes(field) ? (value === 'true' ? true : value === 'false' ? false : null) : fieldText(value)
       const updated = await child.update(userId, taxYear, instance, { [field]: parsedValue })
       return updated !== null
     },

@@ -36,7 +36,7 @@ const COPY = [
 describe('parseDonationReceipt', () => {
   it('reads total, year and each booking of a Sammelbestätigung', () => {
     const read = parseDonationReceipt(JOINT)
-    expect(read).toMatchObject({ totalEur: 1380, taxYear: 2024, isCopy: false })
+    expect(read).toMatchObject({ totalCents: 138000, taxYear: 2024, isCopy: false })
     expect(read.items.map((i) => i.ref)).toEqual(['D000000000001', 'D000000000002', 'D000000000003'])
   })
 
@@ -45,12 +45,13 @@ describe('parseDonationReceipt', () => {
   })
 
   it('knows a copy and reads its total with a decimal point', () => {
-    expect(parseDonationReceipt(COPY)).toMatchObject({ totalEur: 120, isCopy: true, items: [{ ref: null, amountCents: 12000 }] })
+    expect(parseDonationReceipt(COPY)).toMatchObject({ totalCents: 12000, isCopy: true, items: [{ ref: null, amountCents: 12000 }] })
   })
 
   it('reads a single Zuwendungsbestätigung without a booking list', () => {
     const single = ['Bestätigung über Geldzuwendungen im Sinne des § 10b EStG', 'Name: Verein Beispiel e.V.', 'Betrag der Zuwendung - in Ziffern -', '50,00 €', 'Tag der Zuwendung: 03.03.2025'].join('\n')
-    expect(parseDonationReceipt(single)).toMatchObject({ totalEur: 50, taxYear: 2025, items: [{ ref: null, amountCents: 5000 }] })
+    expect(parseDonationReceipt(single.replace('50,00', '50,01'))).toMatchObject({ totalCents: 5001 })
+    expect(parseDonationReceipt(single)).toMatchObject({ totalCents: 5000, taxYear: 2025, items: [{ ref: null, amountCents: 5000 }] })
   })
 
   it('knows a donation receipt', () => {

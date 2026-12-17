@@ -1,3 +1,4 @@
+import { asCents, centsFromEuro, type Cents } from '@steuereule/core'
 // The made-up self-employed household of the demo seed (ADR-0101), as pure use of the BusinessService so
 // a unit test can run it against in-memory repositories and the seed against the database alike.
 import type { BookingDraft } from '@steuereule/core'
@@ -71,7 +72,7 @@ export const DEMO_YEARS = [2024, 2025] as const
  * Fills the books of the demo household through the service (numbers, VAT lines, hash chain as the app
  * writes them). The interview answers must already be stored. Returns the 2024 loss of the Gewerbe.
  */
-export async function seedDemoHousehold(business: BusinessService, repository: BusinessRepository, userId: string): Promise<{ loss2024Eur: number }> {
+export async function seedDemoHousehold(business: BusinessService, repository: BusinessRepository, userId: string): Promise<{ loss2024Eur: Cents }> {
   for (const year of DEMO_YEARS) {
 
     await business.saveProfile(userId, year, OWN_FIRST_BUSINESS, {
@@ -96,8 +97,8 @@ export async function seedDemoHousehold(business: BusinessService, repository: B
       municipalityAgs: '14713000',
       startDate: '2024-03-01',
       vatPrepaymentsCents: euros(year === 2024 ? 0 : 12_000),
-      tradeTaxInputs: { financing: { rentImmovableEur: 9_600 } },
-      ...(year === 2025 ? { lossFacts: { carriedForwardEur: 0 } } : {}),
+      tradeTaxInputs: { financing: { rentImmovableEur: centsFromEuro(9_600) } },
+      ...(year === 2025 ? { lossFacts: { carriedForwardEur: asCents(0) } } : {}),
     })
 
     const a = await bookOnce(business, repository, userId, year, OWN_FIRST_BUSINESS, freelancerYear(year))
@@ -118,12 +119,12 @@ export async function seedDemoHousehold(business: BusinessService, repository: B
   }
 
   const loss2024 = await business.closing(userId, 2024, SPOUSE_FIRST_BUSINESS)
-  const loss = loss2024.bilanz ? -loss2024.bilanz.incomeStatement.profit / 100 : 0
+  const loss = loss2024.bilanz ? -loss2024.bilanz.incomeStatement.profit : 0
   if (loss > 0) {
     // The loss of 2024 goes forward: 2025 takes it from the Feststellungsbescheid, the Rücktrag is waived.
     await business.saveProfile(userId, 2024, SPOUSE_FIRST_BUSINESS, { lossFacts: { waiveCarryBack: true } })
-    await business.saveProfile(userId, 2025, SPOUSE_FIRST_BUSINESS, { lossFacts: { carriedForwardEur: Math.round(loss) }, tradeTaxInputs: { financing: { rentImmovableEur: 9_600 }, lossCarriedForwardEur: Math.round(loss) } })
+    await business.saveProfile(userId, 2025, SPOUSE_FIRST_BUSINESS, { lossFacts: { carriedForwardEur: asCents(loss) }, tradeTaxInputs: { financing: { rentImmovableEur: centsFromEuro(9_600) }, lossCarriedForwardEur: asCents(loss) } })
   }
-  return { loss2024Eur: Math.round(loss) }
+  return { loss2024Eur: asCents(loss) }
 }
 

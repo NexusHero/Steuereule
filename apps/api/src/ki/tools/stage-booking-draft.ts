@@ -55,6 +55,7 @@ export const stageBookingDraftTool = toolHandler(['stage_booking_draft'], async 
   // Each draft is its own booking: its reference is the instance the confirmation path addresses.
   const instance = `entwurf-${randomUUID().slice(0, 12)}`
   const effect = await ctx.effectOf({ screen: 'buchung', instance, values: [['entry', newValue]] }, { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 })
+  if (!effect) return
   turn.sources.push(SOURCE)
   const staged: AdvisorActionProposal = {
     actionId: ctx.makeActionId(),

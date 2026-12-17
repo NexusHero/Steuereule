@@ -131,6 +131,20 @@ describe('VermietungScreen', () => {
     await waitFor(() => expect(body).toEqual({ depreciationAsLastYear: true }))
   })
 
+  it('collects a documented amount separately from the changed-AfA choice', async () => {
+    const changed = { ...FULL_PROPERTY, properties: FULL_PROPERTY.properties.map(p => ({ ...p, depreciationAsLastYear: false })) }
+    const writes: unknown[] = []
+    server.use(http.get(RENTAL_URL, () => HttpResponse.json(changed)),
+      http.put(`${RENTAL_URL}/objekte/:objektId/adresse`, async ({ request }) => {
+        writes.push(await request.json())
+        return HttpResponse.json(changed)
+      }))
+    renderRental()
+    fireEvent.change(await screen.findByTestId('vermietung-0-afa-beleg'), { target: { value: '2250' } })
+    fireEvent.click(screen.getByTestId('vermietung-weiter'))
+    await waitFor(() => expect(writes).toEqual([{ depreciationStatement: '2250' }]))
+  })
+
   it('saves Umlagen and Schuldzinsen with the object, and asks the share only in a joint return', async () => {
     const bodies: unknown[] = []
     server.use(http.get(RENTAL_URL, () => HttpResponse.json(FULL_PROPERTY, { status: 200 })))

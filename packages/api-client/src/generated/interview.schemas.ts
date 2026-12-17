@@ -26,6 +26,8 @@ export interface StepDto {
 }
 
 export interface InterviewStateDto {
+  /** Most recently saved interview question for this tax year. */
+  lastQuestionId?: string;
   /** Every stored answer/gate-acknowledgement so far, keyed by question/gate id (packages/core StepId). Empty object for a tax year with nothing answered yet. */
   answers: InterviewStateDtoAnswers;
   /** @steuereule/core’s nextStep(answers) — never recomputed elsewhere. */

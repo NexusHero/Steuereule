@@ -302,6 +302,12 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
     })
   })
 
+  it('passes a dedicated fallback key to the API even when the general Anthropic key is also set', () => {
+    const apiEnv = composeProd.slice(composeProd.indexOf('x-api-env'), composeProd.indexOf('\nservices:'))
+    expect(apiEnv).toContain('AI_FALLBACK_API_KEY: ${AI_FALLBACK_API_KEY:-}')
+    expect(apiEnv).toContain('ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}')
+  })
+
   it('WEB-2: every web build arg reaches expo export from the deploy, the compose stack and .env.example', () => {
     const buildStage = webDockerfile.slice(0, webDockerfile.indexOf('RUN pnpm --filter @steuereule/mobile-web exec expo export'))
     const webArgs = composeProd.slice(composeProd.indexOf('dockerfile: apps/mobile-web/Dockerfile'))
@@ -604,9 +610,9 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
     it('CI: every job that boots the API or runs its integration tier starts the bucket and clamd first', () => {
       const action = read('.github/actions/start-receipt-services/action.yml')
       // ADR-0124: uploads are refused without a verdict, so the job waits until clamd has loaded its signatures.
-      expect(action).toMatch(/docker compose -f docker-compose\.yml up -d --wait clamav$/m)
-      expect(action).toMatch(/docker compose -f docker-compose\.yml up -d --wait minio$/m)
-      expect(action).toMatch(/docker compose -f docker-compose\.yml run --rm --no-deps minio-init$/m)
+      expect(action).toMatch(/docker compose -f docker-compose\.yml -f "\$RUNNER_TEMP\/registry-images\.json" up -d --wait clamav$/m)
+      expect(action).toMatch(/docker compose -f docker-compose\.yml -f "\$RUNNER_TEMP\/registry-images\.json" up -d --wait minio$/m)
+      expect(action).toMatch(/docker compose -f docker-compose\.yml -f "\$RUNNER_TEMP\/registry-images\.json" run --rm --no-deps minio-init$/m)
       const bootsApi = /dist\/main\.js|test:integration|test:live|loadtest-seed/
       let jobs = 0
       for (const name of readdirSync(repoFile('.github/workflows')).filter((file) => file.endsWith('.yml'))) {

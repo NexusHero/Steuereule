@@ -1,10 +1,11 @@
+import { centsFromEuro } from '@steuereule/core'
 // A full business year with volume through the real BusinessService (ADR-0101), in memory: 480 invoices
 // to 120 customers in four VAT treatments, a bank statement of 797 lines imported and booked line by
 // line, five fixed assets with their depreciation. The totals the ledger derives (revenue, VAT per month
 // and for the year, profit, Bilanz, Gewerbesteuer) are checked against the figures worked out on paper in
 // `business-full-year.case.ts`; then the year is closed and its profit enters the estimate of the
 // household it belongs to.
-import { estimateMarriedCouple, type PersonProvision } from '@steuereule/core'
+import { estimateMarriedCoupleCents, type Cents, type PersonProvision } from '@steuereule/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
 import { composeBusinessService } from '../src/business/business.composition.js'
@@ -19,7 +20,8 @@ import { FakeInterviewAnswerRepository } from './fakes/fake-interview-answer.rep
 
 const USER = 'u'
 const A1 = OWN_FIRST_BUSINESS
-const cents = (eur: number): number => Math.round(eur * 100)
+const cents = centsFromEuro
+const tradeTaxCounts = { baseAmountEur: cents(EXPECTED.tradeTax.baseAmountEur), tradeTaxEur: cents(EXPECTED.tradeTax.tradeTaxEur) }
 
 describe('a full business year with volume', () => {
   const previous = process.env.SELBSTSTAENDIGE_ENABLED
@@ -59,7 +61,7 @@ describe('a full business year with volume', () => {
       startDate: '2019-04-01',
       vatPeriodFacts: { period: 'monat' },
       // § 8 Nr. 1 Buchst. e GewStG: half of the warehouse rent of 34.800 €, far below the allowance of 200.000 €.
-      tradeTaxInputs: { financing: { rentImmovableEur: 34_800 } },
+      tradeTaxInputs: { financing: { rentImmovableEur: cents(34_800) } },
     })
 
     for (const invoice of INVOICES) await business.post(USER, YEAR, A1, invoiceDraft(invoice))
@@ -163,35 +165,35 @@ describe('a full business year with volume', () => {
   it('computes each monthly Voranmeldung and the Kennzahlen of March', async () => {
     const overview = await business.vatPrepayments(USER, YEAR, A1)
     expect(overview).toMatchObject({ period: 'monat', periodSource: 'angabe', extension: false, specialPrepaymentEur: null })
-    expect(overview.periods.map((p) => p.vatDueEur)).toEqual(EXPECTED.vat.dueByMonthEur)
-    expect(overview.periods[2]?.kennzahlen).toEqual(EXPECTED.vat.march)
-    expect(overview.totalEur).toBe(EXPECTED.vat.yearEur)
+    expect(overview.periods.map((p) => p.vatDueEur)).toEqual(EXPECTED.vat.dueByMonthEur.map(cents))
+    expect(overview.periods[2]?.kennzahlen).toEqual(Object.fromEntries(Object.entries(EXPECTED.vat.march).map(([key, amount]) => [key, cents(amount)])))
+    expect(overview.totalEur).toBe(cents(EXPECTED.vat.yearEur))
     // Zusammenfassende Meldung (§ 18a UStG): the Dutch customers' supplies and services, quarterly below 50.000 € of goods.
     expect(overview.ecSalesList.period).toBe('quartal')
     const rows = overview.ecSalesList.reports.flatMap((r) => r.rows)
-    expect(rows.reduce((sum, r) => sum + r.goodsEur, 0)).toBe(EXPECTED.revenue.intraEu)
-    expect(rows.reduce((sum, r) => sum + r.servicesEur, 0)).toBe(EXPECTED.revenue.euServices)
+    expect(rows.reduce((sum, r) => sum + r.goodsEur, 0)).toBe(cents(EXPECTED.revenue.intraEu))
+    expect(rows.reduce((sum, r) => sum + r.servicesEur, 0)).toBe(cents(EXPECTED.revenue.euServices))
     expect(new Set(rows.map((r) => r.vatId)).size).toBe(18)
   })
 
   it('computes the annual VAT return', async () => {
     const vat = await business.vatReturn(USER, YEAR, A1)
     expect(vat.figures).toMatchObject({
-      taxableNetEur: { standard: EXPECTED.revenue.standard, reduced: EXPECTED.revenue.reduced, zero: 0 },
-      taxFreeWithDeductionEur: EXPECTED.revenue.intraEu,
-      euServicesNetEur: EXPECTED.revenue.euServices,
-      reverseChargeNetEur: { standard: 2_880, reduced: 57_000 },
-      inputVatEur: EXPECTED.vat.inputFromInvoicesEur,
+      taxableNetEur: { standard: cents(EXPECTED.revenue.standard), reduced: cents(EXPECTED.revenue.reduced), zero: 0 },
+      taxFreeWithDeductionEur: cents(EXPECTED.revenue.intraEu),
+      euServicesNetEur: cents(EXPECTED.revenue.euServices),
+      reverseChargeNetEur: { standard: cents(2_880), reduced: cents(57_000) },
+      inputVatEur: cents(EXPECTED.vat.inputFromInvoicesEur),
     })
     expect(vat.result).toEqual({
-      outputVat: { standard: EXPECTED.vat.outputStandardEur, reduced: EXPECTED.vat.outputReducedEur, zero: 0 },
-      reverseChargeVatEur: EXPECTED.vat.reverseChargeEur,
+      outputVat: { standard: cents(EXPECTED.vat.outputStandardEur), reduced: cents(EXPECTED.vat.outputReducedEur), zero: 0 },
+      reverseChargeVatEur: cents(EXPECTED.vat.reverseChargeEur),
       // 86.828,08 € from invoices + 4.537,20 € owed as recipient.
-      inputVatDeductibleEur: 91_365.28,
+      inputVatDeductibleEur: cents(91_365.28),
       inputVatCorrectionEur: 0,
-      vatOfYearEur: EXPECTED.vat.yearEur,
+      vatOfYearEur: cents(EXPECTED.vat.yearEur),
       // No sum entered by hand: the Vorauszahlungssoll is the twelve Voranmeldungen.
-      prepaymentsEur: EXPECTED.vat.yearEur,
+      prepaymentsEur: cents(EXPECTED.vat.yearEur),
       balanceEur: 0,
     })
   })
@@ -219,51 +221,51 @@ describe('a full business year with volume', () => {
     const trade = await business.tradeTax(USER, YEAR, A1)
     expect(trade).toMatchObject({
       status: 'berechnet',
-      profitEur: EXPECTED.taxProfitEur,
+      profitEur: cents(EXPECTED.taxProfitEur),
       multiplier: { percent: HEBESATZ_PERCENT, source: 'korrektur' },
-      result: { additionsEur: 0, roundedTradeIncomeEur: 152_100, allowanceEur: 24_500, ...EXPECTED.tradeTax },
+      result: { additionsEur: 0, roundedTradeIncomeEur: cents(152_100), allowanceEur: cents(24_500), ...tradeTaxCounts },
     })
   })
 
   it('carries the book profit into the household estimate: book → profit → household tax', async () => {
     const fromBook = await business.estimateInput(USER, YEAR, 'A')
     expect(fromBook).toEqual({
-      business: { selfEmployedEur: 0, tradeEur: EXPECTED.taxProfitEur, tradeTax: [EXPECTED.tradeTax] },
+      business: { selfEmployedEur: 0, tradeEur: cents(EXPECTED.taxProfitEur), tradeTax: [tradeTaxCounts] },
       losses: { carriedForwardEur: 0 },
     })
 
     // The household of `packages/core/src/engine/self-employed-household.test.ts` (2025), where every figure
     // below is derived by hand; here the trade of Person A comes from the book instead of a literal.
-    const provisionA: PersonProvision = { pensionOwnEur: 12_000, pensionEmployerEur: 0, healthBasicEur: 9_840, healthWithSickPayEur: 0, careEur: 2_160, employerSubsidyEur: 0, otherEur: 600, reducedOtherCap: false }
-    const provisionB: PersonProvision = { pensionOwnEur: 1_674, pensionEmployerEur: 1_674, healthBasicEur: 1_539, healthWithSickPayEur: 1_539, careEur: 324, employerSubsidyEur: 0, otherEur: 234, reducedOtherCap: true }
-    const estimate = estimateMarriedCouple({
+    const provisionA: PersonProvision<Cents> = { pensionOwnEur: cents(12_000), pensionEmployerEur: cents(0), healthBasicEur: cents(9_840), healthWithSickPayEur: cents(0), careEur: cents(2_160), employerSubsidyEur: cents(0), otherEur: cents(600), reducedOtherCap: false }
+    const provisionB: PersonProvision<Cents> = { pensionOwnEur: cents(1_674), pensionEmployerEur: cents(1_674), healthBasicEur: cents(1_539), healthWithSickPayEur: cents(1_539), careEur: cents(324), employerSubsidyEur: cents(0), otherEur: cents(234), reducedOtherCap: true }
+    const estimate = estimateMarriedCoupleCents({
       year: YEAR,
       a: { kind: 'selfEmployed', provision: provisionA },
-      b: { kind: 'employee', grossWage: 18_000, wageTax: 1_104, soliWithheldEur: 0, socialSecurity: 3_771, commuteAllowance: 1_512, selfPaidHealthCare: 0, provision: provisionB },
-      business: { a: fromBook!.business, b: { selfEmployedEur: 58_400 } },
+      b: { kind: 'employee', grossWage: cents(18_000), wageTax: cents(1_104), soliWithheldEur: cents(0), socialSecurity: cents(3_771), commuteAllowance: cents(1_512), selfPaidHealthCare: cents(0), provision: provisionB },
+      business: { a: fromBook!.business, b: { selfEmployedEur: cents(58_400) } },
       losses: fromBook!.losses,
       children: 3,
-      childAllowanceEur: 25_600,
-      childBenefit: 8_160,
-      childAllowances: [{ allowanceEur: 9_600, childBenefitEur: 3_060 }, { allowanceEur: 9_600, childBenefitEur: 3_060 }, { allowanceEur: 6_400, childBenefitEur: 2_040 }],
-      childrenProvision: { healthBasicEur: 1_440, careEur: 180, otherEur: 0 },
-      rentalSurplus: -4_300,
-      donations: 1_200,
-      capitalIncomeEur: 7_600,
-      capitalIncomeOfBEur: 7_600,
-      capitalTaxWithheldEur: 0,
+      childAllowanceEur: cents(25_600),
+      childBenefit: cents(8_160),
+      childAllowances: [{ allowanceEur: cents(9_600), childBenefitEur: cents(3_060) }, { allowanceEur: cents(9_600), childBenefitEur: cents(3_060) }, { allowanceEur: cents(6_400), childBenefitEur: cents(2_040) }],
+      childrenProvision: { healthBasicEur: cents(1_440), careEur: cents(180), otherEur: cents(0) },
+      rentalSurplus: cents(-4_300),
+      donations: cents(1_200),
+      capitalIncomeEur: cents(7_600),
+      capitalIncomeOfBEur: cents(7_600),
+      capitalTaxWithheldEur: cents(0),
       churchTax: { state: 'BY', postalCode: '93047', a: { membership: { kind: 'member', church: 'RK' }, withheld: null }, b: { membership: { kind: 'none' }, withheld: null } },
-      prepayments: { incomeTaxEur: 40_000, soliEur: 1_200 },
+      prepayments: { incomeTaxEur: cents(40_000), soliEur: cents(1_200) },
     })
     if (estimate.kind !== 'spanne') throw new Error('expected an estimate')
-    expect(estimate.taxableIncome.to).toBeCloseTo(166_841.11, 2)
+    expect(estimate.taxableIncome.to).toBe(16_684_111)
     expect(estimate).toMatchObject({
       childAllowanceUsed: true,
-      business: { tradeEur: EXPECTED.taxProfitEur, tradeTaxCredit: { from: 17_864, to: 17_864 } },
-      incomeTax: { from: 40_444, to: 40_444 },
-      solidaritaetszuschlag: { from: 104.5, to: 104.5 },
-      churchTax: { kind: 'spanne', due: { from: 2_754, to: 2_754 } },
-      result: { from: -998.5, to: -998.5 },
+      business: { tradeEur: cents(EXPECTED.taxProfitEur), tradeTaxCredit: { from: cents(17_864), to: cents(17_864) } },
+      incomeTax: { from: cents(40_444), to: cents(40_444) },
+      solidaritaetszuschlag: { from: cents(104.5), to: cents(104.5) },
+      churchTax: { kind: 'spanne', due: { from: cents(2_754), to: cents(2_754) } },
+      result: { from: cents(-998.5), to: cents(-998.5) },
     })
   })
 

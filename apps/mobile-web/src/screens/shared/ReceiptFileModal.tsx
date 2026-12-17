@@ -1,6 +1,6 @@
 import { Image, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, useTheme, type UiTheme } from '@steuereule/ui'
+import { Button, Card, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { PdfPagePreview } from './PdfPagePreview'
 import { useReceiptFile } from './useReceiptFile'
@@ -25,7 +25,7 @@ function frameSandbox(contentType: string): { sandbox?: string } {
 export function ReceiptFileModal({ receiptId, fileName, onClose }: ReceiptFileModalProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const styles = makeStyles(t)
+  const styles = makeStyles(t, useBreakpoint() === 's')
   const state = useReceiptFile(receiptId)
 
   if (receiptId === null) {
@@ -83,7 +83,8 @@ export function ReceiptFileModal({ receiptId, fileName, onClose }: ReceiptFileMo
                 href={state.uri}
                 download={displayName}
                 // adherence-allow: a DOM <a> takes CSS, not a React Native text role.
-                style={{ color: t.color.tinte, fontFamily: t.font.text, fontWeight: 700, fontSize: t.size.s }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44,
+                  borderRadius: t.radius.s, border: '1px solid ' + t.color.linie, color: t.color.tinte, fontFamily: t.font.text, fontWeight: 700, fontSize: t.size.s }}
               >
                 {tr('belege.preview.download')}
               </a>
@@ -99,7 +100,7 @@ export function ReceiptFileModal({ receiptId, fileName, onClose }: ReceiptFileMo
   )
 }
 
-function makeStyles(t: UiTheme) {
+function makeStyles(t: UiTheme, narrow: boolean) {
   const modalCard: ViewStyle = {
     marginVertical: t.space.s4,
     borderWidth: t.space.kontur,
@@ -107,26 +108,26 @@ function makeStyles(t: UiTheme) {
     gap: t.space.s3,
   }
   const header: ViewStyle = {
-    flexDirection: 'row',
+    flexDirection: narrow ? 'column' : 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: narrow ? 'stretch' : 'center',
     gap: t.space.s3,
   }
   const title: TextStyle = {
     ...t.type.cardTitle,
-    flex: 1,
+    ...(narrow ? {} : { flex: 1 }),
     color: t.color.tinte,
   }
   const closeButton: ViewStyle = {
     width: 'auto',
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: t.space.s4,
   }
   const body: ViewStyle = {
     gap: t.space.s2,
   }
   const pdfStack: ViewStyle = {
-    gap: t.space.s2,
+    gap: t.space.s3,
   }
   const infoText: TextStyle = {
     ...t.type.small,

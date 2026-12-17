@@ -21,6 +21,7 @@ const API_BASE_URL = 'http://localhost:3000'
 // Splash. Every test in this file gets a clean `/` to start from, exactly like `Stage`'s old
 // `useState('splash')` default did.
 beforeEach(() => {
+  server.use(http.post(`${API_BASE_URL}/v1/auth/guest-entry`, () => new HttpResponse(null, { status: 204 })))
   window.history.pushState({}, '', '/')
 })
 
@@ -821,18 +822,19 @@ describe('App', () => {
     ])('Slice 4: auto-saves focused LStB input on $dismissal without prior blur and returns to Cockpit', async ({ value, dismiss }) => {
       mockSignedInSession()
       mockCompletedEmployeeInterview(2025)
+      const amount = { cent: value * 100 }
       const putPayloads: { feld: string; body: unknown }[] = []
       server.use(
         http.put('*/v1/steuerjahre/:jahr/lstb/:feld', async ({ params, request }) => {
           putPayloads.push({ feld: String(params.feld), body: await request.json() })
           return HttpResponse.json(
             {
-              bruttoarbeitslohn: { kind: 'erfasst', value },
+              bruttoarbeitslohn: { kind: 'erfasst', value: amount },
               lohnsteuer: { kind: 'offen' },
               sozialversicherung: { kind: 'offen' },
               state: { kind: 'unvollstaendig', open: ['lohnsteuer', 'sozialversicherung'], unclear: [] },
             },
-            { status: 200 },
+            { status: 200, headers: { 'x-tax-money': 'minor-v1' } },
           )
         }),
       )
@@ -851,7 +853,7 @@ describe('App', () => {
       dismiss(grossInput)
 
       await waitFor(() =>
-        expect(putPayloads).toEqual([{ feld: 'bruttoarbeitslohn', body: { kind: 'erfasst', value } }]),
+        expect(putPayloads).toEqual([{ feld: 'bruttoarbeitslohn', body: { kind: 'erfasst', value: amount } }]),
       )
       await waitFor(() => expect(screen.queryByTestId('sheet-schliessen')).toBeNull())
       expect(screen.getByRole('tab', { name: 'Cockpit' })).toBeTruthy()

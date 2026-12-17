@@ -1,4 +1,5 @@
-import type { LstbLineValues } from './lstb'
+import { asCents, type Cents } from '../common/cents'
+import type { WageLines, LstbLineValues } from './lstb'
 import type { PersonProvision } from './provision'
 
 /**
@@ -11,12 +12,18 @@ export function deductibleSocialSecurityEur(socialSecurityEur: number, employerS
   return Math.max(0, socialSecurityEur - (employerSubsidiesEur ?? 0))
 }
 
-export type CertificateProvision =
-  | { readonly kind: 'known'; readonly provision: PersonProvision }
+export type CertificateProvision<Amount extends number = number> =
+  | { readonly kind: 'known'; readonly provision: PersonProvision<Amount> }
   /** A line the exact deduction needs is not recorded; the estimate keeps its range. */
   | { readonly kind: 'unknown'; readonly missing: readonly ('rvArbeitnehmer' | 'rvArbeitgeber' | 'kvArbeitnehmer' | 'pvArbeitnehmer' | 'avArbeitnehmer')[] }
 
 const REQUIRED_LINES = ['rvArbeitnehmer', 'rvArbeitgeber', 'kvArbeitnehmer', 'pvArbeitnehmer', 'avArbeitnehmer'] as const
+
+/** @pure-helper Sum employee and employer pension lines for the preview only when the certificate is complete. */
+export function pensionOnCertificateCents(lines: WageLines): Cents | null {
+  if (REQUIRED_LINES.some(line => lines[line] == null) || lines.rvArbeitnehmer == null || lines.rvArbeitgeber == null) return null
+  return asCents(lines.rvArbeitnehmer + lines.rvArbeitgeber)
+}
 
 /**
  * The Vorsorge lines of a German Lohnsteuerbescheinigung (ADR-0094): § 10 Abs. 1 Nr. 2 Buchst. a EStG
@@ -30,6 +37,8 @@ const REQUIRED_LINES = ['rvArbeitnehmer', 'rvArbeitgeber', 'kvArbeitnehmer', 'pv
  * Abs. 3 Satz 5 EStG takes it off the deduction. Before the move into the core a missing Zeile 22 was
  * taken to equal Zeile 23.
  */
+export function provisionFromWageTaxCertificate(lines: WageLines): CertificateProvision<Cents>
+export function provisionFromWageTaxCertificate(lines: LstbLineValues): CertificateProvision
 export function provisionFromWageTaxCertificate(lines: LstbLineValues): CertificateProvision {
   const missing = REQUIRED_LINES.filter((line) => lines[line] === null || lines[line] === undefined)
   const { rvArbeitnehmer, rvArbeitgeber, kvArbeitnehmer, pvArbeitnehmer, avArbeitnehmer } = lines
@@ -56,6 +65,8 @@ export function provisionFromWageTaxCertificate(lines: LstbLineValues): Certific
  * The provision of two employments of one person in the same year (a German and a Swiss employer,
  * ADR-0079): every line adds up; the lower cap of § 10 Abs. 4 Satz 2 EStG applies when either has it.
  */
+export function sumProvision(a: PersonProvision<Cents>, b: PersonProvision<Cents>): PersonProvision<Cents>
+export function sumProvision(a: PersonProvision, b: PersonProvision): PersonProvision
 export function sumProvision(a: PersonProvision, b: PersonProvision): PersonProvision {
   return {
     pensionOwnEur: a.pensionOwnEur + b.pensionOwnEur,

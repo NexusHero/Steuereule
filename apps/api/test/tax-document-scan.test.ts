@@ -1,3 +1,4 @@
+import { taxDocumentValue } from '../src/common/tax-document-value.js'
 // Reading three German tax documents through the one upload pipeline (ADR-0097): the bank's Steuerbescheinigung,
 // the Rentenbezugsmitteilung and the Vorauszahlungsbescheid. Each becomes owl drafts for its mask (Zero-Write).
 import { describe, expect, it } from 'vitest'
@@ -41,7 +42,7 @@ const PREPAYMENT = [
   '10.12.2025 1.300,00 € 0,00 €',
 ].join('\n')
 
-type Draft = { screen: string; field: string; newValue: string; person?: string; actionId: string }
+type Draft = { screen: string; field: string; newValue: string | number; person?: string; actionId: string }
 
 function setUp() {
   const kit = buildAdvisorTestKit()
@@ -64,17 +65,17 @@ describe('the bank’s Steuerbescheinigung (§ 45a EStG)', () => {
     const { kit, parse } = setUp()
     const { res, drafts } = await parse('capital', CAPITAL)
     expect(drafts.map((d) => [d.screen, d.field, d.newValue])).toEqual([
-      ['kapital', 'kapitalertraege', '3413'],
-      ['kapital', 'sparerPauschbetrag', '1000'],
-      ['kapital', 'kapitalertragsteuer', '603'],
-      ['kapital', 'solidaritaetszuschlag', '33'],
+      ['kapital', 'kapitalertraege', 341200],
+      ['kapital', 'sparerPauschbetrag', 100000],
+      ['kapital', 'kapitalertragsteuer', 60314],
+      ['kapital', 'solidaritaetszuschlag', 3317],
     ])
     expect(res.taxDocument?.notRead).toEqual(['kirchensteuer'])
     expect(res.draftsTaxYear).toBe(YEAR)
     // Zero-Write: the mask holds nothing until the drafts are taken.
     expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toBeNull()
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
-    expect((await kit.capitalRepo.findForUserAndYear(USER, YEAR))?.kapitalertraege).toBe('3413')
+    expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toMatchObject({ kapitalertraege: 341200, kapitalertragsteuer: 60314, solidaritaetszuschlag: 3317 })
   })
 
   it('offers a scanned one to be checked, and stages nothing for a text it cannot read', async () => {
@@ -96,7 +97,7 @@ describe('the Rentenbezugsmitteilung (§ 22a EStG)', () => {
     const { res, drafts } = await parse('pension', pension('Kemal Muster'))
     expect(drafts.map((d) => [d.screen, d.field, d.newValue, d.person ?? 'A'])).toEqual([
       ['rente', 'rentenart', 'GesetzlicheRente', 'A'],
-      ['rente', 'jahresbetrag', '18235', 'A'],
+      ['rente', 'jahresbetrag', 1823400, 'A'],
       ['rente', 'rentenbeginnJahr', '2015', 'A'],
     ])
     // The age at the start is not printed: named as not read, never guessed.
@@ -119,13 +120,30 @@ describe('the Vorauszahlungsbescheid (§ 37 EStG)', () => {
     const { drafts } = await parse('prepayment', PREPAYMENT)
     expect(drafts.map((d) => [d.screen, d.field, d.newValue])).toEqual([
       ['vorauszahlung', 'noticeDate', '2025-02-14'],
-      ['vorauszahlung', 'amount1', '1250'],
-      ['vorauszahlung', 'amount2', '1250'],
-      ['vorauszahlung', 'amount3', '1300'],
-      ['vorauszahlung', 'amount4', '1300'],
+      ['vorauszahlung', 'amount1', 125000],
+      ['vorauszahlung', 'amount2', 125000],
+      ['vorauszahlung', 'amount3', 130000],
+      ['vorauszahlung', 'amount4', 130000],
     ])
     expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toBeNull()
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
-    expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toEqual({ userId: USER, taxYear: YEAR, noticeDate: '2025-02-14', amountsEur: [1250, 1250, 1300, 1300] })
+    expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toEqual({ userId: USER, taxYear: YEAR, noticeDate: '2025-02-14', amountsEur: [125000, 125000, 130000, 130000] })
   })
+})
+
+it('rounds income and used exemptions down, the exempt part of a pension up, and keeps tax cents', () => {
+  expect(taxDocumentValue('rente', 'jahresbetrag', 1234550)).toEqual({ cent: 1234500 })
+  expect(taxDocumentValue('rente', 'rentenfreibetrag', 32101)).toEqual({ cent: 32200 })
+  expect(taxDocumentValue('kapital', 'kapitalertraege', 1234599)).toEqual({ cent: 1234500 })
+  expect(taxDocumentValue('kapital', 'sparerPauschbetrag', 99999)).toEqual({ cent: 99900 })
+  expect(taxDocumentValue('kapital', 'kapitalertragsteuer', 1234599)).toEqual({ cent: 1234599 })
+})
+
+it('retains the exact amount in the proposal and after confirmation', async () => {
+  const { kit, parse } = setUp()
+  const { drafts } = await parse('prepayment', PREPAYMENT.replace('1.250,00', '1.250,01'))
+  expect(drafts).toHaveLength(5)
+  expect(drafts[1]).toMatchObject({ field: 'amount1', newValue: 125001 })
+  await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map(({ actionId }) => ({ actionId })) })
+  expect(await kit.prepaymentNoticeRepo.find(USER, YEAR)).toMatchObject({ amountsEur: [125001, 125000, 130000, 130000] })
 })

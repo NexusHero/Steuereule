@@ -1,18 +1,20 @@
-import { useState } from 'react'
+import { useState, type ComponentRef, type Ref } from 'react'
 import { Platform, TextInput, type TextInputProps, type TextStyle } from 'react-native'
 import { autoCompleteProps, type InputAutoComplete } from '../lib/autoComplete'
 import { useTheme, controlLine } from '../theme/useTheme'
 import { fieldFill } from '../theme/ThemeProvider'
 
-export type InputType = 'text' | 'email' | 'password' | 'numeric'
+export type InputType = 'text' | 'email' | 'password' | 'numeric' | 'decimal'
 
 export interface InputProps {
+  readonly ref?: Ref<ComponentRef<typeof TextInput>>
   readonly type?: InputType
   readonly value: string
   readonly onChange: (value: string) => void
   readonly placeholder?: string
   readonly onSubmit?: () => void
   readonly testID?: string
+  readonly autoFocus?: boolean
   readonly accessibilityLabel?: string
   readonly mono?: boolean
   readonly onFocus?: () => void
@@ -26,20 +28,23 @@ export interface InputProps {
   readonly autoCapitalize?: 'none' | 'characters'
 }
 
-const KEYBOARD_TYPE: Record<InputType, 'default' | 'email-address' | 'number-pad'> = {
+const KEYBOARD_TYPE: Record<InputType, 'default' | 'email-address' | 'number-pad' | 'decimal-pad'> = {
   text: 'default',
   email: 'email-address',
   password: 'default',
   numeric: 'number-pad',
+  decimal: 'decimal-pad',
 }
 
 export function Input({
+  ref,
   type = 'text',
   value,
   onChange,
   placeholder,
   onSubmit,
   testID,
+  autoFocus,
   accessibilityLabel,
   mono = false,
   onFocus,
@@ -68,11 +73,13 @@ export function Input({
     ...(mono ? { letterSpacing: 0.04 * t.size.l, fontVariant: ['tabular-nums'] as const } : {}),
     ...((isFocused ? { outlineStyle: 'solid', outlineWidth: 3, outlineColor: t.color.funke, outlineOffset: 0 } : { outlineStyle: 'none', outlineWidth: 0 }) as any),
   }
-  const hint = autoComplete ?? (type === 'numeric' ? 'off' : undefined)
+  const hint = autoComplete ?? (type === 'numeric' || type === 'decimal' ? 'off' : undefined)
   const autofill = hint === undefined ? {} : (autoCompleteProps(hint, Platform.OS) as Pick<TextInputProps, 'autoComplete' | 'textContentType'>)
   return (
     <TextInput
+      ref={ref}
       testID={testID}
+      autoFocus={autoFocus}
       {...autofill}
       accessibilityLabel={accessibilityLabel}
       value={value}

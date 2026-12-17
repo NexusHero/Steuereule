@@ -1,9 +1,10 @@
+import { asCents } from '@steuereule/core'
 // Whose a document is (ADR-0092): the place of the upload decides, „Für wen?“ only in a household of
 // several, a contradicting or unknown name is asked about, a document can be given to someone else with
 // its values, a family statement is taken over per person, and a recorded amount is never added to or
 // overwritten silently (finding N2). One rule for the masks, the Belege tab and the chat.
 import { describe, expect, it } from 'vitest'
-import type { AdvisorActionProposal } from '@steuereule/core'
+import type { StoredDraft } from '../src/common/draft-money.js'
 import { AuditService } from '../src/audit/audit.service.js'
 import { ChCertificateScanParseStrategy } from '../src/ch-certificate-scan/ch-certificate-scan.parse-strategy.js'
 import { ChHealthStatementParseStrategy } from '../src/ch-certificate-scan/ch-health-statement.parse-strategy.js'
@@ -107,10 +108,10 @@ async function setUp(options: Options = {}) {
     const res = await parser.parseReceipt(USER, { taxYear: YEAR, fileName: 'beleg.pdf', rawText, textSource: 'pdf_text', receiptId: receipt.id, ...extra })
     return { res, receiptId: receipt.id }
   }
-  const drafts = async (): Promise<AdvisorActionProposal[]> =>
+  const drafts = async (): Promise<StoredDraft[]> =>
     (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => [...(m.meta?.action ? [m.meta.action] : []), ...(m.meta?.actions ?? [])])
   const pending = async () => (await drafts()).filter((d) => d.status === 'pending')
-  const applyAll = async (list: readonly AdvisorActionProposal[]) => {
+  const applyAll = async (list: readonly StoredDraft[]) => {
     for (const { actionId } of list) await kit.service.applyBatch(USER, YEAR, { drafts: [{ actionId }] })
   }
   return { kit, parser, receipts, reassign, upload, drafts, pending, applyAll, children }
@@ -143,14 +144,14 @@ describe('the place of the upload decides (decision 1)', () => {
     const t = await setUp({ b: { firstName: 'Nora', lastName: 'Sommer' } })
     const { res } = await t.upload(lstbOf('Nora Sommer', '21.000,00'), { holder: 'B' })
     expect(res.assignment?.holder?.holder).toBe('B')
-    expect((await t.pending()).find((d) => d.field === 'bruttoarbeitslohn')).toMatchObject({ person: 'B', newValue: '21000' })
+    expect((await t.pending()).find((d) => d.field === 'bruttoarbeitslohn')).toMatchObject({ person: 'B', newValue: 2100000 })
   })
 
   it('a single person’s document is theirs without a question', async () => {
     const t = await setUp()
     const { res } = await t.upload(lstbOf('Elias Sommer', '36.000,00'))
     expect(res.assignment).toMatchObject({ holder: { holder: 'A' }, question: null })
-    expect((await t.pending()).find((d) => d.field === 'bruttoarbeitslohn')?.newValue).toBe('36000')
+    expect((await t.pending()).find((d) => d.field === 'bruttoarbeitslohn')?.newValue).toBe(3600000)
   })
 
   it('a receipt of the joint return is never asked about', async () => {
@@ -219,7 +220,7 @@ describe('another person for a document (decision 4)', () => {
     await expect(t.kit.service.applyBatch(USER, YEAR, { drafts })).rejects.toThrow('Prüfe unsichere Belegwerte')
     expect(await t.pending()).toHaveLength(drafts.length)
     await t.applyAll(await t.pending())
-    expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('21000')
+    expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(2100000)
 
     const moved = await t.reassign.reassign(USER, receiptId, { taxYear: YEAR, holder: 'B', rawText: lstbOf('Nora Sommer', '21.000,00'), textSource: 'pdf_text' })
     // The three values and the lines 23a, 25–27 and 24 (empty: 0) each are a draft.
@@ -229,7 +230,7 @@ describe('another person for a document (decision 4)', () => {
     await t.applyAll(await t.pending())
     expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn ?? null).toBeNull()
     const bUser = await t.kit.linkService.dataUser(USER, YEAR, 'B')
-    expect((await t.kit.lstbRepo.findForUserAndYear(bUser, YEAR))?.bruttoarbeitslohn).toBe('21000')
+    expect((await t.kit.lstbRepo.findForUserAndYear(bUser, YEAR))?.bruttoarbeitslohn).toBe(2100000)
     expect((await t.receipts.findByIdForUser(USER, receiptId))?.holders).toEqual(['B'])
   })
 
@@ -237,11 +238,13 @@ describe('another person for a document (decision 4)', () => {
     const t = await setUp({ b: { firstName: 'Nora', lastName: 'Sommer' } })
     const { receiptId } = await t.upload(lstbOf('Nora Sommer', '21.000,00'), { holder: 'A' })
     await t.applyAll(await t.pending())
-    await t.kit.lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '22000')
+    await t.kit.lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(2200000))
     const moved = await t.reassign.reassign(USER, receiptId, { taxYear: YEAR, holder: 'B' })
-    expect(moved).toMatchObject({ holders: ['B'], takenBack: 8, parse: null })
+    // Seven of eight fields were restored. The manual gross wage stays
+    // and must not be reported as removed in the reassignment message.
+    expect(moved).toMatchObject({ holders: ['B'], takenBack: 7, parse: null })
     const after = await t.kit.lstbRepo.findForUserAndYear(USER, YEAR)
-    expect(after?.bruttoarbeitslohn).toBe('22000')
+    expect(after?.bruttoarbeitslohn).toBe(2200000)
     expect(after?.lohnsteuer ?? null).toBeNull()
   })
 
@@ -265,11 +268,11 @@ describe('a document for several people (decision 5)', () => {
     const t = await setUp({ b: { firstName: 'Nora', lastName: 'Sommer' }, children: ['Lio'] })
     const statement = family([['Elias Sommer', "2'100.00"], ['Nora Sommer', "1'950.00"], ['Lio Sommer', '480.00']])
     const { res, receiptId } = await t.upload(statement, { holder: 'A' })
-    expect((await t.pending()).map((d) => [d.person ?? 'A', d.field, d.newValue])).toEqual([['A', 'krankenkasseChf', '2100']])
+    expect((await t.pending()).map((d) => [d.person ?? 'A', d.field, d.newValue])).toEqual([['A', 'krankenkasseChf', 210000]])
     expect(res.assignment?.alsoFor.map((p) => p.holder)).toEqual(['B', `kind:${t.children.Lio}`])
 
     const forB = await t.parser.parseReceipt(USER, { taxYear: YEAR, fileName: 'kk.pdf', rawText: statement, textSource: 'pdf_text', receiptId, holder: 'B', alsoFor: true })
-    expect((await t.pending()).filter((d) => d.person === 'B').map((d) => [d.field, d.newValue])).toEqual([['krankenkasseChf', '1950']])
+    expect((await t.pending()).filter((d) => d.person === 'B').map((d) => [d.field, d.newValue])).toEqual([['krankenkasseChf', 195000]])
     expect(forB.assignment?.alsoFor.map((p) => p.holder)).toEqual([`kind:${t.children.Lio}`])
     expect((await t.receipts.findByIdForUser(USER, receiptId))?.holders).toEqual(['A', 'B'])
   })
@@ -283,7 +286,7 @@ describe('a document for several people (decision 5)', () => {
     expect(ida.map((d) => [d.field, d.newValue])).toEqual([
       ['childcareFrom', '01.03.2025'],
       ['childcareTo', '31.12.2025'],
-      ['childcareEur', '3000'],
+      ['childcareEur', 300000],
     ])
     expect(res.assignment?.alsoFor.map((p) => p.holder)).toEqual([`kind:${t.children.Lio}`])
   })
@@ -299,7 +302,7 @@ describe('an amount already there (decision 6, N2)', () => {
     })
     await t.applyAll(await t.pending())
     await t.upload(family([['Elias Sommer', "2'100.00"]]))
-    expect((await t.pending()).map((d) => [d.field, d.newValue, d.combination])).toEqual([['krankenkasseChf', '2100', undefined]])
+    expect((await t.pending()).map((d) => [d.field, d.newValue, d.combination])).toEqual([['krankenkasseChf', 210000, undefined]])
   })
 
   it('asks „zusätzlich oder ersetzen?“ for a different amount from another source, and applies the choice', async () => {
@@ -309,19 +312,19 @@ describe('an amount already there (decision 6, N2)', () => {
     await t.upload(lstbOf('Elias Sommer', '21.000,00'))
     const gross = (await t.pending()).filter((d) => d.field === 'bruttoarbeitslohn')
     expect(gross.map((d) => [d.combination, d.newValue])).toEqual([
-      ['add', '57000'],
-      ['replace', '21000'],
+      ['add', 5700000],
+      ['replace', 2100000],
     ])
     expect(gross[0]!.alternativeGroup).toBe(gross[1]!.alternativeGroup)
     expect(gross[0]!.reason).toContain('aus einem anderen Beleg')
     await t.kit.service.applyAction(USER, YEAR, gross[0]!.actionId)
-    expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('57000')
+    expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(5700000)
     expect((await t.drafts()).find((d) => d.actionId === gross[1]!.actionId)?.status).toBe('superseded')
   })
 
   it('says when the value there was typed by hand or told in the chat', async () => {
     const t = await setUp()
-    await t.kit.lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '30000')
+    await t.kit.lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(3000000))
     await t.upload(lstbOf('Elias Sommer', '21.000,00'))
     const add = (await t.pending()).find((d) => d.field === 'bruttoarbeitslohn' && d.combination === 'add')
     expect(add?.reason).toContain('von Hand oder im Chat eingetragen')

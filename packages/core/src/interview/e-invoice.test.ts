@@ -25,6 +25,7 @@ const CII = `<?xml version="1.0" encoding="UTF-8"?>
     <ram:IncludedSupplyChainTradeLineItem><ram:SpecifiedTradeProduct><ram:Name>Fachbuch Steuerrecht</ram:Name></ram:SpecifiedTradeProduct></ram:IncludedSupplyChainTradeLineItem>
     <ram:ApplicableHeaderTradeAgreement><ram:SellerTradeParty><ram:Name>Verlag Beispiel</ram:Name><ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">DE987654321</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTradeParty></ram:ApplicableHeaderTradeAgreement>
     <ram:ApplicableHeaderTradeSettlement>
+      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
       <ram:ApplicableTradeTax><ram:CalculatedAmount>3.50</ram:CalculatedAmount><ram:BasisAmount>50.00</ram:BasisAmount><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>7</ram:RateApplicablePercent></ram:ApplicableTradeTax>
       <ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:TaxBasisTotalAmount>50.00</ram:TaxBasisTotalAmount><ram:GrandTotalAmount>53.50</ram:GrandTotalAmount><ram:DuePayableAmount>53.50</ram:DuePayableAmount></ram:SpecifiedTradeSettlementHeaderMonetarySummation>
     </ram:ApplicableHeaderTradeSettlement>
@@ -32,6 +33,26 @@ const CII = `<?xml version="1.0" encoding="UTF-8"?>
 </rsm:CrossIndustryInvoice>`
 
 describe('E-Rechnung (§ 14 Abs. 1 UStG, EN 16931): read structured, not from OCR', () => {
+  it('reads UBL and CII francs in rappen and never exposes their VAT or net amount as EUR', () => {
+    const ubl = UBL.replaceAll('currencyID="EUR"', 'currencyID="CHF"').replaceAll('238.00', '238.01')
+    expect(readEInvoice(ubl)).toMatchObject({ ok: true, read: { grossCents: null, grossRappen: 23801 }, netCents: null, vatCents: null })
+    const cii = CII.replace('>EUR</ram:InvoiceCurrencyCode>', '>CHF</ram:InvoiceCurrencyCode>')
+    expect(readBusinessReceipt(cii)).toMatchObject({ grossCents: null, grossRappen: 5350 })
+  })
+
+  it.each([
+    UBL.replace('<cbc:PayableAmount currencyID="EUR"', '<cbc:PayableAmount currencyID="CHF"'),
+    UBL.replace('<cac:LegalMonetaryTotal>', '<cbc:DocumentCurrencyCode>USD</cbc:DocumentCurrencyCode><cac:LegalMonetaryTotal>'),
+    UBL.replace('</cac:LegalMonetaryTotal>', '<cbc:PayableAmount currencyID="CHF">1.01</cbc:PayableAmount></cac:LegalMonetaryTotal>'),
+    UBL.replaceAll('238.00', '238.001'), UBL.replaceAll('238.00', '2.38e2'),
+    CII.replace('<ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>', ''),
+    CII.replace('<ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>', '<ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode><ram:InvoiceCurrencyCode>CHF</ram:InvoiceCurrencyCode>'),
+  ])('rejects totals with no, conflicting, unsupported or sub-cent units %#', xml => {
+    const read = readBusinessReceipt(xml)
+    expect(read.grossCents).toBeNull()
+    expect(read.grossRappen).toBeUndefined()
+  })
+
   it('reads an XRechnung in UBL: total, rate, date, number, seller and its VAT id', () => {
     expect(readEInvoice(UBL)).toEqual({
       ok: true,

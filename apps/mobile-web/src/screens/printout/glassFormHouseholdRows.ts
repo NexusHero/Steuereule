@@ -1,10 +1,16 @@
 // Sections of the main form, the provision annex and the household annex: Hauptvordruck ESt 1 A,
 // Anlage Vorsorgeaufwand / Sonderausgaben / AV, Haushaltsnahe Aufwendungen & agB.
-import { amountFromAnswer, formatEuro, type Answers } from '@steuereule/core'
+import { amountFromAnswer, formatEuro, isValidAnswer, AMOUNT_LATER, type Answers } from '@steuereule/core'
 import type { LinkResponseDto, LstbResponseDto, MasterDataResponseDto } from '@steuereule/api-client'
 import { copyOf, provisionRows } from './liveFormRows'
 import type { GlassFormRow, GlassFormSection, GlassLiveValues, GlassRowContext } from './glassFormTypes'
-import { GLASS_SECTION_TITLES } from './officialFormNames'
+import { GLASS_SECTION_TITLES } from '../shared/officialFormNames'
+
+function paidAmount(answers: Answers): number | null {
+  const paid = answers['vorauszahlungen-betrag']
+  if (answers['vorauszahlungen-gate'] !== 'Ja' || !paid || paid === AMOUNT_LATER) return null
+  return isValidAnswer('vorauszahlungen-betrag', paid) ? Number(paid) : null
+}
 
 /** 1. Hauptvordruck ESt 1 A */
 export function est1aSection(
@@ -91,7 +97,7 @@ export function est1aSection(
       field: 'lohnersatz-betrag',
     })
   }
-  const vorauszahlungen = amountFromAnswer(answers['vorauszahlungen-betrag'])
+  const vorauszahlungen = paidAmount(answers)
   if (vorauszahlungen !== null && vorauszahlungen > 0) {
     est1aRows.push({
       id: 'est1a-vorauszahlungen',

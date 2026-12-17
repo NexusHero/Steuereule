@@ -1,3 +1,4 @@
+import { wageInputText } from '../shared/germanNumber'
 import { useEffect, useState } from 'react'
 import { Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -13,7 +14,7 @@ import {
 import { APP_NS } from '../../i18n/resources'
 import { watchSaveResult } from '../shared/saveFeedback'
 import { InlineLoadFailure } from '../shared/InlineLoadFailure'
-import { wholeEurosOrUnreadable } from '../shared/amountField'
+import { eurosWithCentsOrUnreadable } from '../shared/amountField'
 
 type Line = keyof LstbChurchTaxDto
 
@@ -62,14 +63,14 @@ export function ChurchTaxLines({ taxYear, params, track }: ChurchTaxLinesProps) 
   )
 }
 
-/** One optional whole-euro LStB line, typed with or without the printed cents; an empty field means „not entered“. */
+/** One optional LStB line, typed with or without the printed cents; an empty field means „not entered“. */
 export function LineInput({ label, stored, onCommit, testID }: { label: string; stored: number | null; onCommit: (value: number | null) => void; testID: string }) {
   const { t: tr } = useTranslation(APP_NS)
-  const [text, setText] = useState(stored === null ? '' : String(stored))
+  const [text, setText] = useState(wageInputText(stored))
   const [unreadable, setUnreadable] = useState(false)
-  useEffect(() => setText(stored === null ? '' : String(stored)), [stored])
+  useEffect(() => setText(wageInputText(stored)), [stored])
   const commit = () => {
-    const value = wholeEurosOrUnreadable(text)
+    const value = eurosWithCentsOrUnreadable(text)
     // WEB-12: text the app cannot read is named at the field, never silently left unsaved.
     setUnreadable(value === 'unreadable')
     if (value !== 'unreadable') onCommit(value)
@@ -77,7 +78,7 @@ export function LineInput({ label, stored, onCommit, testID }: { label: string; 
   return (
     <Feld label={label} {...(unreadable ? { error: tr('betrag.unlesbar') } : {})}>
       <Input
-        type="numeric"
+        type="decimal"
         mono
         value={text}
         onChange={(next) => {
@@ -86,7 +87,7 @@ export function LineInput({ label, stored, onCommit, testID }: { label: string; 
         }}
         onSubmit={commit}
         onBlur={commit}
-        accessibilityLabel={`${label} (${tr('lstb.feld.einheit')})`}
+        accessibilityLabel={`${label} (${tr('lstb.feld.mitCent')})`}
         testID={testID}
       />
     </Feld>

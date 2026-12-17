@@ -8,6 +8,7 @@
 // grew 15–16× here before the fix.
 import { describe, expect, it } from 'vitest'
 import * as core from './index'
+import * as invoices from './interview/invoices'
 
 const SMALL = 8_000
 const LARGE = 32_000
@@ -45,8 +46,8 @@ const fill = (unit: string, length: number): string => unit.repeat(Math.ceil(len
 /** The readers fed with text a user or a document supplies. Matched by name so a new reader joins by itself. */
 const READER_NAME = /^(?:parse|read|classify|scrub|looksLike|extract|detect|select|recognise|recognize)/
 type Reader = (text: string) => unknown
-const readers: [string, Reader][] = Object.entries(core as Record<string, unknown>)
-  .filter(([name, value]) => typeof value === 'function' && READER_NAME.test(name))
+const readers: [string, Reader][] = Object.entries({ ...core, ...invoices })
+  .filter(([name, value]) => typeof value === 'function' && (READER_NAME.test(name) || name === 'invoiceMoney' || name === 'hasNonEuroCurrency'))
   .map(([name, value]) => [name, value as Reader])
 
 function run(reader: Reader, text: string): void {
@@ -72,7 +73,17 @@ function fastest(reader: Reader, text: string): number {
 describe('text readers stay linear in the length of their input (ADR-0106 D1)', () => {
   it('finds the readers it is meant to guard', () => {
     const names = readers.map(([name]) => name)
-    expect(names).toEqual(expect.arrayContaining(['parseCraftsmanInvoice', 'scrubDocumentTextPii', 'scrubUserMessagePii', 'classifyDocumentKind']))
+    expect(names).toEqual(expect.arrayContaining([
+      'parseCraftsmanInvoice', 'scrubDocumentTextPii', 'scrubUserMessagePii', 'classifyDocumentKind',
+      'readBusinessReceipt', 'looksLikeEInvoice', 'readEInvoice', 'invoiceMoney', 'hasNonEuroCurrency',
+    ]))
+  })
+
+  it.each(['Zeitraum', 'Steuerklasse'])('reads a certificate with an incomplete %s line in linear time', (label) => {
+    const text = (size: number) => ('Lohnsteuerbescheinigung\n' + label).padEnd(size - 1) + 'x'
+    const small = fastest(core.readLstbBundle, text(SMALL))
+    const large = fastest(core.readLstbBundle, text(LARGE))
+    expect(large).toBeLessThanOrEqual(Math.max(FLOOR_MS, MAX_GROWTH * small))
   })
 
   it.each(readers)('%s', (_name, reader) => {

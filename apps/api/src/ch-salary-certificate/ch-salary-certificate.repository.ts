@@ -1,6 +1,7 @@
-import type { SalaryCertificateAmountFieldId } from '@steuereule/core'
+import type { Rappen, SalaryCertificateAmountFieldId } from '@steuereule/core'
 
-export type ChSalaryCertificateFields = Record<SalaryCertificateAmountFieldId, string | null>
+export type SalaryCell = Rappen | 'unklar' | null
+export type ChSalaryCertificateFields = Record<SalaryCertificateAmountFieldId, SalaryCell>
 
 /** The Anlage-N-Gre facts beyond the Lohnausweis. */
 export interface NGreDetails {
@@ -10,23 +11,23 @@ export interface NGreDetails {
   arbeitgeberName: string | null
   arbeitgeberStrasse: string | null
   arbeitgeberPlzOrt: string | null
-  familienzulagenChf: string | null
-  krankentaggeldChf: string | null
-  pkArbeitnehmerChf: string | null
-  pkArbeitgeberChf: string | null
-  pkArbeitgeberGesamtChf: string | null
-  steuerfreiesKrankentaggeldChf: string | null
+  familienzulagenChf: Rappen | null
+  krankentaggeldChf: Rappen | null
+  pkArbeitnehmerChf: Rappen | null
+  pkArbeitgeberChf: Rappen | null
+  pkArbeitgeberGesamtChf: Rappen | null
+  steuerfreiesKrankentaggeldChf: Rappen | null
   /** Daily benefit of the accident insurance (UVG/SUVA) contained in Ziffer 8; raises the tax rate (§ 32b EStG). */
-  steuerfreiesUnfalltaggeldChf: string | null
+  steuerfreiesUnfalltaggeldChf: Rappen | null
   /** Where a daily benefit in Ziffer 8 came from (core `DailyBenefitSource`); decides the field of the amount. */
   taggeldQuelle: string | null
   krankentaggeldArbeitgeberProzent: string | null
-  krankentaggeldArbeitgeberChf: string | null
+  krankentaggeldArbeitgeberChf: Rappen | null
   nbuvArbeitgeberProzent: string | null
-  nbuvArbeitgeberChf: string | null
+  nbuvArbeitgeberChf: Rappen | null
   nGreSonderfaelle: boolean | null
-  /** Supplementary health insurance (VVG), whole CHF: other provision, not basic cover (ADR-0093). */
-  krankenkasseZusatzChf: string | null
+  /** Supplementary health insurance (VVG), in rappen: other provision, not basic cover (ADR-0093). */
+  krankenkasseZusatzChf: Rappen | null
   /** Anlage Vorsorgeaufwand Zeile 49: entitled to tax-free subsidies to health insurance. */
   kvZuschussAnspruch: boolean | null
   /** The family allowance is contained in the gross wage of Ziffer 8; null = recorded before the question existed. */
@@ -61,9 +62,22 @@ export const EMPTY_N_GRE: NGreDetails = {
   familienzulagenImBruttolohn: null,
 }
 
-/** The N-Gre facts held as text (names, amounts, percentages): every field but the yes/no facts. */
+export const N_GRE_AMOUNTS = [
+  'familienzulagenChf',
+  'krankentaggeldChf',
+  'pkArbeitnehmerChf',
+  'pkArbeitgeberChf',
+  'pkArbeitgeberGesamtChf',
+  'steuerfreiesKrankentaggeldChf',
+  'steuerfreiesUnfalltaggeldChf',
+  'krankentaggeldArbeitgeberChf',
+  'nbuvArbeitgeberChf',
+  'krankenkasseZusatzChf',
+] as const satisfies readonly (keyof NGreDetails)[]
+
 export const N_GRE_TEXT_FIELDS = (Object.keys(EMPTY_N_GRE) as (keyof NGreDetails)[]).filter(
-  (field): field is Exclude<keyof NGreDetails, (typeof N_GRE_BOOLEAN_FIELDS)[number]> => !(N_GRE_BOOLEAN_FIELDS as readonly string[]).includes(field),
+  (field): field is Exclude<keyof NGreDetails, (typeof N_GRE_BOOLEAN_FIELDS)[number] | (typeof N_GRE_AMOUNTS)[number]> =>
+    ![...N_GRE_BOOLEAN_FIELDS, ...N_GRE_AMOUNTS].some(key => key === field),
 )
 
 export interface CrossBorderSalaryStatementRecord {
@@ -71,8 +85,8 @@ export interface CrossBorderSalaryStatementRecord {
   taxYear: number
   fields: ChSalaryCertificateFields
   bemerkungen: string | null
-  saeule3aChf: string | null
-  krankenkasseChf: string | null
+  saeule3aChf: Rappen | null
+  krankenkasseChf: Rappen | null
   exchangeRateMonth: string | null
   exchangeRateValue: number | null
   exchangeRateMode: string | null
@@ -84,11 +98,11 @@ export const CROSS_BORDER_SALARY_STATEMENT_REPOSITORY = Symbol('CH_LOHNAUSWEIS_R
 
 /** The persistence seam for the CH-Lohnausweis guided mask. */
 /** A partial save of the provision outside the wage: a key that is absent keeps its stored value, `null` clears it. */
-export type ProvisionUpdate = { readonly saeule3aChf?: string | null; readonly krankenkasseChf?: string | null }
+export type ProvisionUpdate = { readonly saeule3aChf?: Rappen | null; readonly krankenkasseChf?: Rappen | null }
 
 export interface CrossBorderSalaryStatementRepository {
   findForUserAndYear(userId: string, taxYear: number): Promise<CrossBorderSalaryStatementRecord | null>
-  setField(userId: string, taxYear: number, field: SalaryCertificateAmountFieldId, value: string | null): Promise<CrossBorderSalaryStatementRecord>
+  setField(userId: string, taxYear: number, field: SalaryCertificateAmountFieldId, value: SalaryCell): Promise<CrossBorderSalaryStatementRecord>
   setRemarks(userId: string, taxYear: number, text: string | null): Promise<CrossBorderSalaryStatementRecord>
   /** Every certificate of these users, in all years, the latest first (for the employers they recorded). */
   listForUsers(userIds: readonly string[]): Promise<readonly CrossBorderSalaryStatementRecord[]>

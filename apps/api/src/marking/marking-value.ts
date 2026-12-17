@@ -1,0 +1,19 @@
+import {
+  markedUnit, exactCentsFromText, exactRappenFromText, majorText,
+  type MarkedValue, type Marking,
+} from '@steuereule/core'
+
+/** A form or an older undo snapshot carries field text. Never infer a currency from the text. */
+export function markedValue(key: string, value: MarkedValue): MarkedValue {
+  if (typeof value !== 'string' || value === 'spaeter' || value === 'unklar') return value
+  const unit = markedUnit(key)
+  if (unit === 'cent') return exactCentsFromText(value)
+  if (unit === 'rappen') return exactRappenFromText(value)
+  return value
+}
+
+export const markedText = (value: MarkedValue) => typeof value === 'number' ? majorText(value) : value
+
+export function markedProposal(key: string, proposal: Marking['proposal']) {
+  return proposal && { ...proposal, value: markedValue(key, proposal.value) }
+}

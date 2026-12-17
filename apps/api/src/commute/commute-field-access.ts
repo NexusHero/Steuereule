@@ -1,4 +1,4 @@
-import { calculateWorkdays, effectivePublicHolidays, germanStateOfAddress, isHolidayRegion } from '@steuereule/core'
+import { type MarkedValue, calculateWorkdays, commuteCalendarByWay, effectivePublicHolidays, hasSecondWay, validCommutePeriod, weekdaysInPeriod, germanStateOfAddress, isHolidayRegion } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { ScreenAccess } from '../common/screen-access.js'
 import { commuteInputsWith } from './commute-field-values.js'
@@ -10,6 +10,9 @@ export const COMMUTE_ACCESS_FIELDS = [
   'vacationDays',
   'sickDays',
   'homeOfficeDays',
+  'otherWorkplaceAvailable',
+  'claimHomeOffice',
+  'secondPublicHolidayRegion',
   'oneWayKm',
   'transport',
   'publicHolidays',
@@ -39,6 +42,9 @@ const emptyInputs = (): CommuteInputs => ({
   vacationDays: 0,
   sickDays: 0,
   homeOfficeDays: 0,
+  homeOfficeDaysKnown: false,
+  vacationDaysKnown: false,
+  sickDaysKnown: false,
   oneWayKm: null,
   transport: null,
   workplace: null,
@@ -48,17 +54,20 @@ const emptyInputs = (): CommuteInputs => ({
 
 const text = (value: string | number | boolean | null | undefined): string | null => (value === null || value === undefined ? null : String(value))
 
-function fieldsOf(r: CommuteInputs): Record<string, string | null> {
+function fieldsOf(r: CommuteInputs): Record<string, MarkedValue> {
   return {
     workdays: r.workdays.join(','),
-    vacationDays: String(r.vacationDays),
-    sickDays: String(r.sickDays),
-    homeOfficeDays: String(r.homeOfficeDays),
+    vacationDays: r.vacationDaysKnown === false ? null : String(r.vacationDays),
+    sickDays: r.sickDaysKnown === false ? null : String(r.sickDays),
+    homeOfficeDays: r.homeOfficeDaysKnown === false ? null : String(r.homeOfficeDays),
+    otherWorkplaceAvailable: text(r.otherWorkplaceAvailable),
+    claimHomeOffice: text(r.claimHomeOffice),
+    secondPublicHolidayRegion: text(r.secondPublicHolidayRegion),
     oneWayKm: text(r.oneWayKm),
     transport: r.transport,
     publicHolidays: text(r.publicHolidays),
     publicHolidayRegion: r.publicHolidayRegion ?? null,
-    ...Object.fromEntries(WORK_EXPENSE_AMOUNT_FIELDS.map((f) => [f, text(r[f])])),
+    ...Object.fromEntries(WORK_EXPENSE_AMOUNT_FIELDS.map((f) => [f, r[f] ?? null])),
     ...Object.fromEntries(WORK_EXPENSE_NOTE_FIELDS.map((f) => [f, r[f] ?? null])),
     periodFrom: r.periodFrom ?? null,
     periodTo: r.periodTo ?? null,
@@ -88,16 +97,33 @@ async function withHolidayRegion(inputs: CommuteInputs, writtenField: string, us
 }
 
 function assertDaysOffFit(taxYear: number, inputs: CommuteInputs): void {
-  const workdays = calculateWorkdays({
-    year: taxYear,
-    workdays: inputs.workdays,
-    vacationDays: inputs.vacationDays,
-    sickDays: inputs.sickDays,
-    homeOfficeDays: inputs.homeOfficeDays,
-    publicHolidays: effectivePublicHolidays(taxYear, inputs),
-  })
+  const workdays = calculateWorkdays({ ...inputs, year: taxYear, publicHolidays: effectivePublicHolidays(taxYear, inputs) })
   if (workdays.kind === 'widerspruch') {
     throw new InvalidInputError('ARBEITSTAGE_WIDERSPRUCH', `The days off exceed the working days (${workdays.conflict.kind}).`)
+  }
+}
+
+// MCP and chat confirm fields one at a time. While a boundary is missing,
+// validate each period and the annual totals, but never invent the boundary.
+// The calendar, estimate and print paths still require both dates.
+function validateEntry(year: number, inputs: CommuteInputs): void {
+  if (!hasSecondWay(inputs) || (inputs.periodTo && inputs.secondFrom)) {
+    assertDaysOffFit(year, inputs)
+    assertTravelDaysFit(year, inputs)
+    return
+  }
+  if (!validCommutePeriod(year, inputs.periodFrom, inputs.periodTo) || !validCommutePeriod(year, inputs.secondFrom, inputs.secondTo)) {
+    throw new InvalidInputError('FAHRTAGE_WIDERSPRUCH', 'Bitte prüfe die Zeiträume der beiden Arbeitswege im Steuerjahr.')
+  }
+  const first = inputs.travelDays ?? 0
+  const second = inputs.secondTravelDays ?? 0
+  const annual = { ...inputs, periodFrom: null, periodTo: null, secondFrom: null, secondTo: null, secondPublicHolidayRegion: null,
+    secondOneWayKm: null, secondTransport: null, secondWorkplace: null, secondTravelDays: null, travelDays: first + second }
+  assertDaysOffFit(year, annual)
+  if (first > weekdaysInPeriod(year, inputs.workdays, inputs.periodFrom ?? null, inputs.periodTo ?? null) ||
+      second > weekdaysInPeriod(year, inputs.workdays, inputs.secondFrom ?? null, inputs.secondTo ?? null) ||
+      !commuteCalendarByWay(year, annual)) {
+    throw new InvalidInputError('FAHRTAGE_WIDERSPRUCH', 'Die Fahrtage übersteigen die verfügbaren Tage nach Abzug der Abwesenheiten.')
   }
 }
 
@@ -118,8 +144,7 @@ export function commuteFieldAccess(commute: CommuteRepository, homePostalCode?: 
       const changed = commuteInputsWith(current, field, value)
       if (changed === null) return false
       const updated = await withHolidayRegion(changed, field, userId, homePostalCode)
-      assertDaysOffFit(taxYear, updated)
-      assertTravelDaysFit(taxYear, updated)
+      validateEntry(taxYear, updated)
       await commute.save(userId, taxYear, updated)
       return true
     },

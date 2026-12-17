@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Real-Postgres proof (ADR-0004) for the batch reads the Verlauf uses: Kapital and Rente of several
 // years in one query, scoped to the user, decrypted like the single-year read.
 import { NestFactory } from '@nestjs/core'
@@ -36,23 +37,23 @@ describe('Kapital and Rente batch reads — real Postgres', () => {
   })
 
   it('returns the Kapital of the asked years only, for this user only', async () => {
-    await asDatabaseUser(USER, capital).setField(USER, 2023, 'kapitalertraege', '1200')
-    await asDatabaseUser(USER, capital).setField(USER, 2024, 'kapitalertraege', '1500')
-    await asDatabaseUser(USER, capital).setField(USER, 2022, 'kapitalertraege', '999')
-    await asDatabaseUser(OTHER, capital).setField(OTHER, 2023, 'kapitalertraege', '7777')
+    await asDatabaseUser(USER, capital).setField(USER, 2023, 'kapitalertraege', centsFromEuro(1200))
+    await asDatabaseUser(USER, capital).setField(USER, 2024, 'kapitalertraege', centsFromEuro(1500))
+    await asDatabaseUser(USER, capital).setField(USER, 2022, 'kapitalertraege', centsFromEuro(999))
+    await asDatabaseUser(OTHER, capital).setField(OTHER, 2023, 'kapitalertraege', centsFromEuro(7777))
 
     const records = await asDatabaseUser(USER, capital).listForUserAndYears(USER, [2023, 2024, 2025])
 
-    expect(records.map((r) => [r.taxYear, r.kapitalertraege]).sort()).toEqual([[2023, '1200'], [2024, '1500']])
+    expect(records.map((r) => [r.taxYear, r.kapitalertraege]).sort()).toEqual([[2023, centsFromEuro(1200)], [2024, centsFromEuro(1500)]])
   })
 
   it('returns the Rente of the asked years only, for this user only', async () => {
-    await asDatabaseUser(USER, pension).setField(USER, 2024, 'jahresbetrag', '18000')
-    await asDatabaseUser(OTHER, pension).setField(OTHER, 2024, 'jahresbetrag', '1')
+    await asDatabaseUser(USER, pension).setField(USER, 2024, 'jahresbetrag', centsFromEuro(18000))
+    await asDatabaseUser(OTHER, pension).setField(OTHER, 2024, 'jahresbetrag', centsFromEuro(1))
 
     const records = await asDatabaseUser(USER, pension).listForUserAndYears(USER, [2023, 2024])
 
-    expect(records.map((r) => [r.taxYear, r.jahresbetrag])).toEqual([[2024, '18000']])
+    expect(records.map((r) => [r.taxYear, r.jahresbetrag])).toEqual([[2024, centsFromEuro(18000)]])
   })
 
   it('answers no years with nothing, without a query', async () => {

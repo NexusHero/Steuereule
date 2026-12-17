@@ -31,12 +31,13 @@ export function ProvisionSection({
           ['saeule3aChf', 'Saeule3a'],
         ] as const
       ).map(([field, kind]) => {
-        const initial = saved(kind)
+        const initial = salaryCertificate[field] ?? saved(kind)
         return (
           <NGreInput
             key={field}
+            rappen
             label={tr(`grenzgaenger.vorsorge.${field}`)}
-            initial={initial === undefined ? '' : String(initial)}
+            initial={initial === undefined ? '' : String(initial).replace('.', ',')}
             numeric
             testID={`ch-vorsorge-${field}`}
             onCommit={(text) => {
@@ -51,6 +52,7 @@ export function ProvisionSection({
         label={tr('grenzgaenger.vorsorge.krankenkasseZusatzChf')}
         initial={nGre.krankenkasseZusatzChf === null ? '' : String(nGre.krankenkasseZusatzChf)}
         numeric
+        rappen
         testID="ch-vorsorge-krankenkasseZusatzChf"
         onCommit={(text) => {
           if (text === '') onSetNGre({ krankenkasseZusatzChf: null })

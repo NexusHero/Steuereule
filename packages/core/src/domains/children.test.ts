@@ -1,6 +1,9 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   calculateDifferentialChildBenefit,
+  childrenStatusCents,
+  differentialChildBenefitCents,
   isValidChildBirthDate,
   childTaxAllowance,
   childBenefitForComparison,
@@ -172,4 +175,18 @@ describe('kinder', () => {
     expect(childBenefitForComparison('2025-10-15', 2025)).toBe(765)
     expect(childBenefitForComparison('2021-03-09', 2024)).toBe(3000)
   })
+})
+
+it('offsets allowances per child, preserving one cent without cross-subsidising siblings', () => {
+  const child = { id: '1', firstName: 'Alex', lastName: 'Test', birthDate: '2025-12-01', taxId: null, childBenefit: null }
+  const under = { ...child, swissFamilyAllowanceEur: asCents(25499) }
+  const over = { ...child, id: '2', swissFamilyAllowanceEur: asCents(25501) }
+  expect(childrenStatusCents([under, over], 2025)).toMatchObject({
+    count: 2, childBenefitSum: 51001, swissFamilyAllowanceSum: 51000, differentialChildBenefitSum: 1,
+  })
+  expect(childrenStatusCents([{ ...under, childBenefit: asCents(25001) }], 2025).childBenefitSum).toBe(25001)
+  expect(childrenStatusCents([{ ...child, swissFamilyAllowanceEur: asCents(0) }], 2025).differentialChildBenefitSum).toBe(0)
+  expect(childrenStatusCents([under], 2021)).toMatchObject({ childBenefitSum: null, differentialChildBenefitSum: null })
+  expect(() => differentialChildBenefitCents(child.birthDate, 2025, asCents(-1))).toThrow(RangeError)
+  expect(differentialChildBenefitCents(child.birthDate, 2025, asCents(0))).toMatchObject({ differentialChildBenefit: 25500 })
 })

@@ -1,3 +1,4 @@
+import { centsFromEuro } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { estimateMarriedCouple, type MarriedEstimateInput } from './married-estimate'
 import { splittingTariff } from '../math/tarif'
@@ -173,7 +174,7 @@ describe('estimateMarriedCouple (ADR-0054)', () => {
 
   it('deducts § 33 extraordinary burden above reasonable threshold and applies § 35a reduction (capped at 0 tarif tax)', () => {
     const base = range(WEBER)
-    const withBurden = range({ ...WEBER, healthExpensesEur: 12000 })
+    const withBurden = range({ ...WEBER, healthExpensesCent: centsFromEuro(12000) })
     expect(withBurden.taxableIncome.from).toBeLessThan(base.taxableIncome.from)
 
     const withHousehold = range({ ...WEBER, householdReductionEur: 1500 })

@@ -9,6 +9,7 @@ import { renderWithQuery } from '../../../test/test-render'
 import { rowsOf } from '../../../test/test-rows'
 import { server } from '../../../test/test-msw-server'
 import { EMPTY_HISTORY_RESPONSE, HISTORY_ALL_GROUPS_RESPONSE, HISTORY_NO_FIGURES_RESPONSE, HISTORY_RESPONSE } from '../../../test/test-history-fixture'
+import { HistoryValues } from './HistoryValues'
 import { HistoryDevelopmentScreen } from './HistoryDevelopmentScreen'
 
 const text = (id: string) => (screen.getByTestId(id).textContent ?? '').replace(/ /g, ' ')
@@ -106,6 +107,11 @@ describe('HistoryDevelopmentScreen — phone', () => {
     fireEvent.click(screen.getByTestId('verlauf-datentabelle-umschalten'))
     const table = screen.getByTestId('verlauf-datentabelle')
     expect(table.getAttribute('role')).toBe('table')
+    fireEvent.click(screen.getByTestId('verlauf-diagramm-jahr-2024'))
+    expect(screen.getByTestId('verlauf-diagramm-jahr-2024').getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByTestId('verlauf-diagramm-jahr-2023'))
+    expect(screen.getByTestId('verlauf-diagramm-jahr-2024').getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByTestId('verlauf-diagramm-jahr-2023').getAttribute('aria-pressed')).toBe('true')
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(7)
     expect((rows[4]!.textContent ?? '').replace(/ /g, ' ')).toBe('2024Bescheid+901 €+809 €−92 €')
@@ -261,6 +267,8 @@ describe('HistoryDevelopmentScreen — tablet and desktop', () => {
     renderDevelopment()
     expect(await screen.findByTestId('verlauf-kennzahl-erstattung')).toBeTruthy()
     expect(screen.queryByTestId('verlauf-kpi-erstattung')).toBeNull()
+    expect(screen.queryByTestId('verlauf-diagramm')).toBeNull()
+    expect(screen.getByTestId('verlauf-ohne-werte')).toBeTruthy()
   })
 
   it('offers the group tabs under the KPI tiles and switches back by a tile', async () => {
@@ -298,4 +306,12 @@ describe('HistoryDevelopmentScreen — the order on a phone', () => {
     // the same element, not a rebuilt one: the focus stays where the tap was
     expect(screen.getByTestId('verlauf-kennzahl-netto')).toBe(chip)
   })
+})
+
+it('starts with labelled values on a phone even before onLayout measures the card', () => {
+  setViewportWidth(360)
+  renderWithQuery(<HistoryValues testID="first-frame" title="Beträge" heads={['Jahr', 'Eins', 'Zwei', 'Drei']} rows={[['2025', '20', '30', '40']]} />)
+  const table = within(screen.getByTestId('first-frame'))
+  expect(table.queryAllByRole('columnheader')).toHaveLength(0)
+  expect(table.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['Eins20', 'Zwei30', 'Drei40'])
 })

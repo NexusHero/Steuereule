@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme } from '@steuereule/ui'
 import { formatEuro, isWithinEmployeeAllowance } from '@steuereule/core'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { APP_NS } from '../../i18n/resources'
 import { formLineForField } from '../shared/formLineMapping'
 import type { makeStyles } from './OwlModeScreen.styles'
@@ -48,8 +49,10 @@ interface OwlModeDraftsProps {
 export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const { bridge, pendingDrafts, appliedDrafts, alternativeGroups, alternativeIds, handleApplyAction, handleUndoAction, handleInspectMask, handleBatchApply } = owl
+  const { bridge, pendingDrafts, selectedDrafts, toggleDraft, appliedDrafts, alternativeGroups, alternativeIds, handleApplyAction, handleUndoAction, handleInspectMask, handleBatchApply } = owl
   const needsReview = pendingDrafts.length > 1 && pendingDrafts.some((d) => d.confidenceStatus === 'pruefen')
+  const canSelect = pendingDrafts.length > 1 && alternativeGroups.length === 0 && !needsReview
+  const ids = selectedDrafts.map((draft) => draft.actionId)
   return (
     <>
       {pendingDrafts.length > 0 ? (
@@ -59,12 +62,35 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
               count: pendingDrafts.length,
             })}
           </Text>
+          {owl.requiresReview.length ? (
+            <Text style={styles.help} testID="eule-review-count">
+              {tr('eule.workspace.reviewCount', { offen: owl.requiresReview.length, alle: pendingDrafts.length })}
+            </Text>
+          ) : null}
           <View style={styles.draftList}>
             {pendingDrafts.map((draft) => {
               const isReceipt = bridge?.receiptLinkedActionIds.has(draft.actionId) ?? false
+              const selected = ids.includes(draft.actionId)
               const isZeroPauschbetrag = isWithinEmployeeAllowance(draft)
               return (
                 <View key={draft.actionId} style={styles.draftRowCard} testID={`draft-card-${draft.actionId}`}>
+                  {canSelect ? (
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: selected }}
+                      aria-checked={selected}
+                      accessibilityLabel={draft.label}
+                      disabled={bridge?.batchApplying || !!owl.selectionConflict}
+                      onPress={() => toggleDraft(draft.actionId)}
+                      testID={`draft-select-${draft.actionId}`}
+                      style={styles.draftSelection}
+                    >
+                      <View style={[styles.draftCheckbox, selected && styles.draftChecked]} aria-hidden={true}>
+                        {selected ? <StrokeIcon name="check" size={16} strokeWidth={2.5} color={t.color.grund} /> : null}
+                      </View>
+                      <Text style={styles.help}>{tr(selected ? 'eule.workspace.inSelection' : 'eule.workspace.notSelected')}</Text>
+                    </Pressable>
+                  ) : null}
                   <View style={styles.draftTopRow}>
                     <Text style={styles.draftTitle}>{draft.label}</Text>
                     {draft.effect !== 'not-computable' && draft.deltaEur > 0 ? (
@@ -77,7 +103,9 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                       <Text style={styles.draftMutedBadge}>
                         {tr('eule.workspace.pauschbetragBadge')}
                       </Text>
-                    ) : null}
+                    ) : (
+                      <Text style={styles.draftMutedBadge}>{draft.deltaEur < 0 ? formatEuro(draft.deltaEur) : tr('advisor.chat.effectNone')}</Text>
+                    )}
                   </View>
                   <Text style={styles.draftProvenance}>
                     {isReceipt
@@ -120,8 +148,8 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
           {pendingDrafts.length > 1 ? (
             <Text style={styles.help}>{tr(needsReview ? 'eule.workspace.checkSingle' : 'eule.workspace.checkBatch')}</Text>
           ) : null}
-          {bridge && pendingDrafts.length > 1 && alternativeGroups.length === 0 && !needsReview ? (
-            <JointPreview key={JSON.stringify([bridge.taxYear, ...pendingDrafts.map((d) => d.actionId)])} year={bridge.taxYear} ids={pendingDrafts.map((d) => d.actionId)} />
+          {bridge && canSelect && ids.length > 0 ? (
+            <JointPreview key={JSON.stringify([bridge.taxYear, ...ids])} year={bridge.taxYear} ids={ids} />
           ) : null}
           {pendingDrafts.some((d) => d.combination !== undefined) ? (
             <Text style={styles.help} testID="eule-kombination-hinweis">
@@ -137,12 +165,14 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
             // Quiet on purpose: the conversation is the stage, the same drafts have their own button there.
             variant="ghost"
             onPress={() => void handleBatchApply(false)}
-            disabled={(bridge?.batchApplying ?? false) || alternativeGroups.length > 0 || needsReview}
+            disabled={ids.length === 0 || (bridge?.batchApplying ?? false) || alternativeGroups.length > 0 || needsReview}
             testID="eule-batch-apply-btn"
           >
             {bridge?.batchApplying
               ? tr('eule.workspace.applying')
-              : pendingDrafts.length === 1
+              : ids.length !== pendingDrafts.length
+                ? tr('eule.workspace.applySelected', { count: ids.length })
+                : pendingDrafts.length === 1
                 ? tr('eule.workspace.applyOne')
                 : tr('eule.workspace.applyAll', {
                     count: pendingDrafts.length,

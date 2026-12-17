@@ -162,7 +162,7 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
       <View style={styles.actionFooter}>
         {action.status === 'superseded' ? (
           <Text style={styles.mutedStatusBadge} testID={`${testIDPrefix}-superseded-badge`}>
-            {tr('advisor.chat.supersededBadge')}
+            {tr(action.supersededBy?.length ? 'advisor.chat.alternativeBadge' : 'advisor.chat.supersededBadge')}
           </Text>
         ) : action.status === 'dismissed' ? (
           <Text style={styles.mutedStatusBadge} testID={`${testIDPrefix}-dismissed-badge`}>

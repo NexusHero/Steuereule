@@ -1,4 +1,4 @@
-import { formatEuro, formatEuroRange } from '@steuereule/core'
+import { asCents, euroFromCents, formatEuro, formatEuroRange } from '@steuereule/core'
 import { latestLineOf, lineIdsOf, lineOf } from './fill-in-lines.js'
 import type { LiveForm } from './live-values.js'
 import type { PrintoutEstimateState } from './printout-estimate.port.js'
@@ -77,8 +77,9 @@ interface Range {
   readonly to: number
 }
 
-const euro = (n: number): string => formatEuro(Math.round(n))
-const euroRange = (r: Range): string => formatEuroRange(Math.round(Math.min(r.from, r.to)), Math.round(Math.max(r.from, r.to)))
+const wholeEuros = (cents: number) => Math.round(euroFromCents(asCents(cents)))
+const euro = (n: number): string => formatEuro(wholeEuros(n))
+const euroRange = (r: Range): string => formatEuroRange(wholeEuros(Math.min(r.from, r.to)), wholeEuros(Math.max(r.from, r.to)))
 
 export function buildPrintoutSummary(input: SummaryInput): PrintoutSummary {
   const steps = resultSteps(input)
@@ -144,8 +145,7 @@ function resultSteps(input: SummaryInput): SummaryStep[] {
   if (e.churchTax?.kind === 'spanne') add('Kirchensteuer', euroRange(e.churchTax.due), 'plus', e.churchTax.withheld > 0 ? `davon bereits einbehalten: ${euro(e.churchTax.withheld)}` : undefined)
 
   if (e.anrechnung !== undefined) add('Bereits gezahlt (einbehaltene Steuer)', euro(e.anrechnung), 'minus')
-  // On the business path the prepayments are part of the credited tax already (ADR-0101): never twice.
-  if (e.prepayments !== undefined && e.prepayments > 0 && e.business === undefined) add('Vorauszahlungen', euro(e.prepayments), 'minus')
+  if (e.prepayments !== undefined && e.prepayments > 0) add('Vorauszahlungen', euro(e.prepayments), 'minus')
 
   const { label, amount } = resultWording(e.result)
   add(label, amount, 'result')

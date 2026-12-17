@@ -1,3 +1,5 @@
+import type { Cents } from '@steuereule/core'
+
 /** What Anlage Kind needs beyond the child's identity. */
 export interface ChildDetails {
   kinship: string | null
@@ -12,11 +14,11 @@ export interface ChildDetails {
   otherParentDiedOn: string | null
   registeredWithMeAllYear: boolean | null
   childBenefitToMeAllYear: boolean | null
-  healthBasicEur: string | null
-  careEur: string | null
-  swissFamilyAllowanceEur: string | null
+  healthBasicEur: Cents | null
+  careEur: Cents | null
+  swissFamilyAllowanceEur: Cents | null
   /** Anlage Kind Zeile 67 (Kz 51): childcare paid, provider, period (ADR-0076); null = not entered. */
-  childcareEur?: string | null
+  childcareEur?: Cents | null
   childcareProvider?: string | null
   childcareFrom?: string | null
   childcareTo?: string | null
@@ -35,7 +37,7 @@ export interface ChildRecord extends ChildDetails {
   lastName: string
   geburtsdatum: string
   taxId: string | null
-  childBenefitClaimEur: string | null
+  childBenefitClaimEur: Cents | null
 }
 
 export type CreateChildData = {
@@ -43,7 +45,7 @@ export type CreateChildData = {
   lastName: string
   geburtsdatum: string
   taxId?: string | null
-  childBenefitClaimEur?: string | null
+  childBenefitClaimEur?: Cents | null
 } & Partial<ChildDetails>
 
 export const CHILD_REPOSITORY = Symbol('CHILD_REPOSITORY')
@@ -65,7 +67,7 @@ export interface ChildRepository {
       lastName?: string
       geburtsdatum?: string
       taxId?: string | null
-      childBenefitClaimEur?: string | null
+      childBenefitClaimEur?: Cents | null
     } & Partial<ChildDetails>,
   ): Promise<ChildRecord | null>
   delete(userId: string, taxYear: number, id: string): Promise<boolean>

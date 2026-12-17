@@ -66,19 +66,29 @@ describe('business receipts through the one Beleg upload (ADR-0101 §6)', () => 
     ])
   })
 
-  it('books into the chosen business: its frame is asked, the draft names it (ADR-0101 §22)', async () => {
+  it('shows the original rappen or cents and only proposes a booking for euros', async () => {
+    process.env.SELBSTSTAENDIGE_ENABLED = 'true'
+    const { staging } = buildAdvisorTestKit()
+    const business = { pathOpen: async () => true, bookingTarget: async () => ({ chart: 'SKR03', mode: 'euer', year: 2025, lockedThrough: null, smallBusiness: false }) } as unknown as BusinessService
+    const strategy = new BusinessReceiptParseStrategy(new DocumentParseRegistry(), staging, new AuditService(new FakeAuditRepository()), business)
+    const parse = (amount: string) => strategy.parse('u', { taxYear: 2025, fileName: 'r.pdf', rawText: INVOICE.replace('1.190,00 EUR', amount), receiptId: 'inv-3' })
+    expect(await parse("CHF 1'234.01")).toMatchObject({ parsed: { amountEur: null, originalAmount: { rappen: 123401 }, suggestedScreen: null, summary: expect.stringContaining('CHF') }, stagedAction: null })
+    expect(await parse('1.234,01 EUR')).toMatchObject({ parsed: { amountEur: 123401, originalAmount: { cent: 123401 }, suggestedScreen: 'buchung' }, stagedAction: expect.anything() })
+  })
+
+  it.each(['A', 'B'] as const)('books into the chosen business of %s, including its provenance (ADR-0101 §22)', async (person) => {
     process.env.SELBSTSTAENDIGE_ENABLED = 'true'
     const { staging, advisorRepo } = buildAdvisorTestKit()
     const asked: unknown[] = []
     const business = { pathOpen: async () => true, bookingTarget: async (_u: string, _y: number, ref: unknown) => (asked.push(ref), { chart: 'SKR03', mode: 'euer', year: 2025, lockedThrough: null, smallBusiness: false }) } as unknown as BusinessService
     const strategy = new BusinessReceiptParseStrategy(new DocumentParseRegistry(), staging, new AuditService(new FakeAuditRepository()), business)
-    const result = await strategy.parse('u', { taxYear: 2025, fileName: 'r.pdf', rawText: INVOICE, business: 2, receiptId: 'inv-2' })
-    expect(asked).toEqual([{ person: 'A', business: 2 }])
+    const result = await strategy.parse('u', { taxYear: 2025, fileName: 'r.pdf', rawText: INVOICE, person, business: 2, receiptId: 'inv-2' })
+    expect(asked).toEqual([{ person, business: 2 }])
     const stored = await advisorRepo.findMessageByActionId('u', 2025, result.stagedAction!.actionId)
     const action = stored?.meta?.action
     if (!action?.instance) throw new Error('Expected the staged booking reference')
-    expect(action.instance).toBe('betrieb-A2-beleg-inv-2')
-    expect(provenanceKey(action.screen, action.field, action.instance)).toBe('buchung:betrieb-A2-beleg-inv-2.entry')
+    expect(action.instance).toBe(`betrieb-${person}2-beleg-inv-2`)
+    expect(provenanceKey(action.screen, action.field, action.instance)).toBe(`buchung:betrieb-${person}2-beleg-inv-2.entry`)
   })
 
   it('reads the business of a draft from its instance, the first without a prefix', () => {

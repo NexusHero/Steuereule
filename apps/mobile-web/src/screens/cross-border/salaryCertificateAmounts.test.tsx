@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChSalaryCertificateResponseDto } from '@steuereule/api-client'
 import { EMPTY_CH_SALARY_CERTIFICATE_RESPONSE } from '../../../test/test-msw-server'
-import { grossComponentSum, isAdditionalGrossComponent, salaryAmountFrom, valueFromResponse, wageFieldValue } from './salaryCertificateAmounts'
+import { netWageFrom, grossComponentSum, isAdditionalGrossComponent, salaryAmountFrom, valueFromResponse, wageFieldValue } from './salaryCertificateAmounts'
 
 const WITH_GROSS: ChSalaryCertificateResponseDto = {
   ...EMPTY_CH_SALARY_CERTIFICATE_RESPONSE,
@@ -11,7 +11,12 @@ const WITH_GROSS: ChSalaryCertificateResponseDto = {
 describe('salaryAmountFrom', () => {
   it('reads a whole or printed CHF amount', () => {
     expect(salaryAmountFrom('84000', 'lohn')).toBe(84000)
-    expect(salaryAmountFrom("84'000.60", 'lohn')).toBe(84001)
+    expect(salaryAmountFrom("84'000.60", 'lohn')).toBe(84000.60)
+  })
+
+  it('retains individual rappen through gross and net including a signed correction', () => {
+    expect(grossComponentSum({ lohn: "1'234.10", sitzungsgelder: '0,20', 'andere-leistungen': '−0,29' })).toBe(1234.01)
+    expect(netWageFrom({ 'bruttolohn-total': '1234,01', 'ahv-beitraege': '0,10', 'berufliche-vorsorge': '0,20' })).toBe(1233.71)
   })
 
   it('lets only Ziffer 7 be negative', () => {
@@ -47,6 +52,13 @@ describe('valueFromResponse and wageFieldValue', () => {
   it('give a recorded Ziffer as text and as number', () => {
     expect(valueFromResponse(WITH_GROSS, 'bruttolohn-total')).toBe('84000')
     expect(wageFieldValue(WITH_GROSS, 'bruttolohn-total')).toBe(84000)
+  })
+
+  it('keeps both rappen digits on a signed line after reload', () => {
+    const statement = { ...WITH_GROSS, fields: WITH_GROSS.fields.map((f) => f.id === 'andere-leistungen' ? { ...f, kind: 'erfasst' as const, value: -118.4 } : f) }
+    const text = valueFromResponse(statement, 'andere-leistungen')
+    expect(text).toBe('-118,40')
+    expect(salaryAmountFrom(text, 'andere-leistungen')).toBe(-118.4)
   })
 
   it('give empty and null for an open or unknown Ziffer', () => {

@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
-import { OWN_FIRST_BUSINESS } from './business.repository.js'
-import { bookingDraftFromReceipt, checkBookingDraft, looksLikeEInvoice, readBusinessReceipt, readEInvoice, serializeBookingDraft } from '@steuereule/core'
+import type { BusinessRef } from './business.repository.js'
+import { euroFromCents, formatEur, checkBookingDraft, serializeBookingDraft } from '@steuereule/core'
+import { bookingDraftFromReceipt, looksLikeEInvoice, readBusinessReceipt, readEInvoice } from '@steuereule/core/invoices'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { AuditService } from '../audit/audit.service.js'
 import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/dto/parse-receipt.dto.js'
@@ -35,7 +36,7 @@ export class BusinessReceiptParseStrategy implements DocumentParseStrategy, OnMo
     await this.audit.append({ userId, action: 'READ', resource: 'beleg_analyse' })
     if (!(await this.business.pathOpen(userId, dto.taxYear))) return notSelfEmployed(read.date)
 
-    const ref = dto.business !== undefined && dto.business > 1 ? { person: 'A' as const, business: dto.business } : OWN_FIRST_BUSINESS
+    const ref: BusinessRef = { person: dto.person ?? 'A', business: dto.business ?? 1 }
     const target = await this.business.bookingTarget(userId, dto.taxYear, ref)
     const proposal = bookingDraftFromReceipt(read, {
       chart: target.chart,
@@ -57,6 +58,7 @@ export class BusinessReceiptParseStrategy implements DocumentParseStrategy, OnMo
       summaryText: ['Ich habe den Geschäftsbeleg als Buchung vorbereitet. Prüf Konto, Steuersatz und Datum, bevor du sie übernimmst.', ...invoiceNotes, ...proposal.notes].join('\n'),
       receiptId: dto.receiptId ?? null,
       fromOcr: dto.textSource === 'ocr',
+      person: ref.person,
       business: ref.business,
       engine: DETERMINISTIC_ENGINE,
     })
@@ -80,15 +82,17 @@ export function eInvoiceNotes(rawText: string): string[] {
 
 /** The receipt-level summary: the amount read and the proposed entry, or why there is none. */
 export function receiptSummary(read: BusinessReceiptRead, proposal: BookingProposal, invoiceNotes: readonly string[]): ParseReceiptResponseDto['parsed'] {
-  const amountEur = read.grossCents === null ? null : Math.round(read.grossCents / 100)
+  const amountEur = read.grossCents
+  const originalAmount = read.grossRappen !== undefined ? { rappen: read.grossRappen } : amountEur !== null ? { cent: amountEur } : null
   return {
     vendorCategory: 'sonstiges',
     receiptDate: read.date,
     amountEur,
+    ...(originalAmount && { originalAmount }),
     suggestedScreen: proposal.ok ? 'buchung' : null,
     suggestedField: proposal.ok ? 'entry' : null,
     suggestedValue: null,
-    summary: proposal.ok ? [`Geschäftsbeleg über ${amountEur} € gelesen.`, ...invoiceNotes].join(' ') : proposal.reason,
+    summary: proposal.ok ? [`Geschäftsbeleg${amountEur === null ? '' : ' über ' + formatEur(euroFromCents(amountEur))} gelesen.`, ...invoiceNotes].join(' ') : proposal.reason,
     taxYear: read.date ? Number(read.date.slice(0, 4)) : null,
   }
 }

@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
 import { buildPrintoutSummary, type SummaryInput } from '../src/printout/printout-summary.js'
@@ -11,26 +12,26 @@ const JOINT: SummaryInput = {
   persons: ['Anna Beispiel', 'Ben Beispiel'],
   estimate: {
     kind: 'spanne',
-    werbungskosten: 2460,
-    provision: { from: 9100, to: 9300 },
-    specialExpenses: 400,
-    taxableIncome: { from: 71000, to: 71200 },
-    incomeTax: { from: 13450, to: 13520 },
-    solidaritaetszuschlag: { from: 0, to: 0 },
-    anrechnung: 14400,
-    result: { from: 880, to: 950 },
+    werbungskosten: centsFromEuro(2460),
+    provision: { from: centsFromEuro(9100), to: centsFromEuro(9300) },
+    specialExpenses: centsFromEuro(400),
+    taxableIncome: { from: centsFromEuro(71000), to: centsFromEuro(71200) },
+    incomeTax: { from: centsFromEuro(13450), to: centsFromEuro(13520) },
+    solidaritaetszuschlag: { from: centsFromEuro(0), to: centsFromEuro(0) },
+    anrechnung: centsFromEuro(14400),
+    result: { from: centsFromEuro(880), to: centsFromEuro(950) },
     churchTaxOpen: false,
     jointAssessment: true,
     breakdown: {
       persons: [
-        { incomeEur: 56070, workExpensesEur: 1230, creditedTaxEur: 9400 },
-        { incomeEur: 39970, workExpensesEur: 1230, creditedTaxEur: 5000 },
+        { incomeEur: centsFromEuro(56070), workExpensesEur: centsFromEuro(1230), creditedTaxEur: centsFromEuro(9400) },
+        { incomeEur: centsFromEuro(39970), workExpensesEur: centsFromEuro(1230), creditedTaxEur: centsFromEuro(5000) },
       ],
-      totalIncomeEur: 96040,
-      extraordinaryBurdenEur: 0,
-      tariffTax: { from: 13650, to: 13720 },
-      householdReductionEur: 200,
-      childAllowance: { allowanceEur: 9600, childBenefitEur: 3060, used: false },
+      totalIncomeEur: centsFromEuro(96040),
+      extraordinaryBurdenEur: centsFromEuro(0),
+      tariffTax: { from: centsFromEuro(13650), to: centsFromEuro(13720) },
+      householdReductionEur: centsFromEuro(200),
+      childAllowance: { allowanceEur: centsFromEuro(9600), childBenefitEur: centsFromEuro(3060), used: false },
     },
   },
   forms: [
@@ -72,7 +73,7 @@ describe('the printout summary: the result, step by step', () => {
 
   it('says whether the progression clause raised or, for repaid benefits, lowered the rate (§ 32b EStG)', () => {
     const detail = (progressionIncomeEur: number) =>
-      buildPrintoutSummary({ ...JOINT, estimate: { ...JOINT.estimate!, breakdown: { ...JOINT.estimate!.breakdown!, progressionIncomeEur } } as SummaryInput['estimate'] }).steps.find((s) => s.label === 'Tarifliche Einkommensteuer')!.detail
+      buildPrintoutSummary({ ...JOINT, estimate: { ...JOINT.estimate!, breakdown: { ...JOINT.estimate!.breakdown!, progressionIncomeEur: centsFromEuro(progressionIncomeEur) } } }).steps.find((s) => s.label === 'Tarifliche Einkommensteuer')!.detail
     expect(detail(4000)).toBe(`Steuersatz erhöht durch 4.000${NBSP}€ steuerfreie Einkünfte (Progressionsvorbehalt)`)
     expect(detail(-3000)).toBe(`Steuersatz gesenkt durch 3.000${NBSP}€ zurückgezahlte Lohnersatzleistungen (negativer Progressionsvorbehalt)`)
   })
@@ -85,7 +86,7 @@ describe('the printout summary: the result, step by step', () => {
   })
 
   it('names a back payment as one, with its amount unsigned', () => {
-    const summary = buildPrintoutSummary({ ...JOINT, estimate: { ...JOINT.estimate!, result: { from: -4100, to: -3900 } } })
+    const summary = buildPrintoutSummary({ ...JOINT, estimate: { ...JOINT.estimate!, result: { from: centsFromEuro(-4100), to: centsFromEuro(-3900) } } })
     const last = summary.steps.at(-1)!
     expect(last.label).toBe('Voraussichtliche Nachzahlung')
     expect(last.amount).toBe(`3.900–4.100${NBSP}€`)
@@ -101,12 +102,23 @@ describe('the printout summary: the result, step by step', () => {
       ...JOINT,
       estimate: {
         ...base,
-        prepayments: 1200,
-        churchTax: { kind: 'spanne', due: { from: 300, to: 320 }, withheld: 280, capOnApplication: false },
-        breakdown: { ...base.breakdown!, rentalSurplusEur: 2400, extraordinaryBurdenEur: 150, capitalFlatTaxEur: 90, childAllowance: { allowanceEur: 9600, childBenefitEur: 3060, used: true } },
+        prepayments: centsFromEuro(1200),
+        churchTax: { kind: 'spanne', due: { from: centsFromEuro(300), to: centsFromEuro(320) }, withheld: centsFromEuro(280), capOnApplication: false },
+        breakdown: { ...base.breakdown!, rentalSurplusEur: centsFromEuro(2400), extraordinaryBurdenEur: centsFromEuro(150), capitalFlatTaxEur: centsFromEuro(90), childAllowance: { allowanceEur: centsFromEuro(9600), childBenefitEur: centsFromEuro(3060), used: true } },
       },
     })
     expect(fuller).toEqual(expect.arrayContaining(['Vermietung und Verpachtung', 'Außergewöhnliche Belastungen', 'Kinderfreibetrag', 'Abgeltungsteuer auf Kapitalerträge', 'Kirchensteuer', 'Vorauszahlungen']))
+  })
+
+  it('itemises withholding and advance payments once even with business income', () => {
+    const estimate = {
+      ...JOINT.estimate!,
+      business: { selfEmployedEur: centsFromEuro(58_400), tradeEur: centsFromEuro(0) },
+      anrechnung: centsFromEuro(1104), prepayments: centsFromEuro(41_200),
+    } as NonNullable<typeof JOINT.estimate>
+    const { steps } = buildPrintoutSummary({ ...JOINT, estimate })
+    expect(steps.filter(s => /einbehaltene Steuer|Vorauszahlungen/.test(s.label)).map(s => s.amount))
+      .toEqual([`1.104${NBSP}€`, `41.200${NBSP}€`])
   })
 
   it('says so when the result cannot be calculated yet, and still lists what was entered', () => {
@@ -128,7 +140,7 @@ describe('the printout summary: the result, step by step', () => {
     const breakdown = JOINT.estimate!.breakdown!
     const withSoli = (source: 'certificate' | 'derived-from-wage-tax') => ({
       ...JOINT,
-      estimate: { ...JOINT.estimate!, breakdown: { ...breakdown, persons: [breakdown.persons![0]!, { ...breakdown.persons![1]!, soliWithheld: { eur: 0, source } }] } },
+      estimate: { ...JOINT.estimate!, breakdown: { ...breakdown, persons: [breakdown.persons![0]!, { ...breakdown.persons![1]!, soliWithheld: { eur: centsFromEuro(0), source } }] } },
     })
     expect(buildPrintoutSummary(withSoli('derived-from-wage-tax')).notes).toContain(SOLI_NOTE)
     expect(buildPrintoutSummary(withSoli('certificate')).notes).not.toContain(SOLI_NOTE)

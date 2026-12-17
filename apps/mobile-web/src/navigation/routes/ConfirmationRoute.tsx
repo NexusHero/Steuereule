@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { ConfirmationScreen, type ConfirmationForm } from '../../screens/confirmation/ConfirmationScreen'
+import { deferredScreen } from '../deferredScreen'
+import type { ConfirmationForm } from '../../screens/confirmation/ConfirmationScreen'
 import type { Mask } from '../masks'
 import type { CockpitStackParamList } from '../routes'
 import { maskScreenFor } from './maskScreen'
+
+const ConfirmationScreen = deferredScreen('ConfirmationScreen', async () => (await import('../../screens/confirmation/ConfirmationScreen')).ConfirmationScreen)
 
 /**
  * „Einzeln ändern“ (H2-2, WEB-18): every mask a value can live on opens its own screen, and coming back returns to

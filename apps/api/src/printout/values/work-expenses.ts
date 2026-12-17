@@ -1,3 +1,4 @@
+import { workExpenseCents, euroFromCents } from '@steuereule/core'
 // The commute (Entfernungspauschale) and the further Werbungskosten, shared by Anlage N and Anlage N-Gre.
 import type { ChSalaryCertificateFacts, CommuteFacts, WaysInForm, WorkExpenseFacts } from './facts.js'
 import type { Fields } from './section.js'
@@ -9,8 +10,13 @@ const WORK_EXPENSE_LINES = {
 } as const
 
 /** Kz 310 (professional bodies), 320 (work tools) and 380 (account fees and other) with their lines. */
-function workExpenseValues(x: WorkExpenseFacts | null | undefined, prefix: 'anlN' | 'anlNGre'): Record<string, string> {
-  if (!x) return {}
+function workExpenseValues(raw: WorkExpenseFacts | null | undefined, prefix: 'anlN' | 'anlNGre'): Record<string, string> {
+  if (!raw) return {}
+  const x = {
+    ...raw,
+    workEquipmentEur: euroFromCents(workExpenseCents(raw.workEquipmentEur)), professionalBodiesEur: euroFromCents(workExpenseCents(raw.professionalBodiesEur)),
+    accountFeesEur: euroFromCents(workExpenseCents(raw.accountFeesEur)), otherWorkExpensesEur: euroFromCents(workExpenseCents(raw.otherWorkExpensesEur)),
+  }
   const lines = WORK_EXPENSE_LINES[prefix]
   const values: Record<string, string> = {}
   if (x.professionalBodiesEur) {
@@ -94,11 +100,11 @@ export function commuteValues(a: CommuteFacts | null | undefined, prefix: 'anlN'
     a.oneWayKm === null ? null : { commuteDays: a.commuteDays, oneWayKm: a.oneWayKm, withCar: a.withCar, workplace: a.workplace, from: a.from ?? null, to: a.to ?? null }
   const second = a.second ?? null
   if (ways === 'second') {
-    if (second) Object.assign(values, wayValues(second, a.workdaysPerWeek, a.daysOff, prefix, 1))
+    if (second) Object.assign(values, wayValues(second, a.workdaysPerWeek, second.daysOff, prefix, 1))
     return values
   }
   if (first) Object.assign(values, wayValues(first, a.workdaysPerWeek, a.daysOff, prefix, 1))
-  if (ways === 'all' && second) Object.assign(values, wayValues(second, a.workdaysPerWeek, a.daysOff, prefix, first ? 2 : 1))
+  if (ways === 'all' && second) Object.assign(values, wayValues(second, a.workdaysPerWeek, second.daysOff, prefix, first ? 2 : 1))
   return values
 }
 

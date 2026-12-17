@@ -61,6 +61,28 @@ describe('REQ-009 — session/token storage model, against the real server', () 
     expect(setCookie).toMatch(/SameSite=None/i)
   })
 
+  it('opens the guest interview after expiry without ever replacing a live account', async () => {
+    const email = 'guest-entry@example.com'
+    await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+      method: 'POST', headers: { 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+      body: JSON.stringify({ ...SIGNUP_PAYLOAD, email }),
+    })
+    const session = await verifyAndSignIn(email, SIGNUP_PAYLOAD.password)
+    const cookie = session.headers.get('set-cookie')!.split(';')[0]!
+    const enter = () => fetch(`${baseUrl}/v1/auth/guest-entry`, { method: 'POST', headers: { cookie, ...TRUSTED_ORIGIN_HEADERS } })
+    const active = await enter()
+    expect(active.status).toBe(409)
+    expect(active.headers.get('set-cookie')).toBeNull()
+    await prisma.session.deleteMany({ where: { user: { email } } })
+    const expired = await enter()
+    expect(expired.status).toBe(204)
+    expect(expired.headers.get('set-cookie')).toContain(cookie.split('=')[0] + '=;')
+    const guest = await fetch(`${baseUrl}/v1/steuerjahre/2025/interview`)
+    expect(guest.status).toBe(200)
+    expect(guest.headers.get('set-cookie')).toContain('se_guest_session=')
+    expect(await guest.json()).toMatchObject({ answers: {} })
+  })
+
   it('the session is server-side, DB-backed and revocable: server-side revoke invalidates the token on its next use', async () => {
     await fetch(`${baseUrl}/api/auth/sign-up/email`, {
       method: 'POST',

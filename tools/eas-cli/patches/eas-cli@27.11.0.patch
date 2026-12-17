@@ -1,0 +1,17 @@
+diff --git a/build/commandUtils/new/projectFiles.js b/build/commandUtils/new/projectFiles.js
+--- a/build/commandUtils/new/projectFiles.js
++++ b/build/commandUtils/new/projectFiles.js
+@@ -12,5 +12,5 @@
+ const fs_extra_1 = tslib_1.__importDefault(require("fs-extra"));
+ const path_1 = tslib_1.__importDefault(require("path"));
+-const ts_deepmerge_1 = tslib_1.__importDefault(require("ts-deepmerge"));
++const ts_deepmerge_1 = require("ts-deepmerge");
+ const api_1 = require("../../api");
+ const easCli_1 = require("../../utils/easCli");
+@@ -58,5 +58,5 @@
+         },
+     };
+-    const mergedConfig = (0, ts_deepmerge_1.default)(baseExpoConfig, expoConfig);
++    const mergedConfig = (0, ts_deepmerge_1.merge)(baseExpoConfig, expoConfig);
+     const appJsonPath = path_1.default.join(projectDir, 'app.json');
+     await fs_extra_1.default.writeJson(appJsonPath, { expo: mergedConfig }, { spaces: 2 });

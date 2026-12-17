@@ -122,7 +122,7 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
     top: -4,
     right: -8,
     minWidth: badge.count,
-    height: badge.count,
+    minHeight: badge.count,
     paddingHorizontal: t.space.s1,
     borderRadius: t.radius.pille,
     alignItems: 'center',
@@ -147,12 +147,12 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
     marginBottom: t.space.s2,
   }
   const heroValue: TextStyle = {
-    ...t.type.hero,
+    ...(bp === 's' ? t.type.title : t.type.hero),
     color: t.color.tinte,
     fontVariant: ['tabular-nums'],
   }
   /** A range ("1.420–1.560 €") is too long for the hero size on a phone; it steps down one role. */
-  const heroValueLong: TextStyle = { ...heroValue, ...t.type.title }
+  const heroValueLong: TextStyle = { ...heroValue, ...(bp === 's' ? t.type.headline : t.type.title) }
   /** The refund headline's label, in normal case so the label and figure read as one sentence. */
   const refundLabel: TextStyle = { ...heroLabel, ...t.type.metaLarge, textTransform: 'none', letterSpacing: 0 }
   /** The income once the refund leads the hero (UX review H1): still visible, no longer the headline. */

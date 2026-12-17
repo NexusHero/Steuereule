@@ -62,13 +62,14 @@ interface CockpitWorkAreaProps
     CockpitEmptyProps,
     'year' | 'tileFacts' | 'isSignedIn' | 'isJointMarried' | 'partnerName' | 'findings' | 'onOpenTile' | 'onOpenPartner' | 'onOpenSubmission' | 'onOpenReceipts'
   > {
+  readonly alreadyFiled?: boolean
   readonly hasPositiveRefund?: boolean
   /** What the estimate still lacks: the tile that holds it does not read „Erledigt“. */
   readonly estimateMissing?: readonly MissingItem[]
 }
 
 /** Inbox and tiles — the same on the empty and the loaded Cockpit. */
-export function CockpitWorkArea({ year, tileFacts, isSignedIn, isJointMarried, partnerName, findings, onOpenTile, onOpenPartner, onOpenSubmission, onOpenReceipts, hasPositiveRefund = false, estimateMissing }: CockpitWorkAreaProps) {
+export function CockpitWorkArea({ alreadyFiled = false, year, tileFacts, isSignedIn, isJointMarried, partnerName, findings, onOpenTile, onOpenPartner, onOpenSubmission, onOpenReceipts, hasPositiveRefund = false, estimateMissing }: CockpitWorkAreaProps) {
   return (
     <>
       {isSignedIn && onOpenReceipts ? <CockpitInbox onOpenReceipts={onOpenReceipts} /> : null}
@@ -85,6 +86,7 @@ export function CockpitWorkArea({ year, tileFacts, isSignedIn, isJointMarried, p
           {...(estimateMissing ? { estimateMissing } : {})}
           onOpenTile={onOpenTile}
           {...(onOpenPartner ? { onOpenPartner } : {})}
+          alreadyFiled={alreadyFiled}
           {...(onOpenSubmission ? { onOpenSubmission } : {})}
         />
       ) : null}

@@ -1,3 +1,4 @@
+import { centsFromEuro } from '../../common/cents'
 /** One class of gross wage with the average work expenses of the employed in it. */
 export interface GrossWageClassAverage {
   /** Inclusive. */
@@ -47,8 +48,12 @@ export interface WorkExpenseStatistics {
  */
 export function workExpensesAgainstAverages(persons: readonly PersonWorkExpenses[], averages: GrossWageClassAverages | null): WorkExpenseStatistics | null {
   if (averages === null) return null
+  const classes = averages.classes.map(c => ({
+    lowerBoundEur: centsFromEuro(c.lowerBoundEur), upperBoundEur: c.upperBoundEur === null ? null : centsFromEuro(c.upperBoundEur),
+    averageWorkExpensesEur: centsFromEuro(c.averageWorkExpensesEur),
+  }))
   const hints = persons.flatMap((p): WorkExpenseStatisticsHint[] => {
-    const own = averages.classes.find((c) => p.grossWage >= c.lowerBoundEur && (c.upperBoundEur === null || p.grossWage < c.upperBoundEur))
+    const own = classes.find((c) => p.grossWage >= c.lowerBoundEur && (c.upperBoundEur === null || p.grossWage < c.upperBoundEur))
     if (own === undefined || p.workExpenses >= own.averageWorkExpensesEur) return []
     return [{ person: p.person, grossWage: p.grossWage, workExpenses: p.workExpenses, average: own.averageWorkExpensesEur, class: { lowerBoundEur: own.lowerBoundEur, upperBoundEur: own.upperBoundEur } }]
   })

@@ -75,7 +75,32 @@ beforeEach(() => setViewportWidth(1024))
 afterEach(() => setViewportWidth(0))
 
 describe('EulenModusScreen', () => {
+  it('updates hints after a year switch and an in-year correction without resetting the conversation', () => {
+    const i18n = createAppI18n('de')
+    const view = (year: number, hints: readonly OwlCardsDisplay[]) => (
+      <I18nextProvider i18n={i18n}><ThemeProvider mode="light">
+        <OwlModeScreen taxYear={year} initialCards={hints} />
+      </ThemeProvider></I18nextProvider>
+    )
+    const { rerender } = render(view(2025, [CARDS_FIXTURE[1]!]))
+    openWorkbench()
+    expect(screen.getByText('Spenden wie im Vorjahr?')).toBeDefined()
+    rerender(view(2024, [CARDS_FIXTURE[0]!]))
+    expect(screen.queryByText('Spenden wie im Vorjahr?')).toBeNull()
+    if (!screen.queryByTestId('eule-workbench-sheet')) openWorkbench()
+    expect(screen.getByText('Homeoffice-Tagespauschale 6 €')).toBeDefined()
+    rerender(view(2024, []))
+    expect(screen.queryByText('Homeoffice-Tagespauschale 6 €')).toBeNull()
+  })
+
   describe('the chat is the screen (#476 decisions 1 to 4)', () => {
+    it('hides the declined home office suggestion even when all quick starts are open', () => {
+      renderScreen({ showHomeOffice: false })
+      fireEvent.click(screen.getByTestId('advisor-chips-more'))
+      expect(screen.queryByTestId('advisor-chip-homeoffice')).toBeNull()
+      expect(screen.getByTestId('advisor-chip-spenden')).toBeDefined()
+    })
+
     it('opens on the chat itself: the greeting, the quick starts and the composer, with no tab to switch to', () => {
       renderScreen()
       expect(screen.getByTestId('advisor-empty-state').textContent).toContain('Wie kann ich helfen?')

@@ -1,5 +1,6 @@
+import { centsFromEuro } from '../common/cents'
 import { describe, expect, it } from 'vitest'
-import { homeOfficeAllowance, taxEstimateEmployee, taxEstimateCrossBorder } from './tax-estimate'
+import { homeOfficeAllowance, soliWithheldCredit, taxEstimateEmployee, taxEstimateCrossBorder } from './tax-estimate'
 import { incomeTax } from '../math/tarif'
 
 const EMPLOYED = {
@@ -14,7 +15,28 @@ const EMPLOYED = {
   selfPaidKvPv: 0,
 }
 
+describe('withheld solidarity surcharge at the legacy euro boundary', () => {
+  it('keeps certificate cents, including an explicit zero', () => {
+    expect(soliWithheldCredit(250.50, 30_000, 2025)).toEqual({ eur: 250.50, source: 'certificate' })
+    expect(soliWithheldCredit(0, 30_000, 2025)).toEqual({ eur: 0, source: 'certificate' })
+  })
+
+  it('derives the surcharge only for a missing line', () => {
+    expect(soliWithheldCredit('derive-from-wage-tax', 30_000, 2025)).toEqual({ eur: 1195.95, source: 'derived-from-wage-tax' })
+  })
+})
+
 describe('steuerschaetzungAngestellt', () => {
+  it('uses the sum of commute and other expenses before reducing benefits by an unused allowance', () => {
+    const data = { ...EMPLOYED, bruttoarbeitslohn: 800, lohnsteuer: 0, sozialversicherung: 0, commuterAllowance: 1000, wageReplacementEur: 3000 }
+    expect(taxEstimateEmployee({ ...data, otherIncomeRelatedExpenses: 231 })).toMatchObject({ breakdown: { progressionIncomeEur: 3000 } })
+    expect(taxEstimateEmployee({ ...data, otherIncomeRelatedExpenses: 230 })).toMatchObject({ breakdown: { progressionIncomeEur: 2570 } })
+  })
+
+  it('does not subtract a negative home-office allowance', () => {
+    expect(homeOfficeAllowance(2025, -1)).toBe(0)
+  })
+
   it('caps donations before adding childcare and compares the business limit', () => {
     const data = { ...EMPLOYED, bruttoarbeitslohn: 51230, lohnsteuer: 9000, sozialversicherung: 0, soliWithheldEur: 0, donations: 16000 }
     expect(taxEstimateEmployee(data)).toMatchObject({ specialExpenses: 10000, result: { from: 1680, to: 1680 } })
@@ -116,13 +138,13 @@ describe('steuerschaetzungGrenzgaenger', () => {
     const zeroTaxClamped = taxEstimateEmployee({ ...EMPLOYED, householdReductionEur: 50000 })
     const withHealth = taxEstimateEmployee({
       ...EMPLOYED,
-      healthExpensesEur: 4000,
+      healthExpensesCent: centsFromEuro(4000),
       childrenBracket: '0',
     })
     const crossWithHealth = taxEstimateCrossBorder({
       ...CROSS_BORDER,
       householdReductionEur: 600,
-      healthExpensesEur: 8000,
+      healthExpensesCent: centsFromEuro(8000),
       childrenBracket: '1-2',
     })
 
@@ -147,7 +169,7 @@ describe('steuerschaetzungGrenzgaenger', () => {
     expect(withHealth.taxableIncome).toEqual({ from: base.taxableIncome.from - 1_527, to: base.taxableIncome.to - 1_527 })
     const singleParentWithHealth = taxEstimateEmployee({
       ...EMPLOYED,
-      healthExpensesEur: 4000,
+      healthExpensesCent: centsFromEuro(4000),
       singleParent: true,
       childrenBracket: '1-2',
     })
@@ -212,6 +234,16 @@ describe('Homeoffice-Pauschale (§ 4 Abs. 5 Satz 1 Nr. 6c EStG, #450 Teil 6)', (
 
 describe('Kirchensteuer in the single estimate (#450 Teil 6F)', () => {
   const berlinEv = { membership: { kind: 'member', church: 'EV' } as const, state: 'BE' as const, postalCode: '10115', withheld: 540, children: 0 }
+
+  it('reduces both church tax bases by the household credit, at most to zero', () => {
+    const estimate = taxEstimateEmployee({ ...EMPLOYED, churchTax: berlinEv, householdReductionEur: 600 })
+    const best = 45000 - 1230 - 8556 - 740
+    const worst = 45000 - 1230 - 8372 - 740
+    const due = (z: number) => Math.floor((incomeTax(z, 2025) - 600) * 9 / 100)
+    expect(estimate).toMatchObject({ churchTax: { kind: 'spanne', due: { from: due(best), to: due(worst) } } })
+    expect(taxEstimateEmployee({ ...EMPLOYED, churchTax: berlinEv, householdReductionEur: 50_000 }))
+      .toMatchObject({ churchTax: { kind: 'spanne', due: { from: 0, to: 0 } } })
+  })
 
   it('credits the withheld church tax against the church tax due, and deducts it as Sonderausgabe', () => {
     const estimate = taxEstimateEmployee({ ...EMPLOYED, churchTax: berlinEv })

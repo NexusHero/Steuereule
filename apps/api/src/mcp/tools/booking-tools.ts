@@ -71,7 +71,7 @@ export function registerBookingTools(session: McpSession, deps: McpDeps): void {
   async function ownOpenDrafts(taxYear: number): Promise<{ instance: string; draft: BookingDraft }[]> {
     const markings = await deps.confirmation.list(userId, taxYear)
     return markings.flatMap((marking) => {
-      if (!marking.key.startsWith('buchung:') || marking.proposal === null || marking.proposal.value === null) return []
+      if (!marking.key.startsWith('buchung:') || marking.proposal === null || typeof marking.proposal.value !== 'string') return []
       if (!isOwnProvenance(marking.proposal.provenance, assistant)) return []
       const parsed = parseBookingDraft(marking.proposal.value)
       const { instance } = decomposeProvenanceKey(marking.key)

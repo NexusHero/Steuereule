@@ -5,7 +5,7 @@ import { parseBookingDraft } from './booking-draft'
 import { toGermanDate } from '../common/dates'
 import { formatEuroCents, formatChf, formatEur } from '../common/format'
 import type { AdvisorActionProposal } from './advisor-types'
-import { fieldSpec } from './field-catalog'
+import { fieldUnit } from './money'
 
 /**
  * Masks whose drafts are Werbungskosten (§ 9 EStG) or the Homeoffice-Pauschale, the only expenses the
@@ -14,36 +14,34 @@ import { fieldSpec } from './field-catalog'
  */
 const WORK_EXPENSE_SCREENS: ReadonlySet<string> = new Set(['commute', 'interview'])
 
-/** Whether a draft that changes nothing does so because it stays below the Arbeitnehmer-Pauschbetrag. */
+/** The fallback approximation only. A computed zero can have other causes. */
 export function isWithinEmployeeAllowance(draft: Pick<AdvisorActionProposal, 'deltaEur' | 'sourceId' | 'screen'> & { readonly effect?: AdvisorActionProposal['effect'] }): boolean {
-  if (draft.effect === 'not-computable' || draft.deltaEur !== 0) return false
+  if (draft.effect !== undefined || draft.deltaEur !== 0) return false
   if (!WORK_EXPENSE_SCREENS.has(draft.screen)) return false
   return draft.sourceId.startsWith('estg-9') || draft.sourceId === 'estg-4-5-6c'
 }
 
-/** Interview answers are whole numbers; only those that ask for money name it in their id. */
-const INTERVIEW_AMOUNT = /-(kosten|betrag|miete)$/
 const NUMBER_WITH_UNIT = /^(-?\d+(?:\.\d+)?)(?:\s*(€|EUR|CHF))?$/
 
 type Currency = 'EUR' | 'CHF'
 
 function currencyOf(screen: string, field: string): Currency | null {
-  if (screen === 'interview') return INTERVIEW_AMOUNT.test(field) ? 'EUR' : null
-  const value = fieldSpec(screen, field)?.value
-  if (value === undefined) return null
-  const isAmount = value.kind === 'amount' || (value.kind === 'decimal' && screen === 'lstb')
-  if (!isAmount) return null
-  // The Swiss salary statement is in francs; a field named in euros there is the exception.
-  return screen === 'chLohnausweis' && !field.endsWith('Eur') ? 'CHF' : 'EUR'
+  const unit = fieldUnit(screen, field)
+  return unit === 'rappen' ? 'CHF' : unit === 'cent' ? 'EUR' : null
 }
 
-/** A draft's stored value as the card shows it: amounts with thousands separators and currency, everything else unchanged. */
+/** A draft's stored value as the card shows it: amounts with thousands separators and currency, distance in km, other text unchanged. */
 export function formatDraftValue(screen: string, field: string, value: string): string {
   if (screen === 'buchung') {
     const parsed = parseBookingDraft(value)
     if (!parsed.ok) return parsed.reason
     const { date, documentNumber, text, lines } = parsed.draft
     return [toGermanDate(date) ?? date, documentNumber, text, ...lines.map((line) => line.account + ' · ' + formatEuroCents(line.amount / 100))].join(' · ')
+  }
+  const distance = (screen === 'commute' && (field === 'oneWayKm' || field === 'secondOneWayKm')) || (screen === 'interview' && field === 'weg')
+  if (distance && /^\d+$/.test(value.trim())) return value.trim() + '\u00a0km'
+  if (screen === 'commute' && field.endsWith('Days') && /^\d+$/.test(value.trim())) {
+    return value.trim() + (value.trim() === '1' ? '\u00a0Tag' : '\u00a0Tage')
   }
   const currency = currencyOf(screen, field)
   if (currency === null) return value

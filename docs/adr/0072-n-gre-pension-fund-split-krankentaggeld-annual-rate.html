@@ -120,7 +120,8 @@ Invalidität; Familienzulagen“).</li>
 <li><strong>Tax exemption:</strong> § 3 Nr. 2 Buchst. e i. V. m. Nr. 1 Buchst. a EStG, if the employee has
 their own claim against the insurer (ELSTER help for the Anlage N-Gre 2025, line 9). If only
 the employer holds the claim, the daily allowance is wages and does not belong in line 9. The
-hint in the owl reference says so; the app does not check it.</li>
+app asks who holds the claim and whether item 8 includes the payment. It cannot verify
+the underlying insurance contract.</li>
 <li><strong>Progressionsvorbehalt:</strong><ul>
 <li>§ 32b Abs. 1 Satz 1 Nr. 1 Buchst. k EStG covers benefits tax-free under § 3 Nr. 2 Buchst. e
 only insofar as comparable domestic benefits (Buchst. a–j) fall under it.</li>
@@ -144,15 +145,17 @@ KVG daily allowance. The owl flags this as uncertain.</li>
 its name but by its origin. A fixed question, identical in the form, the owl and MCP
 (<code>pruefen</code>), stores the answer per Lohnausweis in the encrypted field <code>taggeldQuelle</code>
 (migration <code>20261126100000_n_gre_taggeld_quelle</code>) and only then the amount:<ul>
-<li><code>krankentaggeldversicherung</code>: benefit of the employer&#39;s collective sickness daily allowance
-insurance, received by the employer and offset against the salary („KK-Taggeld
-Verrechnung“). Tax-free, without Progressionsvorbehalt (FG Baden-Württemberg 08.05.2019,
-14 K 1955/18 and 14 K 2647/18; the employer&#39;s premium is wages) →
-<code>steuerfreiesKrankentaggeldChf</code>.</li>
+<li><strong>Amendment of 15 December 2026.</strong> A salary offset does not establish entitlement.
+For line 9 the user confirms an employee claim and the amount included in item 8
+(<a href="https://www.elster.de/eportal/helpGlobal?themaGlobal=help_est_ufa_10_2025">ELSTER guidance for Anlage N-Gre</a>).
+<code>eigenerAnspruch</code> uses that amount. <code>eigenerAnteil</code> uses only the insurer's
+share. The employer's own claim (<code>arbeitgeberAnspruch</code>) leaves the wage unchanged.</li>
+<li>Earlier answers <code>krankentaggeldversicherung</code> and <code>beides</code> identified a payer.
+They are kept for review alongside <code>ungeklaert</code>. Until clarified, the estimate excludes
+the deduction and the form stays open for the affected person and year. An earlier estimate
+may change. Confirm the claim from the policy or insurer's statement before entering an amount.</li>
 <li><code>lohnfortzahlung</code>: the employer&#39;s own continued pay without insurance (Art. 324a OR).
 Ordinary wages, nothing to deduct; the app stores 0.</li>
-<li><code>beides</code>: the insurer pays part (e.g. 80 %), the employer tops it up. Only the insurer&#39;s part
-is deducted; the top-up remains wages.</li>
 <li><code>unfallversicherung</code>: UVG/SUVA, tax-free with Progressionsvorbehalt →
 <code>steuerfreiesUnfalltaggeldChf</code>.</li>
 <li><code>mutterschaftIv</code>: maternity compensation under the EOG and IV daily allowances have their own
@@ -175,6 +178,23 @@ amount and says which fits better, or &quot;unclear&quot; within a tolerance or 
 also prints line 10 (SUVA money); the question no longer mentions SUVA payments.</p>
 </li>
 </ol>
+<h3 id="monetary-units">Monetary units at the boundaries (2026-12-15)</h3>
+<p>Existing encrypted salary fields store decimal strings in the unit on the certificate.
+For example, <code>lohnsteuer</code> uses EUR and <code>quellensteuer</code> uses CHF.
+The current input APIs, advisor drafts, undo records and MCP field values use those same units.
+The ledger already carries integer minor units. Never multiply a ledger amount by 100.</p>
+<p>The calculation converts each money input to integer <code>Cents</code> or <code>Rappen</code>
+in <code>common/cents.ts</code> before adding, subtracting or applying the Swiss exchange rate.
+The decimal rate is a ratio, not a money amount. Convert the sum only at the precision of the
+target field. The default rounds ties away from zero. Explicit whole-euro and rounding-down
+rules remain separate. The legacy estimate and form interfaces expose the resulting values
+as EUR or CHF, including <code>assessed.*Eur</code> and <code>chf</code>. Only display code
+uses locale-specific decimal and grouping separators.</p>
+<p>Storage and these legacy interfaces still need versioned conversion to integer minor units.
+A number such as <code>500</code> cannot identify its unit. A migration must tag units explicitly,
+cover encrypted rows and saved drafts, and verify old and new readers against the same declarations
+before switching writers. Inferring the unit from the presence of a decimal point would corrupt
+whole amounts and undo operations.</p>
 <h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
 <ul>
 <li>New encrypted columns <code>pkArbeitgeberGesamtChf</code> and <code>steuerfreiesKrankentaggeldChf</code>

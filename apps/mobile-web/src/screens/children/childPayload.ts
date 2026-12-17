@@ -1,6 +1,6 @@
 // What the child form checks before a save and the record it writes.
 import { wholeEurosFrom } from '../shared/wholeEuros'
-import { germanToIso } from '../master-data/masterDataMapping'
+import { germanToIso } from '../shared/masterDataMapping'
 import { GERMAN_DATE_PATTERN, type ChildRelationship, type OtherParentStatus } from '@steuereule/core'
 import { wholeText, type ChildInput } from './childrenModel'
 

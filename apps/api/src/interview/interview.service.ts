@@ -4,7 +4,6 @@ import {
   ENTRIES,
   entryForStep,
   isReachableFor,
-  isValidAnswer,
   nextStepFor,
   remainingSteps,
   remainingStepsFor,
@@ -21,7 +20,7 @@ import {
 import type { InterviewStateDto } from './dto/interview-state.dto.js'
 import type { PostAnswerDto } from './dto/post-answer.dto.js'
 import type { PostAnswerResponseDto } from './dto/post-answer-response.dto.js'
-import { answersFrom } from './answers.js'
+import { acceptsAnswer, answerText, answersFrom, formAnswers } from './answers.js'
 import { LinkService } from '../link/link.service.js'
 import { interviewOptions } from '../config/self-employment.js'
 
@@ -105,8 +104,11 @@ export class InterviewService {
       throw new InvalidInputError('CATALOGUE_ENTRY_UNKNOWN', `"${entryKey}" is not a known catalogue entry.`)
     }
     const entry = ENTRIES[entryId as EntryId]
+    // Database row order is arbitrary. Share the topic, never the activity timestamp.
+    const latest = rows.filter(row => row.updatedAt).sort((a, b) => b.updatedAt!.getTime() - a.updatedAt!.getTime())[0]
     return {
-      answers: answers as Record<string, string>,
+      ...(latest ? { lastQuestionId: latest.questionId } : {}),
+      answers: Object.fromEntries(rows.map(row => [row.questionId, row.value])),
       nextStep: nextStepFor(entry, answers, interviewOptions()),
       openItems: remainingStepsFor(entry, answers, interviewOptions()),
     }
@@ -115,12 +117,13 @@ export class InterviewService {
   /** All areas at the same revision, with one repository read and one household adoption. */
   async areaStates(userId: string, taxYear: number) {
     const { answers } = await this.getState(userId, taxYear)
+    const form = formAnswers(answers)
     const options = interviewOptions()
     return ADMITTED_ENTRY_IDS.map((entry) => ({
       entry,
       answers,
-      nextStep: nextStepFor(ENTRIES[entry], answers as Answers, options),
-      openItems: remainingStepsFor(ENTRIES[entry], answers as Answers, options),
+      nextStep: nextStepFor(ENTRIES[entry], form, options),
+      openItems: remainingStepsFor(ENTRIES[entry], form, options),
     }))
   }
 
@@ -136,11 +139,11 @@ export class InterviewService {
 
     const entry = ENTRIES[entryId]
     if (!isReachableFor(entry, answers, dto.questionId as never, interviewOptions())) throw new UnreachableAnswerError(dto.questionId)
-    if (!isValidAnswer(dto.questionId as never, dto.value)) throw new InvalidAnswerValueError(dto.questionId)
+    if (!acceptsAnswer(dto.questionId, dto.value)) throw new InvalidAnswerValueError(dto.questionId)
 
     // Built as entries, not by assigning a client-named property: the id is a known step by now
     // (entryForStep above), but the answers never depend on that for their shape.
-    const updatedAnswers: Answers = Object.fromEntries([...Object.entries(answers), [dto.questionId, dto.value]])
+    const updatedAnswers: Answers = Object.fromEntries([...Object.entries(answers), [dto.questionId, answerText(dto.value)]])
     const openItems = remainingSteps(updatedAnswers, interviewOptions())
 
     await this.repository.write({

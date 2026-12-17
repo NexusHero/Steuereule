@@ -1,3 +1,4 @@
+import { centsFromEuro } from '../../common/cents'
 import { median as medianOf } from '../../common/median'
 import { HISTORY_INSIGHT_RULES } from '../../math/tax-parameters'
 
@@ -28,7 +29,7 @@ export function unusualPositions(input: {
     const withValue = earlier.flatMap((y) => (y.positions[position] === null || y.positions[position] === undefined ? [] : [{ year: y.year, value: y.positions[position]! }])).slice(0, earlierYears)
     if (withValue.length === 0) return []
     const median = medianOf(withValue.map((y) => y.value))!
-    if (value < multipleOfMedian * median || value - median < minExcessEur) return []
+    if (value < multipleOfMedian * median || value - median < centsFromEuro(minExcessEur)) return []
     return [{ position, value, median, basedOnYears: withValue.map((y) => y.year) }]
   })
 }

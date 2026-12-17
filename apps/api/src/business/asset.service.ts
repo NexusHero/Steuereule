@@ -1,9 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
   accountFor,
-  companyCarUse,
-  type CompanyCarInput,
-  type CompanyCarResult,
+  asCents,
   USEFUL_LIVES,
   type AssetCategory,
   anlagespiegel,
@@ -12,16 +10,18 @@ import {
   assetRegister,
   acquisitionInputVatCents,
   companyCarBookFacts,
+  findAccount,
   type BookingDraft,
   type JournalEntry,
 } from '@steuereule/core'
+import { companyCarUse, type CompanyCarInput, type CompanyCarResult } from '@steuereule/core/company-car'
 import { AuditService } from '../audit/audit.service.js'
 import { InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import { BUSINESS_REPOSITORY, type BusinessRef, type BusinessRepository, type FixedAssetRecord, type NewFixedAsset } from './business.repository.js'
 import { bankAccountOf, registerAssetOf, vatCorrectionOf } from './business-ledger.js'
 import { BusinessContext } from './business-context.js'
 import { LedgerService } from './ledger.service.js'
-import { ledgerCall, profitOf } from './business-helpers.js'
+import { ledgerCall, profitInCents } from './business-helpers.js'
 import type { BuildingFactsInput, SpecialDepreciationInput, VatCorrectionInput } from './views.js'
 
 /** Fixed assets (ADR-0101 §7): the register, depreciation and disposals booked through the ledger, and the Firmenwagen (§22). */
@@ -37,7 +37,7 @@ export class AssetService {
   async assets(userId: string, year: number, ref: BusinessRef) {
     await this.context.assertOpen(userId, year)
     const records = await this.repository.listAssets(userId, ref, year)
-    const register = assetRegister(records.map((r) => registerAssetOf(r, year)), year)
+    const register = assetRegister(records.filter(r => !r.specialDepreciationNeedsReview).map(r => registerAssetOf(r, year)), year)
     // The books the assets were bought in, for the input VAT of each purchase (§ 15a UStG starts from it).
     const years = [...new Set([...records.map((r) => Number(r.acquisitionDate.slice(0, 4))), year - 1])]
     const books = new Map(await Promise.all(years.map(async (y) => [y, await this.repository.loadBook(userId, y, ref)] as const)))
@@ -48,7 +48,7 @@ export class AssetService {
     // § 7g Abs. 6 Nr. 1 EStG asks the profit of the year before the Sonder-AfA; the app booked it, if it kept that book.
     const prior = books.get(year - 1)
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
-    return { register, records: withVat, priorYearProfitEur: prior ? profitOf(prior.ledger, year - 1) : null }
+    return { register, records: withVat, priorYearProfitEur: prior ? profitInCents(prior.ledger, year - 1) : null }
   }
 
   /**
@@ -58,18 +58,19 @@ export class AssetService {
   async companyCarBookFacts(userId: string, year: number, ref: BusinessRef) {
     await this.context.assertOpen(userId, year)
     const [{ book, ledger }, records] = await Promise.all([this.context.loaded(userId, year, ref), this.repository.listAssets(userId, ref, year)])
-    const register = assetRegister(records.map((r) => registerAssetOf(r, year)), year).rows
+    // Unrelated assets with legacy errors cannot affect a car's depreciation.
+    const cars = records.filter(record => findAccount(ledger.chart, record.account)?.concept === 'vehicles')
+    const register = assetRegister(cars.map(r => registerAssetOf(r, year)), year).rows
     const own = new Set([...(book?.sources ?? new Map<number, string>())].filter(([, source]) => source === 'kfz').map(([number]) => number))
     const facts = companyCarBookFacts({ ledger, year, register, ownEntryNumbers: own })
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
     if (facts === null) return { kind: 'mehrereFahrzeuge' as const, totalCostsEur: null, depreciationEur: null, leasingEur: null, costsWithInputVatEur: null, acquired: null }
-    const eur = (cents: number) => Math.round(cents) / 100
     return {
       kind: 'buch' as const,
-      totalCostsEur: eur(facts.totalCostsCents),
-      depreciationEur: facts.depreciationCents === null ? null : eur(facts.depreciationCents),
-      leasingEur: eur(facts.leasingCents),
-      costsWithInputVatEur: eur(facts.costsWithInputVatCents),
+      totalCostsEur: asCents(facts.totalCostsCents),
+      depreciationEur: facts.depreciationCents === null ? null : asCents(facts.depreciationCents),
+      leasingEur: asCents(facts.leasingCents),
+      costsWithInputVatEur: asCents(facts.costsWithInputVatCents),
       acquired: facts.acquired,
     }
   }
@@ -132,7 +133,7 @@ export class AssetService {
       ...(facts.specialDepreciation !== undefined ? { specialDepreciation: facts.specialDepreciation === null ? null : JSON.stringify(facts.specialDepreciation) } : {}),
       ...(facts.vatCorrection !== undefined ? { vatCorrection: facts.vatCorrection === null ? null : JSON.stringify(facts.vatCorrection) } : {}),
     }
-    const next = { ...current, ...patch }
+    const next = { ...current, ...patch, specialDepreciationNeedsReview: current.specialDepreciationNeedsReview === true && facts.specialDepreciation === undefined }
     ledgerCall(() => registerAssetOf(next, year))
     ledgerCall(() => vatCorrectionOf(next))
     const updated = await this.repository.setAssetFacts(userId, assetId, patch)
@@ -169,7 +170,11 @@ export class AssetService {
   async companyCar(userId: string, year: number, ref: BusinessRef, input: Omit<CompanyCarInput, 'year' | 'vatDeductible'>): Promise<CompanyCarResult> {
     await this.context.assertOpen(userId, year)
     const profile = await this.context.personRecord(userId, year, ref)
-    return companyCarUse({ ...input, year, vatDeductible: !(profile?.smallBusiness ?? false) })
+    const result = companyCarUse({ ...input, year, vatDeductible: !(profile?.smallBusiness ?? false) })
+    if (input.privateKm != null && (input.method !== 'fahrtenbuch' || (result.kind === 'offen' && result.missing.includes('privatanteil')))) {
+      throw new InvalidInputError('CAR_LOGBOOK_DISTANCE', 'Gib private Kilometer mit den gesamten Kilometern oder den Privatanteil in Prozent an. Die privaten Kilometer dürfen die Gesamtstrecke nicht überschreiten.')
+    }
+    return result
   }
 
   /**
@@ -182,11 +187,10 @@ export class AssetService {
     if (result.kind !== 'berechnet') throw new InvalidInputError('CAR_NOT_COMPUTABLE', result.kind === 'offen' ? 'Für das Fahrtenbuch fehlen Gesamtkosten oder Privatanteil.' : 'Die 1-%-Regel gilt nur bei mehr als 50 % betrieblicher Nutzung.')
     const { chart, mode, profile } = await this.context.frame(userId, year, ref)
     const n = (concept: Parameters<typeof accountFor>[1]) => accountFor(chart, concept).number
-    const c = (eurAmount: number) => Math.round(eurAmount * 100)
     const drafts: { draft: BookingDraft; source: string }[] = []
-    const use = c(result.privateUseEur)
-    const base = c(result.vat?.baseEur ?? 0)
-    const vat = c(result.vat?.vatEur ?? 0)
+    const use = result.privateUseEur
+    const base = result.vat?.baseEur ?? 0
+    const vat = result.vat?.vatEur ?? 0
     if (use > 0 || base > 0) {
       const rest = use - base
       drafts.push({
@@ -204,7 +208,7 @@ export class AssetService {
         },
       })
     }
-    const commute = c(result.commute?.nonDeductibleEur ?? 0)
+    const commute = result.commute?.nonDeductibleEur ?? 0
     if (commute > 0) {
       drafts.push({
         source: 'kfz',

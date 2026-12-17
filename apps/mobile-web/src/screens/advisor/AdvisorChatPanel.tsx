@@ -1,3 +1,5 @@
+import { ChatHouseholdSetup } from './ChatHouseholdSetup'
+import { hasHouseholdFacts } from './chatGuidance'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -10,12 +12,12 @@ import { Icon } from '../../icons/Icon'
 import { useStickToBottom } from './chat/useStickToBottom'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './AdvisorChatPanel.styles'
-import type { AdvisorChatPanelProps } from './AdvisorChat.types'
+import type { AdvisorChatLiveStream, AdvisorChatPanelProps } from './AdvisorChat.types'
 import { liveStream } from './AdvisorChatHelpers'
 import { useAdvisorChat } from './useAdvisorChat'
 import { AdvisorChatMessage } from './AdvisorChatMessage'
 import { AdvisorChatLiveTurn } from './AdvisorChatLiveTurn'
-import { AdvisorChatQuickChips } from './AdvisorChatQuickChips'
+import { AdvisorChatQuickChips, guidedStart } from './AdvisorChatQuickChips'
 import { AdvisorChatReceiptNotice, AdvisorChatReceiptPanel } from './AdvisorChatReceiptPanel'
 import { AdvisorChatLawSource } from './AdvisorChatLawSource'
 import { AdvisorChatComposer } from './AdvisorChatComposer'
@@ -29,12 +31,41 @@ export type {
 } from './AdvisorChat.types'
 export { CHAT_COLUMN_MAX_WIDTH, sendOptionsToDto } from './AdvisorChatHelpers'
 
+function useHouseholdPrompt(householdContext: AdvisorChatPanelProps['householdContext'], text: string, styles: ReturnType<typeof makeStyles>, emptyPage: boolean, offer: AdvisorChatPanelProps['householdOffer']) {
+  const { t: tr } = useTranslation(APP_NS)
+  const [checked, setChecked] = useState<{ key: string; remind: boolean } | null>(null)
+  const scope = householdContext && JSON.stringify([householdContext.year, householdContext.conversation])
+  const joint = householdContext && hasHouseholdFacts(text)
+  const ask = !!joint && checked?.key !== scope
+  const household = ask && scope ? (
+    <ChatHouseholdSetup key={scope} taxYear={householdContext.year} onReturn={remind => setChecked({ key: scope, remind })} />
+  ) : joint && checked?.remind ? (
+    <Text style={styles.streamStepText} accessibilityLiveRegion="polite" testID="chat-haushalt-bereit">{tr('advisor.chat.householdReady')}</Text>
+  ) : null
+
+  return {
+    ask,
+    byInput: emptyPage ? household : null,
+    below: emptyPage ? null : household,
+    offer: scope && (ask || checked?.key === scope) ? null : offer,
+  }
+}
+
+/** A provider failure already explains the local rules next to the affected answer. */
+function needsRulesNotice(stream: AdvisorChatLiveStream, messages: AdvisorChatPanelProps['messages']) {
+  const last = messages.at(-1)
+  return stream.basisMode && !stream.isSending && last?.role === 'assistant' && !last.meta?.modelFailure
+}
+
 export function AdvisorChatPanel({
   model = {},
   stream: streamProp,
   drafts = {},
   receipts = {},
   greeting,
+  householdSetup,
+  householdContext,
+  householdOffer,
   messages: allMessages,
   quickChips = [],
   situationChip,
@@ -54,7 +85,7 @@ export function AdvisorChatPanel({
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(theme)
   const stream = liveStream(streamProp)
-  const { isSending, chatError, basisMode } = stream
+  const { chatError } = stream
   const { onAttachReceipt, onAttachReceiptFile } = receipts
   const chat = useAdvisorChat({
     model,
@@ -65,6 +96,8 @@ export function AdvisorChatPanel({
     onSendMessage,
   })
   const { messages, isEmpty, receiptOpen, selectedSource, setSelectedSource } = chat
+
+  const preflight = useHouseholdPrompt(householdContext, chat.inputText, styles, isEmpty && variant === 'page', householdOffer)
 
   const header = (
     <>
@@ -83,15 +116,17 @@ export function AdvisorChatPanel({
 
   // The page variant greets an empty chat with the owl; once there is a conversation it needs no header.
   // The chat itself is the explanation: no help text, just the question and the input under it.
-  const pageIntro = isEmpty ? (
+  const pageIntro = preflight.byInput ? null : (
     <View style={styles.emptyState} testID="advisor-empty-state">
       <OwlMark variant="tinte" size={56} />
       <Text style={styles.emptyTitle} role="heading" aria-level={2}>
         {tr('advisor.chat.emptyTitle')}
       </Text>
     </View>
-  ) : null
-  const quickChipRow = <AdvisorChatQuickChips chat={chat} quickChips={quickChips} opening={opening} variant={variant} styles={styles} />
+  )
+  // A blocked first message needs the household decision right after the input.
+  // Extra starting prompts can otherwise push both choices above a phone viewport.
+  const quickChipRow = preflight.byInput ?? <AdvisorChatQuickChips chat={chat} quickChips={quickChips} opening={opening} variant={variant} styles={styles} />
 
   // Said before the first message leaves (WEB-25): who receives it and what is removed first.
   const privacyNotice = isEmpty ? (
@@ -117,7 +152,10 @@ export function AdvisorChatPanel({
         <AdvisorChatLiveTurn chat={chat} stream={stream} styles={styles} />
       </View>
 
-      {basisMode && !isSending ? (
+      {preflight.below}
+      {preflight.offer}
+      {householdSetup}
+      {needsRulesNotice(stream, messages) ? (
         <Text style={styles.streamStepText} testID="advisor-basis-mode">
           {tr('advisor.chat.basisMode')}
         </Text>
@@ -135,13 +173,14 @@ export function AdvisorChatPanel({
       <AdvisorChatReceiptNotice receipts={receipts} styles={styles} />
 
       {/* Interactive Law Source Popover / Modal */}
-      {selectedSource ? <AdvisorChatLawSource source={selectedSource} onClose={() => setSelectedSource(null)} styles={styles} /> : null}
+      {selectedSource ? <AdvisorChatLawSource source={selectedSource} household={householdContext} onClose={() => setSelectedSource(null)} styles={styles} /> : null}
     </>
   )
 
   const composer = (
     <AdvisorChatComposer
-      simpleStart={variant === 'page' && isEmpty && opening?.stage === 'empty' && quickChips.length > 0 && !chat.chipsExpanded}
+      sendBlocked={preflight.ask}
+      simpleStart={preflight.ask || (guidedStart(variant, isEmpty, opening) && quickChips.length > 0 && !chat.chipsExpanded)}
       chat={chat}
       model={model}
       stream={stream}

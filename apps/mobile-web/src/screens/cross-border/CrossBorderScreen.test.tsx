@@ -230,7 +230,7 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
     )
     renderScreen()
     expect(await screen.findByText('Pensionskasse – alle Beiträge des Arbeitgebers, obligatorisch und überobligatorisch (CHF)')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-krankentaggeldversicherung'))
+    fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-eigenerAnspruch'))
     for (const [id, value] of [
       ['ch-ngre-pkArbeitgeberGesamtChf', '7186'],
       ['ch-ngre-pkArbeitgeberChf', '2892'],
@@ -242,7 +242,7 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
     }
     await waitFor(() =>
       expect(bodies).toEqual([
-        { taggeldQuelle: 'krankentaggeldversicherung', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null },
+        { taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null },
         { pkArbeitgeberGesamtChf: 7186 },
         { pkArbeitgeberChf: 2892 },
         { steuerfreiesKrankentaggeldChf: 3853 },
@@ -270,9 +270,9 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
       renderScreen()
       expect(await screen.findByText('Woher kam das Taggeld im Bruttolohn (Ziffer 8)?')).toBeTruthy()
       for (const label of [
-        'Krankentaggeldversicherung (mit dem Lohn verrechnet)',
+        'Eigener Anspruch gegen die Versicherung',
         'Lohnfortzahlung des Arbeitgebers ohne Versicherung',
-        'beides (Versicherung zahlt einen Teil, der Arbeitgeber stockt auf)',
+        'Eigener Anspruch und Aufstockung des Arbeitgebers',
         'Unfallversicherung (UVG/SUVA)',
         'Mutterschaft / IV',
         'kein Taggeld',
@@ -292,28 +292,28 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
       expect(screen.getByText('Steuerfrei, erhöht aber den Steuersatz (Progressionsvorbehalt).')).toBeTruthy()
       expect(screen.queryByTestId('ch-ngre-steuerfreiesKrankentaggeldChf')).toBeNull()
 
-      // Typed as on the benefit statement, with cents: rounded to whole CHF, shown as stored.
+      // The amount typed on the benefit statement keeps its rappen.
       fireEvent.change(accident, { target: { value: '2249,60' } })
       fireEvent.blur(accident)
       await waitFor(() =>
         expect(bodies).toEqual([
           { taggeldQuelle: 'unfallversicherung', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null },
-          { steuerfreiesUnfalltaggeldChf: 2250 },
+          { steuerfreiesUnfalltaggeldChf: 2249.60 },
         ]),
       )
-      expect((accident as HTMLInputElement).value).toBe('2250')
+      expect((accident as HTMLInputElement).value).toBe('2249,60')
     })
 
     it('asks only for the insurer’s part for „beides“ and says the top-up stays wage', async () => {
       const bodies = recordNGre()
       renderScreen()
-      fireEvent.click(await screen.findByTestId('ch-ngre-taggeldQuelle-beides'))
+      fireEvent.click(await screen.findByTestId('ch-ngre-taggeldQuelle-eigenerAnteil'))
       const part = await screen.findByTestId('ch-ngre-steuerfreiesKrankentaggeldChf')
       expect(screen.getByText('Davon von der Versicherung gezahlt (CHF)')).toBeTruthy()
       expect(screen.getByText('Nur den Teil der Versicherung laut Taggeld-Abrechnung. Die Aufstockung des Arbeitgebers bleibt Lohn und wird nicht abgezogen.')).toBeTruthy()
       fireEvent.change(part, { target: { value: '3360' } })
       fireEvent.keyDown(part, { key: 'Enter' })
-      await waitFor(() => expect(bodies).toEqual([{ taggeldQuelle: 'beides', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null }, { steuerfreiesKrankentaggeldChf: 3360 }]))
+      await waitFor(() => expect(bodies).toEqual([{ taggeldQuelle: 'eigenerAnteil', steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null }, { steuerfreiesKrankentaggeldChf: 3360 }]))
     })
 
     it('stores 0 for the employer’s continued pay and shows no amount to deduct', async () => {
@@ -346,7 +346,7 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
       expect(screen.queryByTestId('ch-ngre-steuerfreiesUnfalltaggeldChf')).toBeNull()
     })
 
-    it('recommends the insurance when Ziffer 9 fits the wage without the amount, and names the contradiction on continued pay', async () => {
+    it('asks for evidence even if Ziffer 9 fits the wage without the amount', async () => {
       // 90.000 − 6.000 = 84.000 AHV wage → 5.376 CHF: the benefit is not AHV wage.
       const figures: Record<string, number> = { 'bruttolohn-total': 90000, 'ahv-beitraege': 5380 }
       recordNGre({
@@ -358,14 +358,10 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
         nGre: { ...EMPTY_CH.nGre, steuerfreiesKrankentaggeldChf: 6000 },
       })
       renderScreen()
-      expect((await screen.findByTestId('ch-ngre-taggeld-empfehlung')).textContent).toContain('Empfehlung: Krankentaggeldversicherung')
-      expect(screen.queryByTestId('ch-ngre-taggeld-widerspruch')).toBeNull()
-      fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-lohnfortzahlung'))
-      const warning = await screen.findByTestId('ch-ngre-taggeld-widerspruch')
-      expect(warning.textContent).toContain('widerspricht dem Lohnausweis')
-      expect(warning.textContent).toContain('Taggeld-Abrechnung')
+      expect((await screen.findByTestId('ch-ngre-taggeld-offen')).textContent).toContain('Anspruch')
       expect(screen.queryByTestId('ch-ngre-taggeld-empfehlung')).toBeNull()
-      fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-krankentaggeldversicherung'))
+      fireEvent.click(screen.getByTestId('ch-ngre-taggeldQuelle-arbeitgeberAnspruch'))
+      expect(screen.queryByTestId('ch-ngre-taggeld-offen')).toBeNull()
       await waitFor(() => expect(screen.queryByTestId('ch-ngre-taggeld-widerspruch')).toBeNull())
     })
 
@@ -498,14 +494,104 @@ describe('GrenzgaengerScreen — Anlage N-Gre facts', () => {
 })
 
 describe('GrenzgaengerScreen — Wechselkurs', () => {
+  it.each([undefined, 'Nora'])('saves the selected annual rate and focused provision on Done for %s', async (partner) => {
+    const saved: unknown[] = []
+    const path = '*/v1/steuerjahre/2025/ch-lohnausweis'
+    server.use(
+      http.get('*/v1/steuerjahre/2025/interview', () => HttpResponse.json(DONE_CH_INTERVIEW)),
+      http.get(path, () => HttpResponse.json({ ...EMPTY_CH, status: 'echter-grenzgaenger', krankenkasseChf: 4200, saeule3aChf: 0 })),
+      http.put(path + '/:field', async ({ request }) => {
+        saved.push([new URL(request.url).search, await request.json()])
+        return HttpResponse.json(EMPTY_CH)
+      }),
+    )
+    const done = vi.fn()
+    renderWithQuery(<CrossBorderScreen taxYear={2025} onDone={done} {...(partner ? { partnerName: partner } : {})} />)
+    const health = await screen.findByTestId('ch-vorsorge-krankenkasseChf') as HTMLInputElement
+    expect(health.value).toBe('4200')
+    expect((screen.getByTestId('ch-vorsorge-saeule3aChf') as HTMLInputElement).value).toBe('0')
+    fireEvent.click(screen.getByTestId('ch-wechselkurs-jahresdurchschnitt'))
+    fireEvent.change(health, { target: { value: '4700' } })
+    fireEvent.click(screen.getByTestId('ch-lohnausweis-weiter'))
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    const query = partner ? '?person=B' : ''
+    expect(saved).toHaveLength(2)
+    expect(saved).toContainEqual([query, { month: '2025', rate: 1.065, mode: 'jahresdurchschnitt' }])
+    expect(saved).toContainEqual([query, { krankenkasseChf: 4700 }])
+  })
+
+  it('keeps the most recent correction when an earlier premium write is slow', async () => {
+    const calls: unknown[] = []
+    let release!: () => void
+    const pending = new Promise<void>((resolve) => { release = resolve })
+    server.use(
+      http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW)),
+      http.put(CH_URL + '/vorsorge', async ({ request }) => {
+        calls.push(await request.json())
+        if (calls.length === 1) await pending
+        return HttpResponse.json(EMPTY_CH)
+      }),
+    )
+    const done = vi.fn()
+    renderScreen(done)
+    const field = await screen.findByTestId('ch-vorsorge-krankenkasseChf')
+    fireEvent.change(field, { target: { value: '4700' } })
+    fireEvent.blur(field)
+    await waitFor(() => expect(calls).toHaveLength(1))
+    fireEvent.change(field, { target: { value: '0' } })
+    const next = screen.getByTestId('ch-lohnausweis-weiter')
+    fireEvent.click(next)
+    fireEvent.click(next)
+    expect(done).not.toHaveBeenCalled()
+    release()
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(calls).toEqual([{ krankenkasseChf: 4700 }, { krankenkasseChf: 0 }])
+  })
+
+  it('keeps an invalid edited rate visible until corrected', async () => {
+    const bodies = recordExchangeRatePuts()
+    const done = vi.fn()
+    renderScreen(done)
+    fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-03'))
+    fireEvent.change(screen.getByTestId('ch-wechselkurs-kurs'), { target: { value: '0' } })
+    fireEvent.click(screen.getByTestId('ch-lohnausweis-weiter'))
+    expect(done).not.toHaveBeenCalled()
+    await waitFor(() => expect(bodies).toEqual([{ month: '2026-03', rate: 1.0996, mode: 'amtlich' }]))
+    fireEvent.change(screen.getByTestId('ch-wechselkurs-kurs'), { target: { value: '1,08' } })
+    fireEvent.click(screen.getByTestId('ch-lohnausweis-weiter'))
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(bodies).toEqual([{ month: '2026-03', rate: 1.0996, mode: 'amtlich' }, { month: '2026-03', rate: 1.08, mode: 'amtlich' }])
+  })
+
+  it('retries a failed rate instead of leaving on a second click', async () => {
+    let calls = 0
+    server.use(
+      http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW)),
+      http.put(CH_URL + '/wechselkurs', () => ++calls < 3 ? HttpResponse.error() : HttpResponse.json(EMPTY_CH)),
+    )
+    const done = vi.fn()
+    renderScreen(done)
+    fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-03'))
+    const next = screen.getByTestId('ch-lohnausweis-weiter')
+    fireEvent.click(next)
+    await screen.findByTestId('speichern-fehlgeschlagen')
+    fireEvent.click(next)
+    await waitFor(() => expect(calls).toBe(2))
+    expect(done).not.toHaveBeenCalled()
+    fireEvent.click(next)
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(calls).toBe(3)
+  })
+
   it('accepts a German decimal comma and saves the rate for the chosen month', async () => {
     const bodies = recordExchangeRatePuts()
     renderScreen()
     fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-12'))
     fireEvent.change(screen.getByTestId('ch-wechselkurs-kurs'), { target: { value: '1,07' } })
-    fireEvent.click(screen.getByText('Kurs speichern'))
-
+    fireEvent.blur(screen.getByTestId('ch-wechselkurs-kurs'))
     await waitFor(() => expect(bodies).toEqual([{ month: '2026-12', rate: 1.07, mode: 'amtlich' }]))
+    fireEvent.click(screen.getByText('Kurs speichern'))
+    expect(bodies).toHaveLength(1)
   })
 
   it('fills in the official BMF rate of a month, turned into euros per franc, so nobody divides by hand', async () => {
@@ -515,8 +601,6 @@ describe('GrenzgaengerScreen — Wechselkurs', () => {
     fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-03'))
     expect((screen.getByTestId('ch-wechselkurs-kurs') as HTMLInputElement).value).toBe('1,0996')
     expect(screen.getByTestId('ch-wechselkurs-amtlich-hinweis').textContent).toContain('1 € = 0,9094 CHF')
-    fireEvent.click(screen.getByText('Kurs speichern'))
-
     await waitFor(() => expect(bodies).toEqual([{ month: '2026-03', rate: 1.0996, mode: 'amtlich' }]))
   })
 
@@ -571,7 +655,7 @@ describe('GrenzgaengerScreen — Vorsorge außerhalb des Lohns', () => {
 })
 
 describe('GrenzgaengerScreen: amounts typed as they are printed', () => {
-  it('rounds a rappen amount to whole francs instead of dropping it, and shows what it stored', async () => {
+  it('keeps the rappen on a health premium for conversion at the annual rate', async () => {
     const bodies: unknown[] = []
     server.use(http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW, { status: 200 })))
     server.use(
@@ -584,8 +668,8 @@ describe('GrenzgaengerScreen: amounts typed as they are printed', () => {
     const healthInsurer = (await screen.findByTestId('ch-vorsorge-krankenkasseChf')) as HTMLInputElement
     fireEvent.change(healthInsurer, { target: { value: '948,60' } })
     fireEvent.blur(healthInsurer)
-    await waitFor(() => expect(bodies).toEqual([{ krankenkasseChf: 949 }]))
-    expect(healthInsurer.value).toBe('949')
+    await waitFor(() => expect(bodies).toEqual([{ krankenkasseChf: 948.6 }]))
+    expect(healthInsurer.value).toBe('948,60')
   })
 
   it('says so when an amount cannot be read, instead of keeping silent', async () => {

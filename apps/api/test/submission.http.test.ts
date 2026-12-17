@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0098 §8 — the Abgabe over real HTTP (guard, ValidationPipe, DomainError mapping) against fakes,
 // no live Postgres (ADR-0004). The cockpit shows what was recorded.
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
@@ -43,7 +44,7 @@ describe('/v1/steuerjahre/:jahr/abgabe', () => {
 
     expect(response.statusCode).toBe(200)
     expect(response.json()).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', replacedPrevious: false })
-    expect((await built.filingVersionRepository.findLatest(USER, YEAR))?.positions.bruttoarbeitslohnA).toBe(48_200)
+    expect((await built.filingVersionRepository.findLatest(USER, YEAR))?.positions.bruttoarbeitslohnA).toBe(4_820_000)
     expect((await cockpit()).submission).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', withdrawable: true })
     expect(built.auditRepository.all()).toContainEqual(expect.objectContaining({ userId: USER, action: 'WRITE', resource: 'abgabe' }))
   })
@@ -85,7 +86,7 @@ describe('/v1/steuerjahre/:jahr/abgabe', () => {
 
   it('refuses to undo once a Bescheid is recorded (409 SUBMISSION_HAS_ASSESSMENT)', async () => {
     await submit('2026-03-14')
-    await built.assessmentRepository.setField(USER, YEAR, 'erstattung', '400')
+    await built.assessmentRepository.setField(USER, YEAR, 'erstattung', centsFromEuro(400))
     expect((await cockpit()).submission.withdrawable).toBe(false)
 
     const response = await app.inject({ method: 'DELETE', url: `/v1/steuerjahre/${YEAR}/abgabe`, headers: COOKIE })

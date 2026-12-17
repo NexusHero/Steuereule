@@ -14,6 +14,16 @@ const owl = (id: string, content: string, extra: Partial<AdvisorChatMessageView>
 })
 
 describe('AdvisorChatPanel: stored message states (#476 decision 7)', () => {
+  it('uses the interview labels in assistant answers and preserves literal user input', () => {
+    const raw = 'Spenden (`spenden: "Ja"`) mit Betrag `spenden-betrag: 246 €`. Dazu `interview.fortbildung-kosten` und `meine-notiz`.'
+    renderPanel({ messages: [user('u1', raw), owl('a1', raw)] })
+    const answer = screen.getByTestId('advisor-assistant-message').textContent
+    expect(answer).toContain('Spendenbetrag: 246 €')
+    expect(answer).toContain('Fortbildungskosten')
+    expect(answer).toContain('meine-notiz')
+    expect(screen.getByTestId('advisor-user-message').textContent).toContain('spenden-betrag')
+  })
+
   it('shows a stored aborted answer with its partial text, marked, and replaces the turn on retry', () => {
     const onSendMessage = vi.fn()
     renderPanel({ messages: [user('u1', 'Homeoffice?'), owl('a1', 'Du kannst bis zu', { status: 'aborted' })], onSendMessage })
@@ -246,6 +256,20 @@ describe('AdvisorChatPanel: several drafts in one answer (ADR-0066)', () => {
     expect(screen.getByTestId('advisor-model-failure-text').textContent).toContain('Kontingent')
     fireEvent.click(screen.getByTestId('advisor-model-failure-retry'))
     expect(onSendMessage).toHaveBeenCalledWith('Frage', { replaceFromMessageId: 'u1' })
+  })
+
+  it('explains a rule-based reply only once when both providers failed', () => {
+    renderPanel({
+      stream: { basisMode: true },
+      messages: [user('u1', 'Welches Steuerjahr ist geöffnet?'), owl('a1', '2025', { meta: { modelFailure: { reason: 'not-configured', detail: 'Claude · HTTP 401' } } })],
+    })
+    expect(screen.getAllByText(/festen Regeln/)).toHaveLength(1)
+    expect(screen.getByTestId('advisor-model-failure-detail').textContent).toContain('Claude · HTTP 401')
+  })
+
+  it('keeps the rules notice without a model failure', () => {
+    renderPanel({ stream: { basisMode: true }, messages: [owl('a1', '2025')] })
+    expect(screen.getByTestId('advisor-basis-mode').textContent).toContain('festen Regeln')
   })
 
   it('names the reason of a failed answer', () => {

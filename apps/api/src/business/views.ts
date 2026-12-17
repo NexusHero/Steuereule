@@ -1,14 +1,14 @@
-import type { VatFilingPeriod, SmallBusinessResult, ChartOfAccounts, BookkeepingMode, FinancingComponents, ChurchCode, JournalEntry, ProfessionAnswers, ProfessionSuggestion } from '@steuereule/core'
+import type { Cents, VatFilingPeriod, SmallBusinessResult, ChartOfAccounts, BookkeepingMode, FinancingComponents, ChurchCode, JournalEntry, ProfessionAnswers, ProfessionSuggestion } from '@steuereule/core'
 import type { BusinessPerson } from './business.repository.js'
 import type { BookIntegrity } from './business-ledger.js'
 
-/** The facts of the Gewerbesteuer-Erklärung the books do not hold (§ 8 Nr. 1, § 9 Nr. 1, § 10a GewStG), in euros. */
+/** The facts of the Gewerbesteuer-Erklärung the books do not hold (§ 8 Nr. 1, § 9 Nr. 1, § 10a GewStG), in cents. */
 export interface TradeTaxInputs {
-  readonly financing?: FinancingComponents
-  readonly otherAdditionsEur?: number
-  readonly einheitswertEur?: number
-  readonly otherDeductionsEur?: number
-  readonly lossCarriedForwardEur?: number
+  readonly financing?: FinancingComponents<Cents>
+  readonly otherAdditionsEur?: Cents
+  readonly einheitswertEur?: Cents
+  readonly otherDeductionsEur?: Cents
+  readonly lossCarriedForwardEur?: Cents
 }
 
 /**
@@ -18,7 +18,7 @@ export interface TradeTaxInputs {
 export interface VatPeriodFacts {
   readonly period?: VatFilingPeriod | undefined
   readonly extension?: boolean | undefined
-  readonly specialPrepaymentEur?: number | undefined
+  readonly specialPrepaymentEur?: Cents | undefined
   readonly chooseMonthly?: boolean | undefined
   /** Freed by the office from keeping books (§ 148 AO): Istversteuerung whatever the turnover (§ 20 Satz 1 Nr. 2 UStG). */
   readonly exemptFromBookkeeping?: boolean | undefined
@@ -29,18 +29,18 @@ export interface VatPrepaymentOverview {
   readonly periodSource: 'angabe' | 'vorjahressteuer' | 'gruendung_schaetzung' | 'wahl_ueberschuss'
   readonly extension: boolean
   /** Monthly filers with the Dauerfristverlängerung only; deducted in December. */
-  readonly specialPrepaymentEur: number | null
-  readonly periods: readonly { readonly label: string; readonly from: string; readonly to: string; readonly due: string; readonly kennzahlen: Readonly<Record<string, number>>; readonly vatDueEur: number }[]
+  readonly specialPrepaymentEur: Cents | null
+  readonly periods: readonly { readonly label: string; readonly from: string; readonly to: string; readonly due: string; readonly kennzahlen: Readonly<Record<string, Cents>>; readonly vatDueEur: Cents }[]
   /** All prepayments of the year with the Sondervorauszahlung: the Vorauszahlungssoll of the annual return. */
-  readonly totalEur: number
-  readonly ecSalesList: { readonly period: 'monat' | 'quartal'; readonly reports: readonly { readonly label: string; readonly due: string; readonly rows: readonly { readonly vatId: string | null; readonly goodsEur: number; readonly servicesEur: number }[] }[] }
+  readonly totalEur: Cents
+  readonly ecSalesList: { readonly period: 'monat' | 'quartal'; readonly reports: readonly { readonly label: string; readonly due: string; readonly rows: readonly { readonly vatId: string | null; readonly goodsEur: Cents; readonly servicesEur: Cents }[] }[] }
 }
 
 /** One asset's § 15a correction of the year; `inPrepayment`: above 6.000 € or a sale, already in the Voranmeldung (§ 44 Abs. 3 UStDV). */
 export interface InputVatCorrectionLine {
   readonly assetId: string
   readonly label: string
-  readonly correctionEur: number
+  readonly correctionEur: Cents
   readonly inPrepayment: boolean
 }
 
@@ -57,7 +57,7 @@ export interface BuildingFactsInput {
 export interface SpecialDepreciationInput {
   readonly byYear: Readonly<Record<string, number>>
   readonly costReduction?: number | undefined
-  readonly priorYearProfitEur?: number | undefined
+  readonly priorYearProfitEur?: Cents | undefined
 }
 
 /** The Vorsteuerberichtigung of an asset (§ 15a UStG): input VAT in cents, the shares (0–1). */
@@ -74,19 +74,19 @@ export interface PayrollRunInput {
   readonly month: number
   readonly kind: 'regulaer' | 'minijob'
   readonly employee: string
-  readonly grossEur: number
-  readonly wageTaxEur?: number | undefined
-  readonly soliEur?: number | undefined
-  readonly churchTaxEur?: number | undefined
+  readonly grossEur: Cents
+  readonly wageTaxEur?: Cents | undefined
+  readonly soliEur?: Cents | undefined
+  readonly churchTaxEur?: Cents | undefined
   readonly church?: ChurchCode | null | undefined
-  readonly employeeSocialEur?: number | undefined
-  readonly employerSocialEur?: number | undefined
+  readonly employeeSocialEur?: Cents | undefined
+  readonly employerSocialEur?: Cents | undefined
   /** Pauschale Lohnsteuer the employer takes over (Kz 41), for gifts under § 37b (Kz 44), pauschale Kirchensteuer (Kz 47). */
-  readonly flatWageTaxEur?: number | undefined
-  readonly flat37bTaxEur?: number | undefined
-  readonly flatChurchTaxEur?: number | undefined
+  readonly flatWageTaxEur?: Cents | undefined
+  readonly flat37bTaxEur?: Cents | undefined
+  readonly flatChurchTaxEur?: Cents | undefined
   /** BAV-Förderbetrag taken off the wage tax (§ 100 EStG, Kz 45), at most 288 € a year per employee. */
-  readonly bavSupportEur?: number | undefined
+  readonly bavSupportEur?: Cents | undefined
   /** Minijob: the flat KV only for a Minijobber in the statutory insurance. */
   readonly statutoryHealthInsured?: boolean | undefined
   /** Minijob: exempt from the RV on application. */
@@ -96,11 +96,11 @@ export interface PayrollRunInput {
 }
 
 export interface PayrollOverview {
-  readonly runs: readonly { readonly id: string; readonly month: number; readonly kind: 'regulaer' | 'minijob'; readonly employee: string; readonly grossEur: number; readonly netEur: number; readonly wageTaxEur: number; readonly employerChargesEur: number; readonly entryNumber: number | null }[]
+  readonly runs: readonly { readonly id: string; readonly month: number; readonly kind: 'regulaer' | 'minijob'; readonly employee: string; readonly grossEur: Cents; readonly netEur: Cents; readonly reimbursementEur?: Cents; readonly wageTaxEur: Cents; readonly employerChargesEur: Cents; readonly entryNumber: number | null }[]
   readonly wageTaxPeriod: 'monat' | 'quartal' | 'jahr'
   readonly wageTaxReturns: readonly { readonly label: string; readonly due: string; readonly kennzahlen: Readonly<Record<string, number>> }[]
   /** The Minijob charges per month, to the Minijob-Zentrale (Beitragsnachweis), due on the third last bank day. */
-  readonly minijobCharges: readonly { readonly month: number; readonly totalEur: number }[]
+  readonly minijobCharges: readonly { readonly month: number; readonly totalEur: Cents }[]
   /** Church-tax codes the Anmeldung of the Betriebsstätte's Land has no line for: their tax is in Kz 83 only. */
   readonly unassignedChurchCodes: readonly string[]
 }
@@ -109,10 +109,10 @@ export interface PayrollOverview {
 export interface DisposalFacts {
   readonly kind: 'veraeusserung' | 'aufgabe'
   readonly date: string
-  readonly priceEur: number
-  readonly costsEur: number
+  readonly priceEur: Cents
+  readonly costsEur: Cents
   /** Wert des Betriebsvermögens (capital account) at the date. */
-  readonly capitalAccountEur: number
+  readonly capitalAccountEur: Cents
   /** § 16 Abs. 4: applied for; age 55 or permanently unable to work, never used before. */
   readonly allowance: boolean
   /** § 34 Abs. 1 Fünftelregelung, Abs. 3 reduced rate (age 55 or disabled, once in a life), or the plain tariff. */
@@ -121,29 +121,29 @@ export interface DisposalFacts {
 
 /** § 34a of a Bilanzierer: the amount applied for and the nachversteuerungspflichtige Betrag carried. */
 export interface RetainedFacts {
-  readonly requestedEur: number
-  readonly carriedForwardEur?: number | undefined
+  readonly requestedEur: Cents
+  readonly carriedForwardEur?: Cents | undefined
   /** From 2024: withdrawals made to pay the § 34a tax (Abs. 2 Satz 2). */
-  readonly withdrawalsForRetainedTaxEur?: number | undefined
+  readonly withdrawalsForRetainedTaxEur?: Cents | undefined
 }
 
 /** § 10d facts: the Verlustvortrag of the last Feststellungsbescheid, the waiver of the Rücktrag, room in the years before. */
 export interface LossFacts {
-  readonly carriedForwardEur?: number
+  readonly carriedForwardEur?: Cents
   readonly waiveCarryBack?: boolean
   /** What the Gesamtbetrag der Einkünfte of the year before and the second year before still offers. */
-  readonly roomEur?: readonly [number, number]
+  readonly roomEur?: readonly [Cents, Cents]
   /** A later year's loss the user carries back into this year. */
-  readonly carriedBackEur?: number
+  readonly carriedBackEur?: Cents
 }
 
 /** A share of a partnership's profit as its Feststellungsbescheid states it (ADR-0101 §3). */
 export interface PartnershipShare {
   readonly name: string
   readonly kind: 'freiberuf' | 'gewerbe'
-  readonly profitEur: number
-  readonly baseAmountEur?: number
-  readonly tradeTaxEur?: number
+  readonly profitEur: Cents
+  readonly baseAmountEur?: Cents
+  readonly tradeTaxEur?: Cents
 }
 
 export interface BusinessProfileView {
@@ -213,7 +213,7 @@ export interface ElsterLineValue {
   /** The column heading where one line holds several boxes (vom / bis, CHF / EUR); null otherwise. */
   readonly column: string | null
   /** Euros, or a word („Ja“) where the line takes one; null where the app has nothing for it. */
-  readonly value: number | string | null
+  readonly value: Cents | string | null
 }
 
 export interface ElsterHelp {
@@ -234,11 +234,11 @@ export interface ElsterHelp {
 }
 
 /** The Kleinunternehmer test of the year (§ 19 UStG) against the book, and whether the profile says the same. */
-export interface SmallBusinessCheck extends SmallBusinessResult {
+export interface SmallBusinessCheck extends SmallBusinessResult<Cents> {
   readonly foundingYear: boolean
   /** The turnover of the year before was read from its book; without it only the running year is tested. */
   readonly priorYearKnown: boolean
-  readonly turnoverEur: number
+  readonly turnoverEur: Cents
   /**
    * False when the profile claims the Kleinunternehmer rule and the turnover crossed a limit. Eligible
    * without the flag is fine: the user may waive the rule (§ 19 Abs. 2 aF, Abs. 3 nF UStG).

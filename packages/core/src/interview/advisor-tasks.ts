@@ -1,6 +1,6 @@
-import { commuterAllowanceFrom } from './advisor-simulation'
+import { asCents, centsFromEuro, majorText } from '../common/cents'
+import { workAllowancesOf } from './advisor-simulation'
 import type { CaseDigest } from './advisor-types'
-import { homeOfficeAllowance } from '../engine/tax-estimate'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters, YEAR_END_LEVER_RULES } from '../math/tax-parameters'
 import { calculateHouseholdServicesReduction } from '../domains/household-services'
@@ -31,10 +31,11 @@ export const LUMP_SUM_NEAR_EUR = YEAR_END_LEVER_RULES.lumpSumNearEur
  * workdays, home office days, training, relocation, second household. Null when none is entered.
  */
 export function enteredEmployeeExpenses(digest: CaseDigest): number | null {
-  const { commuteAndWorkdays: work, catalogExpenses: costs, taxYear } = digest
+  const { commuteAndWorkdays: work, catalogExpenses: costs } = digest
+  const allowances = workAllowancesOf(digest)
   const parts: (number | null)[] = [
-    work.distanceKm !== null && work.workdays !== null ? commuterAllowanceFrom(Math.max(0, work.workdays - (work.homeOfficeDays ?? 0)), work.distanceKm, taxYear) : null,
-    work.homeOfficeDays !== null && work.homeOfficeDays > 0 ? homeOfficeAllowance(taxYear, work.homeOfficeDays) : null,
+    work.workdays !== null ? allowances.commuteEur : null,
+    work.homeOfficeDays && work.claimHomeOffice !== false ? allowances.homeOfficeEur : null,
     costs.hasTraining ? (costs.trainingCostsEur ?? null) : null,
     costs.relocationCostsEur,
     costs.doubleHouseholdRentEur,
@@ -65,7 +66,7 @@ export function unusedSavingsLevers(digest: CaseDigest): readonly SavingsLever[]
   if (allowance?.kind === 'allowance' && allowance.applicationLimit.met) {
     add(
       'freibetrag-39a',
-      `Werbungskosten über der Pauschale, Sonderausgaben und Krankheitskosten zusammen ${allowance.applicationLimit.testedEur} €, mehr als die Antragsgrenze von ${allowance.applicationLimit.limitEur} €: Lohnsteuer-Freibetrag von ${allowance.annualEur} € im Jahr beantragen (§ 39a EStG), Geld jeden Monat statt mit dem Bescheid; mit dem Freibetrag ist die Erklärung Pflicht (§ 46 Abs. 2 Nr. 4 EStG)`,
+      `Werbungskosten über der Pauschale, Sonderausgaben und Krankheitskosten zusammen ${majorText(allowance.applicationLimit.testedCent)} €, mehr als die Antragsgrenze von ${majorText(allowance.applicationLimit.limitCent)} €: Lohnsteuer-Freibetrag von ${majorText(allowance.annualCent)} € im Jahr beantragen (§ 39a EStG), Geld jeden Monat statt mit dem Bescheid; mit dem Freibetrag ist die Erklärung Pflicht (§ 46 Abs. 2 Nr. 4 EStG)`,
       'unknown',
     )
   }
@@ -93,7 +94,7 @@ export function unusedSavingsLevers(digest: CaseDigest): readonly SavingsLever[]
 
   function suggestMissingFacts() {
     if (work.distanceKm === null || work.workdays === null) add('arbeitsweg', 'Arbeitsweg: Entfernung oder Arbeitstage fehlen')
-    if (work.homeOfficeDays === null || work.homeOfficeDays === 0) add('homeoffice', 'Homeoffice-Tagespauschale: keine Tage angegeben')
+    if (work.claimHomeOffice !== false && (work.homeOfficeDays === null || work.homeOfficeDays === 0)) add('homeoffice', 'Homeoffice-Tagespauschale: keine Tage angegeben')
     if (!costs.hasTraining) add('fortbildung', 'Fortbildung: nichts angegeben')
     else if (costs.trainingCostsEur === null || costs.trainingCostsEur === undefined) add('fortbildung-betrag', 'Fortbildung: Kosten fehlen')
     if (costs.donationsEur === null) add('spenden', 'Spenden: nichts angegeben')
@@ -121,22 +122,22 @@ function wageTaxAllowanceFromDigest(digest: CaseDigest, enteredExpenses: number 
   const year = digest.taxYear
   if (!isSupportedIncomeTaxYear(year)) return null
   const { catalogExpenses: costs, furtherFacts: further, lstbPersonA } = digest
-  const workExpensesEur = (enteredExpenses ?? 0) + furtherWorkExpensesEur(costs.workExpenses)
-  const wage = lstbPersonA.grossWageEur
-  const lumpSum = getTaxYearParameters(year).lumpSums.employee
+  const workExpensesCent = asCents(centsFromEuro(enteredExpenses ?? 0) + centsFromEuro(furtherWorkExpensesEur(costs.workExpenses)))
+  const wage = lstbPersonA.grossWageEur === null ? null : centsFromEuro(lstbPersonA.grossWageEur)
+  const lumpSum = centsFromEuro(getTaxYearParameters(year).lumpSums.employee)
   const health = further?.healthCostsEur ?? null
   const household = further?.householdServicesEur ?? null
   const reduction = household === null ? null : calculateHouseholdServicesReduction({ year, minijobEur: 0, servicesEur: 0, craftsmenEur: household })
   return wageTaxAllowance({
     year,
-    persons: digest.filingStatus === 'zusammen' ? [{ workExpensesEur }, { workExpensesEur: 0 }] : [{ workExpensesEur }],
-    specialExpensesEur: (costs.donationsEur ?? 0) + (costs.childcareDeductionEur ?? 0),
-    extraordinaryBurdens: health === null || wage === null ? null : { expensesEur: health, gdeEur: Math.max(0, wage - Math.max(workExpensesEur, lumpSum)), childrenBracket: digest.childrenCount >= 3 ? '3+' : digest.childrenCount >= 1 ? '1-2' : '0' },
+    persons: digest.filingStatus === 'zusammen' ? [{ workExpensesCent }, { workExpensesCent: asCents(0) }] : [{ workExpensesCent }],
+    specialExpensesCent: asCents(centsFromEuro(costs.donationsEur ?? 0) + centsFromEuro(costs.childcareDeductionEur ?? 0)),
+    extraordinaryBurdens: health === null || wage === null ? null : { expensesCent: centsFromEuro(health), gdeCent: asCents(Math.max(0, wage - Math.max(workExpensesCent, lumpSum))), childrenBracket: digest.childrenCount >= 3 ? '3+' : digest.childrenCount >= 1 ? '1-2' : '0' },
     rentalObjects: [],
-    householdServicesReductionEur: reduction?.totalReductionEur ?? 0,
+    householdServicesReductionCent: centsFromEuro(reduction?.totalReductionEur ?? 0),
     childrenWithoutChildBenefit: 0,
     applicationDate: `${String(year)}-01-01`,
-    wageEur: wage,
+    wageCent: wage,
     basis: 'angabe',
   })
 }

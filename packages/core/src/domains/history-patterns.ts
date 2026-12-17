@@ -1,3 +1,4 @@
+import { asCents, scaleCents, WHOLE_EURO } from '../common/cents'
 import { assessmentPosition, isAssessmentPositionId, type AssessmentDiff, type AssessmentLesson, type AssessmentPositionId, type AssessmentPositionType } from './assessment'
 
 /**
@@ -45,7 +46,7 @@ export function prepaymentSeries(assessed: ReadonlyArray<{ readonly year: number
     years,
     backPaymentYears: backPayments.length,
     consecutiveBackPayments: consecutive,
-    averageBackPayment: backPayments.length === 0 ? null : Math.round(backPayments.reduce((s, v) => s + v, 0) / backPayments.length),
+    averageBackPayment: backPayments.length === 0 ? null : scaleCents(asCents(backPayments.reduce((s, v) => s + v, 0)), 1, backPayments.length, WHOLE_EURO),
     hint: backPayments.length === 0 ? null : PREPAYMENT_HINT,
   }
 }

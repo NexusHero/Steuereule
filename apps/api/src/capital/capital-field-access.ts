@@ -1,6 +1,6 @@
 import { CAPITAL_FIELDS, type CapitalFieldId } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
-import type { ScreenAccess } from '../common/screen-access.js'
+import { fieldCents, fieldText, type ScreenAccess } from '../common/screen-access.js'
 import type { CapitalRepository } from './capital.repository.js'
 
 export const CAPITAL_ACCESS_FIELDS = [...CAPITAL_FIELDS, 'inhaber'] as const
@@ -17,13 +17,13 @@ export function capitalFieldAccess(capital: CapitalRepository): ScreenAccess {
     },
     async write(userId, taxYear, _instance, field, value) {
       if (field === 'inhaber') {
-        if (!(CAPITAL_OWNERS as readonly (string | null)[]).includes(value)) {
+        if (!(CAPITAL_OWNERS as readonly (string | null)[]).includes(fieldText(value))) {
           throw new InvalidInputError('FIELD_VALUE_INVALID', `"inhaber" must be one of: ${CAPITAL_OWNERS.join(', ')}.`)
         }
         await capital.setOwner(userId, taxYear, value as (typeof CAPITAL_OWNERS)[number])
         return true
       }
-      await capital.setField(userId, taxYear, field as CapitalFieldId, value)
+      await capital.setField(userId, taxYear, field as CapitalFieldId, value === null || value === 'unklar' ? value : fieldCents(value))
       return true
     },
   }

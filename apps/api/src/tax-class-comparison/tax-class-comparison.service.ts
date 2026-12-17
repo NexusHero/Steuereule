@@ -1,8 +1,9 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
-  compareTaxClasses,
+  compareTaxClassesInCents,
   isWageTaxYear,
   WAGE_TAX_YEARS,
+  type Cents,
   type ChurchTaxFactor,
   type TaxClassCombination,
   type TaxClassComparison,
@@ -10,20 +11,20 @@ import {
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import { answersFrom } from '../interview/answers.js'
-import { wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
+import { certificateInCents } from '@steuereule/core'
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
 
 /** What the caller typed into the calculator; every field optional. */
 export interface TaxClassComparisonQuery {
-  readonly grossA?: number
-  readonly grossB?: number
+  readonly grossA?: Cents
+  readonly grossB?: Cents
   readonly churchTaxA?: ChurchTaxFactor
   readonly churchTaxB?: ChurchTaxFactor
 }
 
 export interface Prefill {
-  readonly grossA: number | null
-  readonly grossB: number | null
+  readonly grossA: Cents | null
+  readonly grossB: Cents | null
 }
 
 export type TaxClassComparisonResult =
@@ -34,7 +35,7 @@ export type TaxClassComparisonResult =
       readonly consentMissing: boolean
       readonly prefill: Prefill
       readonly source: { readonly grossA: 'lstb' | 'eingabe'; readonly grossB: 'kopplung' | 'eingabe' }
-    } & Omit<TaxClassComparison, 'year'>)
+    } & Omit<TaxClassComparison<Cents>, 'year'>)
 
 /** The interview answer „steuerklassen“ in the caller's view, as the core's combination. */
 const CURRENT: Readonly<Record<string, TaxClassCombination>> = {
@@ -77,7 +78,7 @@ export class TaxClassComparisonService {
     if (grossA === null || grossB === null) return { kind: 'offen', missing, consentMissing, prefill }
 
     const current = CURRENT[answers.steuerklassen ?? '']
-    const { year: _year, ...comparison } = compareTaxClasses({
+    const { year: _year, ...comparison } = compareTaxClassesInCents({
       year,
       partnerA: { annualGross: grossA, churchTaxRate: query.churchTaxA ?? 0 },
       partnerB: { annualGross: grossB, churchTaxRate: query.churchTaxB ?? 0 },
@@ -94,7 +95,7 @@ export class TaxClassComparisonService {
 }
 
 /** LStB Zeile 3, when recorded; „offen“ and „unklar“ give no wage to compute with. */
-function recordedGross(record: Parameters<typeof wageTaxCertificateDataFrom>[0]): number | null {
-  const field = wageTaxCertificateDataFrom(record).bruttoarbeitslohn
+function recordedGross(record: Parameters<typeof certificateInCents>[0]): Cents | null {
+  const field = certificateInCents(record).bruttoarbeitslohn
   return field.kind === 'erfasst' ? field.value : null
 }

@@ -335,6 +335,17 @@
       "spalte": null
     },
     {
+      "id": "anlN.kz168",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "4",
+      "kennzahlen": [
+        "168"
+      ],
+      "label": "Steuerklasse",
+      "spalte": null
+    },
+    {
       "id": "anlN.kz110",
       "formular": "anlage-n",
       "seite": 1,
@@ -343,7 +354,18 @@
         "110"
       ],
       "label": "Bruttoarbeitslohn",
-      "spalte": null
+      "spalte": "EUR"
+    },
+    {
+      "id": "anlN.kz111Brutto",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "5",
+      "kennzahlen": [
+        "111"
+      ],
+      "label": "Bruttoarbeitslohn",
+      "spalte": "EUR"
     },
     {
       "id": "anlN.kz140",
@@ -357,6 +379,83 @@
       "spalte": null
     },
     {
+      "id": "anlN.kz141",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "6",
+      "kennzahlen": [
+        "141"
+      ],
+      "label": "Lohnsteuer",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz150",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "7",
+      "kennzahlen": [
+        "150"
+      ],
+      "label": "Solidaritätszuschlag",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz151",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "7",
+      "kennzahlen": [
+        "151"
+      ],
+      "label": "Solidaritätszuschlag",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz142",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "8",
+      "kennzahlen": [
+        "142"
+      ],
+      "label": "Kirchensteuer des Arbeitnehmers",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz143",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "8",
+      "kennzahlen": [
+        "143"
+      ],
+      "label": "Kirchensteuer des Arbeitnehmers",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz144",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "9",
+      "kennzahlen": [
+        "144"
+      ],
+      "label": "Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / Lebenspartner",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz145",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "9",
+      "kennzahlen": [
+        "145"
+      ],
+      "label": "Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / Lebenspartner",
+      "spalte": null
+    },
+    {
       "id": "anlN.kz335",
       "formular": "anlage-n",
       "seite": 3,
@@ -365,6 +464,17 @@
         "335"
       ],
       "label": "Für die berufliche Tätigkeit steht ein anderer Arbeitsplatz zur Verfügung: Anzahl der Kalendertage, an denen die berufliche Tätigkeit ganz oder überwiegend in der häuslichen Wohnung ausgeübt und keine erste Tätigkeitsstätte aufgesucht wurde – Diese Kalendertage dürfen nicht in Zeile 62 enthalten sein. – Für die berufliche Tätigkeit steht dauerhaft kein anderer Arbeitsplatz zur Verfügung:",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz336",
+      "formular": "anlage-n",
+      "seite": 3,
+      "zeile": "62",
+      "kennzahlen": [
+        "336"
+      ],
+      "label": "Anzahl der Kalendertage, an denen die berufliche Tätigkeit (auch) in der häuslichen Wohnung ausgeübt wurde – Diese Kalendertage dürfen nicht in Zeile 61 enthalten sein. –",
       "spalte": null
     },
     {
@@ -1935,6 +2045,28 @@
         "330"
       ],
       "label": "– soweit nicht steuerfrei ersetzt –",
+      "spalte": null
+    },
+    {
+      "id": "anlNGre.kz335",
+      "formular": "anlage-n-gre",
+      "seite": 3,
+      "zeile": "53",
+      "kennzahlen": [
+        "335"
+      ],
+      "label": "Für die berufliche Tätigkeit steht ein anderer Arbeitsplatz zur Verfügung: Anzahl der Kalendertage, an denen die berufliche Tätigkeit ganz oder überwiegend in der häuslichen Wohnung ausgeübt und keine erste Tätigkeitsstätte aufgesucht wurde – Diese Kalendertage dürfen nicht in Zeile 54 enthalten sein. –",
+      "spalte": null
+    },
+    {
+      "id": "anlNGre.kz336",
+      "formular": "anlage-n-gre",
+      "seite": 3,
+      "zeile": "54",
+      "kennzahlen": [
+        "336"
+      ],
+      "label": "Für die berufliche Tätigkeit steht dauerhaft kein anderer Arbeitsplatz zur Verfügung: Anzahl der Kalendertage, an denen die berufliche Tätigkeit (auch) in der häuslichen Wohnung ausgeübt wurde – Diese Kalendertage dürfen nicht in Zeile 53 enthalten sein. –",
       "spalte": null
     },
     {

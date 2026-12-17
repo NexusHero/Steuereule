@@ -36,9 +36,7 @@ checks the exact edges and cycles.
 - advisor/AdvisorChatPanel.styles → makeStyles
 - advisor/CopilotBridgeProvider → useOptionalCopilotBridge
 - advisor/chat/BookingDraftCard → BookingDraftCard
-- assessment/AssessmentScreen → AssessmentScreen
 - business/BusinessReceiptUpload → BusinessReceiptUpload
-- capital/CapitalScreen → CapitalScreen
 - catalog/CatalogScreen → CatalogScreen, CatalogScreenEntry
 - children/ChildrenScreen → ChildrenScreen
 - cockpit/CockpitScreen.styles → makeStyles
@@ -50,7 +48,7 @@ checks the exact edges and cycles.
 - device/DeviceListSection → DeviceListSection
 - device/deviceContext → formatRequestedAt
 - filing-type-comparison/FilingTypeComparisonScreen → FilingTypeComparisonScreen
-- funnel/KontoWandScreen → pathFromAnswers, FunnelPath
+- funnel/KontoWandScreen → pathFromAnswers, FunnelPath, GuestTopic
 - history/AssessmentDiffView → AssessmentDiffView
 - interview/QuestionScreen → QUESTION_COPY
 - interview/clearStepAndFollowUps → clearStepAndFollowUps
@@ -60,7 +58,6 @@ checks the exact edges and cycles.
 - lstb/LstbScreen → LstbScreen
 - master-data/MasterDataScreen → MasterDataScreen
 - master-data/employersStore → useKnownEmployers
-- master-data/masterDataMapping → germanToIso, isoToGerman, toDraft, MasterDataDraft, zuPutDto
 - onboarding/format → countDigits, formatTaxId, sanitizeTaxNumberInput
 - onboarding/profileMapping → toOnboardingProfile, toPutProfileDto, OnboardingProfile
 - onboarding/profileSaveFailure → useProfileSaveFailureMessage
@@ -70,7 +67,6 @@ checks the exact edges and cycles.
 - printout/GlassFormPreview → GlassFormPreview
 - printout/OfficialFormLink → OfficialFormLink
 - privacy/styles → makePrivacyStyles
-- rental/RentalScreen → RentalScreen
 - strom/stromPlan → nextOpenStep, stromProgress, StromStep
 - strom/stromTitles → stromStepTitle
 - workdays/WorkdaysScreen → WorkdaysScreen

@@ -3,7 +3,7 @@ import { Pressable, Text, View, type LayoutChangeEvent, type TextStyle, type Vie
 import { Circle, Defs, G, Line, Pattern, Rect, Svg, Text as SvgText } from 'react-native-svg'
 import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme } from '@steuereule/ui'
-import { formatNumber } from '@steuereule/core'
+import { formatNumberIn } from '../../i18n/localeFormat'
 import { APP_NS } from '../../i18n/resources'
 import type { ChartColumn, ChartModel, GapReason, SegmentKind } from './historyChartModel'
 import { thousands } from './historyFormat'
@@ -123,7 +123,7 @@ export function SegmentSwatch({ kind }: { readonly kind: SegmentKind }) {
 export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityLabel, height, testID }: HistoryChartProps) {
   const t = useTheme()
   const s = makeStyles(t)
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const [width, setWidth] = useState(340)
   const id = svgId(useId())
   const patternId = `schraffur${id}`
@@ -140,7 +140,7 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
   const y = (v: number) => y1 - ((Math.min(model.max, Math.max(model.min, v)) - model.min) / span) * (y1 - Y0)
   const clippedYears = new Set(model.clipped ?? [])
   const base = y(Math.max(model.min, 0))
-  const tickText = (v: number) => (model.unit === 'percent' ? `${v}%` : v === 0 ? '0' : Math.abs(v) >= 1000 ? thousands(v) : formatNumber(v))
+  const tickText = (v: number) => (model.unit === 'percent' ? `${formatNumberIn(i18n.language, v)}%` : v === 0 ? '0' : Math.abs(v) >= 1000 ? thousands(v, i18n.language) : formatNumberIn(i18n.language, v))
 
   const label = (i: number, yy: number, text: string, color = t.color.tinte, bold = false): ReactNode => (
     <SvgText x={cx(i)} y={yy} textAnchor="middle" fontSize={10} fontFamily={t.font.mono} {...(bold ? { fontWeight: t.weight.schwer } : {})} fill={color}>
@@ -337,6 +337,7 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
               key={c.year}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
+              aria-pressed={active}
               accessibilityLabel={tr('verlauf.chart.jahrWaehlen', { jahr: c.year })}
               onPress={() => onSelectYear(c.year)}
               style={s.yearButton}

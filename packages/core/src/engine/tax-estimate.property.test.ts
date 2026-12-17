@@ -1,3 +1,4 @@
+import { centsFromEuro } from '../common/cents'
 // Property-based tests (fast-check) for the employee estimate: whatever plausible figures a user
 // enters, every amount is a finite number, no tax is negative, and every range runs from low to high.
 import fc from 'fast-check'
@@ -19,7 +20,7 @@ const input: fc.Arbitrary<EmployeeEstimateInput> = fc.record({
   donations: euros(50_000),
   selfPaidKvPv: euros(20_000),
   householdReductionEur: fc.option(euros(10_000), { nil: undefined }),
-  healthExpensesEur: fc.option(euros(50_000), { nil: undefined }),
+  healthExpensesCent: fc.option(euros(50_000).map(centsFromEuro), { nil: undefined }),
   singleParent: fc.option(fc.boolean(), { nil: undefined }),
   wageReplacementEur: fc.option(euros(60_000), { nil: undefined }),
   churchTax: fc.option(

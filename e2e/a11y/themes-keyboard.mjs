@@ -1,3 +1,4 @@
+import { assertReviewControls } from '../harness/review-controls.mjs'
 // Accessibility in both themes and keyboard use of the sheets (#450 Teil 4).
 //   Row A — axe (WCAG 2.1 A/AA, same rule set as bfsg-wcag-audit.mjs) on every main screen and two
 //           sheets, once with prefers-color-scheme light and once dark (profile on „System“).
@@ -56,10 +57,39 @@ async function signIn(browser, webOrigin, email, colorScheme) {
 
 async function axe(page, label) {
   await page.waitForTimeout(300)
+  await assertReviewControls(page)
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).disableRules(DISABLED_RULES).analyze()
   return results.violations
     .filter((v) => v.impact === 'critical' || v.impact === 'serious')
     .map((v) => `${label}: [${v.impact}] ${v.id} — ${v.help} ${v.nodes.slice(0, 2).map((n) => JSON.stringify(n.target)).join(' ')}`)
+}
+
+// T-45: run on the same account and page. Record element identifiers only, never input values.
+async function checkWidths(page, label, problems) {
+  for (const width of [320, 375, 390, 430, 768, 1280]) {
+    await page.setViewportSize({ width, height: width < 400 ? 700 : 900 })
+    await page.waitForFunction(expected => document.documentElement.clientWidth === expected, width)
+    // React Native updates the breakpoint after the DOM viewport changes. Wait for
+    // the desktop sidebar to leave, then measure the actual narrow layout.
+    if (label.startsWith('Eule') && width <= 430) await page.getByTestId('eule-project-sidebar').waitFor({ state: 'hidden', timeout: 5000 })
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    const clipped = await page.evaluate(() => {
+      const result = []
+      const viewport = document.documentElement.clientWidth
+      if (document.documentElement.scrollWidth > viewport + 1) result.push('document')
+      for (const control of document.querySelectorAll('button, input, [role="button"], [role="checkbox"]')) {
+        const rect = control.getBoundingClientRect()
+        if (!rect.width || !rect.height || rect.bottom < 0 || rect.top >= innerHeight || control.closest('[aria-hidden="true"], [inert]')) continue
+        if (rect.left >= -1 && rect.right <= viewport + 1) continue
+        // Intentionally scrollable tab strips are reachable without page overflow.
+        let parent = control.parentElement
+        while (parent && !(['auto', 'scroll'].includes(getComputedStyle(parent).overflowX) && parent.scrollWidth > parent.clientWidth)) parent = parent.parentElement
+        if (!parent) result.push(control.dataset.testid ?? control.getAttribute('role') ?? control.tagName)
+      }
+      return result
+    })
+    if (clipped.length) problems.push(`${label} @ ${width}px: ${clipped.join(', ')}`)
+  }
 }
 
 async function main() {
@@ -78,6 +108,7 @@ async function main() {
         const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
         if (background !== BODY_BACKGROUND[scheme]) problems.push(`${screen.name} (${scheme}): body background ${background}, expected the ${scheme} theme`)
         problems.push(...(await axe(page, `${screen.name} (${scheme})`)))
+        await checkWidths(page, `${screen.name} (${scheme})`, problems)
       }
       await ctx.close()
       console.log(`[${TAG}] ${scheme}: ${SCREENS.length} screens audited`)

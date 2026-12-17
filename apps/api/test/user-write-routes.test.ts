@@ -18,6 +18,7 @@ process.env.GUEST_SESSION_SECRET = 'user-write-routes-test-secret'
 
 /** Controllers none of whose write routes writes a mask field as the user. */
 const CONTROLLERS_WITHOUT_MASK_WRITES: Readonly<Record<string, string>> = {
+  AuthCapabilitiesController: 'Guest entry only clears a stale session cookie and never writes tax data.',
   BusinessController: 'The book has no marking layer (ADR-0101): bookings are never edited, and a booking draft is decided on „Prüfen & bestätigen“.',
   AdvisorController: 'The owl writes through ConfirmationService (writeConfirmedByAdvisor / restoreByAdvisor), which sets the marking itself; the rest are chats and notes.',
   ActiveTimeController: 'Minutes in the app and their switch (ADR-0126 §6), no tax fields.',

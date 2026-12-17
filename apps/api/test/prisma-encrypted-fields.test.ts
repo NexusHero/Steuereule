@@ -140,6 +140,7 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   { model: 'Lstb', field: 'avArbeitnehmer', encrypt: true, strictDecryption: true },
   { model: 'Lstb', field: 'zuschussPv', encrypt: true, strictDecryption: true },
   { model: 'Lstb', field: 'solidaritaetszuschlag', encrypt: true, strictDecryption: true },
+  { model: 'Lstb', field: 'wageColumns', encrypt: true, strictDecryption: true },
   // ADR-0099 §8: the employer on the certificate.
   { model: 'Lstb', field: 'arbeitgeber', encrypt: true, strictDecryption: true },
   { model: 'ChSalaryCertificate', field: 'lohn', encrypt: true, strictDecryption: true },
@@ -201,6 +202,7 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   { model: 'Commute', field: 'otherWorkExpensesEur', encrypt: true, strictDecryption: true },
   { model: 'Commute', field: 'otherWorkExpensesNote', encrypt: true, strictDecryption: true },
   { model: 'Marking', field: 'proposalValue', encrypt: true, strictDecryption: true },
+  { model: 'RentalProperty', field: 'depreciationStatement', encrypt: true, strictDecryption: true },
   { model: 'RentalProperty', field: 'mieteinnahmen', encrypt: true, strictDecryption: true },
   { model: 'RentalProperty', field: 'anschaffungskosten', encrypt: true, strictDecryption: true },
   { model: 'RentalProperty', field: 'baujahr', encrypt: true, strictDecryption: true },

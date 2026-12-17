@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   getChildrenControllerListQueryKey,
+  getHouseholdControllerGetQueryKey,
   getCockpitControllerGetCockpitSummaryQueryKey,
   getTaxEstimateControllerGetQueryKey,
   useChildrenControllerCreate,
@@ -44,6 +45,7 @@ export function useChildren(taxYear: number) {
 
   const invalidate = async () => {
     await Promise.all([
+      queryClient.invalidateQueries({ queryKey: getHouseholdControllerGetQueryKey(taxYear) }),
       queryClient.invalidateQueries({ queryKey: getChildrenControllerListQueryKey(taxYear) }),
       queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(taxYear) }),
       queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(taxYear) }),

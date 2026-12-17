@@ -38,6 +38,7 @@ export class TurnContextBuilder {
     const task = dto.quickAction === 'savings_plan' ? ('savings-plan' as const) : dto.quickAction === 'assessment_check' ? ('assessment-check' as const) : undefined
     return {
       message: turn.scrubbedUserText,
+      pendingSwissEmployment: turn.pendingSwissEmployment,
       callTier: await this.budget.callTier(userId, taxYear),
       activeScreen: dto.activeScreen,
       digest,

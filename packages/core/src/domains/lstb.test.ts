@@ -108,13 +108,16 @@ describe('serialisiereLstbFeld / deserialisiereLstbFeld — the one persistence 
   })
 
   it('deserialises back to the same state', () => {
-    expect(deserializeWageTaxCertificateField(null)).toEqual({ kind: 'offen' })
-    expect(deserializeWageTaxCertificateField(WAGE_TAX_CERTIFICATE_UNCLEAR)).toEqual({ kind: 'unklar' })
-    expect(deserializeWageTaxCertificateField('50000')).toEqual({ kind: 'erfasst', value: 50000 })
+    expect(deserializeWageTaxCertificateField('8350.37', 'lohnsteuer')).toEqual({ kind: 'erfasst', value: 8350.37 })
+    expect(deserializeWageTaxCertificateField('8350.37', 'bruttoarbeitslohn')).toEqual({ kind: 'erfasst', value: 8350.37 })
+    expect(() => deserializeWageTaxCertificateField('8350.371', 'bruttoarbeitslohn')).toThrow()
+    expect(deserializeWageTaxCertificateField(null, 'bruttoarbeitslohn')).toEqual({ kind: 'offen' })
+    expect(deserializeWageTaxCertificateField(WAGE_TAX_CERTIFICATE_UNCLEAR, 'bruttoarbeitslohn')).toEqual({ kind: 'unklar' })
+    expect(deserializeWageTaxCertificateField('50000', 'bruttoarbeitslohn')).toEqual({ kind: 'erfasst', value: 50000 })
   })
 
   it('a stored value that is neither marker nor amount throws (corruption, never a guess)', () => {
-    expect(() => deserializeWageTaxCertificateField('lohnsteuer')).toThrow(/neither offen, unklar, nor a valid amount/)
-    expect(() => deserializeWageTaxCertificateField('-5')).toThrow()
+    expect(() => deserializeWageTaxCertificateField('lohnsteuer', 'bruttoarbeitslohn')).toThrow(/neither offen, unklar, nor a valid amount/)
+    expect(() => deserializeWageTaxCertificateField('-5', 'bruttoarbeitslohn')).toThrow()
   })
 })

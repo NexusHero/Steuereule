@@ -1,3 +1,4 @@
+import { centsFromEuro as eur, type Cents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { buildYearHistory, type HistoryFigure, type WageFacts, type YearHistoryEntry, type YearHistoryInput } from './year-history'
 
@@ -5,17 +6,17 @@ import { buildYearHistory, type HistoryFigure, type WageFacts, type YearHistoryE
 // Bescheide, two single returns 2022, joint returns 2023–2025 (2024 with Person A's Werbungskosten cut),
 // 2025 submitted without a Bescheid, 2026 still open.
 
-const wage = (gross: number, wageTax: number, socialSecurity: number, extra: Partial<WageFacts> = {}): WageFacts => ({
-  gross,
-  wageTax,
-  solidaritaetszuschlag: 0,
-  churchTax: 0,
-  socialSecurity,
+const wage = (gross: number, wageTax: number, socialSecurity: number, extra: Partial<WageFacts<Cents>> = {}): WageFacts<Cents> => ({
+  gross: eur(gross),
+  wageTax: eur(wageTax),
+  solidaritaetszuschlag: eur(0),
+  churchTax: eur(0),
+  socialSecurity: eur(socialSecurity),
   source: 'lohnsteuerbescheinigung',
   exchangeRate: null,
   ...extra,
 })
-const wk = (fahrtweg: number, homeoffice: number, arbeitsmittel: number, sonstiges = 0) => ({ fahrtweg, homeoffice, arbeitsmittel, sonstiges })
+const wk = (fahrtweg: number, homeoffice: number, arbeitsmittel: number, sonstiges = 0) => ({ fahrtweg: eur(fahrtweg), homeoffice: eur(homeoffice), arbeitsmittel: eur(arbeitsmittel), sonstiges: eur(sonstiges) })
 
 const HOUSEHOLD: YearHistoryInput[] = [
   {
@@ -24,8 +25,8 @@ const HOUSEHOLD: YearHistoryInput[] = [
     eckjahr: true,
     people: { A: { wage: null, declaredWorkExpenses: null }, B: { wage: null, declaredWorkExpenses: null } },
     filings: [
-      { person: 'A', estimate: null, assessment: { werbungskostenA: 1_850, festgesetzteSteuer: 6_410, erstattung: 280 }, declaredRefund: null, estimateAtSubmission: null },
-      { person: 'B', estimate: null, assessment: { werbungskostenA: 1_000, festgesetzteSteuer: 4_020, erstattung: -60 }, declaredRefund: null, estimateAtSubmission: null },
+      { person: 'A', estimate: null, assessment: { werbungskostenA: eur(1_850), festgesetzteSteuer: eur(6_410), erstattung: eur(280) }, declaredRefund: null, estimateAtSubmission: null },
+      { person: 'B', estimate: null, assessment: { werbungskostenA: eur(1_000), festgesetzteSteuer: eur(4_020), erstattung: eur(-60) }, declaredRefund: null, estimateAtSubmission: null },
     ],
     missing: [],
   },
@@ -38,8 +39,8 @@ const HOUSEHOLD: YearHistoryInput[] = [
       B: { wage: wage(36_400, 4_444, 7_460), declaredWorkExpenses: wk(980, 0, 120) },
     },
     filings: [
-      { person: 'A', estimate: null, assessment: { werbungskostenA: 2_380, festgesetzteSteuer: 7_065, erstattung: 393 }, declaredRefund: 393, estimateAtSubmission: null },
-      { person: 'B', estimate: null, assessment: { werbungskostenA: 1_100, festgesetzteSteuer: 4_444, erstattung: 0 }, declaredRefund: 0, estimateAtSubmission: null },
+      { person: 'A', estimate: null, assessment: { werbungskostenA: eur(2_380), festgesetzteSteuer: eur(7_065), erstattung: eur(393) }, declaredRefund: eur(393), estimateAtSubmission: null },
+      { person: 'B', estimate: null, assessment: { werbungskostenA: eur(1_100), festgesetzteSteuer: eur(4_444), erstattung: eur(0) }, declaredRefund: eur(0), estimateAtSubmission: null },
     ],
     missing: [],
   },
@@ -55,9 +56,9 @@ const HOUSEHOLD: YearHistoryInput[] = [
       {
         person: null,
         estimate: null,
-        assessment: { werbungskostenA: 1_120, werbungskostenB: 1_530, zuVersteuerndesEinkommen: 69_500, festgesetzteSteuer: 12_390, erstattung: 210 },
-        declaredRefund: 210,
-        estimateAtSubmission: { from: 150, to: 420 },
+        assessment: { werbungskostenA: eur(1_120), werbungskostenB: eur(1_530), zuVersteuerndesEinkommen: eur(69_500), festgesetzteSteuer: eur(12_390), erstattung: eur(210) },
+        declaredRefund: eur(210),
+        estimateAtSubmission: { from: eur(150), to: eur(420) },
       },
     ],
     missing: [],
@@ -74,9 +75,9 @@ const HOUSEHOLD: YearHistoryInput[] = [
       {
         person: null,
         estimate: null,
-        assessment: { fahrtwegA: 1_320, homeofficeA: 1_080, arbeitsmittelA: 260, werbungskostenA: 2_660, werbungskostenB: 1_930, zuVersteuerndesEinkommen: 71_271, festgesetzteSteuer: 12_170, erstattung: 809 },
-        declaredRefund: 901,
-        estimateAtSubmission: { from: 700, to: 1_050 },
+        assessment: { fahrtwegA: eur(1_320), homeofficeA: eur(1_080), arbeitsmittelA: eur(260), werbungskostenA: eur(2_660), werbungskostenB: eur(1_930), zuVersteuerndesEinkommen: eur(71_271), festgesetzteSteuer: eur(12_170), erstattung: eur(809) },
+        declaredRefund: eur(901),
+        estimateAtSubmission: { from: eur(700), to: eur(1_050) },
       },
     ],
     missing: [],
@@ -92,10 +93,10 @@ const HOUSEHOLD: YearHistoryInput[] = [
     filings: [
       {
         person: null,
-        estimate: { result: { from: 1_066, to: 1_196 }, incomeTax: { from: 12_870, to: 13_000 }, taxableIncome: { from: 73_400, to: 73_800 } },
+        estimate: { result: { from: eur(1_066), to: eur(1_196) }, incomeTax: { from: eur(12_870), to: eur(13_000) }, taxableIncome: { from: eur(73_400), to: eur(73_800) } },
         assessment: null,
-        declaredRefund: 1_131,
-        estimateAtSubmission: { from: 1_066, to: 1_196 },
+        declaredRefund: eur(1_131),
+        estimateAtSubmission: { from: eur(1_066), to: eur(1_196) },
       },
     ],
     missing: [],
@@ -126,15 +127,15 @@ describe('buildYearHistory — three tiers', () => {
   })
 
   it('takes the LStB facts as exact without a Bescheid, with the LStB as their source', () => {
-    expect(year(2025).netto.A.brutto).toMatchObject({ tier: 'bescheid', value: 58_300, source: 'lohnsteuerbescheinigung' })
-    expect(year(2025).netto.beide.netto).toMatchObject({ tier: 'bescheid', value: 58_300 - 9_205 - 12_300 + 41_200 - 4_861 - 8_690 })
+    expect(year(2025).netto.A.brutto).toMatchObject({ tier: 'bescheid', value: eur(58_300), source: 'lohnsteuerbescheinigung' })
+    expect(year(2025).netto.beide.netto).toMatchObject({ tier: 'bescheid', value: eur(58_300 - 9_205 - 12_300 + 41_200 - 4_861 - 8_690) })
     expect(year(2025).netto.beide.nettoQuote).toMatchObject({ tier: 'bescheid', value: 64.8 })
   })
 
   it('gives what depends on the Bescheid as a range without one, never a midpoint', () => {
-    expect(year(2025).erstattung.amount).toMatchObject({ tier: 'schaetzung', range: { from: 1_066, to: 1_196 } })
+    expect(year(2025).erstattung.amount).toMatchObject({ tier: 'schaetzung', range: { from: eur(1_066), to: eur(1_196) } })
     expect(year(2025).netto.beide.nettoNachErstattung).toMatchObject({ tier: 'schaetzung' })
-    expect(year(2025).werbungskosten.A.angesetzt).toMatchObject({ tier: 'schaetzung', range: { from: 3_410, to: 3_410 }, source: 'erklaerung' })
+    expect(year(2025).werbungskosten.A.angesetzt).toMatchObject({ tier: 'schaetzung', range: { from: eur(3_410), to: eur(3_410) }, source: 'erklaerung' })
     expect(year(2025).steuerquote.effective).toMatchObject({ tier: 'schaetzung' })
   })
 
@@ -149,10 +150,10 @@ describe('buildYearHistory — the Eckjahr', () => {
   it('counts as Bescheid, with the Werbungskosten only as the Bescheid’s sum', () => {
     const wk2021 = year(2021).werbungskosten
     expect(year(2021).eckjahr).toBe(true)
-    expect(wk2021.A.total).toMatchObject({ tier: 'bescheid', value: 1_850, source: 'bescheid' })
+    expect(wk2021.A.total).toMatchObject({ tier: 'bescheid', value: eur(1_850), source: 'bescheid' })
     expect(wk2021.A.parts).toBeNull()
     expect(wk2021.B!.belowLumpSum).toBe(false)
-    expect(wk2021.beide.pauschbetrag).toBe(2_000)
+    expect(wk2021.beide.pauschbetrag).toBe(eur(2_000))
   })
 
   it('cannot read Brutto → Netto off the Bescheid', () => {
@@ -160,7 +161,7 @@ describe('buildYearHistory — the Eckjahr', () => {
   })
 
   it('adds the two single returns up and flags it', () => {
-    expect(year(2021).erstattung).toMatchObject({ amount: { tier: 'bescheid', value: 220 }, sumOfSingleFilings: true })
+    expect(year(2021).erstattung).toMatchObject({ amount: { tier: 'bescheid', value: eur(220) }, sumOfSingleFilings: true })
     expect(year(2021).steuerquote.marginal).toBeNull()
   })
 })
@@ -168,20 +169,20 @@ describe('buildYearHistory — the Eckjahr', () => {
 describe('buildYearHistory — Werbungskosten and the lump sum', () => {
   it('counts the lump sum where the Werbungskosten stayed below it', () => {
     const b = year(2022).werbungskosten.B!
-    expect(b.total).toMatchObject({ value: 1_100 })
-    expect(b.angesetzt).toMatchObject({ value: 1_200 })
+    expect(b.total).toMatchObject({ value: eur(1_100) })
+    expect(b.angesetzt).toMatchObject({ value: eur(1_200) })
     expect(b.belowLumpSum).toBe(true)
   })
 
   it('shows the parts the Bescheid read, and the declared ones where it read none', () => {
-    expect(year(2024).werbungskosten.A).toMatchObject({ partsSource: 'bescheid', parts: { homeoffice: 1_080, arbeitsmittel: 260 } })
-    expect(year(2024).werbungskosten.B).toMatchObject({ partsSource: 'erklaerung', parts: { homeoffice: 720 } })
+    expect(year(2024).werbungskosten.A).toMatchObject({ partsSource: 'bescheid', parts: { homeoffice: eur(1_080), arbeitsmittel: eur(260) } })
+    expect(year(2024).werbungskosten.B).toMatchObject({ partsSource: 'erklaerung', parts: { homeoffice: eur(720) } })
   })
 })
 
 describe('buildYearHistory — Erstattung declared against assessed', () => {
   it('gives the declared refund, the Bescheid’s and the difference', () => {
-    expect(year(2024).erstattung).toMatchObject({ amount: { value: 809 }, declared: 901, difference: -92, estimateBeforeAssessment: { from: 700, to: 1_050 } })
+    expect(year(2024).erstattung).toMatchObject({ amount: { value: eur(809) }, declared: eur(901), difference: eur(-92), estimateBeforeAssessment: { from: eur(700), to: eur(1_050) } })
   })
 
   it('has a marginal rate from the tariff for the household', () => {
@@ -192,11 +193,11 @@ describe('buildYearHistory — Erstattung declared against assessed', () => {
 
 describe('buildYearHistory — the change to the year before', () => {
   it('is exact between two exact values, absolute and in %', () => {
-    expect(year(2023).netto.A.brutto.delta).toEqual({ kind: 'exact', absolute: 3_400, percent: 7.1 })
+    expect(year(2023).netto.A.brutto.delta).toEqual({ kind: 'exact', absolute: eur(3_400), percent: 7.1 })
   })
 
   it('is a range when one side is a range', () => {
-    expect(year(2025).erstattung.amount.delta).toMatchObject({ kind: 'range', absolute: { from: 257, to: 387 } })
+    expect(year(2025).erstattung.amount.delta).toMatchObject({ kind: 'range', absolute: { from: eur(257), to: eur(387) } })
   })
 
   it('is in percentage points for a quote', () => {
@@ -225,7 +226,7 @@ describe('buildYearHistory — a Grenzgänger', () => {
         people: { A: { wage: wage(80_000, 3_600, 9_000, { source: 'lohnausweis', exchangeRate: { rate: 0.9502, period: '2025' } }), declaredWorkExpenses: wk(2_000, 0, 0) }, B: null },
       },
     ])
-    expect(entry!.netto.A.brutto).toMatchObject({ tier: 'bescheid', value: 80_000, source: 'lohnausweis' })
+    expect(entry!.netto.A.brutto).toMatchObject({ tier: 'bescheid', value: eur(80_000), source: 'lohnausweis' })
     expect(entry!.netto.beide.exchangeRates).toEqual([{ rate: 0.9502, period: '2025' }])
   })
 })
@@ -271,11 +272,25 @@ describe('buildYearHistory — Grenzsteuersatz of one single return (ADR-0126 §
         filingType: 'einzel',
         eckjahr: false,
         people: { A: { wage: null, declaredWorkExpenses: null }, B: null },
-        filings: [{ person: 'A', estimate: null, assessment: { zuVersteuerndesEinkommen: 120_000, festgesetzteSteuer: 37_000 }, declaredRefund: null, estimateAtSubmission: null }],
+        filings: [{ person: 'A', estimate: null, assessment: { zuVersteuerndesEinkommen: eur(120_000), festgesetzteSteuer: eur(37_000) }, declaredRefund: null, estimateAtSubmission: null }],
         missing: [],
       },
     ])
     // Zone 4 of § 32a EStG 2025: 42 % on the next euro.
     expect(entry!.steuerquote.marginal).toMatchObject({ tier: 'bescheid', value: 42 })
   })
+})
+
+it('adds net wages and refund bounds in cents, including both countries', () => {
+  const filing = HOUSEHOLD[4]!.filings[0]!
+  const [entry] = buildYearHistory([{
+    ...HOUSEHOLD[4]!,
+    people: {
+      A: { wage: wage(1000, 0.1, 0), declaredWorkExpenses: null },
+      B: { wage: wage(200, 0.2, 0, { source: 'lohnausweis' }), declaredWorkExpenses: null },
+    },
+    filings: [{ ...filing, estimate: { ...filing.estimate!, result: { from: eur(0.1), to: eur(0.2) } } }],
+  }])
+  expect(entry!.netto.beide.netto).toMatchObject({ value: eur(1199.7), source: 'lohn_de_ch' })
+  expect(entry!.netto.beide.nettoNachErstattung).toMatchObject({ range: { from: eur(1199.8), to: eur(1199.9) } })
 })

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
+  asCents, euroFromCents, majorText, documentFieldCents,
   looksLikeCraftsmanInvoice,
   looksLikeDonationReceipt,
   looksLikeMedicalInvoice,
@@ -26,6 +27,7 @@ import { SINGLE_SHOT_MODEL_FACTORY, type SingleShotModelFactory } from '../../ll
 import { checkPiiFree } from '../../ki/ki.adapter.js'
 import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedReceiptDataDto } from '../dto/parse-receipt.dto.js'
 import {
+  checkedInvoice,
   COSMETIC_TREATMENT_SUMMARY,
   STAGE1_EXTRACTION_SCHEMA,
   STAGE1_ISOLATED_SYSTEM_PROMPT,
@@ -87,9 +89,17 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     reading = await this.applyDonationRule(userId, dto, reading)
     reading = await this.applyMedicalRule(userId, dto, reading)
     const childcare = await this.readChildcareNotice(userId, dto, reading)
-    if (childcare.draft) return this.stageChildcare(userId, dto, childcare.reading, childcare.draft)
-    await this.passFirewall(userId, childcare.reading.parsed)
-    return this.stageProposal(userId, dto, childcare.reading)
+    const hasChildcare = !!childcare.draft || childcare.reading !== reading
+    reading = childcare.reading
+    if (!reading.securityBlocked) {
+      // The selected child's section may have its own annual total. Still reject foreign currencies.
+      const checked = checkedInvoice(reading.parsed, dto.rawText ?? '', !!reading.invoice || !!reading.countedItems || !!reading.noValuesReason || hasChildcare)
+      reading = { ...reading, parsed: checked.parsed }
+      if (checked.review) return this.stageProposal(userId, dto, { ...reading, noValuesReason: 'betrag_pruefen' })
+    }
+    if (childcare.draft) return this.stageChildcare(userId, dto, reading, childcare.draft)
+    await this.passFirewall(userId, reading.parsed)
+    return this.stageProposal(userId, dto, reading)
   }
 
   /** The deterministic read, replaced by the model's when a model is configured and answers in the schema. */
@@ -125,7 +135,8 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
   private applyCraftsmanRule(dto: ParseReceiptDto, reading: ReceiptReading): ReceiptReading {
     const invoice = !reading.securityBlocked && dto.rawText && looksLikeCraftsmanInvoice(dto.rawText) ? parseCraftsmanInvoice(dto.rawText) : null
     if (!invoice) return reading
-    return { ...reading, invoice, parsed: applyCraftsmanInvoice(reading.parsed, invoice), noValuesReason: invoice.notAnInvoice ? 'keine_rechnung' : reading.noValuesReason }
+    const noValuesReason = invoice.notAnInvoice ? 'keine_rechnung' : invoice.settlement ? 'abschlag_pruefen' : reading.noValuesReason
+    return { ...reading, invoice, parsed: applyCraftsmanInvoice(reading.parsed, invoice), noValuesReason }
   }
 
   /**
@@ -140,25 +151,25 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     if (donation.items.length === 0) return recognised
     const { parsed } = reading
     const year = donation.taxYear ?? parsed.taxYear ?? dto.taxYear
-    const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'spenden-betrag' })
+    const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'spenden-betrag', retryReceiptId: dto.receiptId })
     const { fresh, repeated } = uncountedDonations(donation.items.map(hashDonation), counted)
-    const freshEur = Math.round(fresh.reduce((sum, item) => sum + item.amountCents, 0) / 100)
-    const note = repeatedDonationsNote(fresh.length, repeated.length, donation.isCopy, freshEur)
+    const freshCents = documentFieldCents('interview', 'spenden-betrag', asCents(fresh.reduce((sum, item) => sum + item.amountCents, 0)))
+    const note = repeatedDonationsNote(fresh.length, repeated.length, donation.isCopy, euroFromCents(freshCents))
     return {
       ...recognised,
       parsed: {
         ...parsed,
         vendorCategory: 'spende',
-        amountEur: donation.totalEur ?? parsed.amountEur,
+        amountEur: donation.totalCents ?? parsed.amountEur,
         taxYear: year,
-        suggestedScreen: freshEur > 0 ? 'interview' : null,
-        suggestedField: freshEur > 0 ? 'spenden-betrag' : null,
-        suggestedValue: freshEur > 0 ? String(freshEur) : null,
+        suggestedScreen: freshCents > 0 ? 'interview' : null,
+        suggestedField: freshCents > 0 ? 'spenden-betrag' : null,
+        suggestedValue: freshCents > 0 ? freshCents : null,
         summary: note ? `${parsed.summary} ${note}`.trim() : parsed.summary,
       },
       countedItems: fresh.map(({ ref, amountKey }) => ({ ref, amountKey })),
       donationUndated: donation.taxYear === null,
-      noValuesReason: freshEur === 0 && repeated.length > 0 ? 'schon_gezaehlt' : reading.noValuesReason,
+      noValuesReason: freshCents === 0 && repeated.length > 0 ? 'schon_gezaehlt' : reading.noValuesReason,
     }
   }
 
@@ -174,23 +185,23 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     const { parsed } = reading
     if (medical?.cosmetic) {
       const blank = { suggestedScreen: null, suggestedField: null, suggestedValue: null }
-      return { ...reading, noValuesReason: 'nicht_absetzbar', parsed: { ...parsed, ...blank, vendorCategory: 'krankheitskosten', amountEur: medical.totalEur ?? parsed.amountEur, summary: COSMETIC_TREATMENT_SUMMARY } }
+      return { ...reading, noValuesReason: 'nicht_absetzbar', parsed: { ...parsed, ...blank, vendorCategory: 'krankheitskosten', amountEur: medical.totalCents ?? parsed.amountEur, summary: COSMETIC_TREATMENT_SUMMARY } }
     }
-    if (!medical || medical.totalEur === null || medical.totalEur <= 0) return reading
+    if (!medical || medical.totalCents === null || medical.totalCents <= 0) return reading
     const year = medical.taxYear ?? parsed.taxYear ?? dto.taxYear
     const hashed = hashMedical(medical.ref)
-    const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'gesundheit-betrag' })
+    const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'gesundheit-betrag', retryReceiptId: dto.receiptId })
     const repeated = counted.some((c) => c.ref === hashed)
     return {
       ...reading,
       parsed: {
         ...parsed,
         vendorCategory: 'krankheitskosten',
-        amountEur: medical.totalEur,
+        amountEur: medical.totalCents,
         taxYear: year,
         suggestedScreen: repeated ? null : 'interview',
         suggestedField: repeated ? null : 'gesundheit-betrag',
-        suggestedValue: repeated ? null : String(medical.totalEur),
+        suggestedValue: repeated ? null : documentFieldCents('interview', 'gesundheit-betrag', medical.totalCents),
         summary: repeated ? 'Diese Rechnung ist schon bei den Krankheitskosten gezählt; sie kommt nicht noch einmal dazu.' : parsed.summary,
       },
       ...(repeated ? { noValuesReason: 'schon_gezaehlt' as const } : { countedItems: [{ ref: hashed, amountKey: hashed }] }),
@@ -271,18 +282,32 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
       const noValuesReason = targetTaxYear === null && parsed.suggestedValue !== null ? 'kein_steuerjahr' : reading.noValuesReason
       return { mode, securityBlocked, parsed, stagedAction: null, assistantMessage: null, draftsTaxYear: null, noValuesReason }
     }
-    const proposalMeta = invoice?.labourEur ? craftsmanProposal(invoice) : proposalDetailsFor(parsed, reading.donationUndated)
+    // A retry of an upload already in a sum must neither add it twice nor replace the whole sum.
+    // Different uploads with the same filename or amount are distinct. File duplicates are checked by content upstream.
+    const target = { screen: parsed.suggestedScreen, field: parsed.suggestedField, retryReceiptId: dto.receiptId }
+    const items = reading.countedItems ?? []
+    if (dto.receiptId && (await this.staging.countedReceiptItems(userId, targetTaxYear, target)).some(item => item.receiptId === dto.receiptId)) {
+      return {
+        mode, securityBlocked, parsed: { ...parsed, suggestedValue: null, suggestedScreen: null, suggestedField: null,
+          summary: 'Dieser Beleg ist im Betrag bereits enthalten. Bitte prüfe den vorhandenen Wert.' },
+        stagedAction: null, assistantMessage: null, draftsTaxYear: targetTaxYear, noValuesReason: 'schon_gezaehlt',
+      }
+    }
+    const countedItems = dto.receiptId
+      ? (items.length ? items : [{ ref: null, amountKey: dto.receiptId }]).map(item => ({ ...item, receiptId: dto.receiptId }))
+      : items
+    const proposalMeta = invoice?.labourCents ? craftsmanProposal(invoice) : proposalDetailsFor(parsed, reading.donationUndated)
     const staged = await this.staging.stageReceiptProposal(userId, targetTaxYear, {
       screen: parsed.suggestedScreen,
       field: parsed.suggestedField,
-      newValue: parsed.suggestedValue,
+      newValue: typeof parsed.suggestedValue === 'string' ? parsed.suggestedValue : majorText(parsed.suggestedValue),
       companionFields: proposalMeta.companionFields,
       label: proposalMeta.label,
       reason: proposalMeta.reason,
       sourceId: proposalMeta.sourceId,
       summaryText: proposalMeta.summaryText,
       receiptId: dto.receiptId ?? null,
-      ...(reading.countedItems ? { countedItems: reading.countedItems } : {}),
+      ...(countedItems.length ? { countedItems } : {}),
       fromOcr: dto.textSource !== undefined && dto.textSource !== 'pdf_text',
       engine: stagingEngine(reading.slot),
     })

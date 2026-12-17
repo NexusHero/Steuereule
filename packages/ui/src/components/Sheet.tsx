@@ -111,7 +111,18 @@ export function Sheet({ onClose, closeLabel, children, testID, width = 'overview
     }
     // Capture phase ensures Escape still closes the Sheet when a focused react-native-web TextInput calls stopPropagation().
     window.addEventListener('keydown', handleKeyDown, true)
-    return () => window.removeEventListener('keydown', handleKeyDown, true)
+    // Mobile keyboards shrink the visual viewport, sometimes without a window resize.
+    const viewport = window.visualViewport ?? window
+    function revealInput() {
+      const field = document.activeElement
+      const panel = panelRef.current as unknown as HTMLElement | null
+      if (field?.matches('input, textarea') && panel?.contains(field)) field.scrollIntoView?.({ block: 'center' })
+    }
+    viewport.addEventListener('resize', revealInput)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true)
+      viewport.removeEventListener('resize', revealInput)
+    }
   }, [])
 
   const panResponder = useMemo(

@@ -20,6 +20,8 @@ import {
   waitForStromStep,
   runStandaloneScenario,
   verifyAndSignInAccount,
+  awaitWrite,
+  saveMasterData,
 } from './helpers/scenario-harness.mjs'
 
 export async function runScenario23(browser, webOrigin) {
@@ -129,6 +131,7 @@ export async function runScenario23(browser, webOrigin) {
   await page.locator('[data-testid="lstb-weiter"]').click()
   await waitForStromStep(page, 'arbeitsweg')
   await page.locator('[data-testid="arbeitstage-km"]').fill('10')
+  await page.getByTestId('arbeitstage-transport-pkw').click()
   await page.locator('[data-testid="arbeitstage-weiter"]').click()
 
   // #452: the donations page offers 2025's amount with one tap.
@@ -141,6 +144,12 @@ export async function runScenario23(browser, webOrigin) {
   if (donation !== '300') fail(`[Scenario 23] „wie im Vorjahr“ should take over 300, the field shows "${donation}"`)
   await fillTopic(page, 'spenden', {})
   await waitForStromStep(page, 'fertig')
+
+  // Attendance is unknown. A correction must land in the right field and may be left open.
+  await page.getByTestId('strom-fahrten-A').click()
+  await page.locator('[data-testid="arbeitstage-fahrtage"]:focus').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.getByRole('button', { name: 'Zurück', exact: true }).click()
+  await page.getByTestId('strom-fahrten-A').waitFor({ state: 'visible', timeout: 10_000 })
 
   // Return to Cockpit and check 2026 now has `cockpit-weiter` (Angestellte)
   await leaveStrom(page)
@@ -165,6 +174,53 @@ export async function runScenario23(browser, webOrigin) {
   // year's own answer to the foreign question shows that nothing of 2025's Swiss path leaked into it.
   if (answers2026.ausland !== 'Nein' || answers2026.spenden !== 'Ja' || Number(answers2026['spenden-betrag']) !== 300) {
     fail(`[Scenario 23] 2026 must hold only its own answers, got ausland=${answers2026.ausland} spenden=${answers2026.spenden} spenden-betrag=${answers2026['spenden-betrag']}`)
+  }
+
+  // A change in the shared master data must not rewrite either year's answers without confirmation.
+  const button = (id) => page.getByTestId(id)
+  await button('cockpit-stammdaten').click()
+  await button('stammdaten-familienstand-verheiratet').click()
+  await button('stammdaten-familienstandSeit').fill('12.06.2015')
+  await button('kopplung-zusammen').click()
+  const spouse = { vorname: 'Laura', nachname: 'Submaske', steuerid: '51234567891', geburtsdatum: '10.08.1988', beruf: 'Architektin' }
+  for (const [field, value] of Object.entries(spouse)) await button('personb-' + field).fill(value)
+  await awaitWrite(page, 'Scenario 23', { method: 'PUT', path: /\/steuerjahre\/2025\/kopplung\/person-b$/ }, () => button('personb-speichern').click())
+  await saveMasterData(page, 'Scenario 23')
+  await button('stammdaten-zurueck').click()
+  await button('cockpit-familienstand').waitFor()
+  await page.reload()
+  const confirm = button('cockpit-familienstand-uebernehmen')
+  await confirm.waitFor()
+  if (await button('cockpit-fortschritt').count()) fail('[Scenario 23] conflicting marital status still shows progress')
+  await button('cockpit-familienstand-pruefen').click()
+  await button('stammdaten-familienstand-verheiratet').waitFor()
+  await button('stammdaten-zurueck').click()
+
+  // A rejected change leaves the warning and a working retry. Only the retry reaches the server.
+  const answersPost = /\/steuerjahre\/2025\/interview\/antworten$/
+  const conflict = (route) => route.request().method() === 'POST'
+    ? route.fulfill({ status: 409, json: { message: 'Conflict' } })
+    : route.continue()
+  await page.route(answersPost, conflict)
+  try {
+    await confirm.click()
+    await button('cockpit-familienstand-fehler').waitFor({ timeout: 10_000 })
+    if ((await answersOf(2025)).familienstand !== 'Ledig') fail('[Scenario 23] changed status on failed save')
+  } finally {
+    await page.unroute(answersPost, conflict)
+  }
+  await awaitWrite(page, 'Scenario 23', { method: 'POST', path: answersPost }, () => confirm.click())
+  await button('cockpit-familienstand').waitFor({ state: 'detached' })
+  // A joint return can have different next steps. Wait for this year's interview, independent of the CTA.
+  const [reloaded] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === 'GET' && new URL(response.url()).pathname === '/v1/steuerjahre/2025/interview'),
+    page.reload(),
+  ])
+  if (!reloaded.ok() || (await reloaded.json()).answers.familienstand !== 'Verheiratet') fail('[Scenario 23] reload lost the confirmed status')
+  await button('cockpit-year').waitFor()
+  if (await button('cockpit-familienstand').count()) fail('[Scenario 23] conflict returned after reload')
+  if ((await answersOf(2025)).familienstand !== 'Verheiratet' || (await answersOf(2026)).familienstand !== 'Ledig') {
+    fail('[Scenario 23] only the selected year may take over the married status')
   }
 
   console.log('[Scenario 23] PASS: Guest-to-Account upgrade; 2025 and 2026 each hold their own answers.')

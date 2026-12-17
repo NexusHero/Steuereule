@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { HISTORY_ANALYSIS_READER, type HistoryAnalysisReader } from '../src/advisor/history-analysis.port.js'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { buildTestApp } from './support/build-test-app.js'
 
@@ -63,6 +64,33 @@ describe('Beleg lifecycle contract (ADR-0097)', () => {
     return new Map((res.json() as { items: Receipt[] }).items.map((r) => [r.id, r]))
   }
 
+  it('takes category hints only from the actual upload, independent of the supplied name', async () => {
+    const bill = await upload('rechnung.pdf', pdf('named'))
+    const res = await app.inject({
+      method: 'POST', url: '/v1/belege/parse', headers: COOKIE,
+      payload: { receiptId: bill.id, taxYear: YEAR, fileName: 'spende.pdf', rawText: 'Gesamt 152,98 EUR', stageDraft: false },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().parsed).toMatchObject({ vendorCategory: 'sonstiges', suggestedField: null })
+  })
+
+  it('rejects invalid file names before dispatch and permits ordinary local punctuation', async () => {
+    for (const fileName of [' ', '.', '..', 'ordner/rechnung.pdf', 'ordner\\rechnung.pdf', 'x\nbeleg.pdf', 'x\u0000y.pdf']) {
+      const bad = await app.inject({ method: 'POST', url: '/v1/belege/parse', headers: COOKIE, payload: { fileName, taxYear: YEAR, rawText: GROCERIES } })
+      expect(bad.statusCode).toBe(400)
+    }
+    await parse({ fileName: "Büro D'Angelo (2025) – März.pdf", rawText: GROCERIES, stageDraft: false })
+  })
+
+  it('keeps receipt suggestions available when filing status cannot be read', async () => {
+    const history = app.get<HistoryAnalysisReader>(HISTORY_ANALYSIS_READER)
+    const read = vi.spyOn(history, 'filingState').mockRejectedValue(new Error('private history failure'))
+    const bill = await upload('spende.pdf', pdf('spende'))
+    const draft = await parse({ receiptId: bill.id, rawText: DONATION_2025 })
+    expect(read).toHaveBeenCalledWith('user-lifecycle', YEAR)
+    expect(draft.processing).toMatchObject({ state: 'vorschlaege', pending: 1, open: true })
+  })
+
   it('walks a batch: every Beleg ends in a defined state, and open follows it', async () => {
     const withValues = await upload('spende-drk.pdf', pdf('drk'))
     const nothing = await upload('kassenbon.pdf', pdf('bon'))
@@ -125,6 +153,10 @@ describe('Beleg lifecycle contract (ADR-0097)', () => {
     const read = await parse({ receiptId: second.id, rawText: DONATION_2025 })
     expect(read.stagedAction).not.toBeNull()
     expect(read.processing).toMatchObject({ state: 'vorschlaege', pending: 1, open: true })
+    const third = await upload('spende-kopie.pdf', pdf('unanswered'))
+    const duplicate = await parse({ receiptId: third.id, rawText: DONATION_2025 })
+    expect(duplicate.duplicateOf?.id).toBe(second.id)
+    expect(duplicate.processing).toMatchObject({ state: 'nichts_verwertbar', reason: 'dublette' })
   })
 
   it('deletes a Beleg with its values when asked, and leaves them without the option', async () => {

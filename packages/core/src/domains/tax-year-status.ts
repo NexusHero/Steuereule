@@ -47,3 +47,16 @@ export function isAssessmentTransitionAllowed(from: AssessmentStatus, after: Ass
 export function nextAssessmentStates(from: AssessmentStatus): readonly AssessmentStatus[] {
   return ASSESSMENT_TRANSITIONS[from]
 }
+
+/** @pure-helper One interpretation of the annual history record across the cockpit, advisor and MCP. */
+export function returnFilingState(item?: {
+  readonly kind?: string | null
+  readonly status?: string | null
+  readonly withoutAssessment?: boolean | null
+  readonly filedElsewhere?: { readonly answer: string | null } | null
+}) {
+  const assessed = !item?.withoutAssessment && (item?.kind === 'bescheid' || (item?.kind == null && item?.status === 'bescheid') || item?.kind === 'eckjahr')
+  const filed = assessed || item?.kind === 'eingereicht' || item?.withoutAssessment === true ||
+    item?.filedElsewhere?.answer === 'ja' || ['eingereicht', 'rueckfrage', 'bescheid', 'abgeschlossen', 'extern-erledigt'].includes(item?.status ?? '')
+  return { assessed, filed }
+}

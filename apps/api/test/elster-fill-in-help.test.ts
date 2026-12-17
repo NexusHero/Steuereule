@@ -1,3 +1,5 @@
+import { asCents } from '@steuereule/core'
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0101 §16 — the ELSTER fill-in help over the whole return. Golden: for one household (employee and
 // self-employed, a child, a property) the help names exactly the values the paper printout fills
 // (ADR-0050) for the same field ids, per copy; the Zeilen come from each year's measured Vordrucke.
@@ -58,13 +60,13 @@ async function household(years: readonly number[], { unlocked = true } = {}) {
     interview.seed(USER, year, { job: 'Beides', kinder: 'Ja' })
     lstb.seed({ userId: USER, taxYear: year, bruttoarbeitslohn: '38000', lohnsteuer: '5200', sozialversicherung: '7600' })
     await children.create(USER, year, {
-      firstName: 'Lotta', lastName: 'Koch', geburtsdatum: '2016-02-01', taxId: '12345678903', childBenefitClaimEur: '3000',
+      firstName: 'Lotta', lastName: 'Koch', geburtsdatum: '2016-02-01', taxId: '12345678903', childBenefitClaimEur: centsFromEuro(3000),
       kinship: 'leiblich', familyBenefitsOffice: 'Familienkasse Sachsen', domesticResidenceAllYear: true, otherParent: 'Unbekannt',
-      healthBasicEur: '420', careEur: '90', childcareEur: '1800', childcareProvider: 'Kita Sonnenschein, Dresden', childcareFrom: '01.01.', childcareTo: '31.12.',
+      healthBasicEur: centsFromEuro(420), careEur: centsFromEuro(90), childcareEur: centsFromEuro(1800), childcareProvider: 'Kita Sonnenschein, Dresden', childcareFrom: '01.01.', childcareTo: '31.12.',
     })
     rental.seed({
-      id: `obj-${year}`, userId: USER, taxYear: year, mieteinnahmen: '9600', anschaffungskosten: '250000', baujahr: '1995', werbungskosten: '2100',
-      strasse: 'Kastanienallee', hausnummer: '9', plz: '01069', city: 'Dresden', livingArea: '68', depreciationAsLastYear: true, umlagen: '1800', schuldzinsen: '3100',
+      id: `obj-${year}`, userId: USER, taxYear: year, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(25000000), baujahr: '1995', werbungskosten: asCents(210000),
+      strasse: 'Kastanienallee', hausnummer: '9', plz: '01069', city: 'Dresden', livingArea: '68', depreciationAsLastYear: true, umlagen: asCents(180000), schuldzinsen: asCents(310000),
     })
   }
   const commute: CommuteRepository = { findForUserAndYear: async () => null, save: async (_u, _y, e) => e }
@@ -178,9 +180,9 @@ describe('ELSTER fill-in help over the whole return (ADR-0101 §16)', () => {
     expect(forms.filter((f) => f.form === 'ust-2-a')).toHaveLength(1)
     const shop = await help.help(USER, 2025, A1, 'anlage-euer', 'betrieb-2')
     expect(shop.instance).toMatchObject({ kind: 'business', number: 2 })
-    expect(shop.lines.find((l) => l.kennzahlen.includes('112'))?.value).toBe(2000)
+    expect(shop.lines.find((l) => l.kennzahlen.includes('112'))?.value).toBe(200_000)
     const vat = await help.help(USER, 2025, A1, 'ust-2-a', undefined)
-    expect(vat.lines.find((l) => l.id === 'ust.umsatz-19')?.value).toBe(3000)
+    expect(vat.lines.find((l) => l.id === 'ust.umsatz-19')?.value).toBe(300_000)
   })
 
   it('Anlage S: the profit stands in its Zeile once lines read off Mein ELSTER are filed (ADR-0101 §22)', async () => {
@@ -191,7 +193,7 @@ describe('ELSTER fill-in help over the whole return (ADR-0101 §16)', () => {
     try {
       const s = await help.help(USER, 2025, A1, 'anlage-s', undefined)
       expect(s).toMatchObject({ status: 'published', lineNumbersAvailable: true })
-      expect(s.lines).toEqual([{ id: 'anlage-s.gewinn', zeile: '4', kennzahlen: ['100'], label: 'Gewinn', column: null, value: 1190 }])
+      expect(s.lines).toEqual([{ id: 'anlage-s.gewinn', zeile: '4', kennzahlen: ['100'], label: 'Gewinn', column: null, value: 119_000 }])
     } finally {
       clearSuppliedLines()
     }

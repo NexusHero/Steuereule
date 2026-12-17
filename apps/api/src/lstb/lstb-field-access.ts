@@ -1,5 +1,5 @@
 import { LSTB_OPTIONAL_LINES, LSTB_SOCIAL_LINES, LSTB_SOLI_LINE, WAGE_TAX_CERTIFICATE_FIELDS, type WageTaxCertificateFieldId } from '@steuereule/core'
-import type { ScreenAccess } from '../common/screen-access.js'
+import { fieldCents, type ScreenAccess } from '../common/screen-access.js'
 import { storeLstbLines } from './lstb-data.js'
 import type { LstbLine, WageTaxCertificateRepository } from './lstb.repository.js'
 
@@ -24,7 +24,8 @@ export function lstbFieldAccess(lstb: WageTaxCertificateRepository): ScreenAcces
         ...Object.fromEntries(LSTB_LINE_FIELDS.map((line) => [line, r?.[line as LstbLine] ?? null])),
       }
     },
-    async write(userId, taxYear, _instance, field, value) {
+    async write(userId, taxYear, _instance, field, input) {
+      const value = input === null || input === 'unklar' ? null : fieldCents(input)
       if (LSTB_LINE_FIELDS.includes(field)) {
         // The same write as the mask's: the sum of Zeilen 23, 25, 26 and 27 follows the lines (ADR-0093).
         await storeLstbLines(lstb, userId, taxYear, { [field as LstbLine]: value }, 'certificate')
@@ -35,7 +36,7 @@ export function lstbFieldAccess(lstb: WageTaxCertificateRepository): ScreenAcces
         const lines = { kirchensteuer: r?.kirchensteuer ?? null, kirchensteuerEhegatte: r?.kirchensteuerEhegatte ?? null }
         await lstb.setChurchTax(userId, taxYear, { ...lines, [field]: value })
       } else {
-        await lstb.setField(userId, taxYear, field as WageTaxCertificateFieldId, value)
+        await lstb.setField(userId, taxYear, field as WageTaxCertificateFieldId, input === 'unklar' ? input : value)
       }
       return true
     },

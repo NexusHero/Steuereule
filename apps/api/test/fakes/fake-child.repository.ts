@@ -76,7 +76,7 @@ export class FakeChildRepository implements ChildRepository {
       lastName?: string
       geburtsdatum?: string
       taxId?: string | null
-      childBenefitClaimEur?: string | null
+      childBenefitClaimEur?: ChildRecord['childBenefitClaimEur']
     } & Partial<ChildDetails>,
   ): Promise<ChildRecord | null> {
     const record = this.store.get(id)

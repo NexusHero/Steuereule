@@ -1,3 +1,5 @@
+import { personalIncome } from '../tax-estimate/personal-income.js'
+import { asCents, type Cents, euroFromCents, maritalStatusFor } from '@steuereule/core'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { OWN_FIRST_BUSINESS } from '../business/business.repository.js'
 import {
@@ -36,23 +38,32 @@ export interface PrintoutGaps {
 
 /** The app's estimate as the owl reads it (`read_current_estimate`): the amounts, never a name or an id. */
 export function estimateReadingFrom(status: TaxEstimateStatus): AdvisorEstimateReading {
+  return projectEstimate(status, euroFromCents)
+}
+
+/** The MCP report keeps the counts and names the units at its wire boundary. */
+export function estimateReadingCents(status: TaxEstimateStatus): AdvisorEstimateReading<Cents> {
+  return projectEstimate(status, value => value)
+}
+
+function projectEstimate<M extends number>(status: TaxEstimateStatus, amount: (value: Cents) => M): AdvisorEstimateReading<M> {
   if (status.kind === 'offen') return { kind: 'open', missing: status.missing }
   if (status.kind === 'nicht-moeglich') return { kind: 'not-possible', reason: status.reason }
-  const range = (value: { readonly from: number; readonly to: number }) => ({ fromEur: value.from, toEur: value.to })
+  const range = (value: { readonly from: Cents; readonly to: Cents }) => ({ fromEur: amount(value.from), toEur: amount(value.to) })
   return {
     kind: 'computed',
     result: range(status.result),
-    workExpensesEur: status.werbungskosten,
+    workExpensesEur: amount(status.werbungskosten),
     provision: range(status.provision),
-    specialExpensesEur: status.specialExpenses,
+    specialExpensesEur: amount(status.specialExpenses),
     taxableIncome: range(status.taxableIncome),
     incomeTax: range(status.incomeTax),
     solidaritySurcharge: range(status.solidaritaetszuschlag),
-    creditedTaxEur: status.anrechnung,
-    prepaymentsEur: status.prepayments ?? 0,
+    creditedTaxEur: amount(status.anrechnung),
+    prepaymentsEur: amount(status.prepayments ?? asCents(0)),
     churchTaxOpen: status.churchTaxOpen,
     jointAssessment: status.jointAssessment === true,
-    breakdown: estimateLines(status),
+    breakdown: estimateLines(status, amount),
     rangeCauses: rangeCausesOf(status),
   }
 }
@@ -65,7 +76,7 @@ function rangeCausesOf(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): 
   const causes: string[] = []
   if (status.provision.from !== status.provision.to) {
     causes.push(
-      `Die abziehbaren Vorsorgeaufwendungen sind eine Spanne von ${EUR.format(status.provision.from)} bis ${EUR.format(status.provision.to)} €: Die App kennt den genauen abziehbaren Anteil der Beiträge noch nicht (z. B. Zusatzbeitrag, Kinderlosenzuschlag oder Höchstbetrag der sonstigen Vorsorge).`,
+      `Die abziehbaren Vorsorgeaufwendungen sind eine Spanne von ${EUR.format(euroFromCents(status.provision.from))} bis ${EUR.format(euroFromCents(status.provision.to))} €: Die App kennt den genauen abziehbaren Anteil der Beiträge noch nicht (z. B. Zusatzbeitrag, Kinderlosenzuschlag oder Höchstbetrag der sonstigen Vorsorge).`,
     )
   }
   if (status.laterAmounts) causes.push(`${status.laterAmounts} ${status.laterAmounts === 1 ? 'Betrag ist' : 'Beträge sind'} mit „Später eintragen“ markiert und noch nicht gerechnet.`)
@@ -80,15 +91,15 @@ function rangeCausesOf(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): 
  * reduction off the income tax a second time). The figures are the estimate's, none is computed here;
  * a step the estimate does not name is left out.
  */
-function estimateLines(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): AdvisorEstimateLine[] {
-  const line = (label: string, value: number | { readonly from: number; readonly to: number }): AdvisorEstimateLine =>
-    typeof value === 'number' ? { label, amountEur: value } : value.from === value.to ? { label, amountEur: value.from } : { label, fromEur: value.from, toEur: value.to }
+function estimateLines<M extends number>(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>, amount: (value: Cents) => M): AdvisorEstimateLine<M>[] {
+  const line = (label: string, value: Cents | { readonly from: Cents; readonly to: Cents }): AdvisorEstimateLine<M> =>
+    typeof value === 'number' ? { label, amountEur: amount(value) } : value.from === value.to ? { label, amountEur: amount(value.from) } : { label, fromEur: amount(value.from), toEur: amount(value.to) }
   const steps = status.breakdown
   const child = steps?.childAllowance
   const persons = steps?.persons ?? []
   const who = (index: number) => (persons.length > 1 ? ` Person ${index === 0 ? 'A' : 'B'}` : '')
   return [
-    ...persons.flatMap((person, i) => [line(`Einkünfte${who(i)} (nach Werbungskosten)`, person.incomeEur), line(`Werbungskosten${who(i)}`, person.workExpensesEur)]),
+    ...persons.flatMap((person, i) => [line(`Einkünfte${who(i)} (nach Werbungskosten)`, personalIncome(person)), line(`Werbungskosten${who(i)}`, person.workExpensesEur)]),
     ...(steps?.rentalSurplusEur !== undefined ? [line('Einkünfte aus Vermietung', steps.rentalSurplusEur)] : []),
     ...(steps ? [line('Summe der Einkünfte', steps.totalIncomeEur)] : []),
     line('Vorsorgeaufwendungen (abziehbar)', status.provision),
@@ -96,13 +107,13 @@ function estimateLines(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): 
     ...(steps && steps.extraordinaryBurdenEur > 0 ? [line('Außergewöhnliche Belastungen (abziehbar)', steps.extraordinaryBurdenEur)] : []),
     ...(child?.used ? [line('Kinderfreibeträge (angesetzt)', child.allowanceEur)] : []),
     line('Zu versteuerndes Einkommen', status.taxableIncome),
-    ...(steps ? [line('Tarifliche Einkommensteuer', steps.tariffTax), line('Steuerermäßigung § 35a EStG (schon abgezogen)', -steps.householdReductionEur)] : []),
+    ...(steps ? [line('Tarifliche Einkommensteuer', steps.tariffTax), line('Steuerermäßigung § 35a EStG (schon abgezogen)', asCents(-steps.householdReductionEur))] : []),
     ...(child?.used ? [line('Hinzugerechnetes Kindergeld', child.childBenefitEur)] : []),
     ...(steps?.capitalFlatTaxEur !== undefined ? [line('Abgeltungsteuer auf Kapitalerträge', steps.capitalFlatTaxEur)] : []),
     line('Festzusetzende Einkommensteuer', status.incomeTax),
     line('Solidaritätszuschlag', status.solidaritaetszuschlag),
     line('Angerechnete Steuer (Lohnsteuer, Quellensteuer)', status.anrechnung),
-    line('Vorauszahlungen', status.prepayments ?? 0),
+    line('Vorauszahlungen', status.prepayments ?? asCents(0)),
     line('Ergebnis (positiv = Erstattung, negativ = Nachzahlung)', status.result),
   ]
 }
@@ -148,7 +159,13 @@ export class AdvisorCaseDigest {
    */
   async advisorHousehold(userId: string, taxYear: number): Promise<AdvisorHousehold> {
     const spouse = await this.link.spouseForAdvisor(userId, taxYear)
-    if (!spouse) return { personB: null }
+    if (!spouse) {
+      const status = await this.confirmationService.readRawValues(userId, taxYear, ['stammdaten.familienstand', 'interview.familienstand'])
+      const confirmed = !!status['interview.familienstand'] && !status['stammdaten.familienstand'] &&
+        (await this.confirmationService.list(userId, taxYear)).some(mark => mark.key === 'interview.familienstand' && mark.confirmed)
+      const married = maritalStatusFor(status['stammdaten.familienstand'], status['interview.familienstand'], confirmed) === 'verheiratet'
+      return married ? { personB: null, married } : { personB: null }
+    }
     return {
       personB: {
         handle: PERSON_B_HANDLE,
@@ -194,8 +211,8 @@ export class AdvisorCaseDigest {
           chart: target.chart,
           lockedThrough: target.lockedThrough,
           smallBusiness: target.smallBusiness,
-          profitSoFarEur: summary.profitSoFarEur,
-          vatBalanceEur: summary.vatBalanceEur,
+          profitSoFarEur: euroFromCents(summary.profitSoFarEur),
+          vatBalanceEur: summary.vatBalanceEur === null ? null : euroFromCents(summary.vatBalanceEur),
           openBankItems: summary.openBankItems,
         },
       }
@@ -235,7 +252,9 @@ export class AdvisorCaseDigest {
       this.logger.warn(`printout plan failed: ${error instanceof Error ? error.name : 'error'}`)
       return undefined
     })
-    return { ...digest, furtherFacts: { ...digest.furtherFacts, printoutGaps: missing.map(describePrintoutGap), ...(printoutPlan ? { printoutPlan } : {}) } }
+    const blockers = printoutPlan?.unplanned.filter(code => code === 'anlageVAfa2022' || code === 'anlageVAfaAbweichung' || code === 'anlageVAfaVorjahr') ?? []
+    const gaps = [...missing.filter(code => code !== 'anlageVAfaNeu' || !blockers.includes('anlageVAfa2022')), ...blockers]
+    return { ...digest, furtherFacts: { ...digest.furtherFacts, printoutGaps: gaps.map(describePrintoutGap), ...(printoutPlan ? { printoutPlan } : {}) } }
   }
 
   /** What closes each printout gap, per person, child or object (ADR-0091, Nachtrag). */
@@ -248,7 +267,7 @@ export class AdvisorCaseDigest {
       spouse: spouse ? { spouseUserId: spouse.spouseUserId, recordable: spouse.recordable } : null,
       records,
       personalDataConsent: consent,
-      read: (dataUserId, year, keys) => this.confirmationService.readRawValues(dataUserId, year, keys),
+      read: (dataUserId, year, keys) => this.confirmationService.readMarkedValues(dataUserId, year, keys),
     })
   }
 

@@ -20,6 +20,7 @@ export interface ConversationStream {
   readonly abortedTurn: AbortedTurn | null
   readonly plan: AdvisorPlanView | null
   readonly pendingUserMessage: AdvisorChatMessageView | null
+  readonly chatOffline?: boolean
   readonly reconnecting: boolean
 }
 

@@ -27,6 +27,21 @@ afterEach(() => {
 })
 
 describe('Sheet behaviour', () => {
+  it('keeps the active form field visible when the keyboard reduces the available height', () => {
+    const { unmount } = renderUi(<Sheet onClose={() => {}}><input aria-label="Entfernung" /></Sheet>)
+    const field = screen.getByLabelText('Entfernung')
+    const reveal = vi.fn()
+    field.scrollIntoView = reveal
+    field.focus()
+    const viewport = window.visualViewport ?? window
+    viewport.dispatchEvent(new Event('resize'))
+    expect(reveal).toHaveBeenCalledWith({ block: 'center' })
+    field.blur()
+    viewport.dispatchEvent(new Event('resize'))
+    unmount()
+    expect(reveal).toHaveBeenCalledTimes(1)
+  })
+
   it('names the close button in the interface language when no label is passed', () => {
     renderUi(
       <Sheet onClose={() => {}}>

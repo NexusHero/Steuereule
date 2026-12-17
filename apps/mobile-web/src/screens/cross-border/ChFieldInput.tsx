@@ -5,6 +5,8 @@ import { SALARY_CERTIFICATE_SIGNED_FIELD } from '@steuereule/core'
 import type { PutSalaryCertificateFieldDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CrossBorderScreen.styles'
+import { useState } from 'react'
+import { useCertificateEdit } from '../shared/certificateEdits'
 import { salaryAmountFrom } from './salaryCertificateAmounts'
 
 export function ChFieldInput({
@@ -12,7 +14,6 @@ export function ChFieldInput({
   digit,
   required = false,
   value,
-  initial,
   onChangeText,
   onCommit,
 }: {
@@ -20,20 +21,22 @@ export function ChFieldInput({
   readonly digit: string
   readonly required?: boolean
   readonly value: string
-  readonly initial: string
   readonly onChangeText: (text: string) => void
   readonly onCommit: (value: PutSalaryCertificateFieldDto) => void
 }) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
-  function commit() {
+  const [unreadable, setUnreadable] = useState(false)
+  const { markEdited, commit } = useCertificateEdit(() => {
     const trimmed = value.trim()
-    if (trimmed === initial) return
-    if (trimmed === '') return onCommit({ kind: 'offen' })
     const parsed = salaryAmountFrom(trimmed, fieldId)
-    if (parsed !== null) onCommit({ kind: 'erfasst', value: parsed })
-  }
+    const invalid = trimmed !== '' && parsed === null
+    setUnreadable(invalid)
+    if (invalid) return false
+    onCommit(parsed === null ? { kind: 'offen' } : { kind: 'erfasst', value: parsed })
+    return true
+  })
   const label = `${tr('grenzgaenger.lohnausweis.ziffer', { n: digit })} · ${tr(`grenzgaenger.lohnausweis.felder.${fieldId}`)}`
   return (
     <View style={required ? styles.requiredFieldWrapper : undefined}>
@@ -42,13 +45,13 @@ export function ChFieldInput({
           <Text style={styles.requiredBadgeText}>{tr('grenzgaenger.pflichtfeld')}</Text>
         </View>
       ) : null}
-      <Feld label={label}>
+      <Feld label={label} {...(unreadable ? { error: tr('betrag.unlesbar') } : {})}>
         <Input
           // Ziffer 7 may be negative: the number pad has no minus sign.
           type={fieldId === SALARY_CERTIFICATE_SIGNED_FIELD ? 'text' : 'numeric'}
           accessibilityLabel={label}
           value={value}
-          onChange={onChangeText}
+          onChange={(next) => { markEdited(); onChangeText(next) }}
           placeholder="0"
           mono
           onSubmit={commit}

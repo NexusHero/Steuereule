@@ -91,7 +91,7 @@ describe('the printout opens the mask a value lives on', () => {
     ['lstb', 'lstb', ['onBack', 'onDone']],
     ['commute', 'workdays', ['onBack', 'onDone']],
     ['rente', 'pension', ['onBack', 'onDone']],
-    ['chLohnausweis', 'crossborder', ['onDone']],
+    ['chLohnausweis', 'crossborder', ['onBack', 'onDone']],
     ['kapital', 'capital', ['onBack', 'onDone']],
     ['vermietung', 'rental', ['onBack', 'onDone']],
     ['kind', 'children', ['onBack', 'onDone']],
@@ -113,12 +113,12 @@ describe('the printout opens the mask a value lives on', () => {
     }
   })
 
-  it('an interview value opens the Sonderausgaben questions, whatever the field', async () => {
+  it('opens the right entry for an interview value in the printout', async () => {
     renderRoute('Printout')
     await screen.findByTestId('stub-preview')
     press('preview', 'onInspectField', 'interview', 'dhf-miete')
     await screen.findByTestId('stub-catalog')
-    expect(propsOf('catalog')).toEqual({ entry: 'sonderausgaben', taxYear: YEAR, revisit: true })
+    expect(propsOf('catalog')).toEqual({ entry: 'lebenslagen', focusStep: 'dhf', taxYear: YEAR, revisit: true })
   })
 
   it.each([
@@ -142,7 +142,7 @@ describe('„Prüfen & bestätigen“ opens the mask a value lives on', () => {
     ['stammdaten', 'masterdata', ['onBack']],
     ['kopplung', 'masterdata', ['onBack']],
     ['commute', 'workdays', ['onBack', 'onDone']],
-    ['chLohnausweis', 'crossborder', ['onDone']],
+    ['chLohnausweis', 'crossborder', ['onBack', 'onDone']],
     ['kind', 'children', ['onBack', 'onDone']],
     ['assessment', 'assessment', ['onBack', 'onDone']],
     ['lstb', 'lstb', ['onBack', 'onDone', 'onSwitchTaxYear']],

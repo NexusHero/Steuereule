@@ -99,6 +99,99 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
   })
 
   describe('scrubUserMessagePii', () => {
+    it.each(['1.12.2025 250 €', '24.01.2024 1234,01 CHF', '3.4.2025 300 EUR'])('keeps the dated payment %s separate from contacts', payment => {
+      const prefix = 'Spende am ' + payment
+      expect(scrubUserMessagePii(prefix + ', Telefon 07621 123456')).toBe(prefix + ', Telefon [KONTAKT-GESCHÜTZT]')
+      expect(scrubUserMessagePii('Telefon 025 250 €')).toBe('Telefon [KONTAKT-GESCHÜTZT] €')
+      expect(scrubUserMessagePii('Geboren am ' + payment)).not.toContain(payment.split(' ')[0])
+    })
+
+    it.each(['Ab dem 1.3.2025 120 Tage Homeoffice', 'Seit 1.1.2025 120 km zur Arbeit', 'Bestellnummer 2025 250 €'])('does not start a phone match inside the year of %s', input => {
+      expect(scrubUserMessagePii(input)).toBe(input)
+    })
+
+    it.each([
+      '(07621) 123456', '07621 / 12 34 56', '(0761) 12 34 56', '(030) 1234567',
+      '07621 / 123456', '0151 / 123 456 78', '+49 (0) 7621 / 123456', '(030) 123-45-67',
+      '+41 (0)61 123 45 67', '0041 61 123 45 67', '(07621) 123 45 67 89', '(030) 12345',
+      '+49 170 123 456 78', '+49 (0)7621 123456', '07621 12 34 56', '0 7621 123456', '+43 1 2345678',
+      '0049 7621 123456', '+41 61 123 45 67', '07621 123456', '0151-12345678', '0171/1234567',
+    ])('masks all groups in %s even without a label', phone => {
+      expect(scrubUserMessagePii(phone + ', Kurs 1.200 €')).toBe('[KONTAKT-GESCHÜTZT], Kurs 1.200 €')
+    })
+
+    it.each([
+      ['Steuernummer', '93815/08152'], ['Steuernummer', '29 815 08158'],
+      ['Steuernummer', '2181508150'], ['StNr', '2893081508152'],
+      ['St.-Nr.', '2181508150'], ['Steuer-Nr.:', '01234567890'],
+      ['StNr.', '123 456 12345'], ['Steuernummer', '12 / 345 / 67890'],
+    ])('masks the entire labelled tax number %s %s', (label, value) => {
+      expect(scrubUserMessagePii(label + ' ' + value + ', Kurs 1.200 €')).toBe(label + ' [STEUERNR-GESCHÜTZT], Kurs 1.200 €')
+    })
+
+    it.each(['22/815/0815/4', '93815/08152', '29 815 08158', '2893081508152'])('masks the whole unlabelled tax number %s', value => {
+      expect(scrubUserMessagePii(value)).toBe('[STEUERNR-GESCHÜTZT]')
+    })
+
+    it.each([
+      'Zeitraum 01/2025 bis 06/2025', 'Grenzgänger von 01/2025 bis 09/2025', 'Ab 03/2025 arbeite ich im Homeoffice',
+      'Lohn 09/2025: 4.200 €', 'Bescheid vom 05/2024', 'Lohnabrechnung 01/2025', 'Zeitraum 01-2025 bis 06-2025',
+      'Zeitraum 01/2025 06/2025', 'Monate 01/2025 02/2025 03/2025', 'Zeitraum 01/2025 11/2025',
+      'Seit 03/2025 0 Tage Homeoffice', 'Lohn 01/2025 0 €', '03/2025 5 Tage', '11/2024 12/2024 01/2025 0 CHF',
+      'Rente ab 01 / 2025', 'Zeitraum 01/2025-06/2025',
+    ])('preserves a month/year in %s', message => {
+      expect(scrubUserMessagePii(message)).toBe(message)
+    })
+
+    it.each([['Ruf', '+49 (7621) 123456'], ['Tel', '7621 123456'], ['Tel.', '01/2025123'], ['Fax', '01/2025'], ['Telefon', '01/2025 123']])('protects the full %s number %s', (label, phone) => {
+      expect(scrubUserMessagePii(label + ' ' + phone)).toBe(label + ' [KONTAKT-GESCHÜTZT]')
+    })
+
+    it.each(['Handy 2025 120 € beruflich genutzt', 'Telefon 2025 600 €', 'Telefon 2025 600 CHF', 'Handy 2025 600,15 EUR', 'Handy 2025 20 %'])('retains the year and expense in %s', value => {
+      expect(scrubUserMessagePii(value)).toBe(value)
+    })
+
+    it.each(['0151 12345678', '07621 123456', '0151 123 45 678'])('protects the entire unlabelled phone after the payslip month %s', phone => {
+      expect(scrubUserMessagePii('ab 01/2025 ' + phone)).toBe('ab 01/2025 [KONTAKT-GESCHÜTZT]')
+    })
+
+    it('never exposes contact digits next to a sequence of months', () => {
+      expect(scrubUserMessagePii('01/2025 02/2025 0151 12345678')).toBe('01/2025 02/2025 [KONTAKT-GESCHÜTZT]')
+      for (const phone of ['01/2025 1234', '01/20251234', '01/2025-1234', '01/2025 0 1234']) {
+        expect(scrubUserMessagePii(phone)).toBe('[KONTAKT-GESCHÜTZT]')
+      }
+    })
+
+    it.each(['Arbeitszeit 08 - 17 Uhr', 'Kurs 0,50 € pro Seite', 'PLZ 01067', 'Lohnsteuer 06.900 €', 'Betrag 1234567890 EUR'])('keeps ordinary input %s', message => {
+      expect(scrubUserMessagePii(message)).toBe(message)
+    })
+
+    it('does not skip an ID followed by an amount', () => {
+      expect(scrubUserMessagePii('Steuer-ID 12 345 678 901 250 €')).toBe('Steuer-ID [STEUER-ID-GESCHÜTZT] 250 €')
+    })
+
+    it.each(['12 034 567 891', '123 045 678 91', '12 345 067 890', '024 762.913 58', '02476291358'])('does not mask only the tail of a grouped tax ID %s', id => {
+      expect(scrubUserMessagePii('Steuer-ID ' + id + ', 250 €')).toBe('Steuer-ID [STEUER-ID-GESCHÜTZT], 250 €')
+    })
+
+    it('keeps four labelled German and Swiss wages and care expenses while removing every identifier', () => {
+      const withheld = 'Telefon 07621 123456, Steuer-ID 12 345 678 901, Steuernummer 09/123/45678, IBAN DE89 3704 0044 0532 0130 00.'
+      const wages = [
+        'Person A Bruttoarbeitslohn 52.000,01 EUR, Lohnsteuer 9.810,39 EUR',
+        'Person A Lohnausweis Bruttolohn 85’000.01 CHF, Quellensteuer 3’500.01 CHF',
+        'Person B Lohnsteuerbescheinigung Bruttolohn 28.258,37 EUR, Lohnsteuer 1.601,03 EUR',
+        'Person B Lohnausweis Brutto 104 800.15 CHF, AHV 5 400.84 CHF, Netto 92 000.09 CHF',
+        'Kinderbetreuung 2.337,29 EUR',
+      ]
+      const [masked, ...remaining] = scrubUserMessagePii([withheld, ...wages].join('\n')).split('\n')
+      expect(remaining).toEqual(wages)
+      expect(masked).toBe('Telefon [KONTAKT-GESCHÜTZT], Steuer-ID [STEUER-ID-GESCHÜTZT], Steuernummer [STEUERNR-GESCHÜTZT], IBAN [IBAN-GESCHÜTZT].')
+    })
+
+    it.each(['Fax', 'Ruf', 'Tel.', 'Mobil', 'Handy'])('treats a number labelled %s as contact data', label => {
+      expect(scrubUserMessagePii(label + ': 07621 123456')).toBe(label + ': [KONTAKT-GESCHÜTZT]')
+    })
+
     it('replaces known profile names, tax IDs, IBANs, tax numbers, emails, and phones while preserving euro amounts', () => {
       const input =
         'Hallo, ich bin Markus Brenner (Steuer-ID 12 345 678 901, Steuernr 09/123/45678, IBAN DE89 3704 0044 0532 0130 00, Mail markus@example.com, Tel +49 170 1234567) und habe 1.250 € Fortbildung bezahlt.'

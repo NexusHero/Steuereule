@@ -1,7 +1,10 @@
+import { invoiceMoney, hasNonEuroCurrency } from '@steuereule/core/invoices'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
 import {
-  formatEur,
+  childcareLimitText,
+  asCents, euroFromCents, chfFromRappen, exactCentsFromText, documentFieldCents, type Cents,
+  formatEur, formatChf, majorText, fieldUnit, minorAmount,
   ISO_DATE_PATTERN,
   toGermanDate,
   scrubUserMessagePii,
@@ -65,18 +68,9 @@ export function parseGermanOrIsoDate(text: string): string | null {
   return null
 }
 
-/** An amount in euros, with or without a thousands separator: "1.700,00 EUR", "640 €", "9,90 EUR". */
-const EURO_AMOUNT = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*(?:€|eur|euro)\b/gi
-/** A line that names the total to pay; its amount wins over shipping or single items. */
-const TOTAL_LINE = /rechnungsbetrag|gesamtbetrag|endbetrag|zu zahlen|summe|gesamt|betrag der zuwendung/i
-
-export function extractEuroAmount(text: string): number | null {
-  const amountsOf = (line: string) =>
-    [...line.matchAll(EURO_AMOUNT)].map((m) => Number.parseFloat(m[1]!.replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.')))
-  const lines = text.split('\n')
-  const candidates = [...lines.filter((line) => TOTAL_LINE.test(line)), ...lines].flatMap(amountsOf)
-  const num = candidates.find((n) => Number.isFinite(n) && n >= 0)
-  return num === undefined ? null : Math.round(num)
+export function extractEuroCents(text: string): Cents | null {
+  const reading = invoiceMoney(text)
+  return reading.kind === 'exact' && 'cent' in reading.amount ? reading.amount.cent : null
 }
 
 const CATEGORY_LABELS: Readonly<Record<ReceiptVendorCategory, string>> = {
@@ -95,58 +89,70 @@ const CATEGORY_LABELS: Readonly<Record<ReceiptVendorCategory, string>> = {
  * from validated structured fields, never from model or document free text, so a prompt
  * injection or a name printed on the receipt has no path into the chat.
  */
-export function describeReceipt(category: ReceiptVendorCategory, amountEur: number | null, receiptDate: string | null): string {
-  const amount = amountEur !== null ? ` über ${formatEur(amountEur)}` : ''
+export function describeReceipt(category: ReceiptVendorCategory, amountEur: Cents | null, receiptDate: string | null): string {
+  const amount = amountEur !== null ? ` über ${formatEur(euroFromCents(amountEur))}` : ''
   const date = receiptDate !== null ? ` vom ${toGermanDate(receiptDate) ?? receiptDate}` : ''
   return `Beleg (${CATEGORY_LABELS[category]})${amount}${date} erkannt.`
 }
 
+function receiptHint(text: string) {
+  const lower = text.toLowerCase()
+  if (/spende|drk|caritas|unicef|gemeinnützig|zuwendung/.test(lower)) return 'spende'
+  if (/monitor|laptop|computer|hardware|drucker|schreibtisch|arbeitsmittel|büroausstattung/.test(lower)) return 'arbeitsmittel'
+  if (/fortbildung|kurs|seminar|zertifikat|weiterbildung|konferenz/.test(lower)) return 'fortbildung'
+  if (/umzug|spedition|möbeltransport/.test(lower)) return 'umzug'
+  if (/kita|kinderbetreuung|tagesmutter|hort/.test(lower)) return 'kinderbetreuung'
+  if (/handwerker|schornsteinfeger|wartung/.test(lower)) return 'handwerker'
+  return null
+}
+
 export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDataDto {
-  const combined = `${dto.fileName} ${dto.rawText ?? ''}`.toLowerCase()
+  const hint = receiptHint(dto.rawText ?? '') ?? receiptHint(dto.fileName)
   const receiptDate = parseGermanOrIsoDate(dto.rawText ?? '')
-  const amountEur = extractEuroAmount(dto.rawText ?? '')
+  const source = invoiceMoney(dto.rawText ?? '')
+  const originalAmount = source.kind === 'exact' ? source.amount : null
+  const cents = originalAmount && 'cent' in originalAmount ? originalAmount.cent : null
+  const amountEur = cents
   const derivedYear = receiptDate ? Number.parseInt(receiptDate.slice(0, 4), 10) : dto.taxYear
 
-  let vendorCategory: ReceiptVendorCategory = 'sonstiges'
+  const vendorCategory: ReceiptVendorCategory = !hint || hint === 'umzug' ? 'sonstiges' : hint
   let suggestedScreen: Screen | null = null
   let suggestedField: string | null = null
-  let suggestedValue: string | null = null
+  let suggestedValue: ParsedReceiptDataDto['suggestedValue'] = null
 
-  if (/spende|drk|caritas|unicef|gemeinnützig|zuwendung/.test(combined)) {
-    vendorCategory = 'spende'
-    if (amountEur !== null && amountEur > 0) {
+  if (hint === 'spende') {
+    if (cents !== null && cents > 0) {
       suggestedScreen = 'interview'
       suggestedField = 'spenden-betrag'
-      suggestedValue = String(amountEur)
+      suggestedValue = documentFieldCents(suggestedScreen, suggestedField, cents)
     }
-  } else if (/monitor|laptop|computer|hardware|drucker|schreibtisch|arbeitsmittel|büroausstattung/.test(combined)) {
-    vendorCategory = 'arbeitsmittel'
+  } else if (hint === 'arbeitsmittel') {
     // Work tools are their own Werbungskosten (Kz 320), not training (ADR-0076).
-    if (amountEur !== null && amountEur > 0) {
+    if (cents !== null && cents > 0) {
       suggestedScreen = 'commute'
       suggestedField = 'workEquipmentEur'
-      suggestedValue = String(amountEur)
+      suggestedValue = cents
     }
-  } else if (/fortbildung|kurs|seminar|zertifikat|weiterbildung|konferenz/.test(combined)) {
-    vendorCategory = 'fortbildung'
+  } else if (hint === 'fortbildung') {
     suggestedScreen = 'interview'
-    suggestedField = 'fortbildung'
-    suggestedValue = 'Ja'
-  } else if (/umzug|spedition|möbeltransport/.test(combined)) {
-    vendorCategory = 'sonstiges'
-    if (amountEur !== null && amountEur > 0) {
+    if (cents !== null && cents > 0) {
+      suggestedField = 'fortbildung-kosten'
+      suggestedValue = documentFieldCents(suggestedScreen, suggestedField, cents)
+    } else {
+      suggestedField = 'fortbildung'
+      suggestedValue = 'Ja'
+    }
+  } else if (hint === 'umzug') {
+    if (cents !== null && cents > 0) {
       suggestedScreen = 'interview'
       suggestedField = 'umzug-kosten'
-      suggestedValue = String(amountEur)
+      suggestedValue = documentFieldCents(suggestedScreen, suggestedField, cents)
     }
-  } else if (/kita|kinderbetreuung|tagesmutter|hort/.test(combined)) {
-    vendorCategory = 'kinderbetreuung'
-  } else if (/handwerker|schornsteinfeger|wartung/.test(combined)) {
-    vendorCategory = 'handwerker'
   }
 
   return {
     vendorCategory,
+    ...(originalAmount && { originalAmount }),
     receiptDate,
     amountEur,
     suggestedScreen,
@@ -155,6 +161,18 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
     summary: describeReceipt(vendorCategory, amountEur, receiptDate),
     taxYear: Number.isFinite(derivedYear) ? derivedYear : dto.taxYear,
   }
+}
+
+function grossBreakdown(invoice: CraftsmanInvoiceRead): string {
+  const parts = invoice.grossCosts
+  if (!parts) return ''
+  const money = (cents: Cents) => formatEur(euroFromCents(cents))
+  const work = 'Arbeitslohn ' + money(parts.labour) + ' + Anfahrt ' + money(parts.travel)
+  const base = money(asCents(parts.labour + parts.travel))
+  if (parts.material === null) return work + ' = ' + base + '. '
+  const total = parts.labour + parts.travel + parts.material
+  const check = total === invoice.invoiceTotalCents ? '' : 'Bitte prüfe die Differenz zum Rechnungsbetrag. '
+  return work + ' + Material ' + money(parts.material) + ' = ' + money(asCents(total)) + '. ' + check + 'Ohne Material bleiben ' + base + '. '
 }
 
 /**
@@ -172,14 +190,14 @@ export function craftsmanProposal(invoice: CraftsmanInvoiceRead) {
   ]
   return {
     label: 'Handwerkerleistung: Lohnanteil (Summe im Jahr)',
-    reason: `Arbeitskosten ${formatEur(invoice.labourEur ?? 0)} ${how}; Material zählt nicht (§ 35a Abs. 3 EStG). ${warnings.join(' ')}`,
+    reason: `Arbeitskosten ${formatEur(euroFromCents(invoice.labourCents ?? asCents(0)))} ${how}; Material zählt nicht (§ 35a Abs. 3 EStG). ${warnings.join(' ')}`,
     sourceId: 'estg-35a' as OwlSourceId,
     companionFields: {
       'haushalt-gate': 'Ja',
-      ...(invoice.invoiceTotalEur ? { 'haushalt-handwerker-rechnungsbetrag': String(invoice.invoiceTotalEur) } : {}),
+      ...(invoice.invoiceTotalCents ? { 'haushalt-handwerker-rechnungsbetrag': majorText(documentFieldCents('interview', 'haushalt-handwerker-rechnungsbetrag', invoice.invoiceTotalCents)) } : {}),
     },
     // The invoice says none of the three conditions of § 35a: asked here, by the app (real-data run: never asked).
-    summaryText: `Handwerkerrechnung über ${invoice.invoiceTotalEur ? formatEur(invoice.invoiceTotalEur) : '? €'} erkannt, davon Arbeitskosten ${formatEur(invoice.labourEur ?? 0)} (${how}). Nach [estg-35a] ermäßigt das die Steuer um 20 % der Arbeitskosten. ${warnings.join(' ')} Drei Fragen dazu, die die Rechnung nicht beantwortet: Habt ihr per Überweisung bezahlt (nicht bar)? War die Arbeit in eurem eigenen Haushalt (selbst bewohnt)? Gab es dafür eine öffentliche Förderung (KfW, BAFA, Zuschuss)? Bitte prüfe auch den Lohnanteil:`,
+    summaryText: `${grossBreakdown(invoice)}Handwerkerrechnung über ${invoice.invoiceTotalCents ? formatEur(euroFromCents(invoice.invoiceTotalCents)) : '? €'} erkannt, davon Arbeitskosten ${formatEur(euroFromCents(invoice.labourCents ?? asCents(0)))} (${how}). Nach [estg-35a] ermäßigt das die Steuer um 20 % der Arbeitskosten. ${warnings.join(' ')} Drei Fragen dazu, die die Rechnung nicht beantwortet: Habt ihr per Überweisung bezahlt (nicht bar)? War die Arbeit in eurem eigenen Haushalt (selbst bewohnt)? Gab es dafür eine öffentliche Förderung (KfW, BAFA, Zuschuss)? Bitte prüfe auch den Lohnanteil:`,
   }
 }
 
@@ -213,8 +231,17 @@ export function proposalDetailsFor(parsed: ParsedReceiptDataDto, donationUndated
       summaryText: `${summary} Nach [estg-33] habe ich den Betrag zu euren Krankheitskosten gerechnet; abziehbar ist der Teil über der zumutbaren Belastung:`,
     }
   }
+  if (parsed.suggestedScreen === 'interview' && parsed.suggestedField === 'fortbildung-kosten') {
+    return {
+      label: 'Fortbildungskosten vor Erstattungen',
+      companionFields: { fortbildung: 'Ja' },
+      reason: 'Prüfe vor der Übernahme den beruflichen Anlass und mögliche Erstattungen. Trage nur den selbst getragenen Anteil ein.',
+      sourceId: 'estg-9-1',
+      summaryText: `${summary} Prüfe den Eigenanteil vor der Übernahme. Steuerfreie Erstattungen mindern die abziehbaren Kosten [estg-9-1] [estg-3c-1].`,
+    }
+  }
   if (parsed.suggestedScreen === 'interview' && parsed.suggestedField === 'fortbildung') {
-    const sourceId: OwlSourceId = parsed.vendorCategory === 'arbeitsmittel' ? 'estg-9-1-6' : 'estg-9-1-4a'
+    const sourceId: OwlSourceId = parsed.vendorCategory === 'arbeitsmittel' ? 'estg-9-1-6' : 'estg-9-1'
     return {
       label:
         parsed.vendorCategory === 'arbeitsmittel'
@@ -223,7 +250,7 @@ export function proposalDetailsFor(parsed: ParsedReceiptDataDto, donationUndated
       reason:
         parsed.vendorCategory === 'arbeitsmittel'
           ? 'Sofortabzug beruflicher Arbeitsmittel nach § 9 Abs. 1 Nr. 6 EStG aus geprüftem Beleg.'
-          : 'Werbungskostenabzug für berufliche Fortbildung nach § 9 Abs. 1 Nr. 4a EStG.',
+          : 'Prüfe für die berufliche Fortbildung nach § 9 Abs. 1 EStG den selbst getragenen Betrag und mögliche Erstattungen.',
       sourceId,
       summaryText: `${summary} Nach [${sourceId}] habe ich den Werbungskosten-Entwurf für deine Akte vorbereitet:`,
     }
@@ -274,22 +301,22 @@ export function sanitizeExtractedTarget(
   if (!securityBlocked && suggestedScreen === null && raw.vendorCategory === 'spende' && raw.amountEur !== null && raw.amountEur !== undefined && raw.amountEur > 0) {
     suggestedScreen = 'interview'
     suggestedField = 'spenden-betrag'
-    suggestedValue = String(Math.round(raw.amountEur))
+    suggestedValue = documentFieldCents(suggestedScreen, suggestedField, asCents(minorAmount(raw.amountEur)))
   }
 
   // A model that files work tools under training gets corrected: they are Kz 320 (ADR-0076).
   // Only a plain „Ja“ or amount is corrected; anything else stays for the PII firewall to judge.
-  const plainSuggestion = suggestedValue === null || suggestedValue === 'Ja' || /^\d+$/.test(suggestedValue)
+  const plainSuggestion = suggestedValue === null || suggestedValue === 'Ja' || typeof suggestedValue === 'number' || /^\d+$/.test(suggestedValue)
   if (!securityBlocked && plainSuggestion && raw.vendorCategory === 'arbeitsmittel' && raw.amountEur !== null && raw.amountEur !== undefined && raw.amountEur > 0) {
     suggestedScreen = 'commute'
     suggestedField = 'workEquipmentEur'
-    suggestedValue = String(Math.round(raw.amountEur))
+    suggestedValue = asCents(minorAmount(raw.amountEur))
   }
 
   const parsed: ParsedReceiptDataDto = {
     vendorCategory: raw.vendorCategory,
     receiptDate: raw.receiptDate ?? null,
-    amountEur: raw.amountEur !== null && raw.amountEur !== undefined ? Math.round(raw.amountEur) : null,
+    amountEur: raw.amountEur == null ? null : asCents(minorAmount(raw.amountEur)),
     suggestedScreen,
     suggestedField,
     suggestedValue,
@@ -317,18 +344,20 @@ export function hashDonation(item: DonationItem): DonationItem {
  * field the model chose. An order confirmation or a quote gets no draft.
  */
 export function applyCraftsmanInvoice(parsed: ParsedReceiptDataDto, invoice: CraftsmanInvoiceRead): ParsedReceiptDataDto {
-  const labour = invoice.notAnInvoice ? null : invoice.labourEur
+  const labour = invoice.notAnInvoice || invoice.settlement ? null : invoice.labourCents
   return {
     ...parsed,
     vendorCategory: 'handwerker',
-    amountEur: invoice.invoiceTotalEur ?? parsed.amountEur,
+    amountEur: invoice.invoiceTotalCents ?? parsed.amountEur,
     suggestedScreen: labour ? 'interview' : null,
     suggestedField: labour ? 'haushalt-handwerker-betrag' : null,
-    suggestedValue: labour ? String(labour) : null,
+    suggestedValue: labour ? documentFieldCents('interview', 'haushalt-handwerker-betrag', labour) : null,
     taxYear: invoice.taxYear ?? parsed.taxYear,
     summary: invoice.notAnInvoice
       ? 'Auftragsbestätigung oder Angebot eines Handwerkers: Für die Steuerermäßigung zählt erst die Rechnung, bezahlt per Überweisung. Lade bitte die Rechnung hoch.'
-      : parsed.summary,
+      : invoice.settlement
+        ? 'Abschlag und Schlussrechnung bitte gemeinsam prüfen. Welcher bereits bezahlte Lohnanteil ist im Zahlungsjahr noch nicht erfasst?'
+        : parsed.summary,
   }
 }
 
@@ -353,14 +382,14 @@ export function childcareSummary(period: { from: string; to: string }, taxYear: 
   const to = toGermanDate(period.to) ?? period.to
   return paid === null
     ? `Betreuungsbescheid gelesen: Betreuung vom ${from} bis ${to} (Anlage Kind Zeile 67). Den Betrag trag bitte ein, was ihr ${taxYear} tatsächlich gezahlt habt; der Bescheid nennt nur den Monatsbeitrag.`
-    : `Betreuungsbescheinigung gelesen: Betreuung vom ${from} bis ${to}, ${taxYear} gezahlt ${formatEur(paid)} (Anlage Kind Zeile 67). Nach [estg-10-1-5] zählen davon 80 %, höchstens 4.800 € je Kind. Prüf bitte, ob ihr alles unbar gezahlt habt:`
+    : `Betreuungsbescheinigung gelesen: Betreuung vom ${from} bis ${to}, ${taxYear} gezahlt ${formatEur(paid)} (Anlage Kind Zeile 67). Nach [estg-10-1-5] zählen davon ${childcareLimitText(taxYear)}. Prüf bitte, ob ihr alles unbar gezahlt habt:`
 }
 
 function validateSuggestedTarget(raw: z.infer<typeof STAGE1_EXTRACTION_SCHEMA>) {
   let securityBlocked = false
   let suggestedScreen: Screen | null = null
   let suggestedField: string | null = null
-  let suggestedValue: string | null = null
+  let suggestedValue: string | Cents | null = null
 
   if (raw.suggestedScreen !== null || raw.suggestedField !== null) {
     const targetCheck = validateStageTarget(raw.suggestedScreen ?? '', raw.suggestedField ?? '')
@@ -378,9 +407,48 @@ function validateSuggestedTarget(raw: z.infer<typeof STAGE1_EXTRACTION_SCHEMA>) 
       suggestedScreen = targetCheck.screen
       suggestedField = cleanField
       suggestedValue = raw.suggestedValue ? raw.suggestedValue.trim().slice(0, 120) : null
-      // Amounts are whole euros in every field a receipt fills; a model's „45678.90“ was refused on apply.
-      if (suggestedValue !== null && /^\d+[.,]\d{1,2}$/.test(suggestedValue)) suggestedValue = String(Math.round(Number(suggestedValue.replace(',', '.'))))
+      if (suggestedValue !== null && fieldUnit(suggestedScreen, cleanField) === 'cent' && /^\d+(?:[.,]\d{1,2})?$/.test(suggestedValue)) {
+        const cents = exactCentsFromText(suggestedValue.replace(',', '.'))
+        suggestedValue = documentFieldCents(suggestedScreen, cleanField, cents)
+      }
     }
   }
   return { securityBlocked, suggestedScreen, suggestedField, suggestedValue }
+}
+
+/** A general receipt model may classify a document but must never choose a currency or change a total. */
+export function checkedInvoice(parsed: ParsedReceiptDataDto, rawText: string, specialised: boolean) {
+  const source = invoiceMoney(rawText)
+  const original = source.kind === 'exact' ? source.amount : null
+  const unit = parsed.suggestedScreen && parsed.suggestedField && fieldUnit(parsed.suggestedScreen, parsed.suggestedField)
+  const foreign = original && 'rappen' in original
+  const review = hasNonEuroCurrency(rawText) || foreign || (!specialised && (source.kind === 'review' || (!original && (unit || parsed.amountEur != null)) || (unit && unit !== 'cent')))
+  if (review) {
+    const hint = original && 'rappen' in original ? formatChf(chfFromRappen(original.rappen)) + ' erkannt. Bitte die Zuordnung zum CHF-Feld prüfen.' : 'Bitte Rechnungsbetrag und Währung am Original prüfen.'
+    return {
+      review: true,
+      parsed: { ...parsed, ...(original && { originalAmount: original }), amountEur: null, suggestedScreen: null, suggestedField: null, suggestedValue: null, summary: hint },
+    }
+  }
+  if (!original || 'rappen' in original || specialised) return { review: false, parsed: { ...parsed, ...(original && { originalAmount: original }) } }
+  const amountEur = original.cent
+  if (parsed.vendorCategory === 'fortbildung' && amountEur > 0 && receiptHint(rawText) === 'fortbildung' &&
+      (parsed.suggestedValue === null || parsed.suggestedValue === 'Ja' || typeof parsed.suggestedValue === 'number')) {
+    return { review: false, parsed: {
+      ...parsed, originalAmount: original, amountEur,
+      suggestedScreen: 'interview' as const, suggestedField: 'fortbildung-kosten',
+      suggestedValue: documentFieldCents('interview', 'fortbildung-kosten', amountEur),
+      summary: describeReceipt(parsed.vendorCategory, amountEur, parsed.receiptDate),
+    } }
+  }
+  return {
+    review: false,
+    parsed: {
+      ...parsed,
+      originalAmount: original,
+      amountEur,
+      ...(unit ? { suggestedValue: documentFieldCents(parsed.suggestedScreen!, parsed.suggestedField!, original.cent) } : {}),
+      summary: describeReceipt(parsed.vendorCategory, amountEur, parsed.receiptDate),
+    },
+  }
 }

@@ -174,7 +174,7 @@ describe('HTTP E2E (no-DB): Beleg upload/download/delete, LStB parse & atomic LS
     const parsedBody = parseRes.json()
     expect(parsedBody.lstb.fields.bruttoarbeitslohn.value).toBe(54320)
     expect(parsedBody.lstb.fields.lohnsteuer.value).toBe(9840)
-    expect(parsedBody.lstb.fields.sozialversicherung.value).toBe(10912)
+    expect(parsedBody.lstb.fields.sozialversicherung.value).toBe(10911.76)
     // The three values and the lines 23a, 25–27 and 24 (empty: 0).
     expect(parsedBody.lstb.stagedActionIds).toHaveLength(8)
 
@@ -209,7 +209,7 @@ describe('HTTP E2E (no-DB): Beleg upload/download/delete, LStB parse & atomic LS
       payload: {
         bruttoarbeitslohn: 54320,
         lohnsteuer: 9840,
-        sozialversicherung: 10912,
+        sozialversicherung: 10911.76,
         receiptId: uploaded.id,
         actionIds: parsedBody.lstb.stagedActionIds,
       },
@@ -219,7 +219,7 @@ describe('HTTP E2E (no-DB): Beleg upload/download/delete, LStB parse & atomic LS
       kind: 'vollstaendig',
       bruttoarbeitslohn: 54320,
       lohnsteuer: 9840,
-      sozialversicherung: 10912,
+      sozialversicherung: 10911.76,
     })
 
     // Second write without overwriteExisting returns 409 conflict

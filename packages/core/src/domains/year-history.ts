@@ -1,6 +1,8 @@
-import { employeeLumpSum, type AssessmentPositionId, type AssessmentPositionValues } from './assessment'
+import { asCents, centsFromEuro, HUNDRED_EUROS, WHOLE_EURO, type Cents } from '../common/cents'
+import { incomeTaxCents } from '../common/tariff-charge'
+import { employeeLumpSum, type AssessmentPositionId } from './assessment'
 import type { Range } from '../common/range'
-import { incomeTax, isSupportedIncomeTaxYear, splittingTariff } from '../math/tarif'
+import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
 
 /**
  * Steuer-Verlauf (ADR-0098): the four key figures of every year, each with its tier, and the change to
@@ -12,7 +14,7 @@ import { incomeTax, isSupportedIncomeTaxYear, splittingTariff } from '../math/ta
  */
 
 export type HistoryTier = 'bescheid' | 'schaetzung' | 'offen'
-export type HistorySource = 'bescheid' | 'lohnsteuerbescheinigung' | 'lohnausweis' | 'erklaerung' | 'schaetzung'
+export type HistorySource = 'bescheid' | 'lohnsteuerbescheinigung' | 'lohnausweis' | 'lohn_de_ch' | 'erklaerung' | 'schaetzung'
 
 export type HistoryValue =
   | { readonly tier: 'bescheid'; readonly value: number; readonly source: HistorySource }
@@ -27,39 +29,39 @@ export type HistoryDelta =
 
 export type HistoryFigure = HistoryValue & { readonly delta: HistoryDelta }
 
-/** Wage facts of one person in EUR; a Swiss wage converted at the year's rate (ADR-0042). */
-export interface WageFacts {
-  readonly gross: number
-  readonly wageTax: number
-  readonly solidaritaetszuschlag: number
-  readonly churchTax: number
-  readonly socialSecurity: number
-  readonly source: 'lohnsteuerbescheinigung' | 'lohnausweis'
+/** Wage facts of one person in euro cents; a Swiss wage converted at the year's rate (ADR-0042). */
+export interface WageFacts<Amount extends number = number> {
+  readonly gross: Amount
+  readonly wageTax: Amount
+  readonly solidaritaetszuschlag: Amount
+  readonly churchTax: Amount
+  readonly socialSecurity: Amount
+  readonly source: 'lohnsteuerbescheinigung' | 'lohnausweis' | 'lohn_de_ch'
   readonly exchangeRate: { readonly rate: number; readonly period: string } | null
 }
 
-export interface WorkExpenseParts {
-  readonly fahrtweg: number
-  readonly homeoffice: number
-  readonly arbeitsmittel: number
-  readonly sonstiges: number
+export interface WorkExpenseParts<Amount extends number = number> {
+  readonly fahrtweg: Amount
+  readonly homeoffice: Amount
+  readonly arbeitsmittel: Amount
+  readonly sonstiges: Amount
 }
 
-export interface PersonYearFacts {
-  readonly wage: WageFacts | null
+export interface PersonYearFacts<Amount extends number = number> {
+  readonly wage: WageFacts<Amount> | null
   /** What the declaration (today's answers or, once filed, the frozen version) claims. */
-  readonly declaredWorkExpenses: WorkExpenseParts | null
+  readonly declaredWorkExpenses: WorkExpenseParts<Amount> | null
 }
 
 /** The core's estimate of one filing, as the Cockpit computes it (ADR-0094); null when it cannot. */
 export interface EstimateFacts {
-  readonly result: Range
-  readonly incomeTax: Range
-  readonly taxableIncome: Range
+  readonly result: Range<Cents>
+  readonly incomeTax: Range<Cents>
+  readonly taxableIncome: Range<Cents>
   /** Sonderausgaben as the estimate counts them (the lump sum or the entered amounts, whichever is higher): one number, not a range. */
-  readonly specialExpensesEur?: number
+  readonly specialExpensesEur?: Cents
   /** Außergewöhnliche Belastungen after the zumutbare Belastung (§ 33 EStG), as the estimate counts them; absent without its breakdown. */
-  readonly extraordinaryBurdensEur?: number
+  readonly extraordinaryBurdensEur?: Cents
 }
 
 /**
@@ -70,11 +72,11 @@ export interface FilingYearFacts {
   readonly person: 'A' | 'B' | null
   readonly estimate: EstimateFacts | null
   /** The positions read from the Bescheid; null without a Bescheid. Unread positions are absent. */
-  readonly assessment: AssessmentPositionValues | null
+  readonly assessment: Partial<Record<AssessmentPositionId, Cents>> | null
   /** The refund of the version frozen at submission; null when nothing was filed in the app. */
-  readonly declaredRefund: number | null
+  readonly declaredRefund: Cents | null
   /** The last estimate before the Bescheid, frozen with the submission. */
-  readonly estimateAtSubmission: Range | null
+  readonly estimateAtSubmission: Range<Cents> | null
 }
 
 export interface YearHistoryInput {
@@ -82,7 +84,7 @@ export interface YearHistoryInput {
   readonly filingType: 'einzel' | 'zusammen'
   /** A year known only from an uploaded Bescheid (ADR-0098 §4, `extern-erledigt`). */
   readonly eckjahr: boolean
-  readonly people: { readonly A: PersonYearFacts; readonly B: PersonYearFacts | null }
+  readonly people: { readonly A: PersonYearFacts<Cents>; readonly B: PersonYearFacts<Cents> | null }
   readonly filings: readonly FilingYearFacts[]
   /** What the year still lacks for an estimate (the estimate's `missing`). */
   readonly missing: readonly string[]
@@ -157,6 +159,10 @@ export interface YearHistoryEntry {
 // Values
 // ---------------------------------------------------------------------------------------------
 
+function sumCounts(...amounts: number[]): Cents {
+  return amounts.reduce<Cents>((sum, value) => asCents(sum + asCents(value)), asCents(0))
+}
+
 const exact = (value: number, source: HistorySource): HistoryValue => ({ tier: 'bescheid', value, source })
 const estimated = (range: Range, source: HistorySource): HistoryValue => ({ tier: 'schaetzung', range, source })
 const open = (missing: readonly string[]): HistoryValue => ({ tier: 'offen', missing })
@@ -168,7 +174,7 @@ function sumValues(values: readonly HistoryValue[], source: HistorySource): Hist
   const missing = values.flatMap((v) => (v.tier === 'offen' ? v.missing : []))
   if (values.some((v) => v.tier === 'offen')) return open([...new Set(missing)])
   const ranges = values.map((v) => rangeOf(v)!)
-  const total = { from: ranges.reduce((s, r) => s + r.from, 0), to: ranges.reduce((s, r) => s + r.to, 0) }
+  const total = { from: sumCounts(...ranges.map(r => r.from)), to: sumCounts(...ranges.map(r => r.to)) }
   return values.every((v) => v.tier === 'bescheid') ? exact(total.from, source) : estimated(total, source)
 }
 
@@ -277,7 +283,7 @@ function rawNet(input: YearHistoryInput, person: 'A' | 'B'): RawNet {
     const missing = open([MISSING_WAGE])
     return { brutto, lohnsteuer: missing, solidaritaetszuschlag: missing, kirchensteuer: missing, sozialversicherung: missing, netto: missing, nettoQuote: missing, exchangeRates: [] }
   }
-  const netto = wage.gross - wage.wageTax - wage.solidaritaetszuschlag - wage.churchTax - wage.socialSecurity
+  const netto = sumCounts(wage.gross, -wage.wageTax, -wage.solidaritaetszuschlag, -wage.churchTax, -wage.socialSecurity)
   const brutto = exact(wage.gross, wage.source)
   const nettoValue = exact(netto, wage.source)
   return {
@@ -295,7 +301,12 @@ function rawNet(input: YearHistoryInput, person: 'A' | 'B'): RawNet {
 function sumNet(a: RawNet, b: RawNet | null): RawNet {
   if (b === null) return a
   const source = (x: HistoryValue): HistorySource => (x.tier === 'offen' ? 'lohnsteuerbescheinigung' : x.source)
-  const add = (key: keyof Omit<RawNet, 'exchangeRates' | 'nettoQuote'>) => sumValues([a[key], b[key]], source(a[key]))
+  const add = (key: keyof Omit<RawNet, 'exchangeRates' | 'nettoQuote'>) => {
+    const first = source(a[key])
+    const second = source(b[key])
+    const mixed = first !== second && first !== 'bescheid' && second !== 'bescheid'
+    return sumValues([a[key], b[key]], mixed ? 'lohn_de_ch' : first)
+  }
   const brutto = add('brutto')
   const netto = add('netto')
   return {
@@ -313,7 +324,8 @@ function sumNet(a: RawNet, b: RawNet | null): RawNet {
 const partsTotal = (p: WorkExpenseParts) => p.fahrtweg + p.homeoffice + p.arbeitsmittel + p.sonstiges
 
 function rawWorkExpenses(input: YearHistoryInput, person: 'A' | 'B', yearOpen: boolean): RawWorkExpenses {
-  const lumpSum = employeeLumpSum(input.year)
+  const allowance = employeeLumpSum(input.year)
+  const lumpSum = allowance === null ? null : centsFromEuro(allowance)
   const declared = input.people[person]?.declaredWorkExpenses ?? null
   if (hasAssessment(input, person)) {
     const total = assessedOf(input, person, 'werbungskosten')
@@ -379,9 +391,11 @@ function filingValue(filing: FilingYearFacts, position: 'erstattung' | 'festgese
 }
 
 /** Grenzsteuersatz in whole % from the core's tariff: the tax on the next 100 € of zvE. */
-function marginalRate(zvE: number, year: number, joint: boolean): number {
-  const tariff = (v: number) => (joint ? splittingTariff(v, 0, year) : incomeTax(v, year))
-  return Math.round(tariff(Math.max(0, zvE) + 100) - tariff(Math.max(0, zvE)))
+function marginalRate(zvE: Cents, year: IncomeTaxYear, joint: boolean): number {
+  const filing = joint ? 'joint' : 'single'
+  const base = asCents(Math.max(0, zvE))
+  const extra = incomeTaxCents(asCents(base + HUNDRED_EUROS), year, filing) - incomeTaxCents(base, year, filing)
+  return extra / WHOLE_EURO
 }
 
 function rawMarginal(input: YearHistoryInput): HistoryValue | null {
@@ -417,11 +431,11 @@ function rawYear(input: YearHistoryInput): RawYear {
   const refunds = input.filings.map((f) => filingValue(f, 'erstattung', (e) => e.result, input.missing))
   const amount = refunds.length === 0 ? open(input.missing.length > 0 ? input.missing : ['erklaerung']) : sumValues(refunds, refunds[0]!.tier === 'offen' ? 'schaetzung' : refunds[0]!.source)
   const declaredAll = input.filings.map((f) => f.declaredRefund)
-  const declared = declaredAll.length > 0 && declaredAll.every((d) => d !== null) ? declaredAll.reduce<number>((s, d) => s + d!, 0) : null
+  const declared = declaredAll.length > 0 && declaredAll.every((d) => d !== null) ? sumCounts(...declaredAll.map(d => d!)) : null
   const assessedRefund = amount.tier === 'bescheid' && amount.source === 'bescheid' ? amount.value : null
   const before = input.filings.map((f) => f.estimateAtSubmission)
   const estimateBeforeAssessment =
-    before.length > 0 && before.every((r) => r !== null) ? { from: before.reduce((s, r) => s + r!.from, 0), to: before.reduce((s, r) => s + r!.to, 0) } : null
+    before.length > 0 && before.every((r) => r !== null) ? { from: sumCounts(...before.map(r => r!.from)), to: sumCounts(...before.map(r => r!.to)) } : null
 
   const taxes = input.filings.map((f) => filingValue(f, 'festgesetzteSteuer', (e) => e.incomeTax, input.missing))
   const incomeTaxValue = taxes.length === 0 ? open(input.missing.length > 0 ? input.missing : ['erklaerung']) : sumValues(taxes, taxes[0]!.tier === 'offen' ? 'schaetzung' : taxes[0]!.source)
@@ -437,7 +451,7 @@ function rawYear(input: YearHistoryInput): RawYear {
     refund: {
       amount,
       declared,
-      difference: declared !== null && assessedRefund !== null ? assessedRefund - declared : null,
+      difference: declared !== null && assessedRefund !== null ? sumCounts(assessedRefund, -declared) : null,
       estimateBeforeAssessment,
       sumOfSingleFilings: input.filingType === 'einzel' && input.filings.length > 1,
     },

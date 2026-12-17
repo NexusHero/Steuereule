@@ -30,15 +30,15 @@ describe('evaluateStagedDraft — „Werte übernehmen“ stays blocked until th
     const result = evaluateStagedDraft(
       draft({ bruttoarbeitslohn: field('48000', 'ok'), lohnsteuer: field('7600', 'pruefen', true), sozialversicherung: field('9000', 'ok') }),
     )
-    expect(result).toMatchObject({ allIntegers: true, hasUnconfirmedYellow: false, hasWiderspruch: false })
+    expect(result).toMatchObject({ allAmountsPresent: true, hasUnconfirmedYellow: false, hasWiderspruch: false })
   })
 
-  it('takes a corrected amount with cents as whole euros instead of silently blocking (real case 2024)', () => {
+  it('keeps the cents of a corrected insurance contribution', () => {
     const result = evaluateStagedDraft(
       draft({ bruttoarbeitslohn: field('78565', 'pruefen', true), lohnsteuer: field('18669', 'pruefen', true), sozialversicherung: field('18145,99', 'pruefen', true) }),
     )
     expect(result).toMatchObject({ readyToApply: true, hasUnconfirmedYellow: false, hasWiderspruch: false })
-    expect(result.values.sozialversicherung).toBe(18146)
+    expect(result.values.sozialversicherung).toBe(18145.99)
   })
 
   it('lets an unreadable social insurance stay empty and open, without blocking (ADR-0083)', () => {
@@ -56,9 +56,9 @@ describe('evaluateStagedDraft — „Werte übernehmen“ stays blocked until th
 describe('evaluateStagedDraft — the further lines', () => {
   const three = { bruttoarbeitslohn: field('48000', 'ok'), lohnsteuer: field('7200', 'ok'), sozialversicherung: field('9555', 'ok') }
 
-  it('rounds whole-euro lines as the mask does and keeps the cents of the Soli', () => {
+  it('keeps cents on church tax and the solidarity surcharge', () => {
     const result = evaluateStagedDraft({ ...draft(three), lines: { kirchensteuer: field('576,40', 'ok'), solidaritaetszuschlag: field('12,34', 'ok'), kvArbeitnehmer: field('', 'ok') } })
-    expect(result.lineValues).toEqual({ kirchensteuer: 576, solidaritaetszuschlag: 12.34 })
+    expect(result.lineValues).toEqual({ kirchensteuer: 576.4, solidaritaetszuschlag: 12.34 })
     expect(result.readyToApply).toBe(true)
   })
 

@@ -57,6 +57,7 @@ describe('KatalogScreen', () => {
     renderCatalog('lebenslagen')
 
     expect(await screen.findByText('Hast du eine doppelte Haushaltsführung?')).toBeTruthy()
+    expect(screen.getByTestId('katalog-status-dhf').textContent).toContain('Noch offen')
     expect(screen.getByText('Ja')).toBeTruthy()
     expect(screen.getByText('Nein')).toBeTruthy()
   })
@@ -169,6 +170,16 @@ describe('KatalogScreen', () => {
     expect(onBack).toHaveBeenCalledOnce()
   })
 
+  it('shows the saved income selection when only the depot detail is still open', async () => {
+    server.use(http.get(`*/v1/steuerjahre/${TAX_YEAR}/interview`, () => HttpResponse.json({
+      answers: { einkuenfte: 'Beides' }, nextStep: { kind: 'question', id: 'kap-depot' }, openItems: 2,
+    })))
+    renderCatalog('einkuenfte')
+    const edit = await screen.findByText(/Kapitalerträge.*Vermietung.*ändern/)
+    fireEvent.click(edit)
+    expect(await screen.findByTestId('katalog-option-einkuenfte-Beides')).toBeTruthy()
+  })
+
   it('reopens on the last question instead of immediately firing onDone when revisited via Back (revisit=true)', async () => {
     const onDone = vi.fn()
     server.use(
@@ -183,6 +194,7 @@ describe('KatalogScreen', () => {
     renderCatalog('lebenslagen', { onDone, revisit: true })
 
     expect(await screen.findByTestId('katalog-option-nebenjob-Minijob')).toBeTruthy()
+    expect(screen.getByTestId('katalog-status-nebenjob').textContent).toContain('Trifft nicht zu')
     expect(onDone).not.toHaveBeenCalled()
   })
 
@@ -254,6 +266,7 @@ describe('KatalogScreen', () => {
     renderCatalog('lebenslagen', { onDone, revisit: true })
 
     const input = await screen.findByTestId('katalog-input-dhf-miete')
+    expect(screen.getByTestId('katalog-status-dhf-miete').textContent).toContain('Zurückgestellt')
     expect(onDone).not.toHaveBeenCalled()
 
     fireEvent.change(input, { target: { value: '1500' } })

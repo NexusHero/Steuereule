@@ -1,5 +1,6 @@
+import type { StoredDraft } from '../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
-import { isNewRecordId, provenanceKey, todayIso, type AdvisorActionProposal } from '@steuereule/core'
+import { isNewRecordId, provenanceKey, todayIso, type MarkedValue } from '@steuereule/core'
 import { OWL_EFFECT_REPOSITORY, type OwlEffectRecord, type OwlEffectRepository } from '../owl-effect/owl-effect.repository.js'
 import { AdvisorEffectPreviewer } from './advisor-effect-previewer.js'
 import type { ConfirmedDraftEffects } from './confirmed-draft-effects.js'
@@ -16,7 +17,7 @@ export class OwlEffectRecorder implements ConfirmedDraftEffects {
     @Inject(AdvisorEffectPreviewer) private readonly previewer: AdvisorEffectPreviewer,
   ) {}
 
-  async preview(userId: string, taxYear: number, drafts: readonly AdvisorActionProposal[]): Promise<readonly OwlEffectRecord[]> {
+  async preview(userId: string, taxYear: number, drafts: readonly StoredDraft[]): Promise<readonly OwlEffectRecord[]> {
     const previewEffect = this.previewer.previewEffectRangeFor(userId, taxYear)
     if (previewEffect === undefined) return []
     const day = todayIso()
@@ -26,10 +27,10 @@ export class OwlEffectRecorder implements ConfirmedDraftEffects {
       // A row the draft would create does not exist yet, so there is nothing to preview.
       if (isNewRecordId(draft.instance)) continue
       // The values the card's preview writes: the companions first, the field last.
-      const target = { screen: draft.screen, instance: draft.instance, ...(draft.person ? { person: draft.person } : {}), values: [...Object.entries(draft.companionFields ?? {}), [draft.field, draft.newValue]] as [string, string][] }
+      const target = { screen: draft.screen, instance: draft.instance, ...(draft.person ? { person: draft.person } : {}), values: [...Object.entries(draft.companionFields ?? {}), [draft.field, draft.newValue]] as [string, NonNullable<MarkedValue>][] }
       const effect = await previewEffect(target)
       if (effect.kind === 'computed') {
-        records.push({ userId, taxYear, actionId: draft.actionId, fieldKey: provenanceKey(draft.screen, draft.field, draft.instance ?? undefined), effectFromEur: Math.round(effect.from), effectToEur: Math.round(effect.to), confirmedOn: day })
+        records.push({ userId, taxYear, actionId: draft.actionId, fieldKey: provenanceKey(draft.screen, draft.field, draft.instance ?? undefined), effectFromCent: effect.from, effectToCent: effect.to, confirmedOn: day })
       }
     }
     return records

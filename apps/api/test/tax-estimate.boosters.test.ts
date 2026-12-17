@@ -48,8 +48,8 @@ describe('TaxEstimateService — § 35a & § 33 boosters (always on since ADR-00
     const noGate = range(await withoutGate.service.getState('u', 2025))
     const gated = range(await withGate.service.getState('u', 2025))
     // 20 % of the labour share, capped at 1.200 € (§ 35a Abs. 3 EStG); the refund grows at least by that.
-    expect(noGate.incomeTax.from - gated.incomeTax.from).toBe(1200)
-    expect(gated.result.from).toBeGreaterThanOrEqual(noGate.result.from + 1200)
+    expect(noGate.incomeTax.from - gated.incomeTax.from).toBe(120_000)
+    expect(gated.result.from).toBeGreaterThanOrEqual(noGate.result.from + 120_000)
   })
 
   it('applies § 35a household reduction and § 33 medical burden when boosters are enabled (single & couple)', async () => {
@@ -72,7 +72,7 @@ describe('TaxEstimateService — § 35a & § 33 boosters (always on since ADR-00
     const boosted = range(await boostedEnv.service.getState('u', 2025))
 
     expect(boosted.taxableIncome.from).toBeLessThan(baseline.taxableIncome.from)
-    expect(boosted.incomeTax.from).toBeLessThan(baseline.incomeTax.from - 600)
+    expect(boosted.incomeTax.from).toBeLessThan(baseline.incomeTax.from - 60_000)
     expect(boosted.result.from).toBeGreaterThan(baseline.result.from)
 
     // Couple joint estimate
@@ -102,7 +102,7 @@ describe('TaxEstimateService — § 35a & § 33 boosters (always on since ADR-00
     const cBoosted = range(await coupleBoosted.service.getState('a', 2025))
 
     expect(cBoosted.taxableIncome.from).toBeLessThan(cBase.taxableIncome.from)
-    expect(cBoosted.incomeTax.from).toBeLessThan(cBase.incomeTax.from - 1000)
+    expect(cBoosted.incomeTax.from).toBeLessThan(cBase.incomeTax.from - 100_000)
   })
 })
 

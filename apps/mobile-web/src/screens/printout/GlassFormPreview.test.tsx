@@ -86,6 +86,7 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
             vacationDays: 25,
             sickDays: 5,
             homeOfficeDays: 80,
+            otherWorkplaceAvailable: true,
             oneWayKm: 20,
             transport: 'pkw',
             workplace: 'Basel',
@@ -220,13 +221,13 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
       fireEvent.change(await screen.findByLabelText(inputLabel), { target: { value } })
       fireEvent.click(screen.getByText('Direkt speichern'))
     }
-    const editKz110 = (value: string) => edit(/Anlage N · Zeile 6 \(Kz 110 Bruttoarbeitslohn\): 64000/, /Direkteingabe Anlage N · Zeile 6/, value)
+    const editKz110 = (value: string) => edit(/Anlage N · Zeile 5 \(Kz 110 Bruttoarbeitslohn\): 64000/, /Direkteingabe Anlage N · Zeile 5/, value)
 
     it('without expert mode a click jumps to the input mask and offers no direct input', async () => {
       serveLiveValues(singleN())
       const onInspectField = open('anlage-n', N_FIELDS)
 
-      fireEvent.click(await screen.findByLabelText(/Anlage N · Zeile 6 \(Kz 110 Bruttoarbeitslohn\): 64000/))
+      fireEvent.click(await screen.findByLabelText(/Anlage N · Zeile 5 \(Kz 110 Bruttoarbeitslohn\): 64000/))
 
       expect(onInspectField).toHaveBeenCalledWith('lstb', 'bruttoarbeitslohn', 'A')
       expect(await screen.findByText(/Feld .*Kz 110/)).toBeTruthy()
@@ -259,7 +260,7 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
       open('anlage-n', N_FIELDS)
 
       fireEvent.click(await screen.findByText('Person B'))
-      await edit(/Kz 110 Bruttoarbeitslohn\): 51000/, /Direkteingabe Anlage N · Zeile 6/, '52000')
+      await edit(/Kz 110 Bruttoarbeitslohn\): 51000/, /Direkteingabe Anlage N · Zeile 5/, '52000')
 
       expect(await screen.findByText('Gespeichert.')).toBeTruthy()
       expect(puts).toEqual([{ person: 'B', body: { kind: 'erfasst', value: 52000 } }])
@@ -283,9 +284,9 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
       const puts = serveLstbPut(forms)
       open('anlage-n', N_FIELDS)
 
-      await editKz110('68,5')
+      await editKz110('68,501')
 
-      expect(await screen.findByText(/Bitte einen ganzen Betrag eingeben/)).toBeTruthy()
+      expect(await screen.findByText(/Das ist kein Betrag/)).toBeTruthy()
       expect(puts).toEqual([])
     })
 

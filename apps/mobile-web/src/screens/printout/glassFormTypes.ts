@@ -10,6 +10,7 @@ export interface GlassFormRow {
   readonly value: string
   readonly person?: 'A' | 'B' | 'gemeinsam' | undefined
   readonly provenanceLabel: string
+  readonly receiptId?: string
   readonly screen: Screen
   readonly field?: string | undefined
 }

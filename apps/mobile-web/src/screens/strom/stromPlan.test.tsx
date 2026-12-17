@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Answers } from '@steuereule/core'
-import type { TileFacts } from '../cockpit/tiles'
+import { selectionChanges, type Answers } from '@steuereule/core'
+import { EMPTY_CH_SALARY_CERTIFICATE_RESPONSE } from '../../../test/test-msw-server'
+import { visibleTiles, type TileFacts } from '../cockpit/tiles'
 import { nextOpenStep, slugOf, stepAfter, stepBefore, stepFromSlug, stepPosition, stromProgress, stromSteps, type StromStep } from './stromPlan'
 
 const BASIS: Answers = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' }
@@ -67,9 +68,23 @@ describe('the Strom order (ADR-0089)', () => {
     // A whole year in Switzerland: no German certificate.
     expect(slugs(stromSteps(ch, chFacts({})))).toEqual(['basis', 'schweiz', 'arbeitsweg', 'auswahl', 'fertig'])
     // The way-to-work mask records the change of job: the German certificate joins the Strom, and is open.
-    const changed = chFacts({ commute: { inputs: { secondFrom: '01.11.2024', secondOneWayKm: 82 }, workdays: {} } } as Partial<TileFacts>)
+    const routes = { periodTo: '31.10.2024', oneWayKm: 30, secondFrom: '01.11.2024', secondOneWayKm: 82 }
+    const change = (secondTransport: 'pkw' | null) => chFacts({
+      ch: {
+        ...EMPTY_CH_SALARY_CERTIFICATE_RESPONSE,
+        exchangeRate: { month: '2024-12', rate: 1.07, mode: 'amtlich' },
+        foldStatus: { kind: 'bestimmt', einnahmen: 50000, vorsorgeaufwand: 5000, anrechnung: 2000 },
+      },
+      commute: {
+        inputs: { ...routes, workdays: [1, 2, 3, 4, 5], vacationDays: 30, sickDays: 0, homeOfficeDays: 0, workplace: null, transport: 'pkw', secondTransport },
+        workdays: { weekdays: 262, workdays: 232, commuteDays: 232 },
+        commuterAllowance: null,
+      },
+    })
+    expect(nextOpenStep(ch, change(null))).toEqual({ kind: 'maske', id: 'arbeitsweg' })
+    const changed = change('pkw')
     expect(slugs(stromSteps(ch, changed))).toEqual(['basis', 'schweiz', 'arbeitsweg', 'lohnsteuerbescheinigung', 'auswahl', 'fertig'])
-    expect(nextOpenStep(ch, { ...changed, ch: { foldStatus: { kind: 'bestimmt' }, exchangeRate: 1 } } as unknown as TileFacts)).toEqual({ kind: 'maske', id: 'lstb' })
+    expect(nextOpenStep(ch, changed)).toEqual({ kind: 'maske', id: 'lstb' })
     // A certificate already entered (scan, owl) counts as a change too.
     expect(slugs(stromSteps(ch, chFacts({ lstb: LSTB_DONE } as Partial<TileFacts>)))).toContain('lohnsteuerbescheinigung')
   })
@@ -149,6 +164,18 @@ describe('Person B in the Strom (Echtdatentest 18.11.2026)', () => {
     expect(slugs(stromSteps(noJob, married(noJob, JOINT))).filter((s) => s.startsWith('partner-'))).toEqual([])
   })
 
+  it('opens the business of B, adding wage questions only for a mixed job', () => {
+    const solo: Answers = { ...MARRIED, 'partner-job': 'Selbstständig' }
+    const mixed: Answers = { ...MARRIED, 'partner-job': 'Beides' }
+    const household = married(solo, JOINT, { partnerBusiness: null })
+    expect(slugs(stromSteps(solo, household)).filter((s) => s.startsWith('partner-'))).toEqual([])
+    expect(slugs(stromSteps(mixed, married(mixed, JOINT)))).toContain('partner-schweiz')
+    const tile = visibleTiles(household).find(t => t.id === 'selbststaendig')
+    expect(tile?.route).toEqual({ screen: 'Business', person: 'B' })
+    expect(tile?.status(household)).toBe('offen')
+    expect(visibleTiles(married(solo, null)).some(t => t.id === 'selbststaendig')).toBe(false)
+  })
+
   it('leaves Person B out when the couple files separately or B has an account of their own', () => {
     expect(slugs(stromSteps(MARRIED, married(MARRIED, { ...JOINT, joint: false }))).some((s) => s.startsWith('partner'))).toBe(false)
     expect(slugs(stromSteps(MARRIED, married(MARRIED, null))).some((s) => s.startsWith('partner'))).toBe(false)
@@ -163,6 +190,21 @@ describe('Person B in the Strom (Echtdatentest 18.11.2026)', () => {
     expect(stromProgress(MARRIED, married(MARRIED, JOINT, own))).toEqual({ done: 5, total: 8 })
   })
 
+  it('opens only the two missing Swiss rates, then the summary, for a joint return with a child and a donation', () => {
+    const changes = selectionChanges(MARRIED, { spenden: 'Ja' }, MARRIED)
+    const answers: Answers = { ...MARRIED, ...Object.fromEntries(changes.map(item => [item.questionId, item.value])), 'spenden-betrag': '200' }
+    const ch = (exchangeRate: number | null) => ({ foldStatus: { kind: 'bestimmt' }, exchangeRate })
+    const both = (a: number | null, b: number | null) => married(answers,
+      { ...JOINT, ch: ch(b), commute: COMMUTE_DONE } as unknown as Partial<NonNullable<TileFacts['partner']>>,
+      { ch: ch(a), commute: COMMUTE_DONE, children: { kinder: [{}] } } as unknown as Partial<TileFacts>)
+    const first = nextOpenStep(answers, both(null, null))
+    expect(first && slugOf(first)).toBe('schweiz')
+    const second = stepAfter(first!, answers, both(1.07, null))
+    expect(slugOf(second)).toBe('partner-schweiz')
+    expect(stepAfter(second, answers, both(1.07, 1.07))).toEqual({ kind: 'fertig' })
+    expect(nextOpenStep(answers, both(1.07, 1.07))).toEqual({ kind: 'fertig' })
+  })
+
   it('suggests nothing while the data of B is still loading', () => {
     expect(nextOpenStep(MARRIED, married(MARRIED, { ...JOINT, pending: true }))).toBeNull()
     expect(stromProgress(MARRIED, married(MARRIED, { ...JOINT, pending: true }))).toBeNull()
@@ -171,5 +213,19 @@ describe('Person B in the Strom (Echtdatentest 18.11.2026)', () => {
   it('every partner step has an address segment that leads back to it', () => {
     const deToo: Answers = { ...MARRIED, 'partner-de-job': 'Auch in Deutschland' }
     for (const step of stromSteps(deToo, married(deToo, JOINT))) expect(stepFromSlug(slugOf(step))).toEqual(step)
+  })
+})
+
+describe('the income selection leads to data entry', () => {
+  it.each(['Rente', 'Angestellt'] as const)('opens the capital fields after the broker question with %s', (job) => {
+    const answers: Answers = { ...BASIS, job, einkuenfte: 'Kapitalerträge', 'kap-depot': 'Deutscher Broker' }
+    const f = facts(answers, { path: job === 'Rente' ? 'rente' : 'angestellte' })
+    expect(stepAfter({ kind: 'thema', id: 'einkuenfte' }, answers, f)).toEqual({ kind: 'maske', id: 'kapital' })
+    expect(stepFromSlug('partner-kapital')).toBeNull()
+  })
+  it('keeps an empty rental and a depot as separate tasks', () => {
+    const answers: Answers = { ...BASIS, einkuenfte: 'Beides', 'kap-depot': 'Deutscher Broker', 'vermietung-art': 'Einfach' }
+    expect(slugs(stromSteps(answers, facts(answers)))).toEqual(expect.arrayContaining(['kapital', 'vermietung']))
+    expect(stepAfter({ kind: 'maske', id: 'kapital' }, answers, facts(answers))).toEqual({ kind: 'maske', id: 'vermietung' })
   })
 })

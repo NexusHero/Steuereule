@@ -15,6 +15,12 @@ export function formatNumberIn(language: string, n: number, options?: Intl.Numbe
   return n.toLocaleString(intlLocale(language), options)
 }
 
+/** Attach the exact two digits after grouping the integral part, including near MAX_SAFE_INTEGER. */
+export function formatMinorIn(language: string, whole: number, fraction: string): string {
+  const format = new Intl.NumberFormat(intlLocale(language), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return format.formatToParts(whole).map(part => part.type === 'fraction' ? fraction.padEnd(2, '0') : part.value).join('')
+}
+
 /** An amount of money in the app language with its currency sign: `34,99 €` in German, `€34.99` in English. */
 export function formatMoneyIn(language: string, amount: number, currency: string, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(intlLocale(language), { ...options, style: 'currency', currency: currency.toUpperCase() }).format(amount)

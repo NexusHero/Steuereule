@@ -2,8 +2,8 @@
 // contract without a database (ADR-0004). The writes mirror the real repository's upsert + return
 // semantics; the derived Abgleich/Frist stay in BescheidService (ADR-014/048: facts stored, never
 // the derived state).
-import type { AppealOutcome, AssessmentStatus } from '@steuereule/core'
-import type { AssessmentRecord, AssessmentRepository, AssessmentStoredField } from '../../src/assessment/assessment.repository.js'
+import type { Cents, AppealOutcome, AssessmentStatus } from '@steuereule/core'
+import type { AssessmentCell, AssessmentRecord, AssessmentRepository, AssessmentStoredField } from '../../src/assessment/assessment.repository.js'
 
 function key(userId: string, taxYear: number): string {
   return `${userId}::${taxYear}`
@@ -34,7 +34,7 @@ export class FakeAssessmentRepository implements AssessmentRepository {
     return Promise.resolve([...this.store.values()].filter((r) => r.userId === userId).sort((a, b) => a.taxYear - b.taxYear))
   }
 
-  setField(userId: string, taxYear: number, field: AssessmentStoredField, value: string | null): Promise<AssessmentRecord> {
+  setField(userId: string, taxYear: number, field: AssessmentStoredField, value: AssessmentCell): Promise<AssessmentRecord> {
     const k = key(userId, taxYear)
     const existing = this.store.get(k) ?? this.leer(userId, taxYear)
     // The field arrives from a route parameter (the pipe has checked it); the fake still builds the record from
@@ -89,7 +89,7 @@ export class FakeAssessmentRepository implements AssessmentRepository {
     return Promise.resolve(updated)
   }
 
-  setAppealOutcome(userId: string, taxYear: number, outcome: AppealOutcome, amount: string | null): Promise<AssessmentRecord> {
+  setAppealOutcome(userId: string, taxYear: number, outcome: AppealOutcome, amount: Cents | null): Promise<AssessmentRecord> {
     const k = key(userId, taxYear)
     const updated: AssessmentRecord = { ...(this.store.get(k) ?? this.leer(userId, taxYear)), appealOutcome: outcome, appealOutcomeAmount: amount }
     this.store.set(k, updated)

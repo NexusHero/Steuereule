@@ -2,7 +2,7 @@
 // repositories: an acquisition after the year, the Sonder-AfA set and cleared, unknown assets, the car's
 // private use that cannot be computed, and a Kleinunternehmer's private use booked without VAT. All synthetic.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { accountFor } from '@steuereule/core'
+import { accountFor, centsFromEuro } from '@steuereule/core'
 import { AuditService } from '../src/audit/audit.service.js'
 import { composeBusinessService } from '../src/business/business.composition.js'
 import { HebesatzDirectory } from '../src/business/hebesatz.js'
@@ -26,7 +26,7 @@ function setup() {
 }
 
 const machine = { label: 'Fräse', account: '0440', acquisitionDate: '2025-01-10', acquisitionCostCents: 1_200_000, method: 'linear', usefulLifeYears: 5 } as const
-const petrolCar = { drive: 'verbrenner', acquired: '2023-03-01', listPriceGrossEur: 40_000, businessShareOver50: true, monthsInBusiness: 12, method: 'pauschal', totalCostsEur: 10_000 } as const
+const petrolCar = { drive: 'verbrenner', acquired: '2023-03-01', listPriceGrossEur: centsFromEuro(40_000), businessShareOver50: true, monthsInBusiness: 12, method: 'pauschal', totalCostsEur: centsFromEuro(10_000) } as const
 
 describe('AssetService (ADR-0101 §16, §22)', () => {
   const previous = process.env.SELBSTSTAENDIGE_ENABLED
@@ -87,7 +87,7 @@ describe('AssetService (ADR-0101 §16, §22)', () => {
     // Below the car's total costs of 10.000 € (Kostendeckelung, BMF 18.11.2009 Rn. 18): not capped.
     // § 19 Abs. 1 UStG: the Kleinunternehmer owes no VAT on the Wertabgabe (§ 3 Abs. 9a Nr. 1 UStG).
     const computed = await service.companyCar('u', YEAR, A1, petrolCar)
-    expect(computed).toMatchObject({ kind: 'berechnet', method: 'pauschal', privateUseEur: 4_800, capped: false, vat: null })
+    expect(computed).toMatchObject({ kind: 'berechnet', method: 'pauschal', privateUseEur: centsFromEuro(4_800), capped: false, vat: null })
     const [entry, ...rest] = await service.bookCompanyCar('u', YEAR, A1, petrolCar)
     expect(rest).toEqual([])
     expect(entry).toMatchObject({ date: '2025-12-31', documentNumber: 'Kfz-Privat-2025' })

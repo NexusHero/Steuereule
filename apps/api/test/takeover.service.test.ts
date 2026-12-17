@@ -1,3 +1,5 @@
+import { centsFromEuro } from '@steuereule/core'
+import { asCents } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): UebernahmeService against the fake repositories. The copy
 // moves ALL of the previous year's facts (LStB, Rente, Kapital, every Vermietungsobjekt) — the
 // stored field strings travel UNVERÄNDERT (open stays open, ADR-032) — and every copied value gets
@@ -57,17 +59,17 @@ describe('UebernahmeService', () => {
     const response = await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
     expect(response).toEqual({ markings: LSTB_FIELDS_2025 })
-    // Die kopierten Feld-Strings sind unverändert (die ehrlichen Zustände reisen mit).
+    // Die Centbeträge bleiben bei der Übernahme unverändert.
     const copy = await lstb.findForUserAndYear(USER_ID, TARGET_YEAR)
-    expect(copy).toMatchObject({ bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: '9000' })
+    expect(copy).toMatchObject({ bruttoarbeitslohn: asCents(5000000), lohnsteuer: asCents(800000), sozialversicherung: asCents(900000) })
   })
 
   it('M2: kopiert ALLE Fakten — LStB + Rente + Kapital + jedes Vermietungsobjekt, je eine Kennzeichnung', async () => {
     lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: '9000' })
-    pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '12000', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
-    capital.seed({ userId: USER_ID, taxYear: 2025, kapitalertraege: '3000' })
-    rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200' })
-    rental.seed({ id: 'alt-2', userId: USER_ID, taxYear: 2025, mieteinnahmen: '7200', anschaffungskosten: '80000', baujahr: '2001', werbungskosten: null })
+    pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+    capital.seed({ userId: USER_ID, taxYear: 2025, kapitalertraege: centsFromEuro(3000) })
+    rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(10000000), baujahr: '1995', werbungskosten: asCents(120000) })
+    rental.seed({ id: 'alt-2', userId: USER_ID, taxYear: 2025, mieteinnahmen: asCents(720000), anschaffungskosten: asCents(8000000), baujahr: '2001', werbungskosten: null })
 
     const response = await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
@@ -81,16 +83,16 @@ describe('UebernahmeService', () => {
 
     // Die kopierten Fakten: Rente + Kapital unverändert, zwei Objekte mit allen Feld-Strings.
     const pensionCopy = await pension.findForUserAndYear(USER_ID, TARGET_YEAR)
-    expect(pensionCopy).toMatchObject({ rentenart: 'GesetzlicheRente', jahresbetrag: '12000', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+    expect(pensionCopy).toMatchObject({ rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
     const capitalCopy = await capital.findForUserAndYear(USER_ID, TARGET_YEAR)
-    expect(capitalCopy).toMatchObject({ kapitalertraege: '3000' })
+    expect(capitalCopy).toMatchObject({ kapitalertraege: centsFromEuro(3000) })
     const propertyCopies = await rental.listForUserAndYear(USER_ID, TARGET_YEAR)
     expect(propertyCopies).toHaveLength(2)
-    expect(propertyCopies.map((o) => o.werbungskosten).sort()).toEqual(['1200', null])
+    expect(propertyCopies.map((o) => o.werbungskosten).sort()).toEqual([120000, null])
   })
 
   it('ADR-0099 §8: carries each object’s key and purchase date, so the Verlauf follows it across the years', async () => {
-    rental.seed({ id: 'alt-1', propertyKey: 'whg-lindenweg', userId: USER_ID, taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200', anschaffungsdatum: '2023-04-01', erhaltungsaufwand: '[{"betrag":4300,"datum":null}]' })
+    rental.seed({ id: 'alt-1', propertyKey: 'whg-lindenweg', userId: USER_ID, taxYear: 2025, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(10000000), baujahr: '1995', werbungskosten: asCents(120000), anschaffungsdatum: '2023-04-01', erhaltungsaufwand: [{ betrag: asCents(430000), datum: null }] })
 
     await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
@@ -123,7 +125,7 @@ describe('UebernahmeService', () => {
   })
 
   it('M2: eine Übernahme mit NUR Rente (kein LStB) funktioniert — der Fakt zählt, nicht die Anlage', async () => {
-    pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '12000', rentenbeginnJahr: null, alterBeiRentenbeginn: null })
+    pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: null, alterBeiRentenbeginn: null })
 
     const response = await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
@@ -156,22 +158,22 @@ describe('UebernahmeService', () => {
 
   it('ADR-0052 §7: ein im Zieljahr schon eingetragener Wert gewinnt — die Kopie wird ein Vorschlag', async () => {
     lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: null })
-    await lstb.setField(USER_ID, TARGET_YEAR, 'bruttoarbeitslohn', '52000')
+    await lstb.setField(USER_ID, TARGET_YEAR, 'bruttoarbeitslohn', asCents(5200000))
 
     const response = await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
-    expect((await lstb.findForUserAndYear(USER_ID, TARGET_YEAR))?.bruttoarbeitslohn).toBe('52000')
+    expect((await lstb.findForUserAndYear(USER_ID, TARGET_YEAR))?.bruttoarbeitslohn).toBe(5200000)
     expect(response.markings).toEqual([{ itemKey: 'lstb.lohnsteuer', lastYear: 2025, confirmed: false }])
     expect(await repository.find(USER_ID, TARGET_YEAR, 'lstb.bruttoarbeitslohn')).toMatchObject({
       provenance: { kind: 'nutzer' },
       confirmed: true,
-      proposal: { value: '50000', provenance: { kind: 'uebernahme', lastYear: 2025 } },
+      proposal: { value: 5000000, provenance: { kind: 'uebernahme', lastYear: 2025 } },
     })
   })
 
   it('ein zweiter Kopierversuch bleibt ein 409, auch wenn die Übernahme nur Vorschläge hinterließ', async () => {
     lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: null, sozialversicherung: null })
-    await lstb.setField(USER_ID, TARGET_YEAR, 'bruttoarbeitslohn', '52000')
+    await lstb.setField(USER_ID, TARGET_YEAR, 'bruttoarbeitslohn', asCents(5200000))
     await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
     await expect(service.takeOver(USER_ID, TARGET_YEAR, 2025)).rejects.toThrow('already taken over')
@@ -187,8 +189,8 @@ describe('UebernahmeService', () => {
   describe('the takeover is one unit of work', () => {
     function seedEveryFact(): void {
       lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: '9000' })
-      pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '12000', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
-      rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200' })
+      pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+      rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(10000000), baujahr: '1995', werbungskosten: asCents(120000) })
     }
 
     it('a failure halfway leaves nothing written, and the retry takes the year over', async () => {

@@ -3,8 +3,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   GERMAN_DATE_PATTERN,
   calculateWorkdays,
+  commuteIncomplete,
+  hasSecondWay,
+  validCommutePeriods,
+  effectivePublicHolidays,
   holidaysOnWorkdays,
-  weekdaysInPeriod,
+  commuteCalendarByWay,
   commuterAllowanceByWay,
   type GermanState,
   type HolidayRegion,
@@ -21,7 +25,7 @@ import { integerFrom } from '../shared/integer'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { usePendingMutations } from '../shared/usePendingMutations'
 import { useTrackField } from '../shared/useTrackField'
-import { wholeEurosFrom } from '../shared/wholeEuros'
+import { parseGermanAmount } from '../shared/germanNumber'
 
 export type Transport = 'pkw' | 'oepnv' | 'andere'
 export const TRANSPORT: readonly Transport[] = ['pkw', 'oepnv', 'andere']
@@ -53,9 +57,9 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const save = useCommuteControllerPut()
 
   const [workdays, setWorkdays] = useState<readonly IsoWeekday[]>((saved?.workdays as IsoWeekday[] | undefined) ?? [1, 2, 3, 4, 5])
-  const [vacation, setVacation] = useState(textFrom(saved?.vacationDays))
-  const [sick, setSick] = useState(textFrom(saved?.sickDays))
-  const [homeOffice, setHomeOffice] = useState(textFrom(saved?.homeOfficeDays))
+  const [vacation, setVacation] = useState(() => saved?.vacationDaysKnown === false ? '' : daysText(saved?.vacationDays))
+  const [sick, setSick] = useState(() => saved?.sickDaysKnown === false ? '' : daysText(saved?.sickDays))
+  const [homeOffice, setHomeOffice] = useState(() => saved?.homeOfficeDaysKnown === false ? '' : daysText(saved?.homeOfficeDays))
   const {
     km, travelDays, setTravelDays, shortest, setShortest, secondTravelDays,
     setSecondTravelDays, secondShortest, setSecondShortest, setKm, transport, setTransport,
@@ -70,13 +74,17 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     otherNote, setOtherNote,
   } = useWorkExpenses(saved)
   const { region, setRegion, regionFromAddress, setRegionFromAddress, publicHolidays, setPublicHolidays } = useHolidayRegion(saved, addressState, taxYear)
+  const [otherWorkplaceAvailable, setOtherWorkplaceAvailable] = useState<boolean | null>(saved?.otherWorkplaceAvailable ?? null)
+  const [claimHomeOffice, setClaimHomeOffice] = useState(saved?.claimHomeOffice ?? true)
+  const [secondRegion, setSecondRegion] = useState<HolidayRegion | null>((saved?.secondPublicHolidayRegion as HolidayRegion | null) ?? null)
+  const [manualHolidays, setManualHolidays] = useState(saved?.publicHolidays != null)
   const [takenOver, setTakenOver] = useState(false)
 
   // F4: suggest the holidays that fall on the chosen working days; the user confirms or corrects them.
   function selectRegion(fresh: HolidayRegion) {
     setRegion(fresh)
     setRegionFromAddress(false)
-    setPublicHolidays(String(holidaysOnWorkdays(taxYear, fresh, workdays)))
+    setManualHolidays(false)
   }
 
   function toggleWorkday(tag: IsoWeekday) {
@@ -88,9 +96,11 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     if (!prior) return
     const days = ((prior.workdays as IsoWeekday[] | undefined) ?? [1, 2, 3, 4, 5]).slice()
     setWorkdays(days)
-    setVacation(textFrom(prior.vacationDays))
-    setSick(textFrom(prior.sickDays))
-    setHomeOffice(textFrom(prior.homeOfficeDays))
+    setVacation(prior.vacationDaysKnown === false ? '' : daysText(prior.vacationDays))
+    setSick(prior.sickDaysKnown === false ? '' : daysText(prior.sickDays))
+    setHomeOffice(prior.homeOfficeDaysKnown === false ? '' : daysText(prior.homeOfficeDays))
+    setOtherWorkplaceAvailable(null)
+    setClaimHomeOffice(prior.claimHomeOffice ?? true)
     setKm(textFrom(prior.oneWayKm))
     setTransport(prior.transport ?? null)
     setWorkplace(prior.workplace ?? '')
@@ -104,13 +114,33 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     setTakenOver(true)
   }
 
+  const singleEnd = saved && !hasSecondWay(saved) ? saved.periodTo ?? null : null
+  function routePeriods() {
+    return {
+      publicHolidayRegion: region, secondPublicHolidayRegion: changed ? secondRegion : null,
+      periodFrom: saved?.periodFrom, periodTo: changed ? dateOrNull(firstUntil) : singleEnd,
+      secondFrom: changed ? dateOrNull(secondFrom) : null, secondTo: changed ? saved?.secondTo : null,
+    }
+  }
+  const periods = routePeriods()
+  const automaticHolidays = effectivePublicHolidays(taxYear, { workdays, ...periods })
+  const holidayCount = manualHolidays || (!region && !secondRegion) ? publicHolidays : String(automaticHolidays)
+  const attendance = {
+    vacationDaysKnown: vacation.trim() !== '',
+    sickDaysKnown: sick.trim() !== '',
+    homeOfficeDaysKnown: homeOffice.trim() !== '',
+    claimHomeOffice,
+    otherWorkplaceAvailable: taxYear >= 2023 && int(homeOffice) > 0 && claimHomeOffice ? otherWorkplaceAvailable : null,
+    secondPublicHolidayRegion: changed ? secondRegion : null,
+  }
   const calendarInput = {
+    ...periods, ...attendance,
     year: taxYear,
     workdays,
     vacationDays: int(vacation),
     sickDays: int(sick),
     homeOfficeDays: int(homeOffice),
-    publicHolidays: int(publicHolidays),
+    publicHolidays: int(holidayCount),
   }
   const result = workdays.length > 0 ? calculateWorkdays(calendarInput) : null
   // WEB-12: a number the app cannot read is named at the field and blocks the save, never stored as 0 or dropped.
@@ -118,7 +148,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     vacation: !wholeDaysReadable(vacation),
     sick: !wholeDaysReadable(sick),
     homeOffice: !wholeDaysReadable(homeOffice),
-    publicHolidays: !wholeDaysReadable(publicHolidays),
+    publicHolidays: !wholeDaysReadable(holidayCount),
     km: !wholeDaysReadable(km),
     secondKm: changed && !wholeDaysReadable(secondKm),
     bodies: !amountReadable(bodies),
@@ -129,27 +159,39 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const anyUnreadable = Object.values(unreadable).some(Boolean)
   const oneWayKm = integerFrom(km)
   const secondOneWayKm = changed ? integerFrom(secondKm) : null
-  const datesValid = !changed || (validDate(firstUntil) && validDate(secondFrom))
+  function routeDatesValid() {
+    return (!changed || (validDate(firstUntil) && validDate(secondFrom) && !!firstUntil.trim() && !!secondFrom.trim())) &&
+      validCommutePeriods(taxYear, periods)
+  }
+  const datesValid = routeDatesValid()
   const firstTravel = travelDaysOf(travelDays)
   const secondTravel = changed ? travelDaysOf(secondTravelDays) : null
-  const firstTo = changed ? dateOrNull(firstUntil) : null
   const secondFromDate = dateOrNull(secondFrom)
+  const open = commuteIncomplete({
+    ...attendance, ...periods, oneWayKm, transport, travelDays: firstTravel, secondOneWayKm,
+    secondFrom: changed ? secondFromDate : null, secondTravelDays: secondTravel,
+    secondTransport: changed ? secondTransport : null, secondWorkplace: changed ? secondWorkplace : null,
+  })
   const checkCommute = () => {
-    // Stated days must fit the working weekdays of the way's period (server: FAHRTAGE_WIDERSPRUCH).
-    const invalidDays =
-      (travelDays.trim() !== '' && (firstTravel === null || firstTravel > Math.min(366, weekdaysInPeriod(taxYear, workdays, null, firstTo)))) ||
-      (changed && secondTravelDays.trim() !== '' && (secondTravel === null || secondTravel > Math.min(366, weekdaysInPeriod(taxYear, workdays, secondFromDate, null))))
-    const ways = [
-      ...(oneWayKm !== null && transport !== null ? [{ oneWayKm, withCar: transport === 'pkw', from: null, to: firstTo, days: firstTravel }] : []),
-      ...(secondOneWayKm !== null && secondTransport !== null ? [{ oneWayKm: secondOneWayKm, withCar: secondTransport === 'pkw', from: secondFromDate, to: null, days: secondTravel }] : []),
-    ]
-    const deduction = result?.kind === 'bestimmt' && ways.length > 0 && datesValid ? allowanceOrNull(taxYear, workdays, result.commuteDays, ways) : null
+    const calendar = datesValid ? commuteCalendarByWay(taxYear, { ...calendarInput, travelDays: firstTravel, secondTravelDays: secondTravel }) : null
+    const invalidDays = (datesValid && calendar === null && result?.kind === 'bestimmt') ||
+      (travelDays.trim() !== '' && firstTravel === null) ||
+      (changed && secondTravelDays.trim() !== '' && secondTravel === null)
+    function pricedRoutes() {
+      return [
+        ...(oneWayKm !== null && transport !== null ? [{ oneWayKm, withCar: transport === 'pkw', from: periods.periodFrom ?? null, to: periods.periodTo, days: calendar?.[0]?.commuteDays ?? null }] : []),
+        ...(secondOneWayKm !== null && secondTransport !== null ? [{ oneWayKm: secondOneWayKm, withCar: secondTransport === 'pkw', from: secondFromDate, to: periods.secondTo ?? null, days: calendar?.[1]?.commuteDays ?? null }] : []),
+      ]
+    }
+    const ways = pricedRoutes()
+    const deduction = !open && !invalidDays && result?.kind === 'bestimmt' && ways.length > 0 && datesValid ? allowanceOrNull(taxYear, workdays, result.commuteDays, ways) : null
     const invalid = result?.kind === 'widerspruch' || !datesValid || invalidDays || anyUnreadable
-    return { allowance: deduction, blocked: invalid, travelInvalid: invalidDays }
+    return { calendar, allowance: deduction, blocked: invalid, travelInvalid: invalidDays }
   }
-  const { allowance, blocked, travelInvalid } = checkCommute()
+  const { calendar, allowance, blocked, travelInvalid } = checkCommute()
 
   const formData = () => ({
+    ...attendance,
     workdays: [...workdays],
     vacationDays: calendarInput.vacationDays,
     sickDays: calendarInput.sickDays,
@@ -157,16 +199,17 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     oneWayKm,
     transport,
     workplace: workplace.trim() === '' ? null : workplace.trim(),
-    publicHolidays: publicHolidays.trim() === '' ? null : int(publicHolidays),
+    publicHolidays: holidayCount.trim() === '' ? null : int(holidayCount),
     publicHolidayRegion: region,
-    professionalBodiesEur: wholeEurosFrom(bodies),
+    professionalBodiesEur: parseGermanAmount(bodies),
     professionalBodiesNote: note(bodiesNote),
-    workEquipmentEur: wholeEurosFrom(tools),
+    workEquipmentEur: parseGermanAmount(tools),
     workEquipmentNote: note(toolsNote),
-    accountFeesEur: wholeEurosFrom(accountFees),
-    otherWorkExpensesEur: wholeEurosFrom(other),
+    accountFeesEur: parseGermanAmount(accountFees),
+    otherWorkExpensesEur: parseGermanAmount(other),
     otherWorkExpensesNote: note(otherNote),
-    periodTo: changed ? dateOrNull(firstUntil) : null,
+    periodTo: changed ? dateOrNull(firstUntil) : singleEnd,
+    ...(saved?.secondTo && !changed ? { secondTo: null } : {}),
     secondOneWayKm,
     secondTransport: changed ? secondTransport : null,
     secondWorkplace: changed ? note(secondWorkplace) : null,
@@ -269,9 +312,12 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
       secondKm, setSecondKm, secondTransport, setSecondTransport, secondWorkplace, setSecondWorkplace, secondFrom, setSecondFrom,
       bodies, setBodies, bodiesNote, setBodiesNote, tools, setTools, toolsNote, setToolsNote,
       accountFees, setAccountFees, other, setOther, otherNote, setOtherNote,
-      region, regionFromAddress, publicHolidays, setPublicHolidays,
+      region, regionFromAddress, publicHolidays: holidayCount,
+      setPublicHolidays: (value: string) => { setManualHolidays(value.trim() !== ''); setPublicHolidays(value) },
+      claimHomeOffice, setClaimHomeOffice, otherWorkplaceAvailable, setOtherWorkplaceAvailable, secondRegion,
+      selectSecondRegion: (value: HolidayRegion) => { setManualHolidays(false); setSecondRegion(value) },
     },
-    derived: { result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance },
+    derived: { calendar, open, oneWayKm, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance },
     takenOver,
     moving,
     saveError,
@@ -285,7 +331,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
 }
 
 function textFrom(value: number | null | undefined): string {
-  return value === null || value === undefined || value === 0 ? '' : String(value)
+  return value === null || value === undefined || value === 0 ? '' : String(value).replace('.', ',')
 }
 
 function daysText(value: number | null | undefined): string {
@@ -317,7 +363,7 @@ function dateOrNull(s: string): string | null {
 
 /** Whole euros typed the German way (WEB-46): empty is readable, anything else must parse. */
 function amountReadable(s: string): boolean {
-  return s.trim() === '' || wholeEurosFrom(s) !== null
+  return s.trim() === '' || parseGermanAmount(s) !== null
 }
 
 function wholeDaysReadable(s: string): boolean {
@@ -349,7 +395,7 @@ function useCommuteRoutes(saved: WorkdaysFormInput['saved']) {
   const [transport, setTransport] = useState<Transport | null>(saved?.transport ?? null)
   const [workplace, setWorkplace] = useState(saved?.workplace ?? '')
   // A change of job during the year (ADR-0079): the first way ends, a second one starts.
-  const [changed, setChanged] = useState(saved?.secondOneWayKm != null || Boolean(saved?.periodTo))
+  const [changed, setChanged] = useState(() => !!saved && hasSecondWay(saved))
   const [firstUntil, setFirstUntil] = useState(saved?.periodTo ?? '')
   const [secondKm, setSecondKmText] = useState(textFrom(saved?.secondOneWayKm))
   function setSecondKm(value: string) {
@@ -390,7 +436,7 @@ function useHolidayRegion(saved: WorkdaysFormInput['saved'], addressState: Workd
   const [publicHolidays, setPublicHolidays] = useState(() =>
     saved?.publicHolidays == null && savedRegion === null && addressState !== null
       ? String(holidaysOnWorkdays(taxYear, addressState, (saved?.workdays as IsoWeekday[] | undefined) ?? [1, 2, 3, 4, 5]))
-      : textFrom(saved?.publicHolidays),
+      : daysText(saved?.publicHolidays),
   )
   return { region, setRegion, regionFromAddress, setRegionFromAddress, publicHolidays, setPublicHolidays }
 }

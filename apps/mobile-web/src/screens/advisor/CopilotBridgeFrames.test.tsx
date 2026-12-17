@@ -23,6 +23,7 @@ function Probe() {
     <div>
       <button data-testid="send" onClick={() => void bridge.sendStreamingMessage('Frage', undefined, { skill: 'berater-interview', turbo: true, depth: 'max' })} />
       <button data-testid="send-plain" onClick={() => void bridge.sendStreamingMessage('Frage')} />
+      <span data-testid="offline">{String(bridge.chatOffline)}</span>
       <span data-testid="error">{bridge.chatError ?? 'none'}</span>
       <span data-testid="text">{bridge.streamedText}</span>
       <span data-testid="reasoning">{bridge.streamedReasoning}</span>
@@ -100,6 +101,7 @@ describe('the frames of an answer', () => {
     mount()
     await send()
     expect(screen.getByTestId('error').textContent).toContain('Tageslimit erreicht.')
+    expect(screen.getByTestId('offline').textContent).toBe('false')
 
     // WEB-14: a throttler 429 without a code carries English text; the shared wording reads Retry-After instead.
     server.use(http.post('*/v1/steuerjahre/:jahr/advisor/stream', () => HttpResponse.json({ message: 'ThrottlerException: Too Many Requests' }, { status: 429 })))
@@ -124,5 +126,9 @@ describe('the frames of an answer', () => {
     mount()
     await send()
     expect(screen.getByTestId('error').textContent).not.toBe('none')
+    expect(screen.getByTestId('offline').textContent).toBe('true')
+    server.use(http.post('*/v1/steuerjahre/:jahr/advisor/stream', () => new HttpResponse('', { status: 500 })))
+    await send()
+    expect(screen.getByTestId('offline').textContent).toBe('false')
   })
 })

@@ -73,6 +73,7 @@ export interface OwlModeScreenProps {
   readonly onDeleteConversation?: ((id: string) => Promise<void>) | undefined
   readonly onSearchConversations?: ((query: string) => Promise<readonly ConversationSearchHit[]>) | undefined
   /** How full the context of the open conversation is (#481). */
+  readonly showHomeOffice?: boolean
   readonly context?: AdvisorChatPanelProps['context']
   readonly onSummarize?: (() => Promise<void>) | undefined
   /** The status of the connection to the model and the server (#488); without it the top bar shows none. */
@@ -102,7 +103,7 @@ export function OwlModeScreen(props: OwlModeScreenProps) {
     return <GuestOwlGate {...props} />
   }
   if (props.initialCards !== undefined) {
-    return <OwlModeScreenView {...props} initialCards={props.initialCards} />
+    return <OwlModeScreenView key={props.taxYear} {...props} initialCards={props.initialCards} />
   }
   return <ConnectedOwlModeScreen {...props} />
 }
@@ -132,6 +133,7 @@ export function OwlModeScreenView({
   model,
   onDeleteConversation,
   onSearchConversations,
+  showHomeOffice = true,
   context,
   onSummarize,
   connection,
@@ -276,6 +278,7 @@ export function OwlModeScreenView({
             opening={opening}
             situation={situation}
             onSaveSituation={onSaveSituation}
+            showHomeOffice={showHomeOffice}
             context={context}
             onSummarize={onSummarize}
           />

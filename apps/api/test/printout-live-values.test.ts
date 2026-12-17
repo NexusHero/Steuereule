@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
 import { PrintoutService } from '../src/printout/printout.service.js'
@@ -43,7 +44,7 @@ async function setup() {
   lstb.seed({ userId: 'u1', taxYear: 2025, bruttoarbeitslohn: '42000', lohnsteuer: '6000', sozialversicherung: '8000' })
   const mia = await children.create('u1', 2025, { firstName: 'Mia', lastName: 'Beispiel', geburtsdatum: '2018-03-01' })
   const ben = await children.create('u1', 2025, { firstName: 'Ben', lastName: 'Beispiel', geburtsdatum: '2020-07-09' })
-  rental.seed({ id: 'obj-9', userId: 'u1', taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: null, baujahr: null, werbungskosten: null, strasse: 'Hafenweg', hausnummer: '3', plz: '01069', city: 'Dresden' })
+  rental.seed({ id: 'obj-9', userId: 'u1', taxYear: 2025, mieteinnahmen: asCents(960000), anschaffungskosten: null, baujahr: null, werbungskosten: null, strasse: 'Hafenweg', hausnummer: '3', plz: '01069', city: 'Dresden' })
 
   // Not paid: the live values must not depend on the unlock (only the PDF is paid, ADR-0050).
   const unlockRepo: UnlockRepository = fixedUnlockRepository(false)

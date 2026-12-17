@@ -1,3 +1,4 @@
+import { exactRappenFromText } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { dailyBenefitEntry, type DailyBenefitSource } from '@steuereule/core'
 import type { CommuteRepository } from '../src/commute/commute.repository.js'
@@ -34,13 +35,13 @@ function setup() {
   return { lstb, interview, ch, masterData, link, service }
 }
 
-type Benefit = { steuerfreiesKrankentaggeldChf?: string; steuerfreiesUnfalltaggeldChf?: string }
+type Benefit = { taggeldQuelle?: DailyBenefitSource; steuerfreiesKrankentaggeldChf?: ReturnType<typeof exactRappenFromText>; steuerfreiesUnfalltaggeldChf?: ReturnType<typeof exactRappenFromText> }
 
 /** 90.000 CHF gross at 1,07 with the usual deductions; the benefit is what the cases differ in. */
 const certificate = (userId: string, benefit: Benefit): CrossBorderSalaryStatementRecord => ({
   userId,
   taxYear: 2025,
-  fields: { 'bruttolohn-total': '90000', 'ahv-beitraege': '6660', 'berufliche-vorsorge': '4500', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+  fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'ahv-beitraege': exactRappenFromText('6660'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
   bemerkungen: null,
   saeule3aChf: null,
   krankenkasseChf: null,
@@ -48,11 +49,11 @@ const certificate = (userId: string, benefit: Benefit): CrossBorderSalaryStateme
   exchangeRateValue: 1.07,
   exchangeRateMode: 'amtlich',
   exchangeRateReceiptId: null,
-  nGre: { familienzulagenChf: '0', krankentaggeldChf: '0', pkArbeitnehmerChf: '4500', pkArbeitgeberChf: '4500', ...benefit } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+  nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('4500'), pkArbeitgeberChf: exactRappenFromText('4500'), ...(benefit.steuerfreiesKrankentaggeldChf ? { taggeldQuelle: 'eigenerAnspruch' } : {}), ...benefit } as unknown as CrossBorderSalaryStatementRecord['nGre'],
 })
 
 const CROSS_BORDER = { 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' }
-const BENEFIT_CHF = '6000'
+const BENEFIT_CHF = exactRappenFromText('6000')
 
 describe('daily accident benefit (UVG/SUVA) in the estimate of a single cross-border commuter', () => {
   const single = async (benefit: Benefit, answers: Record<string, string> = {}) => {
@@ -80,14 +81,15 @@ describe('daily accident benefit (UVG/SUVA) in the estimate of a single cross-bo
     // Worked example, 2025 tariff: zvE 77.359–79.260 € in all three benefit cases with the deduction.
     // Sickness: 0,42 × 79.260 − 10.911,92 = 22.377 €. Accident: the rate of 79.260 + 6.420 = 85.680 €
     // (25.073 € ≙ 29,26 %) on 79.260 € = 23.194 €, 817 € more. As wage it would be 24.937 €.
-    expect(accident.taxableIncome).toEqual({ from: 77359, to: 79260 })
-    expect(sickness.incomeTax).toEqual({ from: 21578, to: 22377 })
-    expect(accident.incomeTax).toEqual({ from: 22414, to: 23194 })
-    expect(without.incomeTax).toEqual({ from: 24189, to: 24937 })
+    // The converted pension and other provision totals keep cents until the tariff takes full euros.
+    expect(accident.taxableIncome).toEqual({ from: 7_735_974, to: 7_926_006 })
+    expect(sickness.incomeTax).toEqual({ from: 2_157_800, to: 2_237_700 })
+    expect(accident.incomeTax).toEqual({ from: 2_241_400, to: 2_319_400 })
+    expect(without.incomeTax).toEqual({ from: 2_418_900, to: 2_493_700 })
   })
 
   it('changes nothing with 0 or without the field', async () => {
-    expect(await single({ steuerfreiesUnfalltaggeldChf: '0' })).toEqual(await single({}))
+    expect(await single({ steuerfreiesUnfalltaggeldChf: exactRappenFromText('0') })).toEqual(await single({}))
   })
 
   it('adds to the wage replacement benefits the interview names', async () => {
@@ -103,9 +105,9 @@ describe('daily accident benefit (UVG/SUVA) in the estimate of a single cross-bo
 describe('the source of a daily benefit in the estimate', () => {
   const answered = (source: DailyBenefitSource, amountChf: number | null): Benefit => {
     const entry = dailyBenefitEntry(source, amountChf)
-    const text = (value: number | null) => (value === null ? undefined : String(value))
+    const amount = (value: number | null) => (value === null ? undefined : exactRappenFromText(String(value)))
     return Object.fromEntries(
-      Object.entries({ steuerfreiesKrankentaggeldChf: text(entry.steuerfreiesKrankentaggeldChf), steuerfreiesUnfalltaggeldChf: text(entry.steuerfreiesUnfalltaggeldChf) }).filter(([, value]) => value !== undefined),
+      Object.entries({ taggeldQuelle: source, steuerfreiesKrankentaggeldChf: amount(entry.steuerfreiesKrankentaggeldChf), steuerfreiesUnfalltaggeldChf: amount(entry.steuerfreiesUnfalltaggeldChf) }).filter(([, value]) => value !== undefined),
     ) as Benefit
   }
   const single = async (benefit: Benefit) => {
@@ -114,6 +116,13 @@ describe('the source of a daily benefit in the estimate', () => {
     env.ch.seed(certificate('u', benefit))
     return range(await env.service.getState('u', 2025))
   }
+
+  it('keeps an unresolved contractual entitlement open', async () => {
+    const env = setup()
+    env.interview.seed('u', 2025, { job: 'Angestellt', kinder: 'Nein', ausland: 'Ja, in die Schweiz', ...CROSS_BORDER })
+    env.ch.seed(certificate('u', { taggeldQuelle: 'ungeklaert', steuerfreiesKrankentaggeldChf: BENEFIT_CHF }))
+    expect(await env.service.getState('u', 2025)).toMatchObject({ kind: 'offen', missing: expect.arrayContaining(['taggeld-anspruch']) })
+  })
 
   it('deducts nothing for the employer’s continued pay, even with an amount typed', async () => {
     const without = await single({})
@@ -124,25 +133,25 @@ describe('the source of a daily benefit in the estimate', () => {
   })
 
   it('deducts an insurance benefit without the progression clause', async () => {
-    const insurance = await single(answered('krankentaggeldversicherung', 6000))
+    const insurance = await single(answered('eigenerAnspruch', 6000))
     expect(insurance).toEqual(await single({ steuerfreiesKrankentaggeldChf: BENEFIT_CHF }))
     expect(insurance.breakdown?.progressionIncomeEur).toBeUndefined()
     expect(insurance.taxableIncome.to).toBeLessThan((await single({})).taxableIncome.to)
   })
 
   it('deducts only the insurer’s part for „beides“: the top-up stays wage', async () => {
-    const insurerPart = await single(answered('beides', 4800))
-    const whole = await single(answered('krankentaggeldversicherung', 6000))
+    const insurerPart = await single(answered('eigenerAnteil', 4800))
+    const whole = await single(answered('eigenerAnspruch', 6000))
     expect(insurerPart.taxableIncome.to).toBeGreaterThan(whole.taxableIncome.to)
     expect(insurerPart.taxableIncome.to).toBeLessThan((await single({})).taxableIncome.to)
   })
 
   it('deducts an accident benefit with the progression clause', async () => {
     const accident = await single(answered('unfallversicherung', 6000))
-    const insurance = await single(answered('krankentaggeldversicherung', 6000))
+    const insurance = await single(answered('eigenerAnspruch', 6000))
     expect(accident.taxableIncome).toEqual(insurance.taxableIncome)
     // 6.000 CHF at 1,07.
-    expect(accident.breakdown?.progressionIncomeEur).toBe(6420)
+    expect(accident.breakdown?.progressionIncomeEur).toBe(642_000)
     expect(accident.incomeTax.to).toBeGreaterThan(insurance.incomeTax.to)
   })
 })
@@ -166,7 +175,7 @@ describe('daily accident benefit (UVG/SUVA) in the estimate of a couple', () => 
     const accident = await couple({ steuerfreiesUnfalltaggeldChf: BENEFIT_CHF }, null)
     expect(accident.taxableIncome).toEqual(sickness.taxableIncome)
     expect(accident.incomeTax.to).toBeGreaterThan(sickness.incomeTax.to)
-    expect(await couple({ steuerfreiesUnfalltaggeldChf: '0' }, null)).toEqual(await couple({}, null))
+    expect(await couple({ steuerfreiesUnfalltaggeldChf: exactRappenFromText('0') }, null)).toEqual(await couple({}, null))
   })
 
   it('counts Person B’s accident benefit as well, and both persons’ together', async () => {

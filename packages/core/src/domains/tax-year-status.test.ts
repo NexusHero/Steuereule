@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isAssessmentTransitionAllowed,
   isTaxYearStatus,
+  returnFilingState,
   isTransitionAllowed,
   nextAssessmentStates,
   nextStates,
@@ -133,4 +134,17 @@ describe('isTaxYearStatus', () => {
     expect(isTaxYearStatus('extern-erledigt')).toBe(true)
     expect(isTaxYearStatus('submitted')).toBe(false)
   })
+})
+
+it.each([
+  [{ kind: 'offen' }, false, false],
+  [{ kind: 'eingereicht' }, true, false],
+  [{ kind: 'eckjahr', withoutAssessment: true }, true, false],
+  [{ filedElsewhere: { answer: 'ja' } }, true, false],
+  [{ status: 'rueckfrage' }, true, false],
+  [{ kind: 'bescheid' }, true, true],
+  [{ kind: 'eingereicht', status: 'bescheid' }, true, false],
+  [{ status: 'bescheid' }, true, true],
+] as const)('uses the filing state of %o on all entry paths', (year, filed, assessed) => {
+  expect(returnFilingState(year)).toEqual({ filed, assessed })
 })

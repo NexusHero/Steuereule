@@ -1,27 +1,32 @@
 // A daily benefit in the Swiss gross wage (Lohnausweis Ziffer 8) of a cross-border commuter is treated by
 // where the money came from (ADR-0072, Punkt 5):
-// - the employer's collective sickness daily-benefit insurance, received by the employer and offset in the
-//   wage („KK-Taggeld Verrechnung“): tax-free, no progression clause (FG Baden-Württemberg 08.05.2019,
-//   14 K 1955/18 and 14 K 2647/18), deducted in the sickness field;
+// - a sickness benefit included in gross wages requires the employee's own claim against the insurer.
+//   An offset on the wage statement or a plausible AHV amount cannot establish that right.
+//   https://www.elster.de/eportal/helpGlobal?themaGlobal=help_est_ufa_10_2025 (Anlage N-Gre, line 9)
 // - the employer's own continued pay without an insurance (Lohnfortzahlung, Art. 324a OR): wage, nothing
 //   to deduct;
-// - both: only the insurer's part is deducted, the employer's top-up stays wage;
+// - the legacy "beides" leaves the claim open. Only a documented personal share is deductible.
 // - the accident insurance (UVG/SUVA): tax-free with the progression clause, its own field;
 // - maternity (EO) and IV benefits: their own N-Gre line is not printed yet, so they stay in the sickness
 //   field for now;
 // - no daily benefit (also a private insurance that paid the employee directly): nothing to deduct.
 // Benefits of an insurance are not AHV wage, wage is: `ahvContributionFit` turns that into a hint, never a decision.
+import { asRappen, chfFromRappen, FULL_PERCENT, rappenFromChf, wholeFrancShare, wholeFrancTotal, type Rappen } from '../common/cents'
 import { formatChf } from '../common/format'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 
 /** The answers of the one question „Woher kam das Taggeld im Bruttolohn?“, stored as `taggeldQuelle`. */
-export const DAILY_BENEFIT_SOURCES = ['krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'] as const
+export const DAILY_BENEFIT_SOURCES = ['eigenerAnspruch', 'eigenerAnteil', 'arbeitgeberAnspruch', 'ungeklaert', 'krankentaggeldversicherung', 'lohnfortzahlung', 'beides', 'unfallversicherung', 'mutterschaftIv', 'kein'] as const
 export type DailyBenefitSource = (typeof DAILY_BENEFIT_SOURCES)[number]
 
 /** The answers as the owl, the MCP assistant and the mask name them. */
 export const DAILY_BENEFIT_SOURCE_LABELS: Readonly<Record<DailyBenefitSource, string>> = {
-  krankentaggeldversicherung: 'Krankentaggeldversicherung (mit dem Lohn verrechnet)',
+  eigenerAnspruch: 'eigener Anspruch gegen die Versicherung, im Bruttolohn enthalten',
+  eigenerAnteil: 'eigener Anspruch mit Aufstockung des Arbeitgebers, nur den enthaltenen Versicherungsteil',
+  arbeitgeberAnspruch: 'alleiniger Anspruch des Arbeitgebers gegen die Versicherung',
+  ungeklaert: 'Anspruch oder Einbeziehung in den Bruttolohn ungeklärt',
+  krankentaggeldversicherung: 'Versicherung bekannt, Anspruch noch ungeklärt',
   lohnfortzahlung: 'Lohnfortzahlung des Arbeitgebers ohne Versicherung',
   beides: 'beides (Versicherung zahlt einen Teil, der Arbeitgeber stockt auf)',
   unfallversicherung: 'Unfallversicherung (UVG/SUVA)',
@@ -33,17 +38,33 @@ export function isDailyBenefitSource(value: string | null | undefined): value is
   return (DAILY_BENEFIT_SOURCES as readonly string[]).includes(value ?? '')
 }
 
+/** Legacy answers omit entitlement required by § 3 Nr. 1 Buchst. a EStG, Anlage N-Gre line 9. */
+export function needsClaimClarification(source?: string | null): boolean {
+  return source === 'ungeklaert' || source === 'krankentaggeldversicherung' || source === 'beides'
+}
+
+/** A legacy source named the payer but did not ask about the personal right to payment (§ 3 Nr. 1 Buchst. a EStG, Anleitung Anlage N-Gre). */
+export function sicknessClaimOpen(source?: string | null, amount?: number | string | null): boolean {
+  if (needsClaimClarification(source)) return true
+  if (isDailyBenefitSource(source) && dailyBenefitAmountField(source) === 'steuerfreiesKrankentaggeldChf') return !(Number(amount) > 0)
+  return !source && Number(amount) > 0
+}
+
 export type DailyBenefitAmountField = 'steuerfreiesKrankentaggeldChf' | 'steuerfreiesUnfalltaggeldChf'
 
 /** The field the deducted amount goes to; null when nothing is deducted (the money is wage, or there is none). */
 export function dailyBenefitAmountField(source: DailyBenefitSource): DailyBenefitAmountField | null {
   switch (source) {
+    case 'eigenerAnspruch':
+    case 'eigenerAnteil':
     case 'krankentaggeldversicherung':
     case 'beides':
     case 'mutterschaftIv':
       return 'steuerfreiesKrankentaggeldChf'
     case 'unfallversicherung':
       return 'steuerfreiesUnfalltaggeldChf'
+    case 'arbeitgeberAnspruch':
+    case 'ungeklaert':
     case 'lohnfortzahlung':
     case 'kein':
       return null
@@ -63,6 +84,7 @@ export interface DailyBenefitEntry {
  * not fit the answer is cleared, so a changed answer leaves no amount behind that would still be deducted.
  */
 export function dailyBenefitEntry(source: DailyBenefitSource, amountChf: number | null): DailyBenefitEntry {
+  if (source === 'ungeklaert') return { taggeldQuelle: source, steuerfreiesKrankentaggeldChf: null, steuerfreiesUnfalltaggeldChf: null }
   const field = dailyBenefitAmountField(source)
   if (field === null) return { taggeldQuelle: source, steuerfreiesKrankentaggeldChf: 0, steuerfreiesUnfalltaggeldChf: null }
   return {
@@ -72,38 +94,37 @@ export function dailyBenefitEntry(source: DailyBenefitSource, amountChf: number 
   }
 }
 
-export interface AhvContributionFitInput {
+export interface AhvContributionFitInput<Amount extends number = number> {
   readonly taxYear: number
   /** Lohnausweis Ziffer 8. */
-  readonly grossWageChf: number
+  readonly grossWageChf: Amount
   /** Lohnausweis Ziffer 9: AHV/IV/EO and ALV, possibly with the employee's NBU premium. */
-  readonly ahvContributionsChf: number
+  readonly ahvContributionsChf: Amount
   /** The daily benefit whose source is in question. */
-  readonly candidateChf: number
+  readonly candidateChf: Amount
   /** Family allowances in Ziffer 8: not AHV wage either. */
-  readonly familyAllowancesChf?: number | undefined
+  readonly familyAllowancesChf?: Amount | undefined
 }
 
 export type AhvContributionFitVerdict = 'with' | 'without' | 'unclear'
 
-export interface AhvContributionFit {
+export interface AhvContributionFit<Amount extends number = number> {
   /** `with`: Ziffer 9 fits the gross wage with the benefit as AHV wage (wage); `without`: without it (insurance). */
   readonly verdict: AhvContributionFitVerdict
   readonly reason: 'fits_with' | 'fits_without' | 'too_close' | 'nbu_likely' | 'fits_neither'
-  readonly ahvContributionsChf: number
-  readonly expectedWithChf: number
-  readonly expectedWithoutChf: number
+  readonly ahvContributionsChf: Amount
+  readonly expectedWithChf: Amount
+  readonly expectedWithoutChf: Amount
   /** Ziffer 9 minus the expected contributions. */
-  readonly deviationWithChf: number
-  readonly deviationWithoutChf: number
+  readonly deviationWithChf: Amount
+  readonly deviationWithoutChf: Amount
   /** By how much the better fit is closer than the other. */
-  readonly marginChf: number
-  readonly toleranceChf: number
+  readonly marginChf: Amount
+  readonly toleranceChf: Amount
 }
 
 /** Rounding over the year's payslips and small items make a few francs; 1 % of the contributions, at least 25 CHF. */
-const TOLERANCE_SHARE = 0.01
-const MIN_TOLERANCE_CHF = 25
+const MIN_TOLERANCE = rappenFromChf(25)
 
 /**
  * Whether the contributions of Ziffer 9 fit the gross wage with the benefit or without it, by the employee
@@ -111,19 +132,49 @@ const MIN_TOLERANCE_CHF = 25
  * of Ziffer 8 may not be AHV wage. Null for a year without parameters.
  */
 export function ahvContributionFit(input: AhvContributionFitInput): AhvContributionFit | null {
+  const fit = ahvContributionFitRappen({
+    taxYear: input.taxYear, grossWageChf: rappenFromChf(input.grossWageChf),
+    ahvContributionsChf: rappenFromChf(input.ahvContributionsChf), candidateChf: rappenFromChf(input.candidateChf),
+    familyAllowancesChf: rappenFromChf(input.familyAllowancesChf ?? 0),
+  })
+  return fit && displayFit(fit)
+}
+
+function displayFit(fit: AhvContributionFit<Rappen>): AhvContributionFit {
+  return {
+    verdict: fit.verdict, reason: fit.reason, ahvContributionsChf: chfFromRappen(fit.ahvContributionsChf),
+    expectedWithChf: chfFromRappen(fit.expectedWithChf), expectedWithoutChf: chfFromRappen(fit.expectedWithoutChf),
+    deviationWithChf: chfFromRappen(fit.deviationWithChf), deviationWithoutChf: chfFromRappen(fit.deviationWithoutChf),
+    marginChf: chfFromRappen(fit.marginChf), toleranceChf: chfFromRappen(fit.toleranceChf),
+  }
+}
+
+/** @pure-helper Formats the two contribution scenarios for the printout checklist. */
+export function ahvContributionHintRappen(input: AhvContributionFitInput<Rappen>): string | null {
+  const fit = ahvContributionFitRappen(input)
+  return fit && ahvContributionFitHint(displayFit(fit))
+}
+
+/** @pure-helper Compares box 9 to both wage scenarios using the year-specific rates. This heuristic cannot establish an insurance claim. */
+export function ahvContributionFitRappen(input: AhvContributionFitInput<Rappen>): AhvContributionFit<Rappen> | null {
   if (!isSupportedIncomeTaxYear(input.taxYear)) return null
   const rates = getTaxYearParameters(input.taxYear).swissSocialSecurity
-  const expected = (ahvWage: number): number => {
-    const wage = Math.max(0, ahvWage)
-    return Math.round(wage * rates.ahvIvEoEmployeeRate + Math.min(wage, rates.alvMaxWageChf) * rates.alvEmployeeRate + Math.max(0, wage - rates.alvMaxWageChf) * rates.alvSolidarityRate)
+  const cap = rappenFromChf(rates.alvMaxWageChf)
+  const expected = (ahvWage: number) => {
+    const wage = asRappen(Math.max(0, ahvWage))
+    return wholeFrancTotal([
+      [wage, rates.ahvIvEoEmployeeRate],
+      [asRappen(Math.min(wage, cap)), rates.alvEmployeeRate],
+      [asRappen(Math.max(0, wage - cap)), rates.alvSolidarityRate],
+    ])
   }
   const ahvWage = input.grossWageChf - (input.familyAllowancesChf ?? 0)
   const expectedWithChf = expected(ahvWage)
   const expectedWithoutChf = expected(ahvWage - input.candidateChf)
-  const deviationWithChf = input.ahvContributionsChf - expectedWithChf
-  const deviationWithoutChf = input.ahvContributionsChf - expectedWithoutChf
-  const marginChf = Math.abs(Math.abs(deviationWithChf) - Math.abs(deviationWithoutChf))
-  const toleranceChf = Math.max(MIN_TOLERANCE_CHF, Math.round(expectedWithChf * TOLERANCE_SHARE))
+  const deviationWithChf = asRappen(input.ahvContributionsChf - expectedWithChf)
+  const deviationWithoutChf = asRappen(input.ahvContributionsChf - expectedWithoutChf)
+  const marginChf = asRappen(Math.abs(Math.abs(deviationWithChf) - Math.abs(deviationWithoutChf)))
+  const toleranceChf = asRappen(Math.max(MIN_TOLERANCE, wholeFrancShare(expectedWithChf, 1, FULL_PERCENT)))
   const base = { ahvContributionsChf: input.ahvContributionsChf, expectedWithChf, expectedWithoutChf, deviationWithChf, deviationWithoutChf, marginChf, toleranceChf }
   if (deviationWithChf > toleranceChf) return { ...base, verdict: 'unclear', reason: 'nbu_likely' }
   if (deviationWithoutChf < -toleranceChf) return { ...base, verdict: 'unclear', reason: 'fits_neither' }
@@ -160,7 +211,7 @@ export function ahvContributionFitHint(fit: AhvContributionFit): string {
  */
 export function recommendedDailyBenefitSource(remarkKind: 'sickness' | 'accident' | null | undefined, fit: AhvContributionFit | null): DailyBenefitSource | null {
   if (!remarkKind || fit === null || fit.verdict !== 'without') return null
-  return remarkKind === 'accident' ? 'unfallversicherung' : 'krankentaggeldversicherung'
+  return remarkKind === 'accident' ? 'unfallversicherung' : null
 }
 
 /** An answer that keeps the benefit as wage although both signs point to an insurance. */

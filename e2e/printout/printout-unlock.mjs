@@ -92,6 +92,23 @@ async function main() {
 
     const download = page.locator('[data-testid="ausdruck-herunterladen"]')
     await download.waitFor({ state: 'visible', timeout: 15_000 })
+    const viewport = page.viewportSize()
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      const editableButton = page.locator('[data-testid="ausdruck-herunterladen-bearbeitbar"]')
+      await editableButton.scrollIntoViewIfNeeded()
+      const primary = await download.boundingBox()
+      const secondary = await editableButton.boundingBox()
+      if (!primary || !secondary || secondary.y - primary.y - primary.height < 8) fail(`PDF actions touch at ${width}px`)
+      const toggle = page.locator('[data-testid="glass-form-preview-toggle"]')
+      const box = await toggle.boundingBox()
+      if (!box || box.x < 0 || box.x + box.width > width) fail(`Form preview exceeds ${width}px`)
+      if (width <= 390) {
+        const card = await page.locator('[data-testid="glass-form-preview-collapsed"]').boundingBox()
+        if (!card || card.height > 240) fail(`Form preview text collapsed into a narrow column at ${width}px`)
+      }
+    }
+    if (viewport) await page.setViewportSize(viewport)
     // The printout takes the step-up (audit 2026-12-02): age the session past the window, so the first download
     // must pass through the real password dialog; the later ones ride on the grant it records.
     sql(`UPDATE "Session" SET "createdAt" = now() - interval '10 minutes' WHERE "userId" = (SELECT id FROM "User" WHERE ${whereEmail(user.email)})`)

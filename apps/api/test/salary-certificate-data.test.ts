@@ -1,3 +1,6 @@
+import { exactRappenFromText } from '@steuereule/core'
+import { asCents } from '@steuereule/core'
+import { wageFactsCents } from '../src/year-history/person-facts.js'
 import { describe, expect, it } from 'vitest'
 import { annexNGreAmounts, annualAverageRate } from '@steuereule/core'
 import { EMPTY_N_GRE, type CrossBorderSalaryStatementRecord } from '../src/ch-salary-certificate/ch-salary-certificate.repository.js'
@@ -14,7 +17,7 @@ const fields = Object.fromEntries(
 const RECORD: CrossBorderSalaryStatementRecord = {
   userId: 'u1',
   taxYear: 2025,
-  fields: { ...fields, 'bruttolohn-total': '100000', 'ahv-beitraege': '6600', 'berufliche-vorsorge': '7186', quellensteuer: '4500' },
+  fields: { ...fields, 'bruttolohn-total': exactRappenFromText('100000'), 'ahv-beitraege': exactRappenFromText('6600'), 'berufliche-vorsorge': exactRappenFromText('7186'), quellensteuer: exactRappenFromText('4500') },
   bemerkungen: null,
   saeule3aChf: null,
   krankenkasseChf: null,
@@ -24,14 +27,15 @@ const RECORD: CrossBorderSalaryStatementRecord = {
   exchangeRateReceiptId: null,
   nGre: {
     ...EMPTY_N_GRE,
-    familienzulagenChf: '2400',
-    krankentaggeldChf: '0',
-    pkArbeitnehmerChf: '2892',
-    pkArbeitgeberChf: '2892',
-    pkArbeitgeberGesamtChf: '7186',
-    steuerfreiesKrankentaggeldChf: '3853',
+    familienzulagenChf: exactRappenFromText('2400'),
+    krankentaggeldChf: exactRappenFromText('0'),
+    pkArbeitnehmerChf: exactRappenFromText('2892'),
+    pkArbeitgeberChf: exactRappenFromText('2892'),
+    pkArbeitgeberGesamtChf: exactRappenFromText('7186'),
+    steuerfreiesKrankentaggeldChf: exactRappenFromText('3853'),
+    taggeldQuelle: 'eigenerAnspruch',
     nbuvArbeitgeberProzent: '100',
-    nbuvArbeitgeberChf: '540',
+    nbuvArbeitgeberChf: exactRappenFromText('540'),
   },
 }
 
@@ -43,7 +47,7 @@ describe('salary certificate record → core inputs', () => {
   it('feeds the daily accident benefit (UVG/SUVA) to the Anlage N-Gre; absent when not recorded', () => {
     const rate = annualAverageRate('2025', 1.065)
     expect(nGreInputFromRecord(RECORD, rate).steuerfreiesUnfalltaggeldChf).toBeUndefined()
-    const withAccident = { ...RECORD, nGre: { ...RECORD.nGre, steuerfreiesUnfalltaggeldChf: '2250' } }
+    const withAccident = { ...RECORD, nGre: { ...RECORD.nGre, steuerfreiesUnfalltaggeldChf: exactRappenFromText('2250') } }
     expect(nGreInputFromRecord(withAccident, rate).steuerfreiesUnfalltaggeldChf).toBe(2250)
   })
 
@@ -66,7 +70,19 @@ describe('daily benefit source → the deduction', () => {
     expect(chf).toMatchObject({ z9: 0, z23: 98581 + 3853 })
   })
 
-  it('still deducts the insurer benefit', () => {
-    expect(annexNGreAmounts(nGreInputFromRecord(withSource('krankentaggeldversicherung'), rate)).chf.z9).toBe(3853)
+  it('does not infer an individual entitlement from the name of the payer', () => {
+    expect(annexNGreAmounts(nGreInputFromRecord(withSource('krankentaggeldversicherung'), rate)).chf.z9).toBe(0)
   })
+})
+
+it('adds German and Swiss wages for the same person once and keeps the German cents', () => {
+  const de = { userId: 'u1', taxYear: 2025, bruttoarbeitslohn: asCents(2000000), lohnsteuer: asCents(120001), sozialversicherung: asCents(300000), solidaritaetszuschlag: asCents(9) }
+  const swiss = wageFactsCents(null, RECORD)!
+  expect(wageFactsCents(de, RECORD)).toEqual({
+    source: 'lohn_de_ch', exchangeRate: { rate: 1.065, period: '2025' },
+    gross: swiss.gross + 2000000, wageTax: swiss.wageTax + 120001, socialSecurity: swiss.socialSecurity + 300000,
+    churchTax: 0, solidaritaetszuschlag: 9,
+  })
+  expect(wageFactsCents(de, { ...RECORD, fields })).toEqual(wageFactsCents(de, null))
+  expect(wageFactsCents(de, { ...RECORD, exchangeRateValue: null })).toEqual(wageFactsCents(de, null))
 })

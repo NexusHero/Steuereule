@@ -1,10 +1,10 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
-  employeeFromData,
-  chfToEur,
+  asCents, certificateInCents, employeeIncomeCents, type Cents,
+  convertRappen,
   GERMAN_JOB_TOO,
   type WageTaxCertificateData,
-  cockpitRangeFromInputs,
+  cockpitRangeInCents,
   gatedIncomeTypes,
   openSalaryCertificateFields,
   type Answers,
@@ -14,10 +14,9 @@ import { PROVENANCE_REPOSITORY, type ProvenanceRepository } from '../marking/mar
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
 import { TAX_YEAR_REPOSITORY, type TaxYearRepository } from '../tax-year/tax-year.repository.js'
 import type { CockpitStatusDto, CockpitSummaryDto } from './dto/cockpit-summary.dto.js'
-import { answersFrom } from '../interview/answers.js'
-import { wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
+import { incomeAnswers } from '../interview/answers.js'
 import type { CrossBorderSalaryStatementRecord } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
-import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { LinkService } from '../link/link.service.js'
 import { SubmissionService } from '../submission/submission.service.js'
 import { filingPathOf, interviewOptions, selfEmploymentEnabled } from '../config/self-employment.js'
@@ -25,13 +24,7 @@ import { BusinessService } from '../business/business.service.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
 
-function recordedValue(raw: string | null): number | null {
-  if (raw === null || raw === 'unklar') return null
-  if (!/^\d+$/.test(raw)) return null
-  return Number(raw)
-}
-
-function toStatusDto(status: CockpitRange): CockpitStatusDto {
+function toStatusDto(status: CockpitRange<Cents>): CockpitStatusDto {
   switch (status.kind) {
     case 'bestimmt':
       return { kind: 'bestimmt', value: status.value }
@@ -54,13 +47,13 @@ const CH_FOREIGN = 'Ja, in die Schweiz'
 
 /** A Grenzgänger's income is the converted Lohnausweis; a missing rate or figure is open, never a guessed zero. */
 function crossBorderFacts(record: CrossBorderSalaryStatementRecord | null, answers: Answers, taxYear: number) {
-  const values = salaryCertificateValuesFromRecord(record)
+  const values = salaryRappenFromRecord(record)
   const exchangeRate = exchangeRateFromRecord(record)
   const status = crossBorderStatusFromAnswers(answers, record?.taxYear ?? taxYear, record)
   const gross = values['bruttolohn-total']
   const openFields = status === null ? 1 : openSalaryCertificateFields(values, status).length
   return {
-    einnahmen: gross !== undefined && exchangeRate !== null ? Math.round(chfToEur(gross, exchangeRate.rate)) : 0,
+    einnahmen: gross !== undefined && exchangeRate !== null ? convertRappen(gross, exchangeRate.rate) : asCents(0),
     openItems: openFields + (exchangeRate === null ? 1 : 0),
     conflicts: 0,
     gated: gatedIncomeTypes(answers, interviewOptions()),
@@ -68,7 +61,7 @@ function crossBorderFacts(record: CrossBorderSalaryStatementRecord | null, answe
 }
 
 interface IncomeFacts {
-  readonly einnahmen: number
+  readonly einnahmen: Cents
   readonly openItems: number
   readonly conflicts: number
   readonly gated: ReturnType<typeof gatedIncomeTypes>
@@ -78,9 +71,9 @@ interface IncomeFacts {
  * The German certificate of a commuter who also worked in Germany (ADR-0079): its gross wage adds to
  * the Swiss one. Asked for in the basis but not entered yet, it is one open item.
  */
-function withGermanJob(facts: IncomeFacts, data: WageTaxCertificateData, answers: Answers): IncomeFacts {
+function withGermanJob(facts: IncomeFacts, data: WageTaxCertificateData<Cents>, answers: Answers): IncomeFacts {
   const gross = data.bruttoarbeitslohn
-  if (gross.kind === 'erfasst') return { ...facts, einnahmen: facts.einnahmen + gross.value }
+  if (gross.kind === 'erfasst') return { ...facts, einnahmen: asCents(facts.einnahmen + gross.value) }
   return answers['de-job'] === GERMAN_JOB_TOO ? { ...facts, openItems: facts.openItems + 1 } : facts
 }
 
@@ -111,25 +104,25 @@ export class CockpitService {
   ) {}
 
   /** The year's Gewinneinkünfte of one person from the book (Anlage S plus G), 0 without one or with the switch off. */
-  private async businessProfit(userId: string, taxYear: number, person: 'A' | 'B'): Promise<number> {
+  private async businessProfit(userId: string, taxYear: number, person: 'A' | 'B'): Promise<Cents> {
     const input = this.business ? await this.business.estimateInput(userId, taxYear, person) : null
-    return input === null ? 0 : Math.round((input.business.selfEmployedEur ?? 0) + (input.business.tradeEur ?? 0))
+    return asCents((input?.business.selfEmployedEur ?? 0) + (input?.business.tradeEur ?? 0))
   }
 
   /** Wages and pension of one person, from their own records (a Grenzgänger's Lohnausweis, the LStB, the pension). */
-  private async personIncome(userId: string, taxYear: number, answers: Answers): Promise<{ readonly facts: IncomeFacts; readonly data: WageTaxCertificateData; readonly pension: number | null }> {
+  private async personIncome(userId: string, taxYear: number, answers: Answers, sideGross: Cents): Promise<{ readonly facts: IncomeFacts; readonly data: WageTaxCertificateData<Cents>; readonly pension: Cents | null }> {
     const {
       wageTaxCertificate: lstbRecord,
       pension: pensionRecord,
       salaryStatement: chRecord,
     } = await this.cases.read(userId, taxYear, ['wageTaxCertificate', 'pension', 'salaryStatement'])
-    const data = wageTaxCertificateDataFrom(lstbRecord)
-    const baseFacts: IncomeFacts = answers.ausland === CH_FOREIGN ? withGermanJob(crossBorderFacts(chRecord, answers, taxYear), data, answers) : { ...employeeFromData(data, answers), gated: gatedIncomeTypes(answers, interviewOptions()) }
+    const data = certificateInCents(lstbRecord)
+    const baseFacts: IncomeFacts = answers.ausland === CH_FOREIGN ? withGermanJob(crossBorderFacts(chRecord, answers, taxYear), data, answers) : { ...employeeIncomeCents(data, answers, sideGross), gated: gatedIncomeTypes(answers, interviewOptions()) }
     // A pensioner's income is the pension, not the LStB — without it the hero read "0 €" (UX review K3).
-    const pension = answers.job === 'Rente' ? recordedValue(pensionRecord?.jahresbetrag ?? null) : null
+    const pension = answers.job === 'Rente' ? (typeof pensionRecord?.jahresbetrag === 'number' ? pensionRecord.jahresbetrag : null) : null
     const facts =
       answers.job === 'Rente'
-        ? { ...baseFacts, einnahmen: baseFacts.einnahmen + (pension ?? 0), openItems: baseFacts.openItems + (pension === null ? 1 : 0) }
+        ? { ...baseFacts, einnahmen: asCents(baseFacts.einnahmen + (pension ?? 0)), openItems: baseFacts.openItems + (pension === null ? 1 : 0) }
         : baseFacts
     return { facts, data, pension }
   }
@@ -140,7 +133,7 @@ export class CockpitService {
    * job; where it was never asked (the owl sets up the joint return and B's records directly), B's
    * recorded wages speak for themselves: a Lohnausweis makes B a Grenzgänger, an LStB an employee.
    */
-  private async partner(userId: string, taxYear: number, answers: Answers): Promise<{ readonly userId: string; readonly answers: Answers } | null> {
+  private async partner(userId: string, taxYear: number, answers: Answers): Promise<{ readonly userId: string; readonly answers: Answers; readonly sideGross: Cents } | null> {
     if (this.link === undefined) return null
     let partnerId: string
     try {
@@ -148,14 +141,14 @@ export class CockpitService {
     } catch {
       return null
     }
-    const own = answersFrom((await this.cases.read(partnerId, taxYear, ['interviewRows'])).interviewRows)
+    const { answers: own, sideGross } = incomeAnswers((await this.cases.read(partnerId, taxYear, ['interviewRows'])).interviewRows)
     const job = answers['partner-job']
-    if (answers.familienstand === 'Verheiratet' && (job === 'Angestellt' || job === 'Rente')) return { userId: partnerId, answers: partnerAnswers(answers, own) }
+    if (answers.familienstand === 'Verheiratet' && (job === 'Angestellt' || job === 'Beides' || job === 'Rente')) return { userId: partnerId, sideGross, answers: partnerAnswers(answers, own) }
     const { wageTaxCertificate: lstbRecord, salaryStatement: chRecord } = await this.cases.read(partnerId, taxYear, ['wageTaxCertificate', 'salaryStatement'])
-    const swissWage = recordedValue(chRecord?.fields['bruttolohn-total'] ?? null) !== null
-    const germanWage = recordedValue(lstbRecord?.bruttoarbeitslohn ?? null) !== null
+    const swissWage = typeof chRecord?.fields['bruttolohn-total'] === 'number'
+    const germanWage = typeof lstbRecord?.bruttoarbeitslohn === 'number'
     if (!swissWage && !germanWage) return null
-    return { userId: partnerId, answers: { ...own, job: 'Angestellt', ausland: swissWage ? CH_FOREIGN : 'Nein' } as Answers }
+    return { userId: partnerId, sideGross, answers: { ...own, job: 'Angestellt', ausland: swissWage ? CH_FOREIGN : 'Nein' } as Answers }
   }
 
   async getSummary(userId: string, taxYear: number): Promise<CockpitSummaryDto | null> {
@@ -167,38 +160,38 @@ export class CockpitService {
       this.markingRepository.listForUserAndYears(userId, [taxYear]),
     ])
 
-    const answers = answersFrom(interviewRows)
-    const own = await this.personIncome(userId, taxYear, answers)
+    const { answers, sideGross } = incomeAnswers(interviewRows)
+    const own = await this.personIncome(userId, taxYear, answers, sideGross)
     const data = own.data
 
     const unconfirmedFacts = new Set(
       markings.filter((k) => !k.confirmed).map((k) => k.key.slice(0, k.key.indexOf('.'))),
     )
     let unconfirmedItems = 0
-    let unconfirmedSum = 0
+    let unconfirmedSum = asCents(0)
     for (const fact of unconfirmedFacts) {
-      let value: number | null = null
+      let value: Cents | null = null
       if (fact === 'lstb' && data.bruttoarbeitslohn.kind === 'erfasst') {
         value = data.bruttoarbeitslohn.value
       } else if (fact === 'rente') {
-        value = recordedValue(pensionRecord?.jahresbetrag ?? null)
+        value = (typeof pensionRecord?.jahresbetrag === 'number' ? pensionRecord.jahresbetrag : null)
       } else if (fact === 'kapital') {
-        value = recordedValue(capitalRecord?.kapitalertraege ?? null)
+        value = typeof capitalRecord?.kapitalertraege === 'number' ? capitalRecord.kapitalertraege : null
       } else if (fact.startsWith('vermietung:')) {
         const propertyId = fact.slice('vermietung:'.length)
         const property = rentalRecords.find((o) => o.id === propertyId)
-        value = recordedValue(property?.mieteinnahmen ?? null)
+        value = typeof property?.mieteinnahmen === 'number' ? property.mieteinnahmen : null
       }
       if (value !== null) {
         unconfirmedItems += 1
-        unconfirmedSum += value
+        unconfirmedSum = asCents(unconfirmedSum + value)
       }
     }
 
     // A joint return: Person B's wages count too, from B's own records (Echtdatentest 18.11.2026).
     const partnerPerson = await this.partner(userId, taxYear, answers)
     const partnerId = partnerPerson?.userId ?? null
-    const partner = partnerPerson === null ? null : await this.personIncome(partnerPerson.userId, taxYear, partnerPerson.answers)
+    const partner = partnerPerson === null ? null : await this.personIncome(partnerPerson.userId, taxYear, partnerPerson.answers, partnerPerson.sideGross)
     // ADR-0101: the profit of each person's book; B's book is B's own account or, for B kept here, person B.
     const married = answers.familienstand === 'Verheiratet'
     const [profitA, profitB] = await Promise.all([
@@ -206,13 +199,13 @@ export class CockpitService {
       partnerId !== null ? this.businessProfit(partnerId, taxYear, 'A') : married ? this.businessProfit(userId, taxYear, 'B') : Promise.resolve(0),
     ])
     // A loss lowers the other income, but the sum of a person never goes below zero.
-    const ownIncome = Math.max(0, own.facts.einnahmen + profitA)
-    const partnerIncome = partner === null ? Math.max(0, profitB) : Math.max(0, partner.facts.einnahmen + profitB)
+    const ownIncome = asCents(Math.max(0, own.facts.einnahmen + profitA))
+    const partnerIncome = asCents(Math.max(0, (partner?.facts.einnahmen ?? 0) + profitB))
     const facts: IncomeFacts =
       partner === null
-        ? { ...own.facts, einnahmen: ownIncome + (married ? Math.max(0, profitB) : 0) }
-        : { ...own.facts, einnahmen: ownIncome + partnerIncome, openItems: own.facts.openItems + partner.facts.openItems }
-    const status = cockpitRangeFromInputs({
+        ? { ...own.facts, einnahmen: asCents(ownIncome + (married ? partnerIncome : 0)) }
+        : { ...own.facts, einnahmen: asCents(ownIncome + partnerIncome), openItems: own.facts.openItems + partner.facts.openItems }
+    const status = cockpitRangeInCents({
       sum: facts.einnahmen,
       openItems: facts.openItems,
       conflicts: facts.conflicts,

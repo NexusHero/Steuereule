@@ -1,19 +1,12 @@
+import type { Cents } from '@steuereule/core'
+import type { Child } from '@prisma/client'
+import { loadCents, storeCents } from '../prisma/tax-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { partnerSourceFor } from '../common/read-audit.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type { ChildDetails, ChildRecord, ChildRepository, CreateChildData } from './child.repository.js'
 
-function toRecord(row: {
-  id: string
-  userId: string
-  taxYear: number
-  sequenceNumber: number
-  firstName: string
-  lastName: string
-  geburtsdatum: string
-  taxId: string | null
-  childBenefitClaimEur: string | null
-} & Omit<ChildDetails, 'swissFamilyAllowancePayer'> & { swissFamilyAllowancePayer?: string | null }): ChildRecord {
+function toRecord(row: Child): ChildRecord {
   return {
     id: row.id,
     userId: row.userId,
@@ -23,7 +16,7 @@ function toRecord(row: {
     lastName: row.lastName,
     geburtsdatum: row.geburtsdatum,
     taxId: row.taxId,
-    childBenefitClaimEur: row.childBenefitClaimEur,
+    childBenefitClaimEur: loadCents(row.childBenefitClaimEur),
     kinship: row.kinship,
     kinshipB: row.kinshipB,
     familyBenefitsOffice: row.familyBenefitsOffice,
@@ -36,10 +29,10 @@ function toRecord(row: {
     otherParentDiedOn: row.otherParentDiedOn,
     registeredWithMeAllYear: row.registeredWithMeAllYear,
     childBenefitToMeAllYear: row.childBenefitToMeAllYear,
-    healthBasicEur: row.healthBasicEur,
-    careEur: row.careEur,
-    swissFamilyAllowanceEur: row.swissFamilyAllowanceEur,
-    childcareEur: row.childcareEur ?? null,
+    healthBasicEur: loadCents(row.healthBasicEur),
+    careEur: loadCents(row.careEur),
+    swissFamilyAllowanceEur: loadCents(row.swissFamilyAllowanceEur),
+    childcareEur: loadCents(row.childcareEur),
     childcareProvider: row.childcareProvider ?? null,
     childcareFrom: row.childcareFrom ?? null,
     childcareTo: row.childcareTo ?? null,
@@ -86,7 +79,7 @@ export class PrismaChildRepository implements ChildRepository {
           lastName: data.lastName,
           geburtsdatum: data.geburtsdatum,
           taxId: data.taxId ?? null,
-          childBenefitClaimEur: data.childBenefitClaimEur ?? null,
+          childBenefitClaimEur: storeCents(data.childBenefitClaimEur ?? null),
           kinship: data.kinship ?? null,
           kinshipB: data.kinshipB ?? null,
           familyBenefitsOffice: data.familyBenefitsOffice ?? null,
@@ -99,10 +92,10 @@ export class PrismaChildRepository implements ChildRepository {
           otherParentDiedOn: data.otherParentDiedOn ?? null,
           registeredWithMeAllYear: data.registeredWithMeAllYear ?? null,
           childBenefitToMeAllYear: data.childBenefitToMeAllYear ?? null,
-          healthBasicEur: data.healthBasicEur ?? null,
-          careEur: data.careEur ?? null,
-          swissFamilyAllowanceEur: data.swissFamilyAllowanceEur ?? null,
-          childcareEur: data.childcareEur ?? null,
+          healthBasicEur: storeCents(data.healthBasicEur ?? null),
+          careEur: storeCents(data.careEur ?? null),
+          swissFamilyAllowanceEur: storeCents(data.swissFamilyAllowanceEur ?? null),
+          childcareEur: storeCents(data.childcareEur ?? null),
           childcareProvider: data.childcareProvider ?? null,
           childcareFrom: data.childcareFrom ?? null,
           childcareTo: data.childcareTo ?? null,
@@ -124,7 +117,7 @@ export class PrismaChildRepository implements ChildRepository {
       lastName?: string
       geburtsdatum?: string
       taxId?: string | null
-      childBenefitClaimEur?: string | null
+      childBenefitClaimEur?: Cents | null
     } & Partial<ChildDetails>,
   ): Promise<ChildRecord | null> {
     const existing = await this.prisma.child.findFirst({ where: { id, userId, taxYear } })
@@ -133,7 +126,7 @@ export class PrismaChildRepository implements ChildRepository {
     // Prisma field names (the @map'ped column names are the database's business, #423).
     const updateData: Record<string, string | boolean | null> = {}
     for (const [key, value] of Object.entries(data)) {
-      if (value !== undefined) updateData[key] = value
+      if (value !== undefined) updateData[key] = typeof value === 'number' ? storeCents(value) : value
     }
 
     const [row] = await this.prisma.$transaction([

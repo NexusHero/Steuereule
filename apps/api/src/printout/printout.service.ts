@@ -1,20 +1,24 @@
+import { answersFrom } from '../interview/answers.js'
+import { statementText } from '../ch-salary-certificate/salary-certificate-data.js'
+import { asCents, convertRappen, euroFromCents, wageText } from '@steuereule/core'
+import { emptyMasterData, maritalStatusFor } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
 import {
+  asRappen,
+  type Rappen,
   YEAR_INDEPENDENT,
   amountFromAnswer,
-  calculateWorkdays,
   missingConfirmations,
+  commuteIncomplete,
   countsInterviewHealthInsurance,
   healthInsuranceFromAnswers,
   classifyCapitalDepot,
   type HealthInsurance,
-  effectivePublicHolidays,
-  commuteDaysByWay,
-  deserializeRentalRepairs,
-  immediatelyDeductibleRepairsEur,
+  commuteCalendarByWay,
+  missingHomeOfficeWorkplace,
+  immediatelyDeductibleRepairsCents,
 } from '@steuereule/core'
-import { waysToWork } from '../commute/ways-to-work.js'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
@@ -25,7 +29,7 @@ import { PROVENANCE_REPOSITORY, type ProvenanceRepository } from '../marking/mar
 import { religionForReturn } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
-import { childAllowancesEur } from '../children/swiss-allowance.js'
+import { childAllowanceCents } from '../children/swiss-allowance.js'
 import { isFieldKind, type FieldKind, type FilledReturnState } from './filled-return.js'
 import { fillInForms, lineNumbersOf } from './fill-in-lines.js'
 import { liveForms, type LiveForm, type LiveFormWithLines } from './live-values.js'
@@ -310,24 +314,9 @@ export class PrintoutService {
     return { ...values, missing: [...values.missing, ...unconfirmed] }
   }
 
-  private async collectValues(userId: string, year: number) {
-    const {
-      profile,
-      masterData,
-      wageTaxCertificate: lstb,
-      pension,
-      capital,
-      rentals: properties,
-      salaryStatement: ch,
-      children: kinder,
-      coupling: link,
-      interviewRows,
-      commute,
-    } = await this.cases.read(userId, year, ['profile', 'masterData', 'wageTaxCertificate', 'pension', 'capital', 'rentals', 'salaryStatement', 'children', 'coupling', 'interviewRows', 'commute'])
-
-    const answers: Record<string, string> = {}
-    for (const row of interviewRows) answers[row.questionId] = row.value
-
+  private async partnerForPrint(year: number, link: TaxCaseRecords['coupling']) {
+    let openCommuteB = false
+    let openWorkplaceB = false
     let personBFacts: PersonBFacts | null = null
     let spouseChRecord: TaxCaseRecords['salaryStatement'] = null
     if (link?.filingType === 'zusammen' && link.personBUserId) {
@@ -342,8 +331,9 @@ export class PrintoutService {
         interviewRows: spouseInterview,
       } = await this.cases.read(spouseId, year, ['profile', 'masterData', 'wageTaxCertificate', 'pension', 'salaryStatement', 'commute', 'interviewRows'])
       spouseChRecord = spouseCh
-      const spouseAnswers: Record<string, string> = {}
-      for (const row of spouseInterview) spouseAnswers[row.questionId] = row.value
+      const spouseAnswers = answersFrom(spouseInterview)
+      openWorkplaceB = missingHomeOfficeWorkplace(year, spouseCommute)
+      openCommuteB = !!spouseCommute && (commuteIncomplete(spouseCommute) || !commuteCalendarByWay(year, spouseCommute))
       personBFacts = {
         firstName: spouseProf?.firstName ?? null,
         lastName: spouseProf?.lastName ?? null,
@@ -351,15 +341,49 @@ export class PrintoutService {
         geburtsdatum: spouseSd?.geburtsdatum ?? null,
         religion: religionForReturn(spouseSd),
         beruf: spouseSd?.beruf ?? null,
-        lohnsteuer: spouseLstb?.lohnsteuer ?? null,
-        bruttoarbeitslohn: spouseLstb?.bruttoarbeitslohn ?? null,
-        pension: spousePension ? { rentenart: spousePension.rentenart, jahresbetrag: spousePension.jahresbetrag } : null,
+        lohnsteuer: wageText(spouseLstb?.lohnsteuer),
+        wageColumns: spouseLstb?.wageColumns ?? null,
+        solidaritaetszuschlag: wageText(spouseLstb?.solidaritaetszuschlag),
+        kirchensteuer: wageText(spouseLstb?.kirchensteuer),
+        kirchensteuerEhegatte: wageText(spouseLstb?.kirchensteuerEhegatte),
+        bruttoarbeitslohn: wageText(spouseLstb?.bruttoarbeitslohn),
+        pension: spousePension ? { rentenart: spousePension.rentenart, jahresbetrag: wageText(spousePension.jahresbetrag) } : null,
         chSalaryCertificate: chSalaryCertificateFacts(spouseCh, spouseAnswers),
         commute: commuteFacts(year, spouseCommute),
         healthInsurance: healthInsurances(spouseAnswers, spouseCh),
         lifeSituations: lifeSituationsFrom(spouseAnswers),
       }
     }
+    return { openCommuteB, openWorkplaceB, personBFacts, spouseChRecord }
+  }
+
+  private async collectValues(userId: string, year: number) {
+    const {
+      profile,
+      masterData: storedMasterData,
+      wageTaxCertificate: lstb,
+      pension,
+      capital,
+      rentals: properties,
+      salaryStatement: ch,
+      children: kinder,
+      coupling: link,
+      interviewRows,
+      commute,
+    } = await this.cases.read(userId, year, ['profile', 'masterData', 'wageTaxCertificate', 'pension', 'capital', 'rentals', 'salaryStatement', 'children', 'coupling', 'interviewRows', 'commute'])
+
+    const answers = answersFrom(interviewRows)
+
+    // A confirmed interview answer is equally usable after an MCP or chat entry. Derive it only for
+    // this return, without a write on read, so undo, other years and an explicit filing choice remain intact.
+    let masterData = storedMasterData
+    const confirmed = !masterData?.familienstand && !!answers.familienstand && (await this.markings.find(userId, year, 'interview.familienstand'))?.confirmed === true
+    const status = maritalStatusFor(masterData?.familienstand, answers.familienstand, confirmed)
+    if (!masterData?.familienstand && status) {
+      masterData = { ...(masterData ?? emptyMasterData()), familienstand: status }
+    }
+
+    const { openCommuteB, openWorkplaceB, personBFacts, spouseChRecord } = await this.partnerForPrint(year, link)
 
     const rentalFacts = properties.map((obj, i) => ({
       sequenceNumber: String(i + 1),
@@ -367,34 +391,36 @@ export class PrintoutService {
       plz: obj.plz ?? null,
       city: obj.city ?? null,
       livingArea: obj.livingArea ?? null,
-      mieteinnahmen: obj.mieteinnahmen,
-      anschaffungskosten: obj.anschaffungskosten,
+      mieteinnahmen: wageText(obj.mieteinnahmen),
+      anschaffungskosten: wageText(obj.anschaffungskosten),
       baujahr: obj.baujahr,
-      werbungskosten: obj.werbungskosten,
+      werbungskosten: wageText(obj.werbungskosten),
+      acquisitionDate: obj.anschaffungsdatum ?? null,
+      depreciationStatement: wageText(obj.depreciationStatement),
       depreciationAsLastYear: obj.depreciationAsLastYear ?? null,
-      umlagen: obj.umlagen ?? null,
-      schuldzinsen: obj.schuldzinsen ?? null,
+      umlagen: wageText(obj.umlagen),
+      schuldzinsen: wageText(obj.schuldzinsen),
       einheiten: obj.einheiten ?? null,
       anteilA: obj.anteilA ?? null,
-      erhaltungsaufwand: immediatelyDeductibleRepairsEur({
-        repairs: deserializeRentalRepairs(obj.erhaltungsaufwand),
+      erhaltungsaufwand: euroFromCents(immediatelyDeductibleRepairsCents({
+        repairs: obj.erhaltungsaufwand ?? [],
         acquiredOn: obj.anschaffungsdatum ?? null,
-        buildingCostEur: Number(/^\d+$/.test(obj.anschaffungskosten ?? '') ? obj.anschaffungskosten : 0),
+        buildingCostEur: typeof obj.anschaffungskosten === 'number' ? obj.anschaffungskosten : asCents(0),
         taxYear: year,
-      }),
+      })),
     }))
 
     // The Swiss Kinderzulage per child: its own amount or its share of the paying parent's (ADR-0088).
-    const allowances = childAllowancesEur(kinder, ch, spouseChRecord)
+    const allowances = childAllowanceCents(kinder, ch, spouseChRecord)
     const childrenFacts = kinder.map((k, i) => {
-      const swissFamilyAllowanceEur = allowances[i] != null ? String(allowances[i]) : null
+      const swissFamilyAllowanceEur = wageText(allowances[i])
       return {
         sequenceNumber: String(i + 1),
         firstName: k.firstName,
         lastName: k.lastName,
         geburtsdatum: k.geburtsdatum,
         taxId: k.taxId,
-        childBenefitClaimEur: k.childBenefitClaimEur,
+        childBenefitClaimEur: wageText(k.childBenefitClaimEur),
         swissFamilyAllowanceEur,
         kinship: k.kinship,
         kinshipB: k.kinshipB,
@@ -408,13 +434,13 @@ export class PrintoutService {
         otherParentDiedOn: k.otherParentDiedOn,
         registeredWithMeAllYear: k.registeredWithMeAllYear,
         childBenefitToMeAllYear: k.childBenefitToMeAllYear,
-        healthBasicEur: k.healthBasicEur,
+        healthBasicEur: wageText(k.healthBasicEur),
         healthInsuranceAbroad: k.healthInsuranceAbroad ?? null,
-        childcareEur: k.childcareEur ?? null,
+        childcareEur: wageText(k.childcareEur),
         childcareProvider: k.childcareProvider ?? null,
         childcareFrom: k.childcareFrom ?? null,
         childcareTo: k.childcareTo ?? null,
-        careEur: k.careEur,
+        careEur: wageText(k.careEur),
       }
     })
 
@@ -452,17 +478,21 @@ export class PrintoutService {
           steuernummer: profile?.steuernummer ?? null,
         },
         masterData: masterData ? { ...masterData, religion: religionForReturn(masterData) } : masterData,
-        lohnsteuer: lstb?.lohnsteuer ?? null,
-        bruttoarbeitslohn: lstb?.bruttoarbeitslohn ?? null,
-        pension: pension ? { rentenart: pension.rentenart, jahresbetrag: pension.jahresbetrag } : null,
+        lohnsteuer: wageText(lstb?.lohnsteuer),
+        wageColumns: lstb?.wageColumns ?? null,
+        solidaritaetszuschlag: wageText(lstb?.solidaritaetszuschlag),
+        kirchensteuer: wageText(lstb?.kirchensteuer),
+        kirchensteuerEhegatte: wageText(lstb?.kirchensteuerEhegatte),
+        bruttoarbeitslohn: wageText(lstb?.bruttoarbeitslohn),
+        pension: pension ? { rentenart: pension.rentenart, jahresbetrag: wageText(pension.jahresbetrag) } : null,
         capital: capital
           ? {
               depot: classifyCapitalDepot(answers['kap-depot']).kind,
-              kapitalertraege: capital.kapitalertraege,
-              sparerPauschbetrag: capital.sparerPauschbetrag,
-              kapitalertragsteuer: capital.kapitalertragsteuer,
-              solidaritaetszuschlag: capital.solidaritaetszuschlag,
-              kirchensteuer: capital.kirchensteuer,
+              kapitalertraege: wageText(capital.kapitalertraege),
+              sparerPauschbetrag: wageText(capital.sparerPauschbetrag),
+              kapitalertragsteuer: wageText(capital.kapitalertragsteuer),
+              solidaritaetszuschlag: wageText(capital.solidaritaetszuschlag),
+              kirchensteuer: wageText(capital.kirchensteuer),
               inhaber: capital.inhaber ?? null,
             }
           : null,
@@ -487,7 +517,12 @@ export class PrintoutService {
     ])
     const fullName = (person: { firstName: string | null; lastName: string | null } | null | undefined) => [person?.firstName, person?.lastName].filter(Boolean).join(' ')
     const persons = [fullName(profile), ...(personBFacts ? [fullName(personBFacts)] : [])].filter((name) => name !== '')
-    return { ...printed, entityIds, names, persons }
+    const missing = [...printed.missing]
+    if (commute && (commuteIncomplete(commute) || !commuteCalendarByWay(year, commute))) missing.push('arbeitswegUnvollstaendig')
+    if (openCommuteB) missing.push('arbeitswegUnvollstaendigB')
+    if (missingHomeOfficeWorkplace(year, commute)) missing.push('homeofficeArbeitsplatz')
+    if (openWorkplaceB) missing.push('homeofficeArbeitsplatzB')
+    return { ...printed, missing, entityIds, names, persons }
   }
 }
 
@@ -496,25 +531,25 @@ function chSalaryCertificateFacts(ch: CrossBorderSalaryStatementRecord | null, a
   return {
     status: crossBorderStatusFromAnswers(answers, ch.taxYear, ch),
     rate: ch.exchangeRateValue,
-    grossWageChf: ch.fields['bruttolohn-total'],
-    ahvContributionsChf: ch.fields['ahv-beitraege'],
-    withholdingTaxChf: ch.fields['quellensteuer'],
+    grossWageChf: statementText(ch.fields['bruttolohn-total']),
+    ahvContributionsChf: statementText(ch.fields['ahv-beitraege']),
+    withholdingTaxChf: statementText(ch.fields['quellensteuer']),
     arbeitgeberName: ch.nGre.arbeitgeberName,
     arbeitgeberStrasse: ch.nGre.arbeitgeberStrasse,
     arbeitgeberPlzOrt: ch.nGre.arbeitgeberPlzOrt,
-    familienzulagenChf: ch.nGre.familienzulagenChf,
-    krankentaggeldChf: ch.nGre.krankentaggeldChf,
-    pkArbeitnehmerChf: ch.nGre.pkArbeitnehmerChf,
-    pkArbeitgeberChf: ch.nGre.pkArbeitgeberChf,
-    pkArbeitnehmerGesamtChf: ch.fields['berufliche-vorsorge'],
-    pkArbeitgeberGesamtChf: ch.nGre.pkArbeitgeberGesamtChf,
-    steuerfreiesKrankentaggeldChf: ch.nGre.steuerfreiesKrankentaggeldChf,
-    steuerfreiesUnfalltaggeldChf: ch.nGre.steuerfreiesUnfalltaggeldChf,
+    familienzulagenChf: ch.nGre.familienzulagenImBruttolohn === false ? '0' : statementText(ch.nGre.familienzulagenChf),
+    krankentaggeldChf: statementText(ch.nGre.krankentaggeldChf),
+    pkArbeitnehmerChf: statementText(ch.nGre.pkArbeitnehmerChf),
+    pkArbeitgeberChf: statementText(ch.nGre.pkArbeitgeberChf),
+    pkArbeitnehmerGesamtChf: statementText(ch.fields['berufliche-vorsorge']),
+    pkArbeitgeberGesamtChf: statementText(ch.nGre.pkArbeitgeberGesamtChf),
+    steuerfreiesKrankentaggeldChf: statementText(ch.nGre.steuerfreiesKrankentaggeldChf),
+    steuerfreiesUnfalltaggeldChf: statementText(ch.nGre.steuerfreiesUnfalltaggeldChf),
     taggeldQuelle: ch.nGre.taggeldQuelle,
     krankentaggeldArbeitgeberProzent: ch.nGre.krankentaggeldArbeitgeberProzent,
-    krankentaggeldArbeitgeberChf: ch.nGre.krankentaggeldArbeitgeberChf,
+    krankentaggeldArbeitgeberChf: statementText(ch.nGre.krankentaggeldArbeitgeberChf),
     nbuvArbeitgeberProzent: ch.nGre.nbuvArbeitgeberProzent,
-    nbuvArbeitgeberChf: ch.nGre.nbuvArbeitgeberChf,
+    nbuvArbeitgeberChf: statementText(ch.nGre.nbuvArbeitgeberChf),
     specialCases: ch.nGre.nGreSonderfaelle,
   }
 }
@@ -530,34 +565,23 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
     otherWorkExpensesEur: inputs.otherWorkExpensesEur ?? null,
     otherWorkExpensesNote: inputs.otherWorkExpensesNote ?? null,
   }
-  const result = calculateWorkdays({
-    year,
-    workdays: inputs.workdays,
-    vacationDays: inputs.vacationDays,
-    sickDays: inputs.sickDays,
-    homeOfficeDays: inputs.homeOfficeDays,
-    publicHolidays: effectivePublicHolidays(year, inputs),
-  })
-  if (result.kind !== 'bestimmt') return null
-  // Two ways after a change of job share the year's commute days by the time each lasted (ADR-0079).
-  const ways = waysToWork(inputs)
-  const days = commuteDaysByWay(year, inputs.workdays, result.commuteDays, ways)
-  const hasFirst = inputs.oneWayKm !== null && inputs.transport !== null
-  const secondWay = hasFirst ? ways[1] : ways[0]
-  const secondDays = hasFirst ? days[1] : days[0]
+  const periods = commuteCalendarByWay(year, inputs)
+  if (!periods || commuteIncomplete(inputs)) return null
+  const [first, second] = periods
   return {
     workdaysPerWeek: inputs.workdays.length,
-    homeOfficeDays: inputs.homeOfficeDays,
-    daysOff: inputs.vacationDays + inputs.sickDays + inputs.homeOfficeDays,
-    commuteDays: hasFirst ? (days[0] ?? result.commuteDays) : result.commuteDays,
+    homeOfficeDays: inputs.claimHomeOffice === false || missingHomeOfficeWorkplace(year, inputs) ? 0 : inputs.homeOfficeDays,
+    otherWorkplaceAvailable: year === 2022 ? true : inputs.otherWorkplaceAvailable ?? null,
+    daysOff: first!.daysOff,
+    commuteDays: first!.commuteDays,
     oneWayKm: inputs.oneWayKm,
     withCar: inputs.transport === 'pkw',
     workplace: inputs.workplace,
     from: inputs.periodFrom ?? null,
     to: inputs.periodTo ?? null,
     second:
-      secondWay && secondDays !== undefined
-        ? { commuteDays: secondDays, oneWayKm: secondWay.oneWayKm, withCar: secondWay.withCar, workplace: inputs.secondWorkplace ?? null, from: secondWay.from, to: secondWay.to }
+      second && inputs.secondOneWayKm != null && inputs.secondTransport
+        ? { daysOff: second.daysOff, commuteDays: second.commuteDays, oneWayKm: inputs.secondOneWayKm, withCar: inputs.secondTransport === 'pkw', workplace: inputs.secondWorkplace ?? null, from: inputs.secondFrom ?? null, to: inputs.secondTo ?? null }
         : null,
     workExpenses,
   }
@@ -569,15 +593,15 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
  */
 function healthInsurances(
   answers: Record<string, string>,
-  ch: { krankenkasseChf: string | null; exchangeRateValue: number | null } | null,
+  ch: { krankenkasseChf: Rappen | null; exchangeRateValue: number | null } | null,
 ): HealthInsurance[] {
   const list: HealthInsurance[] = []
-  const chf = ch?.krankenkasseChf ? Number(ch.krankenkasseChf) : 0
+  const premium = ch?.krankenkasseChf ?? asRappen(0)
   const fromInterview = healthInsuranceFromAnswers(answers)
   // The Swiss insurer of the mask and a foreign one named in the interview are the same policy (ADR-0090).
-  if (fromInterview && countsInterviewHealthInsurance(answers, chf > 0)) list.push(fromInterview)
-  if (chf > 0 && ch?.exchangeRateValue) {
-    list.push({ kind: 'ausland', basicHealthAmount: Math.round(chf * ch.exchangeRateValue), withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 })
+  if (fromInterview && countsInterviewHealthInsurance(answers, premium > 0)) list.push(fromInterview)
+  if (premium > 0 && ch?.exchangeRateValue) {
+    list.push({ kind: 'ausland', basicHealthAmount: euroFromCents(convertRappen(premium, ch.exchangeRateValue)), withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 })
   }
   return list
 }

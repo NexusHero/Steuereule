@@ -6,16 +6,20 @@
  * OpenAPI spec version: 1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -45,6 +49,84 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export type authCapabilitiesControllerPrepareGuestResponse204 = {
+  data: void
+  status: 204
+}
+
+export type authCapabilitiesControllerPrepareGuestResponseSuccess = (authCapabilitiesControllerPrepareGuestResponse204) & {
+  headers: Headers;
+};
+;
+
+export const getAuthCapabilitiesControllerPrepareGuestUrl = () => {
+
+
+
+
+  return `/v1/auth/guest-entry`
+}
+
+export const authCapabilitiesControllerPrepareGuest = async ( options?: Parameters<typeof httpClient>[1]): Promise<authCapabilitiesControllerPrepareGuestResponseSuccess> => {
+
+  return httpClient<authCapabilitiesControllerPrepareGuestResponseSuccess>(getAuthCapabilitiesControllerPrepareGuestUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuthCapabilitiesControllerPrepareGuestMutationKey = () => ['authCapabilitiesControllerPrepareGuest'] as const;
+
+export const getAuthCapabilitiesControllerPrepareGuestMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authCapabilitiesControllerPrepareGuest>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof authCapabilitiesControllerPrepareGuest>>, TError,void, TContext> => {
+
+const mutationKey = getAuthCapabilitiesControllerPrepareGuestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authCapabilitiesControllerPrepareGuest>>, void> = () => {
+
+
+          return  authCapabilitiesControllerPrepareGuest(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthCapabilitiesControllerPrepareGuestMutationResult = NonNullable<Awaited<ReturnType<typeof authCapabilitiesControllerPrepareGuest>>>
+
+    export type AuthCapabilitiesControllerPrepareGuestMutationError = unknown
+
+
+    export const useAuthCapabilitiesControllerPrepareGuest = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authCapabilitiesControllerPrepareGuest>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authCapabilitiesControllerPrepareGuest>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAuthCapabilitiesControllerPrepareGuestMutationOptions(options), queryClient);
+    }
 
 export type authCapabilitiesControllerGetCapabilitiesResponse200 = {
   data: AuthCapabilitiesDto

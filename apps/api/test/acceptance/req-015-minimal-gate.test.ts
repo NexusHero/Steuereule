@@ -92,6 +92,7 @@ describe('REQ-015 — the Minimal-Gate, against the real server', () => {
       const final = await fetch(`${baseUrl}/v1/steuerjahre/${TAX_YEAR}/interview`, { headers: { cookie } })
       expect(await final.json()).toEqual({
         answers: { job: 'Angestellt', ausland: 'Nein', kinder: '1 Kind', familienstand: 'Ledig' },
+        lastQuestionId: 'familienstand',
         nextStep: { kind: 'done' },
         openItems: 0,
       })
@@ -266,6 +267,7 @@ describe('REQ-015 — the Minimal-Gate, against the real server', () => {
       })
       expect(await asA.json()).toEqual({
         answers: { job: 'Angestellt' },
+        lastQuestionId: 'job',
         nextStep: { kind: 'question', id: 'ausland' },
         openItems: 3,
       })

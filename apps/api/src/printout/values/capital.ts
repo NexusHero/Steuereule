@@ -1,5 +1,5 @@
 // Anlage KAP: capital income, split across the spouses by who holds the account (ADR-0054).
-import { mandatoryCapitalFields } from '@steuereule/core'
+import { exactCentsFromText, isWithheldCapitalTax, mandatoryCapitalFields, WHOLE_EURO } from '@steuereule/core'
 import type { CapitalFacts, PrintoutFacts } from './facts.js'
 import { integer, isJoint, jointPersonB, type Fields, type Section } from './section.js'
 
@@ -13,10 +13,15 @@ export function kapValues(
   header: { name: string | null; firstName: string | null },
   steuernummer: string | null,
 ): Fields {
-  const share = (value: string | null | undefined): number => {
-    const number = Number(value ?? 0)
-    if (half === -1) return number
-    return half === 0 ? Math.ceil(number / 2) : Math.floor(number / 2)
+  const split = (count: number) => {
+    if (half === -1) return count
+    const second = Math.floor(count / 2)
+    return half === 0 ? count - second : second
+  }
+  const share = (value: string | null | undefined) => split(Number(value ?? 0))
+  const tax = (value: string | null | undefined) => {
+    const cents = split(exactCentsFromText(value ?? '0'))
+    return Math.floor(cents / WHOLE_EURO) + ',' + String(cents % WHOLE_EURO).padStart(2, '0')
   }
   const values: Fields = {}
   values[role === 'A' ? 'anlKap.personA' : 'anlKap.personB'] = true
@@ -27,9 +32,9 @@ export function kapValues(
   if (capital.depot === 'deutscher-broker') {
     values['anlKap.kz210'] = String(share(capital.kapitalertraege))
     values['anlKap.kz217'] = String(share(capital.sparerPauschbetrag))
-    values['anlKap.kz280'] = `${share(capital.kapitalertragsteuer)},00`
-    values['anlKap.kz281'] = `${share(capital.solidaritaetszuschlag)},00`
-    values['anlKap.kz282'] = `${share(capital.kirchensteuer)},00`
+    values['anlKap.kz280'] = tax(capital.kapitalertragsteuer)
+    values['anlKap.kz281'] = tax(capital.solidaritaetszuschlag)
+    values['anlKap.kz282'] = tax(capital.kirchensteuer)
   } else {
     values['anlKap.kz234'] = String(share(capital.kapitalertraege))
     values['anlKap.kz217'] = '0'
@@ -40,12 +45,17 @@ export function kapValues(
 
 /**
  * One Anlage KAP onto the main set, or in a joint return one per spouse: a joint account is split half
- * and half, an account of Person B goes onto B's Anlage KAP (ADR-0054). A gets the odd euro.
+ * and half, an account of Person B goes onto B's Anlage KAP (ADR-0054). A gets the odd euro on income and the odd cent on withheld taxes.
  */
 export function capitalSection(facts: PrintoutFacts): Section {
   const { capital, profile } = facts
   if (!capital || capital.kapitalertraege == null) return {}
-  const complete = mandatoryCapitalFields(capital.depot).every((field) => integer(capital[field] ?? null) !== null)
+  const complete = mandatoryCapitalFields(capital.depot).every((field) => {
+    const amount = capital[field]
+    return isWithheldCapitalTax(field)
+      ? amount != null && /^\d{1,12}(?:\.\d{1,2})?$/.test(amount)
+      : integer(amount ?? null) !== null
+  })
   if (capital.depot === 'krypto') return { missing: ['anlageKapKrypto'] }
   if (capital.depot === 'unbekannt' || !complete) return { missing: ['kapital'] }
   const b = jointPersonB(facts)

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { ApiError, type LiveFormDto } from '@steuereule/api-client'
+import { receiptInboxHandler } from '../../../test/test-receipt-inbox'
 import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
 import { AcroFormLiveViewer, type AcroAnnotationBox, type AcroFormPdfLoader } from './AcroFormLiveViewer'
@@ -52,7 +53,7 @@ describe('AcroFormLiveViewer — reading', () => {
   it('shows the printed values on their fields and counts the filled ones', async () => {
     renderViewer()
     expect(await screen.findByText(/6 AcroForm-Felder auf dieser Seite \(2 befüllt\)/)).toBeTruthy()
-    expect(screen.getByLabelText(/Anlage N · Zeile 6.*: 58000/)).toBeTruthy()
+    expect(screen.getByLabelText(/Anlage N · Zeile 5.*: 58000/)).toBeTruthy()
   })
 
   it('shows a ticked checkbox as a cross', async () => {
@@ -67,6 +68,16 @@ describe('AcroFormLiveViewer — reading', () => {
     expect(loader.loadTemplate).toHaveBeenCalledWith(2025, 'anlage-n')
     fireEvent.click(screen.getByText('◀ Seite'))
     await waitFor(() => expect(positions.get(2025)).toEqual({ id: 'anlage-n', page: 1, scale: 1.5 }))
+  })
+
+  it('publishes only a valid form, page and zoom to restore a route after reload', async () => {
+    const remember = vi.fn()
+    renderViewer({ position: { page: 2, scale: 1.5, remember } })
+    await screen.findByText('2 / 2')
+    expect(screen.getByText('Zoom 150 %')).toBeTruthy()
+    fireEvent.click(screen.getByText('◀ Seite'))
+    await waitFor(() => expect(remember).toHaveBeenLastCalledWith('anlage-n', 1, 1.5))
+    expect(JSON.stringify(remember.mock.calls)).not.toContain('58000')
   })
 
   it('pages through the form and stops at both ends', async () => {
@@ -175,10 +186,20 @@ describe('AcroFormLiveViewer — reading', () => {
 })
 
 describe('AcroFormLiveViewer — clicking a field', () => {
+  it('names the commute fields without internal IDs or repeated numbers', async () => {
+    const loader = loaderOf(2, ['kz110Tage', 'kz111', 'kz112'].map(field => ({ fieldName: 'anlN.' + field, rect: [10, 700, 110, 720] })))
+    renderViewer({ loader })
+    for (const [index, title] of ['Fahrtage', 'Einfache Entfernung in km', 'Davon mit Pkw in km'].entries()) {
+      const label = 'Anlage N · Zeile ' + (29 + index) + ' · ' + title + ' (Kz ' + (110 + index) + ')'
+      fireEvent.click(await screen.findByRole('button', { name: new RegExp(title + '.*Person A') }))
+      expect(await screen.findByText('Feld ' + label)).toBeTruthy()
+    }
+  })
+
   it('jumps to the mask that owns the field', async () => {
     const onInspectField = vi.fn()
     renderViewer({ onInspectField })
-    fireEvent.click(await screen.findByLabelText(/Anlage N · Zeile 6.*: 58000/))
+    fireEvent.click(await screen.findByLabelText(/Anlage N · Zeile 5.*: 58000/))
     expect(onInspectField).toHaveBeenCalledWith('lstb', 'bruttoarbeitslohn', 'A')
   })
 
@@ -234,7 +255,7 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)')
+    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)')
     fireEvent.change(input, { target: { value: '60.000' } })
     fireEvent.keyPress(input, { key: 'Enter', charCode: 13 })
     fireEvent.click(screen.getByText('Direkt speichern'))
@@ -247,40 +268,93 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'invalid', reason: 'amount' })
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)')
+    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)')
     fireEvent.change(input, { target: { value: '1,5' } })
     fireEvent.click(screen.getByText('Direkt speichern'))
     expect((await screen.findByTestId('acro-save-feedback')).textContent).toBe('Bitte einen ganzen Betrag eingeben, z. B. 68500 oder 68.500.')
-    expect((screen.getByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)') as HTMLInputElement).value).toBe('1,5')
+    expect((screen.getByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)') as HTMLInputElement).value).toBe('1,5')
+  })
+
+  it.each(['save', 'discard'])('does not silently lose a draft on form change (%s)', async (choice) => {
+    const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
+    expert(save)
+    fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
+    fireEvent.change(await screen.findByLabelText(/Direkteingabe Anlage N · Zeile 5/), { target: { value: '61000' } })
+    fireEvent.click(screen.getByText('Anlage Kind'))
+    expect(await screen.findByTestId('acro-pending')).toBeTruthy()
+    fireEvent.click(screen.getByText('Beim Feld bleiben'))
+    expect((screen.getByLabelText(/Direkteingabe Anlage N · Zeile 5/) as HTMLInputElement).value).toBe('61000')
+    fireEvent.click(screen.getByText('Anlage Kind'))
+    fireEvent.click(screen.getByText(choice === 'save' ? 'Direkt speichern' : 'Änderungen verwerfen'))
+    await waitFor(() => expect(screen.queryByTestId('acro-pending')).toBeNull())
+    expect(await screen.findByTestId('acro-copies')).toBeTruthy()
+    expect(screen.queryByLabelText(/Direkteingabe Anlage N · Zeile 5/)).toBeNull()
+    expect(save).toHaveBeenCalledTimes(choice === 'save' ? 1 : 0)
+  })
+
+  it('shows the source of the corrected amount and requires a second save for restoration', async () => {
+    const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
+    renderViewer({ onSaveAcroField: save, fieldOrigin: () => 'Beleg A' })
+    fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
+    fireEvent.change(await screen.findByLabelText(/Direkteingabe Anlage N · Zeile 5/), { target: { value: '61000' } })
+    fireEvent.click(screen.getByText('Direkt speichern'))
+    expect((await screen.findByTestId('acro-change')).textContent).toContain('Beleg A')
+    fireEvent.click(screen.getByTestId('acro-restore'))
+    expect(save).toHaveBeenCalledTimes(1)
+    expect((screen.getByLabelText(/Direkteingabe Anlage N · Zeile 5/) as HTMLInputElement).value).toBe('58000')
+    expect(screen.getByTestId('acro-restore-review')).toBeTruthy()
   })
 
   it('says so when the save fails and returns to the stored value', async () => {
     const save = vi.fn<SaveAcroField>().mockRejectedValue(new Error('offline'))
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)')
+    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)')
     fireEvent.change(input, { target: { value: '61000' } })
     fireEvent.click(screen.getByText('Direkt speichern'))
     expect((await screen.findByTestId('acro-save-feedback')).textContent).toBe('Konnte nicht gespeichert werden. Der vorherige Wert bleibt bestehen.')
-    expect((screen.getByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)') as HTMLInputElement).value).toBe('58000')
+    expect((screen.getByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)') as HTMLInputElement).value).toBe('58000')
   })
 
   it('does not save an entry that equals the stored value', async () => {
     const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 6 (Kz 110 Bruttoarbeitslohn)')
+    const input = await screen.findByLabelText('Direkteingabe Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn)')
     fireEvent.change(input, { target: { value: ' 58000 ' } })
     fireEvent.click(screen.getByText('Direkt speichern'))
     await new Promise((r) => setTimeout(r, 30))
     expect(save).not.toHaveBeenCalled()
   })
 
+  it.each([1, 2])('compares %i applied receipts after reload and restores only an unambiguous draft', async (count) => {
+    const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'saved' })
+    const applied = { screen: 'lstb', field: 'bruttoarbeitslohn', person: 'A', instance: null, taxYear: 2025, label: 'Lohn', value: '52000.15', actionId: 'original' } as const
+    server.use(receiptInboxHandler([
+      ...Array.from({ length: count }, (_, i) => ({ id: 'a' + i, fileName: 'Lohn' + i + '.pdf', filledFields: [{ ...applied, actionId: 'a' + i }] })),
+      { id: 'b', fileName: 'Andere.pdf', filledFields: [{ ...applied, person: 'B' }, { ...applied, taxYear: 2024 }] },
+    ]))
+    expert(save)
+    fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
+    fireEvent.click(await screen.findByTestId('acro-sources'))
+    expect(await screen.findByText(/Lohn0.pdf/)).toBeTruthy()
+    expect(screen.queryByText(/Andere.pdf/)).toBeNull()
+    if (count === 2) {
+      expect(screen.queryByTestId('acro-receipt-restore')).toBeNull()
+      return
+    }
+    fireEvent.click(await screen.findByTestId('acro-receipt-restore'))
+    expect(screen.getByLabelText(/^Direkteingabe Anlage N/).getAttribute('value')).toBe('52000,15')
+    expect(save).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Direkt speichern'))
+    await waitFor(() => expect(save).toHaveBeenCalledWith('anlN.kz110', '52000,15', expect.anything()))
+  })
+
   it('edits inside the field on the page and saves when it loses focus', async () => {
     const save = vi.fn<SaveAcroField>().mockResolvedValue({ kind: 'cleared' })
     expert(save)
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    const inline = await screen.findByLabelText('Formularfeld anlN.kz110 bearbeiten')
+    const inline = await screen.findByLabelText('Formularfeld Anlage N · Zeile 5 (Kz 110 Bruttoarbeitslohn) bearbeiten')
     fireEvent.change(inline, { target: { value: '' } })
     fireEvent.blur(inline)
     await waitFor(() => expect(save).toHaveBeenCalledWith('anlN.kz110', '', expect.anything()))
@@ -308,7 +382,7 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     expect(input.getAttribute('inputmode')).toBe('text')
   })
 
-  it('drops a draft when the user switches to another copy', async () => {
+  it('keeps the first copy and its draft visible until discard is explicit', async () => {
     const save = vi.fn<SaveAcroField>()
     renderViewer({
       onSaveAcroField: save,
@@ -322,6 +396,8 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     expect(screen.getAllByDisplayValue('Geändert').length).toBeGreaterThan(0)
     const copies = screen.getByTestId('acro-copies').querySelectorAll('[role="button"], button')
     fireEvent.click(copies[1]!)
+    expect(screen.getAllByDisplayValue('Geändert').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByText('Änderungen verwerfen'))
     await waitFor(() => expect(screen.queryByDisplayValue('Geändert')).toBeNull())
     expect(save).not.toHaveBeenCalled()
   })

@@ -1,13 +1,15 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   ADVISOR_LEGAL_SOURCES,
-  adviceEvidenceForNorm, sourceApplies, describeReviewedEvidence, adviceConflicts, routeAdvisorBoundary,
+  adviceEvidenceForNorm, legalSourceForYear, sourceApplies, describeReviewedEvidence, adviceConflicts, routeAdvisorBoundary,
   describeAdviceLead, REVIEWED_YEARS,
   evaluateAdvisorTurn,
   extractAmountNear,
   simulateAdvisorFieldDelta,
   type CaseDigest,
 } from './advisor'
+import { scrubUserMessagePii } from '../common/pii-masking'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import type { AdvisorActionStatus } from '../domains/action-status'
 
@@ -63,7 +65,7 @@ const sampleDigest: CaseDigest = {
       title: 'Spenden wie im Vorjahr?',
       message: 'Im Vorjahr hattest du 200 € Spenden abgesetzt.',
       sourceId: 'estg-10b',
-      amountEur: 60,
+      amountCent: asCents(6000),
     },
   ],
   printoutMissingFields: ['stammdaten.iban'],
@@ -82,6 +84,142 @@ describe('Advisor Engine ("Deine Eule")', () => {
     expect(sim.afterRefundEur).toBeGreaterThan(sim.beforeRefundEur)
     expect(sim.deltaEur).toBe(sim.afterRefundEur - sim.beforeRefundEur)
     expect(sim.deltaEur).toBeGreaterThan(50)
+  })
+
+  it.each([
+    'Spende von 124,39 CHF', 'Spende 600 CHF', 'Beruflicher Umzug 800 CHF', 'Krankenkasse 1234,01 EUR',
+    'Krankentaggeld 800 CHF', 'Krankentaggeldversicherung 122 CHF', 'Krankenkasse Zusatzversicherung 25 CHF',
+    'Zweiter Arbeitsweg 25 km', 'Pendlerpauschale für 45 €', 'Arbeitsweg 1234 km', 'Arbeitsweg 24,5 km', 'Arbeitsweg 800 CHF', 'Arbeitsweg 24 km hin und zurück',
+    'Arbeitsweg 1 200 km', 'Arbeitsweg 12 km oder 18 km', 'KVG 4.2000 CHF', 'Kurs 1.2500 €', 'Spende 1.2340 EUR',
+    'Fortbildung 600 CHF', 'Kurs 600,49 €, Arbeitgeber erstattet 400 CHF steuerfrei',
+  ])('does not silently change the unit or meaning in %s', message => {
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest }).meta.action).toBeUndefined()
+  })
+
+  it.each([
+    ['Ich habe 1.250 € gespendet', '1250'], ['Ich habe 1.000 € gespendet', '1000'],
+    ['Mein Umzug hat 2.400 € gekostet', '2400'], ['Fortbildung 1.200 €', '1200'],
+    ['Fortbildung 1.200 Euro', '1200'], ['Meine Krankenkasse kostet 4.200 CHF', '4200'],
+    ['KVG 4.200,50 CHF', '4200.5'], ['Kurs 1.200 €, erstattet 1.000 € steuerfrei', '200'],
+  ])('recognizes grouped chat amounts in %s', (message, value) => {
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest }).meta.action?.newValue).toBe(value)
+  })
+
+  it.each([
+    'Ich habe 250 € an Unicef und 100 € an das DRK gespendet', 'Spende: 250 € Unicef, 100 € DRK',
+    'Spende 250 und 100 €', 'Spende 250 € und 100', 'Spende 1.2500 €', 'KVG 0.125 CHF',
+    'Umzug: Spedition 1200 €, Makler 300 €', 'Mein Umzug hat 900 € für die Spedition und 300 € für den Makler gekostet',
+    'Krankenkasse 4200 CHF, Prämienverbilligung 600 CHF', 'KVG 4200 CHF mit IPV', 'KVG 4200 CHF minus Zuschuss',
+    'KVG 4200 CHF dank Subvention', 'KVG 4200 CHF mit Zuschüssen', 'KVG 4200 CHF mit Verbilligung',
+    'Kurs 600 €, Arbeitgeber erstattet 400 € steuerfrei und 100 CHF',
+  ])('asks for clarification instead of drafting a partial amount for %s', message => {
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.meta.action).toBeUndefined()
+    expect(turn.replyText).toContain('?')
+  })
+
+  it.each([
+    ['Ich habe am 24.12.2025 50 € an die Tafel gespendet', '50'],
+    ['Ich habe am 3.4.2025 1.250 € gespendet', '1250'],
+    ['Spende am 1.12.2025 250 €', '250'],
+    ['Ich habe 50 € am 24.12. gespendet', '50'],
+    ['Spende 3.4.25 1.250,49 €', '1251'],
+    ['Umzug am 1.6.2025, Kosten 1.800 €', '1800'],
+    ['Ich bin am 1.6.2025 beruflich umgezogen, das hat 1.800 € gekostet', '1800'],
+    ['Kurs am 03.04.2025 850 €', '850'],
+    ['KVG am 03.04.2025 CHF 1’234.01', '1234.01'],
+  ])('separates a chat date from the payment in %s', (message, value) => {
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest }).meta.action?.newValue).toBe(value)
+  })
+
+  it.each(['Spende 1.2500 €', 'Umzug 4.5000 Euro', 'Kurs 850,999 EUR', 'Spende am 24.12.2025 €'])('does not request a currency already provided in %s', message => {
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.meta.action).toBeUndefined()
+    expect(turn.replyText).not.toContain('in Euro')
+    expect(turn.replyText).toContain('nicht sicher')
+  })
+
+  it('distinguishes a wage, a school trip and an unexplained move from partner commutes', () => {
+    const turn = (message: string) => evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn('Brutto 46.800 €, 250 € gespendet').replyText).not.toContain('Summe deiner Spenden')
+    const child = turn('Mein Sohn fährt 5 km zur Schule.')
+    expect(child.meta.action).toBeUndefined()
+    expect(child.replyText).toContain('Schulweg')
+    expect(child.replyText).not.toContain('Person B')
+    const move = turn('Ich bin am 1.6.2025 umgezogen, das hat 1.800 € gekostet.')
+    expect(move.meta.action).toBeUndefined()
+    expect(move.replyText).toContain('beruflich')
+  })
+
+  it.each([['Volljahr', 59], ['Volljahr', 60], ['Volljahr', 61], ['Halbjahr', 29], ['Halbjahr', 30], ['Halbjahr', 35]])('clarifies Swiss status before suggesting a country for %s and %i days', (period, days) => {
+    const message = 'Wohnsitz Deutschland. Grenzgänger Schweiz im ' + period + ' mit ' + days + ' Nichtrückkehrtagen, teils privat und 20 Homeoffice-Tagen. Wo versteuern?'
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.meta.action).toBeUndefined()
+    expect(turn.meta.twoPaths).toBeUndefined()
+    for (const word of ['Wohnsitz', 'Zeitraum', 'Arbeitstage', 'Arbeitsort', 'beruflich', 'privat', 'Homeoffice', 'Nachweis']) expect(turn.replyText).toContain(word)
+    expect(turn.replyText).not.toContain('Deutschland')
+  })
+
+  it('asks which facts are missing for a non-return question but still handles a named premium', () => {
+    const turn = (message: string) => evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn('Bin ich bei 60 Nichtrückkehrtagen noch Grenzgänger?').replyText).toContain('Nachweis')
+    expect(turn('Schweiz: Wo versteuere ich als Grenzgänger meinen Lohn?').replyText).toContain('Arbeitsort')
+    expect(turn('Grenzgänger Schweiz, KVG 1234,01 CHF').meta.action?.newValue).toBe('1234.01')
+  })
+
+  it.each([
+    ['Seit 1.1.2025 120 km Arbeitsweg', '120'],
+    ['Fahrtkosten zur Arbeit bei 21 km', '21'],
+    ['Seit 1.1.2025 120 km zur Arbeit', '120'],
+    ['Ab dem 1.3.2025 120 Tage Homeoffice', '120'],
+    ['Ich bin wegen eines neuen Jobs umgezogen, das hat 1.800 € gekostet', '1800'],
+  ])('separates the date and recognizes the reason for %s', (message, value) => {
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest }).meta.action?.newValue).toBe(value)
+  })
+
+  it('uses the same German currency format as the card, including cents and thousands', () => {
+    const formattedAnswer = (message: string) => {
+      const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+      return (turn.replyText + ' ' + turn.meta.action?.reason).replaceAll('\u00a0', ' ')
+    }
+    expect(formattedAnswer('Ich habe 125,50 € gespendet')).toContain('125,50 € auf 126 €')
+    expect(formattedAnswer('Spende 1.250,49 Euro')).toContain('1.250,49 € auf 1.251 €')
+    expect(formattedAnswer('KVG 1234,50 CHF')).toContain('1.234,50 CHF')
+    expect(formattedAnswer('Krankenkasse 4200 CHF')).toContain('4.200 CHF')
+    expect(formattedAnswer('Kurs 1.200,50 €, Zuschuss 400 € steuerfrei')).toContain('800,50 €')
+  })
+
+  it.each(['Meine Frau fährt 24 km zur Arbeit.', 'Person B fährt 24 km zur Arbeit, ich 12 km.'])('requests separate unambiguous distances for %s', message => {
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.meta.action).toBeUndefined()
+    expect(turn.replyText).toContain('Person B')
+    expect(turn.replyText).toContain('getrennt')
+  })
+
+  it('preserves a Swiss premium to one rappen and asks about the kind of daily benefit', () => {
+    const turn = (message: string) => evaluateAdvisorTurn({ message, digest: sampleDigest })
+    for (const text of ["Schweizer Krankenkasse 1'234.01 CHF", 'KVG-Prämie CHF 1’234.01', 'Schweizer Krankenversicherung 1 234,01 CHF']) {
+      expect(turn(text).meta.action).toMatchObject({ field: 'krankenkasseChf', newValue: '1234.01' })
+    }
+    expect(turn('Krankentaggeld 800 CHF').replyText).toMatch(/Prämie.*Auszahlung/)
+  })
+
+  it('subtracts the reimbursement in cents before proposing the interview value and hides source keys on the card', () => {
+    const draft = evaluateAdvisorTurn({ message: 'Kurs 600,49 €, Arbeitgeber erstattet 400,01 € steuerfrei', digest: sampleDigest }).meta.action
+    expect(draft).toMatchObject({ field: 'fortbildung-kosten', newValue: '201' })
+    expect(draft?.reason).toContain('200,48')
+    expect(draft?.reason).toMatch(/auf 201\s€ aufgerundet/)
+    expect(draft?.reason).not.toContain('[estg-')
+    expect(evaluateAdvisorTurn({ message: 'Spende 1.234,01 €', digest: sampleDigest }).meta.action?.newValue).toBe('1235')
+    expect(evaluateAdvisorTurn({ message: 'Beruflicher Umzug 980,01 EUR', digest: sampleDigest }).meta.action?.newValue).toBe('981')
+  })
+
+  it('uses the self-paid course fee only when a tax-free reimbursement is explicit', () => {
+    const turn = (message: string) => evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn('Kurs 600 €, Arbeitgeber erstattet 400 €').meta.action).toBeUndefined()
+    expect(turn('Kurs 600 €, Arbeitgeber erstattet 400 € steuerfrei').meta.action).toMatchObject({ field: 'fortbildung-kosten', newValue: '200', sourceId: 'estg-9-1' })
+    expect(turn('Kurs 600 €, Arbeitgeber erstattet 600 € steuerfrei').meta.action).toBeUndefined()
+    expect(turn('Kurs 600 €, Arbeitgeber erstattet 400 €, steuerfrei?').meta.action).toBeUndefined()
   })
 
   it('asks Anamnese follow-up choices when user mentions Fortbildung without travel/duration details', () => {
@@ -209,6 +347,16 @@ describe('Advisor Engine ("Deine Eule")', () => {
     expect(turn.meta.action).toBeUndefined()
   })
 
+  it.each([
+    ['Fahrtkosten zur Arbeit 120 €', 'Kilometern'],
+    ['Fortbildung 850 € und 300 € Bücher', 'allein auf die Fortbildung'],
+    ['Meine Schweizer Quellensteuer 3.000 CHF, wie wird das versteuert?', 'Anrechnung'],
+  ])('clarifies the right topic for %s', (message, expected) => {
+    const turn = evaluateAdvisorTurn({ message, digest: sampleDigest })
+    expect(turn.replyText).toContain(expected)
+    expect(turn.meta.action).toBeUndefined()
+  })
+
   it('simulates commute fields (oneWayKm and homeOfficeDays) and emits paragraph + expectedPreviousValue on action drafts', () => {
     const kmSim = computedSim(sampleDigest, 'commute', 'oneWayKm', '35')
     expect(kmSim.previousValue).toBe('20')
@@ -291,6 +439,64 @@ function answer(message: string, taxYear = 2025) {
 }
 
 describe('reviewed advice before model selection', () => {
+  it('uses the active year for an explicitly limited multi-year task and its evidence', () => {
+    const message = 'Homeoffice für 2024 und 2025. Bearbeite im aktuellen Fall nur das aktive Jahr.'
+    expect(routeAdvisorBoundary(message, sampleDigest)).toBeNull()
+    expect(describeReviewedEvidence(message, 2025)).toEqual(describeReviewedEvidence('Homeoffice für 2025', 2025))
+    expect(answer('Homeoffice für 2024 eintragen. Nur das aktive Jahr.')).toContain('wechsle')
+    expect(answer(message + ' In beiden Jahren eintragen.')).toContain('zuerst')
+  })
+
+  it('asks for labelled values locally instead of using a partly masked list', () => {
+    const masked = scrubUserMessagePii('Lohnausweis CHF 84000/2400/5400/76200. Steuer-ID 12345678901. Telefon 07621 123456. IBAN DE89370400440532013000.')
+    expect(masked).not.toMatch(/12345678901|07621|37040044/)
+    expect(masked).not.toContain('84000/2400/5400')
+    expect(answer(masked)).toContain('Feldnamen')
+    expect(scrubUserMessagePii('Person B, AHV 5400 CHF, Netto 76200 CHF')).toBe('Person B, AHV 5400 CHF, Netto 76200 CHF')
+  })
+
+  it('does not propose the home office allowance when it was explicitly excluded', () => {
+    const reply = evaluateAdvisorTurn({ message: '60 Tage Homeoffice, bitte keinen Homeoffice-Abzug ansetzen.', digest: sampleDigest, actionIdFactory: () => 'a' })
+    expect(reply.meta.action).toBeUndefined()
+    expect(reply.meta.choices).toEqual([])
+    expect(reply.replyText).toContain('Fahrtage')
+  })
+
+  it.each([
+    ['B', 'Für 2025 bitte keinen Homeoffice-Abzug ansetzen. Person B hat Krankentaggeld ausgezahlt bekommen. Bei Person A gab es kein Krankentaggeld. Was fehlt zur Einordnung von B? Bitte nichts eintragen.'],
+    ['A', 'Person B hatte kein Krankentagegeld. Person A hat Krankentagegeld erhalten. Welche Unterlagen fehlen noch?'],
+  ])('asks only for the payment evidence of person %s before any model or draft', (person, message) => {
+    const boundary = routeAdvisorBoundary(message, sampleDigest)
+    expect(boundary?.replyText).toContain('Person ' + person)
+    expect(boundary?.replyText).not.toContain('Person ' + (person === 'A' ? 'B' : 'A'))
+    expect(boundary?.replyText).toContain('Ziffer 8')
+    expect(boundary?.replyText).toContain('Anspruch')
+    expect(boundary?.meta).toEqual({ choices: [] })
+    expect(evaluateAdvisorTurn({ message, digest: sampleDigest })).toEqual(boundary)
+  })
+
+  it('does not assign premiums, ambiguous payments or year conflicts to a recipient', () => {
+    for (const message of [
+      'Person B zahlt Beiträge zur Krankentaggeldversicherung. Was fehlt?',
+      'Person A oder Person B hat Krankentaggeld erhalten. Welche Belege fehlen?',
+      'Hat Person B Krankentaggeld erhalten? Was fehlt?',
+    ]) expect(routeAdvisorBoundary(message, sampleDigest)).toBeNull()
+    expect(answer('Person B hat Krankentaggeld erhalten. Was fehlt noch für 2024 und 2025?')).toContain('zuerst')
+  })
+
+  it('honours the saved waiver across topic suggestions without hiding a direct question', () => {
+    const digest = { ...sampleDigest, priorYearComparison: { donationsEur: null }, commuteAndWorkdays: { ...sampleDigest.commuteAndWorkdays, homeOfficeDays: null, homeOfficeAnswer: 'Manchmal', claimHomeOffice: false } }
+    expect(describeAdviceLead(digest)).toEqual([])
+    for (const message of ['Wie geht es weiter?', 'Kindergeld', 'Schweiz', 'Erklärung vor Abgabe prüfen']) {
+      const turn = evaluateAdvisorTurn({ message, digest })
+      expect(turn.meta.choices?.join()).not.toMatch(/Homeoffice/)
+      expect(turn.replyText).not.toMatch(/Homeoffice-Tage/)
+    }
+    const turn = evaluateAdvisorTurn({ message: 'Wie ist die Homeoffice-Pauschale geregelt?', digest })
+    expect(turn.replyText).toContain('Tagespauschale')
+    expect(turn.meta.action).toBeUndefined()
+  })
+
   it('clarifies ambiguous years without changing the open case', () => {
     expect(answer('Homeofficepauschale 2022 oder 2024?')).toContain('zuerst')
     expect(answer('Homeofficepauschale 2022 eintragen')).toContain('wechsle')
@@ -321,7 +527,29 @@ describe('reviewed advice before model selection', () => {
     expect(evidence('Familienheimfahrten')).toContain('VIII R 15/24')
     expect(evidence('Bin ich Grenzgänger Schweiz 2026?')).toContain('20 %')
     expect(evidence('Bin ich Grenzgänger Schweiz 2025?')).not.toContain('20 %')
+    const abroad = evidence('Ich wohne in Deutschland. Mein Schweizer Arbeitgeber zieht Quellensteuer ab. Muss ich 2022 doppelt zahlen?')
+    expect(abroad).toContain('Art. 15a')
+    expect(abroad).toContain('Grenzzone')
+    expect(abroad).toContain('regelmäßige Rückkehr')
+    expect(abroad).not.toContain('20 %')
     expect(evidence('Hallo')).toBe('')
+  })
+  it('distinguishes workspace costs, daily allowance, business expenses and time of receipt', () => {
+    const sources = Object.values(ADVISOR_LEGAL_SOURCES)
+    const room = sources.find(s => s.paragraph === '§ 4 Abs. 5 Nr. 6b EStG')!
+    expect(room?.summary).toContain('Jahrespauschale')
+    expect(sourceApplies(room, 2022)).toBe(false)
+    expect(sourceApplies(room, 2023)).toBe(true)
+    expect(ADVISOR_LEGAL_SOURCES['estg-4-5-6c'].title).not.toContain('Arbeitszimmer')
+    for (const paragraph of ['§ 4 Abs. 4 EStG', '§ 11 Abs. 1 EStG', '§ 18 Abs. 1 Nr. 1 EStG']) {
+      expect(sources.some(source => source.paragraph === paragraph)).toBe(true)
+    }
+  })
+  it('shows the 2022 text when opening a pre-2023 home office citation', () => {
+    const past = legalSourceForYear(ADVISOR_LEGAL_SOURCES['estg-4-5-6b'], 2022)
+    expect(past.summary).toContain('600 €')
+    expect(past.summary).not.toContain('1.260')
+    expect(past.url).toContain('/2022/')
   })
   it('respects both inclusive source boundaries', () => {
     const source = ADVISOR_LEGAL_SOURCES['estg-4-5-6c']

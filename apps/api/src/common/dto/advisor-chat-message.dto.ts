@@ -1,5 +1,8 @@
+import type { StoredDraft, StoredMeta, StoredNotice, StoredPaths } from '../draft-money.js'
+import { moneyCount, moneyUnit } from '../money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
+  ADVISOR_LEGAL_SOURCES,
   ADVISOR_FEEDBACK_RATINGS,
   ADVISOR_FEEDBACK_REASONS,
   ADVISOR_MESSAGE_STATUSES,
@@ -8,25 +11,23 @@ import {
   type AdvisorFeedbackReason,
   type AdvisorMessageFeedback,
   type AdvisorMessageStatus,
-  type AdvisorActionProposal,
+  type Cents,
+  type MarkedValue,
   type AdvisorActionStatus,
   type AdvisorChatMessageView,
   type AdvisorLstbScanMeta,
-  type AdvisorAnswerNotice,
   type AdvisorAnswerNoticeKind,
   type AdvisorEffectKind,
   type AdvisorModelFailure,
   type AdvisorModelFailureReason,
   type AdvisorNoteChange,
   type AdvisorNoteChangeKind,
-  type AdvisorMessageMeta,
   type MaskedSpan,
   type AdvisorNotStaged,
   type AdvisorQuestionRound,
   type AdvisorQuestionKind,
   ADVISOR_QUESTION_KINDS,
   type AdvisorRoundQuestion,
-  type AdvisorTwoPathsProposal,
   type LstbExtractedFieldStatus,
   type LstbFieldReason,
   type OwlSourceId,
@@ -42,34 +43,18 @@ import {
  */
 
 /** The legal sources a draft may name (core `OwlSourceId`), as the OpenAPI enum. */
-export const OWL_SOURCE_IDS: readonly OwlSourceId[] = [
-  'estg-4-5-6c',
-  'estg-9-1',
-  'estg-9-1-4a',
-  'estg-9-1-6',
-  'estg-9-4a',
-  'estg-9-6',
-  'estg-10b',
-  'estg-10-1-5',
-  'estg-35a',
-  'estg-10-1-3',
-  'estg-33',
-  'ao-355',
-  'estg-22a',
-  'estg-45a',
-  'estg-37',
-]
+export const OWL_SOURCE_IDS = Object.values(ADVISOR_LEGAL_SOURCES).map(source => source.sourceId)
 
 /** One summand of a scanned value: the certificate line and the amount printed there (#444). */
 export class CalculationTermDto {
   @ApiProperty({ type: String, example: '23a' })
   line!: string
 
-  @ApiProperty({ type: Number, example: 5051.76 })
-  amount!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 5051.76 })
+  amount!: Cents
 }
 
-export class AdvisorActionProposalDto implements AdvisorActionProposal {
+export class AdvisorActionProposalDto implements StoredDraft {
   @ApiProperty({ type: String, example: 'act-1730970000' })
   actionId!: string
 
@@ -97,8 +82,8 @@ export class AdvisorActionProposalDto implements AdvisorActionProposal {
   })
   person?: 'A' | 'B' | undefined
 
-  @ApiPropertyOptional({ type: Object, additionalProperties: { type: 'string' } })
-  companionFields?: Readonly<Record<string, string>> | undefined
+  @ApiPropertyOptional({ ...moneyUnit('companions'), type: Object, additionalProperties: { type: 'string' } })
+  companionFields?: StoredDraft['companionFields'] | undefined
 
   @ApiPropertyOptional({
     type: String,
@@ -115,12 +100,12 @@ export class AdvisorActionProposalDto implements AdvisorActionProposal {
   })
   combination?: 'add' | 'replace' | undefined
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('companions'),
     type: Object,
     additionalProperties: { type: 'string', nullable: true },
     description: 'Raw values of the companion fields when the draft was created (stale-check baseline).',
   })
-  companionExpectedValues?: Readonly<Record<string, string | null>> | undefined
+  companionExpectedValues?: StoredDraft['companionExpectedValues'] | undefined
 
   @ApiPropertyOptional({ type: String, format: 'date-time', description: 'When the draft was last applied.' })
   appliedAt?: string | undefined
@@ -128,26 +113,29 @@ export class AdvisorActionProposalDto implements AdvisorActionProposal {
   @ApiPropertyOptional({ type: String, format: 'date-time', description: 'When the applied draft was last undone.' })
   undoneAt?: string | undefined
 
+  @ApiPropertyOptional({ type: [String], description: 'Applied alternatives that must be undone before this draft is available again.' })
+  supersededBy?: readonly string[] | undefined
+
   @ApiProperty({ type: String, example: 'Spenden & Zuwendungen (Sonderausgaben)' })
   label!: string
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '0 €' })
-  previousValue!: string | null
+  @ApiPropertyOptional({ ...moneyUnit('display'), type: String, nullable: true, example: '0 €' })
+  previousValue!: MarkedValue
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '0' })
-  expectedPreviousValue?: string | null | undefined
+  @ApiPropertyOptional({ ...moneyUnit('catalog'), type: String, nullable: true, example: '0' })
+  expectedPreviousValue?: MarkedValue | undefined
 
-  @ApiProperty({ type: String, example: '250' })
-  newValue!: string
+  @ApiProperty({ ...moneyUnit('catalog'), type: String, example: '250' })
+  newValue!: NonNullable<MarkedValue>
 
-  @ApiProperty({ type: Number, example: 840 })
-  beforeRefundEur!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 840 })
+  beforeRefundEur!: Cents
 
-  @ApiProperty({ type: Number, example: 925 })
-  afterRefundEur!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 925 })
+  afterRefundEur!: Cents
 
-  @ApiProperty({ type: Number, example: 85 })
-  deltaEur!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 85 })
+  deltaEur!: Cents
 
   @ApiPropertyOptional({
     type: String,
@@ -197,7 +185,7 @@ export class AdvisorMaxPathProposalDto extends AdvisorActionProposalDto {
   evidenceHint!: string
 }
 
-export class AdvisorTwoPathsProposalDto implements AdvisorTwoPathsProposal {
+export class AdvisorTwoPathsProposalDto implements StoredPaths {
   @ApiProperty({ type: String, example: 'Zwei-Wege-Empfehlung: Homeoffice & Arbeitszimmer' })
   title!: string
 
@@ -228,15 +216,15 @@ export class AdvisorLstbScanMetaDto implements AdvisorLstbScanMeta {
   actionIds!: readonly string[]
 }
 
-export class AdvisorAnswerNoticeDto implements AdvisorAnswerNotice {
+export class AdvisorAnswerNoticeDto implements StoredNotice {
   @ApiProperty({ type: String, enum: ['unbacked-amount', 'claims-write', 'nothing-prepared', 'invented-source', 'out-of-scope'] })
   kind!: AdvisorAnswerNoticeKind
 
   @ApiProperty({ type: String, example: 'Die Eule trägt nichts selbst ein.' })
   text!: string
 
-  @ApiPropertyOptional({ type: [Number], description: 'For unbacked-amount: the amounts the app did not work out.' })
-  amounts?: readonly number[] | undefined
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: 'array', items: { type: 'integer' }, description: 'For unbacked-amount: the amounts the app did not work out.' })
+  amounts?: readonly Cents[] | undefined
 }
 
 export class AdvisorNoteChangeDto implements AdvisorNoteChange {
@@ -257,7 +245,7 @@ export class AdvisorNoteChangeDto implements AdvisorNoteChange {
 }
 
 export class AdvisorModelFailureDto implements AdvisorModelFailure {
-  @ApiProperty({ type: String, enum: ['not-configured', 'quota', 'unavailable', 'timeout', 'network', 'blocked', 'unknown'] })
+  @ApiProperty({ type: String, enum: ['not-configured', 'billing', 'quota', 'unavailable', 'timeout', 'network', 'blocked', 'unknown'] })
   reason!: AdvisorModelFailureReason
 
   @ApiPropertyOptional({ type: String, description: 'Provider and HTTP status, e.g. "Gemini · HTTP 429". Never message text.' })
@@ -336,7 +324,7 @@ export class MaskedSpanDto implements MaskedSpan {
   as!: string
 }
 
-export class AdvisorMessageMetaDto implements AdvisorMessageMeta {
+export class AdvisorMessageMetaDto implements StoredMeta {
   @ApiPropertyOptional({ type: () => [MaskedSpanDto], description: 'On a user message: where its text was changed before the model read it, because the consent to personal data was missing (ADR-0091).' })
   masked?: readonly MaskedSpanDto[] | undefined
 
@@ -418,7 +406,7 @@ export class AdvisorMessageFeedbackDto implements AdvisorMessageFeedback {
   reason?: AdvisorFeedbackReason | undefined
 }
 
-export class AdvisorChatMessageDto implements AdvisorChatMessageView {
+export class AdvisorChatMessageDto implements Omit<AdvisorChatMessageView, 'meta'> {
   @ApiProperty({ type: String, example: 'msg-123' })
   id!: string
 

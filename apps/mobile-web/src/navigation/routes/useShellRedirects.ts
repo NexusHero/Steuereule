@@ -32,7 +32,7 @@ export function useShellRedirects(): void {
     rememberPendingPath(view === 'konto-wand' ? pendingPath : null)
     switch (view) {
       case 'konto-wand':
-        openCockpitScreen('AccountWall')
+        openCockpitScreen('AccountWall', undefined)
         break
       case 'rente':
         openCockpitScreen('Pension', { year: taxYear })

@@ -12,7 +12,8 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fetchAllowed, userCacheDir, writeFileAtomic } from '../lib/download.mjs'
+import { writePinnedPdf } from '../lib/write-file-atomic.mjs'
+import { fetchAllowed, readBounded, userCacheDir } from '../lib/download.mjs'
 import { SOURCES } from './sources.mjs'
 
 const UA = 'Mozilla/5.0 (compatible; steuereule-formulare/1.0)'
@@ -28,7 +29,7 @@ const isPdf = (buf) => buf.subarray(0, 4).toString('latin1') === '%PDF'
 async function fetchPdf(url, hosts) {
   const res = await fetchAllowed(url, { hosts, init: { headers: { 'user-agent': UA } } }).catch(() => null)
   if (!res) return null
-  const buf = Buffer.from(await res.arrayBuffer())
+  const buf = await readBounded(res)
   return isPdf(buf) ? buf : null
 }
 
@@ -83,7 +84,7 @@ export async function ensureSources(cacheDir = defaultCacheDir()) {
         throw new Error(`${form} ${year}: SHA-256 ${hash} differs from the pinned ${source.sha256}; review the new PDF before re-pinning`)
       }
       // Only pinned bytes are cached.
-      if (servedBy !== 'cache') writeFileAtomic(file, buf)
+      if (servedBy !== 'cache') await writePinnedPdf(file, buf, source.sha256)
       out.push({ form, year: Number(year), file, source, servedBy })
     }
   }

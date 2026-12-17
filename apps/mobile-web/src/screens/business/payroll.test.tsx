@@ -24,6 +24,17 @@ describe('the wages', () => {
     expect(screen.getByTestId('lohn-minijob').textContent?.replace(/\s/g, ' ')).toContain('208,62 €')
   })
 
+  it('shows the reimbursement separately when pension contributions exceed the gross wage', async () => {
+    useBusinessDefaults()
+    server.use(http.get(`${BASE_URL}/lohn`, () => HttpResponse.json({
+      ...OVERVIEW, runs: [{ ...OVERVIEW.runs[0], kind: 'minijob', grossEur: 25, netEur: 0, reimbursementEur: 3.8 }],
+    })))
+    renderBusiness('lohn')
+    const runs = await screen.findByTestId('lohn-laeufe')
+    expect(runs.textContent?.replace(/\s/g, ' ')).toContain('3,80 €')
+    expect(runs.textContent).toContain('erstatten')
+  })
+
   it('books a Minijob with its gross only', async () => {
     useBusinessDefaults()
     const posted: unknown[] = []

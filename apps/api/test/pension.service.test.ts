@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): RenteService against FakeRenteRepository +
 // FakeInterviewAnswerRepository + FakeAuditRepository. Mirrors lstb.service.test.ts. The full
 // real-Postgres proof (ciphertext at rest, audit atomicity, cross-user isolation, the real fold
@@ -43,22 +44,22 @@ describe('RenteService', () => {
         userId: USER_ID,
         taxYear: TAX_YEAR,
         rentenart: 'GesetzlicheRente',
-        jahresbetrag: '20000',
+        jahresbetrag: centsFromEuro(20000),
         rentenbeginnJahr: '2020',
-        rentenfreibetrag: '4000',
+        rentenfreibetrag: centsFromEuro(4000),
         alterBeiRentenbeginn: null,
       })
 
       const state = await service.getState(USER_ID, TAX_YEAR)
 
       expect(state.kind).toBe('GesetzlicheRente')
-      expect(state.jahresbetrag).toEqual({ kind: 'erfasst', value: 20000 })
-      expect(state.status).toMatchObject({ kind: 'bestimmt', einnahmen: 16000 })
+      expect(state.jahresbetrag).toEqual({ kind: 'erfasst', value: centsFromEuro(20000) })
+      expect(state.status).toMatchObject({ kind: 'bestimmt', einnahmen: centsFromEuro(16000) })
       expect(auditRepository.all()).toMatchObject([{ userId: USER_ID, action: 'READ', resource: 'rente' }])
     })
 
     it('is scoped strictly to userId and steuerjahr', async () => {
-      repository.seed({ userId: 'someone-else', taxYear: TAX_YEAR, rentenart: 'GesetzlicheRente', jahresbetrag: '1', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+      repository.seed({ userId: 'someone-else', taxYear: TAX_YEAR, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(1), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
 
       const state = await service.getState(USER_ID, TAX_YEAR)
       expect(state.kind).toBeNull()
@@ -84,29 +85,29 @@ describe('RenteService', () => {
 
     it('a complete gesetzliche Rente folds to its taxable share with Herkunft', async () => {
       await service.setPensionKind(USER_ID, TAX_YEAR, { kind: 'GesetzlicheRente' })
-      await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: 20000 })
+      await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: centsFromEuro(20000) })
       const missing = await service.setField(USER_ID, TAX_YEAR, 'rentenbeginnJahr', { kind: 'erfasst', value: 2020 })
       expect(missing.items).toHaveLength(0)
-      const state = await service.setField(USER_ID, TAX_YEAR, 'rentenfreibetrag', { kind: 'erfasst', value: 4000 })
+      const state = await service.setField(USER_ID, TAX_YEAR, 'rentenfreibetrag', { kind: 'erfasst', value: centsFromEuro(4000) })
 
-      expect(state.status).toEqual({ kind: 'bestimmt', einnahmen: 16000, vorsorgeaufwand: 0, anrechnung: 0 })
+      expect(state.status).toEqual({ kind: 'bestimmt', einnahmen: centsFromEuro(16000), vorsorgeaufwand: 0, anrechnung: 0 })
       expect(state.items).toEqual([
-        { id: 'rente', amount: 16000, provenance: '§ 22 EStG — Jahresbetrag abzüglich festem Rentenfreibetrag' },
+        { id: 'rente', amount: centsFromEuro(16000), provenance: '§ 22 EStG — Jahresbetrag abzüglich festem Rentenfreibetrag' },
       ])
     })
 
     it('a private Rentenversicherung folds via the Ertragsanteil, citing bb', async () => {
       await service.setPensionKind(USER_ID, TAX_YEAR, { kind: 'PrivateRentenversicherung' })
-      await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: 10000 })
+      await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: centsFromEuro(10000) })
       const state = await service.setField(USER_ID, TAX_YEAR, 'alterBeiRentenbeginn', { kind: 'erfasst', value: 65 })
 
-      expect(state.status).toMatchObject({ kind: 'bestimmt', einnahmen: 1800 })
+      expect(state.status).toMatchObject({ kind: 'bestimmt', einnahmen: centsFromEuro(1800) })
       expect(state.items[0]?.provenance).toBe('§ 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. bb EStG — Ertragsanteil bei Rentenbeginn mit 65 Jahren: 18 %')
     })
 
     it('an unklar field stays offen, never guessed (ADR-036)', async () => {
       await service.setPensionKind(USER_ID, TAX_YEAR, { kind: 'GesetzlicheRente' })
-      await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: 20000 })
+      await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: centsFromEuro(20000) })
       const state = await service.setField(USER_ID, TAX_YEAR, 'rentenbeginnJahr', { kind: 'unklar' })
 
       expect(state.rentenbeginnJahr).toEqual({ kind: 'unklar' })
@@ -116,12 +117,12 @@ describe('RenteService', () => {
     it('a gated Einkunftsart (e.g. Krypto-Kapital) keeps the fold offen and names it', async () => {
       interviewRepository.seed(USER_ID, TAX_YEAR, { job: 'Rente', einkuenfte: 'Kapitalerträge', 'kap-depot': 'Krypto' })
       await service.setPensionKind(USER_ID, TAX_YEAR, { kind: 'GesetzlicheRente' })
-      await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: 20000 })
+      await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: centsFromEuro(20000) })
       const missing = await service.setField(USER_ID, TAX_YEAR, 'rentenbeginnJahr', { kind: 'erfasst', value: 2020 })
       expect(missing.items).toHaveLength(0)
-      const state = await service.setField(USER_ID, TAX_YEAR, 'rentenfreibetrag', { kind: 'erfasst', value: 4000 })
+      const state = await service.setField(USER_ID, TAX_YEAR, 'rentenfreibetrag', { kind: 'erfasst', value: centsFromEuro(4000) })
 
-      expect(state.status).toMatchObject({ kind: 'offen', einnahmen: 16000, gated: ['Kapital'] })
+      expect(state.status).toMatchObject({ kind: 'offen', einnahmen: centsFromEuro(16000), gated: ['Kapital'] })
     })
 
     it('rejects an erfasst field without a valid value (400)', async () => {

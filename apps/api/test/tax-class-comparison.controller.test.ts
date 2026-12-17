@@ -15,7 +15,7 @@ describe('TaxClassComparisonController', () => {
   it('passes only the given wages and church tax rates to the service, as numbers', async () => {
     const { endpoint, getComparison } = controller()
     await endpoint.getComparison('user-1', 2026, '60000', '25000.5', '0.09', undefined)
-    expect(getComparison).toHaveBeenCalledWith('user-1', 2026, { grossA: 60_000, grossB: 25_000.5, churchTaxA: 0.09 })
+    expect(getComparison).toHaveBeenCalledWith('user-1', 2026, { grossA: 6_000_000, grossB: 2_500_050, churchTaxA: 0.09 })
   })
 
   it('an empty or absent parameter is no input: the service reads the certificates', async () => {
@@ -50,6 +50,6 @@ describe('TaxClassComparisonController', () => {
   it('takes the highest wage it allows', async () => {
     const { endpoint, getComparison } = controller()
     await endpoint.getComparison('user-1', 2026, '10000000', undefined, '0', '0.08')
-    expect(getComparison).toHaveBeenCalledWith('user-1', 2026, { grossA: 10_000_000, churchTaxA: 0, churchTaxB: 0.08 })
+    expect(getComparison).toHaveBeenCalledWith('user-1', 2026, { grossA: 1_000_000_000, churchTaxA: 0, churchTaxB: 0.08 })
   })
 })

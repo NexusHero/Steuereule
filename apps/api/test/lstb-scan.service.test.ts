@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Unit tier (ADR-0004): „Werte übernehmen“ of a scanned LStB runs as one unit of work —
 // values + Beleg provenance + staged advisor actions marked applied, or nothing at all.
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -17,7 +18,7 @@ import { FakeMalwareScanner } from './fakes/fake-malware-scanner.js'
 
 const USER_ID = 'user-scan'
 const TAX_YEAR = 2025
-const VALUES = { bruttoarbeitslohn: 54320, lohnsteuer: 9840, sozialversicherung: 10912 }
+const VALUES = { bruttoarbeitslohn: asCents(5432000), lohnsteuer: asCents(984000), sozialversicherung: asCents(1091200) }
 
 describe('LstbScanService.confirm (#444)', () => {
   let lstbRepository: FakeLstbRepository
@@ -101,46 +102,46 @@ describe('LstbScanService.confirm — the further lines of the scan', () => {
   })
 
   const LINES = {
-    solidaritaetszuschlag: 12.34,
-    kirchensteuer: 576,
-    kirchensteuerEhegatte: 121,
-    rvArbeitgeber: 4474,
-    rvArbeitnehmer: 4464,
-    zuschuesseKvPv: 0,
-    kvArbeitnehmer: 3651,
-    pvArbeitnehmer: 816,
-    avArbeitnehmer: 624,
+    solidaritaetszuschlag: asCents(1234),
+    kirchensteuer: asCents(57600),
+    kirchensteuerEhegatte: asCents(12100),
+    rvArbeitgeber: asCents(447400),
+    rvArbeitnehmer: asCents(446400),
+    zuschuesseKvPv: asCents(0),
+    kvArbeitnehmer: asCents(365100),
+    pvArbeitnehmer: asCents(81600),
+    avArbeitnehmer: asCents(62400),
   }
 
   it('writes every confirmed line and the employer in the same step as the three values', async () => {
-    await service.confirm(USER_ID, USER_ID, TAX_YEAR, { bruttoarbeitslohn: 48000, lohnsteuer: 7200, sozialversicherung: 9555, lines: LINES, arbeitgeber: 'Beispielwerke GmbH' })
+    await service.confirm(USER_ID, USER_ID, TAX_YEAR, { bruttoarbeitslohn: asCents(4800000), lohnsteuer: asCents(720000), sozialversicherung: asCents(955500), lines: LINES, arbeitgeber: 'Beispielwerke GmbH' })
 
     const lines = await lstbService.getLines(USER_ID, TAX_YEAR)
-    expect(lines).toMatchObject({ rvArbeitgeber: 4474, rvArbeitnehmer: 4464, kvArbeitnehmer: 3651, pvArbeitnehmer: 816, avArbeitnehmer: 624, solidaritaetszuschlag: 12.34, zuschuesseKvPv: 0, sozialversicherung: 9555 })
-    expect(await lstbService.getChurchTax(USER_ID, TAX_YEAR)).toEqual({ kirchensteuer: 576, kirchensteuerEhegatte: 121 })
+    expect(lines).toMatchObject({ rvArbeitgeber: asCents(447400), rvArbeitnehmer: asCents(446400), kvArbeitnehmer: asCents(365100), pvArbeitnehmer: asCents(81600), avArbeitnehmer: asCents(62400), solidaritaetszuschlag: asCents(1234), zuschuesseKvPv: asCents(0), sozialversicherung: asCents(955500) })
+    expect(await lstbService.getChurchTax(USER_ID, TAX_YEAR)).toEqual({ kirchensteuer: asCents(57600), kirchensteuerEhegatte: asCents(12100) })
     expect(await lstbService.getEmployer(USER_ID, TAX_YEAR)).toEqual({ arbeitgeber: 'Beispielwerke GmbH' })
-    expect((await lstbService.getState(USER_ID, TAX_YEAR)).state).toEqual({ kind: 'vollstaendig', bruttoarbeitslohn: 48000, lohnsteuer: 7200, sozialversicherung: 9555 })
+    expect((await lstbService.getState(USER_ID, TAX_YEAR)).state).toEqual({ kind: 'vollstaendig', bruttoarbeitslohn: asCents(4800000), lohnsteuer: asCents(720000), sozialversicherung: asCents(955500) })
   })
 
   it('adds the lines of a further certificate to those recorded and keeps the employer named first', async () => {
-    await service.confirm(USER_ID, USER_ID, TAX_YEAR, { bruttoarbeitslohn: 48000, lohnsteuer: 7200, sozialversicherung: 9555, lines: LINES, arbeitgeber: 'Beispielwerke GmbH' })
+    await service.confirm(USER_ID, USER_ID, TAX_YEAR, { bruttoarbeitslohn: asCents(4800000), lohnsteuer: asCents(720000), sozialversicherung: asCents(955500), lines: LINES, arbeitgeber: 'Beispielwerke GmbH' })
     await service.confirm(USER_ID, USER_ID, TAX_YEAR, {
-      bruttoarbeitslohn: 2000,
-      lohnsteuer: 100,
-      sozialversicherung: 400,
-      lines: { kirchensteuer: 9, rvArbeitnehmer: 186, kvArbeitnehmer: 160, pvArbeitnehmer: 34, avArbeitnehmer: 20 },
+      bruttoarbeitslohn: asCents(200000),
+      lohnsteuer: asCents(10000),
+      sozialversicherung: asCents(40000),
+      lines: { kirchensteuer: asCents(900), rvArbeitnehmer: asCents(18600), kvArbeitnehmer: asCents(16000), pvArbeitnehmer: asCents(3400), avArbeitnehmer: asCents(2000) },
       arbeitgeber: 'Zweitfirma AG',
       addToExisting: true,
     })
     const lines = await lstbService.getLines(USER_ID, TAX_YEAR)
-    expect(lines).toMatchObject({ rvArbeitnehmer: 4650, kvArbeitnehmer: 3811, pvArbeitnehmer: 850, avArbeitnehmer: 644, rvArbeitgeber: 4474, sozialversicherung: 9955 })
-    expect(await lstbService.getChurchTax(USER_ID, TAX_YEAR)).toEqual({ kirchensteuer: 585, kirchensteuerEhegatte: 121 })
+    expect(lines).toMatchObject({ rvArbeitnehmer: asCents(465000), kvArbeitnehmer: asCents(381100), pvArbeitnehmer: asCents(85000), avArbeitnehmer: asCents(64400), rvArbeitgeber: asCents(447400), sozialversicherung: asCents(995500) })
+    expect(await lstbService.getChurchTax(USER_ID, TAX_YEAR)).toEqual({ kirchensteuer: asCents(58500), kirchensteuerEhegatte: asCents(12100) })
     expect(await lstbService.getEmployer(USER_ID, TAX_YEAR)).toEqual({ arbeitgeber: 'Beispielwerke GmbH' })
   })
 
   it('leaves the lines alone when the scan confirmed none', async () => {
     lstbRepository.seed({ userId: USER_ID, taxYear: TAX_YEAR, bruttoarbeitslohn: null, lohnsteuer: null, sozialversicherung: null, kirchensteuer: '300' })
-    await service.confirm(USER_ID, USER_ID, TAX_YEAR, { bruttoarbeitslohn: 48000, lohnsteuer: 7200, overwriteExisting: true })
-    expect(await lstbService.getChurchTax(USER_ID, TAX_YEAR)).toEqual({ kirchensteuer: 300, kirchensteuerEhegatte: null })
+    await service.confirm(USER_ID, USER_ID, TAX_YEAR, { bruttoarbeitslohn: asCents(4800000), lohnsteuer: asCents(720000), overwriteExisting: true })
+    expect(await lstbService.getChurchTax(USER_ID, TAX_YEAR)).toEqual({ kirchensteuer: asCents(30000), kirchensteuerEhegatte: null })
   })
 })

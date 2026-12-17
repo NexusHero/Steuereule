@@ -1,3 +1,4 @@
+import { swissContributionConflict, swissPremiumMissing } from './n-gre'
 import { describe, expect, it } from 'vitest'
 import { annexNGreAmounts, type NGreInput } from './n-gre'
 
@@ -13,6 +14,17 @@ const INPUT: NGreInput = {
 }
 
 describe('Anlage N-Gre — Arbeitslohn and the Swiss social contributions (Zeilen 6–25, 75–88)', () => {
+  it('limits the credit in rappen and converts Kz 135 once before rounding the assessment', () => {
+    const below = annexNGreAmounts({ ...INPUT, grossWageChf: 100010, withholdingTaxChf: 4500.44 })
+    expect(below.chf.z25).toBe(4500.44)
+    expect(below.eur.z25).toBe(4792.97)
+    expect(below.assessed.withholdingTaxEur).toBe(4793)
+    const above = annexNGreAmounts({ ...INPUT, grossWageChf: 100019.99, withholdingTaxChf: 4501 })
+    expect(above.chf.z25).toBe(4500.89)
+    expect(above.eur.z25).toBe(4793.45)
+    expect(above.assessed.withholdingTaxEur).toBe(4794)
+  })
+
   it('derives the wage lines: Familienzulagen are tax-free, the Abzugssteuer is capped at 4,5 %', () => {
     const { chf } = annexNGreAmounts(INPUT)
     expect(chf).toMatchObject({ z6: 100000, z8: 2400, z15: 97600, z23: 97600, z25: 4500 })
@@ -20,12 +32,12 @@ describe('Anlage N-Gre — Arbeitslohn and the Swiss social contributions (Zeile
   })
 
   it('deducts nothing for an answer under which the daily benefit is wage, even when an amount is stored', () => {
-    const stored = { ...INPUT, steuerfreiesKrankentaggeldChf: 3853, steuerfreiesUnfalltaggeldChf: 1000 }
+    const stored = { ...INPUT, taggeldQuelle: 'eigenerAnspruch' as const, steuerfreiesKrankentaggeldChf: 3853, steuerfreiesUnfalltaggeldChf: 1000 }
     for (const taggeldQuelle of ['lohnfortzahlung', 'kein'] as const) {
       const { chf } = annexNGreAmounts({ ...stored, taggeldQuelle })
       expect(chf).toMatchObject({ z9: 0, z10: 0, z15: 97600, z76: 2400 })
     }
-    expect(annexNGreAmounts({ ...stored, taggeldQuelle: 'krankentaggeldversicherung' }).chf).toMatchObject({ z9: 3853, z10: 1000 })
+    expect(annexNGreAmounts({ ...stored, taggeldQuelle: 'eigenerAnspruch' }).chf).toMatchObject({ z9: 3853, z10: 1000 })
     expect(annexNGreAmounts(stored).chf).toMatchObject({ z9: 3853, z10: 1000 })
   })
 
@@ -163,7 +175,7 @@ describe('Anlage N-Gre — NBUV paid entirely by the employer (Zeilen 97/98)', (
 
 describe('Anlage N-Gre — tax-free Krankentaggeld (Zeilen 9 and 76)', () => {
   it('subtracts it from the wage (Zeile 9 → 15, 23) and from the social-contribution base (Zeile 76 → 77)', () => {
-    const { chf } = annexNGreAmounts({ ...INPUT, steuerfreiesKrankentaggeldChf: 3853 })
+    const { chf } = annexNGreAmounts({ ...INPUT, taggeldQuelle: 'eigenerAnspruch' as const, steuerfreiesKrankentaggeldChf: 3853 })
     // Zeile 15 = 100000 − 2400 − 3853 = 93747; Zeile 76 = 2400 + 3853 = 6253
     expect(chf).toMatchObject({ z9: 3853, z15: 93747, z23: 93747, z76: 6253, z77: 93747 })
     // AHV/IV 5,05 % of 93747 = 4734,2 → 4734
@@ -179,7 +191,7 @@ describe('Anlage N-Gre — tax-free Krankentaggeld (Zeilen 9 and 76)', () => {
 describe('Anlage N-Gre — daily accident benefit of the Swiss accident insurance (Zeile 10, „SUVA – Geld“)', () => {
   it('takes it out of the wage and the contribution base exactly like the sickness benefit', () => {
     const accident = annexNGreAmounts({ ...INPUT, steuerfreiesUnfalltaggeldChf: 3853 })
-    const sickness = annexNGreAmounts({ ...INPUT, steuerfreiesKrankentaggeldChf: 3853 })
+    const sickness = annexNGreAmounts({ ...INPUT, taggeldQuelle: 'eigenerAnspruch' as const, steuerfreiesKrankentaggeldChf: 3853 })
     expect(accident.chf).toMatchObject({ z9: 0, z10: 3853, z15: 93747, z23: 93747, z76: 6253, z77: 93747, z83: 4734 })
     // Only the line differs: every sum and every contribution is the same as with a sickness benefit.
     expect({ ...accident.chf, z9: 0, z10: 0 }).toEqual({ ...sickness.chf, z9: 0, z10: 0 })
@@ -187,7 +199,7 @@ describe('Anlage N-Gre — daily accident benefit of the Swiss accident insuranc
   })
 
   it('exposes it as its own amount in CHF and EUR, beside a sickness benefit', () => {
-    const { chf, eur } = annexNGreAmounts({ ...INPUT, steuerfreiesKrankentaggeldChf: 1000, steuerfreiesUnfalltaggeldChf: 2000 })
+    const { chf, eur } = annexNGreAmounts({ ...INPUT, taggeldQuelle: 'eigenerAnspruch' as const, steuerfreiesKrankentaggeldChf: 1000, steuerfreiesUnfalltaggeldChf: 2000 })
     expect(chf).toMatchObject({ z9: 1000, z10: 2000, z15: 94600, z76: 5400 })
     // 2000 CHF at 1,065
     expect(eur.z10).toBe(2130)
@@ -208,6 +220,7 @@ describe('annexNGreAmounts: as the tax office converts (ADR-0094)', () => {
     const amounts = annexNGreAmounts({
       grossWageChf: 115603,
       familienzulagenChf: 0,
+      taggeldQuelle: 'eigenerAnspruch',
       steuerfreiesKrankentaggeldChf: 3853,
       ahvContributionsChf: 7153,
       withholdingTaxChf: 5202,
@@ -226,4 +239,35 @@ describe('annexNGreAmounts: as the tax office converts (ADR-0094)', () => {
     expect(amounts.assessed.pensionEmployeeEur).toBe(9089.78)
     expect(amounts.assessed.pensionEmployerEur).toBe(9089.78)
   })
+})
+
+it('deducts the confirmed included amount exactly once, never a legacy remark or employer claim', () => {
+  for (const taggeldQuelle of [null, 'lohnfortzahlung', 'arbeitgeberAnspruch', 'krankentaggeldversicherung', 'ungeklaert', 'beides'] as const) {
+    expect(annexNGreAmounts({ ...INPUT, taggeldQuelle, steuerfreiesKrankentaggeldChf: 4300 }).chf.z9).toBe(0)
+  }
+  for (const taggeldQuelle of ['eigenerAnspruch', 'eigenerAnteil'] as const) {
+    expect(annexNGreAmounts({ ...INPUT, taggeldQuelle, steuerfreiesKrankentaggeldChf: 4300 }).chf.z9).toBe(4300)
+  }
+})
+
+it('catches conflicting shares, missing full premiums and mandatory contributions above the total', () => {
+  expect(swissContributionConflict({ pkArbeitgeberGesamtChf: 100, pkArbeitgeberChf: 150 })).toBe(true)
+  expect(swissContributionConflict({ pkArbeitnehmerGesamtChf: 0, pkArbeitnehmerChf: 50 })).toBe(true)
+  expect(swissContributionConflict({ nbuvArbeitgeberProzent: 0, nbuvArbeitgeberChf: '125' })).toBe(true)
+  expect(swissContributionConflict({ nbuvArbeitgeberProzent: 100 })).toBe(false)
+  expect(swissPremiumMissing({ nbuvArbeitgeberProzent: 100 })).toBe(true)
+  expect(swissPremiumMissing({ nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: 15 })).toBe(false)
+  const shared = { krankentaggeldChf: 900, krankentaggeldArbeitgeberProzent: 10 }
+  expect(swissContributionConflict({ ...shared, krankentaggeldArbeitgeberChf: 450 })).toBe(true)
+  expect(swissContributionConflict({ ...shared, krankentaggeldArbeitgeberChf: 100 })).toBe(false)
+  const derived = annexNGreAmounts({ ...INPUT, ...shared })
+  const confirmed = annexNGreAmounts({ ...INPUT, ...shared, krankentaggeldArbeitgeberChf: 100 })
+  expect(confirmed.assessed).toEqual(derived.assessed)
+})
+
+it('adds rappen before converting the total and rounds a half euro on a printed line exactly', () => {
+  const values = annexNGreAmounts({ ...INPUT, familienzulagenChf: 100, rate: 1.005, pkArbeitgeberGesamtChf: 223.01, pkArbeitgeberChf: 123.01 })
+  expect(values.chf.z20).toBe(100)
+  expect(values.eur.z20).toBe(101)
+  expect(values.eur.z8).toBe(101)
 })

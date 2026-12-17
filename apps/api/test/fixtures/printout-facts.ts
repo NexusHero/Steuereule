@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Representative PrintoutFacts for the golden test of `printoutValues` and the unit tests of its
 // section builders: a single filer, a married couple, children, cross-border commuters, and gaps.
 import type {
@@ -32,21 +33,21 @@ export const NO_LIFE_SITUATIONS: LifeSituationFacts = { trainingEur: null, reloc
 
 export const COMMUTE: CommuteFacts = {
   workdaysPerWeek: 5,
-  daysOff: 30,
+  daysOff: 15,
   commuteDays: 140,
   oneWayKm: 18,
   withCar: true,
   workplace: 'Freiburg',
   from: '01.01.2025',
   to: '30.06.2025',
-  second: { commuteDays: 90, oneWayKm: 9, withCar: false, workplace: 'Basel', from: '01.07.2025', to: '31.12.2025' },
+  second: { daysOff: 15, commuteDays: 90, oneWayKm: 9, withCar: false, workplace: 'Basel', from: '01.07.2025', to: '31.12.2025' },
   workExpenses: {
-    professionalBodiesEur: 120,
+    professionalBodiesEur: centsFromEuro(120),
     professionalBodiesNote: null,
-    workEquipmentEur: 450,
+    workEquipmentEur: centsFromEuro(450),
     workEquipmentNote: 'Laptop',
-    accountFeesEur: 16,
-    otherWorkExpensesEur: 60,
+    accountFeesEur: centsFromEuro(16),
+    otherWorkExpensesEur: centsFromEuro(60),
     otherWorkExpensesNote: 'Fachliteratur',
   },
 }
@@ -66,6 +67,7 @@ export const CH_SALARY: ChSalaryCertificateFacts = {
   pkArbeitgeberChf: '6000',
   pkArbeitnehmerGesamtChf: '5600',
   pkArbeitgeberGesamtChf: '7000',
+  taggeldQuelle: 'eigenerAnspruch',
   steuerfreiesKrankentaggeldChf: '800',
   steuerfreiesUnfalltaggeldChf: '1200',
   krankentaggeldArbeitgeberProzent: '50',

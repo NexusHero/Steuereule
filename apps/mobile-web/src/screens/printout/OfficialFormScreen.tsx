@@ -5,13 +5,14 @@ import { Card, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useExpertMode, writeExpertMode } from '../../lib/expertModePreference'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
-import type { AcroFormPdfLoader } from './AcroFormLiveViewer'
+import type { AcroFormPdfLoader, FormPosition } from './AcroFormLiveViewer'
 import { GlassFormPreview } from './GlassFormPreview'
 import { switchColors } from '../shared/switchColors'
 
 export interface OfficialFormScreenProps {
   readonly taxYear: number
   /** The Vordruck to open first, e.g. `anlage-n` from the Lohnsteuer mask. */
+  readonly position?: FormPosition | undefined
   readonly initialForm?: string | undefined
   readonly onBack?: (() => void) | undefined
   readonly onInspectField?: ((screen: Screen, field?: string, person?: 'A' | 'B') => void) | undefined
@@ -22,7 +23,7 @@ export interface OfficialFormScreenProps {
  * The official Vordrucke on a screen of their own (wide layout): read them, jump from a field to its
  * mask, and — with the expert mode — change values right in the form.
  */
-export function OfficialFormScreen({ taxYear, initialForm, onBack, onInspectField, acroFormLoader }: OfficialFormScreenProps) {
+export function OfficialFormScreen({ taxYear, initialForm, onBack, onInspectField, acroFormLoader, position }: OfficialFormScreenProps) {
   const t = useTheme()
   const bp = useBreakpoint()
   const styles = makeStyles(t)
@@ -61,6 +62,7 @@ export function OfficialFormScreen({ taxYear, initialForm, onBack, onInspectFiel
         defaultOpen
         defaultMode="acroform"
         initialAcroForm={initialForm}
+        position={position}
         acroFormLoader={acroFormLoader}
         onInspectField={onInspectField}
         hideHeading

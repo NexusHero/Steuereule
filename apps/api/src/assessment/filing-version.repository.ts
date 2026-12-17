@@ -1,16 +1,13 @@
-import type { AssessmentPositionValues, Range } from '@steuereule/core'
+import type { FilingSnapshot } from '../common/filing-snapshot.js'
 
 /** The return as frozen at submission (ADR-0098 §8): what the Bescheid-Abgleich compares against. */
-export interface FilingVersionRecord {
+export interface FilingVersionRecord extends FilingSnapshot {
   userId: string
   taxYear: number
   number: number
   filingType: 'einzel' | 'zusammen'
   /** ISO yyyy-mm-dd. */
   submittedOn: string
-  positions: AssessmentPositionValues
-  /** The refund the app estimated at submission, shown as „Schätzung vor dem Bescheid“. */
-  estimateAtSubmission: Range | null
 }
 
 export const FILING_VERSION_REPOSITORY = Symbol('FILING_VERSION_REPOSITORY')

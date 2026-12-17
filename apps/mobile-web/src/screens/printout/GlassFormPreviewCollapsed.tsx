@@ -14,7 +14,7 @@ export function GlassFormPreviewCollapsed({ onOpen }: { readonly onOpen: () => v
   return (
     <Card style={styles.collapsedCard} testID="glass-form-preview-collapsed">
       <View style={styles.collapsedHeader}>
-        <View style={{ flex: 1 }}>
+        <View style={styles.titleColumn}>
           <Text style={styles.collapsedTitle}>
             {tr('ausdruck.glasErklaerung.titel')}
           </Text>

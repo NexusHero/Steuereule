@@ -1,3 +1,4 @@
+import type { Cents } from '../common/cents'
 // The data the owl's chat exchanges: drafts, message meta, chat messages and the case digest the
 // owl reads. Types only, plus the fixed value lists they are built from. This file imports no module
 // that imports it, so the advisor files share these types without an import cycle; the few types
@@ -111,6 +112,8 @@ export interface AdvisorActionProposal {
   readonly undoSnapshot?: readonly AdvisorUndoEntry[] | undefined
   /** ISO timestamps of the last apply / undo — the per-field trail of AI-applied changes. */
   readonly appliedAt?: string | undefined
+  /** Only a selection can be undone. A newer draft replaces this one permanently. */
+  readonly supersededBy?: readonly string[] | undefined
   readonly undoneAt?: string | undefined
   readonly label: string
   readonly previousValue: string | null
@@ -150,6 +153,11 @@ export interface AdvisorActionProposal {
 }
 
 export interface AdvisorCountedItem {
+  /** Internal only. Keeps the individual sources of a joint draft linked after it supersedes its predecessor. */
+  readonly receiptId?: string | undefined
+  /** One contribution per uploaded receipt, even when it lists several donations. */
+  readonly contributionCents?: Cents | undefined
+  readonly invoiceCents?: Cents | undefined
   readonly ref: string | null
   readonly amountKey: string
   /** The period the document covers („01.01.2025 - 30.06.2025“), where it names one: a second insurer for another part of the year adds up. */
@@ -161,6 +169,8 @@ export interface AdvisorUndoEntry {
   readonly previousValue: string | null
   readonly appliedValue: string | null
   readonly previousMarking: Omit<Marking, 'key' | 'value'> | null
+  /** The basis change clears this dependent field. Restore it after the basis, guarded against intervening edits. */
+  readonly clearedStatement?: { readonly basis?: readonly (string | null)[]; readonly previousValue: string | null; readonly previousMarking: Omit<Marking, 'key' | 'value'> | null }
 }
 
 export interface AdvisorEngineInfo {
@@ -285,6 +295,8 @@ export interface AdvisorChatMessageView {
 }
 
 export interface CaseDigest {
+  /** Validated selections only. Never copy a free-text answer into this object. */
+  readonly interviewChoices?: Readonly<Record<string, string>>
   readonly taxYear: number
   readonly filingStatus: 'einzel' | 'zusammen'
   readonly profession?: Profession | undefined
@@ -299,6 +311,7 @@ export interface CaseDigest {
     readonly withholdingTaxChf: number | null
     readonly pillar3aChf: number | null
     readonly healthInsuranceChf: number | null
+    readonly dailyBenefitSource?: string | null
     readonly dailySicknessBenefitChf: number | null
     readonly nonReturnDays: number | null
   }
@@ -306,6 +319,16 @@ export interface CaseDigest {
     readonly workdays: number | null
     readonly homeOfficeAnswer: string | null
     readonly homeOfficeDays: number | null
+    readonly claimHomeOffice?: boolean | null
+    readonly travelDays?: number | null
+    /** Absent until a commute mask exists. Its values take precedence over the interview. */
+    readonly storedWays?: 1 | 2
+    /** Saved, priced attendance only. Independent of a proposed change in the chat. */
+    readonly savedAllowance?: {
+      readonly commuteDays: number
+      readonly commuteCents: Cents
+      readonly homeOfficeCents: Cents
+    }
     readonly distanceKm: number | null
     /**
      * The means of transport stored in the commute mask, per way (null: not entered); absent when
@@ -341,7 +364,7 @@ export interface CaseDigest {
     readonly title: string
     readonly message: string
     readonly sourceId: OwlSourceId
-    readonly amountEur: number | null
+    readonly amountCent: Cents | null
   }[]
   readonly printoutMissingFields: readonly string[]
   readonly estimatedRefundEur: number | null
@@ -399,7 +422,7 @@ export interface CaseFurtherFacts {
   readonly singleParent: boolean
   readonly pension: { readonly kind: string | null; readonly annualEur: number | null } | null
   readonly rentals: { readonly rentEur: number | null; readonly expensesEur: number | null; readonly loanInterestEur: number | null }
-  readonly capital: { readonly withheldTaxEur: number | null; readonly saverAllowanceUsedEur: number | null; readonly depot: string | null }
+  readonly capital: { readonly withheldTaxCent: Cents | null; readonly saverAllowanceUsedCent: Cents | null; readonly depot: string | null }
   readonly sideJobGrossEur: number | null
   readonly wageReplacementEur: number | null
   readonly severanceEur: number | null
@@ -408,6 +431,7 @@ export interface CaseFurtherFacts {
   /** Leave as entered in the Arbeitstage mask; null without the mask, so the owl never calls them missing when they are not. */
   readonly leave?: { readonly vacationDays: number; readonly sickDays: number } | null | undefined
   /** The statutory and the voluntary filing deadline (ISO dates), where the year is supported. */
+  readonly returnStatus?: 'filed' | 'assessed'
   readonly filingDeadline: string | null
   readonly voluntaryFilingDeadline: string | null
   /** What the printout still needs, in words (empty when it is complete; absent where the year has no forms). */

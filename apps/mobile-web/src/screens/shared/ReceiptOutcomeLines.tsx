@@ -23,6 +23,7 @@ export function useReceiptStatusText(): (outcome: ReceiptOutcome, options?: { re
       case 'verworfen':
         return tr('belege.stand.verworfen')
       case 'nichts_verwertbar':
+        if (o.reason === 'abschlag_pruefen' || o.reason === 'betrag_pruefen') return tr(`belege.grund.${o.reason}`)
         return o.reason === null || o.reason === 'nichts_erkannt'
           ? tr('belege.stand.nichtsErkannt')
           : tr('belege.stand.nichts', { grund: tr(`belege.grund.${o.reason}`) })

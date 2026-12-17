@@ -1,13 +1,12 @@
+import { asCents, type Cents } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   assessmentWait,
   capitalGroup,
   coupleComparison,
   crossBorderGroup,
-  deserializeCapitalField,
   deserializePensionField,
   deserializeRentalField,
-  deserializeRentalRepairs,
   isAppealReason,
   isPensionType,
   lifeEvents,
@@ -28,7 +27,6 @@ import {
   type LifeEventPerson,
   type PensionGroup,
   type PrepaymentSeries,
-  type ProgressionClauseInput,
   type RecurringChecklist,
   type RecurringReceiptDraft,
   type RecurringYearFacts,
@@ -36,15 +34,16 @@ import {
   type RentalPropertyYearFacts,
   type RepeatedCut,
 } from '@steuereule/core'
+import { recordedProgressionClause } from '../interview/answers.js'
 import { churchTaxFactorOf } from './church-tax.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor/advisor.repository.js'
-import { assessedValuesOf, hasAssessedValues } from '../assessment/assessment-positions.js'
+import { filedReturnOf, assessedValuesOf, hasAssessedValues } from '../assessment/assessment-positions.js'
 import type { AssessmentRecord } from '../assessment/assessment.repository.js'
 import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.repository.js'
-import { exchangeRateFromRecord, nGreInputFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { CHILD_REPOSITORY, type ChildRepository } from '../children/child.repository.js'
 import { COMMUTE_REPOSITORY, type CommuteRepository } from '../commute/commute.repository.js'
-import { wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
+import { certificateInCents } from '@steuereule/core'
 import { PENSION_REPOSITORY, type PensionRepository } from '../pension/pension.repository.js'
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../receipt/receipt.repository.js'
 import { RENTAL_REPOSITORY, type RentalObjectRecord, type RentalRepository } from '../rental/rental.repository.js'
@@ -103,12 +102,11 @@ export interface InsightsContext {
   readonly list: readonly YearListItem[]
 }
 
-/** A whole-euro amount of a stored field; null when open, unclear or not a number. */
-const amountOf = (value: string | null | undefined): number | null => (value !== null && value !== undefined && /^\d+$/.test(value) ? Number(value) : null)
+const amountOf = (value: string | Cents | null | undefined): Cents | null => typeof value === 'number' ? value : null
 
 function germanGross(person: GatheredPerson | null): number {
   if (person?.lstb == null) return 0
-  const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(person.lstb))
+  const state = wageTaxCertificateStatus(certificateInCents(person.lstb))
   return state.kind === 'vollstaendig' ? state.bruttoarbeitslohn : 0
 }
 
@@ -120,13 +118,6 @@ function employersOf(person: GatheredPerson | null): string[] {
 function lifeEventPerson(person: GatheredPerson | null): LifeEventPerson {
   const crossBorder = person?.ch != null && exchangeRateFromRecord(person.ch) !== null
   return { employers: employersOf(person), crossBorder, wage: crossBorder || germanGross(person) > 0 }
-}
-
-/** The progression clause as the year's answers name it; unknown when Lohnersatz was declared without an amount. */
-function progressionClauseOf(answers: Readonly<Record<string, string>>): ProgressionClauseInput {
-  if (answers.lohnersatz !== 'Ja') return { kind: 'keine' }
-  const amount = amountOf(answers['lohnersatz-betrag'])
-  return amount === null ? { kind: 'nicht-angegeben' } : { kind: 'lohnersatzleistungen', amount }
 }
 
 function zvEOf(assessment: AssessmentRecord | null): number | undefined {
@@ -172,7 +163,10 @@ export class YearHistoryInsightsService {
       prepayments: prepaymentSeries(
         context.list
           .filter((l) => l.assessedRefund !== null)
-          .map((l) => ({ year: l.year, refund: l.assessedRefund!, prepayments: amountOf(context.years.find((g) => g.year === l.year)?.answers['vorauszahlungen-betrag']) })),
+          .map((l) => {
+            const answers = context.years.find((g) => g.year === l.year)?.answers
+            return { year: l.year, refund: l.assessedRefund!, prepayments: answers?.['vorauszahlungen-gate'] === 'Ja' ? amountOf(answers['vorauszahlungen-betrag']) : null }
+          }),
       ),
       repeatedCuts: cuts,
       couples: context.years.flatMap((g) => this.couple(g)),
@@ -211,12 +205,12 @@ export class YearHistoryInsightsService {
     const facts = new Map<number, RecurringYearFacts>()
     for (const g of context.years.filter((y) => y.hasData && y.year >= open.year - 2 && y.year <= open.year)) {
       const way = await this.commute.findForUserAndYear(userId, g.year)
-      const rents = sources.rentals.filter((r) => r.taxYear === g.year).map((r) => deserializeRentalField(r.mieteinnahmen))
-      const rentSum = rents.reduce((sum, f) => sum + (f.kind === 'erfasst' ? f.value : 0), 0)
-      const capitalIncome = deserializeCapitalField(sources.capitals.get(g.year)?.kapitalertraege ?? null)
-      const pensionAmount = deserializePensionField(sources.pensions.get(g.year)?.jahresbetrag ?? null)
+      const rents = sources.rentals.filter((r) => r.taxYear === g.year).map((r) => r.mieteinnahmen)
+      const rentSum = asCents(rents.reduce((sum, f) => sum + (typeof f === 'number' ? f : 0), 0))
+      const capitalIncome = sources.capitals.get(g.year)?.kapitalertraege
+      const pensionAmount = sources.pensions.get(g.year)?.jahresbetrag
       const lstb = g.persons.A.lstb
-      const church = (amountOf(lstb?.kirchensteuer) ?? 0) + (amountOf(lstb?.kirchensteuerEhegatte) ?? 0)
+      const church = asCents((lstb?.kirchensteuer ?? 0) + (lstb?.kirchensteuerEhegatte ?? 0))
       facts.set(
         g.year,
         recurringFactsOf({
@@ -232,11 +226,11 @@ export class YearHistoryInsightsService {
                   accountFeesEur: way.accountFeesEur ?? null,
                   professionalBodiesEur: way.professionalBodiesEur ?? null,
                 },
-          children: sources.children.filter((c) => c.taxYear === g.year).map((c) => ({ childcareEur: amountOf(c.childcareEur), healthBasicEur: amountOf(c.healthBasicEur) })),
+          children: sources.children.filter((c) => c.taxYear === g.year).map((c) => ({ childcareEur: c.childcareEur ?? null, healthBasicEur: c.healthBasicEur ?? null })),
           churchTax: church > 0 ? church : null,
-          capitalIncome: capitalIncome.kind === 'erfasst' ? capitalIncome.value : null,
+          capitalIncome: typeof capitalIncome === 'number' ? capitalIncome : null,
           rentalIncome: rentSum > 0 ? rentSum : null,
-          pensionAmount: pensionAmount.kind === 'erfasst' ? pensionAmount.value : null,
+          pensionAmount: typeof pensionAmount === 'number' ? pensionAmount : null,
         }),
       )
     }
@@ -253,7 +247,7 @@ export class YearHistoryInsightsService {
   /** The Veranlagungsart in both directions for a Bescheid year of a couple (ADR-0099 §6). */
   private couple(g: GatheredYear): CoupleComparison[] {
     if (g.input.people.B === null || !g.filings.every((f) => hasAssessedValues(f.assessment))) return []
-    const progressionClause = progressionClauseOf(g.answers)
+    const progressionClause = recordedProgressionClause(g.answers)
     if (g.input.filingType === 'zusammen') {
       const filing = g.filings[0]!
       const assessed = assessedValuesOf(filing.assessment)
@@ -263,7 +257,7 @@ export class YearHistoryInsightsService {
           filedAs: 'zusammen',
           zvE: assessed.zuVersteuerndesEinkommen,
           // The split per person comes from the version filed in the app, else from the Bescheid's own columns.
-          split: filing.version?.positions ?? (assessed.bruttoarbeitslohnA !== undefined ? assessed : null),
+          split: filing.version ? filedReturnOf(filing.version).positions : (assessed.bruttoarbeitslohnA !== undefined ? assessed : null),
           progressionClause,
           churchTaxFactor: churchTaxFactorOf(assessed),
         }),
@@ -297,7 +291,7 @@ export class YearHistoryInsightsService {
         statements: (['A', 'B'] as const).flatMap((person) => {
           const ch = g.persons[person]?.ch ?? null
           const rate = exchangeRateFromRecord(ch)
-          return ch === null || rate === null ? [] : [{ person, nGre: nGreInputFromRecord(ch, rate), period: rate.month }]
+          return ch === null || rate === null ? [] : [{ person, nGre: nGreRappenFromRecord(ch, rate), period: rate.month }]
         }),
         germanGross: germanGross(g.persons.A) + germanGross(g.persons.B),
       })),
@@ -308,13 +302,13 @@ export class YearHistoryInsightsService {
       capital: capitalGroup(
         years.map((g) => {
           const record = capitals.get(g.year) ?? null
-          const income = deserializeCapitalField(record?.kapitalertraege ?? null)
-          const used = deserializeCapitalField(record?.sparerPauschbetrag ?? null)
+          const income = record?.kapitalertraege
+          const used = record?.sparerPauschbetrag
           return {
             year: g.year,
             filingType: g.input.filingType,
-            income: income.kind === 'erfasst' ? income.value : null,
-            allowanceUsed: used.kind === 'erfasst' ? used.value : null,
+            income: typeof income === 'number' ? income : null,
+            allowanceUsed: typeof used === 'number' ? used : null,
             zvE: zvEOf(g.filings[0]?.assessment ?? null) ?? null,
           }
         }),
@@ -322,12 +316,12 @@ export class YearHistoryInsightsService {
       pension: pensionGroup(
         years.map((g) => {
           const record = pensions.get(g.year) ?? null
-          const amount = deserializePensionField(record?.jahresbetrag ?? null)
+          const amount = record?.jahresbetrag
           const start = deserializePensionField(record?.rentenbeginnJahr ?? null)
           return {
             year: g.year,
             kind: record?.rentenart && isPensionType(record.rentenart) ? record.rentenart : null,
-            amount: amount.kind === 'erfasst' ? amount.value : null,
+            amount: typeof amount === 'number' ? amount : null,
             startYear: start.kind === 'erfasst' ? start.value : null,
           }
         }),
@@ -354,7 +348,7 @@ export class YearHistoryInsightsService {
                 date: f.assessment.appealDate ?? null,
                 reason: f.assessment.appealReason !== null && isAppealReason(f.assessment.appealReason) ? f.assessment.appealReason : null,
                 outcome: f.assessment.appealOutcome ?? null,
-                amount: f.assessment.appealOutcomeAmount !== null && f.assessment.appealOutcomeAmount !== undefined && /^-?\d+$/.test(f.assessment.appealOutcomeAmount) ? Number(f.assessment.appealOutcomeAmount) : null,
+                amount: typeof f.assessment.appealOutcomeAmount === 'number' ? f.assessment.appealOutcomeAmount : null,
               },
             ],
       )
@@ -366,22 +360,19 @@ export class YearHistoryInsightsService {
 
 /** A rental row as the core's group reads it; the address names the object. */
 function rentalFacts(r: RentalObjectRecord): RentalPropertyYearFacts {
-  const erfasst = (value: string | null) => {
-    const f = deserializeRentalField(value)
-    return f.kind === 'erfasst' ? f.value : null
-  }
+  const year = deserializeRentalField(r.baujahr)
   const label = [r.strasse, r.hausnummer].filter((p) => p !== null && p !== undefined && p.trim() !== '').join(' ').trim() || (r.city ?? null)
   return {
     propertyKey: r.propertyKey ?? r.id,
     year: r.taxYear,
     label: label === '' ? null : label,
-    income: erfasst(r.mieteinnahmen),
+    income: amountOf(r.mieteinnahmen),
     umlagen: amountOf(r.umlagen),
-    werbungskosten: erfasst(r.werbungskosten),
+    werbungskosten: amountOf(r.werbungskosten),
     schuldzinsen: amountOf(r.schuldzinsen),
-    buildingCost: erfasst(r.anschaffungskosten),
-    baujahr: erfasst(r.baujahr),
+    buildingCost: amountOf(r.anschaffungskosten),
+    baujahr: year.kind === 'erfasst' ? year.value : null,
     acquiredOn: r.anschaffungsdatum ?? null,
-    repairs: deserializeRentalRepairs(r.erhaltungsaufwand).map((repair) => ({ amount: repair.betrag, date: repair.datum })),
+    repairs: (r.erhaltungsaufwand ?? []).map((repair) => ({ amount: repair.betrag, date: repair.datum })),
   }
 }

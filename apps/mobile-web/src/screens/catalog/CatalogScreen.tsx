@@ -5,7 +5,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, Chip, Input, Option, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
 import {
   formatEuro,
+  formatDraftValue,
   AMOUNT_LATER,
+  isValidAnswer,
   ENTRIES,
   entryForStep,
   LATER_ALLOWED_STEPS,
@@ -25,8 +27,8 @@ import {
   getTaxEstimateControllerGetQueryKey,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { integerFrom } from '../shared/integer'
-import { wholeEurosOrUnreadable } from '../shared/amountField'
+import { wageInputText } from '../shared/germanNumber'
+import { interviewNumber, roundedInterviewAmount } from '../shared/interviewNumber'
 import { usePendingMutations } from '../shared/usePendingMutations'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { MaskLessonHint } from '../shared/MaskLessonHint'
@@ -237,6 +239,7 @@ function CatalogFlow({
         throw error
       }
       // The latest answer decides whether leaving waits once more: a later success outweighs an earlier failure.
+      setStoredAnswers(saved => ({ ...saved, [stepId]: value }))
       clearSaveError()
       void queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(taxYear) })
       void queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(taxYear) })
@@ -269,12 +272,32 @@ function CatalogFlow({
   const decl = QUESTIONS[step]
   const hint = tr(`katalog.hints.${step}`, { defaultValue: '' })
   const handleBack = history.length > 0 ? back : onBack
+  const savedChoice = () => {
+    const show = (key: EntryStepId, label: string) => {
+      const index = history.indexOf(key)
+      if (index < 0 || step === key) return null
+      return <Button variant="ghost" disabled={isSaving} onPress={() => {
+        setHistory(history.slice(0, index))
+        setAnswers(clearStepAndFollowUps(answers, key))
+      }}>{tr('katalog.editSaved', { value: label })}</Button>
+    }
+    const donation = storedAnswers['spenden-betrag']
+    if (entry === 'sonderausgaben' && storedAnswers.spenden === 'Ja' && donation && donation !== AMOUNT_LATER) {
+      const amount = formatDraftValue('interview', 'spenden-betrag', donation)
+      return show('spenden-betrag', tr('strom.thema.spenden') + ' · ' + amount)
+    }
+    const income = storedAnswers.einkuenfte
+    if (entry === 'einkuenfte' && income && income !== 'Nein') {
+      return show('einkuenfte', income === 'Beides' ? tr('katalog.bothIncomeTypes') : tr(`katalog.options.${income}`, { defaultValue: income }))
+    }
+    return null
+  }
 
   const renderQuestion = () => {
     return (
       decl.form.kind === 'enum' ? (
         decl.form.values.map((value) => (
-          <Option key={value} onPress={() => answer(step, value)} testID={`katalog-option-${step}-${value}`}>
+          <Option key={value} selected={storedAnswers[step] === value} onPress={() => answer(step, value)} testID={`katalog-option-${step}-${value}`}>
             {tr(`katalog.options.${value}`, { defaultValue: value })}
           </Option>
         ))
@@ -282,11 +305,11 @@ function CatalogFlow({
         <IntegerFollowUp
           key={step}
           step={step}
-          whole={decl.form.max <= 999}
-          storedValue={storedAmount(storedAnswers[step])}
+          whole={!decl.form.money}
+          storedValue={storedAmount(step, storedAnswers[step])}
           onAnswer={(value) => answer(step, value)}
           priorYear={taxYear - 1}
-          priorValue={PRIOR_YEAR_STEPS.has(step) ? priorAmount(priorAnswers[step]) : null}
+          priorValue={PRIOR_YEAR_STEPS.has(step) ? priorAmount(step, priorAnswers[step]) : null}
           {...(step === 'riester-einnahmen-vorjahr' ? { suggestion: (take: (value: number) => void) => <RiesterIncomeSuggestion wageYear={taxYear - 1} person={person} onTake={take} /> } : {})}
         />
       )
@@ -312,6 +335,7 @@ function CatalogFlow({
         </Text>
       ) : null}
 
+      {savedChoice()}
       {/* UX review H7: on the partner's side every question says whose answers these are. */}
       {person === 'B' && partnerName !== null ? (
         <Text style={styles.hint} testID="katalog-fuer-partner">
@@ -319,6 +343,7 @@ function CatalogFlow({
         </Text>
       ) : null}
       <Text style={styles.heading}>{tr(`katalog.questions.${step}`, { defaultValue: step })}</Text>
+      <SavedAnswer step={step} value={storedAnswers[step]} style={styles.hint} />
       <GlossaryHint stepId={step} />
       {decl.form.kind === 'enum' ? null : <MaskLessonHint taxYear={taxYear} screen="interview" field={step} person={person} />}
       {hint !== '' ? <Text style={styles.hint} testID={`katalog-hinweis-${step}`}>{hint}</Text> : null}
@@ -333,18 +358,30 @@ function CatalogFlow({
   )
 }
 
+function SavedAnswer({ step, value, style }: { step: EntryStepId; value: string | undefined; style: TextStyle }) {
+  const { t: tr } = useTranslation(APP_NS)
+  const status = () => {
+    if (value === AMOUNT_LATER) return tr('katalog.vertagt')
+    if (QUESTIONS[step].form.kind !== 'enum') return null
+    if (!value) return tr('katalog.offen')
+    if (value === 'Nein') return tr('katalog.nein')
+    return tr('katalog.antwort', { wert: tr(`katalog.options.${value}`, { defaultValue: value }) })
+  }
+  const label = status()
+  return label && <Text style={style} testID={`katalog-status-${step}`}>{label}</Text>
+}
+
 /** Amounts that rarely change and may be taken over from last year (#452 decision 8). */
 const PRIOR_YEAR_STEPS: ReadonlySet<EntryStepId> = new Set<EntryStepId>(['spenden-betrag', 'riester-betrag'])
 
 /** The stored answer of an amount question, shown when the page is revisited (NM-16). */
-function storedAmount(raw: string | undefined): string {
-  return raw === undefined || raw === AMOUNT_LATER || !/^\d+$/.test(raw) ? '' : raw
+function storedAmount(step: EntryStepId, raw: string | undefined): string {
+  return raw === undefined || raw === AMOUNT_LATER || !isValidAnswer(step, raw) ? '' : raw
 }
 
-function priorAmount(raw: string | undefined): number | null {
-  if (raw === undefined || raw === AMOUNT_LATER) return null
-  const value = Number(raw)
-  return Number.isInteger(value) && value > 0 ? value : null
+function priorAmount(step: EntryStepId, raw: string | undefined): number | null {
+  const value = Number(storedAmount(step, raw))
+  return value > 0 ? value : null
 }
 
 function IntegerFollowUp({
@@ -369,10 +406,12 @@ function IntegerFollowUp({
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
-  const [text, setText] = useState(storedValue)
+  const [text, setText] = useState(wageInputText(storedValue))
   const [takenOver, setTakenOver] = useState(false)
   const [unreadable, setUnreadable] = useState(false)
-  const parsed = whole ? (text.trim() === '' ? null : (integerFrom(text) ?? 'unreadable')) : wholeEurosOrUnreadable(text)
+  const parsed = interviewNumber(step, text)
+  const rounded = roundedInterviewAmount(text, parsed)
+  const label = tr(`katalog.questions.${step}`, { defaultValue: step })
   const canEnterLater = LATER_ALLOWED_SET.has(step)
   // Leaving the field saves the amount (#443 AC 7: closing the sheet must not lose it); the button
   // and Enter save the same answer, so it is sent once.
@@ -395,7 +434,7 @@ function IntegerFollowUp({
         <Button
           variant="leise"
           onPress={() => {
-            setText(String(priorValue))
+            setText(wageInputText(priorValue))
             setTakenOver(true)
           }}
           style={styles.later}
@@ -414,7 +453,7 @@ function IntegerFollowUp({
         </Text>
       ) : null}
       <Input
-        type="numeric"
+        type={whole ? "numeric" : "decimal"}
         mono
         value={text}
         onChange={(next) => {
@@ -425,9 +464,12 @@ function IntegerFollowUp({
         placeholder={tr('katalog.amountPlaceholder')}
         onSubmit={submit}
         onBlur={submit}
-        accessibilityLabel={`${tr(`katalog.questions.${step}`, { defaultValue: step })} (${tr('katalog.amountEinheit')})`}
+        accessibilityLabel={whole ? label : `${label} (${tr('katalog.amountEinheit')})`}
         testID={`katalog-input-${step}`}
       />
+      {rounded !== null ? (
+        <Text style={styles.hint} accessibilityLiveRegion="polite">{tr('katalog.rounded', { amount: formatEuro(rounded) })}</Text>
+      ) : null}
       {unreadable ? (
         <Text style={styles.conflict} accessibilityRole="alert" testID={`katalog-unlesbar-${step}`}>
           {tr(whole ? 'arbeitstage.zahlUnlesbar' : 'betrag.unlesbar')}

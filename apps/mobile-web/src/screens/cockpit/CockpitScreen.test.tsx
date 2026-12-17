@@ -110,6 +110,22 @@ function renderCockpit(opts: {
 }
 
 describe('CockpitScreen', () => {
+  it('keeps the year menu open while the first figures replace the empty cockpit', async () => {
+    mockCockpit(null)
+    renderCockpit()
+    await screen.findByText('Noch keine Angaben.')
+    const release = holdNextCockpitResponse(LOADED_SUMMARY)
+    regainFocus()
+    await screen.findByLabelText('Wird aktualisiert …')
+    fireEvent.click(screen.getByTestId('cockpit-year'))
+    const year = await screen.findByTestId('jahr-2025')
+    release()
+    await screen.findByText('Erfasstes Einkommen')
+    expect(year.isConnected).toBe(true)
+    fireEvent.click(year)
+    await waitFor(() => expect(screen.getByTestId('cockpit-year').getAttribute('aria-label')).toContain('2025'))
+  })
+
   it('moves focus around the year menu without changing the open return', async () => {
     const changeYear = vi.fn()
     renderWithQuery(<CockpitYear year={2026} onChange={changeYear} />)
@@ -199,6 +215,16 @@ describe('CockpitScreen', () => {
     expect(screen.getByTestId('cockpit-bescheid')).toBeTruthy()
     fireEvent.click(screen.getByTestId('cockpit-topics'))
     expect(screen.queryByTestId('cockpit-bescheid')).toBeNull()
+  })
+
+  it('names the most recent saved interview field after re-entry', async () => {
+    mockCockpit(LOADED_SUMMARY)
+    server.use(http.get(INTERVIEW_URL, () => HttpResponse.json({
+      answers: { job: 'Angestellt', spenden: 'Ja', 'spenden-betrag': '180' },
+      nextStep: { kind: 'done' }, openItems: 0, lastQuestionId: 'spenden-betrag',
+    })))
+    renderCockpit()
+    expect(await screen.findByText(/Zuletzt im Interview.*Spendenbetrag/)).toBeTruthy()
   })
 
   it('renders the spanne from the API (never hard-coded)', async () => {
@@ -430,10 +456,10 @@ describe('CockpitScreen', () => {
     expect(await screen.findByText('42.000 €')).toBeTruthy()
   })
 
-  it('REQ-032: der ruhige Bestätigungs-Hinweis zitiert die Summe und nennt die Anlagen mit offenen Werten', async () => {
+  it.each([[53000, '53.000'], [52000.1, '52.000,10']] as const)('REQ-032: der Bestätigungs-Hinweis zitiert die Summe %s und nennt die offenen Anlagen', async (sum, expected) => {
     mockCockpit({
       taxYear: TAX_YEAR,
-      status: { kind: 'spanne', from: 0, to: 100000 + 53000, openItems: 0, conflicts: 0, unconfirmedItems: 2, unconfirmedSum: 53000 },
+      status: { kind: 'spanne', from: 0, to: 100000 + sum, openItems: 0, conflicts: 0, unconfirmedItems: 2, unconfirmedSum: sum },
       openItems: 0,
       submission: null,
     })
@@ -449,7 +475,7 @@ describe('CockpitScreen', () => {
     )
     renderCockpit()
 
-    expect(await screen.findByText('53.000 € warten noch auf deine Bestätigung.')).toBeTruthy()
+    expect(await screen.findByText(`${expected} € warten noch auf deine Bestätigung.`)).toBeTruthy()
     expect(screen.getByText('Anlage N · 3 Werte unbestätigt')).toBeTruthy()
     expect(screen.getByText('Anlage KAP · 1 Wert unbestätigt')).toBeTruthy()
   })
@@ -600,7 +626,9 @@ describe('CockpitScreen — ways in', () => {
 
       expect((await screen.findByTestId('cockpit-kachel-lstb-status')).getAttribute('aria-label')).toBe('Erledigt')
       // The progress bar has a name of its own (WCAG 4.1.2, axe aria-progressbar-name).
-      expect(screen.getByTestId('cockpit-fortschritt').getAttribute('aria-label')).toMatch(/von \d+ Schritten erledigt/)
+      const label = screen.getByTestId('cockpit-fortschritt').getAttribute('aria-label')
+      expect(label).toMatch(/^Interview · \d+ von \d+ Schritten erledigt$/)
+      expect(screen.getByTestId('cockpit-fortschritt-text').textContent).toBe(label)
       // With the steps known, the progress line is the only count of what is left.
       expect(screen.queryByText(/Fragen? offen/)).toBeNull()
       expect(screen.getByTestId('cockpit-kachel-lebenslagen-status').textContent).toBe('Betrag offen')
@@ -617,11 +645,12 @@ describe('CockpitScreen — ways in', () => {
       expect(onOpenTile).toHaveBeenCalledWith(expect.objectContaining({ id: 'lebenslagen' }), true)
     })
 
-    it('points the next step at the missing master data, not at an Abgabe that would stay locked', async () => {
+    it.each([false, true])('points at missing master data with a separate shortcut for deferred amounts (%s)', async (deferred) => {
       mockCockpit(null)
       mockInterview({
         job: 'Rente', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig', einkuenfte: 'Nein', spenden: 'Nein', 'kv-pv': 'Nein', riester: 'Nein',
         ...Object.fromEntries(STROM_TOPICS.map((topic) => [topic.id, 'Nein'])),
+        ...(deferred ? { spenden: 'Ja', 'spenden-betrag': 'spaeter' } : {}),
       })
       server.use(
         http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: ['strasse', 'iban'], familienstand: 'ledig' })),
@@ -637,10 +666,15 @@ describe('CockpitScreen — ways in', () => {
         ),
       )
       const onOpenMasterData = vi.fn()
-      renderCockpit({ isSignedIn: true, onOpenTile: vi.fn(), onOpenSubmission: vi.fn(), onOpenMasterData, onOpenStrom: vi.fn() })
+      const onOpenStrom = vi.fn()
+      renderCockpit({ isSignedIn: true, onOpenTile: vi.fn(), onOpenSubmission: vi.fn(), onOpenMasterData, onOpenStrom })
 
       await waitFor(() => expect(screen.getByTestId('cockpit-task').textContent).toContain('2 fehlen'))
       expect(screen.getByTestId('cockpit-task').textContent).not.toContain('Abgabe vorbereiten')
+      if (deferred) {
+        fireEvent.click(screen.getByTestId('cockpit-vertagt'))
+        expect(onOpenStrom).toHaveBeenCalledWith({ kind: 'thema', id: 'spenden' })
+      }
       await act(async () => {})
       fireEvent.click(screen.getByTestId('cockpit-weiter'))
       expect(onOpenMasterData).toHaveBeenCalled()
@@ -928,7 +962,7 @@ describe('CockpitScreen — die voraussichtliche Erstattung als ehrliche Spanne 
     mockCockpit(LOADED_SUMMARY)
     server.use(http.get(ESTIMATE_URL, () => HttpResponse.json({ kind: 'offen', missing: ['veranlagungsart'] })))
     renderCockpit()
-    expect(await screen.findByText(/Leg in „Angaben für die Erklärung“ die Zusammenveranlagung an/)).toBeTruthy()
+    expect(await screen.findByText(/Wählt in „Angaben für die Erklärung“/)).toBeTruthy()
   })
 
   it('names a back-payment as such, never as a negative refund', async () => {
@@ -1040,7 +1074,24 @@ it('puts a filed year’s status before the estimate', async () => {
   renderWithQuery(<CockpitScreen taxYear={year} isSignedIn onOpenInterview={() => {}} onOpenPrintout={() => {}} />)
   const marker = await screen.findByTestId('cockpit-abgabe-marke-stand')
   const amount = await screen.findByTestId('cockpit-einkommen')
+  expect(screen.queryByTestId('cockpit-abgabe-vorbereiten')).toBeNull()
+  expect(screen.queryByTestId('cockpit-task')).toBeNull()
+  expect(screen.queryByTestId(/^fristen-banner-/)).toBeNull()
   expect(marker.compareDocumentPosition(amount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+it('treats a filing elsewhere as submitted only for its own year, without implying an assessment', async () => {
+  server.use(
+    http.get('*/v1/steuerjahre/2024/cockpit', () => HttpResponse.json(null)),
+    http.get('*/v1/verlauf', () => HttpResponse.json({ list: [
+      { year: 2025, kind: 'bescheid' }, { year: 2024, kind: 'offen', withoutAssessment: true, filedElsewhere: { answer: 'ja' } },
+    ] })),
+  )
+  renderCockpit({ taxYear: 2024, isSignedIn: true })
+  expect((await screen.findByTestId('cockpit-eingereicht-stand')).textContent).toContain('2024')
+  expect(screen.queryByTestId('cockpit-bescheid-stand')).toBeNull()
+  expect(screen.queryByTestId('cockpit-interview')).toBeNull()
+  expect(screen.queryByTestId('cockpit-abgabe-vorbereiten')).toBeNull()
 })
 
 it('uses the year with an assessment from history in place of a general filing prompt', async () => {

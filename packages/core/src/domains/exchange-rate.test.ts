@@ -118,3 +118,10 @@ describe('officialMonthlyRateOf — BMF Umsatzsteuer-Umrechnungskurse', () => {
     expect(() => officialMonthlyRateOf('2025-13')).toThrow(RangeError)
   })
 })
+
+it('converts rappen directly to the target unit without rounding the CHF or an intermediate EUR amount', () => {
+  expect(chfToEur(50.10, 1.05)).toBe(52.61)
+  expect(chfToEur(350.48, 1.04, 'whole')).toBe(364)
+  expect(chfToEur(100.48, 1.04, 'whole')).toBe(104)
+  expect(chfToEur(110.49, 1.02, 'whole')).toBe(113)
+})

@@ -105,6 +105,16 @@ describe('what the estimate still lacks', () => {
     expect(onOpenPartner).toHaveBeenCalledWith('schweiz', 'Mira')
   })
 
+  it('directs a couple to check matching payments in the linked accounts', async () => {
+    crossBorderCouple(['vorauszahlungen-doppelt'])
+    const onOpenTile = vi.fn()
+    renderCockpit({ onOpenTile, onOpenPartner: vi.fn() })
+    const link = await screen.findByTestId('cockpit-fehlt-vorauszahlungen-doppelt')
+    expect(link.textContent).toContain('Ist es derselbe Bescheid?')
+    fireEvent.click(link)
+    expect(onOpenTile).toHaveBeenCalledWith(expect.objectContaining({ id: 'vorauszahlungen' }), true)
+  })
+
   it('does not call a tile done while the estimate misses something it holds', async () => {
     crossBorderCouple(['pk-obligatorium', 'personB.pk-obligatorium'])
     renderCockpit({ onOpenTile: vi.fn(), onOpenPartner: vi.fn() })

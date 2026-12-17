@@ -29,7 +29,7 @@ import {
 } from './dto/parse-receipt.dto.js'
 import { AutoReceiptParseStrategy } from './parse/auto-receipt-parse.strategy.js'
 import { DocumentParseRegistry } from './parse/document-parse.registry.js'
-import { draftsByReceipt, duplicateDto, originalsByContent, processingOf } from './receipt-state.js'
+import { draftsByReceipt, duplicateDto, processingOf } from './receipt-state.js'
 import { RECEIPT_REPOSITORY, type ReceiptRecord, type ReceiptRepository, type RecordReadData } from './receipt.repository.js'
 import { STORAGE_PORT, type StoragePort } from '../storage/storage.port.js'
 
@@ -84,9 +84,9 @@ export class ReceiptParseService implements OnModuleInit {
     // The same file again (ADR-0097 §7): read, so it is filed, but its drafts stay with the first upload.
     // Only an upload that was read to a result holds drafts to stay with: a first upload whose „Für wen?“
     // never got an answer left nothing, and its copy was refused as a duplicate for good (real-data run).
-    const earlier = owned !== null && dto.allowDuplicate !== true ? await this.originalOf(userId, owned.id) : null
-    const original = earlier !== null && earlier.readOutcome != null ? earlier : null
-    const readDto = original !== null ? { ...dto, stageDraft: false } : dto
+    const original = owned !== null && dto.allowDuplicate !== true ? await this.originalOf(userId, owned.id) : null
+    // Once uploaded, only the file name on the owned record may supply a category hint.
+    const readDto = { ...dto, fileName: owned?.fileName ?? dto.fileName, ...(original !== null ? { stageDraft: false } : {}) }
     let response: ParseReceiptResponseDto
     try {
       response = await this.read(userId, readDto, owned)
@@ -135,8 +135,16 @@ export class ReceiptParseService implements OnModuleInit {
   private async originalOf(userId: string, receiptId: string): Promise<ReceiptRecord | null> {
     if (this.storage === undefined) return null
     const keys = await this.storage.listContentKeys(userId)
-    if (!keys.some((k) => k.receiptId === receiptId)) return null
-    return originalsByContent(await this.receiptRepository.findAllForUser(userId), keys).get(receiptId) ?? null
+    const key = keys.find(k => k.receiptId === receiptId)?.contentMac
+    if (!key) return null
+    const matches = new Set(keys.filter(k => k.contentMac === key).map(k => k.receiptId))
+    if (matches.size < 2) return null
+    // The first upload may never have been read. The first successful account-local read
+    // owns the drafts even if two more copies were uploaded after the interrupted one.
+    const original = (await this.receiptRepository.findAllForUser(userId))
+      .filter(record => matches.has(record.id) && record.readOutcome === 'werte')
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0]
+    return original && original.id !== receiptId ? original : null
   }
 
   private async processingNow(userId: string, record: ReceiptRecord) {
@@ -154,8 +162,7 @@ export class ReceiptParseService implements OnModuleInit {
       throw new InvalidInputError('RECEIPT_KIND_UNSUPPORTED', `Belegart "${kind}" wird nicht unterstützt.`)
     }
 
-    // A business receipt (ADR-0101) is the business's, the account holder's own: it is filed as such and
-    // read into a booking draft, without the household question of a personal document.
+    // Business receipts use the explicitly selected book, including its person (ADR-0101).
     if (kind === 'geschaeftsbeleg') {
       if (owned !== null && (owned.kind === undefined || owned.kind === null || owned.kind === 'Sonstiges')) await this.receiptRepository.setKind(userId, owned.id, 'Geschaeftsbeleg')
       return strategy.parse(userId, { ...dto, direction: dto.direction ?? owned?.direction ?? 'ausgabe' })
@@ -288,11 +295,12 @@ function readFactsOf(owned: ReceiptRecord, dto: ParseReceiptDto, response: Parse
 
 /**
  * The Beleg kind that honestly describes a recognised document, or null when none of the stored kinds does:
- * a German Lohnsteuerbescheinigung is no Swiss Lohnausweis, and the employer's premium letter (Krankentaggeld,
- * NBU) is no insurer's statement, so both stay as they are.
+ * an employer's premium letter is not an insurer's statement.
  */
 export function receiptKindOfDocument(detected: DetectedDocumentKind): ReceiptType | null {
   switch (detected) {
+    case 'lstb':
+      return 'Lohnsteuerbescheinigung'
     case 'chLohnausweis':
       return 'Lohnausweis'
     case 'chPensionskasse':

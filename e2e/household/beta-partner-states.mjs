@@ -382,7 +382,7 @@ async function main() {
     await pageA.locator(tid('zveb-input')).fill('vierzig')
     await expectText(pageA, 'zveb-ungueltig', COPY.notAnAmount, 'Row 13 (no amount)')
     if (comparisons !== 0) fail('Row 13: an input that is no amount must not be compared')
-    const compared = pageA.waitForResponse((r) => r.url().includes(`/v1/steuerjahre/${SOLO_YEAR}/veranlagungsartenvergleich`) && r.url().includes('zveB=40000'), { timeout: 15_000 })
+    const compared = pageA.waitForResponse((r) => r.url().includes(`/v1/steuerjahre/${SOLO_YEAR}/veranlagungsartenvergleich`) && r.url().includes('zveBCent=4000000'), { timeout: 15_000 })
     await pageA.locator(tid('zveb-input')).fill('40.000')
     if (!(await compared).ok()) fail('Row 13: „40.000“ should be compared')
     await gone(pageA, 'zveb-ungueltig', 'Row 13 (amount)')

@@ -21,6 +21,13 @@ import { snapshotPage } from '../harness/failure-snapshot.mjs'
 const YEAR = 2025
 const API = `**/v1/steuerjahre/${YEAR}/selbststaendig`
 const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
+// Preserve the negotiated currency header when decorating a real response.
+async function withFacts(route, facts) {
+  if (route.request().method() !== 'GET') return route.fallback()
+  const response = await route.fetch()
+  return route.fulfill({ response, json: { ...(await response.json()), ...facts } })
+}
+
 const SPARKASSE_CSV = [
   'Auftragskonto;Buchungstag;Valutadatum;Buchungstext;Verwendungszweck;Beguenstigter/Zahlungspflichtiger;Kontonummer/IBAN;BIC (SWIFT-Code);Betrag;Waehrung;Kundenreferenz (End-to-End)',
   'DE02100500000054540402;02.04.25;02.04.25;ENTGELT;Bueroartikel Rechnung 5;Buero GmbH;DE89370400440532013000;COBADEFFXXX;-42,00;EUR;',
@@ -62,8 +69,19 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await see('strom-feld-rente-selbststaendig')
   await page.locator('[data-testid="interview-option-rente-selbststaendig-Ja"]').click()
   await page.locator('[data-testid="interview-option-rente-selbststaendig-Nein"]').click()
+  // A second business alone needs no wage certificate. A mixed job must keep the country questions.
+  await byId('interview-option-familienstand-Verheiratet').click()
+  await page.locator('[data-testid="interview-option-partner-job-Beides"]').click()
+  await see('strom-feld-partner-ausland')
+  await byId('interview-option-partner-ausland-Ja, in die Schweiz').click()
+  await see('strom-feld-partner-de-job')
+  await page.locator('[data-testid="interview-option-partner-job-Selbstständig"]').click()
+  await gone('strom-feld-partner-ausland')
+  await gone('strom-feld-partner-de-job')
   await answerBasis(page, { job: 'Selbstständig', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
   await gone('strom-hinweis-gewerbe')
+  await waitForStromStep(page, 'auswahl')
+  await expectStored({ 'partner-job': undefined, 'partner-ausland': undefined, 'partner-de-job': undefined }, 'single after editing the household')
   // Provision outside a wage (ADR-0101 §22): first only the other insurance, then the pension instead.
   await chooseTopics(page, ['versicherungen'])
   await waitForStromStep(page, 'versicherungen')
@@ -268,6 +286,19 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('bank-map-bookingDate').fill('Buchungstag')
   await byId('bank-map-amount').fill('Betrag')
   await byId('bank-map-reference').fill('Verwendungszweck')
+  await byId('bank-map-waehrung-CHF').click()
+  const statement = 'Buchungstag;Betrag;Verwendungszweck\n04.04.25;-100,01;Kursprobe'
+  await page.setInputFiles('[data-testid="bank-datei-input"]', { name: 'franken.csv', mimeType: 'text/csv', buffer: Buffer.from(statement, 'utf8') })
+  const swiss = byPrefix('bank-zeile-').filter({ hasText: 'Kursprobe' })
+  await swiss.getByText(/−100,01\sCHF/).waitFor({ state: 'visible' })
+  const rate = swiss.locator('[data-testid^="bank-kurs-"]')
+  await rate.fill('1,065')
+  await swiss.getByText(/−106,51\s€/).waitFor({ state: 'visible' })
+  // Keep the following closing example in EUR with its original two transactions.
+  await swiss.locator('[data-testid^="bank-ignorieren-"]').click()
+  await byId('rueckfrage-bankIgnore-confirm').click()
+  await swiss.waitFor({ state: 'detached' })
+  await byId('bank-map-waehrung-EUR').click()
   await byId('bank-quelle-sparkasse').click()
   await page.locator('[data-testid^="bank-zeile-"]').first().waitFor({ state: 'visible', timeout: 10_000 })
   // A row with a suggestion shows it; one without asks for an account first.
@@ -291,11 +322,14 @@ export async function runScenario09b(browser, webOrigin, sql) {
   // --- Assets ------------------------------------------------------------------------------------------------------------------
   // The register read carries last year's profit and each asset's input VAT from its purchase booking (mocked onto the real read).
   // A read still out when the page navigates is handled by Playwright already; its late answer is dropped, not thrown.
+  // Simulate the marker from an old asset on the first read. Save the correction through the real API.
+  let needsReview = true
   await page.route(`${API}/anlagen`, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     try {
-      const body = await (await route.fetch()).json()
-      await route.fulfill(json({ ...body, priorYearProfitEur: 48000, records: (body.records ?? []).map((a) => ({ ...a, acquisitionInputVatCents: 28500 })) }))
+      const response = await route.fetch()
+      const body = await response.json()
+      await route.fulfill({ response, json: { ...body, priorYearProfitEur: { cent: 4800000 }, records: (body.records ?? []).map((a) => ({ ...a, acquisitionInputVatCents: 28500, specialDepreciationNeedsReview: needsReview || a.specialDepreciationNeedsReview })) } })
     } catch (error) {
       if (!/already handled|closed|disposed/i.test(String(error))) throw error
     }
@@ -318,6 +352,17 @@ export async function runScenario09b(browser, webOrigin, sql) {
     byId('anlage-speichern').click(),
   ])
   if (!assetSaved.ok()) fail(`[09b] the asset should be stored, the server answered ${assetSaved.status()}: ${(await assetSaved.text()).slice(0, 300)}`)
+  await see('anlage-korrektur-speichern')
+  if (await byId('anlage-afa-buchen').isEnabled()) fail('[09b] depreciation must wait for the correction')
+  await byId('anlage-korrektur-2025').fill('0')
+  await byId('anlage-korrektur-prior').fill('48.000,01')
+  needsReview = false
+  const [repaired] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === 'PUT' && new URL(r.url()).pathname.endsWith('/angaben')),
+    byId('anlage-korrektur-speichern').click(),
+  ])
+  if (!repaired.ok()) fail(`[09b] correcting special depreciation returned ${repaired.status()}`)
+  await byId('anlage-korrektur-speichern').waitFor({ state: 'detached' })
   await byPrefix('anlage-abgang-').first().waitFor({ state: 'visible', timeout: 10_000 })
   await byId('anlage-afa-buchen').click()
   // WEB-37/WEB-38: the action asks first; confirm it. The booking is checked where it happens: a refusal is named
@@ -420,7 +465,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await go('gewerbesteuer')
   await see('gewst-entfaellt')
   await page.unroute(`${API}/gewerbesteuer`)
-  await page.route(`${API}`, (route) => (route.request().method() === 'GET' ? route.fetch().then(async (r) => route.fulfill(json({ ...(await r.json()), smallBusiness: true }))) : route.fallback()))
+  await page.route(`${API}`, (route) => withFacts(route, { smallBusiness: true }))
   await go('umsatzsteuer')
   await see('ust-klein')
   await page.unroute(`${API}`)
@@ -562,6 +607,9 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await see('kfz-wege')
   await byId('kfz-buchen').click()
   await see('kfz-gebucht')
+  await gone('kfz-buchen')
+  await byId('kfz-totalCostsEur').fill('2468,01')
+  await gone('kfz-ergebnis')
   await byId('kfz-ueber50-nein').click()
   await byId('kfz-berechnen').click()
   await see('kfz-nicht-zulaessig')
@@ -574,16 +622,49 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await see('kfz-privatanteil-berechnet')
   const share = await byId('kfz-privatanteil-berechnet').innerText()
   if (!share.includes('25 %')) fail(`[09b] 5.000 of 20.000 km should be a private share of 25 %, the page says "${share}"`)
+  // A new calculation must keep the last cent, and a later edit must invalidate that preview.
+  await byId('kfz-privateKm').fill('10000')
+  if (await byId('kfz-privatePercent').getAttribute('placeholder') !== '50') fail('[09b] derived 50% should agree with the percentage field')
+  await byId('kfz-depreciationEur').fill('0')
+  await byId('kfz-leasingEur').fill('0')
+  await byId('kfz-berechnen').click()
+  await see('kfz-privatanteil')
+  if (!(await byId('kfz-privatanteil').innerText()).includes('1.234,01')) fail('[09b] half of 2468,01 must round to 1234,01')
+  await byId('kfz-totalCostsEur').fill('2468,02')
+  await gone('kfz-buchen')
+  await byId('kfz-antrieb-verbrenner').click()
+  await byId('kfz-totalCostsEur').fill('12345,67')
+  await byId('kfz-totalKm').fill('31234')
+  await byId('kfz-privateKm').fill('1234')
+  await byId('kfz-costsWithInputVatEur').fill('9000')
+  await byId('kfz-berechnen').click()
+  await see('kfz-privatanteil')
+  if (!(await byId('kfz-privatanteil').innerText()).includes('487,76')) fail('[09b] use the full fraction 1234/31234 for private use')
+  if (!(await byId('kfz-ust').innerText()).includes('67,56')) fail('[09b] VAT must use the same fraction as private use')
   console.log('[09b] PASS: company car computed, booked, refused below 50 %, logbook asks for its facts and derives its share')
 
   // The book holds the car's costs: an empty form is filled from it. With two cars in the register it refuses to guess.
-  const bookFacts = (kind) => ({ kind, totalCostsEur: kind === 'buch' ? 9000 : null, depreciationEur: kind === 'buch' ? 6000 : null, leasingEur: 0, costsWithInputVatEur: kind === 'buch' ? 2500 : null, acquired: kind === 'buch' ? '2024-05-01' : null })
-  await page.route(`${API}/firmenwagen/buchwerte`, (route) => route.fulfill(json(bookFacts('buch'))))
+  // Decorate the actual read to keep the current case revision for the following calculation.
+  await page.route(`${API}/firmenwagen/buchwerte`, route => withFacts(route, {
+    kind: 'buch', totalCostsEur: { cent: 900001 }, depreciationEur: { cent: 600000 }, leasingEur: { cent: 0 },
+    costsWithInputVatEur: { cent: 250000 }, acquired: `${YEAR}-05-01`,
+  }))
   await go('firmenwagen')
   await see('kfz-aus-dem-buch')
-  if ((await byId('kfz-totalCostsEur').inputValue()) !== '9000') fail('[09b] the car costs should come from the book: 9000')
+  if ((await byId('kfz-totalCostsEur').inputValue()) !== '9000,01') fail('[09b] the car costs should come from the book: 9000,01')
+  if ((await byId('kfz-monthsInBusiness').inputValue()) !== '8') fail('[09b] a purchase in May must include May through December')
+  await byId('kfz-listPriceGrossEur').fill('40000')
+  await byId('kfz-berechnen').click()
+  await see('kfz-privatanteil')
+  if (!(await byId('kfz-privatanteil').innerText()).includes('3.200,00')) fail('[09b] the 1% method must use eight months')
+  await byId('kfz-monthsInBusiness').fill('')
+  await byId('kfz-berechnen').click()
+  await see('kfz-monate-pruefen')
+  await gone('kfz-buchen')
   await page.unroute(`${API}/firmenwagen/buchwerte`)
-  await page.route(`${API}/firmenwagen/buchwerte`, (route) => route.fulfill(json(bookFacts('mehrereFahrzeuge'))))
+  await page.route(`${API}/firmenwagen/buchwerte`, route => withFacts(route, {
+    kind: 'mehrereFahrzeuge', totalCostsEur: null, depreciationEur: null, leasingEur: null, costsWithInputVatEur: null, acquired: null,
+  }))
   await go('firmenwagen')
   await see('kfz-mehrere-fahrzeuge')
   await gone('kfz-aus-dem-buch')
@@ -615,7 +696,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   // The Kleinunternehmer limits: crossed in the founding year, and a year before without a book.
   const vat = { figures: {}, result: { outputVat: { standard: 0, reduced: 0, zero: 0 }, inputVatDeductibleEur: 0, inputVatCorrectionEur: 0, vatOfYearEur: 0, prepaymentsEur: 0, balanceEur: 0 }, cashAccountingAllowed: true, inputVatCorrections: [] }
   const small = { eligible: false, priorYearLimitEur: 25000, currentYearLimitEur: 25000, crossed: 'current_year', foundingYear: true, priorYearKnown: true, turnoverEur: 26000, matchesProfile: false, taxedFrom: '2025-12-01' }
-  await page.route(`${API}`, (route) => (route.request().method() === 'GET' ? route.fetch().then(async (r) => route.fulfill(json({ ...(await r.json()), smallBusiness: true }))) : route.fallback()))
+  await page.route(`${API}`, (route) => withFacts(route, { smallBusiness: true }))
   await page.route(`${API}/umsatzsteuer`, (route) =>
     route.fulfill(json({ ...vat, result: { ...vat.result, inputVatCorrectionEur: -570 }, smallBusiness: small, inputVatCorrections: [{ assetId: 'a1', label: 'Lager', correctionEur: -570, inPrepayment: false }] })),
   )
@@ -671,11 +752,19 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('lohn-ueber-30').click()
   await byId('lohn-buchen').click()
   await see('lohn-minijob')
+  // The full pension contribution can exceed gross pay. Check the actual amount due to the employer.
+  await byId('lohn-art-minijob').click()
+  await byId('lohn-rv-befreit').click()
+  await byId('lohn-employee').fill('Mia')
+  await byId('lohn-month').fill('2')
+  await byId('lohn-grossEur').fill('25')
+  await byId('lohn-buchen').click()
+  await byId('lohn-laeufe').filter({ hasText: /3,80\s*€ erstatten/ }).waitFor({ state: 'visible' })
   await byId('lohn-art-regulaer').click()
   await byId('lohn-employee').fill('Anna')
   await byId('lohn-month').fill('2')
-  await byId('lohn-grossEur').fill('3000')
-  await byId('lohn-wageTaxEur').fill('300')
+  await byId('lohn-grossEur').fill('3000,01')
+  await byId('lohn-wageTaxEur').fill('300,01')
   await byId('lohn-churchTaxEur').fill('24')
   await byId('lohn-employeeSocialEur').fill('600')
   await byId('lohn-employerSocialEur').fill('620')
@@ -686,10 +775,13 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('lohn-buchen').click()
   await see('lohn-laeufe')
   await see('lohn-anmeldungen')
-  // January's 300 € × 12 = 3.600 €: quarterly (§ 41a Abs. 2 EStG).
+  // The first payroll month has 300.01 euros of wage tax. Keep the cent after the refresh.
   await see('lohn-lsta-Q1/2025')
+  await byId('lohn-laeufe').filter({ hasText: '3.000,01' }).waitFor({ state: 'visible' })
+  const quarter = byId('lohn-lsta-Q1/2025')
+  await quarter.filter({ hasText: '300,01' }).filter({ hasText: '324,01' }).waitFor({ state: 'visible' })
   // A community the Land's Anmeldung has no line for is said so (served by a route mock).
-  await page.route(`${API}/lohn`, (route) => (route.request().method() === 'GET' ? route.fetch().then(async (r) => route.fulfill(json({ ...(await r.json()), unassignedChurchCodes: ['iw'] }))) : route.fallback()))
+  await page.route(`${API}/lohn`, (route) => withFacts(route, { unassignedChurchCodes: ['iw'] }))
   await go('lohn')
   await see('lohn-kirche-ohne-zeile')
   await page.unroute(`${API}/lohn`)
@@ -715,7 +807,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   const draft = (actionId, status) => ({
     actionId, status, screen: 'buchung', field: 'draft', instance: null, label: 'Buchung: Druckerpapier', previousValue: null, expectedPreviousValue: null,
     newValue: JSON.stringify({ date: `${YEAR}-03-01`, documentNumber: 'RE-17', text: 'Druckerpapier', lines: [{ account: '4930', side: 'debit', amount: 11900, taxKey: 'vst19' }, { account: '1200', side: 'credit', amount: 11900 }] }),
-    beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'Aus der Rechnung gelesen.', sourceId: 'estg-4-3', paragraph: '§ 4 Abs. 3 EStG',
+    beforeRefundEur: { cent: 0 }, afterRefundEur: { cent: 0 }, deltaEur: { cent: 0 }, reason: 'Aus der Rechnung gelesen.', sourceId: 'estg-4-3', paragraph: '§ 4 Abs. 3 EStG',
   })
   // The session is read with `?conversationId=…`: the pattern must take the query too (as chat-first-layout does).
   await page.route('**/advisor/session*', async (route) => {

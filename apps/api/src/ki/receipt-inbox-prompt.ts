@@ -1,7 +1,8 @@
 import type { ReceiptInboxFacts, ReceiptInboxItem } from '@steuereule/core'
 
 const KIND_LABEL: Readonly<Record<string, string>> = {
-  Lohnausweis: 'Lohnausweis',
+  Lohnausweis: 'Schweizer Lohnausweis',
+  Lohnsteuerbescheinigung: 'Deutsche Lohnsteuerbescheinigung',
   Quellensteuer: 'Quellensteuer-Beleg',
   Pensionskasse: 'Pensionskasse',
   Saeule3a: 'Säule 3a',
@@ -40,6 +41,7 @@ export function describeReceiptInboxForPrompt(inbox: ReceiptInboxFacts | undefin
     '',
     `Belege im Posteingang (Tab „Belege“) für dieses Steuerjahr: ${inbox.total}${inbox.truncated ? `; hier die neuesten ${inbox.items.length}, die übrigen sind nicht aufgeführt` : ''}. Dateinamen und Inhalte kennst du nicht.`,
     ...lines,
+    'Beim Abgleich nenne je Beleg die Zuordnung, die übernommenen Werte und offene Prüfungen getrennt. Ergänzungen aus dem Gespräch sind Nutzerangaben. Selbst ein übernommener Wert bestätigt keine Prüfung des Originals oder die Abgabebereitschaft. Kannst du die Ergänzung keinem Beleg sicher zuordnen, frage nach.',
     'Du darfst auf einen gespeicherten Beleg verweisen (z. B. „dein Krankenkassen-Beleg vom 03.11.“) und den Nutzer auf den Tab „Belege“ lenken oder darauf, den Beleg im Chat anzuhängen. Behaupte nie, einen Beleg gelesen zu haben, dessen Werte nicht übernommen sind oder als Entwurf warten: Dafür muss er ihn im Chat anhängen.',
   ]
 }

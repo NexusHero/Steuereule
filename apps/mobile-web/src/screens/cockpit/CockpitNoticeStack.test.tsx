@@ -51,6 +51,17 @@ describe('CockpitNoticeStack', () => {
     expect(screen.getByTestId('vorschau-hinweis')).toBeTruthy()
   })
 
+  it('shows a retained zero on an earlier return without offering a current-year adjustment', async () => {
+    serve({ ...TO_ADJUST, year: 2025, paidInInterviewEur: 0, noticeTotalEur: 1200 }, PREVIEW)
+    const open = vi.fn()
+    renderWithQuery(<CockpitNoticeStack year={2025} isSignedIn wageTaxAllowance={null} onOpenPrepayments={open} checkPaidAmount />)
+    const hint = await screen.findByTestId('vorauszahlungen-hinweis')
+    expect(hint.textContent).toMatch(/2025.*0\s€.*1\.200\s€/)
+    expect(hint.textContent).not.toContain('Herabsetzung')
+    fireEvent.click(screen.getByTestId('vorauszahlungen-hinweis-oeffnen'))
+    expect(open).toHaveBeenCalledOnce()
+  })
+
   it('shows a single hint openly, with nothing to unfold', async () => {
     serve(noPrepaymentNotice(YEAR), PREVIEW)
     renderStack()

@@ -1,3 +1,4 @@
+import { majorText, roundHalfUp, WHOLE_EURO, type Cents } from '../common/cents'
 import type { CaseDigest } from './advisor-types'
 
 /**
@@ -24,6 +25,7 @@ export function tidySituationText(raw: string): SituationTextCheck {
 /** Moved to the shared date module (ADR-0097); re-exported so existing imports stay valid. */
 export { ageAtEndOfYear } from '../common/dates'
 
+const approximateEuro = (amount: Cents | null) => amount === null ? 'keine Angabe' : `rund ${majorText(roundHalfUp(amount, 100 * WHOLE_EURO))} €`
 const euro = (value: number | null): string => (value === null ? 'keine Angabe' : `rund ${Math.round(value / 100) * 100} €`)
 
 /** What the model reads first about the case, in words instead of field names. */
@@ -60,7 +62,7 @@ function describeFurtherFacts(digest: CaseDigest): string[] {
   if (digest.rentalObjectsCount > 0) lines.push(`- Vermietung zusammen: Miete ${euro(rentals.rentEur)}, Werbungskosten ${euro(rentals.expensesEur)}, Schuldzinsen ${euro(rentals.loanInterestEur)}`)
   const capital = further.capital
   if (digest.capitalGainEur !== null || capital.depot !== null) {
-    lines.push(`- Kapital: Depot ${capital.depot ?? 'offen'}, einbehaltene Kapitalertragsteuer ${euro(capital.withheldTaxEur)}, genutzter Sparer-Pauschbetrag ${euro(capital.saverAllowanceUsedEur)}`)
+    lines.push(`- Kapital: Depot ${capital.depot ?? 'offen'}, einbehaltene Kapitalertragsteuer ${approximateEuro(capital.withheldTaxCent)}, genutzter Sparer-Pauschbetrag ${approximateEuro(capital.saverAllowanceUsedCent)}`)
   }
   const other: [string, number | null][] = [
     ['Nebenjob brutto', further.sideJobGrossEur],
@@ -73,6 +75,8 @@ function describeFurtherFacts(digest: CaseDigest): string[] {
   if (further.leave) {
     lines.push(`- Arbeitstage laut Maske: ${digest.commuteAndWorkdays.workdays ?? 'offen'} nach ${further.leave.vacationDays} Urlaubs- und ${further.leave.sickDays} Krankheitstagen (beides eingetragen)`)
   }
+  if (further.returnStatus === 'assessed') lines.push('- Bescheid vorhanden. Bei Fristfragen den Bescheid und die Einspruchsfrist prüfen.')
+  if (further.returnStatus === 'filed') lines.push('- Erklärung bereits eingereicht. Keine erneute Abgabe anmahnen.')
   if (further.filingDeadline) {
     lines.push(`- Abgabefrist mit Pflicht: ${further.filingDeadline}; freiwillig (Antragsveranlagung) bis ${further.voluntaryFilingDeadline ?? 'offen'}`)
   }

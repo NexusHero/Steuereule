@@ -1,3 +1,4 @@
+import { swissContributionConflict, swissPremiumMissing } from '@steuereule/core'
 import { useState } from 'react'
 import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +28,7 @@ function NGreAmount({ field, nGre, onSet }: { readonly field: NGreAmountField; r
       label={tr(`grenzgaenger.nGre.felder.${field}`)}
       initial={nGre[field] === null || nGre[field] === undefined ? '' : String(nGre[field])}
       numeric
+      rappen={field.endsWith('Chf')}
       testID={`ch-ngre-${field}`}
       onCommit={(text) => onSet({ [field]: text === '' ? null : Number(text) })}
     />
@@ -54,6 +56,7 @@ export function NGreSection({
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
   const employers = useKnownEmployers()
+  const premiumMissing = swissPremiumMissing(nGre)
   const [employerText, setEmployerText] = useState<{
     readonly arbeitgeberName: string
     readonly arbeitgeberStrasse: string
@@ -163,23 +166,30 @@ export function NGreSection({
         onChange={(v) => onSet({ kvZuschussAnspruch: v })}
         testID="ch-ngre-kv-zuschuss"
       />
+      {premiumMissing || swissContributionConflict({ ...nGre, pkArbeitnehmerGesamtChf: wageFieldValue(salaryCertificate, 'berufliche-vorsorge') }) ? (
+        <Text style={{ ...styles.help, color: t.color.warn }} accessibilityRole="alert" testID="ch-beitrag-pruefen">
+          {tr(premiumMissing ? 'cockpit.erstattung.fehlt.beitrag-fehlt' : 'cockpit.erstattung.fehlt.beitrag-pruefen')}
+        </Text>
+      ) : null}
       {PREMIUMS.map(({ prozent: percent, chf }) => (
         <View key={percent}>
           <NGreInput
             label={tr(`grenzgaenger.nGre.felder.${percent}`)}
             initial={nGre[percent] === null ? '' : String(nGre[percent])}
             numeric
+            percentage
             testID={`ch-ngre-${percent}`}
             onCommit={(text) => {
               if (text === '') onSet({ [percent]: null })
               else if (/^(0|[1-9]\d?|100)$/.test(text)) onSet({ [percent]: Number(text) })
             }}
           />
-          {nGre[percent] === null || nGre[percent] === 100 ? (
+          {nGre[percent] === null || nGre[percent] === 100 || nGre[chf] != null ? (
             <NGreInput
               label={tr(`grenzgaenger.nGre.felder.${chf}`)}
               initial={nGre[chf] === null ? '' : String(nGre[chf])}
               numeric
+              rappen
               testID={`ch-ngre-${chf}`}
               onCommit={(text) => {
                 if (text === '') onSet({ [chf]: null })

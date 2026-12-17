@@ -1,5 +1,5 @@
 import type { AdvisorActionProposal, AdvisorChatMessageView, CaseDigest, OwlCardsDisplay } from '@steuereule/core'
-import { formatDraftValue, withoutAlternativesOf } from '@steuereule/core'
+import { centsFromEuro, formatDraftValue, withoutAlternativesOf } from '@steuereule/core'
 import { runningTaxYear } from '../../config/taxYear'
 import { OWL_CHAT_MIN_WIDTH, OWL_PANEL_WIDTHS } from '../../lib/owlSidebarPreference'
 import type { Tr } from '../shared/tr'
@@ -58,7 +58,7 @@ export function localDigest(taxYear: number, cards: readonly OwlCardsDisplay[]):
       title: c.title,
       message: c.message,
       sourceId: 'estg-9-1',
-      amountEur: c.amountEur,
+      amountCent: c.amountEur === null ? null : centsFromEuro(c.amountEur),
     })),
   }
 }

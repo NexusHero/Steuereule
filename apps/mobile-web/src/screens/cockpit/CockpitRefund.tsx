@@ -6,32 +6,61 @@ import { formatEuro } from '@steuereule/core'
 import { useTaxEstimateControllerGet, type TaxEstimateDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { classifyApiFailure } from '../../net/apiFailure'
-import type { MissingTarget } from './estimateMissing'
+import type { TileFacts } from './tiles'
+import type { MissingItem, MissingTarget } from './estimateMissing'
 import { isLongHeroFigure, isLongHeroMiddle, makeStyles } from './CockpitScreen.styles'
 import { dismissEffect, observeMidpoint, type Effect } from './effectMemory'
 import { effectText, estimateMissingItems, missingItemText, refundText } from './cockpitFormat'
+import { PaymentBalance } from '../shared/PaymentBalance'
 import { resultFigure, type ResultSide } from '../shared/resultFigure'
 import { Bullet, DisclosureLabel } from '../shared/Glyphs'
 import { Icon } from '../../icons/Icon'
 
 interface RefundProps {
   readonly year: number
+  readonly tileFacts?: TileFacts | null
   readonly hideRange?: boolean
   readonly partnerName: string
   /** Opens the mask that holds a missing detail; without it the details are named but lead nowhere. */
   readonly onOpenMissing?: ((target: MissingTarget) => void) | undefined
 }
 
-export function Refund({ year, hideRange = false, partnerName, onOpenMissing }: RefundProps) {
+export function Refund({ year, tileFacts, hideRange = false, partnerName, onOpenMissing }: RefundProps) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr, i18n } = useTranslation(APP_NS)
   const query = useTaxEstimateControllerGet(year)
-  const estimate: TaxEstimateDto | null = query.data?.data ?? null
+  const estimate: TaxEstimateDto | null = query.isFetching || query.isError ? null : query.data?.data ?? null
+
+  function missingRow(item: MissingItem) {
+    const target = item.target
+    const person = item.person === 'B' ? tileFacts?.partner : tileFacts
+    const text = missingItemText(item, tr, partnerName, person?.commute?.inputs)
+    if (target === null || onOpenMissing === undefined) {
+      return <Bullet key={item.raw} style={styles.refundLater} testID={`cockpit-fehlt-${item.raw}`}>{text}</Bullet>
+    }
+    return (
+      <Pressable key={item.raw} accessibilityRole="button" accessibilityHint={tr('cockpit.erstattung.fehlt.oeffnen')} onPress={() => onOpenMissing(target)} style={styles.missingEstimateRow} testID={`cockpit-fehlt-${item.raw}`}>
+        <Text style={styles.missingEstimateText}>{`${text} →`}</Text>
+      </Pressable>
+    )
+  }
+
+  function workExpenseNote() {
+    const allowance = tileFacts?.path === 'angestellte' || tileFacts?.path === 'ch' ? tileFacts.commute?.commuterAllowance : null
+    if (estimate?.kind !== 'spanne' || estimate.werbungskosten == null || allowance == null || allowance <= 0) return null
+    return (
+      <Text style={styles.refundLater}>
+        {tr('cockpit.erstattung.arbeitsweg', { weg: formatEuro(allowance), gesamt: formatEuro(estimate.werbungskosten) })}
+      </Text>
+    )
+  }
   return (
     <>
       {/* C-05: a failed estimate says so, not „kommt später“. A guest is not a failure: the estimate needs an account. */}
-      {hideRange ? null : query.isError && classifyApiFailure(query.error).kind === 'account-required' ? (
+      {hideRange ? null : query.isFetching && query.data ? (
+        <Text style={styles.refundLater} accessibilityLiveRegion="polite">{tr('verlauf.aktualisierung')}</Text>
+      ) : query.isError && classifyApiFailure(query.error).kind === 'account-required' ? (
         <Text style={styles.refundLater} testID="cockpit-erstattung-mit-konto">
           {tr('cockpit.erstattung.mitKonto')}
         </Text>
@@ -43,18 +72,8 @@ export function Refund({ year, hideRange = false, partnerName, onOpenMissing }: 
         <Text style={styles.refundLater} testID="cockpit-erstattung">{refundText(estimate, tr, i18n.language)}</Text>
       )}
       {/* A count alone leaves the user searching (Echtdatenlauf 4): each missing detail is named, with its mask. */}
-      {estimateMissingItems(estimate).map((item) => {
-        const target = item.target
-        const text = missingItemText(item, tr, partnerName)
-        if (target === null || onOpenMissing === undefined) {
-          return <Bullet key={item.raw} style={styles.refundLater} testID={`cockpit-fehlt-${item.raw}`}>{text}</Bullet>
-        }
-        return (
-          <Pressable key={item.raw} accessibilityRole="button" accessibilityHint={tr('cockpit.erstattung.fehlt.oeffnen')} onPress={() => onOpenMissing(target)} style={styles.missingEstimateRow} testID={`cockpit-fehlt-${item.raw}`}>
-            <Text style={styles.missingEstimateText}>{`${text} →`}</Text>
-          </Pressable>
-        )
-      })}
+      {estimateMissingItems(estimate).map(missingRow)}
+      {workExpenseNote()}
       {estimate?.kind === 'spanne' && estimate.churchTaxOpen ? (
         <ChurchTaxNote
           text={
@@ -101,9 +120,9 @@ const HERO_LABEL = {
  */
 export function RefundHeadline({ year, estimate }: { readonly year: number; readonly estimate: TaxEstimateDto | null }) {
   const t = useTheme()
-  const styles = makeStyles(t)
-  const { t: tr } = useTranslation(APP_NS)
   const bp = useBreakpoint()
+  const styles = makeStyles(t, bp)
+  const { t: tr } = useTranslation(APP_NS)
   const result = estimate?.kind === 'spanne' ? (estimate.result ?? null) : null
   const midpoint = result === null ? null : Math.round((result.from + result.to) / 2)
   const [effect, setEffect] = useState<Effect | null>(null)
@@ -128,6 +147,8 @@ export function RefundHeadline({ year, estimate }: { readonly year: number; read
         <Text style={middle !== null ? styles.heroRange : isLongHeroFigure(value) ? styles.heroValueLong : styles.heroValue} testID="cockpit-erstattung-betrag">{value}</Text>
         {even ? <Text style={styles.effectLine} testID="cockpit-ausgeglichen">{tr('cockpit.hero.ausgeglichen')}</Text> : null}
       </View>
+      <PaymentBalance estimate={estimate} />
+      {estimate?.churchTax?.kind === 'none' ? <Text style={styles.effectLine}>{tr('strom.fertig.keineKirchensteuer')}</Text> : null}
       {/* Outside the statement above: its euro amount is the change, not the estimate. */}
       {effect?.deltaEur === 0 ? <Text style={styles.effectLine}>{tr('cockpit.wirkung.unveraendert')}</Text> : null}
       {effect !== null && effect.deltaEur !== 0 ? (

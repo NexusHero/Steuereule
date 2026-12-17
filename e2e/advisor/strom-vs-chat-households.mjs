@@ -7,7 +7,6 @@
 import { SCENARIO_1_LENA, SCENARIO_4_WEBER } from '../fixtures/scenarios-2025.fixture.mjs'
 import * as D from '../fixtures/escalation-documents.mjs'
 import { answerBasis, chooseTopics, fillTopic, leaveStrom, waitForStromStep } from '../scenarios/helpers/scenario-harness.mjs'
-import { openCockpitTopic } from '../harness/flows.mjs'
 
 const tid = (id) => `[data-testid="${id}"]`
 const IBAN = 'DE89370400440532013000'
@@ -253,20 +252,11 @@ const weber = {
     await commuteMask(page, W.thomas.commute)
     await chooseTopics(page, ['einkuenfte'], { einkuenfte: 'Beides' })
     await fillTopic(page, 'einkuenfte', { 'kap-depot': 'Deutscher Broker', 'vermietung-art': 'Mehrere' })
-    await waitForStromStep(page, 'fertig')
-    await leaveStrom(page)
-    await masterData(page, W.thomas.masterData, { ...W.sabine })
-    await fromCockpit(page, 'partner-lstb')
-    await lstbMask(page, { gross: W.sabine.lstb.grossWage, wageTax: W.sabine.lstb.wageTax, social: W.sabine.lstb.socialSecurity })
-    await fromCockpit(page, 'partner-arbeitsweg')
-    await commuteMask(page, W.sabine.commute)
-    await cockpitSettled(page)
-    await openCockpitTopic(page, 'kapital')
+    await waitForStromStep(page, 'kapital')
     await click(page, 'kapital-inhaber-gemeinsam')
     for (const field of ['kapitalertraege', 'sparerPauschbetrag', 'kapitalertragsteuer', 'solidaritaetszuschlag', 'kirchensteuer']) await fill(page, `kapital-${field}`, W.capital[field])
     await click(page, 'kapital-weiter')
-    await cockpitSettled(page)
-    await openCockpitTopic(page, 'vermietung')
+    await waitForStromStep(page, 'vermietung')
     for (const [i, r] of W.rentals.entries()) {
       if ((await page.locator(tid(`vermietung-${i}-mieteinnahmen`)).count()) === 0) await click(page, 'objekt-hinzufuegen')
       await fill(page, `vermietung-${i}-mieteinnahmen`, r.grossRent)
@@ -282,8 +272,15 @@ const weber = {
       await page.waitForTimeout(300)
     }
     await click(page, 'vermietung-weiter')
+    await waitForStromStep(page, 'fertig')
+    await leaveStrom(page)
+    await masterData(page, W.thomas.masterData, { ...W.sabine })
+    await fromCockpit(page, 'partner-lstb')
+    await lstbMask(page, { gross: W.sabine.lstb.grossWage, wageTax: W.sabine.lstb.wageTax, social: W.sabine.lstb.socialSecurity })
+    await fromCockpit(page, 'partner-arbeitsweg')
+    await commuteMask(page, W.sabine.commute)
     await cockpitSettled(page)
-  },
+    },
   chat: {
     turns: [
       'Hallo! Ich möchte die gemeinsame Steuererklärung 2025 für meine Frau und mich machen, wir sind seit dem 15.05.1999 verheiratet und wollen zusammen veranlagt werden. Ich bin Thomas Weber, Bauingenieur, geboren am 09.11.1972, Steuer-ID 51234567890, Steuernummer 9312345678. Kinder haben wir keine.',
@@ -340,13 +337,13 @@ const meyer = {
     await page.getByRole('button', { name: 'Weiter', exact: true }).click()
     await chooseTopics(page, ['einkuenfte'], { einkuenfte: 'Kapitalerträge' })
     await fillTopic(page, 'einkuenfte', { 'kap-depot': 'Deutscher Broker' })
-    await waitForStromStep(page, 'fertig')
-    await leaveStrom(page)
-    await cockpitSettled(page)
-    await openCockpitTopic(page, 'kapital')
+    await waitForStromStep(page, 'kapital')
     await page.locator(tid('kapital-sparerPauschbetrag')).waitFor({ state: 'visible', timeout: 15_000 })
     for (const [field, value] of [['kapitalertraege', 8000], ['sparerPauschbetrag', 1000], ['kapitalertragsteuer', 1750], ['solidaritaetszuschlag', 96], ['kirchensteuer', 0]]) await fill(page, `kapital-${field}`, value)
     await click(page, 'kapital-weiter')
+    await waitForStromStep(page, 'fertig')
+    await leaveStrom(page)
+    await cockpitSettled(page)
     await masterData(page, { birthDate: '14.03.1956', occupation: 'Rentner', street: 'Goethestraße', houseNumber: '10', postalCode: '70174', city: 'Stuttgart', maritalStatus: 'ledig', religion: 'VD', taxOffice: 'Stuttgart I', iban: IBAN })
   },
   chat: {

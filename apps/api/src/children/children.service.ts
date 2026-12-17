@@ -1,29 +1,29 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
-import { CHILDCARE_PROVIDER_WIDTH_PT, calculateDifferentialChildBenefit, fitsPrintBox, isValidChildBirthDate, calculateChildrenStatus, type ChildData } from '@steuereule/core'
+import { type Cents, CHILDCARE_PROVIDER_WIDTH_PT, differentialChildBenefitCents, fitsPrintBox, isValidChildBirthDate, childrenStatusCents, type ChildData } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { CROSS_BORDER_SALARY_STATEMENT_REPOSITORY, type CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { HouseholdAccessService } from '../household-core/household-access.service.js'
 import { PARTNER_COUPLING_REPOSITORY, type PartnerCouplingRepository } from '../link/link.repository.js'
 import { couplingVisibleTo } from '../link/partner-consent.js'
 import { CHILD_REPOSITORY, type ChildRecord, type ChildRepository } from './child.repository.js'
-import { childAllowancesEur } from './swiss-allowance.js'
+import { childAllowanceCents } from './swiss-allowance.js'
 import type { CreateChildDto, ChildrenResponseDto, ChildResponseDto, UpdateChildDto } from './dto/child.dto.js'
 
-function toChildData(r: ChildRecord, effectiveSwissEur: number | null): ChildData {
+function toChildData(r: ChildRecord, effectiveSwissCents: Cents | null): ChildData<Cents> {
   return {
     id: r.id,
     firstName: r.firstName,
     lastName: r.lastName,
     birthDate: r.geburtsdatum,
     taxId: r.taxId,
-    childBenefit: r.childBenefitClaimEur ? Number(r.childBenefitClaimEur) : null,
-    swissFamilyAllowanceEur: effectiveSwissEur,
+    childBenefit: r.childBenefitClaimEur,
+    swissFamilyAllowanceEur: effectiveSwissCents,
   }
 }
 
-function toDto(r: ChildRecord, effectiveSwissEur: number | null, year: number): ChildResponseDto {
-  const diff = effectiveSwissEur != null ? calculateDifferentialChildBenefit(r.geburtsdatum, year, effectiveSwissEur) : null
+function toDto(r: ChildRecord, effectiveSwissCents: Cents | null, year: number): ChildResponseDto {
+  const diff = effectiveSwissCents != null ? differentialChildBenefitCents(r.geburtsdatum, year, effectiveSwissCents) : null
   return {
     id: r.id,
     sequenceNumber: r.sequenceNumber,
@@ -52,12 +52,12 @@ function toDto(r: ChildRecord, effectiveSwissEur: number | null, year: number): 
     childcareTo: r.childcareTo ?? null,
     swissFamilyAllowancePayer: r.swissFamilyAllowancePayer ?? null,
     healthInsuranceAbroad: r.healthInsuranceAbroad ?? null,
-    swissFamilyAllowanceEur: effectiveSwissEur != null ? String(effectiveSwissEur) : null,
+    swissFamilyAllowanceEur: effectiveSwissCents,
     // A share of a parent's allowances, not entered for the child: the mask offers it, it does not store it (ADR-0088).
-    swissFamilyAllowanceDerived: !r.swissFamilyAllowanceEur && effectiveSwissEur != null,
+    swissFamilyAllowanceDerived: !r.swissFamilyAllowanceEur && effectiveSwissCents != null,
     // A year outside the tax parameters has no German claim, so neither figure (the mask shows them as open).
-    differentialChildBenefitEur: diff != null && !('kind' in diff) ? String(diff.differentialChildBenefit) : null,
-    totalClaimEur: diff != null && !('kind' in diff) ? String(diff.totalClaim) : null,
+    differentialChildBenefitEur: diff != null && !('kind' in diff) ? diff.differentialChildBenefit : null,
+    totalClaimEur: diff != null && !('kind' in diff) ? diff.totalClaim : null,
   }
 }
 
@@ -89,18 +89,18 @@ export class ChildrenService {
   }
 
   /** The Swiss Kinderzulage of each child: its own amount or its share of the paying parent's (ADR-0088). */
-  private async allowancesEur(userId: string, year: number, records: readonly ChildRecord[]): Promise<(number | null)[]> {
-    if (!this.chSalaryCertificate || records.length === 0) return records.map(() => null)
+  private async allowanceCents(userId: string, year: number, records: readonly ChildRecord[]): Promise<(Cents | null)[]> {
+    if (!this.chSalaryCertificate || records.length === 0) return childAllowanceCents(records, null, null)
     const own = await this.chSalaryCertificate.findForUserAndYear(userId, year)
     const k = this.link ? couplingVisibleTo(await this.link.findByUserAndYear(userId, year), userId) : null
     const spouse = k?.filingType === 'zusammen' && k.personBUserId ? await this.chSalaryCertificate.findForUserAndYear(k.personBUserId, year) : null
-    return childAllowancesEur(records, own, spouse)
+    return childAllowanceCents(records, own, spouse)
   }
 
   private async toResponse(userId: string, records: ChildRecord[], year: number): Promise<ChildrenResponseDto> {
-    const allowances = await this.allowancesEur(userId, year, records)
+    const allowances = await this.allowanceCents(userId, year, records)
     const data = records.map((r, i) => toChildData(r, allowances[i] ?? null))
-    const status = calculateChildrenStatus(data, year)
+    const status = childrenStatusCents(data, year)
     return {
       kinder: records.map((r, i) => toDto(r, allowances[i] ?? null, year)),
       count: status.count,

@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   ASSESSMENT_FIELD_IDS,
@@ -5,6 +6,7 @@ import {
   APPEAL_REASONS,
   assessmentCalculationStatus,
   deserializeAssessmentField,
+  diffAssessmentCents,
   appealDeadlineEnd,
   noticeReceivedOn,
   reconcileAssessment,
@@ -199,4 +201,13 @@ describe('Bescheid persistence encoding — offen/unklar/erfasst', () => {
     expect(isValidAssessmentAmount('erstattung', -1)).toBe(true)
     expect(() => serializeAssessmentField('einnahmen', -1)).toThrow(RangeError)
   })
+})
+
+it('compares whole expense lines upwards without changing credits or the filing', () => {
+  const positions = { arbeitsmittelA: asCents(123020), bruttoarbeitslohnA: asCents(5200099), anrechnung: asCents(981050) }
+  const result = diffAssessmentCents({ year: 2025, filingType: 'einzel', positions }, {
+    positions: { arbeitsmittelA: asCents(123100), bruttoarbeitslohnA: asCents(5200000), anrechnung: asCents(981050) },
+  })
+  expect(result.counts).toMatchObject({ same: 3, deviations: 0 })
+  expect(positions.arbeitsmittelA).toBe(123020)
 })

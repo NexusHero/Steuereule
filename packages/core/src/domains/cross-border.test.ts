@@ -1,17 +1,13 @@
+import { asRappen } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { officialMonthlyRate } from './exchange-rate'
 import {
-  grossWageAsCoreItem,
-  chItemsAsCoreItems,
-  chItemsFromSalaryCertificate,
   deserializeSalaryCertificateField,
-  crossBorderFold,
   crossBorderStatus,
+  crossBorderInRappen,
   swissTreatyStatus,
-  healthInsurerDeduction,
   SALARY_CERTIFICATE_FIELDS,
   openSalaryCertificateFields,
-  pillar3aDeduction,
   serializeSalaryCertificateField,
   offsetAllowances,
   type SalaryCertificateValues,
@@ -75,55 +71,6 @@ describe('offeneLohnausweisFelder — the honest "offen" list', () => {
   })
 })
 
-describe('chPostenAusLohnausweis — ADR-029 "Lohnausweis Ziffer n × Kurs"', () => {
-  const values: SalaryCertificateValues = { 'bruttolohn-total': 84000, 'berufliche-vorsorge': 5000, quellensteuer: 3780 }
-
-  it('maps the present postenRelevant fields to CHF→EUR line items with provenance, in Ziffer order', () => {
-    const items = chItemsFromSalaryCertificate(values, RATE)
-    expect(items).toEqual([
-      {
-        id: 'ch-lohnausweis-bruttolohn-total',
-        kind: 'Bruttolohn',
-        digit: '8',
-        amountChf: 84000,
-        exchangeRate: RATE,
-        amountEur: 79060.8, // 84000 × 0.9412
-      },
-      {
-        id: 'ch-lohnausweis-berufliche-vorsorge',
-        kind: 'Pensionskasse',
-        digit: '10',
-        amountChf: 5000,
-        exchangeRate: RATE,
-        amountEur: 4706,
-      },
-      {
-        id: 'ch-lohnausweis-quellensteuer',
-        kind: 'Quellensteuer',
-        digit: '12',
-        amountChf: 3780,
-        exchangeRate: RATE,
-        amountEur: 3557.74, // 3780 × 0.9412 = 3557.736 → 3557.74
-      },
-    ])
-  })
-
-  it('a required-but-empty field is never fabricated into a zero Posten', () => {
-    const items = chItemsFromSalaryCertificate({ 'bruttolohn-total': 84000 }, RATE)
-    expect(items.map((p) => p.kind)).toEqual(['Bruttolohn'])
-  })
-})
-
-describe('saeule3aAbzug / krankenkasseAbzug — ADR-029 points 4–5', () => {
-  it('Säule 3a is captured and converted, no limit invented here', () => {
-    expect(pillar3aDeduction(7000, RATE)).toMatchObject({ id: 'ch-saeule-3a', kind: 'Saeule3a', amountChf: 7000, amountEur: 6588.4 })
-  })
-
-  it('Krankenkasse is captured and converted', () => {
-    expect(healthInsurerDeduction(3000, RATE)).toMatchObject({ id: 'ch-krankenkasse', kind: 'Krankenkasse', amountChf: 3000, amountEur: 2823.6 })
-  })
-})
-
 describe('zulagenVerrechnen — ADR-029 point 6 netting against Kindergeld', () => {
   it('a Zulage above Kindergeld nets to a positive surplus', () => {
     expect(offsetAllowances(3000, 2500)).toBe(500)
@@ -142,108 +89,44 @@ describe('zulagenVerrechnen — ADR-029 point 6 netting against Kindergeld', () 
   })
 })
 
-describe('bruttolohnAlsKernposten — the ONE line that maps onto the core income Posten', () => {
-  it('Bruttolohn maps to a Grenzgänger Posten, whole euros', () => {
-    const [grossWage] = chItemsFromSalaryCertificate({ 'bruttolohn-total': 84000 }, RATE)
-    expect(grossWageAsCoreItem(grossWage!)).toEqual({
-      id: 'ch-lohnausweis-bruttolohn-total',
-      incomeType: 'Grenzgänger',
-      role: 'einnahme',
-      amount: 79061, // 79060.8 rounded to whole euros
-      source: { kind: 'beleg', receiptId: 'lohnausweis' },
-    })
+describe('Swiss statement line items in rappen and cents (ADR-0029, ADR-0036)', () => {
+  const values = {
+    'bruttolohn-total': asRappen(8_400_000), 'berufliche-vorsorge': asRappen(500_000), quellensteuer: asRappen(378_000),
+  }
+  const input = { salaryCertificate: values, status: 'echter-grenzgaenger', exchangeRate: RATE, gated: [] } as const
+
+  it('keeps printed amounts, rate, digit, provenance and role and sums the exact cent amounts of the displayed items', () => {
+    const { items, summary } = crossBorderInRappen({ ...input, saeule3aChf: asRappen(700_000), krankenkasseChf: asRappen(300_000) })
+    expect(items).toEqual([
+      { id: 'ch-lohnausweis-bruttolohn-total', kind: 'Bruttolohn', digit: '8', amountChf: 8_400_000, exchangeRate: RATE, amountEur: 7_906_080, role: 'einnahme' },
+      { id: 'ch-lohnausweis-berufliche-vorsorge', kind: 'Pensionskasse', digit: '10', amountChf: 500_000, exchangeRate: RATE, amountEur: 470_600, role: 'vorsorgeaufwand' },
+      { id: 'ch-lohnausweis-quellensteuer', kind: 'Quellensteuer', digit: '12', amountChf: 378_000, exchangeRate: RATE, amountEur: 355_774, role: 'anrechnung' },
+      { id: 'ch-saeule-3a', kind: 'Saeule3a', amountChf: 700_000, exchangeRate: RATE, amountEur: 658_840, role: 'vorsorgeaufwand' },
+      { id: 'ch-krankenkasse', kind: 'Krankenkasse', amountChf: 300_000, exchangeRate: RATE, amountEur: 282_360, role: 'vorsorgeaufwand' },
+    ])
+    expect(summary).toEqual({ kind: 'bestimmt', einnahmen: 7_906_080, vorsorgeaufwand: 470_600 + 658_840 + 282_360, anrechnung: 355_774 })
   })
 
-  it('a non-income line (Quellensteuer/PK) returns null — not representable as an income Posten', () => {
-    const items = chItemsFromSalaryCertificate({ 'berufliche-vorsorge': 5000 }, RATE)
-    expect(grossWageAsCoreItem(items[0]!)).toBeNull()
-  })
-})
-
-describe('chPostenAlsKernposten — ADR-029/0015-Lehre, Vorsorge + Anrechnung folding', () => {
-  it('maps PK to a vorsorgeaufwand Posten, Quellensteuer to anrechnung, whole euros', () => {
-    const [pk, qst] = chItemsFromSalaryCertificate({ 'berufliche-vorsorge': 5000, quellensteuer: 3780 }, RATE)
-    expect(chItemsAsCoreItems(pk!)).toMatchObject({
-      id: 'ch-lohnausweis-berufliche-vorsorge',
-      incomeType: 'Grenzgänger',
-      role: 'vorsorgeaufwand',
-      amount: 4706,
-      source: { kind: 'beleg', receiptId: 'lohnausweis' },
-    })
-    expect(chItemsAsCoreItems(qst!)).toMatchObject({
-      id: 'ch-lohnausweis-quellensteuer',
-      incomeType: 'Grenzgänger',
-      role: 'anrechnung',
-      amount: 3558, // 3557.74 rounded to whole euros
-      source: { kind: 'beleg', receiptId: 'lohnausweis' },
-    })
+  it('preserves one extra rappen through the statement summary', () => {
+    const { items, summary } = crossBorderInRappen({ ...input, salaryCertificate: { ...values, quellensteuer: asRappen(378_001) } })
+    expect(items[2]).toMatchObject({ amountChf: 378_001, amountEur: 355_775 })
+    expect(summary.anrechnung).toBe(355_775)
   })
 
-  it('maps Säule 3a and Krankenkasse to vorsorgeaufwand with `eingabe` origin', () => {
-    expect(chItemsAsCoreItems(pillar3aDeduction(7000, RATE))).toMatchObject({
-      role: 'vorsorgeaufwand',
-      amount: 6588,
-      source: { kind: 'eingabe' },
-    })
-    expect(chItemsAsCoreItems(healthInsurerDeduction(3000, RATE))).toMatchObject({
-      role: 'vorsorgeaufwand',
-      amount: 2824, // 2823.6 rounded
-      source: { kind: 'eingabe' },
-    })
+  it('keeps a premium below one euro in the statement summary', () => {
+    const { summary } = crossBorderInRappen({ ...input, krankenkasseChf: asRappen(1) })
+    expect(summary.vorsorgeaufwand).toBe(470_601)
   })
 
-  it('AHV (1. Säule) has no role yet — its DBA treatment is open', () => {
-    const ahv: Parameters<typeof chItemsAsCoreItems>[0] = {
-      id: 'ch-ahv',
-      kind: 'AHV',
-      amountChf: 4000,
-      exchangeRate: RATE,
-      amountEur: 3764.8,
-    }
-    expect(chItemsAsCoreItems(ahv)).toBeNull()
-  })
-})
-
-describe('grenzgaengerStand — ADR-029 fold through the deterministic core', () => {
-  const values: SalaryCertificateValues = { 'bruttolohn-total': 84000, 'berufliche-vorsorge': 5000, quellensteuer: 3780 }
-
-  it('folds Bruttolohn→einnahmen, PK→vorsorgeaufwand, Quellensteuer→anrechnung, 3a/KK into vorsorgeaufwand', () => {
-    const status = crossBorderFold({
-      salaryCertificate: values,
-      saeule3aChf: 7000,
-      krankenkasseChf: 3000,
-      status: 'echter-grenzgaenger',
-      exchangeRate: RATE,
-      gated: [],
-    })
-    expect(status).toEqual({
-      kind: 'bestimmt',
-      einnahmen: 79061,
-      vorsorgeaufwand: 4706 + 6588 + 2824, // PK + 3a + KK
-      anrechnung: 3558,
-    })
+  it('does not insert missing PK or withholding as zero and ignores non-folded AHV', () => {
+    const { items, summary } = crossBorderInRappen({ ...input, salaryCertificate: { 'bruttolohn-total': asRappen(8_400_000), 'ahv-beitraege': asRappen(400_000) } })
+    expect(items.map(i => i.kind)).toEqual(['Bruttolohn'])
+    expect(summary).toMatchObject({ kind: 'offen', openItems: 2, vorsorgeaufwand: 0, anrechnung: 0 })
   })
 
-  it('a required-but-empty field is `offen`, never a fabricated zero (ADR-032 honesty)', () => {
-    const status = crossBorderFold({ salaryCertificate: { 'bruttolohn-total': 84000 }, status: 'echter-grenzgaenger', exchangeRate: RATE, gated: [] })
-    expect(status.kind).toBe('offen')
-    if (status.kind === 'offen') {
-      expect(status.openItems).toBe(2) // PK + Quellensteuer still open
-      expect(status.vorsorgeaufwand).toBe(0)
-      expect(status.anrechnung).toBe(0)
-    }
-  })
-
-  it('an absent optional 3a/KK is not folded at all — no zero Posten', () => {
-    const status = crossBorderFold({ salaryCertificate: values, status: 'echter-grenzgaenger', exchangeRate: RATE, gated: [] })
-    expect(status.kind).toBe('bestimmt')
-    if (status.kind === 'bestimmt') expect(status.vorsorgeaufwand).toBe(4706)
-  })
-
-  it('passes gated Einkunftsarten through as an honest blocker', () => {
-    const status = crossBorderFold({ salaryCertificate: values, status: 'echter-grenzgaenger', exchangeRate: RATE, gated: ['Kapital'] })
-    expect(status.kind).toBe('offen')
-    if (status.kind === 'offen') expect(status.gated).toEqual(['Kapital'])
+  it('omits absent optional contributions and carries gated income types', () => {
+    expect(crossBorderInRappen(input).summary).toMatchObject({ kind: 'bestimmt', vorsorgeaufwand: 470_600 })
+    expect(crossBorderInRappen({ ...input, gated: ['Kapital'] }).summary).toMatchObject({ kind: 'offen', gated: ['Kapital'] })
   })
 })
 
@@ -259,7 +142,9 @@ describe('Lohnausweis-mask persistence encoding — one truth (ADR-0033)', () =>
 
   it('rejects an invalid amount and a corrupt stored value', () => {
     expect(() => serializeSalaryCertificateField(-1)).toThrow(RangeError)
-    expect(() => serializeSalaryCertificateField(1.5)).toThrow(RangeError)
+    expect(serializeSalaryCertificateField(1.5)).toBe('1.5')
+    expect(deserializeSalaryCertificateField('1234.01')).toBe(1234.01)
+    expect(() => serializeSalaryCertificateField(1.005)).toThrow(RangeError)
     expect(() => deserializeSalaryCertificateField('kaputt')).toThrow(Error)
   })
 })
@@ -274,4 +159,13 @@ it('separates the 2026 regular-return threshold from the individual non-return l
   expect(swissTreatyStatus('Deutschland', 0, { ...facts, nonReturnLimit: -1 })).toBeNull()
   expect(swissTreatyStatus('Deutschland', 61, { year: 2026 })).toBe('kein-grenzgaenger')
   expect(swissTreatyStatus('Deutschland', 60, { year: 2025 })).toBe('echter-grenzgaenger')
+})
+
+describe('the documented individual limit takes precedence in a partial year', () => {
+  it.each([[60, 59, true], [60, 60, true], [60, 61, false], [30, 29, true], [30, 30, true], [30, 35, false]] as const)(
+    'limit %i with %i professional non-return days', (nonReturnLimit, days, qualifies) => {
+      const status = swissTreatyStatus('Deutschland', days, { year: 2025, nonReturnLimit })
+      expect(status).toBe(qualifies ? 'echter-grenzgaenger' : 'kein-grenzgaenger')
+    },
+  )
 })

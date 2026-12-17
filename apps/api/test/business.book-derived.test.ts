@@ -1,7 +1,7 @@
 // ADR-0101 §22 — what the self-employed's masks no longer ask because the book holds it: the car's
 // costs, the Gewerbesteuer financing items, the year before's Vortrag and profit, a purchase's input VAT.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { accountFor, type AccountConceptId, type BookingDraft, type BookingTaxKey } from '@steuereule/core'
+import { accountFor, centsFromEuro, type AccountConceptId, type BookingDraft, type BookingTaxKey } from '@steuereule/core'
 import { AuditService } from '../src/audit/audit.service.js'
 import { composeBusinessService } from '../src/business/business.composition.js'
 import { HebesatzDirectory } from '../src/business/hebesatz.js'
@@ -55,10 +55,10 @@ describe('values the book already holds (ADR-0101 §22)', () => {
     expect(await service.companyCarBookFacts('u', 2025, A1)).toEqual({
       kind: 'buch',
       // 900 insurance + 1.000 fuel + 500 leasing, net, + 6.000 AfA (36.000 € over six years).
-      totalCostsEur: 8_400,
-      depreciationEur: 6_000,
-      leasingEur: 500,
-      costsWithInputVatEur: 1_500,
+      totalCostsEur: centsFromEuro(8_400),
+      depreciationEur: centsFromEuro(6_000),
+      leasingEur: centsFromEuro(500),
+      costsWithInputVatEur: centsFromEuro(1_500),
       acquired: '2025-01-02',
     })
   })
@@ -77,17 +77,17 @@ describe('values the book already holds (ADR-0101 §22)', () => {
     await service.post('u', 2025, A1, draft('2025-06-02', 'M-1', 'rent', 23_800_000, 'vst19'))
 
     const derived = await service.tradeTax('u', 2025, A1)
-    expect(derived).toMatchObject({ status: 'berechnet', fromBook: ['debtChargesEur', 'rentImmovableEur'], bookFinancing: { debtChargesEur: 150_000, rentMovableEur: 0, rentImmovableEur: 200_000 } })
+    expect(derived).toMatchObject({ status: 'berechnet', fromBook: ['debtChargesEur', 'rentImmovableEur'], bookFinancing: { debtChargesEur: centsFromEuro(150_000), rentMovableEur: centsFromEuro(0), rentImmovableEur: centsFromEuro(200_000) } })
     // 150.000 + ½ × 200.000 = 250.000; less 200.000 = 50.000; a quarter = 12.500 € (§ 8 Nr. 1 GewStG).
-    expect(derived.status === 'berechnet' ? derived.result.additionsEur : null).toBe(12_500)
+    expect(derived.status === 'berechnet' ? derived.result.additionsEur : null).toBe(centsFromEuro(12_500))
 
-    await service.saveProfile('u', 2025, A1, { tradeTaxInputs: { financing: { debtChargesEur: 100_000 } } })
+    await service.saveProfile('u', 2025, A1, { tradeTaxInputs: { financing: { debtChargesEur: centsFromEuro(100_000) } } })
     const typed = await service.tradeTax('u', 2025, A1)
     expect(typed).toMatchObject({ fromBook: ['rentImmovableEur'] })
-    expect(typed.status === 'berechnet' ? typed.result.additionsEur : null).toBe(0)
+    expect(typed.status === 'berechnet' ? typed.result.additionsEur : null).toBe(centsFromEuro(0))
 
     const gewst = await service.elsterHelp('u', 2025, A1, 'gewst-1-a')
-    expect(gewst.lines.find((l) => l.id === 'gewst.hinzurechnung-entgelte-schulden')?.value).toBe(100_000)
+    expect(gewst.lines.find((l) => l.id === 'gewst.hinzurechnung-entgelte-schulden')?.value).toBe(10_000_000)
   })
 
   it('suggests the year before’s Gewerbeverlust and Verlustvortrag as the app computed them', async () => {
@@ -97,8 +97,8 @@ describe('values the book already holds (ADR-0101 §22)', () => {
     await service.saveProfile('u', 2025, A1, { confirmedKind: 'gewerbe', multiplierOverride: 400 })
 
     // The rent stays under the 200.000 € allowance of § 8 Nr. 1 GewStG: the Fehlbetrag is the loss itself.
-    expect(await service.tradeTax('u', 2025, A1)).toMatchObject({ priorYearLossRemainingEur: 10_000 })
-    expect(await service.losses('u', 2025, A1)).toMatchObject({ priorYearCarriedForwardEur: 10_000 })
+    expect(await service.tradeTax('u', 2025, A1)).toMatchObject({ priorYearLossRemainingEur: centsFromEuro(10_000) })
+    expect(await service.losses('u', 2025, A1)).toMatchObject({ priorYearCarriedForwardEur: centsFromEuro(10_000) })
   })
 
   it('suggests nothing without a book the year before', async () => {
@@ -111,11 +111,11 @@ describe('values the book already holds (ADR-0101 §22)', () => {
 
   it('the Vortrag at the end of a loss year leaves out what goes back', async () => {
     const service = setup()
-    await service.saveProfile('u', 2025, A1, { lossFacts: { roomEur: [4_000, 0] } })
+    await service.saveProfile('u', 2025, A1, { lossFacts: { roomEur: [centsFromEuro(4_000), centsFromEuro(0)] } })
     await service.post('u', 2025, A1, draft('2025-05-01', 'A-1', 'rent', 1_000_000))
     const losses = await service.losses('u', 2025, A1)
-    expect(losses.carryBack).toMatchObject({ intoYearBeforeEur: 4_000, remainingEur: 6_000 })
-    expect(losses.year.remainingCarryForwardEur).toBe(6_000)
+    expect(losses.carryBack).toMatchObject({ intoYearBeforeEur: centsFromEuro(4_000), remainingEur: centsFromEuro(6_000) })
+    expect(losses.year.remainingCarryForwardEur).toBe(centsFromEuro(6_000))
   })
 
   it('the asset list carries the purchase’s input VAT and the profit of the year before', async () => {
@@ -125,7 +125,7 @@ describe('values the book already holds (ADR-0101 §22)', () => {
     await service.createAsset('u', 2025, A1, { label: 'Pkw', account: n('vehicles'), acquisitionDate: '2025-03-15', acquisitionCostCents: 4_000_000, method: 'linear', usefulLifeYears: 6 })
 
     const assets = await service.assets('u', 2025, A1)
-    expect(assets.priorYearProfitEur).toBe(30_000)
+    expect(assets.priorYearProfitEur).toBe(3_000_000)
     expect(assets.records[0]).toMatchObject({ acquisitionInputVatCents: 760_000 })
   })
 })

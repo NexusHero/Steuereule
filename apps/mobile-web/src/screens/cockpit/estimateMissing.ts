@@ -29,8 +29,12 @@ const HOLDER: Readonly<Record<string, { readonly tile: TileId; readonly partner:
   'berufliche-vorsorge': { tile: 'ch', partner: 'schweiz' },
   quellensteuer: { tile: 'ch', partner: 'schweiz' },
   wechselkurs: { tile: 'ch', partner: 'schweiz' },
+  'beitrag-fehlt': { tile: 'ch', partner: 'schweiz' },
+  'beitrag-pruefen': { tile: 'ch', partner: 'schweiz' },
+  'taggeld-anspruch': { tile: 'ch', partner: 'schweiz' },
   'pk-obligatorium': { tile: 'ch', partner: 'schweiz' },
   rente: { tile: 'rente', partner: 'rente' },
+  'vorauszahlungen-doppelt': { tile: 'vorauszahlungen', partner: null },
   'lohnersatz-betrag': { tile: 'lebenslagen', partner: null },
   selbststaendig: { tile: 'selbststaendig', partner: null },
   // The AfA of a rented building depends on its year of completion (§ 7 Abs. 4 EStG).
@@ -58,7 +62,7 @@ export function missingItems(ids: readonly string[]): readonly MissingItem[] {
     const target: MissingTarget | null =
       holder === undefined
         ? null
-        : person === 'A'
+        : person === 'A' || id === 'selbststaendig'
           ? { kind: 'tile', tile: holder.tile }
           : holder.partner === null
             ? null

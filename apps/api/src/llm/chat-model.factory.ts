@@ -1,5 +1,6 @@
 import { ChatAnthropic } from '@langchain/anthropic'
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
+import { AsyncCaller, type AsyncCallerCallOptions } from '@langchain/core/utils/async_caller'
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai'
 import { ChatOpenAI } from '@langchain/openai'
 import { thinksOnBudget } from '@steuereule/core'
@@ -10,6 +11,17 @@ const MIN_ANSWER_TOKENS = 2048
 
 /** Short provider hiccups (429, 503, a dropped connection) are retried with a back-off before a turn counts as failed. */
 export const CHAT_MODEL_MAX_RETRIES = 2
+
+// LangChain races the retry loop against cancellation. Gemini creates a new signal on
+// each attempt and misses an earlier abort. Check the original signal before every send.
+class GeminiCaller extends AsyncCaller {
+  override callWithOptions<Args extends unknown[], Result>(options: AsyncCallerCallOptions, send: (...args: Args) => Promise<Result>, ...args: Args) {
+    return super.callWithOptions(options, () => {
+      if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+      return send(...args)
+    })
+  }
+}
 
 export const CHAT_MODEL_FACTORY = Symbol('CHAT_MODEL_FACTORY')
 
@@ -71,8 +83,8 @@ function createProviderChatModel(config: ResolvedAiSlotConfig): BaseChatModel | 
   const reasoningBudget = config.reasoningBudgetTokens ?? DEFAULT_REASONING_BUDGET_TOKENS
 
   switch (config.provider) {
-    case 'google-genai':
-      return new ChatGoogleGenerativeAI({
+    case 'google-genai': {
+      const model = new ChatGoogleGenerativeAI({
         model: config.model,
         apiKey: config.apiKey,
         maxRetries: CHAT_MODEL_MAX_RETRIES,
@@ -87,6 +99,9 @@ function createProviderChatModel(config: ResolvedAiSlotConfig): BaseChatModel | 
             }
           : {}),
       })
+      model.caller = new GeminiCaller({ maxRetries: CHAT_MODEL_MAX_RETRIES })
+      return model
+    }
     case 'anthropic':
       return createAnthropicModel(config, config.apiKey, temperature, reasoningBudget)
     case 'openai':

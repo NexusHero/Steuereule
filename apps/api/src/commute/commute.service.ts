@@ -1,16 +1,16 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
-import { calculateWorkdays, effectivePublicHolidays } from '@steuereule/core'
+import { centsFromEuro, type Cents, calculateWorkdays, validCommutePeriods, commuteIncomplete, effectivePublicHolidays } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
 import { assertWorkplaceFitsFormLine } from './commute-field-values.js'
 import { COMMUTE_REPOSITORY, type CommuteInputs, type CommuteRepository } from './commute.repository.js'
-import { allowanceOverWays, assertTravelDaysFit, travelDaysOverWays } from './ways-to-work.js'
+import { allowanceOverWays, assertTravelDaysFit, waysToWork } from './ways-to-work.js'
 
 export interface CommuteStatus {
   readonly inputs: CommuteInputs | null
   readonly workdays: { readonly weekdays: number; readonly workdays: number; readonly commuteDays: number } | null
-  readonly commuterAllowance: number | null
+  readonly commuterAllowance: Cents | null
 }
 
 /** Stores the commute facts and derives Pendlertage and Entfernungspauschale from the core. */
@@ -25,7 +25,7 @@ export class CommuteService {
   async getState(userId: string, taxYear: number, readBy: string = userId): Promise<CommuteStatus> {
     const inputs = await this.repository.findForUserAndYear(userId, taxYear)
     if (inputs !== null) await appendReadAudit(this.audit, readBy, 'arbeitsweg', [userId])
-    return inputs === null ? { inputs: null, workdays: null, commuterAllowance: null } : status(taxYear, inputs)
+    return inputs === null ? { inputs: null, workdays: null, commuterAllowance: null } : status(taxYear, inputs, true)
   }
 
   async save(userId: string, taxYear: number, inputs: CommuteInputs): Promise<CommuteStatus> {
@@ -41,22 +41,21 @@ export class CommuteService {
   }
 }
 
-function status(taxYear: number, inputs: CommuteInputs): CommuteStatus {
-  const result = calculateWorkdays({
-    year: taxYear,
-    workdays: inputs.workdays,
-    vacationDays: inputs.vacationDays,
-    sickDays: inputs.sickDays,
-    homeOfficeDays: inputs.homeOfficeDays,
-    publicHolidays: effectivePublicHolidays(taxYear, inputs),
-  })
+function status(taxYear: number, inputs: CommuteInputs, reading = false): CommuteStatus {
+  // A pre-existing inconsistent period must remain editable without showing a deduction.
+  const ways = waysToWork(taxYear, inputs)
+  if (reading && !ways) return { inputs, workdays: null, commuterAllowance: null }
+  if (!validCommutePeriods(taxYear, inputs)) assertTravelDaysFit(taxYear, inputs)
+  const result = calculateWorkdays({ ...inputs, year: taxYear, publicHolidays: effectivePublicHolidays(taxYear, inputs) })
   if (result.kind === 'widerspruch') {
     throw new InvalidInputError('ARBEITSTAGE_WIDERSPRUCH', `The days off exceed the working days (${result.conflict.kind}).`)
   }
   assertTravelDaysFit(taxYear, inputs)
+  const open = commuteIncomplete(inputs)
+  if (open && [inputs.vacationDaysKnown, inputs.sickDaysKnown, inputs.homeOfficeDaysKnown].includes(false)) return { inputs, workdays: null, commuterAllowance: null }
   const { weekdays, workdays } = result
-  const allowance = allowanceOverWays(taxYear, inputs, result.commuteDays)
+  const allowance = open || !ways?.length ? null : allowanceOverWays(taxYear, inputs)
   // Stated travel days stand in for the derived ones wherever the days are shown (ADR-0093).
-  const commuteDays = travelDaysOverWays(taxYear, inputs, result.commuteDays) ?? result.commuteDays
-  return { inputs, workdays: { weekdays, workdays, commuteDays }, commuterAllowance: allowance }
+  const commuteDays = ways?.length ? ways.reduce((sum, way) => sum + way.days, 0) : result.commuteDays
+  return { inputs, workdays: { weekdays, workdays, commuteDays }, commuterAllowance: allowance === null ? null : centsFromEuro(allowance) }
 }

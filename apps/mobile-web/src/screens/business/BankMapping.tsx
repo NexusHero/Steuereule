@@ -7,6 +7,7 @@ import { APP_NS } from '../../i18n/resources'
 
 export interface MappingState {
   readonly delimiter: CsvMappingDto['delimiter']
+  readonly defaultCurrency?: 'EUR' | 'CHF'
   readonly decimal: CsvMappingDto['decimal']
   readonly dateFormat: CsvMappingDto['dateFormat']
   readonly bookingDate: string
@@ -47,6 +48,7 @@ export function buildMapping(state: MappingState): CsvMappingDto | null {
   return {
     delimiter: state.delimiter,
     decimal: state.decimal,
+    ...(state.defaultCurrency === 'CHF' ? { defaultCurrency: 'CHF' } : {}),
     dateFormat: state.dateFormat,
     bookingDate: date,
     reference: references,
@@ -83,6 +85,15 @@ export function MappingForm({ state, onChange }: { readonly state: MappingState;
           {([',', '.'] as const).map((d) => (
             <Choice key={d} selected={state.decimal === d} onPress={() => set({ decimal: d })} testID={`bank-map-dezimal-${DECIMAL_ID[d]}`}>
               {d}
+            </Choice>
+          ))}
+        </View>
+      </Feld>
+      <Feld label={tr('business.bank.dateiwaehrung')}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
+          {(['EUR', 'CHF'] as const).map((currency) => (
+            <Choice key={currency} selected={(state.defaultCurrency ?? 'EUR') === currency} onPress={() => set({ defaultCurrency: currency })} testID={`bank-map-waehrung-${currency}`}>
+              {currency}
             </Choice>
           ))}
         </View>

@@ -47,3 +47,23 @@ export function structuredErrorLogging(env: NodeJS.ProcessEnv = process.env): bo
 export function writeErrorReport(input: ErrorReportInput, write: (line: string) => void = (line) => void process.stdout.write(line)): void {
   write(`${JSON.stringify(formatErrorReport(input))}\n`)
 }
+
+/** Model errors may echo a full prompt, including line breaks and fake stack frames.
+ * Keep only a known class and source locations from the actual stack. */
+export function safeModelFailure(reason: unknown): Error {
+  const name = reason instanceof TypeError ? 'TypeError'
+    : reason instanceof RangeError ? 'RangeError'
+    : reason instanceof SyntaxError ? 'SyntaxError'
+    : reason instanceof Error && ['GoogleGenerativeAIError', 'AbortError', 'TimeoutError', 'APIError'].includes(reason.name)
+      ? reason.name : reason instanceof Error ? 'Error' : 'NonErrorRejection'
+  const safe = new Error('MESSAGE_WITHHELD')
+  safe.name = name
+  const frames = reason instanceof Error ? reason.stack?.split('\n').slice(reason.message.split('\n').length) ?? [] : []
+  const locations = frames.flatMap(frame => {
+    if (!frame.trimStart().startsWith('at ')) return []
+    const location = /[/\\]([\w.-]{1,100}\.[cm]?[jt]s:\d{1,8}:\d{1,6})\)?$/.exec(frame)
+    return location ? ['    at ' + location[1]] : []
+  })
+  safe.stack = [safe.toString(), ...locations.slice(0, 10)].join('\n')
+  return safe
+}

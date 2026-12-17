@@ -11,6 +11,7 @@ describe('receiptFolderOfKind', () => {
 
   it('puts a Beleg without a kind, and the generic kinds, into weitere', () => {
     expect(receiptFolderOfKind(null)).toBe('weitere')
+    expect(receiptFolderOfKind('Lohnsteuerbescheinigung')).toBe('einkuenfte')
     expect(receiptFolderOfKind(undefined)).toBe('weitere')
     expect(receiptFolderOfKind('Sonstiges')).toBe('weitere')
     expect(receiptFolderOfKind('Geschaeftsbeleg')).toBe('weitere')

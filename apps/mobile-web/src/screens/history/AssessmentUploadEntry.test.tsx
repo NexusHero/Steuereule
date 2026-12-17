@@ -69,6 +69,38 @@ describe('AssessmentUploadEntry', () => {
     expect((await screen.findByTestId('upload-fehler')).textContent).toBe('Die Datei ist zu groß. Erlaubt sind höchstens 10 MB.')
   })
 
+  it('reviews only the six named items from the 2021 notice opened in 2024 and then opens its year', async () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f']
+    const drafts = ids.map((actionId, i) => ({ actionId, status: 'pending', receiptId: 'old', screen: 'assessment',
+      field: 'line' + i, label: 'Position ' + i, newValue: '50', previousValue: null }))
+    const result = parseBody({ receiptId: 'old', taxYearOnDocument: 2021, read: ['einnahmen'], notRead: [], explanations: 0, createsEckjahr: true, stagedActionIds: ids })
+    const requests: unknown[] = []
+    server.use(
+      http.post('*/v1/belege/upload', () => HttpResponse.json({ id: 'old' }, { status: 201 })),
+      http.post('*/v1/belege/parse', () => HttpResponse.json({ ...result, draftsTaxYear: 2021, filedInTaxYear: 2021,
+        processing: { ...result.processing, pending: 6, draftsTaxYear: 2021 },
+        assistantMessage: { content: 'Bescheid 2021', meta: { actions: [...drafts, { ...drafts[0], receiptId: 'another', actionId: 'other', label: 'Fremder Entwurf' }] } } })),
+      http.post('*/v1/steuerjahre/2021/advisor/actions/apply-batch', async ({ request }) => {
+        requests.push(await request.json())
+        return HttpResponse.json({ actions: drafts.map(a => ({ ...a, status: 'applied' })) })
+      }),
+    )
+    extract.mockResolvedValue({ kind: 'pdf', mimeType: 'application/pdf', text: 'Bescheid 2021', usedOcrFallback: false, pagesProcessed: 1 })
+    const onOpenDrafts = vi.fn()
+    const onReviewed = vi.fn()
+    setup({ openYear: 2024, onOpenDrafts, onReviewed })
+    choose(pdf())
+    fireEvent.click(await screen.findByTestId('upload-vorschlaege'))
+    expect(await screen.findAllByTestId(/^upload-position-/)).toHaveLength(6)
+    expect(screen.queryByText(/Fremder Entwurf/)).toBeNull()
+    expect(requests).toEqual([])
+    fireEvent.click(screen.getByTestId('upload-uebernehmen'))
+    expect(screen.getByTestId('upload-cta').getAttribute('aria-disabled')).toBe('true')
+    await waitFor(() => expect(onReviewed).toHaveBeenCalledWith(2021))
+    expect(requests).toEqual([{ drafts: ids.map(actionId => ({ actionId })) }])
+    expect(onOpenDrafts).not.toHaveBeenCalled()
+  })
+
   it('names what the reading found on the Bescheid and leads to the waiting drafts', async () => {
     server.use(
       http.post('*/v1/belege/upload', () => HttpResponse.json({ id: 'rec-1' }, { status: 201 })),

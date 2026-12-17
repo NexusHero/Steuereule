@@ -1,43 +1,50 @@
+import { asCents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import { capitalWithholdingSuggestion } from './capital-withholding'
 import { annualStatutoryPension } from './pension'
 import { riesterIncomeFromCertificate } from './riester-income'
 
 describe('capitalWithholdingSuggestion', () => {
-  const base = { year: 2025, incomeEur: 1500, withheldTaxEur: 125, membership: { kind: 'none' } as const, churchRate: null, jointAssessment: false }
+  const base = { year: 2025, incomeCent: asCents(150000), withheldTaxCent: asCents(12500), membership: { kind: 'none' } as const, churchRate: null, jointAssessment: false }
 
-  it('takes 5,5 % of the Kapitalertragsteuer as Soli, rounded half up (§ 4 SolZG)', () => {
-    expect(capitalWithholdingSuggestion(base).solidaritySurchargeEur).toBe(7) // 6,875
-    expect(capitalWithholdingSuggestion({ ...base, withheldTaxEur: 100 }).solidaritySurchargeEur).toBe(6) // 5,50
+  it('takes 5,5 % of the Kapitalertragsteuer as Soli, dropping sub-cent fractions (§ 4 SolZG)', () => {
+    expect(capitalWithholdingSuggestion({ ...base, withheldTaxCent: asCents(30864) }).solidaritySurchargeCent).toBe(1697)
+    expect(capitalWithholdingSuggestion(base).solidaritySurchargeCent).toBe(687) // 6,875
+    expect(capitalWithholdingSuggestion({ ...base, withheldTaxCent: asCents(10000) }).solidaritySurchargeCent).toBe(550) // 5,50
+  })
+
+  it.each([[30864, 2777], [30863, 2777], [100010, 9000]])('drops sub-cent church tax for %s', (tax, expected) => {
+    const fixed = { from: 0.09, to: 0.09 }
+    expect(capitalWithholdingSuggestion({ ...base, withheldTaxCent: asCents(tax), membership: { kind: 'member', church: 'EV' }, churchRate: fixed }).churchTaxCent).toBe(expected)
   })
 
   it('church tax is the church rate of the Kapitalertragsteuer, 0 without a church, open while the rate is', () => {
     const member = { kind: 'member', church: 'EV' } as const
-    expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.09, to: 0.09 } }).churchTaxEur).toBe(11) // 11,25
-    expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.08, to: 0.08 } }).churchTaxEur).toBe(10)
-    expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.08, to: 0.09 } }).churchTaxEur).toBeNull()
-    expect(capitalWithholdingSuggestion({ ...base, membership: { kind: 'unknown' } }).churchTaxEur).toBeNull()
-    expect(capitalWithholdingSuggestion(base).churchTaxEur).toBe(0)
+    expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.09, to: 0.09 } }).churchTaxCent).toBe(1125) // 11,25
+    expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.08, to: 0.08 } }).churchTaxCent).toBe(1000)
+    expect(capitalWithholdingSuggestion({ ...base, membership: member, churchRate: { from: 0.08, to: 0.09 } }).churchTaxCent).toBeNull()
+    expect(capitalWithholdingSuggestion({ ...base, membership: { kind: 'unknown' } }).churchTaxCent).toBeNull()
+    expect(capitalWithholdingSuggestion(base).churchTaxCent).toBe(0)
   })
 
   it('needs both a member and a fixed rate: an open membership or a missing rate stays open', () => {
     const fixed = { from: 0.09, to: 0.09 }
-    expect(capitalWithholdingSuggestion({ ...base, membership: { kind: 'unknown' }, churchRate: fixed }).churchTaxEur).toBeNull()
-    expect(capitalWithholdingSuggestion({ ...base, membership: { kind: 'member', church: 'RK' }, churchRate: null }).churchTaxEur).toBeNull()
+    expect(capitalWithholdingSuggestion({ ...base, membership: { kind: 'unknown' }, churchRate: fixed }).churchTaxCent).toBeNull()
+    expect(capitalWithholdingSuggestion({ ...base, membership: { kind: 'member', church: 'RK' }, churchRate: null }).churchTaxCent).toBeNull()
   })
 
   it('nothing follows without the Kapitalertragsteuer', () => {
-    const none = capitalWithholdingSuggestion({ ...base, withheldTaxEur: null })
-    expect(none.solidaritySurchargeEur).toBeNull()
-    expect(none.churchTaxEur).toBeNull()
+    const none = capitalWithholdingSuggestion({ ...base, withheldTaxCent: null })
+    expect(none.solidaritySurchargeCent).toBeNull()
+    expect(none.churchTaxCent).toBeNull()
   })
 
   it('the Sparer-Pauschbetrag covers income up to 1.000 €, a couple’s up to 2.000 € (§ 20 Abs. 9 EStG)', () => {
-    expect(capitalWithholdingSuggestion({ ...base, incomeEur: 1000 }).allowanceCoversIncome).toBe(true)
-    expect(capitalWithholdingSuggestion({ ...base, incomeEur: 1001 }).allowanceCoversIncome).toBe(false)
-    expect(capitalWithholdingSuggestion({ ...base, incomeEur: 1800, jointAssessment: true })).toMatchObject({ allowanceEur: 2000, allowanceCoversIncome: true })
-    expect(capitalWithholdingSuggestion({ ...base, incomeEur: 0 }).allowanceCoversIncome).toBe(false)
-    expect(capitalWithholdingSuggestion({ ...base, incomeEur: null }).allowanceCoversIncome).toBe(false)
+    expect(capitalWithholdingSuggestion({ ...base, incomeCent: asCents(100000) }).allowanceCoversIncome).toBe(true)
+    expect(capitalWithholdingSuggestion({ ...base, incomeCent: asCents(100100) }).allowanceCoversIncome).toBe(false)
+    expect(capitalWithholdingSuggestion({ ...base, incomeCent: asCents(180000), jointAssessment: true })).toMatchObject({ allowanceCent: 200000, allowanceCoversIncome: true })
+    expect(capitalWithholdingSuggestion({ ...base, incomeCent: asCents(0) }).allowanceCoversIncome).toBe(false)
+    expect(capitalWithholdingSuggestion({ ...base, incomeCent: null }).allowanceCoversIncome).toBe(false)
   })
 })
 

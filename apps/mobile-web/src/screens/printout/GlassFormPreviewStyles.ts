@@ -49,6 +49,9 @@ export function makeStyles(t: UiTheme) {
     marginTop: 2,
   }
   const toggleButton: ViewStyle = {
+    maxWidth: '100%',
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: t.space.s3,
     paddingVertical: t.space.s2,
     borderRadius: t.radius.pille,
@@ -57,6 +60,7 @@ export function makeStyles(t: UiTheme) {
     backgroundColor: t.color.karte,
   }
   const toggleButtonText: TextStyle = {
+    flexShrink: 1,
     ...t.type.label,
     color: t.color.tinte,
   }

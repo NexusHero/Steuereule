@@ -20,6 +20,7 @@ describe('isWithinEmployeeAllowance', () => {
   it('is false when the draft has an effect, an open effect or another source', () => {
     expect(isWithinEmployeeAllowance({ ...zeroWorkExpense, deltaEur: 12 })).toBe(false)
     expect(isWithinEmployeeAllowance({ ...zeroWorkExpense, effect: 'not-computable' })).toBe(false)
+    expect(isWithinEmployeeAllowance({ ...zeroWorkExpense, effect: 'computed' })).toBe(false)
     expect(isWithinEmployeeAllowance({ ...zeroWorkExpense, sourceId: 'estg-10b' })).toBe(false)
   })
 })
@@ -32,6 +33,7 @@ describe('formatDraftValue', () => {
 
   it('shows other amounts in euros', () => {
     expect(formatDraftValue('lstb', 'bruttoarbeitslohn', '45000')).toBe(`45.000${NBSP}€`)
+    expect(formatDraftValue('commute', 'workEquipmentEur', '1234.56')).toBe(`1.234,56${NBSP}€`)
     expect(formatDraftValue('commute', 'workEquipmentEur', '480')).toBe(`480${NBSP}€`)
     expect(formatDraftValue('lstb', 'solidaritaetszuschlag', '12.5')).toBe(`12,50${NBSP}€`)
     expect(formatDraftValue('interview', 'fortbildung-kosten', '1500')).toBe(`1.500${NBSP}€`)
@@ -43,8 +45,21 @@ describe('formatDraftValue', () => {
     expect(formatDraftValue('interview', 'spenden-betrag', '1200 €')).toBe(`1.200${NBSP}€`)
   })
 
-  it('leaves values that are not amounts as they are', () => {
-    expect(formatDraftValue('commute', 'oneWayKm', '12')).toBe('12')
+  it('shows distances with their unit exactly once, including previous values', () => {
+    expect(formatDraftValue('commute', 'oneWayKm', '12')).toBe('12' + NBSP + 'km')
+    expect(formatDraftValue('commute', 'secondOneWayKm', '24')).toBe('24' + NBSP + 'km')
+    expect(formatDraftValue('commute', 'oneWayKm', '12 km')).toBe('12 km')
+    expect(formatDraftValue('interview', 'weg', '24')).toBe('24' + NBSP + 'km')
+  })
+
+  it('labels workday counts once, including singular and zero', () => {
+    expect(formatDraftValue('commute', 'homeOfficeDays', '120')).toBe('120' + NBSP + 'Tage')
+    expect(formatDraftValue('commute', 'travelDays', '1')).toBe('1' + NBSP + 'Tag')
+    expect(formatDraftValue('commute', 'sickDays', '0')).toBe('0' + NBSP + 'Tage')
+    expect(formatDraftValue('commute', 'homeOfficeDays', '12 Tage')).toBe('12 Tage')
+  })
+
+  it('leaves ordinary text as entered', () => {
     expect(formatDraftValue('chLohnausweis', 'krankentaggeldArbeitgeberProzent', '50')).toBe('50')
     expect(formatDraftValue('chLohnausweis', 'arbeitgeberName', 'Muster AG')).toBe('Muster AG')
     expect(formatDraftValue('lstb', 'bruttoarbeitslohn', 'unklar')).toBe('unklar')

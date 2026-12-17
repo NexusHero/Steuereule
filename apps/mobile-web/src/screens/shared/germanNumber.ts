@@ -1,3 +1,19 @@
+import { exactCentsFromText, type Cents, type Rappen } from '@steuereule/core'
+
+/** Ungrouped input text for a previously validated EUR or CHF amount. */
+export function moneyInputText(count: Cents | Rappen): string {
+  const digits = String(Math.abs(count)).padStart(3, '0')
+  return `${count < 0 ? '-' : ''}${digits.slice(0, -2)},${digits.slice(-2)}`
+}
+
+/** Preserve compact whole euros, but always show both digits of a fractional wage. */
+export function wageInputText(value: number | string | null | undefined): string {
+  if (value == null) return ''
+  const raw = String(value)
+  if (!/^\d+\.\d{1,2}$/.test(raw)) return raw.replace('.', ',')
+  return moneyInputText(exactCentsFromText(raw))
+}
+
 /**
  * The one parser for amounts typed the German way (WEB-13, WEB-46): thousands grouped with dots (Swiss
  * documents: apostrophes or spaces), decimals after a comma; a point followed by one or two digits is read as

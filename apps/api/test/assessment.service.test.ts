@@ -1,3 +1,4 @@
+import { asRappen } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): BescheidService against the fake repositories. Mirrors
 // beleg.service.test.ts. The full real-Postgres proof (ciphertext at rest, audit atomicity,
 // cross-user isolation, the real Abgleich through the computed stand) lives in
@@ -54,19 +55,31 @@ describe('BescheidService', () => {
   })
 
   describe('setFeld — the guided mask, with a derived Abgleich (nie still)', () => {
+    it('combines German earnings with the same rappen-based lines as the Swiss certificate', async () => {
+      seedEmployeeIncome(50_000)
+      interview.seed(USER_ID, YEAR, { job: 'Angestellt', 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })
+      await ch.setField(USER_ID, YEAR, 'bruttolohn-total', asRappen(123401))
+      await ch.setNGre(USER_ID, YEAR, { agreedDays: '220', roundTrips: '220', nonReturnLimit: '60' })
+      await ch.setExchangeRate(USER_ID, YEAR, { month: String(YEAR), rate: 1.065, mode: 'jahresdurchschnitt' })
+      const state = await service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: 5000000 })
+      expect(state.reconciliation.deviations).toMatchObject([
+        { field: 'einnahmen', assessment: 5000000, calculated: 5131400, difference: -131400 },
+      ])
+    })
+
     it('an erfasst figure that deviates from the computed stand is a named diff', async () => {
       seedEmployeeIncome(50_000)
-      const state = await service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: 48_000 })
+      const state = await service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: 4800000 })
 
-      expect(state.fields[0]).toEqual({ id: 'einnahmen', kind: 'erfasst', value: 48_000 })
+      expect(state.fields[0]).toEqual({ id: 'einnahmen', kind: 'erfasst', value: 4800000 })
       expect(state.reconciliation.deviations).toEqual([
-        { field: 'einnahmen', assessment: 48_000, calculated: 50_000, difference: -2_000 },
+        { field: 'einnahmen', assessment: 4800000, calculated: 5000000, difference: -200000 },
       ])
     })
 
     it('a matching figure produces no deviation', async () => {
       seedEmployeeIncome(50_000)
-      const state = await service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: 50_000 })
+      const state = await service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: 5000000 })
       expect(state.reconciliation.deviations).toEqual([])
     })
 
@@ -76,7 +89,7 @@ describe('BescheidService', () => {
     })
 
     it('a negative amount on a non-signed field is rejected', async () => {
-      await expect(service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: -1 })).rejects.toThrow(/valid whole-euro/)
+      await expect(service.setField(USER_ID, YEAR, 'einnahmen', { kind: 'erfasst', value: -100 })).rejects.toThrow(/valid amount/)
     })
   })
 
@@ -134,8 +147,8 @@ describe('BescheidService', () => {
     it('records how the Einspruch ended, with the amount it changed', async () => {
       await service.setStatus(USER_ID, YEAR, { status: 'geprüft' })
       await service.setAppeal(USER_ID, YEAR, { reason: 'betrag-falsch', date: '2026-07-03' })
-      const state = await service.setAppealOutcome(USER_ID, YEAR, { outcome: 'teilweise', amount: 140 })
-      expect(state).toMatchObject({ status: 'einspruch-eingelegt', appealDate: '2026-07-03', appealOutcome: 'teilweise', appealOutcomeAmount: 140 })
+      const state = await service.setAppealOutcome(USER_ID, YEAR, { outcome: 'teilweise', amount: 14000 })
+      expect(state).toMatchObject({ status: 'einspruch-eingelegt', appealDate: '2026-07-03', appealOutcome: 'teilweise', appealOutcomeAmount: 14000 })
     })
 
     it('has no outcome without an Einspruch, and no unknown one', async () => {
@@ -156,7 +169,7 @@ describe('BescheidService', () => {
 
     it('shows the same diff as the Verlauf once the frozen version and the Bescheid are there', async () => {
       const versions = new FakeFilingVersionRepository()
-      versions.seed({
+      versions.seedEuros({
         userId: USER_ID,
         taxYear: 2024,
         number: 1,
@@ -166,11 +179,11 @@ describe('BescheidService', () => {
         estimateAtSubmission: null,
       })
       const withVersions = new AssessmentService(repository, taxCaseReaderOver({ wageTaxCertificate: lstb, interview, salaryStatement: ch }), new AuditService(auditRepository), versions)
-      await withVersions.setField(USER_ID, 2024, 'homeofficeA', { kind: 'erfasst', value: 1_080 })
-      const state = await withVersions.setField(USER_ID, 2024, 'erstattung', { kind: 'erfasst', value: 845 })
+      await withVersions.setField(USER_ID, 2024, 'homeofficeA', { kind: 'erfasst', value: 108000 })
+      const state = await withVersions.setField(USER_ID, 2024, 'erstattung', { kind: 'erfasst', value: 84500 })
 
-      expect(state.positions.find((p) => p.id === 'homeofficeA')).toEqual({ id: 'homeofficeA', kind: 'erfasst', value: 1_080 })
-      expect(state.diff?.ownDeviations).toMatchObject([{ position: 'homeofficeA', declared: 1_260, assessed: 1_080, refundEffect: -56 }])
+      expect(state.positions.find((p) => p.id === 'homeofficeA')).toEqual({ id: 'homeofficeA', kind: 'erfasst', value: 108000 })
+      expect(state.diff?.ownDeviations).toMatchObject([{ position: 'homeofficeA', declared: 126000, assessed: 108000, refundEffect: -5600 }])
       // Only what was read is compared: the unread wage, zvE, tax and credit are not deviations.
       expect(state.diff?.counts).toMatchObject({ deviations: 1, notRead: 5 })
     })
@@ -184,7 +197,7 @@ describe('BescheidService', () => {
   describe('cross-user isolation', () => {
     it('never leaks another user’s Bescheid', async () => {
       seedEmployeeIncome(50_000)
-      await service.setField('someone-else', YEAR, 'einnahmen', { kind: 'erfasst', value: 1 })
+      await service.setField('someone-else', YEAR, 'einnahmen', { kind: 'erfasst', value: 100 })
 
       const mine = await service.getState(USER_ID, YEAR)
       expect(mine.fields[0]).toEqual({ id: 'einnahmen', kind: 'offen' })

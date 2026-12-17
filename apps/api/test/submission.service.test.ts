@@ -1,3 +1,5 @@
+import { centsFromEuro, euroFromCents } from '@steuereule/core'
+import { exactRappenFromText } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the Abgabe (ADR-0098 §8) against fakes. The user prints the forms, files
 // them himself and says so in the cockpit; the version frozen then is what the Bescheid-Abgleich compares.
 import { describe, expect, it } from 'vitest'
@@ -34,7 +36,7 @@ const commute = (workEquipmentEur: number): CommuteInputs => ({
   oneWayKm: null,
   transport: null,
   workplace: null,
-  workEquipmentEur,
+  workEquipmentEur: centsFromEuro(workEquipmentEur),
 })
 
 function setup() {
@@ -56,6 +58,7 @@ function setup() {
   void commutes.save(USER, YEAR, commute(1_400))
 
   const yearRepo: YearHistoryRepository = {
+    filingRecord: async (userId, year) => ({ status: await submissions.yearStatus(userId, year) }),
     yearsOf: async (userId) => ((await submissions.yearStatus(userId, YEAR)) === null ? [] : [{ year: YEAR, status: await submissions.yearStatus(userId, YEAR), hasData: true, filedElsewhere: null }]),
     setFiledElsewhere: async () => undefined,
   }
@@ -64,7 +67,7 @@ function setup() {
 }
 
 const bescheid = (assessments: FakeAssessmentRepository, values: Record<string, number>) =>
-  Promise.all(Object.entries(values).map(([field, value]) => assessments.setField(USER, YEAR, field as never, String(value))))
+  Promise.all(Object.entries(values).map(([field, value]) => assessments.setField(USER, YEAR, field as never, centsFromEuro(value))))
 
 describe('SubmissionService.submit', () => {
   it('freezes the return as it stands today, in the positions of the Bescheid-Abgleich', async () => {
@@ -77,14 +80,14 @@ describe('SubmissionService.submit', () => {
     expect(version).toMatchObject({ userId: USER, taxYear: YEAR, number: 1, filingType: 'einzel', submittedOn: '2026-03-14' })
     const estimate = await estimates.getState(USER, YEAR)
     if (estimate.kind !== 'spanne') throw new Error('the fixture must be estimable')
-    const mid = (r: { from: number; to: number }) => Math.round((r.from + r.to) / 2)
+    const mid = (r: { from: number; to: number }) => centsFromEuro(Math.round((r.from + r.to) / 200))
     expect(version.positions).toMatchObject({
-      bruttoarbeitslohnA: 48_200,
-      arbeitsmittelA: 1_400,
-      werbungskostenA: 1_400,
+      bruttoarbeitslohnA: centsFromEuro(48_200),
+      arbeitsmittelA: centsFromEuro(1_400),
+      werbungskostenA: centsFromEuro(1_400),
       zuVersteuerndesEinkommen: mid(estimate.taxableIncome),
       festgesetzteSteuer: mid(estimate.incomeTax),
-      anrechnung: 7_457,
+      anrechnung: centsFromEuro(7_457),
       erstattung: mid(estimate.result),
     })
     expect(version.positions.bruttoarbeitslohnB).toBeUndefined()
@@ -96,7 +99,7 @@ describe('SubmissionService.submit', () => {
   const swissCertificate = (): CrossBorderSalaryStatementRecord => ({
     userId: USER,
     taxYear: YEAR,
-    fields: { 'bruttolohn-total': '60000', 'ahv-beitraege': '4000', 'berufliche-vorsorge': '3000', quellensteuer: '2000' } as CrossBorderSalaryStatementRecord['fields'],
+    fields: { 'bruttolohn-total': exactRappenFromText('60000'), 'ahv-beitraege': exactRappenFromText('4000'), 'berufliche-vorsorge': exactRappenFromText('3000'), quellensteuer: exactRappenFromText('2000') } as CrossBorderSalaryStatementRecord['fields'],
     bemerkungen: null,
     saeule3aChf: null,
     krankenkasseChf: null,
@@ -104,7 +107,7 @@ describe('SubmissionService.submit', () => {
     exchangeRateValue: 1,
     exchangeRateMode: 'amtlich',
     exchangeRateReceiptId: null,
-    nGre: { familienzulagenChf: '0', krankentaggeldChf: '0', pkArbeitnehmerChf: '3000', pkArbeitgeberChf: '3000' } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+    nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('3000'), pkArbeitgeberChf: exactRappenFromText('3000') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
   })
 
   it('freezes the German and the Swiss wage of one year together, the Werbungskosten the estimate used and no prepayments as credit', async () => {
@@ -119,13 +122,13 @@ describe('SubmissionService.submit', () => {
     const person = estimate.breakdown!.persons![0]!
     const positions = (await versions.findLatest(USER, YEAR))!.positions
     // The German certificate says 48.200 €, the Swiss one 60.000 CHF at the rate 1: both are declared.
-    expect(person.grossWageEur).toBe(108_200)
-    expect(positions.bruttoarbeitslohnA).toBe(person.grossWageEur)
-    expect(positions.werbungskostenA).toBe(person.workExpensesEur)
+    expect(person.grossWageEur).toBe(10_820_000)
+    expect(positions.bruttoarbeitslohnA).toBe(person.grossWageEur!)
+    expect(positions.werbungskostenA).toBe(person.workExpensesEur!)
     // Wage tax and Swiss withholding tax, not the 9.000 € prepaid.
-    expect(positions.anrechnung).toBe(person.wageTaxEur)
-    expect(positions.anrechnung).toBeLessThan(9_000 + (person.wageTaxEur ?? 0))
-    expect(estimate.prepayments).toBe(9_000)
+    expect(positions.anrechnung).toBe(person.wageTaxEur!)
+    expect(positions.anrechnung).toBeLessThan(900_000 + (person.wageTaxEur ?? 0))
+    expect(estimate.prepayments).toBe(900_000)
   })
 
   it('a second submission replaces the version (a corrected return) and says so', async () => {
@@ -138,7 +141,7 @@ describe('SubmissionService.submit', () => {
     expect(result).toEqual({ status: 'eingereicht', submittedOn: '2026-04-02', replacedPrevious: true })
     const version = (await versions.findLatest(USER, YEAR))!
     expect(version.number).toBe(2)
-    expect(version.positions.arbeitsmittelA).toBe(1_900)
+    expect(version.positions.arbeitsmittelA).toBe(centsFromEuro(1_900))
     expect(await versions.listLatestForUser(USER)).toHaveLength(1)
   })
 
@@ -154,7 +157,7 @@ describe('SubmissionService.submit', () => {
 
     const version = (await versions.findLatest(USER, YEAR))!
     expect(version.filingType).toBe('zusammen')
-    expect(version.positions).toMatchObject({ bruttoarbeitslohnA: 48_200, bruttoarbeitslohnB: 41_200, arbeitsmittelB: 210, werbungskostenB: 1_230 })
+    expect(version.positions).toMatchObject({ bruttoarbeitslohnA: centsFromEuro(48_200), bruttoarbeitslohnB: centsFromEuro(41_200), arbeitsmittelB: centsFromEuro(210), werbungskostenB: centsFromEuro(1_230) })
   })
 
   it.each([
@@ -250,7 +253,7 @@ describe('the Verlauf after the Abgabe (ADR-0098 §1, §8)', () => {
     const filed = (await versions.findLatest(USER, YEAR))!.positions
     // After filing, the user raises the Arbeitsmittel; the Finanzamt recognises only 900 of the filed 1.400.
     await commutes.save(USER, YEAR, commute(2_500))
-    await bescheid(assessments, { ...filed, arbeitsmittelA: 900, werbungskostenA: 1_230 })
+    await bescheid(assessments, { ...Object.fromEntries(Object.entries(filed).map(([id, value]) => [id, euroFromCents(value)])), arbeitsmittelA: 900, werbungskostenA: 1_230 })
     await assessments.setDate(USER, YEAR, '2026-10-30')
 
     const verlauf = await history.get(USER, TODAY)
@@ -258,6 +261,6 @@ describe('the Verlauf after the Abgabe (ADR-0098 §1, §8)', () => {
     expect(verlauf.list.find((l) => l.year === YEAR)).toMatchObject({ year: YEAR, kind: 'bescheid', deviations: 1, noDiffReason: null })
     const diff = verlauf.diffs.find((d) => d.year === YEAR)!
     expect(diff.submittedOn).toBe('2026-03-14')
-    expect(diff.diff.ownDeviations.map((d) => [d.position, d.declared, d.assessed])).toEqual([['arbeitsmittelA', 1_400, 900]])
+    expect(diff.diff.ownDeviations.map((d) => [d.position, d.declared, d.assessed])).toEqual([['arbeitsmittelA', centsFromEuro(1_400), centsFromEuro(900)]])
   })
 })

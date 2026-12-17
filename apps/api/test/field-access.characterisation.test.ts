@@ -48,6 +48,7 @@ function sampleValue(screen: Screen, field: string): string {
     if (['periodTo', 'secondTo'].includes(field)) return '31.12.2025'
     if (field === 'workplace' || field === 'secondWorkplace') return 'Werkstr. 1, 79539 Lörrach'
   }
+  if (screen === 'vermietung' && field === 'anschaffungsdatum') return '2024-06-01'
   if (screen === 'assessment') {
     if (field === 'assessmentDate') return '2026-06-15'
     if (field === 'erlaeuterungen') return '  Die Fahrtkosten wurden gekürzt.  '

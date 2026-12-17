@@ -2,18 +2,19 @@ import type { ReactElement } from 'react'
 import { locateQuestion } from '@steuereule/core'
 import { MasterDataScreen } from '../../screens/master-data/MasterDataScreen'
 import { CrossBorderScreen } from '../../screens/cross-border/CrossBorderScreen'
-import { CapitalScreen } from '../../screens/capital/CapitalScreen'
-import { RentalScreen } from '../../screens/rental/RentalScreen'
 import { ChildrenScreen } from '../../screens/children/ChildrenScreen'
 import { LstbScreen } from '../../screens/lstb/LstbScreen'
 import { WorkdaysScreen } from '../../screens/workdays/WorkdaysScreen'
 import { PensionerScreen } from '../../screens/pension/PensionerScreen'
 import { CatalogScreen, type CatalogScreenEntry } from '../../screens/catalog/CatalogScreen'
-import { AssessmentScreen } from '../../screens/assessment/AssessmentScreen'
-import { PrepaymentScreen } from '../../screens/prepayment/PrepaymentScreen'
+import { AssessmentScreen, RentalScreen, CapitalScreen, PrepaymentScreen } from '../deferredMasks'
 import type { Mask } from '../masks'
 
 export interface MaskScreenOptions {
+  /** Capital and rental continue to the next interview step after an explicit save. */
+  readonly onDone?: () => void
+  readonly fromCheck?: boolean
+  readonly partnerName?: string
   /** For `interview`: the question whose page opens; without it the interview starts at its minimal gate (#488). */
   readonly field?: string | undefined
   /** For `lstb`: the route follows a year switched inside the LStB. Without it the LStB offers no switch. */
@@ -25,13 +26,14 @@ export interface MaskScreenOptions {
  * to the route's own screen. WEB-43: every mask works on the route's year, never a default.
  */
 export function maskScreenFor(mask: Mask, year: number, back: () => void, options: MaskScreenOptions = {}): ReactElement {
+  const partner = options.partnerName === undefined ? {} : { partnerName: options.partnerName }
   switch (mask) {
     case 'stammdaten':
-      return <MasterDataScreen taxYear={year} onBack={back} />
+      return <MasterDataScreen taxYear={year} onBack={back} fromCheck={options.fromCheck === true} />
     case 'commute':
-      return <WorkdaysScreen taxYear={year} onDone={back} onBack={back} />
+      return <WorkdaysScreen {...partner} taxYear={year} onDone={back} onBack={back} />
     case 'chLohnausweis':
-      return <CrossBorderScreen taxYear={year} onDone={back} />
+      return <CrossBorderScreen {...partner} taxYear={year} onDone={back} onBack={back} />
     case 'kind':
       return <ChildrenScreen taxYear={year} onDone={back} onBack={back} />
     case 'assessment':
@@ -45,9 +47,9 @@ export function maskScreenFor(mask: Mask, year: number, back: () => void, option
     case 'rente':
       return <PensionerScreen taxYear={year} onDone={back} onBack={back} />
     case 'kapital':
-      return <CapitalScreen taxYear={year} onDone={back} onBack={back} />
+      return <CapitalScreen taxYear={year} onDone={options.onDone ?? back} onBack={back} />
     case 'vermietung':
-      return <RentalScreen taxYear={year} onDone={back} onBack={back} />
+      return <RentalScreen taxYear={year} onDone={options.onDone ?? back} onBack={back} />
     case 'vorauszahlung':
       return <PrepaymentScreen taxYear={year} onBack={back} />
     case 'sonderausgaben':

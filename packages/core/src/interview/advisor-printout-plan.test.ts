@@ -1,3 +1,4 @@
+import { asCents, asRappen } from '../common/cents'
 import { describe, expect, it } from 'vitest'
 import {
   asksWhatIsMissing,
@@ -204,6 +205,68 @@ describe('planPrintoutGaps — the questions that close each gap', () => {
     expect(keysOf(noB)).toEqual(['A|kopplung.filingType'])
   })
 
+  it('asks for an acquisition date and an independent AfA statement on the affected property', () => {
+    const plan = planPrintoutGaps(['anlageVAfaNeu'], { ...single, rentals: ['Objekt 1', 'Objekt 2'] }, {
+      'A|vermietung:Objekt 1.depreciationAsLastYear': 'false',
+      'A|vermietung:Objekt 2.depreciationAsLastYear': 'true',
+    })
+    expect(keysOf(plan)).toContain('A|vermietung:Objekt 1.anschaffungsdatum')
+    expect(keysOf(plan)).toContain('A|vermietung:Objekt 1.depreciationStatement')
+    expect(keysOf(plan)).not.toContain('A|vermietung:Objekt 2.depreciationStatement')
+  })
+
+  it('checks a rounded statement on the euro line even when the cost arrives as cents', () => {
+    const plan = planPrintoutGaps(['anlageVAfaNeu'], { ...single, taxYear: 2025, rentals: ['V'] }, {
+      'A|vermietung:V.depreciationAsLastYear': 'false',
+      'A|vermietung:V.baujahr': '1995',
+      'A|vermietung:V.anschaffungskosten': asCents(15_002_500),
+      'A|vermietung:V.mieteinnahmen': asCents(900_000), 'A|vermietung:V.werbungskosten': asCents(0),
+      'A|vermietung:V.strasse': 'Testweg', 'A|vermietung:V.hausnummer': '1',
+      'A|vermietung:V.plz': '10115', 'A|vermietung:V.city': 'Berlin',
+      'A|vermietung:V.anschaffungsdatum': '2024-03-01',
+      'A|vermietung:V.depreciationStatement': asCents(300_100),
+    })
+    expect(plan.unplanned).toEqual([])
+    expect(plan.questions).toEqual([])
+  })
+
+  it('does not ask for a premium share on zero, or mistake a recorded rappen amount for francs', () => {
+    const keys = keysOf(planPrintoutGaps(['grenzgaenger'], single, { 'A|chLohnausweis.krankentaggeldChf': asRappen(0) }))
+    expect(keys).not.toContain('A|chLohnausweis.krankentaggeldArbeitgeberProzent')
+    const values = {
+      'A|chLohnausweis.bruttolohn-total': asRappen(9_000_001),
+      'A|chLohnausweis.ahv-beitraege': asRappen(538_000),
+      'A|chLohnausweis.steuerfreiesKrankentaggeldChf': asRappen(600_001),
+    }
+    const plan = planPrintoutGaps(['regelKrankentaggeld'], { ...single, taxYear: 2025 }, values)
+    const legacy = planPrintoutGaps(['regelKrankentaggeld'], { ...single, taxYear: 2025 }, {
+      'A|chLohnausweis.bruttolohn-total': '90000',
+      'A|chLohnausweis.ahv-beitraege': '5380',
+      'A|chLohnausweis.steuerfreiesKrankentaggeldChf': '6000',
+    })
+    expect(JSON.stringify(legacy.questions)).toContain('ohne das Taggeld')
+    expect(plan).toEqual(legacy)
+  })
+
+  it('states why a new AfA cannot print instead of requesting unhelpful values', () => {
+    const plan = (taxYear: number, amount?: string) => planPrintoutGaps(['anlageVAfaNeu'], { ...single, taxYear, rentals: ['V'] }, {
+      'A|vermietung:V.depreciationAsLastYear': 'false',
+      'A|vermietung:V.baujahr': '1995',
+      'A|vermietung:V.anschaffungskosten': '150000',
+      'A|vermietung:V.anschaffungsdatum': amount ? '2024-03-01' : null,
+      'A|vermietung:V.depreciationStatement': amount ?? null,
+    })
+    expect(keysOf(plan(2022))).not.toContain('A|vermietung:V.anschaffungsdatum')
+    expect(keysOf(plan(2022))).not.toContain('A|vermietung:V.depreciationStatement')
+    expect(plan(2022).unplanned).toEqual(['anlageVAfa2022'])
+    expect(plan(2025, '2800').unplanned).toEqual(['anlageVAfaAbweichung'])
+    expect(plan(2025, '3000').unplanned).toEqual([])
+    expect(plan(2024, '2500').unplanned).toEqual([])
+    expect(planPrintoutGaps(['anlageVAfaNeu'], { ...single, taxYear: 2025, rentals: ['V'] }, {
+      'A|vermietung:V.depreciationAsLastYear': 'true', 'A|vermietung:V.anschaffungsdatum': '2025-03-01',
+    }).unplanned).toEqual(['anlageVAfaVorjahr'])
+  })
+
   it('names the master data of A by the code, and rental gaps by the object', () => {
     const plan = planPrintoutGaps(['name', 'vorname', 'geburtsdatum', 'iban', 'vermietung'], { ...single, rentals: ['Objekt 1'] }, {
       'A|vermietung:Objekt 1.mieteinnahmen': '14400',
@@ -304,6 +367,10 @@ describe('asksWhatIsMissing', () => {
 describe('printoutGapFollowUp — the deterministic question when the model leaves it out', () => {
   const plan = planPrintoutGaps(['kapital', 'grenzgaengerPersonB'], { ...couple, children: [] }, { 'A|interview.kap-depot': null, 'A|kapital.inhaber': null })
   const asked = { plan, message: 'Fehlt noch etwas?', reply: 'Alles sieht gut aus.', previousDraftsApplied: false, stagedKeys: [] }
+
+  it('keeps a document question about one payment separate from the entire print checklist', () => {
+    expect(printoutGapFollowUp({ ...asked, message: 'Person B hat Krankentaggeld erhalten. Was fehlt noch?' })).toBeNull()
+  })
 
   it('asks the next open questions when the user asks what is missing and the model did not', () => {
     const result = printoutGapFollowUp(asked)!

@@ -1,3 +1,5 @@
+import { exactRappenFromText } from '@steuereule/core'
+import { asCents } from '@steuereule/core'
 // ADR-0093: the fixed rules on the one write path of masks and owl drafts.
 import { annexNGreAmounts, annualAverageRate, wageTaxCertificateStatus } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
@@ -7,7 +9,7 @@ import { ChSalaryCertificateService } from '../src/ch-salary-certificate/ch-sala
 import { CommuteService } from '../src/commute/commute.service.js'
 import { ConfirmationService } from '../src/confirmation/confirmation.service.js'
 import { fieldAccessFrom } from '../src/confirmation/field-access.js'
-import { wageTaxCertificateDataFrom } from '../src/lstb/lstb-data.js'
+import { certificateInCents } from '@steuereule/core'
 import { LstbService } from '../src/lstb/lstb.service.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeCapitalRepository } from './fakes/fake-capital.repository.js'
@@ -42,7 +44,7 @@ describe('LStB Zeilen 22–27 through the field access', () => {
     await write('lstb.pvArbeitnehmer', '0')
     expect((await lstb.findForUserAndYear('u', YEAR))?.sozialversicherung ?? null).toBeNull()
     await write('lstb.avArbeitnehmer', '520')
-    expect((await lstb.findForUserAndYear('u', YEAR))?.sozialversicherung).toBe('6670')
+    expect((await lstb.findForUserAndYear('u', YEAR))?.sozialversicherung).toBe(667000)
   })
 
   it('counts the social security as open while Zeile 25 or 26 is filled and Zeile 24 unanswered', async () => {
@@ -50,23 +52,23 @@ describe('LStB Zeilen 22–27 through the field access', () => {
     for (const [field, value] of [['bruttoarbeitslohn', '60000'], ['lohnsteuer', '9000'], ['rvArbeitnehmer', '6150'], ['kvArbeitnehmer', '3100'], ['pvArbeitnehmer', '640'], ['avArbeitnehmer', '520']]) {
       await write(`lstb.${field}`, value!)
     }
-    const open = wageTaxCertificateStatus(wageTaxCertificateDataFrom(await lstb.findForUserAndYear('u', YEAR)))
+    const open = wageTaxCertificateStatus(certificateInCents(await lstb.findForUserAndYear('u', YEAR)))
     expect(open).toEqual({ kind: 'unvollstaendig', open: ['sozialversicherung'], unclear: [] })
     await write('lstb.zuschuesseKvPv', '0')
-    const complete = wageTaxCertificateStatus(wageTaxCertificateDataFrom(await lstb.findForUserAndYear('u', YEAR)))
-    expect(complete).toMatchObject({ kind: 'vollstaendig', sozialversicherung: 10410 })
+    const complete = wageTaxCertificateStatus(certificateInCents(await lstb.findForUserAndYear('u', YEAR)))
+    expect(complete).toMatchObject({ kind: 'vollstaendig', sozialversicherung: asCents(1041000) })
   })
 
   it('the mask writes the same lines and reads the open Zeile 24', async () => {
     const { lstb, audit } = setup()
     const service = new LstbService(lstb, audit, new FakeMarkingRepository())
-    const stored = await service.setLines('u', YEAR, { rvArbeitnehmer: 6150, kvArbeitnehmer: 3100, pvArbeitnehmer: 640, avArbeitnehmer: 520, solidaritaetszuschlag: 92.31 })
-    expect(stored).toMatchObject({ sozialversicherung: 10410, subsidyOpen: true, solidaritaetszuschlag: 92.31, rvArbeitgeber: null })
-    await service.setSubsidies('u', YEAR, { zuschuesseKvPv: 1500 })
-    expect(await service.getLines('u', YEAR)).toMatchObject({ subsidyOpen: false, zuschuesseKvPv: 1500 })
+    const stored = await service.setLines('u', YEAR, { rvArbeitnehmer: asCents(615000), kvArbeitnehmer: asCents(310000), pvArbeitnehmer: asCents(64000), avArbeitnehmer: asCents(52000), solidaritaetszuschlag: asCents(9231) })
+    expect(stored).toMatchObject({ sozialversicherung: asCents(1041000), subsidyOpen: true, solidaritaetszuschlag: asCents(9231), rvArbeitgeber: null })
+    await service.setSubsidies('u', YEAR, { zuschuesseKvPv: asCents(150000) })
+    expect(await service.getLines('u', YEAR)).toMatchObject({ subsidyOpen: false, zuschuesseKvPv: asCents(150000) })
     // A later save of one line keeps the others.
-    expect(await service.setLines('u', YEAR, { zuschussPv: 300 })).toMatchObject({ kvArbeitnehmer: 3100, zuschussPv: 300, sozialversicherung: 10410 })
-    await expect(service.setLines('u', YEAR, { kvArbeitnehmer: -1 })).rejects.toThrow(/whole-euro/)
+    expect(await service.setLines('u', YEAR, { zuschussPv: asCents(30000) })).toMatchObject({ kvArbeitnehmer: asCents(310000), zuschussPv: asCents(30000), sozialversicherung: asCents(1041000) })
+    await expect(service.setLines('u', YEAR, { kvArbeitnehmer: asCents(-100) })).rejects.toThrow(/whole cents/)
   })
 })
 
@@ -81,14 +83,14 @@ describe('days travelled and the shortest route', () => {
     await write('commute.travelDays', '205')
     const stated = await service.getState('u', YEAR)
     expect(stated.workdays?.commuteDays).toBe(205)
-    expect(stated.commuterAllowance).toBe(Math.round(205 * (20 * 0.3 + 10 * 0.38)))
+    expect(stated.commuterAllowance).toBe(100 * Math.round(205 * (20 * 0.3 + 10 * 0.38)))
   })
 
   it('a way claimed for one employer period gives nothing for the rest of the year', async () => {
     const { commute } = setup()
     const service = new CommuteService(commute)
     const state = await service.save('u', YEAR, { ...BASE, periodFrom: '01.09.2024', travelDays: 40 })
-    expect(state.commuterAllowance).toBe(Math.round(40 * (20 * 0.3 + 10 * 0.38)))
+    expect(state.commuterAllowance).toBe(100 * Math.round(40 * (20 * 0.3 + 10 * 0.38)))
     const derived = await service.save('u', YEAR, { ...BASE, periodFrom: '01.09.2024', travelDays: null })
     expect(derived.workdays?.commuteDays).toBeLessThan(90)
   })
@@ -96,7 +98,7 @@ describe('days travelled and the shortest route', () => {
   it('refuses more travel days than the period has working days', async () => {
     const { commute, write } = setup()
     await new CommuteService(commute).save('u', YEAR, { ...BASE, periodFrom: '01.12.2024' })
-    await expect(write('commute.travelDays', '40')).rejects.toThrow(/FAHRTAGE_WIDERSPRUCH|exceeds/)
+    await expect(write('commute.travelDays', '40')).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
   })
 
   it('stores the confirmation of the shortest route', async () => {
@@ -111,11 +113,11 @@ describe('Swiss certificate', () => {
   it('takes a negative Ziffer 7 from the owl and from the mask, and nothing negative elsewhere', async () => {
     const { chSalaryCertificate, interview, audit, write } = setup()
     await write('chLohnausweis.andere-leistungen', '-75')
-    expect((await chSalaryCertificate.findForUserAndYear('u', YEAR))?.fields['andere-leistungen']).toBe('-75')
+    expect((await chSalaryCertificate.findForUserAndYear('u', YEAR))?.fields['andere-leistungen']).toBe(-7500)
     const service = new ChSalaryCertificateService(chSalaryCertificate, interview, audit)
-    const state = await service.setField('u', YEAR, 'andere-leistungen', { kind: 'erfasst', value: -80 })
-    expect(state.fields.find((f) => f.id === 'andere-leistungen')).toMatchObject({ kind: 'erfasst', value: -80 })
-    await expect(service.setField('u', YEAR, 'lohn', { kind: 'erfasst', value: -80 })).rejects.toThrow(/non-negative/)
+    const state = await service.setField('u', YEAR, 'andere-leistungen', { kind: 'erfasst', value: exactRappenFromText('-80') })
+    expect(state.fields.find((f) => f.id === 'andere-leistungen')).toMatchObject({ kind: 'erfasst', value: exactRappenFromText('-80') })
+    await expect(service.setField('u', YEAR, 'lohn', { kind: 'erfasst', value: exactRappenFromText('-80') })).rejects.toThrow(/non-negative/)
   })
 
   it('deducts the family allowance only when Ziffer 8 contains it', async () => {
@@ -136,11 +138,11 @@ describe('Swiss certificate', () => {
     // The mask saves each provision field with its own request; a field the request leaves out stays as it is.
     const { chSalaryCertificate, interview, audit } = setup()
     const service = new ChSalaryCertificateService(chSalaryCertificate, interview, audit)
-    await service.setProvision('u', YEAR, { krankenkasseChf: 3593 })
-    await service.setProvision('u', YEAR, { saeule3aChf: 0 })
-    expect(await chSalaryCertificate.findForUserAndYear('u', YEAR)).toMatchObject({ krankenkasseChf: '3593', saeule3aChf: '0' })
+    await service.setProvision('u', YEAR, { krankenkasseChf: exactRappenFromText('3593') })
+    await service.setProvision('u', YEAR, { saeule3aChf: exactRappenFromText('0') })
+    expect(await chSalaryCertificate.findForUserAndYear('u', YEAR)).toMatchObject({ krankenkasseChf: exactRappenFromText('3593'), saeule3aChf: exactRappenFromText('0') })
     await service.setProvision('u', YEAR, { krankenkasseChf: null })
-    expect(await chSalaryCertificate.findForUserAndYear('u', YEAR)).toMatchObject({ krankenkasseChf: null, saeule3aChf: '0' })
+    expect(await chSalaryCertificate.findForUserAndYear('u', YEAR)).toMatchObject({ krankenkasseChf: null, saeule3aChf: exactRappenFromText('0') })
   })
 
   it('keeps the supplementary insurance apart from the basic one', async () => {
@@ -149,6 +151,6 @@ describe('Swiss certificate', () => {
     await write('chLohnausweis.krankenkasseZusatzChf', '900')
     await write('chLohnausweis.kvZuschussAnspruch', 'false')
     const record = await chSalaryCertificate.findForUserAndYear('u', YEAR)
-    expect(record).toMatchObject({ krankenkasseChf: '4200', nGre: { krankenkasseZusatzChf: '900', kvZuschussAnspruch: false } })
+    expect(record).toMatchObject({ krankenkasseChf: 420000, nGre: { krankenkasseZusatzChf: 90000, kvZuschussAnspruch: false } })
   })
 })

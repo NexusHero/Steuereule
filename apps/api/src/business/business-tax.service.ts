@@ -1,20 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
-  disposalGain,
-  retainedProfitTax,
+  asCents, type Cents,
+  disposalGainCents,
+  retainedProfitTaxCents,
   type RetainedProfit,
-  applyLosses,
+  applyLossesCents,
   balanceSheet,
-  carryBackLoss,
+  carryBackLossCents,
   closingBalances,
-  euerProfit,
+  euerProfitCents,
   euerTotals,
   incomeStatement,
-  lossRules,
+  lossRulesCents,
   openingEntryDraft,
-  tradeTaxReturn,
+  tradeTaxReturnCents,
   tradeTaxBookFacts,
-  landDeduction,
+  landDeductionCents,
   type FinancingComponents,
   type JournalEntry,
   type Ledger,
@@ -23,12 +24,12 @@ import {
 import { AuditService } from '../audit/audit.service.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import type { BusinessRef, BusinessProfileRecord } from './business.repository.js'
-import { bookIntegrity, deductibleByKeyInEuros } from './business-ledger.js'
+import { bookIntegrity, deductibleByKeyInCents } from './business-ledger.js'
 import { HebesatzDirectory, type HebesatzLookup } from './hebesatz.js'
 import { BusinessContext } from './business-context.js'
 import { LedgerService } from './ledger.service.js'
 import { HEBESATZ_DIRECTORY } from './business.tokens.js'
-import { balanceSheetProfitOf, ledgerCall, parseJson, privateBalanceEur, profitOf } from './business-helpers.js'
+import { balanceSheetProfitOf, ledgerCall, parseJson, privateBalanceCents, profitInCents } from './business-helpers.js'
 import type { AppliedMultiplier, DisposalFacts, LossFacts, RetainedFacts, TradeTaxInputs } from './views.js'
 
 /** The financing items the book holds on their own accounts (§ 8 Nr. 1 Buchst. a, d, e GewStG). */
@@ -39,16 +40,16 @@ export type BookFinancingKey = (typeof BOOK_FINANCING_KEYS)[number]
  * The stored Gewerbesteuer facts with every financing item the user left open taken from the book
  * (ADR-0101 §22): what the user typed wins, an untouched item is the sum of its accounts.
  */
-export function tradeTaxInputsWithBook(ledger: Ledger, stored: TradeTaxInputs, year: number): { inputs: TradeTaxInputs; book: Record<BookFinancingKey, number>; fromBook: BookFinancingKey[] } {
+export function tradeTaxInputsWithBook(ledger: Ledger, stored: TradeTaxInputs, year: number): { inputs: TradeTaxInputs; book: Record<BookFinancingKey, Cents>; fromBook: BookFinancingKey[] } {
   const facts = tradeTaxBookFacts(ledger, year)
-  const book: Record<BookFinancingKey, number> = {
-    debtChargesEur: facts.debtChargesCents / 100,
-    rentMovableEur: facts.rentMovableCents / 100,
-    rentImmovableEur: facts.rentImmovableCents / 100,
+  const book: Record<BookFinancingKey, Cents> = {
+    debtChargesEur: asCents(facts.debtChargesCents),
+    rentMovableEur: asCents(facts.rentMovableCents),
+    rentImmovableEur: asCents(facts.rentImmovableCents),
   }
   const fromBook = BOOK_FINANCING_KEYS.filter((key) => stored.financing?.[key] === undefined && book[key] > 0)
   if (fromBook.length === 0) return { inputs: stored, book, fromBook }
-  const financing: FinancingComponents = { ...stored.financing, ...Object.fromEntries(fromBook.map((key) => [key, book[key]])) }
+  const financing: FinancingComponents<Cents> = { ...stored.financing, ...Object.fromEntries(fromBook.map((key) => [key, book[key]])) }
   return { inputs: { ...stored, financing }, book, fromBook }
 }
 
@@ -72,7 +73,7 @@ export class BusinessTaxService {
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
     if (ledger.mode === 'euer') {
       const totals = euerTotals(ledger, year)
-      const profit = euerProfit(year, deductibleByKeyInEuros(totals))
+      const profit = euerProfitCents(year, deductibleByKeyInCents(totals))
       return { mode: 'euer' as const, integrity, euer: { totals, profit }, bilanz: null }
     }
     const statement = incomeStatement(ledger, year)
@@ -111,22 +112,22 @@ export class BusinessTaxService {
     return found ? { percent: found.municipality.multiplierPercent, source: 'tabelle', tableYear: found.tableYear, note: found.note } : null
   }
 
-  tradeTaxOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number): { status: 'berechnet'; result: TradeTaxReturn; multiplier: AppliedMultiplier; profitEur: number; inputs: TradeTaxInputs; bookFinancing: Record<BookFinancingKey, number>; fromBook: BookFinancingKey[] } | { status: 'offen'; missing: string[] } | { status: 'entfaellt'; reason: string } {
+  tradeTaxOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number): { status: 'berechnet'; result: TradeTaxReturn<Cents>; multiplier: AppliedMultiplier; profitEur: Cents; inputs: TradeTaxInputs; bookFinancing: Record<BookFinancingKey, Cents>; fromBook: BookFinancingKey[] } | { status: 'offen'; missing: string[] } | { status: 'entfaellt'; reason: string } {
     if (profile?.kind !== 'gewerbe') return { status: 'entfaellt', reason: 'Freiberufler zahlen keine Gewerbesteuer.' }
     const multiplier = this.multiplierOf(profile, year)
     if (multiplier === null) return { status: 'offen', missing: ['hebesatz'] }
     const { inputs, book, fromBook } = tradeTaxInputsWithBook(ledger, parseJson<TradeTaxInputs>(profile.tradeTaxInputs, {}), year)
-    const result = tradeTaxReturn({
+    const result = tradeTaxReturnCents({
       year,
-      profitEur: profitOf(ledger, year),
+      profitEur: profitInCents(ledger, year),
       financing: inputs.financing,
       otherAdditionsEur: inputs.otherAdditionsEur,
-      landDeductionEur: landDeduction(year, { einheitswertEur: inputs.einheitswertEur }),
+      landDeductionEur: landDeductionCents(year, { einheitswertEur: inputs.einheitswertEur }),
       otherDeductionsEur: inputs.otherDeductionsEur,
       lossCarriedForwardEur: inputs.lossCarriedForwardEur,
       multiplierPercent: multiplier.percent,
     })
-    return { status: 'berechnet', result, multiplier, profitEur: profitOf(ledger, year), inputs, bookFinancing: book, fromBook }
+    return { status: 'berechnet', result, multiplier, profitEur: profitInCents(ledger, year), inputs, bookFinancing: book, fromBook }
   }
 
   /** The year before as the app booked it, or null when it has no book there (nothing to suggest from). */
@@ -157,12 +158,12 @@ export class BusinessTaxService {
    */
   private lossesOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number) {
     const facts = parseJson<LossFacts>(profile?.lossFacts ?? null, {})
-    const profitEur = profitOf(ledger, year)
-    const input = { year, joint: false, gdeEur: profitEur, carriedForwardEur: facts.carriedForwardEur ?? 0, carriedBackEur: facts.carriedBackEur }
-    const newLossEur = applyLosses(input).newLossEur
-    const carryBack = newLossEur > 0 ? carryBackLoss({ lossYear: year, lossEur: newLossEur, joint: false, roomEur: facts.roomEur ?? [0, 0], waive: facts.waiveCarryBack === true }) : null
-    const year_ = applyLosses({ ...input, carriedBackOfThisLossEur: carryBack === null ? 0 : newLossEur - carryBack.remainingEur })
-    return { facts, rules: lossRules(year, false), businessProfitEur: profitEur, year: year_, carryBack }
+    const profitEur = profitInCents(ledger, year)
+    const input = { year, joint: false, gdeEur: profitEur, carriedForwardEur: facts.carriedForwardEur ?? asCents(0), carriedBackEur: facts.carriedBackEur }
+    const newLossEur = applyLossesCents(input).newLossEur
+    const carryBack = newLossEur > 0 ? carryBackLossCents({ lossYear: year, lossEur: newLossEur, joint: false, roomEur: [facts.roomEur?.[0] ?? asCents(0), facts.roomEur?.[1] ?? asCents(0)], waive: facts.waiveCarryBack === true }) : null
+    const year_ = applyLossesCents({ ...input, carriedBackOfThisLossEur: asCents(carryBack === null ? 0 : newLossEur - carryBack.remainingEur) })
+    return { facts, rules: lossRulesCents(year, false), businessProfitEur: profitEur, year: year_, carryBack }
   }
 
   async losses(userId: string, year: number, ref: BusinessRef) {
@@ -179,30 +180,30 @@ export class BusinessTaxService {
     await this.context.assertOpen(userId, year)
     const { ledger, profile } = await this.context.loaded(userId, year, ref)
     const trade = this.tradeTaxOf(ledger, profile, year)
-    const result = this.specialOf(ledger, profile, year, trade.status === 'berechnet' ? trade.result.tradeTaxEur : 0)
+    const result = this.specialOf(ledger, profile, year, trade.status === 'berechnet' ? trade.result.tradeTaxEur : asCents(0))
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
     return result
   }
 
-  specialOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number, tradeTaxEur: number) {
+  specialOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number, tradeTaxEur: Cents) {
     const disposalFacts = parseJson<DisposalFacts | null>(profile?.disposalFacts ?? null, null)
-    const disposal = disposalFacts !== null && Number(disposalFacts.date.slice(0, 4)) === year ? { ...disposalGain(disposalFacts), method: disposalFacts.method } : null
+    const disposal = disposalFacts !== null && Number(disposalFacts.date.slice(0, 4)) === year ? { ...disposalGainCents(disposalFacts), method: disposalFacts.method } : null
     const retainedFacts = parseJson<RetainedFacts | null>(profile?.retainedFacts ?? null, null)
-    let retained: RetainedProfit | 'nur_bilanz' | null = null
+    let retained: RetainedProfit<Cents> | 'nur_bilanz' | null = null
     if (retainedFacts !== null) {
       if (ledger.mode !== 'bilanz') retained = 'nur_bilanz'
       else {
         // § 34a Abs. 2: the balance of withdrawals and deposits, read off the private accounts of the book.
-        const balance = privateBalanceEur(ledger, year)
-        retained = retainedProfitTax({
+        const balance = privateBalanceCents(ledger, year)
+        retained = retainedProfitTaxCents({
           year,
           // § 34a Abs. 2: the profit of the Bilanz, before what is added back outside it.
           profitEur: balanceSheetProfitOf(ledger, year),
-          withdrawalsEur: Math.max(0, balance),
-          depositsEur: Math.max(0, -balance),
+          withdrawalsEur: asCents(Math.max(0, balance)),
+          depositsEur: asCents(Math.max(0, -balance)),
           tradeTaxEur,
           requestedEur: retainedFacts.requestedEur,
-          carriedForwardEur: retainedFacts.carriedForwardEur ?? 0,
+          carriedForwardEur: retainedFacts.carriedForwardEur ?? asCents(0),
           withdrawalsForRetainedTaxEur: retainedFacts.withdrawalsForRetainedTaxEur,
           disposal: disposal !== null,
         })

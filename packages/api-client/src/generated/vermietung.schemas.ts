@@ -99,6 +99,8 @@ export interface RentalPropertyDto {
   /** @nullable */
   depreciationAsLastYear: boolean | null;
   /** @nullable */
+  depreciationStatement?: string | null;
+  /** @nullable */
   umlagen: string | null;
   /** @nullable */
   schuldzinsen: string | null;
@@ -194,6 +196,11 @@ export interface PutRentalAddressDto {
   livingArea?: string;
   /** Anlage V Zeile 33: the building AfA is unchanged from last year. */
   depreciationAsLastYear?: boolean;
+  /**
+     * Annual linear building depreciation per separate statement, whole euros.
+     * @nullable
+     */
+  depreciationStatement?: string | null;
   /** Anlage V Zeile 20: laufende Umlagen / Nebenkosten received, whole euros. */
   umlagen?: string;
   /** Anlage V Zeilen 46/48: Schuldzinsen (without repayment), whole euros. */

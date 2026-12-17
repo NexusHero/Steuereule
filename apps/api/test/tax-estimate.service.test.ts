@@ -1,3 +1,6 @@
+import { asCents } from '@steuereule/core'
+import { centsFromEuro } from '@steuereule/core'
+import { exactRappenFromText } from '@steuereule/core'
 import { describe, expect, it, vi } from 'vitest'
 import { AMOUNT_LATER, UNCERTAINTY_PER_ITEM } from '@steuereule/core'
 import type { CommuteInputs, CommuteRepository } from '../src/commute/commute.repository.js'
@@ -43,7 +46,7 @@ describe('estimate coverage from the UX review (K3)', () => {
   it('estimates a single pensioner from the recorded pension instead of declining', async () => {
     const { interview, pension, service } = setup()
     interview.seed('u', 2025, { job: 'Rente', ausland: 'Nein', kinder: 'Nein', familienstand: 'Verwitwet' })
-    pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '18000', rentenfreibetrag: '3960', rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
+    pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(18000), rentenfreibetrag: centsFromEuro(3960), rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
 
     const status = range(await service.getState('u', 2025))
 
@@ -55,6 +58,14 @@ describe('estimate coverage from the UX review (K3)', () => {
     const { interview, service } = setup()
     interview.seed('u', 2025, { job: 'Rente', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
     expect(await service.getState('u', 2025)).toEqual({ kind: 'offen', missing: ['rente'] })
+  })
+
+  it('keeps the exact gross wage in the calculation behind the estimate', async () => {
+    const { lstb, interview, service } = setup()
+    lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '52000.50', lohnsteuer: '8350.37', sozialversicherung: '9850' })
+    interview.seed('u', 2025, EMPLOYED)
+    const estimate = range(await service.getState('u', 2025))
+    expect(estimate).toMatchObject({ breakdown: { persons: [{ grossWageEur: 5_200_050, wageTaxEur: 835_037 }] } })
   })
 
   it('keeps the range with wage replacement benefits and prices them under § 32b', async () => {
@@ -107,18 +118,26 @@ describe('SteuerschaetzungService', () => {
     interview.seed('u', 2025, { ...EMPLOYED, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '2400' })
     const withPrepayments = range(await service.getState('u', 2025))
 
-    expect(withPrepayments.result).toEqual({ from: without.result.from + 2400, to: without.result.to + 2400 })
-    expect(withPrepayments).toMatchObject({ prepayments: 2400 })
+    expect(withPrepayments.result).toEqual({ from: without.result.from + 240_000, to: without.result.to + 240_000 })
+    expect(withPrepayments).toMatchObject({ prepayments: 240_000 })
   })
 
   it('keeps the result in exact cents when prepayments are added to an estimate that carries cents', async () => {
     const { interview, service } = setup()
     interview.seed('u', 2025, { ...EMPLOYED, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '500' })
-    const estimate = { kind: 'spanne', result: { from: -4347.06, to: -1337.12 } }
+    const estimate = { kind: 'spanne', result: { from: -434_706, to: -133_712 } }
     vi.spyOn(service as unknown as { calculate: () => Promise<unknown> }, 'calculate').mockResolvedValue(estimate)
 
     // -4347.06 + 500 is -3847.0600000000004 in floating point.
-    expect(range(await service.getState('u', 2025)).result).toEqual({ from: -3847.06, to: -837.12 })
+    expect(range(await service.getState('u', 2025)).result).toEqual({ from: -384_706, to: -83_712 })
+  })
+
+  it('adds prepayments in cents even when the range crosses zero', async () => {
+    const { interview, service } = setup()
+    interview.seed('u', 2025, { ...EMPLOYED, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '100' })
+    const estimate = { kind: 'spanne', result: { from: -10_001, to: -9_999 } }
+    vi.spyOn(service as unknown as { calculate: () => Promise<unknown> }, 'calculate').mockResolvedValue(estimate)
+    expect(range(await service.getState('u', 2025)).result).toEqual({ from: -1, to: 1 })
   })
 
   it('ignores a prepayment amount behind a „Nein“', async () => {
@@ -144,7 +163,7 @@ describe('SteuerschaetzungService', () => {
     const status = range(await service.getState('u', 2025))
 
     // Entfernungspauschale 2.019 € plus Homeoffice-Pauschale 20 Tage × 6 € = 120 € (#450 Teil 6).
-    expect(status.werbungskosten).toBe(2019 + 120)
+    expect(status.werbungskosten).toBe(centsFromEuro(2019 + 120))
   })
 
   it('reports a commute it cannot price as open instead of counting 0 € for it', async () => {
@@ -166,11 +185,11 @@ describe('SteuerschaetzungService', () => {
 
   it('adds the further Werbungskosten from the commute mask (ADR-0076)', async () => {
     const path: CommuteInputs = { workdays: [1, 2, 3, 4, 5], vacationDays: 30, sickDays: 5, homeOfficeDays: 20, oneWayKm: 30, transport: 'pkw', workplace: null }
-    const { lstb, interview, service } = setup({ ...path, professionalBodiesEur: 120, workEquipmentEur: 110, accountFeesEur: 16, otherWorkExpensesEur: 40 })
+    const { lstb, interview, service } = setup({ ...path, professionalBodiesEur: centsFromEuro(120), workEquipmentEur: centsFromEuro(110), accountFeesEur: centsFromEuro(16), otherWorkExpensesEur: centsFromEuro(40) })
     interview.seed('u', 2025, EMPLOYED)
     lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
 
-    expect(range(await service.getState('u', 2025)).werbungskosten).toBe(2019 + 120 + 120 + 110 + 16 + 40)
+    expect(range(await service.getState('u', 2025)).werbungskosten).toBe(centsFromEuro(2019 + 120 + 120 + 110 + 16 + 40))
   })
 
   it('counts childcare as a Sonderausgabe: 80 %, at most 4.800 € per child (ADR-0076)', async () => {
@@ -179,10 +198,10 @@ describe('SteuerschaetzungService', () => {
     lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
     const child = await kinder.create('u', 2025, { firstName: 'Mia', lastName: 'Muster', geburtsdatum: '2021-03-14' } as never)
     const without = range(await service.getState('u', 2025))
-    await kinder.update('u', 2025, child.id, { childcareEur: '1000' })
+    await kinder.update('u', 2025, child.id, { childcareEur: centsFromEuro(1000) })
 
     const withCare = range(await service.getState('u', 2025))
-    expect(withCare.specialExpenses).toBe(800)
+    expect(withCare.specialExpenses).toBe(centsFromEuro(800))
     // result is the refund: 800 € more Sonderausgaben raise it.
     expect(withCare.result.to).toBeGreaterThan(without.result.to)
   })
@@ -213,8 +232,8 @@ describe('SteuerschaetzungService', () => {
     lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '82000', lohnsteuer: '9890', sozialversicherung: '15473' })
     lstb.seed({ userId: 'spouse_a_2025', taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
     rental.seed({
-      id: 'o1', userId: 'a', taxYear: 2025, mieteinnahmen: '14400', anschaffungskosten: '280000', baujahr: '1995', werbungskosten: '3200',
-    } as never)
+      id: 'o1', userId: 'a', taxYear: 2025, mieteinnahmen: asCents(1440000), anschaffungskosten: asCents(28000000), baujahr: '1995', werbungskosten: asCents(320000),
+    })
 
     const certificates = vi.spyOn(lstb, 'findForUserAndYear')
     const interviews = vi.spyOn(interview, 'findAllForUserAndYear')
@@ -223,7 +242,7 @@ describe('SteuerschaetzungService', () => {
       expect(reads.mock.calls.map(([id]) => id).sort()).toEqual(['a', 'spouse_a_2025'])
     }
     expect(status.jointAssessment).toBe(true)
-    expect(status.anrechnung).toBe(9890 + 10420)
+    expect(status.anrechnung).toBe(centsFromEuro(9890 + 10420))
     const withoutRent = range(await (async () => {
       const second = setup()
       second.interview.seed('a', 2025, EMPLOYED)
@@ -237,6 +256,16 @@ describe('SteuerschaetzungService', () => {
     expect(status.incomeTax.from).toBeGreaterThan(withoutRent.incomeTax.from)
   })
 
+  it('keeps a declared second business open even with a complete German wage certificate', async () => {
+    const { lstb, interview, kopplung: link, service } = setup()
+    interview.seed('a', 2025, { ...EMPLOYED, familienstand: 'Verheiratet', 'partner-job': 'Beides' })
+    await link.upsert('a', 2025, { personBUserId: 'spouse_a_2025', filingType: 'zusammen' })
+    for (const userId of ['a', 'spouse_a_2025']) {
+      lstb.seed({ userId, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
+    }
+    expect(await service.getState('a', 2025)).toEqual({ kind: 'offen', missing: ['personB.selbststaendig'] })
+  })
+
   it("names what is missing in Person B's figures", async () => {
     const { lstb, interview, stammdaten: masterData, kopplung: link, service } = setup()
     interview.seed('a', 2025, EMPLOYED)
@@ -248,6 +277,31 @@ describe('SteuerschaetzungService', () => {
     const status = await service.getState('a', 2025)
     expect(status).toMatchObject({ kind: 'offen' })
     expect(status.kind === 'offen' && status.missing.some((f) => f.startsWith('personB.'))).toBe(true)
+  })
+
+  it('credits each account once and stops for equal amounts until the couple clarifies the notice', async () => {
+    const { lstb, interview, kopplung, service } = setup()
+    const joint = { ...EMPLOYED, familienstand: 'Verheiratet' }
+    for (const id of ['a', 'b']) {
+      interview.seed(id, 2025, joint)
+      lstb.seed({ userId: id, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '5000', sozialversicherung: '10008' })
+    }
+    await kopplung.upsert('a', 2025, { personBUserId: 'b', filingType: 'zusammen', personBConsentedAt: new Date('2026-01-10T09:00:00Z') })
+    const baseline = range(await service.getState('a', 2025))
+    interview.seed('a', 2025, { ...joint, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '200.01' })
+    interview.seed('b', 2025, { ...joint, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '19' })
+    const a = range(await service.getState('a', 2025))
+    const b = range(await service.getState('b', 2025))
+    expect(a.result.from - baseline.result.from).toBe(21_901)
+    expect(b.result).toEqual(a.result)
+    expect(b.prepayments).toBe(21_901)
+    interview.seed('b', 2025, { ...joint, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '200.01' })
+    for (const id of ['a', 'b']) {
+      expect(await service.getState(id, 2025)).toEqual({ kind: 'offen', missing: ['vorauszahlungen-doppelt'] })
+    }
+    interview.seed('a', 2025, { ...joint, 'vorauszahlungen-gate': 'Nein' })
+    expect(range(await service.getState('a', 2025)).prepayments).toBe(20_001)
+    expect(range(await service.getState('b', 2025)).result.from - baseline.result.from).toBe(20_001)
   })
 
   it('gives no figure for a joint year Person B has not agreed to, and one once B agreed (decision 3)', async () => {
@@ -273,7 +327,7 @@ describe('SteuerschaetzungService', () => {
     ch.seed({
       userId: 'u',
       taxYear: 2025,
-      fields: { 'bruttolohn-total': '90000', 'ahv-beitraege': '6660', 'berufliche-vorsorge': '4500', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+      fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'ahv-beitraege': exactRappenFromText('6660'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
       bemerkungen: null,
       saeule3aChf: null,
       krankenkasseChf: null,
@@ -281,12 +335,12 @@ describe('SteuerschaetzungService', () => {
       exchangeRateValue: 1.07,
       exchangeRateMode: 'amtlich',
       exchangeRateReceiptId: null,
-      nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 4500, pkArbeitgeberChf: 4500 } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+      nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('4500'), pkArbeitgeberChf: exactRappenFromText('4500') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
     })
 
     const status = range(await service.getState('u', 2025))
 
-    expect(status.anrechnung).toBe(4334)
+    expect(status.anrechnung).toBe(centsFromEuro(4334))
     expect(status.result.to).toBeLessThan(0)
   })
 
@@ -294,7 +348,7 @@ describe('SteuerschaetzungService', () => {
     const swiss = (userId: string): CrossBorderSalaryStatementRecord => ({
       userId,
       taxYear: 2025,
-      fields: { 'bruttolohn-total': '31200', 'ahv-beitraege': '1997', 'berufliche-vorsorge': '1450', quellensteuer: '1404' } as CrossBorderSalaryStatementRecord['fields'],
+      fields: { 'bruttolohn-total': exactRappenFromText('31200'), 'ahv-beitraege': exactRappenFromText('1997'), 'berufliche-vorsorge': exactRappenFromText('1450'), quellensteuer: exactRappenFromText('1404') } as CrossBorderSalaryStatementRecord['fields'],
       bemerkungen: null,
       saeule3aChf: null,
       krankenkasseChf: null,
@@ -302,7 +356,7 @@ describe('SteuerschaetzungService', () => {
       exchangeRateValue: 1.065,
       exchangeRateMode: 'jahresdurchschnitt',
       exchangeRateReceiptId: null,
-      nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 1100, pkArbeitgeberChf: 1100 } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+      nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('1100'), pkArbeitgeberChf: exactRappenFromText('1100') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
     })
     const couple = async (bAnswers: Record<string, string>) => {
       const env = setup()
@@ -317,9 +371,38 @@ describe('SteuerschaetzungService', () => {
     }
     const withSwiss = await couple({ 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })
     // Both wage taxes and B's Quellensteuer (1.404 CHF at 1,065) are credited, rounded up as on the notice.
-    expect(withSwiss.anrechnung).toBe(9890 + 2150 + Math.ceil(1404 * 1.065))
+    expect(withSwiss.anrechnung).toBe(centsFromEuro(9890 + 2150 + Math.ceil(1404 * 1.065)))
     const germanOnly = await couple({})
     expect(withSwiss.incomeTax.from).toBeGreaterThan(germanOnly.incomeTax.from)
+  })
+
+  it('applies a subsequent employer premium once, isolated by spouse and year', async () => {
+    const env = setup()
+    const keys = [['a', 2024], ['b', 2024], ['a', 2025], ['b', 2025]] as const
+    for (const [person, year] of keys) {
+      env.interview.seed(person, year, { ...EMPLOYED, ausland: 'Ja, in die Schweiz', 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })
+      await env.ch.setField(person, year, 'bruttolohn-total', exactRappenFromText(person === 'b' ? '72000' : '90000'))
+      await env.ch.setField(person, year, 'ahv-beitraege', exactRappenFromText('5800'))
+      await env.ch.setField(person, year, 'berufliche-vorsorge', exactRappenFromText('3500'))
+      await env.ch.setField(person, year, 'quellensteuer', exactRappenFromText('2950'))
+      await env.ch.setExchangeRate(person, year, { month: String(year), rate: year === 2025 ? 1.065 : 1.04, mode: 'jahresdurchschnitt' })
+      await env.ch.setNGre(person, year, {
+        familienzulagenChf: exactRappenFromText('2400'), familienzulagenImBruttolohn: true,
+        krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('3000'),
+        pkArbeitgeberChf: exactRappenFromText('3000'), pkArbeitgeberGesamtChf: exactRappenFromText('3500'),
+      })
+    }
+    const read = () => Promise.all(keys.map(async ([p, y]) => range(await env.service.getState(p, y))))
+    const before = await read()
+    const premium = { krankentaggeldArbeitgeberProzent: '100', krankentaggeldArbeitgeberChf: exactRappenFromText('900.05') }
+    await env.ch.setNGre('b', 2025, premium)
+    const after = await read()
+    expect(after.slice(0, 3)).toEqual(before.slice(0, 3))
+    expect(after[3]!.taxableIncome).not.toEqual(before[3]!.taxableIncome)
+    await env.ch.setNGre('b', 2025, premium)
+    expect(await read()).toEqual(after)
+    await env.ch.setNGre('b', 2025, { krankentaggeldArbeitgeberProzent: null, krankentaggeldArbeitgeberChf: null })
+    expect(await read()).toEqual(before)
   })
 
   it('gives a cross-border spouse without a German LStB the NBUV half as Werbungskosten and counts the Swiss KV once (real case 2025, ADR-0090)', async () => {
@@ -333,23 +416,23 @@ describe('SteuerschaetzungService', () => {
       env.ch.seed({
         userId: 'spouse_a_2025',
         taxYear: 2025,
-        fields: { 'bruttolohn-total': '90000', 'ahv-beitraege': '5800', 'berufliche-vorsorge': '4000', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+        fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'ahv-beitraege': exactRappenFromText('5800'), 'berufliche-vorsorge': exactRappenFromText('4000'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
         bemerkungen: null,
         saeule3aChf: null,
-        krankenkasseChf: '3500',
+        krankenkasseChf: exactRappenFromText('3500'),
         exchangeRateMonth: '2025',
         exchangeRateValue: 1.065,
         exchangeRateMode: 'jahresdurchschnitt',
         exchangeRateReceiptId: null,
-        nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 3000, pkArbeitgeberChf: 3000, ...nGre } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+        nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('3000'), pkArbeitgeberChf: exactRappenFromText('3000'), ...nGre } as unknown as CrossBorderSalaryStatementRecord['nGre'],
       })
       return range(await env.service.getState('a', 2025))
     }
     const without = await couple({})
-    const withNbuv = await couple({ nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: 4000 })
+    const withNbuv = await couple({ nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: exactRappenFromText('4000') })
     // 4.000 CHF: 2.000 in Z. 81, the other 2.000 CHF × 1,065 = 2.130 € as Werbungskosten of B — above
     // B's Arbeitnehmer-Pauschbetrag of 1.230 €, which B had without them.
-    expect(withNbuv.werbungskosten - without.werbungskosten).toBe(2130 - 1230)
+    expect(withNbuv.werbungskosten - without.werbungskosten).toBe(centsFromEuro(2130 - 1230))
     // The same Swiss policy named again in B's interview is not counted twice.
     const twice = await couple({}, { 'kv-pv': 'Ja', 'kv-pv-art': 'Ausländisch', 'kv-pv-betrag': '3700', 'pv-betrag': '0', 'kv-wahl-betrag': '0' })
     expect(twice.provision).toEqual(without.provision)
@@ -362,11 +445,11 @@ describe('SteuerschaetzungService', () => {
       await env.stammdaten.save('a', { familienstand: 'verheiratet', religion: 'VD' } as MasterDataRecord)
       await env.kopplung.upsert('a', 2025, { personBUserId: 'spouse_a_2025', filingType: 'zusammen' })
       env.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '60000', lohnsteuer: '9000', sozialversicherung: '12000' })
-      if (withPension) env.pension.seed({ userId: 'spouse_a_2025', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '18000', rentenfreibetrag: '3600', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+      if (withPension) env.pension.seed({ userId: 'spouse_a_2025', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(18000), rentenfreibetrag: centsFromEuro(3600), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
       return range(await env.service.getState('a', 2025))
     }
     // 18.000 € at the 80 % taxable share of a 2020 start = 14.400 €, less the 102 € lump sum.
-    expect((await couple(true)).taxableIncome.from - (await couple(false)).taxableIncome.from).toBe(14_298)
+    expect((await couple(true)).taxableIncome.from - (await couple(false)).taxableIncome.from).toBe(centsFromEuro(14_298))
   })
 
   it('asks for the pension’s start when B’s pension is entered but incomplete', async () => {
@@ -375,7 +458,7 @@ describe('SteuerschaetzungService', () => {
     await env.stammdaten.save('a', { familienstand: 'verheiratet', religion: 'VD' } as MasterDataRecord)
     await env.kopplung.upsert('a', 2025, { personBUserId: 'spouse_a_2025', filingType: 'zusammen' })
     env.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '60000', lohnsteuer: '9000', sozialversicherung: '12000' })
-    env.pension.seed({ userId: 'spouse_a_2025', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '18000', rentenbeginnJahr: null, alterBeiRentenbeginn: null })
+    env.pension.seed({ userId: 'spouse_a_2025', taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(18000), rentenbeginnJahr: null, alterBeiRentenbeginn: null })
     expect(await env.service.getState('a', 2025)).toEqual({ kind: 'offen', missing: ['personB.rente'] })
   })
 
@@ -383,10 +466,10 @@ describe('SteuerschaetzungService', () => {
     const seed = (env: ReturnType<typeof setup>, userId: string, days: string) => {
       env.ch.seed({
         userId, taxYear: 2025,
-        fields: { 'bruttolohn-total': '90000', 'ahv-beitraege': '6660', 'berufliche-vorsorge': '4500', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+        fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'ahv-beitraege': exactRappenFromText('6660'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
         bemerkungen: null, saeule3aChf: null, krankenkasseChf: null,
         exchangeRateMonth: '2025', exchangeRateValue: 1.065, exchangeRateMode: 'jahresdurchschnitt', exchangeRateReceiptId: null,
-        nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 4500, pkArbeitgeberChf: 4500 } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+        nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('4500'), pkArbeitgeberChf: exactRappenFromText('4500') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
       })
       return { 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': days }
     }
@@ -427,7 +510,7 @@ describe('SteuerschaetzungService', () => {
       return range(await env.service.getState('a', 2025))
     })()
     // 4.000 € − 2.414,48 € = 1.585,52 € less taxable income.
-    expect(none.taxableIncome.from - three.taxableIncome.from).toBe(1586)
+    expect(none.taxableIncome.from - three.taxableIncome.from).toBe(centsFromEuro(1586))
   })
 
   it('adds a German employer’s certificate of the same year to a Grenzgänger’s Swiss wage (change of job, ADR-0079)', async () => {
@@ -436,7 +519,7 @@ describe('SteuerschaetzungService', () => {
       env.ch.seed({
         userId: 'u',
         taxYear: 2025,
-        fields: { 'bruttolohn-total': '20000', 'ahv-beitraege': '1480', 'berufliche-vorsorge': '1200', quellensteuer: '900' } as CrossBorderSalaryStatementRecord['fields'],
+        fields: { 'bruttolohn-total': exactRappenFromText('20000'), 'ahv-beitraege': exactRappenFromText('1480'), 'berufliche-vorsorge': exactRappenFromText('1200'), quellensteuer: exactRappenFromText('900') } as CrossBorderSalaryStatementRecord['fields'],
         bemerkungen: null,
         saeule3aChf: null,
         krankenkasseChf: null,
@@ -444,7 +527,7 @@ describe('SteuerschaetzungService', () => {
         exchangeRateValue: 1.065,
         exchangeRateMode: 'jahresdurchschnitt',
         exchangeRateReceiptId: null,
-        nGre: { familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 470, pkArbeitgeberChf: 470 } as unknown as CrossBorderSalaryStatementRecord['nGre'],
+        nGre: { familienzulagenChf: exactRappenFromText('0'), krankentaggeldChf: exactRappenFromText('0'), pkArbeitnehmerChf: exactRappenFromText('470'), pkArbeitgeberChf: exactRappenFromText('470') } as unknown as CrossBorderSalaryStatementRecord['nGre'],
       })
     }
     const swissOnly = setup()
@@ -455,8 +538,8 @@ describe('SteuerschaetzungService', () => {
 
     const a = range(await swissOnly.service.getState('u', 2025))
     const b = range(await both.service.getState('u', 2025))
-    expect(b.anrechnung).toBe(a.anrechnung + 15000)
-    expect(b.taxableIncome.from).toBeGreaterThan(a.taxableIncome.from + 50000)
+    expect(b.anrechnung).toBe(a.anrechnung + 1_500_000)
+    expect(b.taxableIncome.from).toBeGreaterThan(a.taxableIncome.from + 5_000_000)
   })
 
   it('names the missing Pensionskasse Obligatorium instead of guessing the Altersvorsorge', async () => {
@@ -465,7 +548,7 @@ describe('SteuerschaetzungService', () => {
     ch.seed({
       userId: 'u',
       taxYear: 2025,
-      fields: { 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' } as CrossBorderSalaryStatementRecord['fields'],
+      fields: { 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') } as CrossBorderSalaryStatementRecord['fields'],
       bemerkungen: null,
       saeule3aChf: null,
       krankenkasseChf: null,
@@ -494,7 +577,7 @@ describe('SteuerschaetzungService', () => {
     const widened = range(await deferred.service.getState('u', 2025))
 
     expect(widened.result.from).toBe(baseline.result.from)
-    expect(widened.result.to).toBe(baseline.result.to + UNCERTAINTY_PER_ITEM)
+    expect(widened.result.to).toBe(baseline.result.to + centsFromEuro(UNCERTAINTY_PER_ITEM))
     expect(widened.taxableIncome).toEqual(baseline.taxableIncome)
     expect(widened.incomeTax).toEqual(baseline.incomeTax)
     expect(widened.laterAmounts).toBe(1)
@@ -515,7 +598,7 @@ describe('SteuerschaetzungService', () => {
     const deniedButAmountLeft = await estimateWith({ fortbildung: 'Nein', 'fortbildung-kosten': '850' })
 
     expect(yesOnly.werbungskosten).toBe(without.werbungskosten)
-    expect(withCosts.werbungskosten).toBe(without.werbungskosten + 850)
+    expect(withCosts.werbungskosten).toBe(without.werbungskosten + 85_000)
     expect(withCosts.result.from).toBeGreaterThan(without.result.from)
     expect(deniedButAmountLeft.werbungskosten).toBe(without.werbungskosten)
   })
@@ -537,7 +620,7 @@ describe('SteuerschaetzungService', () => {
 
     expect(baseline.laterAmounts).toBeUndefined()
     expect(widened.result.from).toBe(baseline.result.from)
-    expect(widened.result.to).toBe(baseline.result.to + 2 * UNCERTAINTY_PER_ITEM)
+    expect(widened.result.to).toBe(baseline.result.to + centsFromEuro(2 * UNCERTAINTY_PER_ITEM))
     expect(widened.laterAmounts).toBe(2)
   })
 
@@ -555,13 +638,14 @@ describe('SteuerschaetzungService', () => {
       parent.lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
       const childReads = vi.spyOn(parent.kinder, 'listForUserAndYear')
       const reads = vi.spyOn(parent.interview, 'findAllForUserAndYear')
-      const withRelief = range(await parent.service.readForUser('u', 2025))
+      const withRelief = await parent.service.readForUser('u', 2025)
+      if (withRelief.kind !== 'spanne') throw new Error('expected an estimate')
       expect(reads).toHaveBeenCalledTimes(1)
 
       expect(childReads).toHaveBeenCalledTimes(1)
-      expect(without.taxableIncome.from - withRelief.taxableIncome.from).toBe(4260 + 240)
+      expect(without.taxableIncome.from - withRelief.taxableIncome.from).toBe(426000 + 24000)
       parent.interview.seed('u', 2025, { ...single, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '120' })
-      expect(range(await parent.service.readForUser('u', 2025)).prepayments).toBe(120)
+      expect(await parent.service.readForUser('u', 2025)).toMatchObject({ prepayments: 12000 })
       expect(reads).toHaveBeenCalledTimes(2)
     })
 
@@ -592,9 +676,9 @@ describe('Kirchensteuer in the estimate (#450 Teil 6F, ADR-0063)', () => {
 
     expect(status.churchTaxOpen).toBe(false)
     if (status.churchTax?.kind !== 'spanne') throw new Error('expected church tax')
-    expect(status.churchTax.withheld).toBe(540)
-    expect(status.churchTax.due.to).toBe(Math.floor(status.incomeTax.to * 0.09))
-    expect(status.specialExpenses).toBe(540)
+    expect(status.churchTax.withheld).toBe(centsFromEuro(540))
+    expect(status.churchTax.due.to).toBe(Math.floor(status.incomeTax.to / 100 * 0.09) * 100)
+    expect(status.specialExpenses).toBe(centsFromEuro(540))
   })
 
   it('single in München, katholisch: 8 %', async () => {
@@ -606,7 +690,7 @@ describe('Kirchensteuer in the estimate (#450 Teil 6F, ADR-0063)', () => {
     const status = range(await service.getState('u', 2025))
 
     if (status.churchTax?.kind !== 'spanne') throw new Error('expected church tax')
-    expect(status.churchTax.due.to).toBe(Math.floor(status.incomeTax.to * 0.08))
+    expect(status.churchTax.due.to).toBe(Math.floor(status.incomeTax.to / 100 * 0.08) * 100)
   })
 
   it('no church: no church tax and no hint', async () => {
@@ -645,9 +729,9 @@ describe('Kirchensteuer in the estimate (#450 Teil 6F, ADR-0063)', () => {
     const status = range(await env.service.getState('a', 2025))
 
     if (status.churchTax?.kind !== 'spanne') throw new Error('expected church tax')
-    expect(status.churchTax.withheld).toBe(890)
+    expect(status.churchTax.withheld).toBe(centsFromEuro(890))
     // Less than 9 % of the whole joint tax: only A's share counts (or the Kirchgeld, if higher).
-    expect(status.churchTax.due.to).toBeLessThan(Math.floor(status.incomeTax.to * 0.09))
+    expect(status.churchTax.due.to).toBeLessThan(Math.floor(status.incomeTax.to / 100 * 0.09) * 100)
     expect(status.churchTax.due.to).toBeGreaterThan(0)
   })
 })

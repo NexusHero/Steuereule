@@ -1,3 +1,5 @@
+import { asCents } from '@steuereule/core'
+import { centsFromEuro } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import type { AdvisorEnginePort, AdvisorOpeningBrief, AdvisorStreamEvent, AdvisorTurnRequest, AdvisorTurnResult, CaseDigest } from '@steuereule/core'
 import { AdvisorOpening, openingStream } from '../src/advisor/advisor-opening.js'
@@ -33,6 +35,28 @@ async function collect(stream: AsyncIterable<AdvisorStreamEvent>): Promise<Advis
 const UNBACKED = { kind: 'unbacked-amount' as const, text: 'nicht berechnet', amounts: [1_200] }
 
 describe('openingStream', () => {
+  it.each([
+    [678, 739, 'Erstattung von 678–739'],
+    [-739, -678, 'Nachzahlung von 678–739'],
+    [-10, 5, '10 € Nachzahlung bis 5 € Erstattung'],
+  ] as const)('opens from saved figures without reconsidering the waiver (%i to %i)', async (from, to, expected) => {
+    const engine = scriptedEngine()
+    const digest = { taxYear: 2025, commuteAndWorkdays: { claimHomeOffice: false } } as CaseDigest
+    const figures = [
+      { id: 'ergebnis-von', label: 'von', amountEur: from },
+      { id: 'ergebnis-bis', label: 'bis', amountEur: to },
+      { id: 'werbungskosten', label: 'Werbungskosten', amountEur: 1489 },
+    ]
+    const events = await collect(openingStream(engine, { ...REQUEST, digest }, { ...BRIEF, figures }))
+    expect(engine.requests).toHaveLength(0)
+    const done = events.find(e => e.event === 'done')?.data as AdvisorTurnResult
+    expect(done.mode).toBe('deterministic_fallback')
+    expect(done.replyText).toContain(expected)
+    expect(done.replyText).toContain('1.489')
+    expect(done.meta.questionRound).toBeUndefined()
+    expect(done.meta.choices?.join()).not.toContain('Homeoffice')
+  })
+
   it('runs the opening task with the brief, without a forced plan', async () => {
     const engine = scriptedEngine([{ event: 'done', data: result('Hallo') }])
     await collect(openingStream(engine, REQUEST, BRIEF))
@@ -146,11 +170,15 @@ describe('AdvisorOpening.state', () => {
 })
 
 describe('furtherFactsOf', () => {
-  const rental = (rent: string | null, costs: string | null, interest: string | null): RentalObjectRecord =>
-    ({ id: 'r', userId: 'u', taxYear: 2026, mieteinnahmen: rent, anschaffungskosten: null, baujahr: null, werbungskosten: costs, schuldzinsen: interest }) as RentalObjectRecord
+  it.each([true, false])('omits filing reminders after filing, assessed %s', assessed => {
+    const facts = furtherFactsOf(2026, {}, null, [], null, { filed: true, assessed })
+    expect(facts).toMatchObject({ filingDeadline: null, voluntaryFilingDeadline: null, returnStatus: assessed ? 'assessed' : 'filed' })
+  })
+  const rental = (rent: RentalObjectRecord['mieteinnahmen'], costs: RentalObjectRecord['werbungskosten'], interest: RentalObjectRecord['schuldzinsen']): RentalObjectRecord =>
+    ({ id: 'r', userId: 'u', taxYear: 2026, mieteinnahmen: rent, anschaffungskosten: null, baujahr: null, werbungskosten: costs, schuldzinsen: interest ?? null })
 
   it('sums the rental figures that are entered and leaves the rest open', () => {
-    const facts = furtherFactsOf(2026, {}, null, [rental('9600', '1200', null), rental('6000', 'unklar', '800')], null)
+    const facts = furtherFactsOf(2026, {}, null, [rental(asCents(960000), asCents(120000), null), rental(asCents(600000), 'unklar', asCents(80000))], null)
     expect(facts.rentals).toEqual({ rentEur: 15_600, expensesEur: 1_200, loanInterestEur: 800 })
   })
 
@@ -168,7 +196,7 @@ describe('furtherFactsOf', () => {
   })
 
   it('reads the pension without its start year or age', () => {
-    const facts = furtherFactsOf(2026, {}, { userId: 'u', taxYear: 2026, rentenart: 'gesetzlich', jahresbetrag: '18000', rentenbeginnJahr: '2019', alterBeiRentenbeginn: '65' }, [], null)
+    const facts = furtherFactsOf(2026, {}, { userId: 'u', taxYear: 2026, rentenart: 'gesetzlich', jahresbetrag: centsFromEuro(18000), rentenbeginnJahr: '2019', alterBeiRentenbeginn: '65' }, [], null)
     expect(facts.pension).toEqual({ kind: 'gesetzlich', annualEur: 18_000 })
   })
 })

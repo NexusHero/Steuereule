@@ -1,125 +1,109 @@
-import { roundToCents } from '../common/cents'
+import { tariffChargeCents } from '../common/tariff-charge'
+import { asCents, centsFromEuro, euroFromCents, floorShare, floorToUnit, FULL_PERCENT, WHOLE_EURO, type Cents } from '../common/cents'
 import {
-  incomeTax,
   isSupportedIncomeTaxYear,
-  kirchensteuer,
-  solidaritaetszuschlagInCents,
-  soliExemptionLimits,
-  splittingTariff,
   type IncomeTaxYear,
   type ChurchTaxFactor,
 } from '../math/tarif'
 
-export type ProgressionClauseInput =
+export type ProgressionClauseInput<Amount extends number = number> =
   | { readonly kind: 'keine' }
-  | { readonly kind: 'lohnersatzleistungen'; readonly amount: number }
+  | { readonly kind: 'lohnersatzleistungen'; readonly amount: Amount }
   | { readonly kind: 'nicht-angegeben' }
 
-export type Uncertainty =
-  | { readonly kind: 'bestimmt'; readonly upperLimit: number }
+export type Uncertainty<Amount extends number = number> =
+  | { readonly kind: 'bestimmt'; readonly upperLimit: Amount }
   | { readonly kind: 'unbestimmt'; readonly reason: 'progressionsvorbehalt-nicht-eingegeben' }
 
 export type TariffComponent = 'einkommensteuer' | 'solidaritaetszuschlag' | 'kirchensteuer'
 
 /** Herkunfts-Metadaten an beiden Zahlen. */
-export interface ComparisonSource {
-  readonly zveA: number
-  readonly zveB: number
+export interface ComparisonSource<Amount extends number = number> {
+  readonly zveA: Amount
+  readonly zveB: Amount
+  readonly jointZve?: Amount
   readonly components: readonly TariffComponent[]
 }
 
-export type FilingTypeComparison =
+export type FilingTypeComparison<Amount extends number = number> =
   | {
       readonly statement: 'eindeutig'
       readonly recommendation: 'einzel' | 'zusammen'
-      readonly single: number
-      readonly joint: number
-      readonly delta: number
-      readonly uncertainty: Uncertainty
-      readonly provenance: ComparisonSource
+      readonly single: Amount
+      readonly joint: Amount
+      readonly delta: Amount
+      readonly uncertainty: Uncertainty<Amount>
+      readonly provenance: ComparisonSource<Amount>
     }
   | {
       readonly statement: 'zu-knapp'
-      readonly single: number
-      readonly joint: number
-      readonly delta: number
-      readonly uncertainty: Uncertainty
-      readonly provenance: ComparisonSource
+      readonly single: Amount
+      readonly joint: Amount
+      readonly delta: Amount
+      readonly uncertainty: Uncertainty<Amount>
+      readonly provenance: ComparisonSource<Amount>
     }
   | {
       readonly statement: 'unbestimmt'
-      readonly single: number
-      readonly joint: number
-      readonly delta: number
-      readonly uncertainty: Uncertainty
-      readonly provenance: ComparisonSource
+      readonly single: Amount
+      readonly joint: Amount
+      readonly delta: Amount
+      readonly uncertainty: Uncertainty<Amount>
+      readonly provenance: ComparisonSource<Amount>
     }
 
-export interface FilingTypeComparisonInput {
-  readonly zveA: number
-  readonly zveB: number
+export interface FilingTypeComparisonInput<Amount extends number = number> {
+  readonly zveA: Amount
+  readonly zveB: Amount
   readonly year: number
-  readonly progressionClause: ProgressionClauseInput
+  readonly progressionClause: ProgressionClauseInput<Amount>
   readonly churchTaxFactor?: ChurchTaxFactor
 }
 
-const MAX_MARGINAL_TAX_RATE = 0.45
+function toMinorClause(input: ProgressionClauseInput): ProgressionClauseInput<Cents> {
+  return input.kind === 'lohnersatzleistungen' ? { ...input, amount: centsFromEuro(input.amount) } : input
+}
 
-export function progressionClauseLimit(pv: ProgressionClauseInput): Uncertainty {
+/** § 32b EStG. Bound a change of rate by 45% of the absolute benefits, up to the next whole euro. */
+function limitInCents(pv: ProgressionClauseInput<Cents>): Uncertainty<Cents> {
   switch (pv.kind) {
     case 'keine':
-      return { kind: 'bestimmt', upperLimit: 0 }
+      return { kind: 'bestimmt', upperLimit: asCents(0) }
     case 'lohnersatzleistungen': {
-      if (!Number.isFinite(pv.amount)) {
-        throw new RangeError('lohnersatzleistungen betrag must be a finite number')
-      }
-      // A negative amount is repaid benefits (R 32b Abs. 3 Satz 2 EStR): it moves the rate down, bounded by its size.
-      return { kind: 'bestimmt', upperLimit: Math.ceil(MAX_MARGINAL_TAX_RATE * Math.abs(pv.amount)) }
+      const bound = floorShare(asCents(-Math.abs(pv.amount)), 45, FULL_PERCENT, WHOLE_EURO)
+      return { kind: 'bestimmt', upperLimit: asCents(0 - bound) }
     }
     case 'nicht-angegeben':
       return { kind: 'unbestimmt', reason: 'progressionsvorbehalt-nicht-eingegeben' }
   }
 }
 
-function validate(input: FilingTypeComparisonInput): void {
-  if (!Number.isFinite(input.zveA) || !Number.isFinite(input.zveB)) {
-    throw new RangeError('zvE must be a finite number')
-  }
-  if (input.zveA < 0 || input.zveB < 0) {
-    throw new RangeError('zvE must not be negative')
-  }
+function displayLimit(limit: Uncertainty<Cents>): Uncertainty {
+  return limit.kind === 'bestimmt' ? { ...limit, upperLimit: euroFromCents(limit.upperLimit) } : limit
 }
 
-export function filingTypeComparison(input: FilingTypeComparisonInput): FilingTypeComparison {
-  validate(input)
+export function progressionClauseLimit(pv: ProgressionClauseInput): Uncertainty {
+  return displayLimit(limitInCents(toMinorClause(pv)))
+}
+
+/** § 32a EStG. Only the statutory tariff arguments and results are whole euros.
+ * The signed loss offset can make the joint base smaller than the sum of the two separate bases.
+ * Without a distinct joint base, sum both before halving. Floor the separate bases independently. */
+export function filingTypeComparisonInCents(input: FilingTypeComparisonInput<Cents> & { readonly jointZve?: Cents }): FilingTypeComparison<Cents> {
   const { zveA, zveB, progressionClause } = input
-  if (!isSupportedIncomeTaxYear(input.year)) {
-    throw new RangeError(`Unsupported tax year for §32a EStG: ${input.year}`)
-  }
+  if (asCents(zveA) < 0 || asCents(zveB) < 0) throw new RangeError('zvE must not be negative')
+  if (!isSupportedIncomeTaxYear(input.year)) throw new RangeError(`Unsupported tax year for §32a EStG: ${input.year}`)
   const year: IncomeTaxYear = input.year
   const factor = input.churchTaxFactor ?? 0
-
-  const exemptionLimits = soliExemptionLimits(year)
-  const incomeTaxA = incomeTax(zveA, year)
-  const incomeTaxB = incomeTax(zveB, year)
-  const incomeTaxSeparate = incomeTaxA + incomeTaxB
-  const incomeTaxJoint = splittingTariff(zveA, zveB, year)
-
-  // § 4 SolZG: the Soli keeps its cents; summed in cents.
-  const soliSeparate = (solidaritaetszuschlagInCents(incomeTaxA, exemptionLimits.single) + solidaritaetszuschlagInCents(incomeTaxB, exemptionLimits.single)) / 100
-  const soliJoint = solidaritaetszuschlagInCents(incomeTaxJoint, exemptionLimits.joint) / 100
-
-  const churchTaxSeparate = kirchensteuer(incomeTaxA, factor) + kirchensteuer(incomeTaxB, factor)
-  const churchTaxJoint = kirchensteuer(incomeTaxJoint, factor)
-
-  const single = roundToCents(incomeTaxSeparate + soliSeparate + churchTaxSeparate)
-  const joint = roundToCents(incomeTaxJoint + soliJoint + churchTaxJoint)
-  const delta = roundToCents(joint - single)
-
+  const baseA = floorToUnit(zveA, WHOLE_EURO)
+  const baseB = floorToUnit(zveB, WHOLE_EURO)
+  const single = asCents(tariffChargeCents(baseA, year, 'single', factor) + tariffChargeCents(baseB, year, 'single', factor))
+  const jointBase = asCents(input.jointZve ?? zveA + zveB)
+  const joint = tariffChargeCents(jointBase, year, 'joint', factor)
+  const delta = asCents(joint - single)
   const components: TariffComponent[] = factor === 0 ? ['einkommensteuer', 'solidaritaetszuschlag'] : ['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer']
-  const provenance: ComparisonSource = { zveA: Math.floor(zveA), zveB: Math.floor(zveB), components }
-
-  const uncertainty = progressionClauseLimit(progressionClause)
+  const provenance = { zveA: baseA, zveB: baseB, ...(input.jointZve !== undefined ? { jointZve: jointBase } : {}), components }
+  const uncertainty = limitInCents(progressionClause)
 
   if (uncertainty.kind === 'unbestimmt') {
     return { statement: 'unbestimmt', single, joint, delta, uncertainty, provenance }
@@ -128,4 +112,19 @@ export function filingTypeComparison(input: FilingTypeComparisonInput): FilingTy
     return { statement: 'eindeutig', recommendation: delta < 0 ? 'zusammen' : 'einzel', single, joint, delta, uncertainty, provenance }
   }
   return { statement: 'zu-knapp', single, joint, delta, uncertainty, provenance }
+}
+
+/** @pure-helper Major-unit compatibility for callers of the published core API. */
+export function filingTypeComparison(input: FilingTypeComparisonInput): FilingTypeComparison {
+  const result = filingTypeComparisonInCents({
+    ...input, zveA: centsFromEuro(input.zveA), zveB: centsFromEuro(input.zveB),
+    progressionClause: toMinorClause(input.progressionClause),
+  })
+  const { zveA, zveB, components } = result.provenance
+  return {
+    ...result,
+    single: euroFromCents(result.single), joint: euroFromCents(result.joint), delta: euroFromCents(result.delta),
+    uncertainty: displayLimit(result.uncertainty),
+    provenance: { zveA: euroFromCents(zveA), zveB: euroFromCents(zveB), components },
+  }
 }

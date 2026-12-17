@@ -6,6 +6,6 @@ export function buildCorsOptions(env: NodeJS.ProcessEnv = process.env): FastifyC
     origin: resolveCorsOrigins(env),
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'],
-    exposedHeaders: ['Content-Disposition', 'x-case-revision'],
+    exposedHeaders: ['Content-Disposition', 'x-case-revision', 'x-tax-money'],
   }
 }

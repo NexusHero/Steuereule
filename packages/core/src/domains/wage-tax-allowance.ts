@@ -1,7 +1,8 @@
-import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from './extraordinary-burdens'
-import { centsFromEuro, euroFromCents } from '../common/cents'
+import { burdenInCents, type BurdenChildrenBracket } from './extraordinary-burdens'
+import { asCents, centsFromEuro, scaleCents, type Cents } from '../common/cents'
 import type { Range } from '../common/range'
-import { calculateIncomeTax, type ChurchTaxFactor, type FilingStatus, type IncomeTaxYear } from '../math/tarif'
+import { tariffChargeCents } from '../common/tariff-charge'
+import type { ChurchTaxFactor, FilingStatus, IncomeTaxYear } from '../math/tarif'
 import {
   DISABILITY_LUMP_SUM_STEPS,
   getTaxYearParameters,
@@ -24,7 +25,7 @@ import {
 /** One employee: the person alone, or each spouse (§ 39a Abs. 3 EStG). */
 export interface WageTaxAllowancePerson {
   /** Werbungskosten from the job (§ 9 EStG) of the year in full, before the Arbeitnehmer-Pauschbetrag. */
-  readonly workExpensesEur: number
+  readonly workExpensesCent: Cents
   /** Grad der Behinderung (§ 33b Abs. 3 EStG); null or absent without one. */
   readonly disabilityDegree?: number | null | undefined
   /** hilflos, blind or taubblind (§ 33b Abs. 3 Satz 3 EStG). */
@@ -35,7 +36,7 @@ export interface WageTaxAllowancePerson {
 
 /** A rented building (§ 21 Abs. 1 Satz 1 Nr. 1 EStG): its result of the year, a loss negative. */
 export interface WageTaxAllowanceRentalObject {
-  readonly resultEur: number
+  readonly resultCent: Cents
   /** The year of Anschaffung or Fertigstellung (whichever § 37 Abs. 3 Satz 9 takes); null when unknown. */
   readonly acquiredOrCompletedYear: number | null
   /** Sonderabschreibung under § 7b EStG claimed: the loss counts from the first year (§ 37 Abs. 3 Satz 10). */
@@ -51,51 +52,51 @@ export interface WageTaxAllowanceInput {
   /** One employee, or two spouses who are both unbeschränkt steuerpflichtig and not permanently separated. */
   readonly persons: readonly [WageTaxAllowancePerson] | readonly [WageTaxAllowancePerson, WageTaxAllowancePerson]
   /** Sonderausgaben of § 10 Abs. 1 Nr. 4, 5, 7, 9, Abs. 1a and § 10b EStG (church tax, childcare, school fees, donations …), together. */
-  readonly specialExpensesEur: number
+  readonly specialExpensesCent: Cents
   /** Außergewöhnliche Belastungen of § 33 EStG: the costs borne, with what the zumutbare Belastung is computed from. */
   readonly extraordinaryBurdens: {
-    readonly expensesEur: number
-    readonly gdeEur: number
+    readonly expensesCent: Cents
+    readonly gdeCent: Cents
     readonly childrenBracket: BurdenChildrenBracket
   } | null
   readonly rentalObjects: readonly WageTaxAllowanceRentalObject[]
   /** The Steuerermäßigung of § 35a EStG (20 % of the household services and craftsmen costs), not the costs. */
-  readonly householdServicesReductionEur: number
+  readonly householdServicesReductionCent: Cents
   /** Children of § 32 Abs. 1 to 4 EStG without a Kindergeld entitlement (Nr. 6), e.g. living abroad. */
   readonly childrenWithoutChildBenefit: number
   /** The day the application is filed, `YYYY-MM-DD`. */
   readonly applicationDate: string
   /** The expected Arbeitslohn of the year, both spouses together; null when unknown. */
-  readonly wageEur: number | null
+  readonly wageCent: Cents | null
   readonly basis: WageTaxAllowanceBasis
 }
 
 /** The amounts by number of § 39a Abs. 1 Satz 1 EStG, in euros. */
 export interface WageTaxAllowanceParts {
   /** Nr. 1: Werbungskosten above the Arbeitnehmer-Pauschbetrag, of each person added up. */
-  readonly workExpensesEur: number
+  readonly workExpensesCent: Cents
   /** Nr. 2: Sonderausgaben above the Sonderausgaben-Pauschbetrag (doubled for spouses). */
-  readonly specialExpensesEur: number
+  readonly specialExpensesCent: Cents
   /** Nr. 3: the außergewöhnliche Belastungen above the zumutbare Belastung. */
-  readonly extraordinaryBurdensEur: number
+  readonly extraordinaryBurdensCent: Cents
   /** Nr. 4: Pauschbeträge for Menschen mit Behinderungen and Hinterbliebene. */
-  readonly disabilityEur: number
+  readonly disabilityCent: Cents
   /** Nr. 5: negative Einkünfte from renting and four times the § 35a reduction. */
-  readonly negativeIncomeEur: number
+  readonly negativeIncomeCent: Cents
   /** Nr. 6: Freibeträge of § 32 Abs. 6 for children without Kindergeld. */
-  readonly childrenEur: number
+  readonly childrenCent: Cents
 }
 
 export type WageTaxAllowanceFilingObligation = 'ja' | 'nein' | 'unklar'
 
 export interface WageTaxAllowance {
   readonly kind: 'allowance'
-  readonly annualEur: number
+  readonly annualCent: Cents
   readonly parts: WageTaxAllowanceParts
   /** § 39a Abs. 2 Satz 4: the amount tested against the 600 € and whether it exceeds them; below, Nr. 1 to 3 are 0. */
-  readonly applicationLimit: { readonly testedEur: number; readonly limitEur: number; readonly met: boolean }
+  readonly applicationLimit: { readonly testedCent: Cents; readonly limitCent: Cents; readonly met: boolean }
   /** Each person's share of the year and per month (Abs. 3 Satz 3: own Werbungskosten, the rest in halves). */
-  readonly perPerson: readonly { readonly annualEur: number; readonly monthlyEur: number }[]
+  readonly perPerson: readonly { readonly annualCent: Cents; readonly monthlyCent: Cents }[]
   /** The first month the employer applies it (1–12) and the number of months from there to December. */
   readonly firstMonth: number
   readonly months: number
@@ -109,7 +110,7 @@ export interface WageTaxAllowance {
 export type WageTaxAllowanceResult =
   | WageTaxAllowance
   /** Nothing to enter: below the Antragsgrenze and no amount of Nr. 4 to 6. */
-  | { readonly kind: 'not-admissible'; readonly testedEur: number; readonly limitEur: number; readonly basis: WageTaxAllowanceBasis }
+  | { readonly kind: 'not-admissible'; readonly testedCent: Cents; readonly limitCent: Cents; readonly basis: WageTaxAllowanceBasis }
   /** The day lies outside 1 November of the year before to 30 November of the year (Abs. 2 Satz 2, 3). */
   | { readonly kind: 'window-closed'; readonly window: { readonly from: string; readonly to: string }; readonly basis: WageTaxAllowanceBasis }
 
@@ -120,33 +121,33 @@ const MONTHS_PER_YEAR = 12
  * mandatory — Grundfreibetrag + Arbeitnehmer-Pauschbetrag + Sonderausgaben-Pauschbetrag; for spouses
  * assessed jointly the doubled Grundfreibetrag and Sonderausgaben-Pauschbetrag.
  */
-export function mandatoryFilingWageThreshold(year: IncomeTaxYear, filing: FilingStatus): number {
+export function mandatoryFilingWageThreshold(year: IncomeTaxYear, filing: FilingStatus): Cents {
   const params = getTaxYearParameters(year)
   const joint = filing === 'joint'
-  return (
+  return centsFromEuro(
     (joint ? 2 : 1) * params.basicAllowance +
     params.lumpSums.employee +
-    (joint ? params.lumpSums.specialExpensesJoint : params.lumpSums.specialExpensesSingle)
+    (joint ? params.lumpSums.specialExpensesJoint : params.lumpSums.specialExpensesSingle),
   )
 }
 
 /** § 33b Abs. 3 and 4 EStG for one person. */
-function disabilityLumpSum(person: WageTaxAllowancePerson, table: DisabilityLumpSumParameters): number {
+function disabilityLumpSum(person: WageTaxAllowancePerson, table: DisabilityLumpSumParameters): Cents {
   const byDegree = table.byDegree.filter((step) => (person.disabilityDegree ?? 0) >= step.degree).at(-1)?.amountEur ?? 0
   const disability = person.helpless ? table.helplessEur : byDegree
-  return disability + (person.survivorsBenefits ? table.survivorsEur : 0)
+  return centsFromEuro(disability + (person.survivorsBenefits ? table.survivorsEur : 0))
 }
 
 /** § 39a Abs. 1 Satz 1 Nr. 5 Buchst. b with § 37 Abs. 3 Satz 8 to 10: the rental loss that counts, as a positive amount. */
-function countedRentalLoss(objects: readonly WageTaxAllowanceRentalObject[], year: number): number {
+function countedRentalLoss(objects: readonly WageTaxAllowanceRentalObject[], year: number): Cents {
   const counted = objects.filter(
     (object) =>
-      object.resultEur >= 0 ||
+      object.resultCent >= 0 ||
       object.specialDepreciation7b === true ||
       (object.acquiredOrCompletedYear !== null && object.acquiredOrCompletedYear < year),
   )
-  const sum = counted.reduce((total, object) => total + object.resultEur, 0)
-  return Math.max(0, -sum)
+  const sum = counted.reduce((total, object) => total + object.resultCent, 0)
+  return asCents(Math.max(0, -sum))
 }
 
 function isoDate(year: number, month: number, day: number): string {
@@ -160,7 +161,7 @@ function firstMonthAfter(applicationDate: string, year: number): number {
   return applicationMonth + 1
 }
 
-const roundCents = (eur: number): number => euroFromCents(centsFromEuro(eur))
+const zero = asCents(0)
 
 /**
  * The Freibetrag of § 39a EStG for a year: whether the application is admissible, the annual amount by
@@ -180,59 +181,57 @@ export function wageTaxAllowance(input: WageTaxAllowanceInput): WageTaxAllowance
   if (input.applicationDate < window.from || input.applicationDate > window.to) return { kind: 'window-closed', window, basis }
 
   // Nr. 1 per person (Abs. 3 Satz 2: each spouse's Werbungskosten only above the own Pauschbetrag).
-  const workExcess = persons.map((person) => Math.max(0, person.workExpensesEur - params.lumpSums.employee))
-  const extraordinaryGross = input.extraordinaryBurdens?.expensesEur ?? 0
-
-  // Abs. 2 Satz 4: Sonderausgaben and § 33 costs count in full for the limit; one limit for spouses (Abs. 3 Satz 2).
-  const testedEur = roundCents(workExcess.reduce((sum, excess) => sum + excess, 0) + input.specialExpensesEur + extraordinaryGross)
-  const met = testedEur > rules.applicationLimitEur
-
-  const specialLumpSum = joint ? params.lumpSums.specialExpensesJoint : params.lumpSums.specialExpensesSingle
+  const employee = centsFromEuro(params.lumpSums.employee)
+  const workExcess = persons.map(person => Math.max(0, person.workExpensesCent - employee))
+  const work = asCents(workExcess.reduce((sum, excess) => sum + excess, 0))
   const burden = input.extraordinaryBurdens
-  const extraordinaryNet =
-    burden === null
-      ? 0
-      : calculateExtraordinaryBurden({ year, gdeEur: burden.gdeEur, expensesEur: burden.expensesEur, filing: joint ? 'zusammen' : 'einzel', childrenBracket: burden.childrenBracket }).deductibleEur
-
+  const testedCent = asCents(work + input.specialExpensesCent + (burden?.expensesCent ?? 0))
+  const limitCent = centsFromEuro(rules.applicationLimitEur)
+  const met = testedCent > limitCent
+  const specialLumpSum = centsFromEuro(joint ? params.lumpSums.specialExpensesJoint : params.lumpSums.specialExpensesSingle)
+  const extraordinaryNet = burden === null ? zero : burdenInCents({
+    year, gdeCents: burden.gdeCent, expensesCents: burden.expensesCent,
+    filing: joint ? 'zusammen' : 'einzel', childrenBracket: burden.childrenBracket,
+  }).deductibleCents
   const disabilityTable = valueForYear(DISABILITY_LUMP_SUM_STEPS, year)
-  const childAllowance = params.children.childAllowanceTotalEur
+  const childAllowance = centsFromEuro(params.children.childAllowanceTotalEur)
   const parts: WageTaxAllowanceParts = {
-    workExpensesEur: met ? roundCents(workExcess.reduce((sum, excess) => sum + excess, 0)) : 0,
-    specialExpensesEur: met ? roundCents(Math.max(0, input.specialExpensesEur - specialLumpSum)) : 0,
-    extraordinaryBurdensEur: met ? extraordinaryNet : 0,
-    disabilityEur: persons.reduce((sum, person) => sum + disabilityLumpSum(person, disabilityTable), 0),
-    negativeIncomeEur: roundCents(countedRentalLoss(input.rentalObjects, year) + rules.taxReductionFactor * input.householdServicesReductionEur),
-    // § 32 Abs. 6 Satz 1, 2: a parent has half of the amounts, spouses assessed jointly the whole.
-    childrenEur: roundCents(input.childrenWithoutChildBenefit * (joint ? childAllowance : childAllowance / 2)),
+    workExpensesCent: met ? work : zero,
+    specialExpensesCent: met ? asCents(Math.max(0, input.specialExpensesCent - specialLumpSum)) : zero,
+    extraordinaryBurdensCent: met ? extraordinaryNet : zero,
+    disabilityCent: asCents(persons.reduce((sum, person) => sum + disabilityLumpSum(person, disabilityTable), 0)),
+    negativeIncomeCent: asCents(countedRentalLoss(input.rentalObjects, year) + rules.taxReductionFactor * input.householdServicesReductionCent),
+    childrenCent: scaleCents(childAllowance, input.childrenWithoutChildBenefit, joint ? 1 : 2),
   }
-  const annualEur = roundCents(Object.values(parts).reduce((sum, part) => sum + part, 0))
-  if (annualEur <= 0) return { kind: 'not-admissible', testedEur, limitEur: rules.applicationLimitEur, basis }
+  const annualCent = asCents(Object.values(parts).reduce((sum, part) => sum + part, 0))
+  if (annualCent <= 0) return { kind: 'not-admissible', testedCent, limitCent, basis }
 
   const firstMonth = firstMonthAfter(input.applicationDate, year)
   const months = MONTHS_PER_YEAR - firstMonth + 1
-  // Abs. 3 Satz 3: everything but Nr. 1 is the couple's and halved; Nr. 1 stays with the person it belongs to.
-  const sharedEur = annualEur - parts.workExpensesEur
+  const sharedCent = asCents(annualCent - parts.workExpensesCent)
+  // Allocate the odd cent to A once. Rounding both halves independently would create money.
+  const shareA = scaleCents(sharedCent, 1, persons.length)
   const perPerson = persons.map((_, index) => {
     const own = met ? (workExcess[index] ?? 0) : 0
-    const personAnnual = roundCents(own + sharedEur / persons.length)
-    return { annualEur: personAnnual, monthlyEur: roundCents(personAnnual / months) }
+    const personAnnual = asCents(own + (index === 0 ? shareA : sharedCent - shareA))
+    return { annualCent: personAnnual, monthlyCent: scaleCents(personAnnual, 1, months) }
   })
 
-  const triggering = parts.workExpensesEur + parts.specialExpensesEur + parts.extraordinaryBurdensEur + parts.negativeIncomeEur + parts.childrenEur > 0
+  const triggering = parts.workExpensesCent + parts.specialExpensesCent + parts.extraordinaryBurdensCent + parts.negativeIncomeCent + parts.childrenCent > 0
   const threshold = mandatoryFilingWageThreshold(year, joint ? 'joint' : 'single')
   const mandatoryFiling: WageTaxAllowanceFilingObligation = !triggering
     ? 'nein'
-    : input.wageEur === null
+    : input.wageCent === null
       ? 'unklar'
-      : input.wageEur > threshold
+      : input.wageCent > threshold
         ? 'ja'
         : 'nein'
 
   return {
     kind: 'allowance',
-    annualEur,
+    annualCent,
     parts,
-    applicationLimit: { testedEur, limitEur: rules.applicationLimitEur, met },
+    applicationLimit: { testedCent, limitCent, met },
     perPerson,
     firstMonth,
     months,
@@ -245,11 +244,11 @@ export function wageTaxAllowance(input: WageTaxAllowanceInput): WageTaxAllowance
 export interface WageTaxAllowanceEffectInput {
   readonly year: IncomeTaxYear
   /** The annual Freibetrag (all persons together). */
-  readonly allowanceEur: number
+  readonly allowanceCent: Cents
   /** The months it is spread over. */
   readonly months: number
   /** The zu versteuerndes Einkommen of the basis as a range; for spouses the joint one. */
-  readonly taxableIncome: Range
+  readonly taxableIncome: Range<Cents>
   readonly filing: FilingStatus
   /** The church tax rates that may apply: [0] without church tax, [0.08, 0.09] while the state is not known. */
   readonly churchTaxRates: readonly [ChurchTaxFactor, ...ChurchTaxFactor[]]
@@ -261,12 +260,13 @@ export interface WageTaxAllowanceEffectInput {
  * divided by the months it is spread over; every church tax rate given is one more end. It stands in for the monthly wage tax (PAP), which the core
  * does not compute yet; the same amount otherwise comes back with the refund of the next year.
  */
-export function wageTaxAllowanceEffect(input: WageTaxAllowanceEffectInput): { readonly annual: Range; readonly monthly: Range } {
-  const total = (taxableIncome: number, churchTaxRate: ChurchTaxFactor): number =>
-    calculateIncomeTax({ taxableIncome: Math.max(0, taxableIncome), year: input.year, filing: input.filing, churchTaxRate }).total
-  const saving = (taxableIncome: number, rate: ChurchTaxFactor): number => roundCents(total(taxableIncome, rate) - total(taxableIncome - input.allowanceEur, rate))
-  const ends = input.churchTaxRates.flatMap((rate) => [saving(input.taxableIncome.from, rate), saving(input.taxableIncome.to, rate)])
-  const annual = { from: Math.min(...ends), to: Math.max(...ends) }
+export function wageTaxAllowanceEffect(input: WageTaxAllowanceEffectInput): { readonly annual: Range<Cents>; readonly monthly: Range<Cents> } {
+  const saving = (taxableIncome: Cents, rate: ChurchTaxFactor): Cents => {
+    const total = (base: number) => tariffChargeCents(asCents(Math.max(0, base)), input.year, input.filing, rate)
+    return asCents(total(taxableIncome) - total(taxableIncome - input.allowanceCent))
+  }
+  const ends = input.churchTaxRates.flatMap(rate => [saving(input.taxableIncome.from, rate), saving(input.taxableIncome.to, rate)])
+  const annual = { from: asCents(Math.min(...ends)), to: asCents(Math.max(...ends)) }
   const months = Math.max(1, input.months)
-  return { annual, monthly: { from: roundCents(annual.from / months), to: roundCents(annual.to / months) } }
+  return { annual, monthly: { from: scaleCents(annual.from, 1, months), to: scaleCents(annual.to, 1, months) } }
 }

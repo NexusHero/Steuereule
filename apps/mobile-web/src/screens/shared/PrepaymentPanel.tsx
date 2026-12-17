@@ -4,18 +4,18 @@ import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, DateInput, Feld, germanDateToIso, Input, isoDateToGerman, useTheme, type UiTheme } from '@steuereule/ui'
 import {
-  getPrepaymentControllerGetQueryKey,
+  invalidateTaxYear,
   usePrepaymentControllerGet,
   usePrepaymentControllerPut,
   type PrepaymentProposalDto,
   type PrepaymentStateDto,
 } from '@steuereule/api-client'
-import { formatEuro, formatEuroRange, prepaymentDueDates } from '@steuereule/core'
+import { asCents, euroFromCents, formatEuro, formatEuroRange, prepaymentDueDates } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { CalendarEntryButton } from './CalendarEntryButton'
 import { InlineLoadFailure } from './InlineLoadFailure'
 import { LetterDraftCard } from './LetterDraftCard'
-import { wholeEurosFrom } from './wholeEuros'
+import { parseGermanCents, wageInputText } from './germanNumber'
 
 const dateDe = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
 
@@ -45,22 +45,24 @@ export function PrepaymentPanel({ taxYear, testID = 'vorauszahlungen' }: Prepaym
     <View style={s.panel} testID={testID}>
       {/* Keyed by the year only: the read after a save must not remount the form and drop its „Gespeichert“. */}
       <NoticeForm key={taxYear} taxYear={taxYear} state={state} testID={testID} />
-      <View style={s.row}>
-        <Text style={s.body} testID={`${testID}-naechster-termin`}>
-          {tr('vorauszahlungen.naechsterTermin', { datum: dateDe(state.nextDueDate) })}
-        </Text>
-        <CalendarEntryButton
-          entry={{
-            uid: `vorauszahlung-${state.nextDueDate}@steuereule`,
-            day: state.nextDueDate,
-            title: tr('vorauszahlungen.kalender.titel'),
-            description: tr('vorauszahlungen.kalender.text'),
-            remindDaysBefore: [7, 1],
-          }}
-          fileName={`steuereule-vorauszahlung-${state.nextDueDate}`}
-          testID={`${testID}-kalender`}
-        />
-      </View>
+      {state.nextDueDate.startsWith(`${taxYear}-`) && (
+        <View style={s.row}>
+          <Text style={s.body} testID={`${testID}-naechster-termin`}>
+            {tr('vorauszahlungen.naechsterTermin', { datum: dateDe(state.nextDueDate) })}
+          </Text>
+          <CalendarEntryButton
+            entry={{
+              uid: `vorauszahlung-${state.nextDueDate}@steuereule`,
+              day: state.nextDueDate,
+              title: tr('vorauszahlungen.kalender.titel'),
+              description: tr('vorauszahlungen.kalender.text'),
+              remindDaysBefore: [7, 1],
+            }}
+            fileName={`steuereule-vorauszahlung-${state.nextDueDate}`}
+            testID={`${testID}-kalender`}
+          />
+        </View>
+      )}
       <ProposalView state={state} testID={testID} />
     </View>
   )
@@ -73,54 +75,77 @@ function NoticeForm({ taxYear, state, testID }: { readonly taxYear: number; read
   const queryClient = useQueryClient()
   const put = usePrepaymentControllerPut()
   const [dateText, setDateText] = useState(isoDateToGerman(state.notice?.noticeDate ?? ''))
-  const [amounts, setAmounts] = useState<string[]>(() => [0, 1, 2, 3].map((i) => (state.notice?.amountsEur[i] ?? null)?.toString() ?? ''))
+  const [amounts, setAmounts] = useState<string[]>(() => [0, 1, 2, 3].map((i) => wageInputText(state.notice?.amountsEur[i])))
   const [feedback, setFeedback] = useState<'gespeichert' | 'ungueltig' | 'speicherFehler' | null>(null)
   const dates = prepaymentDueDates(taxYear)
 
-  function save() {
-    const parsed = amounts.map((text) => (text.trim() === '' ? null : wholeEurosFrom(text)))
-    const noticeDate = dateText.trim() === '' ? null : germanDateToIso(dateText)
+  const paid = state.paidInInterviewEur
+  const total = state.noticeTotalEur
+  const parsed = amounts.map((text) => {
+    const cents = parseGermanCents(text)
+    return cents !== null && Number.isSafeInteger(cents) && cents <= 10_000_000_000 ? euroFromCents(asCents(cents)) : null
+  })
+  const noticeDate = dateText.trim() === '' ? null : germanDateToIso(dateText)
+  const unchanged = noticeDate === state.notice?.noticeDate && (noticeDate !== null || dateText.trim() === '') &&
+    parsed.every((value, i) => value !== null && value === state.notice?.amountsEur[i])
+
+  function save(replacePaidEur?: number) {
     if (parsed.some((amount, i) => amount === null && amounts[i]!.trim() !== '') || (dateText.trim() !== '' && noticeDate === null)) {
       setFeedback('ungueltig')
       return
     }
     setFeedback(null)
     put
-      .mutateAsync({ jahr: taxYear, data: { noticeDate, amountsEur: parsed } })
+      .mutateAsync({ jahr: taxYear, data: { noticeDate, amountsEur: parsed, ...(replacePaidEur !== undefined ? { replacePaidEur } : {}) } })
       .then(() => {
         setFeedback('gespeichert')
-        return queryClient.invalidateQueries({ queryKey: getPrepaymentControllerGetQueryKey(taxYear) })
+        return invalidateTaxYear(queryClient, taxYear)
       })
-      .catch(() => setFeedback('speicherFehler'))
+      .catch(() => {
+        setFeedback('speicherFehler')
+        if (replacePaidEur !== undefined) void invalidateTaxYear(queryClient, taxYear)
+      })
   }
 
   return (
     <View style={s.form}>
       <Feld label={tr('vorauszahlungen.bescheid.datum')}>
-        <DateInput value={dateText} onChange={setDateText} calendarLabel={tr('datum.kalender')} accessibilityLabel={tr('vorauszahlungen.bescheid.datum')} testID={`${testID}-datum`} />
+        <DateInput value={dateText} onChange={(text) => { setFeedback(null); setDateText(text) }} calendarLabel={tr('datum.kalender')} accessibilityLabel={tr('vorauszahlungen.bescheid.datum')} testID={`${testID}-datum`} />
       </Feld>
       <Text style={s.note}>{tr('vorauszahlungen.bescheid.betragHinweis')}</Text>
       {dates.map((date, i) => (
         <Feld key={date} label={tr('vorauszahlungen.bescheid.termin', { datum: dateDe(date) })}>
           <Input
-            type="numeric"
+            type="decimal"
             mono
             value={amounts[i]!}
-            onChange={(text) => setAmounts((current) => current.map((old, j) => (j === i ? text : old)))}
+            onChange={(text) => { setFeedback(null); setAmounts((current) => current.map((old, j) => (j === i ? text : old))) }}
             placeholder={tr('vorauszahlungen.bescheid.platzhalter')}
-            onSubmit={save}
+            onSubmit={() => save()}
             accessibilityLabel={tr('vorauszahlungen.bescheid.termin', { datum: dateDe(date) })}
             testID={`${testID}-betrag-${i + 1}`}
           />
         </Feld>
       ))}
-      <Button onPress={save} disabled={put.isPending} testID={`${testID}-speichern`}>
+      <Button onPress={() => save()} disabled={put.isPending} testID={`${testID}-speichern`}>
         {tr('vorauszahlungen.bescheid.speichern')}
       </Button>
       {feedback === null ? null : (
         <Text style={feedback === 'gespeichert' ? s.note : s.error} accessibilityRole={feedback === 'gespeichert' ? undefined : 'alert'} testID={`${testID}-rueckmeldung`}>
           {tr(`vorauszahlungen.bescheid.${feedback}`)}
         </Text>
+      )}
+      {paid !== undefined && total !== undefined && unchanged && (
+        <Card>
+          <View style={s.form}>
+            <Text style={s.body} accessibilityRole="alert" testID={`${testID}-abweichung`}>
+              {tr('vorauszahlungen.bescheid.abweichung', { bezahlt: formatEuro(paid), summe: formatEuro(total) })}
+            </Text>
+            <Button disabled={put.isPending} onPress={() => save(paid)} testID={`${testID}-uebernehmen`}>
+              {tr('vorauszahlungen.bescheid.uebernehmen', { summe: formatEuro(total) })}
+            </Button>
+          </View>
+        </Card>
       )}
     </View>
   )

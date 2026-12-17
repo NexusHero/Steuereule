@@ -60,7 +60,7 @@ export function AdvisorChatAnswerExtras({ msg, isLast, chat, drafts, model, stre
       ) : null}
 
       {/* Mandanten-Anamnese Follow-up Choice Pills */}
-      {msg.meta?.choices && msg.meta.choices.length > 0 ? (
+      {isLast && !stream.isSending && msg.meta?.choices && msg.meta.choices.length > 0 ? (
         <View style={styles.choicesContainer} testID="advisor-followup-choices">
           <Text style={styles.choicesCaption}>{tr('advisor.chat.choicesCaption')}</Text>
           <View style={styles.choicesRow}>

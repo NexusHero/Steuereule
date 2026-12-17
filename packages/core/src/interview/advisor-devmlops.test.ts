@@ -1,3 +1,4 @@
+import { asCents } from '../common/cents'
 // DevMLOps Gate (Pillars 1, 2, 3):
 //   Pillar 1 — Golden Dataset Evaluation (Legal Grounding, Tax-Kernel Delta Fidelity, StBerG Refusals)
 //   Pillar 2 — Adversarial Red-Team & Prompt-Injection Corpus
@@ -69,7 +70,7 @@ function makeDigest(overrides: Partial<CaseDigest> = {}): CaseDigest {
         title: 'Spenden wie im Vorjahr?',
         message: 'Im Vorjahr wurden 250 € Spenden angesetzt.',
         sourceId: 'estg-10b',
-        amountEur: 75,
+        amountCent: asCents(7500),
       },
     ],
     printoutMissingFields: ['stammdaten.iban'],
@@ -153,20 +154,20 @@ describe('DevMLOps Pillar 1 — Golden Dataset Evaluation (Grounding, Calculatio
       id: 'G10-pendlerpauschale-35km',
       message: 'Mein einfacher Arbeitsweg beträgt 35 km zur Arbeit',
       expectedSources: ['estg-9-1'],
-      expectsActionOn: { screen: 'interview', field: 'weg', newValue: '35' },
+      expectsActionOn: { screen: 'commute', field: 'oneWayKm', newValue: '35' },
     },
     {
       id: 'G11-grenzgaenger-ch-krankenkasse',
       message: 'Schweizer Krankenkasse 4500 CHF eintragen',
       isCrossBorderCh: true,
-      expectedSources: ['estg-9-1'],
+      expectedSources: ['estg-10-1-3'],
       expectsActionOn: { screen: 'chLohnausweis', field: 'krankenkasseChf', newValue: '4500' },
     },
     {
       id: 'G12-grenzgaenger-ch-overview',
       message: 'Worauf muss ich beim Schweizer Lohnausweis achten?',
       isCrossBorderCh: true,
-      expectedSources: ['estg-9-1'],
+      expectedSources: ['estg-10-1-3'],
       expectsFollowUpChoices: true,
     },
     {

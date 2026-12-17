@@ -40,6 +40,7 @@ export interface CockpitScreenProps {
 }
 
 export interface Next {
+  readonly deferred?: { readonly label: string; readonly onPress: () => void }
   readonly label: string
   readonly onPress: () => void
 }
@@ -73,6 +74,7 @@ export interface CockpitEmptyProps {
   readonly next: Next | null
   readonly tileFacts: TileFacts | null
   readonly isSignedIn: boolean
+  readonly maritalConflict?: 'review' | 'confirm-married' | undefined
   readonly isJointMarried: boolean
   readonly partnerName: string
   readonly findings: PlausibilityFindings
@@ -90,6 +92,7 @@ export interface CockpitEmptyProps {
   readonly onOpenPrintout?: () => void
   readonly onOpenOfficialForm?: () => void
   readonly bp: Breakpoint
+  readonly lastQuestionId?: string | undefined
   readonly answers: Answers | null
   readonly progress: Progress | null
   readonly onOpenOwl?: () => void

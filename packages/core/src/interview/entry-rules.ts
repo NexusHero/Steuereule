@@ -12,6 +12,8 @@ import {
   ahvContributionFit,
   ahvContributionFitHint,
   dailyBenefitAmountField,
+  sicknessClaimOpen,
+  needsClaimClarification,
   isDailyBenefitSource,
   recommendedDailyBenefitSource,
   type AhvContributionFit,
@@ -28,6 +30,7 @@ export interface DraftRuleInput {
   /** The main field and the companion fields of the draft. */
   readonly values: DraftValues
   /** `two-paths`: the draft is one of the two alternatives the user chooses between. */
+  readonly storedDailyBenefitSource?: string | null | undefined
   readonly tool: 'stage' | 'two-paths'
   /** The other drafts of the same answer. */
   readonly others: readonly { readonly screen: Screen; readonly values: DraftValues }[]
@@ -48,7 +51,7 @@ const ALLOWANCE_TWICE =
   'Dieselbe Zulage darf nicht zweimal erfasst werden. Ist sie im Bruttolohn Ziffer 8 enthalten, reicht chLohnausweis.familienzulagenChf (die App verteilt sie auf die Kinder). Sonst gehört sie nur zum Kind (kind.swissFamilyAllowanceEur). Lege nur einen der beiden Entwürfe an.'
 
 const SICK_PAY_NEEDS_TWO_PATHS =
-  'Ausgezahltes Krankentaggeld wird nur abgezogen, wenn es im Bruttolohn Ziffer 8 enthalten ist; der Lohnausweis sagt das nicht eindeutig. Frag den Nutzer, ob das ausgezahlte Taggeld in Ziffer 8 enthalten ist, und schlage es mit `propose_two_paths` vor: ein Weg steuerfreiesKrankentaggeldChf = 0 (nicht abziehen), der andere der ausgezahlte Betrag (abziehen, Nachweis: Taggeld-Abrechnung des Versicherers). Nenne beide Eurowirkungen.'
+  'Bitte zuerst den eigenen Anspruch gegen die Versicherung und den in Ziffer 8 enthaltenen Betrag bestätigen. Nur dann mit propose_two_paths für dieselbe Person die beiden Möglichkeiten anbieten.'
 
 const ACCIDENT_PAY_NEEDS_TWO_PATHS =
   'Ausgezahltes Unfalltaggeld (UVG/SUVA) wird nur abgezogen, wenn es im Bruttolohn Ziffer 8 enthalten ist; der Lohnausweis sagt das nicht eindeutig. Frag den Nutzer, ob das ausgezahlte Unfalltaggeld in Ziffer 8 enthalten ist, und schlage es mit `propose_two_paths` vor: ein Weg steuerfreiesUnfalltaggeldChf = 0 (nicht abziehen), der andere der ausgezahlte Betrag (abziehen, Nachweis: ergänzende Bescheinigung des Arbeitgebers oder Taggeld-Abrechnung der Unfallversicherung). Sag dazu, dass es steuerfrei ist, aber den Steuersatz erhöht (Progressionsvorbehalt, § 32b EStG). Nenne beide Eurowirkungen.'
@@ -92,29 +95,30 @@ export function amountIsOnlyAnExemptionOrder(amountEur: number, userWords: strin
 }
 
 /** The six answers as the user reads them: „…“, „…“ oder „…“. */
+const currentSources = DAILY_BENEFIT_SOURCES.filter(source => source !== 'beides' && source !== 'krankentaggeldversicherung')
 const SOURCE_ANSWERS = (() => {
-  const labels = DAILY_BENEFIT_SOURCES.map((source) => `„${DAILY_BENEFIT_SOURCE_LABELS[source]}“`)
+  const labels = currentSources.map((source) => `„${DAILY_BENEFIT_SOURCE_LABELS[source]}“`)
   return `${labels.slice(0, -1).join(', ')} oder ${labels[labels.length - 1]}`
 })()
 
 /** The stored values with their meaning, for the model. */
-const SOURCE_VALUES = DAILY_BENEFIT_SOURCES.map((source) => `„${source}“ = ${DAILY_BENEFIT_SOURCE_LABELS[source]}`).join('; ')
+const SOURCE_VALUES = currentSources.map((source) => `„${source}“ = ${DAILY_BENEFIT_SOURCE_LABELS[source]}`).join('; ')
 
 /** The fixed question, the same in the mask, the owl and the MCP assistant (ADR-0072, Punkt 5). */
-export const DAILY_BENEFIT_QUESTION = 'Woher kam das Taggeld im Bruttolohn (Ziffer 8) des Lohnausweises?'
+export const DAILY_BENEFIT_QUESTION = 'Woher kam das Taggeld im Bruttolohn (Ziffer 8) des Lohnausweises? Wer hatte laut Vertrag den Anspruch gegen die Versicherung?'
 
 /** What each answer does, in the words of the question. */
 const SOURCE_EFFECT =
-  'Nur das Taggeld einer Versicherung ist steuerfrei und wird abgezogen: bei „beides“ nur der Teil der Versicherung, die Aufstockung des Arbeitgebers bleibt Lohn; Unfalltaggeld (UVG/SUVA) erhöht außerdem den Steuersatz (Progressionsvorbehalt). Die Lohnfortzahlung des Arbeitgebers ohne Versicherung ist Lohn: Es wird nichts abgezogen. Ein Hinweis auf die Versicherung ist eine Bemerkung wie „KK-Taggeld Verrechnung“.'
+  'Nur ein nachgewiesener eigener Anspruch und ein im Bruttolohn enthaltener Versicherungsbetrag kommen für den Abzug infrage. Die Aufstockung des Arbeitgebers bleibt Lohn. Eine Verrechnung und die AHV-Beiträge belegen den Anspruch nicht. Bei Unklarheit bitte die Police oder eine Bestätigung des Versicherers prüfen.'
 
 /** Asked once per Swiss wage statement: the certificate does not say where a daily benefit in the gross wage came from. */
-export const SICK_PAY_QUESTION = `Frag, falls noch nicht beantwortet, woher das Taggeld im Bruttolohn Ziffer 8 des Lohnausweises kam, mit genau diesen Antworten: ${SOURCE_ANSWERS}. Lege die Antwort als chLohnausweis.taggeldQuelle an (${SOURCE_VALUES}). Erst danach der Betrag laut Taggeld-Abrechnung: Krankentaggeldversicherung und Mutterschaft / IV in chLohnausweis.steuerfreiesKrankentaggeldChf, bei „beides“ nur den Teil der Versicherung in chLohnausweis.steuerfreiesKrankentaggeldChf (die Aufstockung des Arbeitgebers bleibt Lohn), Unfallversicherung in chLohnausweis.steuerfreiesUnfalltaggeldChf (steuerfrei, erhöht aber den Steuersatz); jeden Betrag über den Zwei-Wege-Vorschlag (\`propose_two_paths\`). Bei Lohnfortzahlung und ohne Taggeld wird nichts abgezogen (die App setzt steuerfreiesKrankentaggeldChf = 0). Eine Bemerkung wie „KK-Taggeld Verrechnung“ spricht für die Versicherung; ob die AHV/IV/EO- und ALV-Beiträge in Ziffer 9 zum Bruttolohn mit oder ohne das Taggeld passen, ist nur ein Hinweis (Ziffer 9 kann die NBU-Prämie enthalten), nie die Entscheidung. Hat die App unter dem Lohnausweis „Empfehlung: abziehen“ geschrieben (Bemerkung und Ziffer 9 sprechen beide für die Versicherung) und der Nutzer antwortet „Lohnfortzahlung“ oder „kein Taggeld“, sag ihm den Widerspruch einmal und frag nach der Taggeld-Abrechnung oder den Monatslohnabrechnungen; bleibt er dabei, gilt seine Antwort.`
+export const SICK_PAY_QUESTION = `Frag, falls noch nicht beantwortet, nach dem Taggeld in Ziffer 8 und dem Vertragsanspruch. ${SOURCE_EFFECT} Lege die bestätigte Antwort als chLohnausweis.taggeldQuelle an (${SOURCE_VALUES}). Für eigenerAnspruch und eigenerAnteil nur den enthaltenen Betrag laut Taggeld-Abrechnung in chLohnausweis.steuerfreiesKrankentaggeldChf über den Zwei-Wege-Vorschlag (propose_two_paths). Unfallversicherung in chLohnausweis.steuerfreiesUnfalltaggeldChf. Bei ungeklärtem Anspruch ungeklaert setzen und keinen Betrag vorschlagen. Bei Lohnfortzahlung oder alleinigem Arbeitgeberanspruch nichts abziehen.`
 
 /** The same question as the app asks it itself, under a wage statement it has just read. */
 export const SICK_PAY_QUESTION_FOR_USER = `Eine Frage zu diesem Lohnausweis: ${DAILY_BENEFIT_QUESTION} Zur Wahl: ${SOURCE_ANSWERS}. ${SOURCE_EFFECT} Nenn mir die Herkunft und den Betrag laut Taggeld-Abrechnung, oder sag, dass es keines gab.`
 
 /** The question of the checklist (printout plan, MCP `pruefen`): the answer first, then the amount it needs. */
-export const DAILY_BENEFIT_GAP_QUESTION = `${DAILY_BENEFIT_QUESTION} Zur Wahl: ${SOURCE_ANSWERS}; gespeichert als chLohnausweis.taggeldQuelle (${SOURCE_VALUES}). Danach der Betrag laut Taggeld-Abrechnung: Krankentaggeldversicherung und Mutterschaft / IV in chLohnausweis.steuerfreiesKrankentaggeldChf, bei „beides“ nur den Teil der Versicherung (die Aufstockung des Arbeitgebers bleibt Lohn), Unfallversicherung in chLohnausweis.steuerfreiesUnfalltaggeldChf (steuerfrei, erhöht aber den Steuersatz). Bei Lohnfortzahlung und ohne Taggeld wird nichts abgezogen. Anhaltspunkt, keine Entscheidung: Das Taggeld einer Versicherung ist kein AHV-pflichtiger Lohn; passen die AHV/IV/EO- und ALV-Beiträge in Ziffer 9 zum Bruttolohn ohne das Taggeld, spricht das für die Versicherung (Ziffer 9 kann auch die NBU-Prämie enthalten).`
+export const DAILY_BENEFIT_GAP_QUESTION = `${DAILY_BENEFIT_QUESTION} ${SICK_PAY_QUESTION}`
 
 /** Ziffer 8 and 9 of the statement just read, for the AHV hint under the question. */
 export interface DailyBenefitHintContext {
@@ -167,8 +171,8 @@ export function sickPayQuestionForUser(remark: ChDailyBenefitRemark | null | und
   }
   return withHint(
     amount
-      ? `Eine Frage zu diesem Lohnausweis: In den Bemerkungen steht ausgezahltes Krankentaggeld über ${amount}. ${DAILY_BENEFIT_QUESTION} Nur das Taggeld der Krankentaggeldversicherung wird abgezogen; die Lohnfortzahlung des Arbeitgebers ohne Versicherung ist Lohn. Zahlt die Versicherung einen Teil und der Arbeitgeber stockt auf, wird nur der Teil der Versicherung abgezogen. Unter dieser Nachricht stehen beide Wege zur Wahl: nicht abziehen (Lohnfortzahlung, oder das Taggeld ist nicht in Ziffer 8), oder ${amount} abziehen (Krankentaggeldversicherung; Nachweis: Taggeld-Abrechnung des Versicherers).`
-      : `Eine Frage zu diesem Lohnausweis: In den Bemerkungen steht ausgezahltes Krankentaggeld, aber kein Betrag. ${DAILY_BENEFIT_QUESTION} Zur Wahl: ${SOURCE_ANSWERS}. Nur das Taggeld einer Versicherung wird abgezogen (bei „beides“ nur ihr Teil); nenn mir dafür den Betrag laut Taggeld-Abrechnung.`,
+      ? `Eine Frage zu diesem Lohnausweis: In den Bemerkungen steht ausgezahltes Krankentaggeld über ${amount}. ${DAILY_BENEFIT_QUESTION} ${SOURCE_EFFECT}`
+      : `Eine Frage zu diesem Lohnausweis: In den Bemerkungen steht ausgezahltes Krankentaggeld, aber kein Betrag. ${DAILY_BENEFIT_QUESTION} Zur Wahl: ${SOURCE_ANSWERS}. Bitte nenne nur den Betrag, der bei eigenem Anspruch im Bruttolohn enthalten ist. Bei Unsicherheit bleibt die Berechnung offen.`,
   )
 }
 
@@ -177,7 +181,8 @@ function draftedSource(input: DraftRuleInput): DailyBenefitSource | null {
   const own = input.values.taggeldQuelle
   if (isDailyBenefitSource(own)) return own
   const other = input.others.find((draft) => draft.screen === 'chLohnausweis' && isDailyBenefitSource(draft.values.taggeldQuelle))
-  return other ? (other.values.taggeldQuelle as DailyBenefitSource) : null
+  if (other) return other.values.taggeldQuelle as DailyBenefitSource
+  return isDailyBenefitSource(input.storedDailyBenefitSource) ? input.storedDailyBenefitSource : null
 }
 
 /** An amount that does not fit the answer: continued pay is wage, an accident benefit has its own field. */
@@ -204,7 +209,8 @@ function amountFollowUp(source: DailyBenefitSource): string | null {
   if (source === 'unfallversicherung') {
     return 'Frag nach dem Betrag des Unfalltaggelds (UVG/SUVA) laut Taggeld-Abrechnung, der im Bruttolohn Ziffer 8 enthalten ist, und schlage ihn mit `propose_two_paths` für chLohnausweis.steuerfreiesUnfalltaggeldChf vor (ein Weg 0, ein Weg der Betrag). Es ist steuerfrei, erhöht aber den Steuersatz (Progressionsvorbehalt, § 32b EStG).'
   }
-  if (source === 'beides') {
+  if (source === 'krankentaggeldversicherung' || source === 'beides') return SICK_PAY_QUESTION
+  if (source === 'eigenerAnteil') {
     return 'Frag nach dem Betrag, den die Versicherung laut Taggeld-Abrechnung gezahlt hat: nur den Teil der Versicherung (z. B. 80 %), nicht die Aufstockung des Arbeitgebers, denn die Aufstockung bleibt Lohn. Schlage ihn mit `propose_two_paths` für chLohnausweis.steuerfreiesKrankentaggeldChf vor (ein Weg 0, ein Weg der Teil der Versicherung).'
   }
   return 'Frag nach dem Betrag laut Taggeld-Abrechnung, der im Bruttolohn Ziffer 8 enthalten ist, und schlage ihn mit `propose_two_paths` für chLohnausweis.steuerfreiesKrankentaggeldChf vor (ein Weg 0, ein Weg der Betrag; Nachweis: Taggeld-Abrechnung des Versicherers).'
@@ -221,10 +227,16 @@ export function checkDraftRules(input: DraftRuleInput): DraftRuleCheck {
       return { ok: false, code: 'DOUBLE_ENTRY', reason: ALLOWANCE_TWICE }
     }
     const source = draftedSource(input)
+    if (positive(values.steuerfreiesKrankentaggeldChf) && needsClaimClarification(source)) {
+      return { ok: false, code: 'CONFIRMATION_REQUIRED', reason: SICK_PAY_QUESTION }
+    }
     const mismatch = source === null ? null : sourceMismatch(source, values)
     if (mismatch !== null) return { ok: false, code: 'SOURCE_MISMATCH', reason: mismatch }
     if (input.tool === 'stage' && positive(values.steuerfreiesKrankentaggeldChf)) {
       return { ok: false, code: 'TWO_PATHS_REQUIRED', reason: SICK_PAY_NEEDS_TWO_PATHS }
+    }
+    if (positive(values.steuerfreiesKrankentaggeldChf) && sicknessClaimOpen(source, values.steuerfreiesKrankentaggeldChf)) {
+      return { ok: false, code: 'CONFIRMATION_REQUIRED', reason: SICK_PAY_QUESTION }
     }
     if (input.tool === 'stage' && positive(values.steuerfreiesUnfalltaggeldChf)) {
       return { ok: false, code: 'TWO_PATHS_REQUIRED', reason: ACCIDENT_PAY_NEEDS_TWO_PATHS }
@@ -257,7 +269,7 @@ export function impliedCompanions(screen: Screen, values: DraftValues): DraftVal
     return { 'vorauszahlungen-gate': 'Ja' }
   }
   // Continued pay of the employer is wage, and without a benefit there is nothing: the sickness field holds 0.
-  if (screen === 'chLohnausweis' && isDailyBenefitSource(values.taggeldQuelle) && dailyBenefitAmountField(values.taggeldQuelle) === null && values.steuerfreiesKrankentaggeldChf === undefined) {
+  if (screen === 'chLohnausweis' && values.taggeldQuelle !== 'ungeklaert' && isDailyBenefitSource(values.taggeldQuelle) && dailyBenefitAmountField(values.taggeldQuelle) === null && values.steuerfreiesKrankentaggeldChf === undefined) {
     return { steuerfreiesKrankentaggeldChf: '0' }
   }
   return {}

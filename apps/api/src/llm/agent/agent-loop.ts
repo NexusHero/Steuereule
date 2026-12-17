@@ -162,7 +162,9 @@ export function createModelNode({ model, tools, maxToolRounds, forceFirstTool, a
     // Found by the eval: Gemini sometimes ends a round with neither text nor a tool call, and the
     // user got a stock sentence instead of an answer. Ask once more, without tools, for the answer in words.
     // Also in the first round: a model that says nothing at all is no better than one that went silent after tools.
-    if (isEmptyEnding(finalMsg)) {
+    // Some providers still emit a tool call when tool_choice is none. At the
+    // round limit it cannot run, so a tool-only turn also needs the nudge.
+    if (isEmptyEnding(finalMsg) || (mustAnswer && !extractMessageText(finalMsg.content).trim())) {
       const nudge = new HumanMessage(answerNudge)
       let retried = null as BaseMessage | null
       for await (const chunk of await answerOnlyModel.stream(forRound([...state.messages, nudge]), config)) {

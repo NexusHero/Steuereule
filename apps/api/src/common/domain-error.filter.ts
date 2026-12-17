@@ -1,3 +1,4 @@
+import { taxWire } from '@steuereule/core'
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus, Logger } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { DomainError, type DomainErrorKind } from './domain-error.js'
@@ -27,6 +28,17 @@ export interface ErrorResponseBody {
   readonly [field: string]: unknown
 }
 
+// Errors bypass response interceptors. Their recoverable amounts use the same contract as a successful read.
+function errorDetails(error: DomainError, request: FastifyRequest) {
+  const { details } = error
+  if (!details || !request?.url || !taxWire.applies(request.url)) return details
+  const tagged = request.headers?.[taxWire.header] === taxWire.version
+  const result = taxWire.toResponse(request.url, details, tagged) as Readonly<Record<string, unknown>>
+  // The existing draft in a conflict follows the top-level mask schema.
+  if (!details.existing) return result
+  return { ...result, existing: taxWire.toResponse(request.url, details.existing, tagged) }
+}
+
 /** Translates every DomainError into one uniform HTTP error body and logs it without request data. */
 @Catch(DomainError)
 export class DomainErrorFilter implements ExceptionFilter<DomainError> {
@@ -43,7 +55,7 @@ export class DomainErrorFilter implements ExceptionFilter<DomainError> {
       error: reason,
       code: error.code,
       message: error.message,
-      ...(error.details !== undefined ? { details: error.details } : {}),
+      ...(error.details !== undefined ? { details: errorDetails(error, request)! } : {}),
       ...(request?.id ? { requestId: request.id } : {}),
     }
 

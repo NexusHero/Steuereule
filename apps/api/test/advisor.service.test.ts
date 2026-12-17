@@ -1,5 +1,7 @@
+import { readMeta } from '../src/common/draft-money.js'
+import { asCents } from '@steuereule/core'
 import type { AdvisorEnginePort } from '@steuereule/core'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildAdvisorTestKit, type AdvisorTestFacade, type AdvisorTestKit } from './fakes/advisor-test-kit.js'
 import { DEFAULT_AI_TURN_LIMITS } from '../src/llm/ai-runtime-config.service.js'
 import type { TransactionRunner } from '../src/common/transaction-runner.js'
@@ -49,10 +51,10 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       lastName: 'Brenner',
       geburtsdatum: '2019-05-12',
     })
-    await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '65000')
-    await lstbRepo.setField(USER, YEAR, 'lohnsteuer', '12500')
-    await lstbRepo.setField(USER, YEAR, 'sozialversicherung', '12000')
-    await interviewRepo.write({ userId: USER, taxYear: YEAR - 1, questionId: 'spenden-betrag', value: '200', openItems: 0 })
+    await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(6500000))
+    await lstbRepo.setField(USER, YEAR, 'lohnsteuer', asCents(1250000))
+    await lstbRepo.setField(USER, YEAR, 'sozialversicherung', asCents(1200000))
+    await interviewRepo.write({ userId: USER, taxYear: YEAR - 1, questionId: 'spenden-betrag', value: asCents(20000), openItems: 0 })
   })
 
   it('applies a draft with several fields to a commute record that does not exist yet (#476)', async () => {
@@ -63,7 +65,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       taxYear: YEAR,
       role: 'assistant',
       content: 'Entwurf.',
-      meta: {
+      meta: readMeta({
         action: {
           actionId: 'act-commute-new', status: 'pending', screen: 'commute', field: 'oneWayKm', instance: null,
           companionFields: { transport: 'pkw', workdays: '1,2,3,4,5' },
@@ -71,7 +73,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
           label: 'Arbeitsweg', previousValue: null, expectedPreviousValue: null, newValue: '38',
           beforeRefundEur: 0, afterRefundEur: 600, deltaEur: 600, reason: 'r', sourceId: 'estg-9-1',
         },
-      },
+      }),
     })
 
     const applied = await advisorService.applyAction(USER, YEAR, 'act-commute-new')
@@ -91,13 +93,13 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       taxYear: YEAR,
       role: 'assistant',
       content: 'Entwurf.',
-      meta: {
+      meta: readMeta({
         action: {
           actionId: 'act-commute-stale', status: 'pending', screen: 'commute', field: 'oneWayKm', instance: null,
           label: 'Arbeitsweg', previousValue: '12', expectedPreviousValue: '12', newValue: '38',
           beforeRefundEur: 0, afterRefundEur: 600, deltaEur: 600, reason: 'r', sourceId: 'estg-9-1',
         },
-      },
+      }),
     })
     await expect(advisorService.applyAction(USER, YEAR, 'act-commute-stale')).rejects.toMatchObject({ code: 'ADVISOR_ACTION_STALE_CONFLICT' })
     expect((await commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(20)
@@ -110,27 +112,38 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
         taxYear: YEAR,
         role: 'assistant',
         content: 'Entwurf.',
-        meta: {
+        meta: readMeta({
           action: {
             actionId, status: 'pending', screen: 'lstb', field, instance: null, label: 'Lohn',
             previousValue: '65000', expectedPreviousValue: '65000', newValue,
             beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-9-1',
           },
-        },
+        }),
       })
 
     it('stores the tidied value of a draft that was made in a looser form', async () => {
       await storedDraft('act-loose', 'bruttoarbeitslohn', '70.000 €')
       const applied = await advisorService.applyAction(USER, YEAR, 'act-loose')
       expect(applied.action.status).toBe('applied')
-      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('70000')
+      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(7000000)
     })
 
     it('refuses a stored draft whose value the field cannot hold, and writes nothing', async () => {
-      await storedDraft('act-nonsense', 'bruttoarbeitslohn', 'xyz-unsinn')
+      expect(() => storedDraft('act-invalid-text', 'bruttoarbeitslohn', 'xyz-unsinn')).toThrow('Invalid monetary value')
+      await storedDraft('act-nonsense', 'bruttoarbeitslohn', '-1')
       await expect(advisorService.applyAction(USER, YEAR, 'act-nonsense')).rejects.toMatchObject({ code: 'FIELD_VALUE_INVALID' })
-      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('65000')
+      expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(6500000)
     })
+  })
+
+  it('keeps only validated interview choices in the year-specific context of a mixed couple', async () => {
+    const choices = { job: 'Angestellt', ausland: 'Ja, in die Schweiz', 'de-job': 'Auch in Deutschland', 'partner-job': 'Nicht berufstätig', einkuenfte: 'Beides', spenden: 'Ja' }
+    for (const [questionId, value] of Object.entries({ ...choices, 'partner-ausland': 'untrusted text', partner: 'Ja', 'spenden-betrag': '180' })) {
+      await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId, value, openItems: 0 })
+    }
+    const digest = await advisorService.buildCaseDigest(USER, YEAR)
+    expect(digest.interviewChoices).toEqual(choices)
+    expect(JSON.stringify(digest)).not.toContain('untrusted text')
   })
 
   it('carries stated training costs into the CaseDigest, and none while the question is unanswered (#476)', async () => {
@@ -139,6 +152,18 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'fortbildung-kosten', value: '850', openItems: 0 })
     const digest = await advisorService.buildCaseDigest(USER, YEAR)
     expect(digest.catalogExpenses).toMatchObject({ hasTraining: true, trainingCostsEur: 850 })
+  })
+
+  it('reads the saved commute with the estimate calendar, explicit days and the non-car cap', async () => {
+    const route = { workdays: [1, 2, 3, 4, 5] as const, vacationDays: 30, sickDays: 5, homeOfficeDays: 80,
+      publicHolidays: 9, publicHolidayRegion: 'BE', oneWayKm: 30, workplace: 'Berlin', transport: null }
+    const saved = async () => (await advisorService.buildCaseDigest(USER, YEAR)).commuteAndWorkdays.savedAllowance
+    await commuteRepo.save(USER, YEAR, route)
+    expect(await saved()).toBeUndefined()
+    await commuteRepo.save(USER, YEAR, { ...route, transport: 'pkw' })
+    expect(await saved()).toEqual({ commuteDays: 137, commuteCents: 134300, homeOfficeCents: 48000 })
+    await commuteRepo.save(USER, YEAR, { ...route, oneWayKm: 160, travelDays: 125, transport: 'oepnv' })
+    expect(await saved()).toEqual({ commuteDays: 125, commuteCents: 450000, homeOfficeCents: 48000 })
   })
 
   it('tells the owl which yes/no gates are answered and with what, and the stored means of transport', async () => {
@@ -182,7 +207,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
   it('enforces Zero-Write during chat, applies action with confirmed=true on 1-click Apply, and restores previousValue on 1-click Undo', async () => {
     // Seed an existing donation value of 100 €
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
 
     // 1. Chat turn proposes 300 € Spenden — Zero-Write check!
     const chatRes = await advisorService.sendMessage(USER, YEAR, {
@@ -191,20 +216,20 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     const action = chatRes.assistantMessage.meta?.action
     expect(action).toBeDefined()
     expect(action?.status).toBe('pending')
-    expect(action?.newValue).toBe('300')
+    expect(action?.newValue).toBe(30000)
     expect(action?.deltaEur).toBeGreaterThan(0)
 
     // Verify Zero-Write: DB still holds '100' before user clicks "✓ Jetzt übernehmen"
     const beforeApplyRows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(beforeApplyRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+    expect(beforeApplyRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
 
     // 2. User clicks "✓ Jetzt übernehmen" (1-click Apply)
     const applyRes = await advisorService.applyAction(USER, YEAR, action!.actionId)
     expect(applyRes.action.status).toBe('applied')
-    expect(applyRes.action.previousValue).toBe('100')
+    expect(applyRes.action.previousValue).toBe(10000)
 
     const afterApplyRows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(afterApplyRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('300')
+    expect(afterApplyRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
 
     // Verify Provenance is recorded as Assistent: SteuerEule AND already confirmed (no double confirmation!)
     expect(await confirmationService.missing(USER, YEAR)).toEqual([])
@@ -219,30 +244,30 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     expect(undoRes.action.status).toBe('undone')
 
     const afterUndoRows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(afterUndoRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+    expect(afterUndoRows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
     expect(markingRepo.all().find((m) => m.key === 'interview.spenden-betrag')).toBeUndefined()
   })
 
   describe('turbo mode', () => {
     beforeEach(async () => {
       await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-      await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+      await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
     })
 
     it('applies the drafts of the answer without a click, marks the answer and can be undone', async () => {
       const res = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 300 € Spenden eintragen', turbo: true })
       const action = res.assistantMessage.meta?.action
       expect(action?.status).toBe('applied')
-      expect(action?.previousValue).toBe('100')
+      expect(action?.previousValue).toBe(10000)
       expect(res.assistantMessage.meta?.turbo).toBe(true)
       const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-      expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('300')
+      expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
       expect(markingRepo.all().find((m) => m.key === 'interview.spenden-betrag')).toMatchObject({ provenance: { kind: 'assistent', name: 'SteuerEule' } })
 
       const undone = await advisorService.undoAction(USER, YEAR, action!.actionId)
       expect(undone.action.status).toBe('undone')
       const after = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-      expect(after.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+      expect(after.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
     })
 
     it('stays Zero-Write when turbo is off or not asked for', async () => {
@@ -252,7 +277,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       const none = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 400 € Spenden eintragen' })
       expect(none.assistantMessage.meta?.action?.status).toBe('pending')
       const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-      expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+      expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
     })
   })
 
@@ -292,14 +317,14 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
         taxYear: YEAR,
         role: 'assistant',
         content: 'Zwei Wege',
-        meta: {
+        meta: readMeta({
           twoPaths: {
             title: 'Zwei Wege',
             sourceId: 'estg-4-5-6c',
             safePath: path('two-safe', 'spenden-betrag', '100', group),
             maxPath: { ...path('two-max', 'riester-betrag', '200', group), evidenceHint: 'Nachweis' },
           },
-        },
+        }),
       })
 
     it('refuses to apply two paths of one comparison together', async () => {
@@ -318,6 +343,10 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       const stored = session.messages.find((m) => m.id === message.id)
       expect(stored?.meta?.twoPaths?.safePath.status).toBe('applied')
       expect(stored?.meta?.twoPaths?.maxPath.status).toBe('superseded')
+      await advisorService.undoAction(USER, YEAR, 'two-safe')
+      const restored = await advisorService.getSession(USER, YEAR)
+      expect(restored.messages.find(m => m.id === message.id)?.meta?.twoPaths?.maxPath.status).toBe('pending')
+      await advisorService.applyAction(USER, YEAR, 'two-max')
     })
   })
 
@@ -339,33 +368,206 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
   })
 
-  it('rejects contradictory companions and retires dependent drafts after a correction', async () => {
+  it.each(['cost-main', 'statement-main', 'cost-first', 'statement-first', 'cost-only'])('keeps the rental statement consistent on apply and undo (%s)', async order => {
+    const { id } = await kit.rentalRepo.create(USER, YEAR)
+    const key = (field: string) => 'vermietung:' + id + '.' + field
+    const put = (field: string, value: string) => confirmationService.writeConfirmedByAdvisor(USER, YEAR, key(field), value)
+    const read = (field: string) => confirmationService.readRawValue(USER, YEAR, key(field))
+    await put('depreciationAsLastYear', 'false')
+    await put('baujahr', '1995')
+    await put('anschaffungsdatum', '2024-03-01')
+    await put('anschaffungskosten', '140000')
+    await put('depreciationStatement', '2800')
+    const base = {
+      status: 'pending', screen: 'vermietung', instance: id, label: 'Gebäude', beforeRefundEur: 0,
+      afterRefundEur: 0, deltaEur: 0, reason: 'Grundlage', sourceId: 'estg-9-1',
+    } as const
+    const cost = { ...base, field: 'anschaffungskosten', actionId: 'cost', expectedPreviousValue: '140000', previousValue: '140000', newValue: '150000' }
+    const amount = { ...base, field: 'depreciationStatement', actionId: 'statement', expectedPreviousValue: '2800', previousValue: '2800', newValue: '3000' }
+    const actions = order === 'cost-main' ? [{ ...cost, companionFields: { depreciationStatement: '3000' }, companionExpectedValues: { depreciationStatement: '2800' } }]
+      : order === 'statement-main' ? [{ ...amount, companionFields: { anschaffungskosten: '150000' }, companionExpectedValues: { anschaffungskosten: '140000' } }]
+        : order === 'cost-first' ? [cost, amount] : order === 'statement-first' ? [amount, cost] : [cost]
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'AfA', meta: readMeta({ actions }) })
+    const applied = await advisorService.applyBatch(USER, YEAR, { drafts: actions.map(({ actionId }) => ({ actionId })) })
+    expect(applied.actions.map(a => a.actionId)).toEqual(actions.map(a => a.actionId))
+    expect(await read('anschaffungskosten')).toBe('150000')
+    expect(await read('depreciationStatement')).toBe(order === 'cost-only' ? null : '3000')
+    if (actions.length === 2) await advisorService.undoAction(USER, YEAR, 'statement')
+    await advisorService.undoAction(USER, YEAR, order === 'statement-main' ? 'statement' : 'cost')
+    expect(await read('anschaffungskosten')).toBe('140000')
+    expect(await read('depreciationStatement')).toBe('2800')
+  })
+
+  it('cannot revive a statement for another basis when reversing two changes out of order', async () => {
+    const { id } = await kit.rentalRepo.create(USER, YEAR)
+    const key = (field: string) => 'vermietung:' + id + '.' + field
+    const put = (field: string, value: string) => confirmationService.writeConfirmedByAdvisor(USER, YEAR, key(field), value)
+    const read = (field: string) => confirmationService.readRawValue(USER, YEAR, key(field))
+    await put('anschaffungskosten', '140000')
+    await put('baujahr', '1995')
+    await put('depreciationStatement', '2800')
+    const base = {
+      status: 'pending', screen: 'vermietung', instance: id, label: 'Gebäude', beforeRefundEur: 0,
+      afterRefundEur: 0, deltaEur: 0, reason: 'Grundlage', sourceId: 'estg-9-1',
+    } as const
+    const actions = [
+      { ...base, field: 'anschaffungskosten', actionId: 'cost', expectedPreviousValue: '140000', previousValue: '140000', newValue: '150000' },
+      { ...base, field: 'baujahr', actionId: 'year', expectedPreviousValue: '1995', previousValue: '1995', newValue: '1996' },
+    ]
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'AfA', meta: readMeta({ actions }) })
+    await advisorService.applyBatch(USER, YEAR, { drafts: actions.map(({ actionId }) => ({ actionId })) })
+    await expect(advisorService.undoAction(USER, YEAR, 'cost')).rejects.toMatchObject({ code: 'ADVISOR_ACTION_STALE_CONFLICT' })
+    expect(await read('anschaffungskosten')).toBe('150000')
+    expect(await read('depreciationStatement')).toBeNull()
+    await advisorService.undoAction(USER, YEAR, 'year')
+    expect(await read('depreciationStatement')).toBeNull()
+    await advisorService.undoAction(USER, YEAR, 'cost')
+    expect(await read('anschaffungskosten')).toBe('140000')
+    expect(await read('baujahr')).toBe('1995')
+    expect(await read('depreciationStatement')).toBe('2800')
+  })
+
+  it('limits journal edits to a single booking of the right year, preserving the original reference', async ({ onTestFinished }) => {
+    vi.stubEnv('SELBSTSTAENDIGE_ENABLED', 'true')
+    onTestFinished(() => { vi.unstubAllEnvs() })
+    interviewRepo.seed(USER, YEAR, { job: 'Selbstständig' })
+    const original = {
+      date: '2025-02-01', text: 'Papier', documentNumber: 'RP1',
+      lines: [{ account: '4930', amount: 990, side: 'debit' }, { account: '1200', amount: 990, side: 'credit' }],
+    }
+    const action = {
+      status: 'pending', screen: 'buchung', field: 'entry', instance: 'beleg-1', label: 'Papier', previousValue: null,
+      expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-4-3',
+      actionId: 'paper', newValue: JSON.stringify(original),
+    } as const
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwurf', meta: readMeta({ action }) })
+    const post = (date: string) => advisorService.applyBatch(USER, YEAR, {
+      drafts: [{ actionId: 'paper', reviewedBooking: JSON.stringify({ ...original, date, text: 'Andere', documentNumber: 'RP2' }) }],
+    })
+    await expect(post('2024-02-03')).rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
+    const result = await post('2025-02-03')
+    expect(result.actions[0]).toMatchObject({ actionId: 'paper', status: 'applied', instance: 'beleg-1' })
+    const expected = { ...original, date: '2025-02-03', documentNumber: 'RP2' }
+    expect(JSON.parse(String(result.actions[0]!.newValue))).toEqual(expected)
+    const saved = (await advisorRepo.listForUserAndYear(USER, YEAR)).at(-1)?.meta?.action
+    expect(JSON.parse(String(saved!.newValue))).toEqual(expected)
+    expect(JSON.parse(String(saved!.undoSnapshot![0]!.appliedValue))).toEqual(expected)
+
+    const recurring = { ...original, date: '2025-01-03', regularPayment: { dueDate: '2024-12-28', periodYear: 2024 } }
+    const next = { ...action, instance: 'beleg-2', actionId: 'recurring', newValue: JSON.stringify(recurring) }
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Weitere Buchung', meta: readMeta({ action: next }) })
+    const correct = (date: string) => advisorService.applyBatch(USER, YEAR, {
+      drafts: [{ actionId: next.actionId, reviewedBooking: JSON.stringify({ ...original, date, documentNumber: 'RP3' }) }],
+    })
+    await expect(correct('2025-01-11')).rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
+    const inside = await correct('2025-01-10')
+    expect(JSON.parse(String(inside.actions[0]!.newValue))).toMatchObject({ regularPayment: recurring.regularPayment, date: '2025-01-10' })
+  })
+
+  it.each(['amount', 'correction'])('retires contradictory choices in the response and after reload when choosing %s', async chosen => {
+    const base = {
+      status: 'pending', screen: 'interview', instance: null, label: 'Entwurf', previousValue: null,
+      expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-9-1',
+    } as const
+    const actions = [
+      { ...base, field: 'spenden-betrag', newValue: '250', actionId: 'amount', companionFields: { spenden: 'Ja' }, companionExpectedValues: { spenden: null } },
+      { ...base, field: 'spenden', newValue: 'Nein', actionId: 'correction' },
+      { ...base, field: 'fortbildung-kosten', newValue: '300', actionId: 'training' },
+      { ...base, field: 'homeoffice', newValue: 'Nein', actionId: 'remote' },
+    ]
+    const message = await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Vier Angaben', meta: readMeta({ actions }) })
+    const other = chosen === 'amount' ? 'correction' : 'amount'
+    const result = await advisorService.applyAction(USER, YEAR, chosen)
+    const session = await advisorService.getSession(USER, YEAR)
+    for (const saved of [session.messages.find(m => m.id === message.id), result.message]) {
+      const byId = Object.fromEntries((saved?.meta?.actions ?? []).map(action => [action.actionId, action.status]))
+      expect(byId).toEqual({ [chosen]: 'applied', [other]: 'superseded', training: 'pending', remote: 'pending' })
+    }
+    await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'training' }, { actionId: other }] }))
+      .rejects.toMatchObject({ code: 'ADVISOR_ACTION_SUPERSEDED' })
+    const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
+    expect(rows.find(x => x.questionId === 'fortbildung-kosten')).toBeUndefined()
+    expect(rows.find(x => x.questionId === 'spenden')?.value).toBe(chosen === 'amount' ? 'Ja' : 'Nein')
+
+    expect(result.message.meta?.actions?.find(a => a.actionId === other)?.supersededBy).toEqual([chosen])
+    const undo = await advisorService.undoAction(USER, YEAR, chosen)
+    const reloaded = await advisorService.getSession(USER, YEAR)
+    for (const saved of [undo.message, reloaded.messages.find(m => m.id === message.id)]) {
+      const alternative = saved?.meta?.actions?.find(a => a.actionId === other)
+      expect(alternative?.status).toBe('pending')
+      expect(alternative?.supersededBy).toBeUndefined()
+    }
+    const switched = await advisorService.applyAction(USER, YEAR, other)
+    expect(switched.message.meta?.actions?.find(a => a.actionId === chosen)?.status).toBe('superseded')
+    expect((await interviewRepo.findAllForUserAndYear(USER, YEAR)).find(x => x.questionId === 'spenden')?.value)
+      .toBe(other === 'amount' ? 'Ja' : 'Nein')
+    await advisorService.undoAction(USER, YEAR, other)
+    await advisorService.applyAction(USER, YEAR, chosen)
+  })
+
+  it.each([
+    ['yes', 'amount'], ['yes', 'yes'], ['amount', 'amount'], ['amount', 'yes'],
+  ])('keeps a shared answer when applying %s first and undoing %s first', async (first, undoFirst) => {
+    const base = {
+      status: 'pending', screen: 'interview', instance: null, field: 'spenden', label: 'Spende', previousValue: null,
+      expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-9-1',
+    } as const
+    const actions = [
+      { ...base, newValue: 'Ja', actionId: 'yes' },
+      { ...base, field: 'spenden-betrag', newValue: '250', actionId: 'amount', companionFields: { spenden: 'Ja' }, companionExpectedValues: { spenden: null } },
+      { ...base, newValue: 'Nein', actionId: 'no' },
+    ]
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Spende', meta: readMeta({ actions }) })
+    const other = (id: string) => id === 'yes' ? 'amount' : 'yes'
+    const read = () => confirmationService.readRawValue(USER, YEAR, 'interview.spenden')
+    await advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: first }, { actionId: other(first) }] })
+    await advisorService.undoAction(USER, YEAR, undoFirst)
+    expect(await read()).toBe('Ja')
+    await expect(advisorService.applyAction(USER, YEAR, 'no')).rejects.toMatchObject({ code: 'ADVISOR_ACTION_SUPERSEDED' })
+    await advisorService.undoAction(USER, YEAR, other(undoFirst))
+    expect(await read()).toBeNull()
+    await advisorService.applyAction(USER, YEAR, 'no')
+    expect(await read()).toBe('Nein')
+  })
+
+  it.each(['manual', 'newer'])('keeps the original guards on an excluded choice after a %s change', async change => {
     const base = {
       status: 'pending', screen: 'interview', instance: null, label: 'Spende', previousValue: null,
       expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-9-1',
     } as const
     const amount = { ...base, field: 'spenden-betrag', newValue: '250', actionId: 'amount', companionFields: { spenden: 'Ja' } }
     const correction = { ...base, field: 'spenden', newValue: 'Nein', actionId: 'correction' }
-    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwürfe', meta: { actions: [amount, correction] } })
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwürfe', meta: readMeta({ actions: [amount, correction] }) })
+    await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'amount', reviewedBooking: '{}' }] }))
+      .rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
     await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'amount' }, { actionId: 'correction' }] }))
       .rejects.toMatchObject({ code: 'ADVISOR_BATCH_TARGET_CONFLICT' })
     await advisorService.applyAction(USER, YEAR, 'correction')
     const messages = await advisorRepo.listForUserAndYear(USER, YEAR)
     expect(messages.flatMap((m) => m.meta?.actions ?? []).find((d) => d.actionId === 'amount')?.status).toBe('superseded')
+    if (change === 'manual') {
+      await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(25001), openItems: 0 })
+    } else {
+      await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 400 € Spenden eintragen' })
+    }
+    await advisorService.undoAction(USER, YEAR, 'correction')
+    await expect(advisorService.applyAction(USER, YEAR, 'amount')).rejects.toMatchObject({
+      code: change === 'manual' ? 'ADVISOR_ACTION_STALE_CONFLICT' : 'ADVISOR_ACTION_SUPERSEDED',
+    })
   })
 
   it('captures raw expectedPreviousValue on drafts, rejects stale applies with 409 conflict, and marks older drafts superseded', async () => {
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
 
     const turn1 = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 250 € Spenden eintragen' })
     const draft1 = turn1.assistantMessage.meta?.action
-    expect(draft1?.expectedPreviousValue).toBe('100')
+    expect(draft1?.expectedPreviousValue).toBe(10000)
 
     // Sending a newer draft for the same field supersedes the earlier pending draft
     const turn2 = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 400 € Spenden eintragen' })
     const draft2 = turn2.assistantMessage.meta?.action
-    expect(draft2?.expectedPreviousValue).toBe('100')
+    expect(draft2?.expectedPreviousValue).toBe(10000)
 
     const session = await advisorService.getSession(USER, YEAR)
     const oldMsg = session.messages.find((m) => m.id === turn1.assistantMessage.id)
@@ -375,16 +577,19 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
 
     // User manually changes the field in the mask before applying draft2 -> 409 Stale-Check conflict
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '180', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(18000), openItems: 0 })
     await expect(advisorService.applyAction(USER, YEAR, draft2!.actionId)).rejects.toMatchObject({
       code: 'ADVISOR_ACTION_STALE_CONFLICT',
     })
     const stillUnchanged = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(stillUnchanged.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('180')
+    expect(stillUnchanged.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(18000)
   })
 
   it('applies multiple drafts atomically via applyBatch and aborts all-or-nothing when any draft is stale', async () => {
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'weg', value: '15', openItems: 0 })
+    const saveKm = (oneWayKm: number) => commuteRepo.save(USER, YEAR, {
+      workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm, transport: 'pkw', workplace: null,
+    })
+    await saveKm(15)
 
     const t1 = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 300 € Spenden eintragen' })
     const t2 = await advisorService.sendMessage(USER, YEAR, { message: 'Mein Arbeitsweg beträgt 28 km' })
@@ -392,7 +597,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     const d2 = t2.assistantMessage.meta!.action!
 
     // Stale conflict on second item must prevent first item from writing anything!
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'weg', value: '20', openItems: 0 })
+    await saveKm(20)
     await expect(
       advisorService.applyBatch(USER, YEAR, {
         drafts: [
@@ -404,7 +609,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
     const afterAbort = await interviewRepo.findAllForUserAndYear(USER, YEAR)
     expect(afterAbort.find((r) => r.questionId === 'spenden-betrag')).toBeUndefined()
-    expect(afterAbort.find((r) => r.questionId === 'weg')?.value).toBe('20')
+    expect((await commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(20)
 
     // Now re-stage d2 cleanly against '20' and batch-apply both atomically
     const t2Fresh = await advisorService.sendMessage(USER, YEAR, { message: 'Mein Arbeitsweg beträgt 28 km' })
@@ -421,8 +626,8 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     expect(batchRes.actions.every((a) => a.status === 'applied')).toBe(true)
 
     const afterCommit = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(afterCommit.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('300')
-    expect(afterCommit.find((r) => r.questionId === 'weg')?.value).toBe('28')
+    expect(afterCommit.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
+    expect((await commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(28)
     expect(await confirmationService.missing(USER, YEAR)).toEqual([])
   })
 
@@ -434,7 +639,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       taxYear: YEAR,
       role: 'assistant',
       content: 'Urlaub korrigieren',
-      meta: {
+      meta: readMeta({
         action: {
           actionId: 'act-bad-commute',
           status: 'pending',
@@ -451,7 +656,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
           reason: 'Test rollback',
           sourceId: 'estg-9-1',
         },
-      },
+      }),
     })
 
     const runs: Array<{ outcome: 'committed' | 'rolled-back'; error?: unknown }> = []
@@ -495,11 +700,11 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
   it('reports every stale field with its current value and applies once the client acknowledges exactly that value', async () => {
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
     const turn = await advisorService.sendMessage(USER, YEAR, { message: 'Bitte 300 € Spenden eintragen' })
     const draft = turn.assistantMessage.meta!.action!
 
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '180', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(18000), openItems: 0 })
     const conflict = await advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: draft.actionId }] }).catch((e: unknown) => e)
     expect(conflict).toMatchObject({
       code: 'ADVISOR_ACTION_STALE_CONFLICT',
@@ -517,10 +722,10 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       drafts: [{ actionId: draft.actionId, acknowledgedCurrentValues: { 'interview.spenden-betrag': '180' } }],
     })
     expect(applied.actions[0]!.status).toBe('applied')
-    expect(applied.actions[0]!.previousValue).toBe('180')
+    expect(applied.actions[0]!.previousValue).toBe(18000)
     expect(applied.actions[0]).not.toHaveProperty('undoSnapshot')
     const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('300')
+    expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(30000)
   })
 
   it('stale-checks companion fields too', async () => {
@@ -538,7 +743,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
   it('undo restores the exact prior value and provenance of main and companion fields, and refuses after a manual edit', async () => {
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
     await markingRepo.save(USER, YEAR, {
       key: 'interview.spenden-betrag',
       provenance: { kind: 'uebernahme', lastYear: YEAR - 1 },
@@ -552,7 +757,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     await advisorService.undoAction(USER, YEAR, draft.actionId)
 
     const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('100')
+    expect(rows.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(10000)
     expect(rows.find((r) => r.questionId === 'spenden')?.value).toBe('Ja')
     expect(markingRepo.all().find((m) => m.key === 'interview.spenden-betrag')).toMatchObject({
       provenance: { kind: 'uebernahme', lastYear: YEAR - 1 },
@@ -560,12 +765,12 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
 
     await advisorService.applyAction(USER, YEAR, draft.actionId)
-    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '320', openItems: 0 })
+    await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(32000), openItems: 0 })
     await expect(advisorService.undoAction(USER, YEAR, draft.actionId)).rejects.toMatchObject({
       code: 'ADVISOR_ACTION_STALE_CONFLICT',
     })
     const afterRefusedUndo = await interviewRepo.findAllForUserAndYear(USER, YEAR)
-    expect(afterRefusedUndo.find((r) => r.questionId === 'spenden-betrag')?.value).toBe('320')
+    expect(afterRefusedUndo.find((r) => r.questionId === 'spenden-betrag')?.value).toBe(32000)
   })
 
   it('refuses to apply a stored draft that targets a locked field, even if it slipped past proposal validation', async () => {
@@ -574,7 +779,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       taxYear: YEAR,
       role: 'assistant',
       content: 'Manipulierter Entwurf',
-      meta: {
+      meta: readMeta({
         action: {
           actionId: 'act-companion-pii',
           status: 'pending',
@@ -592,7 +797,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
           reason: 'Test',
           sourceId: 'estg-10b',
         },
-      },
+      }),
     })
     await expect(advisorService.applyAction(USER, YEAR, 'act-companion-pii')).rejects.toMatchObject({
       code: 'AI_WRITE_FORBIDDEN',
@@ -613,7 +818,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
     const stored = await advisorRepo.findMessageByActionId(USER, YEAR, draft.actionId)
     expect(stored?.meta?.engine).toEqual({ mode: 'deterministic_fallback', provider: 'deterministic' })
-    expect(stored?.meta?.action).toMatchObject({ field: 'spenden-betrag', newValue: '300', appliedAt: applied.action.appliedAt })
+    expect(stored?.meta?.action).toMatchObject({ field: 'spenden-betrag', newValue: 30000, appliedAt: applied.action.appliedAt })
 
     const undone = await advisorService.undoAction(USER, YEAR, draft.actionId)
     expect(undone.action.undoneAt).toBeDefined()
@@ -696,7 +901,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
   it('writes an accident benefit (UVG/SUVA) through the confirmed write path, and it answers the daily-benefit question', async () => {
     await confirmationService.writeConfirmedByAdvisor(USER, YEAR, 'chLohnausweis.bruttolohn-total', '98000')
     await confirmationService.writeConfirmedByAdvisor(USER, YEAR, 'chLohnausweis.steuerfreiesUnfalltaggeldChf', '2250')
-    expect((await chRepo.findForUserAndYear(USER, YEAR))?.nGre).toMatchObject({ steuerfreiesUnfalltaggeldChf: '2250', steuerfreiesKrankentaggeldChf: null })
+    expect((await chRepo.findForUserAndYear(USER, YEAR))?.nGre).toMatchObject({ steuerfreiesUnfalltaggeldChf: 225000, steuerfreiesKrankentaggeldChf: null })
     expect(await confirmationService.readRawValue(USER, YEAR, 'chLohnausweis.steuerfreiesUnfalltaggeldChf')).toBe('2250')
   })
 
@@ -857,7 +1062,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       const session = await advisorService.getSession(USER, YEAR)
       expect(session.messages.map((m) => m.id)).toEqual([second.userMessage.id, second.assistantMessage.id])
       await expect(advisorService.applyAction(USER, YEAR, oldAction.actionId)).rejects.toMatchObject({ code: 'ADVISOR_ACTION_DISMISSED' })
-      expect(second.assistantMessage.meta?.action?.newValue).toBe('350')
+      expect(second.assistantMessage.meta?.action?.newValue).toBe(35000)
     })
 
     it('regenerates with the same question', async () => {

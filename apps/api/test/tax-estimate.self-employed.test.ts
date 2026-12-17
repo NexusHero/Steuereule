@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0101 + REQ-015 amended: the estimate of the self-employed. Switch off: exactly as before
 // (`nur-angestellte`, the Gewerbe gating). Switch on: the book's profit goes into the core estimate.
 import { afterEach, describe, expect, it } from 'vitest'
@@ -71,9 +72,10 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     interview.seed('u', 2025, { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '3000' })
     const prepaid = await service.getState('u', 2025)
     if (prepaid.kind !== 'spanne') throw new Error('expected a range')
-    expect(prepaid.prepayments).toBe(3000)
-    expect(prepaid.result.to - high.result.to).toBeGreaterThanOrEqual(3000)
-    expect(prepaid.result.to - high.result.to).toBeLessThan(3000 * 1.1)
+    expect(prepaid.prepayments).toBe(300_000)
+    expect(prepaid.anrechnung).toBe(0)
+    expect(prepaid.result.to - high.result.to).toBeGreaterThanOrEqual(300_000)
+    expect(prepaid.result.to - high.result.to).toBeLessThan(330_000)
   })
 
   it('deducts the provision the self-employed pay themselves: pension and KV/PV, the Krankengeld cut once (ADR-0101 §22)', async () => {
@@ -87,8 +89,8 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     const withPension = await service.getState('u', 2025)
     if (healthOnly.kind !== 'spanne' || withPension.kind !== 'spanne') throw new Error('expected ranges')
     // 6.000 € KV less 4 % (240 €) plus 1.200 € PV — not 4 % off the care insurance, not twice.
-    expect(healthOnly.provision).toEqual({ from: 6960, to: 6960 })
-    expect(withPension.provision).toEqual({ from: 16_960, to: 16_960 })
+    expect(healthOnly.provision).toEqual({ from: 696_000, to: 696_000 })
+    expect(withPension.provision).toEqual({ from: 1_696_000, to: 1_696_000 })
     expect(withPension.result.to).toBeGreaterThan(healthOnly.result.to)
   })
 
@@ -99,7 +101,7 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     await expect(service.getState('u', 2025)).resolves.toEqual({ kind: 'offen', missing: ['selbststaendig'] })
     await business.quickEntry('u', 2025, A1, [{ key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 2_000_000 }])
     await expect(service.getState('u', 2025)).resolves.toEqual({ kind: 'offen', missing: ['rente'] })
-    pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', rentenfreibetrag: '3960', jahresbetrag: '18000', rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
+    pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', rentenfreibetrag: centsFromEuro(3960), jahresbetrag: centsFromEuro(18000), rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
     const small = await service.getState('u', 2025)
     // A different total: the same one sent again at once is a repeated request and books nothing (WEB-38).
     await business.quickEntry('u', 2025, A1, [{ key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 2_500_000 }])
@@ -107,6 +109,12 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     if (small.kind !== 'spanne' || large.kind !== 'spanne') throw new Error('expected ranges')
     expect(large.incomeTax.to).toBeGreaterThan(small.incomeTax.to)
     expect(small.result.to).toBeLessThan(0)
+    interview.seed('u', 2025, { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '181' })
+    const prepaid = await service.getState('u', 2025)
+    expect(prepaid).toMatchObject({
+      kind: 'spanne', prepayments: 18_100, anrechnung: 0, incomeTax: large.incomeTax,
+      result: { from: large.result.from + 18_100, to: large.result.to + 18_100 },
+    })
   })
 
   it('a self-employed person with a Midijob: the business and the wage tax certificate together, the wage tax credited (ADR-0101 §22)', async () => {
@@ -119,7 +127,7 @@ describe('tax estimate of the self-employed (ADR-0101)', () => {
     lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '18000', lohnsteuer: '900', sozialversicherung: '3600' })
     const both = await service.getState('u', 2025)
     if (both.kind !== 'spanne') throw new Error(`expected a range, got ${both.kind}`)
-    expect(both.anrechnung).toBe(900)
-    expect(both.werbungskosten).toBe(1230)
+    expect(both.anrechnung).toBe(90_000)
+    expect(both.werbungskosten).toBe(123_000)
   })
 })

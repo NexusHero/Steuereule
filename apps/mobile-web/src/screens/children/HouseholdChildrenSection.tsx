@@ -15,7 +15,7 @@ import {
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
-import { isoToGerman } from '../master-data/masterDataMapping'
+import { isoToGerman } from '../shared/masterDataMapping'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 
@@ -51,8 +51,14 @@ export function HouseholdChildrenSection({ taxYear, onChanged }: HouseholdChildr
   const offered = children.filter((p) => !p.inThisYear && p.selectable)
   const present = children.filter((p) => p.inThisYear)
 
+  // A match is a cue to check the existing record, never permission to merge two children.
+  const possibleDuplicate = (p: HouseholdPersonDto) => present.some(current =>
+    current.personId === p.personId ||
+    (current.birthDate === p.birthDate && current.firstName.normalize('NFC').trim().toLowerCase() === p.firstName.normalize('NFC').trim().toLowerCase()) ||
+    view?.candidates.some(({ a, b }) => (a.personId === p.personId && b.personId === current.personId) ||
+      (b.personId === p.personId && a.personId === current.personId)))
   // Re-seed the preselection only when the offered people themselves change.
-  const offeredKey = offered.map((p) => `${p.personId}:${p.preselected ? 1 : 0}`).join('|')
+  const offeredKey = offered.map((p) => `${p.personId}:${p.preselected && !possibleDuplicate(p) ? 1 : 0}`).join('|')
   useEffect(() => {
     setSelected(new Set(offeredKey.split('|').flatMap((entry) => (entry.endsWith(':1') ? [entry.slice(0, -2)] : []))))
   }, [offeredKey])
@@ -121,12 +127,13 @@ export function HouseholdChildrenSection({ taxYear, onChanged }: HouseholdChildr
               <Text style={styles.check}>{selected.has(p.personId) ? '☑' : '☐'}</Text>
               <Text style={styles.text}>{label(p)}</Text>
               {p.fromYear !== null ? <Chip active={false} onPress={() => toggle(p.personId)}>{tr('haushalt.ausJahr', { year: p.fromYear })}</Chip> : null}
-              {!p.preselected && p.fromYear !== null ? <Text style={styles.hint}>{tr('haushalt.kinder.ueber25')}</Text> : null}
+              {possibleDuplicate(p) ? <Text style={styles.hint} testID="haushalt-bereits-erfasst">{tr('haushalt.kinder.pruefen')}</Text> :
+                !p.preselected && p.fromYear !== null ? <Text style={styles.hint}>{tr('haushalt.kinder.ueber25')}</Text> : null}
             </Pressable>
           ))}
           <Button
             onPress={() => void run(() => adopt.mutateAsync({ jahr: taxYear, data: { personIds: [...selected] } }))}
-            disabled={selected.size === 0 || adopt.isPending}
+            disabled={selected.size === 0 || adopt.isPending || query.isFetching}
             testID="haushalt-uebernehmen"
           >
             {tr('haushalt.kinder.uebernehmen', { count: selected.size, year: taxYear })}

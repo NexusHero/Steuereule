@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
+import { isIP } from 'node:net'
 import { gunzipSync } from 'node:zlib'
+import { readBounded } from '../../../scripts/lib/read-bounded.mjs'
 import { writeFileAtomic } from './lib/write-file-atomic.js'
 
 export interface FetchGeoIpDatabaseOptions {
@@ -11,11 +13,11 @@ export interface FetchGeoIpDatabaseOptions {
 }
 
 async function download(sourceUrl: string): Promise<Buffer> {
-  const response = await fetch(sourceUrl)
+  const response = await fetch(sourceUrl, { redirect: 'error' })
   if (!response.ok) {
     throw new Error(`fetch-geoip-database: ${sourceUrl} responded ${response.status} ${response.statusText}`)
   }
-  return Buffer.from(await response.arrayBuffer())
+  return readBounded(response)
 }
 
 // A truncated response from the data host can interrupt an otherwise reproducible build.
@@ -30,12 +32,46 @@ async function downloadComplete(sourceUrl: string): Promise<Buffer> {
   }
 }
 
-export async function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Promise<void> {
+// Keep only the DB-IP country format, even after a deliberate checksum update.
+function validatedCsv(bytes: Buffer): string {
+  const csv = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  const rows: string[] = []
+  for (const line of csv.split(/\r?\n/)) {
+    if (!line) continue
+    const [start, end, code, extra] = line.split(',')
+    const family = start && isIP(start)
+    if (!start || !end || !family || isIP(end) !== family || start.includes('%') || end.includes('%') ||
+        !code || !/^[A-Z]{2}$/.test(code) || extra !== undefined) {
+      throw new Error(`Invalid GeoIP CSV row ${rows.length + 1}`)
+    }
+    rows.push([start, end, code].join(','))
+  }
+  if (!rows.length) throw new Error('Empty GeoIP CSV')
+  return rows.join('\n') + '\n'
+}
+
+function validatedStreetExtract(bytes: Buffer): string {
+  const csv = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  const newline = csv.indexOf('\n')
+  const header = csv.slice(0, newline).trim().split(',').map(col => col.replaceAll('"', ''))
+  if (newline < 0 || !['Name', 'PostalCode', 'Locality', 'RegionalKey'].every(col => header.includes(col)) ||
+      csv.includes('\0') || !/,["]?\d{5}["]?,/.test(csv)) {
+    throw new Error('Invalid OpenPLZ street CSV')
+  }
+  return csv
+}
+
+export function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Promise<void> {
+  return fetchPinnedCsv(options, 'geoip')
+}
+
+export async function fetchPinnedCsv(options: FetchGeoIpDatabaseOptions, format: 'geoip' | 'openplz'): Promise<void> {
   const { sourceUrl, expectedSha256, licence, outputCsvPath, now = () => new Date() } = options
   // The operator names the source; it is asked only over https, so the pinned checksum is checked
   // against what that host sent (CodeQL #137).
-  if (!URL.canParse(sourceUrl) || new URL(sourceUrl).protocol !== 'https:') {
-    throw new Error(`fetch-geoip-database: GEOIP_SOURCE_URL must be an https URL, got ${JSON.stringify(sourceUrl)}`)
+  const source = URL.canParse(sourceUrl) ? new URL(sourceUrl) : null
+  if (source?.protocol !== 'https:' || source.username || source.password) {
+    throw new Error('fetch-geoip-database: GEOIP_SOURCE_URL must be an https URL without credentials')
   }
 
   const downloaded = await downloadComplete(sourceUrl)
@@ -48,7 +84,8 @@ export async function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Pr
   }
 
   const isGzip = downloaded.length > 2 && downloaded[0] === 0x1f && downloaded[1] === 0x8b
-  const csv = isGzip ? gunzipSync(downloaded) : downloaded
+  const bytes = isGzip ? gunzipSync(downloaded, { maxOutputLength: 128 * 1024 * 1024 }) : downloaded
+  const csv = format === 'openplz' ? validatedStreetExtract(bytes) : validatedCsv(bytes)
 
   // Only verified bytes are written, each file in one step.
   writeFileAtomic(outputCsvPath, csv)

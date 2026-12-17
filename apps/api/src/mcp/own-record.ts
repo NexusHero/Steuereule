@@ -24,7 +24,7 @@ export async function ownRecord(
   const markings = (await deps.confirmation.list(userId, taxYear)).filter((m) => m.key.startsWith(prefix))
   const isOwn = (m: (typeof markings)[number]) => !m.confirmed && m.proposal === null && isOwnProvenance(m.provenance, assistant)
   const keys = fieldsOfScreen(screen).map((spec) => provenanceKey(screen, spec.field, instance))
-  const values = await deps.confirmation.readRawValues(userId, taxYear, keys)
+  const values = await deps.confirmation.readMarkedValues(userId, taxYear, keys)
   const empty = (value: unknown) => value === null || value === undefined || value === ''
   const untouched = keys.every((key) => empty(values[key]) || markings.some((m) => m.key === key && isOwn(m)))
   const anchored = markings.some((m) => m.key === provenanceKey(screen, anchorField, instance))

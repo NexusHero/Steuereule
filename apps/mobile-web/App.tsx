@@ -7,6 +7,7 @@ import { I18nextProvider } from 'react-i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Button, ThemeProvider, useTheme } from '@steuereule/ui'
+import { taxWire } from '@steuereule/core/interview'
 import { configureApiClient, resetCaseRevision, caseBlocked, clientUpdateRequired, onCaseConflict } from '@steuereule/api-client'
 import { createAppI18n } from './src/i18n/app-i18n'
 import { createAppAuthClient } from './src/auth/auth-client'
@@ -37,7 +38,7 @@ syncHapticsPreferenceFromStorage()
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000'
 // Before the first request: in the native app this swaps in the fetch with version headers and bearer session.
 const { fetchImpl } = bootNativeApp({ apiBaseUrl })
-configureApiClient({ baseUrl: apiBaseUrl, onApiError: watchForSessionExpiry })
+configureApiClient({ taxWire, baseUrl: apiBaseUrl, onApiError: watchForSessionExpiry })
 
 const authClient = createAppAuthClient(apiBaseUrl, fetchImpl)
 

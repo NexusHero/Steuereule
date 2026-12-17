@@ -1,3 +1,4 @@
+import { PRINT_CORRECTIONS } from '../shared/MissingForPrintout'
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -33,7 +34,7 @@ export interface PrintoutScreenProps {
   readonly payment?: 'erfolg' | 'abbruch'
   readonly onBack: () => void
   /** Opens the mask a missing or inspected value lives on; the host shows it and comes back here. */
-  readonly onOpenMask: (mask: Mask) => void
+  readonly onOpenMask: (mask: Mask, person?: 'B', field?: string) => void
   readonly onConfirm: () => void
   readonly openCheckout?: (url: string) => void
 }
@@ -151,21 +152,12 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
     }
   }
 
-  const renderPreview = () => {
-    return (
-      stepUpFor ? (
-        <StepUpInline
-          testID="ausdruck-stepup"
-          onConfirmed={() => {
-            const again = stepUpFor
-            setStepUpFor(null)
-            void download(again)
-          }}
-          onCancel={() => setStepUpFor(null)}
-        />
-      ) : null
-    )
+  function retryDownload() {
+    if (!stepUpFor) return
+    setStepUpFor(null)
+    void download(stepUpFor)
   }
+
   const renderOpenDetails = () => {
     return (
       unlock === 'offen' && !personAPrints ? (
@@ -191,7 +183,18 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
           {masterDataMissing ? <Text style={styles.sectionBody}>{t('ausdruck.fehlendAngaben')}</Text> : null}
           {married ? <Text style={styles.sectionBody}>{t('ausdruck.fehlendEhegatte')}</Text> : null}
           {partnerConsentMissing ? <Text style={styles.sectionBody} testID="ausdruck-zustimmung-person-b">{t('ausdruck.fehlendZustimmungPersonB', { jahr: year })}</Text> : null}
-          {annexes.map((annex) => (
+          {missing.filter(code => Object.hasOwn(PRINT_CORRECTIONS, code)).map(code => (
+            <Button key={code} variant="ghost" testID={`ausdruck-korrektur-${code}`}
+              onPress={() => PRINT_CORRECTIONS[code]!.person === 'B' ? onOpenMask(PRINT_CORRECTIONS[code]!.mask, 'B') : onOpenMask(PRINT_CORRECTIONS[code]!.mask)}>
+              {t(`ausdruck.anlagen.${code}`)}
+            </Button>
+          ))}
+          {annexes.map((annex) => annex === 'anlageVAfaNeu' ? (
+            <View key={annex}>
+              <Text style={styles.sectionBody}>{t('vermietung.afaOffen')}</Text>
+              <Button variant="ghost" onPress={() => onOpenMask('vermietung')}>{t('ausdruck.anlagen.anlageVAfaNeu')}</Button>
+            </View>
+          ) : (
             <Text key={annex} style={styles.sectionBody}>
               {t('ausdruck.anlageNochNicht', { anlage: t(`ausdruck.anlagen.${annex}`) })}
             </Text>
@@ -278,7 +281,7 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
       </View>
       <Text style={styles.sectionBody}>{t('ausdruck.intro')}</Text>
 
-      <GlassFormPreview year={year} onInspectField={(screen) => onOpenMask(printoutMaskFor(screen))} />
+      <GlassFormPreview year={year} onInspectField={(screen, field, person) => onOpenMask(printoutMaskFor(screen, field), person === 'B' ? 'B' : undefined, field)} />
 
       {personAPrints ? (
         <Card style={{ marginBottom: theme.space.s4 }} testID="ausdruck-person-a-druckt">
@@ -321,23 +324,9 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
 
       {renderOpenDetails()}
 
-      {unlock === 'freigeschaltet' ? (
-        <>
-          <Button onPress={() => void download()} disabled={loading || locked} testID="ausdruck-herunterladen">
-            {t('ausdruck.herunterladen')}
-          </Button>
-          <Button variant="ghost" onPress={() => void download('bearbeitbar')} disabled={loading || locked} testID="ausdruck-herunterladen-bearbeitbar">
-            {t('ausdruck.herunterladenBearbeitbar')}
-          </Button>
-          <Text style={styles.hint}>{t('ausdruck.bearbeitbarHinweis')}</Text>
-          <Button variant="ghost" onPress={() => void download('zusammenfassung')} disabled={loading || locked} testID="ausdruck-herunterladen-zusammenfassung">
-            {t('ausdruck.herunterladenZusammenfassung')}
-          </Button>
-          <Text style={styles.hint}>{t('ausdruck.zusammenfassungHinweis')}</Text>
-        </>
-      ) : null}
+      {unlock === 'freigeschaltet' ? <PrintoutDownloads disabled={loading || locked} download={download} /> : null}
 
-      {renderPreview()}
+      {stepUpFor ? <StepUpInline testID="ausdruck-stepup" onConfirmed={retryDownload} onCancel={() => setStepUpFor(null)} /> : null}
       {message ? (
         <Text style={message.kind === 'ok' ? styles.successNote : styles.errorNote} accessibilityLiveRegion="polite" {...(message.kind === 'fehler' ? { accessibilityRole: 'alert' as const } : {})}>
           {message.text}
@@ -364,7 +353,7 @@ function printoutGaps(missing: readonly string[]) {
   const rental = missing.includes('vermietung')
   const capital = missing.includes('kapital')
   const crossBorder = missing.includes('grenzgaenger')
-  const annexes = missing.filter((key) => key.startsWith('anlage'))
+  const annexes = missing.filter((key) => key.startsWith('anlage') && !Object.hasOwn(PRINT_CORRECTIONS, key))
   const unconfirmed = missing.filter((key) => key.startsWith('unbestaetigt.') && key !== 'unbestaetigt.personB').map((key) => key.slice('unbestaetigt.'.length))
   const personBUnconfirmed = missing.includes('unbestaetigt.personB')
   // Values too long for their box at the 10 pt the forms require (ADR-0085): named, to be shortened.
@@ -373,7 +362,7 @@ function printoutGaps(missing: readonly string[]) {
   const unprintable = missing.filter((key) => key.startsWith('nichtDruckbar.')).map((key) => key.slice('nichtDruckbar.'.length))
   // Decision 3: Person B (own account) has not agreed to this joint year; nothing of B may be read or printed.
   const partnerConsentMissing = missing.includes('personB.zustimmung')
-  const ownWay = new Set(['ehegatte', 'riester', 'kinder', 'vermietung', 'kapital', 'grenzgaenger', 'personADruckt', 'personB.zustimmung'])
+  const ownWay = new Set([...Object.keys(PRINT_CORRECTIONS), 'ehegatte', 'riester', 'kinder', 'vermietung', 'kapital', 'grenzgaenger', 'personADruckt', 'personB.zustimmung'])
   const masterDataMissing = missing.some((key) => !ownWay.has(key) && !key.startsWith('anlage') && !key.startsWith('unbestaetigt.') && !key.startsWith('zuLang.') && !key.startsWith('nichtDruckbar.'))
   const locked = missing.length > 0
   // ADR-0054: Person B of a joint return never prints or pays; Person A does (WEB-15).
@@ -383,4 +372,32 @@ function printoutGaps(missing: readonly string[]) {
     annexes, unconfirmed, personBUnconfirmed, tooLong, unprintable, partnerConsentMissing,
     masterDataMissing, locked, personAPrints,
   }
+}
+
+function PrintoutDownloads({ disabled, download }: {
+  readonly disabled: boolean
+  readonly download: (what?: 'vordrucke' | 'bearbeitbar' | 'zusammenfassung') => Promise<void>
+}) {
+  const theme = useTheme()
+  const styles = makePrivacyStyles(theme)
+  const { t } = useTranslation(APP_NS)
+  return (
+    <View style={{ gap: theme.space.s3 }}>
+      <Button onPress={() => void download()} disabled={disabled} testID="ausdruck-herunterladen">
+        {t('ausdruck.herunterladen')}
+      </Button>
+      <View>
+        <Button variant="ghost" onPress={() => void download('bearbeitbar')} disabled={disabled} testID="ausdruck-herunterladen-bearbeitbar">
+          {t('ausdruck.herunterladenBearbeitbar')}
+        </Button>
+        <Text style={styles.hint}>{t('ausdruck.bearbeitbarHinweis')}</Text>
+      </View>
+      <View>
+        <Button variant="ghost" onPress={() => void download('zusammenfassung')} disabled={disabled} testID="ausdruck-herunterladen-zusammenfassung">
+          {t('ausdruck.herunterladenZusammenfassung')}
+        </Button>
+        <Text style={styles.hint}>{t('ausdruck.zusammenfassungHinweis')}</Text>
+      </View>
+    </View>
+  )
 }

@@ -1,6 +1,10 @@
+import { businessMoneyColumns, readBusinessFacts, storeBusinessFacts } from '../prisma/business-money.js'
+import { assetForRegister, storeAssetFacts } from '../prisma/asset-money.js'
+import { readPayroll, storePayroll } from '../prisma/payroll-money.js'
+import { minorStorageEnabled } from '../prisma/tax-money.js'
 import { createHash } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import { canonicalJson, type BookingTaxKey, type ChartOfAccounts, type BookkeepingMode, type JournalEntry, type JournalLine, type LogRecord } from '@steuereule/core'
+import { asCents, canonicalJson, type BookingTaxKey, type ChartOfAccounts, type BookkeepingMode, type JournalEntry, type JournalLine, type LogRecord } from '@steuereule/core'
 import { ConflictError } from '../common/domain-error.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type {
@@ -28,7 +32,7 @@ function toPayrollRun(row: { id: string; taxYear: number; person: string; busine
     month: row.month,
     kind: row.kind === 'minijob' ? 'minijob' : 'regulaer',
     employee: row.employee,
-    amounts: row.amounts,
+    amounts: readPayroll(row.amounts),
     entryNumber: row.entryNumber,
   }
 }
@@ -84,12 +88,12 @@ function toProfile(row: {
     multiplierOverride: row.multiplierOverride,
     startDate: row.startDate,
     vatPrepayments: row.vatPrepayments,
-    vatPeriodFacts: row.vatPeriodFacts,
-    disposalFacts: row.disposalFacts,
-    retainedFacts: row.retainedFacts,
-    tradeTaxInputs: row.tradeTaxInputs,
-    lossFacts: row.lossFacts,
-    partnershipShares: row.partnershipShares,
+    vatPeriodFacts: readBusinessFacts(row.vatPeriodFacts),
+    disposalFacts: readBusinessFacts(row.disposalFacts),
+    retainedFacts: readBusinessFacts(row.retainedFacts),
+    tradeTaxInputs: readBusinessFacts(row.tradeTaxInputs),
+    lossFacts: readBusinessFacts(row.lossFacts),
+    partnershipShares: readBusinessFacts(row.partnershipShares),
     procedureDoc: row.procedureDoc,
   }
 }
@@ -123,11 +127,11 @@ function toAsset(row: {
     label: row.label,
     account: row.account,
     acquisitionDate: row.acquisitionDate,
-    acquisitionCost: Number(row.acquisitionCost),
+    acquisitionCost: asCents(Number(row.acquisitionCost)),
     method: row.method,
     category: row.category,
     usefulLifeYears: row.usefulLifeYears,
-    specialDepreciation: row.specialDepreciation,
+    ...assetForRegister(row.specialDepreciation),
     disposal: row.disposal,
     buildingFacts: row.buildingFacts,
     vatCorrection: row.vatCorrection,
@@ -156,7 +160,7 @@ function toEntry(row: {
       (l): JournalLine => ({
         account: l.account,
         side: l.side === 'credit' ? 'credit' : 'debit',
-        amount: Number(l.amount),
+        amount: asCents(Number(l.amount)),
         taxKey: l.taxKey as BookingTaxKey,
         taxPart: l.taxPart === 'base' || l.taxPart === 'tax' ? l.taxPart : null,
       }),
@@ -186,7 +190,9 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   async saveProfile(userId: string, taxYear: number, ref: BusinessRef, patch: BusinessProfilePatch): Promise<BusinessProfileRecord> {
-    const data = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined))
+    const data = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined).map(([key, value]) => [
+      key, businessMoneyColumns.has(key) && typeof value === 'string' ? storeBusinessFacts(value, minorStorageEnabled()) : value,
+    ]))
     const row = await this.prisma.businessProfile.upsert({
       where: { userId_taxYear_person_business: { userId, taxYear, ...ref } },
       create: { userId, taxYear, ...ref, ...data },
@@ -274,7 +280,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
           position: position + 1,
           account: line.account,
           side: line.side,
-          amount: String(line.amount),
+          amount: String(asCents(line.amount)),
           taxKey: line.taxKey,
           taxPart: line.taxPart,
         })),
@@ -296,7 +302,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
       })
     }
     if (append.assets?.length) {
-      await tx.fixedAsset.createMany({ data: append.assets.map((asset) => ({ userId, ...asset, acquisitionCost: String(asset.acquisitionCost) })) })
+      await tx.fixedAsset.createMany({ data: append.assets.map((asset) => ({ userId, ...asset, specialDepreciation: storeAssetFacts(asset.specialDepreciation, minorStorageEnabled()), acquisitionCost: String(asCents(asset.acquisitionCost)) })) })
     }
     if (append.lockedThrough !== undefined) {
       await tx.ledger.update({ where: { id: ledgerId }, data: { lockedThrough: append.lockedThrough } })
@@ -309,12 +315,13 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   async createAsset(userId: string, asset: NewFixedAsset): Promise<FixedAssetRecord> {
-    const row = await this.prisma.fixedAsset.create({ data: { userId, ...asset, acquisitionCost: String(asset.acquisitionCost) } })
+    const row = await this.prisma.fixedAsset.create({ data: { userId, ...asset, specialDepreciation: storeAssetFacts(asset.specialDepreciation, minorStorageEnabled()), acquisitionCost: String(asCents(asset.acquisitionCost)) } })
     return toAsset(row)
   }
 
   async setAssetFacts(userId: string, assetId: string, facts: { readonly specialDepreciation?: string | null; readonly vatCorrection?: string | null }): Promise<FixedAssetRecord | null> {
-    const { count } = await this.prisma.fixedAsset.updateMany({ where: { id: assetId, userId }, data: facts })
+    const data = facts.specialDepreciation === undefined ? facts : { ...facts, specialDepreciation: storeAssetFacts(facts.specialDepreciation, minorStorageEnabled()) }
+    const { count } = await this.prisma.fixedAsset.updateMany({ where: { id: assetId, userId }, data })
     if (count === 0) return null
     const row = await this.prisma.fixedAsset.findFirst({ where: { id: assetId, userId } })
     return row ? toAsset(row) : null
@@ -368,14 +375,14 @@ export class PrismaBusinessRepository implements BusinessRepository {
       throw new ConflictError('BANK_TRANSACTIONS_LIMIT', 'In diesem Buch sind schon sehr viele Kontoumsätze. Weitere kann die SteuerEule nicht aufnehmen.')
     }
     const { count } = await this.prisma.bankTransaction.createMany({
-      data: fresh.map((tx) => ({ ledgerId: book.id, userId, taxYear, fingerprint: tx.fingerprint, amount: String(tx.amount), details: tx.details })),
+      data: fresh.map((tx) => ({ ledgerId: book.id, userId, taxYear, fingerprint: tx.fingerprint, amount: String(bankUnits(tx.amount)), details: tx.details })),
       skipDuplicates: true,
     })
     return count
   }
 
-  async setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null): Promise<void> {
-    await this.prisma.bankTransaction.updateMany({ where: { id, userId }, data: { status, entryNumber } })
+  async setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null, details?: string): Promise<void> {
+    await this.prisma.bankTransaction.updateMany({ where: { id, userId }, data: { status, entryNumber, ...(details !== undefined && { details }) } })
   }
 
   async listPayrollRuns(userId: string, taxYear: number, ref: BusinessRef): Promise<PayrollRunRecord[]> {
@@ -384,7 +391,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   async addPayrollRun(userId: string, run: Omit<PayrollRunRecord, 'id'>): Promise<PayrollRunRecord> {
-    return toPayrollRun(await this.prisma.payrollRun.create({ data: { userId, ...run } }))
+    return toPayrollRun(await this.prisma.payrollRun.create({ data: { userId, ...run, amounts: storePayroll(run.amounts, minorStorageEnabled()) } }))
   }
 
   async listRules(userId: string, person: BusinessPerson): Promise<BookingRuleRecord[]> {
@@ -398,11 +405,19 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 }
 
+function bankUnits(value: string | bigint | number): number {
+  const count = Number(value)
+  // Statements imported before zero filtering may still contain non-postable lines.
+  // They must stay readable and individually dismissible.
+  if (!Number.isSafeInteger(count)) throw new RangeError('Expected whole bank units')
+  return count
+}
+
 function toBankTransaction(r: { id: string; fingerprint: string; amount: string | bigint | number; details: string; status: string; entryNumber: number | null }): BankTransactionRecord {
   return {
     id: r.id,
     fingerprint: r.fingerprint,
-    amount: Number(r.amount),
+    amount: bankUnits(r.amount),
     details: r.details,
     status: r.status === 'gebucht' || r.status === 'ignoriert' ? r.status : 'offen',
     entryNumber: r.entryNumber,

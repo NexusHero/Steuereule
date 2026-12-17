@@ -262,3 +262,42 @@ describe('Cockpit Screen — Slice 5 Persona Boosters & Dual Cockpit', () => {
     })
   })
 })
+
+it('offers a year-specific correction when a joint return still says single in the interview', async () => {
+  const answers = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' }
+  const writes: unknown[] = []
+  mockDoneInterview(answers)
+  server.use(
+    ...marriedCoupleHandlers('zusammen'),
+    http.post('*/v1/steuerjahre/:year/interview/antworten', async ({ request, params }) => {
+      writes.push([params.year, await request.json()])
+      if (writes.length === 1) return HttpResponse.json({}, { status: 409 })
+      answers.familienstand = 'Verheiratet'
+      return HttpResponse.json({ answers, nextStep: { kind: 'done' }, openItems: 0 })
+    }),
+  )
+  const onOpenMasterData = vi.fn()
+  renderCockpit({ onOpenMasterData })
+  const button = await screen.findByTestId('cockpit-familienstand-uebernehmen')
+  expect(writes).toEqual([])
+  expect(screen.queryByTestId('cockpit-fortschritt')).toBeNull()
+  fireEvent.click(screen.getByTestId('cockpit-familienstand-pruefen'))
+  expect(onOpenMasterData).toHaveBeenCalledOnce()
+  fireEvent.click(button)
+  await screen.findByTestId('cockpit-familienstand-fehler')
+  fireEvent.click(screen.getByTestId('cockpit-familienstand-uebernehmen'))
+  await waitFor(() => expect(screen.queryByTestId('cockpit-familienstand-uebernehmen')).toBeNull())
+  expect(writes).toHaveLength(2)
+  for (const write of writes) expect(write).toEqual([String(TAX_YEAR), { questionId: 'familienstand', value: 'Verheiratet' }])
+})
+
+it('does not offer to copy a later marriage into the selected year', async () => {
+  mockDoneInterview({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json({ familienstand: 'verheiratet', familienstandSeit: '2027-01-01', missing: [] })),
+    http.get(`*/v1/steuerjahre/${TAX_YEAR}/kopplung`, () => HttpResponse.json({ filingType: 'zusammen', personBHasOwnAccount: false })),
+  )
+  renderCockpit({ onOpenMasterData: vi.fn() })
+  await screen.findByTestId('cockpit-familienstand-pruefen')
+  expect(screen.queryByTestId('cockpit-familienstand-uebernehmen')).toBeNull()
+})

@@ -124,7 +124,7 @@ export class StripePaymentProvider implements PaymentProvider {
     if (cached && this.clock() - cached.at < PRICE_CACHE_MS) return cached.price
     try {
       const price = await this.stripe.prices.retrieve(id)
-      if (price.unit_amount === null) return null
+      if (price.unit_amount === null || !Number.isSafeInteger(price.unit_amount) || price.unit_amount < 0) return null
       const read = { amountCents: price.unit_amount, currency: price.currency }
       this.prices.set(id, { price: read, at: this.clock() })
       return read

@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): InterviewService against FakeInterviewAnswerRepository
 // + FakeAuditRepository. Mirrors profile.service.test.ts/cockpit.service.test.ts.
 //
@@ -8,7 +9,7 @@
 // entries a guest may use) is pure service logic and is covered below. This file
 // covers the admission logic (#318 P2) and response shapes at the service layer, where
 // a real Postgres round-trip buys nothing extra.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GATE_ACKNOWLEDGED } from '@steuereule/core'
 import { AuditService } from '../src/audit/audit.service.js'
 import { GuestCannotUseThisEndpointError } from '../src/common/account-required.error.js'
@@ -35,6 +36,16 @@ describe('InterviewService', () => {
       const state = await service.getState(USER_ID, TAX_YEAR)
 
       expect(state).toEqual({ answers: {}, nextStep: { kind: 'question', id: 'job' }, openItems: 4 })
+    })
+
+    it('reports the most recently updated interview field without copying its value or timestamp', async () => {
+      vi.spyOn(repository, 'findAllForUserAndYear').mockResolvedValueOnce([
+        { questionId: 'spenden-betrag', value: asCents(18000), updatedAt: new Date('2026-03-01') },
+        { questionId: 'job', value: 'Angestellt', updatedAt: new Date('2026-02-01') },
+      ])
+      const state = await service.getState(USER_ID, TAX_YEAR)
+      expect(state.lastQuestionId).toBe('spenden-betrag')
+      expect(state).not.toHaveProperty('updatedAt')
     })
 
     it('does not append a READ audit entry when there is nothing to read yet', async () => {
@@ -292,10 +303,10 @@ describe('InterviewService', () => {
     })
 
     it('admits the training question of the Strom selection, and its costs only after „Ja“ (ADR-0089)', async () => {
-      await expect(service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung-kosten', value: '800' })).rejects.toBeInstanceOf(UnreachableAnswerError)
+      await expect(service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung-kosten', value: asCents(80000) })).rejects.toBeInstanceOf(UnreachableAnswerError)
       await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung', value: 'Ja' })
-      await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung-kosten', value: '800' })
-      expect(repository.writes.map((w) => `${w.questionId}=${w.value}`)).toEqual(['fortbildung=Ja', 'fortbildung-kosten=800'])
+      await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'fortbildung-kosten', value: asCents(80000) })
+      expect(repository.writes.map((w) => `${w.questionId}=${w.value}`)).toEqual(['fortbildung=Ja', 'fortbildung-kosten=80000'])
       // The rest of Segment 2 stays closed.
       await expect(service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'homeoffice', value: 'Nie' })).rejects.toBeInstanceOf(UnreachableAnswerError)
     })

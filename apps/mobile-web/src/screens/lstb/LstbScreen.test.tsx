@@ -1,4 +1,4 @@
-// LStB-Masken-Screen (REQ-016) — renders the three fields from GET, sends whole-euro values via
+// LStB-Masken-Screen (REQ-016) — renders the three fields from GET, sends certificate values via
 // PUT, and shows a named widerspruch (ADR-008), never a silent fix. Honest loading/error states.
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
@@ -201,6 +201,28 @@ describe('LstbScreen', () => {
     expect(url).toContain('/lstb/bruttoarbeitslohn')
   })
 
+  it('saves the withheld cents and shows how the four employee lines add up', async () => {
+    const puts: unknown[] = []
+    server.use(
+      http.put(`${LSTB_URL}/lohnsteuer`, async ({ request }) => {
+        puts.push(await request.json())
+        return HttpResponse.json(CONFLICT)
+      }),
+      http.get('*/v1/steuerjahre/:jahr/lstb-zeilen', () => HttpResponse.json({
+        rvArbeitnehmer: 4100, kvArbeitnehmer: 2500, pvArbeitnehmer: 800, avArbeitnehmer: 600,
+        rvArbeitgeber: 4100, zuschussPv: 110, solidaritaetszuschlag: null, sozialversicherung: 8000,
+      })),
+    )
+    renderLstb()
+    const field = await screen.findByLabelText('Einbehaltene Lohnsteuer (Zeile 4) (Euro mit Cent)')
+    fireEvent.change(field, { target: { value: '8.350,37' } })
+    fireEvent.blur(field)
+    await waitFor(() => expect(puts).toEqual([{ kind: 'erfasst', value: 8350.37 }]))
+    const sum = await screen.findByTestId('lstb-zeilen-summe')
+    expect(sum.textContent?.replace(/\u00a0/g, ' ')).toContain('8.000 €')
+    expect(sum.textContent?.replace(/\u00a0/g, ' ')).toContain('23 · 4.100 € + 25 · 2.500 € + 26 · 800 € + 27 · 600 €')
+  })
+
   it('saves a typed value as soon as the field loses focus — no Enter needed', async () => {
     const puts: { url: string; body: unknown }[] = []
     server.use(
@@ -210,14 +232,14 @@ describe('LstbScreen', () => {
       }),
     )
     renderLstb()
-    const gross = await screen.findByLabelText('Bruttoarbeitslohn (Zeile 3) (Ganzzahlige Euro)')
+    const gross = await screen.findByLabelText('Bruttoarbeitslohn (Zeile 3) (Euro mit Cent)')
 
-    fireEvent.change(gross, { target: { value: '45000' } })
+    fireEvent.change(gross, { target: { value: '52.000,50' } })
     fireEvent.blur(gross)
 
     await waitFor(() => expect(puts).toHaveLength(1))
     expect(puts[0]!.url).toMatch(/\/lstb\/bruttoarbeitslohn$/)
-    expect(puts[0]!.body).toEqual({ kind: 'erfasst', value: 45000 })
+    expect(puts[0]!.body).toEqual({ kind: 'erfasst', value: 52000.5 })
   })
 
   it("records the partner's certificate as person=B and says whose it is (ADR-0054)", async () => {
@@ -234,7 +256,7 @@ describe('LstbScreen', () => {
     )
     renderLstb('Sabine')
     expect(await screen.findByText('Lohnsteuerbescheinigung von Sabine')).toBeTruthy()
-    const gross = screen.getByLabelText('Bruttoarbeitslohn (Zeile 3) (Ganzzahlige Euro)')
+    const gross = screen.getByLabelText('Bruttoarbeitslohn (Zeile 3) (Euro mit Cent)')
     fireEvent.change(gross, { target: { value: '48000' } })
     fireEvent.blur(gross)
 
@@ -252,7 +274,7 @@ describe('LstbScreen', () => {
       }),
     )
     renderLstb()
-    const line6 = await screen.findByLabelText('Kirchensteuer des Arbeitnehmers (Zeile 6) (Ganzzahlige Euro)')
+    const line6 = await screen.findByLabelText('Kirchensteuer des Arbeitnehmers (Zeile 6) (Euro mit Cent)')
 
     fireEvent.change(line6, { target: { value: '540' } })
     fireEvent.blur(line6)
@@ -270,7 +292,7 @@ describe('LstbScreen', () => {
       }),
     )
     renderLstb()
-    const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Ganzzahlige Euro)')
+    const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Euro mit Cent)')
     fireEvent.change(line24, { target: { value: '5072' } })
     fireEvent.blur(line24)
     await waitFor(() => expect(puts).toEqual([{ zuschussKv: 5072 }]))
@@ -307,7 +329,7 @@ describe('LstbScreen', () => {
       http.get('*/v1/steuerjahre/:jahr/lstb-zuschuesse', () => HttpResponse.json({ zuschuesseKvPv: 5072 })),
     )
     renderLstb()
-    const health = (await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Ganzzahlige Euro)')) as HTMLInputElement
+    const health = (await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Euro mit Cent)')) as HTMLInputElement
     await waitFor(() => expect(health.value).toBe('4762'))
     expect(screen.getByTestId('lstb-zuschuesse-summe').textContent).toMatch(/^Zeile 24 zusammen, mit 24c: 5\.072\s€$/)
   })
@@ -345,13 +367,13 @@ describe('LstbScreen', () => {
     )
     renderLstb()
     expect(await screen.findByText(/Zeile 24 fehlt\. Ohne Zuschuss 0 eintragen/)).toBeTruthy()
-    const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Ganzzahlige Euro)')
+    const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Euro mit Cent)')
     fireEvent.change(line24, { target: { value: '0' } })
     fireEvent.blur(line24)
     await waitFor(() => expect(screen.queryByText(/Zeile 24 fehlt/)).toBeNull())
   })
 
-  it('keeps the cents a user types from the paper as whole euros (real case 2024: 7.021,48 and 5.071,60 were lost)', async () => {
+  it('preserves the cents a user types from the paper (real case 2024: 7.021,48 and 5.071,60 were lost)', async () => {
     const lines: unknown[] = []
     const subsidies: unknown[] = []
     server.use(
@@ -367,14 +389,14 @@ describe('LstbScreen', () => {
       }),
     )
     renderLstb()
-    const rv = await screen.findByLabelText('Arbeitnehmeranteil Rentenversicherung (Zeile 23) (Ganzzahlige Euro)')
+    const rv = await screen.findByLabelText('Arbeitnehmeranteil Rentenversicherung (Zeile 23) (Euro mit Cent)')
     fireEvent.change(rv, { target: { value: '7021,48' } })
     fireEvent.blur(rv)
-    const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Ganzzahlige Euro)')
+    const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Euro mit Cent)')
     fireEvent.change(line24, { target: { value: '5071,60' } })
     fireEvent.blur(line24)
-    await waitFor(() => expect(lines).toEqual([{ rvArbeitnehmer: 7021 }]))
-    await waitFor(() => expect(subsidies).toEqual([{ zuschussKv: 5072 }]))
+    await waitFor(() => expect(lines).toEqual([{ rvArbeitnehmer: 7021.48 }]))
+    await waitFor(() => expect(subsidies).toEqual([{ zuschussKv: 5071.6 }]))
   })
 
   it('saves a social-security line partially and a Soli with a decimal comma', async () => {
@@ -387,7 +409,7 @@ describe('LstbScreen', () => {
       }),
     )
     renderLstb()
-    const rv = await screen.findByLabelText('Arbeitnehmeranteil Rentenversicherung (Zeile 23) (Ganzzahlige Euro)')
+    const rv = await screen.findByLabelText('Arbeitnehmeranteil Rentenversicherung (Zeile 23) (Euro mit Cent)')
     fireEvent.change(rv, { target: { value: '4200' } })
     fireEvent.blur(rv)
     const soli = await screen.findByLabelText('Einbehaltener Solidaritätszuschlag (Zeile 5, in Euro mit Cent)')
@@ -419,7 +441,7 @@ describe('LstbScreen', () => {
     const puts: unknown[] = []
     server.use(http.put(`${LSTB_URL}/:feld`, () => { puts.push(1); return HttpResponse.json({}, { status: 200 }) }))
     renderLstb()
-    const gross = await screen.findByLabelText('Bruttoarbeitslohn (Zeile 3) (Ganzzahlige Euro)')
+    const gross = await screen.findByLabelText('Bruttoarbeitslohn (Zeile 3) (Euro mit Cent)')
 
     fireEvent.focus(gross)
     fireEvent.blur(gross)
@@ -1020,7 +1042,7 @@ describe('LstbScreen — the further lines of a scanned certificate', () => {
               ...NO_LINES,
               solidaritaetszuschlag: ok(12.34, '5'),
               kirchensteuer: ok(576, '6'),
-              kvArbeitnehmer: { value: 3651, status: 'pruefen', sourceLines: ['25'], calculation: [{ line: '25', amount: 3650.5 }], reason: 'unreadable' },
+              kvArbeitnehmer: { value: 3650.5, status: 'pruefen', sourceLines: ['25'], calculation: [{ line: '25', amount: 3650.5 }], reason: 'unreadable' },
             },
             employer: { value: 'Beispielwerke GmbH', status: 'ok', reason: null },
             stagedActionIds: ['act-1', 'act-2', 'act-3', 'act-4', 'act-5', 'act-6'],
@@ -1060,7 +1082,7 @@ describe('LstbScreen — the further lines of a scanned certificate', () => {
       sozialversicherung: 11100,
       receiptId: 'rec-lstb-1',
       actionIds: ['act-1', 'act-2', 'act-3', 'act-4', 'act-5', 'act-6'],
-      lines: { solidaritaetszuschlag: 12.34, kirchensteuer: 580, kvArbeitnehmer: 3651 },
+      lines: { solidaritaetszuschlag: 12.34, kirchensteuer: 580.4, kvArbeitnehmer: 3650.5 },
       arbeitgeber: 'Beispielwerke GmbH',
     })
   })

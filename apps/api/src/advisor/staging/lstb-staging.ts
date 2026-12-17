@@ -1,11 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
   ADVISOR_LEGAL_SOURCES,
-  amountCombination,
   simulateAdvisorFieldDelta,
   simulatedDraftEffect,
   type AdvisorActionProposal,
   type AdvisorMessageMeta,
+  type Cents,
+  euroFromCents,
+  majorText,
   type LstbCalculationTerm,
 } from '@steuereule/core'
 import { newActionId } from '../../common/action-id.js'
@@ -21,9 +23,9 @@ import { StagedMessageWriter } from './staged-message-writer.js'
 const EURO = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
 
 /** Chat-facing reason of a scanned LStB proposal, e.g. „Zeile 23a (5.051,76 €) + Zeile 25 (…)“. */
-function describeLstbCalculation(terms: readonly LstbCalculationTerm[]): string {
+function describeLstbCalculation(terms: readonly LstbCalculationTerm<Cents>[]): string {
   if (terms.length === 0) return 'Aus Lohnsteuerbescheinigung extrahierter Wert (§ 9 Abs. 1 EStG).'
-  return `Aus Lohnsteuerbescheinigung: ${terms.map((t) => `Zeile ${t.line} (${EURO.format(t.amount)})`).join(' + ')}`
+  return `Aus Lohnsteuerbescheinigung: ${terms.map((t) => `Zeile ${t.line} (${EURO.format(euroFromCents(t.amount))})`).join(' + ')}`
 }
 
 /** The drafts of a scanned Lohnsteuerbescheinigung (#444), and their end once the LStB mask took them over. */
@@ -47,7 +49,7 @@ export class LstbDraftStaging {
     // The drafts the LStB mask takes over itself; an alternative „zusätzlich“ is the chat's own choice.
     const scanActionIds: string[] = []
     for (const item of input.fields) {
-      const valueStr = item.extracted.value !== null ? String(item.extracted.value) : ''
+      const valueStr = item.extracted.value !== null ? majorText(item.extracted.value) : ''
       const draft = (value: string, extra: Partial<AdvisorActionProposal> = {}): AdvisorActionProposal => {
         // A field the scan could not read has no value, so nothing to simulate.
         const sim = item.extracted.value !== null ? simulateAdvisorFieldDelta(digest, 'lstb', item.field, value) : null
@@ -65,23 +67,23 @@ export class LstbDraftStaging {
           newValue: value,
           ...(sim ? simulatedDraftEffect(sim) : { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 }),
           reason: describeLstbCalculation(item.extracted.calculation),
-          sourceId: 'estg-9-1',
-          paragraph: ADVISOR_LEGAL_SOURCES['estg-9-1'].paragraph,
+          sourceId: 'estg-41b',
+          paragraph: ADVISOR_LEGAL_SOURCES['estg-41b'].paragraph,
           ...(input.receiptId ? { receiptId: input.receiptId } : {}),
           confidenceStatus: item.extracted.status,
           sourceLines: item.extracted.sourceLines,
-          calculation: item.extracted.calculation,
+          calculation: item.extracted.calculation.map(term => ({ ...term, amount: euroFromCents(term.amount) })),
           fieldReason: item.extracted.reason,
           ...extra,
         }
       }
       // The mask asks „hinzufügen oder ersetzen“ itself; the chat gets both ways as drafts (ADR-0092 §6).
-      // Soli has cents: no „zusätzlich“ sum of whole amounts for it, a plain draft.
+      // Two employers can withhold the same amount, including Soli down to the cent.
       const existing =
-        input.askCombination === true && item.extracted.value !== null && /^\d+$/.test(valueStr)
+        input.askCombination === true && item.extracted.value !== null && item.extracted.value > 0 && /^\d+(?:\.\d{1,2})?$/.test(valueStr)
           ? await this.lookup.existingAmount(userId, taxYear, input.digestUserId ?? userId, { screen: 'lstb', field: item.field, person: input.person ?? 'A' }, input.receiptId)
           : null
-      if (existing === null || amountCombination(existing.value, valueStr, existing.source) === 'write') {
+      if (existing?.source !== 'other' || !existing.value || !/^\d+(?:\.\d{1,2})?$/.test(existing.value) || Number(existing.value) === 0) {
         const plain = draft(valueStr)
         rawActions.push(plain)
         scanActionIds.push(plain.actionId)
@@ -93,7 +95,7 @@ export class LstbDraftStaging {
     }
 
     const initialMeta: AdvisorMessageMeta = {
-      sources: ['estg-9-1'],
+      sources: ['estg-41b'],
       actions: rawActions,
       lstbScan: {
         receiptId: input.receiptId,

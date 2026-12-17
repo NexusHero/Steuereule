@@ -1,23 +1,28 @@
 // The root routes around the app itself: the way in (splash, sign-in, registration, onboarding, password reset),
 // the legal pages, and the pages another device or client opens (device approval, OAuth consent).
+import { authCapabilitiesControllerPrepareGuest, resetCaseRevision } from '@steuereule/api-client'
+import { useQueryClient } from '@tanstack/react-query'
+import { rememberPendingPath, rememberReturnTo } from '../../screens/funnel/sessionMemory'
 import { useEffect, useState } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SplashScreen } from '../../screens/SplashScreen'
 import { ACCOUNT_REMOVED_ERROR, LoginScreen } from '../../screens/LoginScreen'
 import { RegistrationScreen } from '../../screens/RegistrationScreen'
-import { OnboardingScreen } from '../../screens/OnboardingScreen'
-import { DeviceScreen } from '../../screens/device/DeviceScreen'
-import { LegalScreen } from '../../screens/legal/LegalScreen'
+import { deferredScreen } from '../deferredScreen'
 import { operatorFromEnv, LEGAL_PAGES } from '../../screens/legal/texts'
-import { PasswordResetScreen } from '../../screens/PasswordResetScreen'
-import { OauthConsentScreen } from '../../screens/oauth/OauthConsentScreen'
 import { isNativeApp } from '../../lib/native/platform'
-import { UnsubscribeScreen } from '../../screens/reminders/UnsubscribeScreen'
 import { carryAssistantSignIn } from '../../auth/assistant-sign-in'
 import { useAccountSession } from '../../auth/useAccountSession'
 import { clearPendingVerification } from '../../auth/pendingVerification'
 import { resetSessionExpiry } from '../../net/sessionExpiry'
 import type { RootStackParamList } from '../routes'
+
+const OnboardingScreen = deferredScreen('OnboardingScreen', async () => (await import('../../screens/OnboardingScreen')).OnboardingScreen)
+const LegalScreen = deferredScreen('LegalScreen', async () => (await import('../../screens/legal/LegalScreen')).LegalScreen)
+const PasswordResetScreen = deferredScreen('PasswordResetScreen', async () => (await import('../../screens/PasswordResetScreen')).PasswordResetScreen)
+const UnsubscribeScreen = deferredScreen('UnsubscribeScreen', async () => (await import('../../screens/reminders/UnsubscribeScreen')).UnsubscribeScreen)
+const DeviceScreen = deferredScreen('DeviceScreen', async () => (await import('../../screens/device/DeviceScreen')).DeviceScreen)
+const OauthConsentScreen = deferredScreen('OauthConsentScreen', async () => (await import('../../screens/oauth/OauthConsentScreen')).OauthConsentScreen)
 
 export function SplashRoute({ navigation }: NativeStackScreenProps<RootStackParamList, 'Splash'>) {
   // Someone already signed in who opens `/` goes to the app, not to the sign-in form (WEB-6).
@@ -30,6 +35,17 @@ export function SplashRoute({ navigation }: NativeStackScreenProps<RootStackPara
 }
 
 export function LoginRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'Login'>) {
+  const cache = useQueryClient()
+  async function enterGuest() {
+    await authCapabilitiesControllerPrepareGuest()
+    await cache.cancelQueries()
+    cache.clear()
+    resetCaseRevision()
+    rememberReturnTo(null)
+    rememberPendingPath(null)
+    resetSessionExpiry()
+    navigation.replace('App', { start: 'interview' })
+  }
   return (
     <LoginScreen
       startWithForgot={Boolean(route.params?.forgot)}
@@ -44,7 +60,7 @@ export function LoginRoute({ navigation, route }: NativeStackScreenProps<RootSta
         resetSessionExpiry()
         navigation.replace('App')
       }}
-      onGuest={() => navigation.replace('App', { start: 'interview' })}
+      onGuest={enterGuest}
       onRegister={() => carryAssistantSignIn('/registrierung') || navigation.replace('Registration')}
       onLegal={(page) => navigation.navigate('Legal', { page })}
     />

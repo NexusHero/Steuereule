@@ -37,6 +37,27 @@ describe('GET/PUT /v1/steuerjahre/:jahr/vorauszahlungen', () => {
     expect((await app.inject({ method: 'GET', url: URL })).statusCode).toBe(401)
   })
 
+  it('exposes an explicit zero and takes the saved notice only on confirmation of that exact discrepancy', async () => {
+    interview.seed('account-a', 2026, { job: 'Angestellt', 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '0' })
+    const payload = { noticeDate: null, amountsEur: [300, 300, 300, 300] }
+    const save = (extra: object) => app.inject({ method: 'PUT', url: URL, headers: ACCOUNT, payload: { ...payload, ...extra } })
+    const saved = await save({})
+    expect(saved.statusCode).toBe(200)
+    expect(saved.json()).toMatchObject({ paidInInterviewEur: 0, noticeTotalEur: 1200 })
+    const tagged = { ...ACCOUNT, 'x-tax-money': 'minor-v1' }
+    expect((await app.inject({ method: 'GET', url: URL, headers: tagged })).json()).toMatchObject({
+      paidInInterviewEur: { cent: 0 }, noticeTotalEur: { cent: 120000 },
+    })
+    expect((await save({ replacePaidEur: 500 })).statusCode).toBe(409)
+    expect((await save({ replacePaidEur: 0, amountsEur: [301, 300, 300, 300] })).statusCode).toBe(409)
+    const adopted = await app.inject({ method: 'PUT', url: URL, headers: tagged, payload: {
+      noticeDate: null, amountsEur: payload.amountsEur.map(() => ({ cent: 30000 })), replacePaidEur: { cent: 0 },
+    } })
+    expect(adopted.statusCode).toBe(200)
+    expect(adopted.json()).not.toHaveProperty('paidInInterviewEur')
+    expect((await app.inject({ method: 'GET', url: '/v1/steuerjahre/2026/steuerschaetzung', headers: ACCOUNT })).json()).toMatchObject({ prepayments: 1200 })
+  })
+
   it('without a notice: no proposal, the next due date', async () => {
     const response = await app.inject({ method: 'GET', url: URL, headers: ACCOUNT })
     expect(response.statusCode).toBe(200)
@@ -58,8 +79,22 @@ describe('GET/PUT /v1/steuerjahre/:jahr/vorauszahlungen', () => {
     expect((tooHigh.json() as { letter: string }).letter).toContain('Antrag auf Herabsetzung der Einkommensteuer-Vorauszahlungen 2026')
   })
 
-  it('rejects an amount that is not a whole number of euros', async () => {
-    const response = await app.inject({ method: 'PUT', url: URL, headers: ACCOUNT, payload: { noticeDate: null, amountsEur: [100.5, 0, 0, 0] } })
+  it('preserves the exact amount in the notice and the estimated balance', async () => {
+    const payload = { noticeDate: null, amountsEur: [1234.56, 0, 0, 0] }
+    const saved = await app.inject({ method: 'PUT', url: URL, headers: ACCOUNT, payload })
+    expect(saved.statusCode).toBe(200)
+    expect(saved.json()).toMatchObject({ notice: payload })
+    expect((await app.inject({ method: 'GET', url: '/v1/steuerjahre/2026/steuerschaetzung', headers: ACCOUNT })).json()).toMatchObject({ prepayments: 1234.56 })
+  })
+
+  it.each([0, 3])('identifies the exact instalment with fractional cents at index %i', async index => {
+    const amountsEur = [0, 0, 0, 0]
+    amountsEur[index] = 100.555
+    const response = await app.inject({ method: 'PUT', url: URL, headers: ACCOUNT, payload: { noticeDate: null, amountsEur } })
     expect(response.statusCode).toBe(400)
+    expect(response.json()).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fields: [{ field: 'amountsEur.' + index, message: `Gib die ${index + 1}. Rate in Euro mit höchstens zwei Nachkommastellen an.` }],
+    })
   })
 })

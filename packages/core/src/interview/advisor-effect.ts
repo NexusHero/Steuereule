@@ -8,7 +8,7 @@ export type AdvisorEffectPreview = (target: AdvisorPreviewTarget) => Promise<Adv
 const UNAVAILABLE: AdvisorPreviewEffect = { kind: 'not-computable', hint: 'Die Wirkung lässt sich gerade nicht berechnen.' }
 
 /** One draft with the estimate's before/after/delta, or marked open with the estimate's reason. */
-export async function withPreviewedEffect<T extends AdvisorActionProposal>(draft: T, preview: AdvisorEffectPreview): Promise<T> {
+async function withPreviewedEffect<T extends AdvisorActionProposal>(draft: T, preview: AdvisorEffectPreview, onConflict: (hint: string) => void): Promise<T | undefined> {
   let effect: AdvisorPreviewEffect
   try {
     effect = await preview({
@@ -20,6 +20,10 @@ export async function withPreviewedEffect<T extends AdvisorActionProposal>(draft
   } catch {
     effect = UNAVAILABLE
   }
+  if (effect.kind === 'conflict') {
+    onConflict(effect.hint)
+    return undefined
+  }
   const { effectHint: _previousHint, ...rest } = draft
   if (effect.kind === 'computed') {
     return { ...rest, beforeRefundEur: effect.beforeRefundEur, afterRefundEur: effect.afterRefundEur, deltaEur: effect.deltaEur, effect: 'computed' } as T
@@ -27,24 +31,33 @@ export async function withPreviewedEffect<T extends AdvisorActionProposal>(draft
   return { ...rest, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, effect: 'not-computable', effectHint: effect.hint } as T
 }
 
+type RuleTurn = { readonly replyText: string; readonly meta: AdvisorMessageMeta }
+
 /**
  * Every draft of a fallback answer with its effect from the estimate. Without a preview (no
  * database behind the engine) the drafts keep what the rules gave them.
+ * Conflicts preclude a write. Ask for clarification instead of promising a draft.
  */
-export async function withPreviewedEffects(meta: AdvisorMessageMeta, preview: AdvisorEffectPreview | undefined): Promise<AdvisorMessageMeta> {
-  if (!preview) return meta
+export async function previewRuleTurn(turn: RuleTurn, preview: AdvisorEffectPreview | undefined): Promise<RuleTurn> {
+  const { meta } = turn
+  if (!preview) return turn
+  const conflicts = new Set<string>()
+  const check = <T extends AdvisorActionProposal>(draft: T) => withPreviewedEffect(draft, preview, hint => conflicts.add(hint))
+  const action = meta.action && await check(meta.action)
+  const actions = meta.actions && (await Promise.all(meta.actions.map(check))).filter(a => a !== undefined)
+  const safePath = meta.twoPaths && await check(meta.twoPaths.safePath)
+  const maxPath = meta.twoPaths && await check(meta.twoPaths.maxPath)
   return {
-    ...meta,
-    ...(meta.action ? { action: await withPreviewedEffect(meta.action, preview) } : {}),
-    ...(meta.actions ? { actions: await Promise.all(meta.actions.map((a) => withPreviewedEffect(a, preview))) } : {}),
-    ...(meta.twoPaths
-      ? {
-          twoPaths: {
-            ...meta.twoPaths,
-            safePath: await withPreviewedEffect(meta.twoPaths.safePath, preview),
-            maxPath: await withPreviewedEffect(meta.twoPaths.maxPath, preview),
-          },
-        }
-      : {}),
+    replyText: conflicts.size ? [...conflicts].join(' ') : turn.replyText,
+    meta: {
+      ...meta,
+      ...(meta.action ? { action } : {}),
+      ...(meta.actions ? { actions } : {}),
+      ...(meta.twoPaths ? { twoPaths: safePath && maxPath ? { ...meta.twoPaths, safePath, maxPath } : undefined } : {}),
+    },
   }
+}
+
+export async function withPreviewedEffects(meta: AdvisorMessageMeta, preview: AdvisorEffectPreview | undefined): Promise<AdvisorMessageMeta> {
+  return (await previewRuleTurn({ replyText: '', meta }, preview)).meta
 }

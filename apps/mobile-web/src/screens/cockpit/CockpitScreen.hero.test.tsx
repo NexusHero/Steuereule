@@ -29,6 +29,44 @@ function renderCockpit(props: Partial<CockpitScreenProps> = {}) {
 beforeEach(() => resetEffectMemory())
 afterEach(() => resetEffectMemory())
 
+describe('direct income entry before the basis interview', () => {
+  const zero = { ...SUMMARY, status: { kind: 'bestimmt', value: 0 }, openItems: 4 } as const
+  const capital = { kapitalertraege: { kind: 'erfasst', value: 8000 } }
+  const rental = { properties: [{ id: 'one', mieteinnahmen: { kind: 'erfasst', value: 14400 } }] }
+
+  it.each([
+    ['kapital', capital, /Erfasste Kapitalerträge/, /8\.000,00/],
+    ['vermietung', rental, /Kaltmiete vor Kosten/, /14\.400,00/],
+  ] as const)('shows %s when there is no job or tile plan yet', async (route, data, label, amount) => {
+    serve(zero)
+    server.use(http.get(`*/v1/steuerjahre/${YEAR}/${route}`, () => HttpResponse.json(data)))
+    renderCockpit()
+    expect(await screen.findByText(label)).toBeTruthy()
+    expect(screen.getByText(amount)).toBeTruthy()
+    expect(screen.queryByTestId('cockpit-einkommen')).toBeNull()
+  })
+
+  it('does not present a failed asset read as zero', async () => {
+    serve(zero)
+    server.use(http.get(`*/v1/steuerjahre/${YEAR}/kapital`, () => HttpResponse.json({}, { status: 500 })))
+    renderCockpit()
+    expect(await screen.findByText(/Einige Bereiche konnten gerade nicht geladen werden/)).toBeTruthy()
+    expect(screen.queryByTestId('cockpit-einkommen')).toBeNull()
+  })
+
+  it('never starts protected master data or asset reads for a guest', async () => {
+    serve(zero)
+    const read = vi.fn()
+    server.use(
+      http.get('*/v1/stammdaten', () => { read('master'); return HttpResponse.json({}, { status: 401 }) }),
+      http.get(`*/v1/steuerjahre/${YEAR}/kapital`, () => { read('capital'); return HttpResponse.json(capital) }),
+    )
+    renderCockpit({ isSignedIn: false })
+    await screen.findByTestId('cockpit-einkommen')
+    expect(read).not.toHaveBeenCalled()
+  })
+})
+
 describe('the hero result', () => {
   it('says "ausgeglichen" for exactly 0 €, neither refund nor back payment', async () => {
     serve()

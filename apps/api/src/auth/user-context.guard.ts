@@ -1,3 +1,4 @@
+import { clearSessionCookies } from './clear-session-cookies.js'
 import { isAPIError } from 'better-auth/api'
 import { RETENTION } from '@steuereule/core'
 import { createHash } from 'node:crypto'
@@ -319,7 +320,7 @@ export class UserContextGuard implements CanActivate {
       // WEB-24: a session that expired, was revoked or is past the absolute cap (ADR-0103) is refused with a
       // 401 the client can act on, instead of letting a signed-in user's next save land in a fresh guest
       // account. The stale cookie is cleared, so the request after this one is an ordinary guest request.
-      if (!sessionBearer) void reply.clearCookie(this.betterAuth.sessionCookieName, { path: '/' })
+      if (!sessionBearer) clearSessionCookies(reply, this.betterAuth, cookies ?? {})
       throw new UnauthenticatedError(SESSION_EXPIRED_CODE, 'Die Anmeldung ist abgelaufen. Bitte melde dich neu an.')
     }
 

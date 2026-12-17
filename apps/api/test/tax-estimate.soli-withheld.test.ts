@@ -42,20 +42,20 @@ async function estimateWith(soli: string | null): Promise<TaxEstimateStatus & { 
 describe('withheld Soli of a single employee (LStB Zeile 5)', () => {
   it('a recorded Zeile 5 is credited as recorded', async () => {
     const status = await estimateWith('250.50')
-    expect(status.breakdown?.persons?.[0]?.soliWithheld).toEqual({ eur: 250.5, source: 'certificate' })
+    expect(status.breakdown?.persons?.[0]?.soliWithheld).toEqual({ eur: 25_050, source: 'certificate' })
   })
 
   it('without Zeile 5 the Soli is derived from the wage tax and the breakdown says so', async () => {
     const status = await estimateWith(null)
     // 2025, Freigrenze 19.950 € (§ 4 SolZG): min(5,5 % × 30.000 = 1.650, 11,9 % × 10.050 = 1.195,95)
-    expect(status.breakdown?.persons?.[0]?.soliWithheld).toEqual({ eur: 1195.95, source: 'derived-from-wage-tax' })
+    expect(status.breakdown?.persons?.[0]?.soliWithheld).toEqual({ eur: 119_595, source: 'derived-from-wage-tax' })
   })
 
   it('the recorded line changes the result by the difference of the two credits', async () => {
     const recorded = await estimateWith('250.50')
     const derived = await estimateWith(null)
     // 250,50 − 1.195,95 = −945,45 € at both ends of the range
-    expect(recorded.result.from - derived.result.from).toBeCloseTo(-945.45, 2)
-    expect(recorded.result.to - derived.result.to).toBeCloseTo(-945.45, 2)
+    expect(recorded.result.from - derived.result.from).toBe(-94_545)
+    expect(recorded.result.to - derived.result.to).toBe(-94_545)
   })
 })

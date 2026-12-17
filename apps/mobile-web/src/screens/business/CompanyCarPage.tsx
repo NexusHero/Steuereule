@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Feld, Input, useTheme } from '@steuereule/ui'
@@ -10,7 +10,7 @@ import { BusinessFrame, Figure, Note, ProblemNote, Section } from './BusinessFra
 import { Choice } from './Choice'
 import { personParams, plainEuro, type ApiProblem } from './businessKit'
 import { attempt, useRefreshBusiness, useSingleFlight } from './useBusiness'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount, parseGermanDecimal, wageInputText } from '../shared/germanNumber'
 import type { BusinessPageProps } from './BusinessScreen'
 
 const DRIVES = ['verbrenner', 'elektro', 'hybrid'] as const
@@ -22,7 +22,16 @@ type Method = (typeof METHODS)[number]
 function whole(raw: string | undefined): number | undefined | null {
   if (raw === undefined || raw.trim() === '') return undefined
   const n = parseGermanAmount(raw)
-  return n === null ? null : Math.round(n)
+  return Number.isSafeInteger(n) ? n : null
+}
+
+// Display only. The API receives the two distances so it can keep their exact ratio.
+function logbookHint(values: Readonly<Record<string, string>>, language: string) {
+  const ratio = values.privatePercent?.trim() ? null : logbookPrivateShare(whole(values.privateKm) ?? undefined, whole(values.totalKm) ?? undefined)
+  return {
+    shareText: ratio === null ? '' : formatNumberIn(language, ratio * 100, { maximumFractionDigits: 4 }),
+    invalidDistance: Boolean(values.privateKm?.trim()) && ratio === null,
+  }
 }
 
 /**
@@ -41,11 +50,14 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
   const [over50, setOver50] = useState(true)
   const [values, setValues] = useState<Readonly<Record<string, string>>>({ monthsInBusiness: '12' })
   // The months follow the acquisition date until the user types them (a sale during the year).
-  const [monthsTyped, setMonthsTyped] = useState(false)
-  const [result, setResult] = useState<CompanyCarResultDto | null>(null)
+  const monthsTyped = useRef(false)
+  const [preview, setPreview] = useState<{ key: string; result: CompanyCarResultDto } | null>(null)
+  const keyOfInputs = JSON.stringify([taxYear, person, business, drive, method, over50, values])
+  const result = preview?.key === keyOfInputs ? preview.result : null
   const [problem, setProblem] = useState<ApiProblem | null>(null)
   const [invalid, setInvalid] = useState(false)
-  const [booked, setBooked] = useState(false)
+  const [bookedKey, setBookedKey] = useState<string | null>(null)
+  const booked = bookedKey === keyOfInputs
   const flight = useSingleFlight()
   // The book and the register already hold the car's costs (ADR-0101 §22): they fill the fields still empty.
   const bookFacts = useBusinessControllerCompanyCarBookFacts(taxYear, params).data?.data as CompanyCarBookFactsDto | undefined
@@ -55,17 +67,32 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
     const known: Record<string, string> = {}
     for (const key of ['totalCostsEur', 'depreciationEur', 'leasingEur', 'costsWithInputVatEur'] as const) {
       const value = bookFacts[key]
-      if (value !== null && value > 0) known[key] = String(Math.round(value))
+      if (value !== null && value > 0) known[key] = wageInputText(value)
     }
     if (bookFacts.acquired !== null) known.acquired = bookFacts.acquired
     if (Object.keys(known).length === 0) return
-    setValues((current) => ({ ...current, ...Object.fromEntries(Object.entries(known).filter(([key]) => (current[key] ?? '').trim() === '')) }))
+    const manual = monthsTyped.current
+    setValues((current) => {
+      const additions = Object.fromEntries(Object.entries(known).filter(([key]) => (current[key] ?? '').trim() === ''))
+      const automatic = additions.acquired && !manual ? monthsInBusinessFrom(additions.acquired, taxYear) : null
+      if (automatic !== null) additions.monthsInBusiness = String(automatic)
+      return { ...current, ...additions }
+    })
     setFilledFromBook(true)
-  }, [bookFacts])
+  }, [bookFacts, taxYear])
 
+  const months = whole(values.monthsInBusiness)
+  const invalidMonths = months == null || months < 1 || months > 12
   function input(): CompanyCarInputDto | null {
-    const n = (key: string) => whole(values[key])
-    const numbers = ['listPriceGrossEur', 'monthsInBusiness', 'co2GPerKm', 'electricRangeKm', 'batteryKwh', 'totalCostsEur', 'depreciationEur', 'leasingEur', 'totalKm', 'costsWithInputVatEur', 'distanceKm', 'days', 'privatePercent', 'privateKm'].map((k) => [k, n(k)] as const)
+    if (invalidMonths) return null
+    const n = (key: string) => {
+      const raw = values[key]?.trim()
+      if (!raw) return undefined
+      if (key.endsWith('Eur')) return parseGermanAmount(raw)
+      if (key === 'batteryKwh' || key === 'privatePercent') return parseGermanDecimal(raw)
+      return whole(raw)
+    }
+    const numbers = ['listPriceGrossEur', 'co2GPerKm', 'electricRangeKm', 'batteryKwh', 'totalCostsEur', 'depreciationEur', 'leasingEur', 'totalKm', 'costsWithInputVatEur', 'distanceKm', 'days', 'privatePercent', 'privateKm'].map((k) => [k, n(k)] as const)
     if (numbers.some(([, v]) => v === null)) return null
     const get = (k: string) => numbers.find(([key]) => key === k)?.[1] ?? undefined
     const listPrice = get('listPriceGrossEur')
@@ -75,13 +102,16 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
     const distance = get('distanceKm')
     const days = get('days')
     const percent = get('privatePercent')
-    const derivedShare = logbookPrivateShare(get('privateKm'), get('totalKm'))
+    if (percent !== undefined && percent > 100) return null
+    const privateKm = get('privateKm')
+    if (method === 'fahrtenbuch' && privateKm !== undefined &&
+        (percent !== undefined || logbookPrivateShare(privateKm, get('totalKm')) === null)) return null
     return {
       drive,
       acquired,
       listPriceGrossEur: listPrice,
       businessShareOver50: over50,
-      monthsInBusiness: get('monthsInBusiness') ?? 12,
+      monthsInBusiness: months,
       method,
       ...optional('co2GPerKm', get('co2GPerKm')),
       ...optional('electricRangeKm', get('electricRangeKm')),
@@ -90,29 +120,31 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
       ...optional('totalCostsEur', get('totalCostsEur')),
       ...optional('depreciationEur', get('depreciationEur')),
       ...(method === 'fahrtenbuch' ? optional('leasingEur', get('leasingEur')) : {}),
-      ...optional('totalKm', get('totalKm')),
-      ...optional('costsWithInputVatEur', get('costsWithInputVatEur')),
-      ...(percent !== undefined ? { privateShare: Math.min(100, percent) / 100 } : derivedShare !== null && method === 'fahrtenbuch' ? { privateShare: derivedShare } : {}),
+      ...(method === 'fahrtenbuch' ? {
+        ...optional('totalKm', get('totalKm')),
+        ...optional('costsWithInputVatEur', get('costsWithInputVatEur')),
+        ...(percent !== undefined ? { privateShare: Number(String(percent) + 'e-2') } : optional('privateKm', privateKm)),
+      } : {}),
       ...(distance !== undefined && days !== undefined ? { commute: { distanceKm: distance, days } } : {}),
     }
   }
 
   async function run(kind: 'compute' | 'book') {
     setProblem(null)
-    setBooked(false)
+    if (kind === 'book' && (booked || result?.kind !== 'berechnet')) return
     const data = input()
     if (data === null) return setInvalid(true)
     setInvalid(false)
     const args = { jahr: taxYear, data, ...(params ? { params } : {}) }
     if (kind === 'compute') {
       const outcome = await attempt(() => compute.mutateAsync(args))
-      if (outcome.ok) setResult(outcome.response.data as CompanyCarResultDto)
+      if (outcome.ok) setPreview({ key: keyOfInputs, result: outcome.response.data as CompanyCarResultDto })
       else setProblem(outcome.problem)
       return
     }
     const outcome = await attempt(() => book.mutateAsync(args))
     if (outcome.ok) {
-      setBooked(true)
+      setBookedKey(keyOfInputs)
       refresh()
     } else setProblem(outcome.problem)
   }
@@ -124,25 +156,25 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
         mono
         value={values[key] ?? ''}
         onChange={(v) => {
-          if (key === 'monthsInBusiness') setMonthsTyped(true)
+          setInvalid(false)
+          if (key === 'monthsInBusiness') monthsTyped.current = true
           setValues((s) => {
             const next = { ...s, [key]: v }
-            const months = key === 'acquired' && !monthsTyped ? monthsInBusinessFrom(v.trim(), taxYear) : null
-            return months === null ? next : { ...next, monthsInBusiness: String(months) }
+            const fromDate = key === 'acquired' && !monthsTyped.current ? monthsInBusinessFrom(v.trim(), taxYear) : null
+            return fromDate === null ? next : { ...next, monthsInBusiness: String(fromDate) }
           })
         }}
-        placeholder={opts.placeholder ?? '0'}
+        placeholder={opts.placeholder || '–'}
         accessibilityLabel={tr(`business.kfz.feld.${key}`)}
         testID={`kfz-${key}`}
       />
     </Feld>
   )
-  // The logbook's private share from its km, unless a share was typed (ADR-0101 §22).
-  const shownShare = (values.privatePercent ?? '').trim() === '' ? logbookPrivateShare(whole(values.privateKm) ?? undefined, whole(values.totalKm) ?? undefined) : null
+  const { shareText, invalidDistance } = logbookHint(values, i18n.language)
   const derivedShareNote =
-    shownShare === null ? null : (
+    !shareText ? null : (
       <Note key="privatanteil-berechnet" testID="kfz-privatanteil-berechnet">
-        {tr('business.kfz.privatanteilBerechnet', { prozent: formatNumberIn(i18n.language, shownShare * 100, { maximumFractionDigits: 1 }) })}
+        {tr('business.kfz.privatanteilBerechnet', { prozent: shareText })}
       </Note>
     )
   // § 6 Abs. 1 Nr. 4 Satz 2 Nr. 1 EStG: the battery deduction is only for cars bought before 2023.
@@ -166,7 +198,8 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
         {field('acquired', { placeholder: 'JJJJ-MM-TT' })}
         {drive === 'hybrid' ? [field('co2GPerKm'), field('electricRangeKm')] : null}
         {drive !== 'verbrenner' && acquiredBefore2023 ? field('batteryKwh') : null}
-        {field('monthsInBusiness', { placeholder: '12' })}
+        {field('monthsInBusiness')}
+        {invalid && invalidMonths ? <Note tone="error" testID="kfz-monate-pruefen">{tr('business.kfz.monatePruefen')}</Note> : null}
       </Section>
       <Section title={tr('business.kfz.methode')}>
         <View style={row}>
@@ -185,19 +218,19 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
           </Choice>
         </View>
         {field('totalCostsEur')}
-        {method === 'fahrtenbuch' ? [field('depreciationEur'), field('leasingEur'), field('totalKm'), field('privateKm'), derivedShareNote, field('privatePercent'), field('costsWithInputVatEur')] : drive !== 'verbrenner' ? field('depreciationEur') : null}
+        {method === 'fahrtenbuch' ? [field('depreciationEur'), field('leasingEur'), field('totalKm'), field('privateKm'), derivedShareNote, field('privatePercent', { placeholder: shareText }), field('costsWithInputVatEur')] : drive !== 'verbrenner' ? field('depreciationEur') : null}
       </Section>
       <Section title={tr('business.kfz.wege')}>
         {field('distanceKm')}
         {field('days')}
       </Section>
-      {invalid ? <Note tone="error">{tr('business.kfz.ungueltig')}</Note> : null}
+      {invalid && !invalidMonths ? <Note tone="error">{tr(method === 'fahrtenbuch' && invalidDistance ? 'business.kfz.kilometerPruefen' : 'business.kfz.ungueltig')}</Note> : null}
       <ProblemNote problem={problem} />
       <Button variant="ghost" onPress={() => void flight.run(() => run('compute'))} disabled={flight.busy} testID="kfz-berechnen">
         {tr('business.kfz.berechnen')}
       </Button>
       {result !== null ? <CarResult result={result} /> : null}
-      {result?.kind === 'berechnet' ? (
+      {result?.kind === 'berechnet' && !booked ? (
         <Button onPress={() => void flight.run(() => run('book'))} disabled={flight.busy} testID="kfz-buchen">
           {tr('business.kfz.buchen')}
         </Button>

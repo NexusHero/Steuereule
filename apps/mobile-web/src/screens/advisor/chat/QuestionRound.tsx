@@ -28,6 +28,7 @@ export function QuestionRound({ round, onSubmit, open }: QuestionRoundProps) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
+  const [showHistory, setShowHistory] = useState(false)
   const [picked, setPicked] = useState<readonly (readonly string[])[]>(() => round.questions.map(() => []))
   const complete = picked.every((p) => p.length > 0)
   const hasRecommendation = round.questions.some((q) => recommendationOf(q) !== undefined)
@@ -40,6 +41,23 @@ export function QuestionRound({ round, onSubmit, open }: QuestionRoundProps) {
         return p.includes(option) ? p.filter((o) => o !== option) : [...p, option]
       }),
     )
+
+  // A later answer (including an uploaded document) supersedes this round.
+  // Its questions remain available for context without looking like open tasks.
+  if (!open) return (
+    <View style={styles.box}>
+      <Button variant="ghost" onPress={() => setShowHistory(value => !value)}>
+        {showHistory ? tr('advisor.chat.round.hideHistory') : tr('advisor.chat.round.showHistory')}
+      </Button>
+      {showHistory ? round.questions.map((question, index) => (
+        <View key={index} style={styles.question}>
+          <Text style={styles.text}>{question.text}</Text>
+          <Text style={styles.hint}>{question.options.join(' · ')}</Text>
+          {question.reason ? <Text style={styles.hint}>{question.reason}</Text> : null}
+        </View>
+      )) : null}
+    </View>
+  )
 
   return (
     <View style={styles.box} testID="advisor-question-round">
@@ -57,9 +75,8 @@ export function QuestionRound({ round, onSubmit, open }: QuestionRoundProps) {
                   <Pressable
                     key={option}
                     accessibilityRole={multiple ? 'checkbox' : 'radio'}
-                    accessibilityState={{ checked: selected, disabled: !open }}
+                    accessibilityState={{ checked: selected }}
                     aria-checked={selected}
-                    disabled={!open}
                     onPress={() => toggle(qi, option, multiple)}
                     style={[styles.option, selected && styles.optionOn]}
                     testID="advisor-question-option"
@@ -76,22 +93,20 @@ export function QuestionRound({ round, onSubmit, open }: QuestionRoundProps) {
           </View>
         )
       })}
-      {open ? (
-        <View style={styles.actions}>
-          {hasRecommendation ? (
-            <Button
-              variant="ghost"
-              onPress={() => setPicked((prev) => round.questions.map((q, i) => { const pick = recommendationOf(q); return pick !== undefined ? [pick] : prev[i]! }))}
-              testID="advisor-question-take-recommended"
-            >
-              {tr('advisor.chat.round.takeRecommended')}
-            </Button>
-          ) : null}
-          <Button variant="tinte" onPress={() => onSubmit(roundAnswersToMessage(round, picked))} disabled={!complete} testID="advisor-question-submit">
-            {tr('advisor.chat.round.submit')}
+      <View style={styles.actions}>
+        {hasRecommendation ? (
+          <Button
+            variant="ghost"
+            onPress={() => setPicked((prev) => round.questions.map((q, i) => { const pick = recommendationOf(q); return pick !== undefined ? [pick] : prev[i]! }))}
+            testID="advisor-question-take-recommended"
+          >
+            {tr('advisor.chat.round.takeRecommended')}
           </Button>
-        </View>
-      ) : null}
+        ) : null}
+        <Button variant="tinte" onPress={() => onSubmit(roundAnswersToMessage(round, picked))} disabled={!complete} testID="advisor-question-submit">
+          {tr('advisor.chat.round.submit')}
+        </Button>
+      </View>
     </View>
   )
 }

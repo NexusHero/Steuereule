@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { commuteAllowance, euerProfit, giftLimitEur, homeOfficeDeduction } from './profit'
+import { asCents } from '../../common/cents'
+import { commuteAllowance, euerProfitCents, euerProfit, giftLimitEur, homeOfficeDeduction } from './profit'
 
 describe('restricted expenses per year (§ 4 Abs. 5 EStG)', () => {
+  it('keeps negative half cents symmetric and reconciles every counted EÜR line', () => {
+    const result = euerProfitCents(2025, { einnahmen_kleinunternehmer: asCents(123401), beschraenkt_bewirtung: asCents(-5) })
+    expect(result.profitEur).toBe(123405)
+    expect(result.lines.map(line => line.effectEur)).toEqual([123401, 4])
+    expect(result.profitEur).toBe(result.lines.reduce((sum, line) => sum + line.effectEur, 0))
+  })
+
   it('raises the gift limit from 35 € to 50 € in 2024', () => {
     expect(giftLimitEur(2023)).toBe(35)
     expect(giftLimitEur(2024)).toBe(50)

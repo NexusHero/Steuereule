@@ -1,4 +1,19 @@
 {
+  "wageForm": {
+    "class": "Steuerklasse",
+    "gross": "Bruttoarbeitslohn",
+    "tax": "Lohnsteuer",
+    "soli": "Solidaritätszuschlag",
+    "church": "Kirchensteuer",
+    "spouse": "Kirchensteuer des Ehegatten"
+  },
+  "commuteForm": {
+    "line": "Zeile",
+    "home": "Homeoffice-Tage",
+    "days": "Fahrtage",
+    "distance": "Einfache Entfernung in km",
+    "car": "Davon mit Pkw in km"
+  },
   "guestEstimate": {
     "title": "Erste Schätzung für {{year}}",
     "intro": "Gib drei Jahresbeträge in Euro aus deiner Lohnsteuerbescheinigung ein. Sie bleiben auf diesem Gerät und verfallen beim Verlassen der Vorschau.",
@@ -82,6 +97,8 @@
     "register": "Neu hier? Konto anlegen",
     "guest": "Als Gast ansehen",
     "guestNote": "Gastdaten werden verschlüsselt gespeichert.",
+    "guestSession": "Melde dich zuerst ab, um den Gastzugang zu nutzen.",
+    "guestRetry": "Gastzugang derzeit nicht verfügbar. Bitte versuche es erneut.",
     "twoFactor": {
       "heading": "Zweiter Faktor",
       "body": "Dein Konto ({{email}}) ist mit einem zweiten Faktor geschützt. Gib den Code aus deiner Authenticator-App ein.",
@@ -96,7 +113,7 @@
     "socialFailed": "Die Anmeldung beim Anbieter hat nicht geklappt oder wurde abgebrochen. Versuch es noch einmal oder melde dich mit E-Mail und Passwort an.",
     "verified": {
       "heading": "E-Mail bestätigt",
-      "body": "Melde dich jetzt an. Was du als Gast in diesem Browser eingegeben hast, übernehmen wir."
+      "body": "Du bist noch nicht angemeldet. Melde dich im Browser deiner Gasteingaben an, damit sie übernommen werden. Auf einem anderen Gerät sind sie nicht verfügbar."
     },
     "verifyFailed": {
       "heading": "Dieser Bestätigungslink gilt nicht mehr.",
@@ -212,6 +229,7 @@
     "errPass": "Mindestens 12 Zeichen fürs Passwort.",
     "success": {
       "heading": "Schau in dein Postfach.",
+      "signedIn": "Du bist angemeldet.",
       "cta": "Weiter zu deinen Fragen",
       "gast": "Als Gast weiter zu den Fragen",
       "secondFactor": "Nach der ersten Anmeldung richtest du eine Authenticator-App ein, das gehört zu jedem Konto. Danach fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen. Du findest sie später unter Profil → Sicherheit."
@@ -292,12 +310,25 @@
         "ch": "Grenzgänger CH"
       },
       "nextLabel": "Als Nächstes",
+      "gastThemen": "Welche weiteren Themen brauchst du? (optional)",
+      "nurAnlagen": "Nur Kapitalerträge oder Mieteinnahmen? Öffne die passende Anlage direkt.",
+      "gastGrenze": "Als Gast erhältst du deinen Plan. Für einfache deutsche Löhne ist eine lokale Vorschau möglich. Für weitere Beträge und den Ausdruck brauchst du ein Konto.",
       "schritte": {
+        "partner": "Stammdaten der zweiten Person und gemeinsame Veranlagung prüfen",
+        "partnerDe": "Lohnsteuerbescheinigung der zweiten Person und Arbeitsweg",
+        "partnerCh": "Schweizer Lohnausweis der zweiten Person und Arbeitsweg",
+        "partnerRente": "Rentenbezugsmitteilung der zweiten Person",
+        "partnerBetrieb": "Betrieb der zweiten Person mit eigenen Einnahmen und Ausgaben erfassen",
+        "kind": "Angaben zum Kind und Belege für Betreuungskosten",
+        "kinder": "Angaben zu jedem Kind und Belege für Betreuungskosten",
         "betrieb": "Tätigkeit, Zahlungseingänge und Betriebsausgaben klären",
         "lstb": "Lohnsteuerbescheinigung abtippen oder scannen",
         "lebenslagen": "Umzug, Nebenjob, Abfindung? Kurz abhaken",
         "sonderausgaben": "Spenden, Versicherungen, Riester",
         "rentenbescheid": "Rentenbezugsmitteilung übernehmen",
+        "kapital": "Steuerbescheinigungen der Banken und Freistellungsaufträge",
+        "vermietung": "Mietobjekt, Einnahmen und Kosten samt Abschreibung",
+        "beideWege": "Beide Arbeitswege mit Zeiträumen und Feiertagsregionen",
         "kvpv": "Kranken- und Pflegeversicherung prüfen",
         "lohnausweis": "Schweizer Lohnausweis übernehmen",
         "nichtrueckkehrtage": "Nichtrückkehrtage zählen"
@@ -482,7 +513,7 @@
         "anlegen": "Zugang anlegen",
         "busy": "Wird angelegt …",
         "errName": "Gib dem Assistenten einen Namen.",
-        "vorab": "Du legst zuerst den Zugang für diesen Assistenten an. Damit erhält er noch keinen Zugriff auf deine Steuerdaten. Beim Verbinden prüfst du die angeforderten Rechte und entscheidest über die Freigabe. Lokal ist die Adresse nur auf demselben Gerät erreichbar.",
+        "vorab": "Das Anlegen allein gibt noch keinen Zugriff. Erst beim Verbinden entscheidest du, ob dieser Assistent maskierte Steuerdaten lesen oder Einträge vorschlagen darf. Du prüfst und bestätigst die Einträge selbst. Unter Profil → Verbundene Assistenten → Trennen widerrufst du den Zugriff. Lokal ist die Adresse nur auf demselben Gerät erreichbar.",
         "errRedirect": "Die Rückruf-Adresse muss mit https:// beginnen oder auf diesen Rechner zeigen (http://localhost oder http://127.0.0.1).",
         "errGeneric": "Der Assistent konnte nicht angelegt werden. Bitte erneut versuchen.",
         "fertig": "Der Zugang ist angelegt. Trag diese beiden Angaben in deinem Assistenten ein, dort wo er neue Verbindungen anbietet:",
@@ -821,6 +852,16 @@
       "inlineLabel": "Formularfeld {{field}} bearbeiten",
       "platzhalter": "Betrag in ganzen {{unit}}",
       "speichern": "Direkt speichern",
+      "ungespeichert": "Eine Eingabe ist noch offen. Speichere sie direkt am Feld oder verwirf die Änderungen vor dem Wechsel.",
+      "verwerfen": "Änderungen verwerfen",
+      "bleiben": "Beim Feld bleiben",
+      "wiederherstellen": "Vorherigen Wert einsetzen",
+      "quellen": "Mit übernommenen Belegwerten vergleichen",
+      "belegwert": "{{name}} · Übernommen {{amount}}",
+      "keinBelegwert": "Kein übernommener Belegwert für dieses Feld gefunden.",
+      "mehrereBelege": "Mehrere Einträge zu diesem Feld. Prüfe die Belege zusammen, bevor du den Betrag änderst.",
+      "belegEinsetzen": "Belegwert zur Prüfung einsetzen",
+      "bestaetigen": "Prüfe den vorherigen Wert und bestätige mit „Direkt speichern“. Der Beleg bleibt unverändert.",
       "speichert": "Speichere Änderung in der Steuererklärung …",
       "gespeichert": "Gespeichert.",
       "geleert": "Wert entfernt, das Feld ist wieder offen.",
@@ -987,18 +1028,30 @@
       "anlKind_vornameEltern": "Vorname (Anlage Kind)",
       "anlKind_z67Bis": "Zeile 67, bis (Anlage Kind)",
       "anlKind_z67Von": "Zeile 67, von (Anlage Kind)",
-      "anlN_kz110": "Kennzahl 110 (Anlage N)",
-      "anlN_kz110Tage": "Kennzahl 110, Tage (Anlage N)",
-      "anlN_kz111": "Kennzahl 111 (Anlage N)",
-      "anlN_kz112": "Kennzahl 112 (Anlage N)",
-      "anlN_kz130Tage": "Kennzahl 130, Tage (Anlage N)",
-      "anlN_kz131": "Kennzahl 131 (Anlage N)",
-      "anlN_kz132": "Kennzahl 132 (Anlage N)",
+      "anlN_kz110": "Bruttoarbeitslohn (Anlage N, Kennzahl 110)",
+      "anlN_kz110Tage": "Fahrtage (Anlage N, Kennzahl 110)",
+      "anlN_kz111": "Einfache Entfernung in km (Anlage N, Kennzahl 111)",
+      "anlN_kz112": "Davon mit Pkw in km (Anlage N, Kennzahl 112)",
+      "anlN_kz130Tage": "Fahrtage (Anlage N, Kennzahl 130)",
+      "anlN_kz131": "Einfache Entfernung in km (Anlage N, Kennzahl 131)",
+      "anlN_kz132": "Davon mit Pkw in km (Anlage N, Kennzahl 132)",
       "anlN_kz140": "Einbehaltene Lohnsteuer (Anlage N, Kennzahl 140)",
+      "anlN_kz150": "Einbehaltener Solidaritätszuschlag (Anlage N, Kennzahl 150)",
+      "anlN_kz142": "Kirchensteuer des Arbeitnehmers (Anlage N, Kennzahl 142)",
+      "anlN_kz144": "Kirchensteuer für den Ehegatten oder Lebenspartner (Anlage N, Kennzahl 144)",
+      "anlN_kz141": "Lohnsteuer · VI (Anlage N, Kennzahl 141)",
+      "anlN_kz143": "Kirchensteuer · VI (Anlage N, Kennzahl 143)",
+      "anlN_kz145": "Kirchensteuer für Partner · VI (Anlage N, Kennzahl 145)",
+      "anlN_kz151": "Solidaritätszuschlag · VI (Anlage N, Kennzahl 151)",
+      "anlN_kz168": "Steuerklasse (Anlage N, Kennzahl 168)",
+      "anlN_kz111Brutto": "Bruttoarbeitslohn · VI (Anlage N, Kennzahl 111)",
       "anlN_kz310": "Kennzahl 310 (Anlage N)",
       "anlN_kz320": "Kennzahl 320 (Anlage N)",
       "anlN_kz330": "Kennzahl 330 (Anlage N)",
       "anlN_kz335": "Homeoffice-Tage (Anlage N, Kennzahl 335)",
+      "anlN_kz336": "Homeoffice-Tage ohne anderen Arbeitsplatz (Anlage N, Kennzahl 336)",
+      "anlNGre_kz335": "Homeoffice-Tage (Anlage N-Gre, Kennzahl 335)",
+      "anlNGre_kz336": "Homeoffice-Tage ohne anderen Arbeitsplatz (Anlage N-Gre, Kennzahl 336)",
       "anlN_kz380": "Kennzahl 380 (Anlage N)",
       "anlN_name": "Name (Anlage N)",
       "anlN_personA": "Person A (Kreuz) (Anlage N)",
@@ -1027,13 +1080,13 @@
       "anlNGre_arbeitgeberPlzOrt": "Postleitzahl und Ort des Arbeitgebers (Anlage N-Gre)",
       "anlNGre_arbeitgeberStrasse": "Straße des Arbeitgebers (Anlage N-Gre)",
       "anlNGre_beruf": "Beruf (Anlage N-Gre)",
-      "anlNGre_kz110Tage": "Kennzahl 110, Tage (Anlage N-Gre)",
-      "anlNGre_kz111": "Kennzahl 111 (Anlage N-Gre)",
-      "anlNGre_kz112": "Kennzahl 112 (Anlage N-Gre)",
+      "anlNGre_kz110Tage": "Fahrtage (Anlage N-Gre, Kennzahl 110)",
+      "anlNGre_kz111": "Einfache Entfernung in km (Anlage N-Gre, Kennzahl 111)",
+      "anlNGre_kz112": "Davon mit Pkw in km (Anlage N-Gre, Kennzahl 112)",
       "anlNGre_kz117": "Kennzahl 117 (Anlage N-Gre)",
-      "anlNGre_kz130Tage": "Kennzahl 130, Tage (Anlage N-Gre)",
-      "anlNGre_kz131": "Kennzahl 131 (Anlage N-Gre)",
-      "anlNGre_kz132": "Kennzahl 132 (Anlage N-Gre)",
+      "anlNGre_kz130Tage": "Fahrtage (Anlage N-Gre, Kennzahl 130)",
+      "anlNGre_kz131": "Einfache Entfernung in km (Anlage N-Gre, Kennzahl 131)",
+      "anlNGre_kz132": "Davon mit Pkw in km (Anlage N-Gre, Kennzahl 132)",
       "anlNGre_kz310": "Kennzahl 310 (Anlage N-Gre)",
       "anlNGre_kz320": "Kennzahl 320 (Anlage N-Gre)",
       "anlNGre_kz330": "Kennzahl 330 (Anlage N-Gre)",
@@ -1225,6 +1278,13 @@
     "anlagen": {
       "anlageV": "Vermietung (Anlage V)",
       "anlageKap": "Kapitalerträge (Anlage KAP)",
+      "grenzgaengerPersonB": "B · Schweizer Arbeitslohn ergänzen",
+      "taggeldAnspruch": "Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
+      "taggeldAnspruchB": "B · Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
+      "beitragPruefen": "Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Die Angaben passen nicht zusammen.",
+      "beitragFehlt": "Trage den Arbeitgeberbeitrag in CHF ein, wenn der Arbeitgeber die gesamte Prämie übernimmt.",
+      "beitragPruefenB": "B · Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Die Angaben passen nicht zusammen.",
+      "beitragFehltB": "B · Trage den Arbeitgeberbeitrag in CHF ein, wenn der Arbeitgeber die gesamte Prämie übernimmt.",
       "anlageNGreSonderfall": "Sonderfälle beim Schweizer Arbeitslohn (Anlage N-Gre, Zeilen 7–17 und 20–22)",
       "personADruckt": "Ihr gebt eine gemeinsame Erklärung ab – ausdrucken kann sie die Person, die zur Zusammenveranlagung eingeladen hat",
       "anlageNGreKeinGrenzgaenger": "Arbeit in der Schweiz ohne Grenzgänger-Status (zu viele Nichtrückkehrtage oder Wohnsitz in der Schweiz)",
@@ -1233,7 +1293,13 @@
       "anlageKindAndererElternteilAusland": "Angaben zu einem anderen Elternteil, der im Ausland lebte (Anlage Kind, Zeile 13)",
       "anlageKindVolljaehrig": "Angaben zu einem volljährigen Kind (Anlage Kind)",
       "anlageKindAusland": "Angaben zu einem Kind mit Wohnsitz im Ausland (Anlage Kind)",
+      "arbeitswegUnvollstaendig": "A · Arbeitsweg und Fahrtage vervollständigen",
+      "arbeitswegUnvollstaendigB": "B · Arbeitsweg und Fahrtage vervollständigen",
+      "homeofficeArbeitsplatz": "A · Anderen Arbeitsplatz für Homeoffice klären",
+      "homeofficeArbeitsplatzB": "B · Anderen Arbeitsplatz für Homeoffice klären",
       "anlageVAfaNeu": "Abschreibung eines im Jahr gekauften oder geänderten Gebäudes (Anlage V, Zeile 33)",
+      "anlageNKlassen": "A · Aufteilung der Lohnsteuerklassen und Jahressummen prüfen",
+      "anlageNKlassenB": "B · Aufteilung der Lohnsteuerklassen und Jahressummen prüfen",
       "anlageNEntschaedigung": "Abfindung (Anlage N, Zeilen 17/18 – je nachdem, wie dein Arbeitgeber sie besteuert hat)",
       "anlageNDhf": "doppelte Haushaltsführung (Anlage N-Doppelte Haushaltsführung)",
       "anlageKapKrypto": "Kryptowerte (private Veräußerungsgeschäfte, Anlage SO)"
@@ -1259,7 +1325,7 @@
       "Alle Seiten der Vordrucke abgeben, auch leere – aber nicht heften oder klammern.",
       "Belege nur beilegen, wenn ein Vordruck ausdrücklich danach fragt."
     ],
-    "hinweisEdaten": "Lohnsteuer, Sozialversicherung und andere „e“-Zeilen liegen dem Finanzamt bereits vom Arbeitgeber vor und bleiben leer. Nur den Bruttoarbeitslohn (Anlage N, Zeile 5) tragen wir zur Kontrolle ein.",
+    "hinweisEdaten": "Wir tragen den Bruttoarbeitslohn und erfasste Steuerabzüge zur Kontrolle in Anlage N ein. Elektronisch gemeldete Sozialversicherungsbeiträge können im Ausdruck leer bleiben.",
     "vorlageLadefehler": "Der Vordruck konnte nicht geladen werden.",
     "vorlageUnbekannt": "Diesen Vordruck gibt es für dieses Jahr nicht.",
     "vorschauLadefehler": "Ein Teil deiner Angaben konnte nicht geladen werden; die Zeilen unten sind unvollständig.",
@@ -1373,6 +1439,9 @@
           "lstA": "Einbehaltene Lohnsteuer (laut LStB Zeile 4)",
           "bruttoB": "Bruttoarbeitslohn ({{partner}})",
           "lstB": "Einbehaltene Lohnsteuer ({{partner}})",
+          "kz150": "Einbehaltener Solidaritätszuschlag",
+          "kz142": "Kirchensteuer des Arbeitnehmers",
+          "kz144": "Kirchensteuer für den Ehegatten oder Lebenspartner",
           "wegA": "Entfernungspauschale ({{wege}} · {{tage}} Tage)",
           "homeoffice": "Homeoffice-Pauschale ({{tage}} Tage)",
           "arbeitsmittel": "Aufwendungen für Arbeitsmittel",
@@ -1407,7 +1476,7 @@
       "hinweisMaske": "Klick ins Feld springt direkt in die Eingabemaske",
       "seiteZurueck": "◀ Seite",
       "seiteWeiter": "Seite ▶",
-      "aktivesFeld": "Feld {{label}} · {{feld}}",
+      "aktivesFeld": "Feld {{label}}",
       "eingetragen": "Eingetragener Wert: {{wert}}",
       "angekreuzt": "✕ (Angekreuzt)",
       "leer": "Derzeit leer im amtlichen Formular",
@@ -1427,6 +1496,7 @@
     "nichtVerfuegbar": "Die Adresssuche ist gerade nicht verfügbar. Trag die Adresse bitte unten ein."
   },
   "stammdaten": {
+    "zurueckZurPruefung": "Speichern und zur Prüfung zurück",
     "showAll": "Alle Angaben anzeigen",
     "showMissing": "Auf fehlende Angaben konzentrieren",
     "bankAusIban": "Bank: {{bank}} (aus der IBAN)",
@@ -1631,6 +1701,7 @@
       "auswahl": "Wer ist {{year}} dabei? Name, Geburtsdatum und Steuer-ID musst du nicht noch mal eintippen.",
       "uebernehmen": "Für {{year}} übernehmen ({{count}})",
       "ueber25": "über 25 – nur wenn es noch zählt",
+      "pruefen": "Ein Kind mit passenden Angaben ist unten bereits erfasst. Bitte prüfe vor der Übernahme, ob es dieselbe Person ist.",
       "ausbildungHinweis": "Ab 18 zählt ein Kind steuerlich nur, solange es in Ausbildung oder Studium ist. Die App fragt das noch nicht ab, und die Schätzung berücksichtigt es noch nicht."
     },
     "ausJahr": "aus {{year}}",
@@ -1869,10 +1940,10 @@
       }
     },
     "partnerAusland": {
-      "titleBefore": "Arbeitet dein Partner auch in der ",
+      "titleBefore": "War dein Partner im Steuerjahr in der ",
       "titleMark": "Schweiz",
-      "titleAfter": "?",
-      "help": "Dann kommt ein zweiter Schweizer Lohnausweis dazu.",
+      "titleAfter": " angestellt?",
+      "help": "Dann brauchst du den Schweizer Lohnausweis deines Partners.",
       "options": {
         "schweiz": "Ja, als Grenzgänger",
         "nein": "Nein"
@@ -1931,6 +2002,26 @@
       "loading": "Zuschüsse werden geladen …",
       "loadError": "Die Zuschüsse konnten nicht geladen werden."
     },
+    "columns": {
+      "start": "Steuerklasse VI oder Urlaubskasse aufteilen",
+      "edit": "Gespeicherte Lohnspalten prüfen",
+      "help": "Trage oben zuerst die Jahressummen aller Bescheinigungen ein. Teile hier die Werte mit Cent nach Spalte auf. Für leere Steuerbeträge in Zeile 4 und 5 trage 0 ein, wenn kein Abzug anfiel. Beide Spalten müssen zu den Jahreswerten passen.",
+      "gross": "3 · Bruttoarbeitslohn (€)",
+      "tax": "4 · Lohnsteuer (€)",
+      "soli": "5 · Solidaritätszuschlag (€)",
+      "church": "6 · Kirchensteuer (€), falls ausgewiesen",
+      "spouseChurch": "7 · Kirchensteuer für Partner (€), falls ausgewiesen",
+      "taxClass": "Steuerklasse 1–5, falls vorhanden",
+      "regular": "Steuerklasse I–V",
+      "additional": "Steuerklasse VI oder Urlaubskasse",
+      "error": "Aufteilung nicht gespeichert. Prüfe je Spalte die Zeilen 3 bis 5, die Steuerklasse und den Abgleich mit den Jahressummen.",
+      "classError": "Wähle eine Steuerklasse von 1 bis 5 nur bei einem Bruttolohn in der ersten Spalte. Sonst lass die Steuerklasse leer.",
+      "lineError": "Zeile {{line}} stimmt nicht mit dem Jahreswert überein. Vergleiche beide Spalten mit den Bescheinigungen.",
+      "rounding": "Im Ausdruck steht je Spalte der Bruttolohn ohne Cent. Die Summe kann deshalb vom gerundeten Jahreswert abweichen.",
+      "save": "Aufteilung speichern",
+      "remove": "Aufteilung entfernen und Jahressummen behalten",
+      "cancel": "Änderungen verwerfen"
+    },
     "zeilen": {
       "heading": "Sozialversicherung nach Zeilen (22–27)",
       "help": "Nur bescheinigte Beträge eintragen. Leer bedeutet „nicht erfasst“.",
@@ -1941,8 +2032,9 @@
       "avArbeitnehmer": "Arbeitslosenversicherung, Arbeitnehmerbeitrag (Zeile 27)",
       "zuschussPv": "Zeile 24c: steuerfreier Zuschuss zur Pflegeversicherung",
       "solidaritaetszuschlag": "Einbehaltener Solidaritätszuschlag (Zeile 5, in Euro mit Cent)",
-      "summe": "Summe Arbeitnehmeranteile: {{betrag}} €",
-      "summeHinweis": "Zeilen 23, 25, 26 und 27",
+      "summe": "Summe Arbeitnehmeranteile: {{betrag}}",
+      "summeHinweis": "Die Summe umfasst die Zeilen 23, 25, 26 und 27. Zeile 24 erfasst Zuschüsse gesondert.",
+      "summeOffen": "Für die Summe fehlen noch Arbeitnehmeranteile.",
       "loading": "Zeilen werden geladen …",
       "loadError": "Die Zeilen konnten nicht geladen werden.",
       "expand": "Stattdessen einzeln eintragen",
@@ -1951,8 +2043,8 @@
     "feld": {
       "placeholder": "z. B. 1250",
       "placeholderCent": "Euro mit Cent, z. B. 123,45",
+      "mitCent": "Euro mit Cent",
       "unklar": "Unlesbar",
-      "einheit": "Ganzzahlige Euro",
       "whenUnreadable": "Wähle „Unlesbar“ nur, wenn du den Wert auf dem Beleg nicht erkennen kannst."
     },
     "zustand": {
@@ -2025,11 +2117,13 @@
         "same": "Diese Bescheinigung ist schon erfasst. Dazurechnen würde sie doppelt zählen.",
         "cancel": "Abbrechen"
       },
+      "classReview": "{{period}} · Steuerklasse {{taxClass}}",
       "error": {
         "unsupportedFile": "Bitte wähle eine PDF-, JPEG-, PNG- oder WebP-Datei aus.",
         "readFailed": "Die Datei ließ sich auf deinem Gerät nicht lesen (beschädigt oder passwortgeschützt?). Trag die Werte bitte von Hand ein.",
         "emptyOcr": "Auf dem Dokument konnte kein lesbarer Text erkannt werden. Bitte prüfe die Datei oder trag die Werte manuell ein.",
         "parseFailed": "Die Lohnsteuerbescheinigung konnte gerade nicht ausgewertet werden. Bitte versuch es noch mal.",
+        "separate": "Bitte prüfe Person, Jahr, Steuerklasse und Zeitraum. Diese Bescheinigungen lassen sich nicht sicher zusammenfassen. Lade sie einzeln hoch.",
         "confirmFailed": "Die Werte konnten nicht gespeichert werden. Bitte prüf die Verbindung und versuch es noch mal.",
         "noTaxYear": "Diese Lohnsteuerbescheinigung ist für {{jahr}}, ein Jahr, das die App nicht führt. Es wurde nichts übernommen."
       }
@@ -2048,6 +2142,8 @@
     "back": "Zurück",
     "heading": "Deine Rente",
     "help": "Rentenart, Jahresbetrag und Beginn laut Rentenbezugsmitteilung.",
+    "fundstelle": "Suche in der Rentenbezugsmitteilung nach dem Jahresbetrag. Die monatliche Überweisung kann davon abweichen.",
+    "freibetragHilfe": "Schau im letzten Einkommensteuerbescheid bei den Renteneinkünften nach dem steuerfreien Teil der Rente. Stehen dort beispielsweise 2.400 €, übernimm 2.400, sofern sich nur die reguläre Rentenanpassung geändert hat.",
     "loading": "Deine Rente wird geladen …",
     "artHeading": "Welche Rente beziehst du?",
     "arten": {
@@ -2183,6 +2279,11 @@
     },
     "objektHeading": "Objekt {{index}}",
     "addObjekt": "Weiteres Objekt hinzufügen",
+    "erstesObjekt": "Objekt hinzufügen",
+    "objektOffen": "Die Angaben zur Vermietung sind noch offen. Füge dein erstes Mietobjekt hinzu.",
+    "afaOffen": "Prüfe den Gebäudeanteil ohne Grund und Boden, das Baujahr und das Kaufdatum. Ab 2023 muss die lineare AfA für die vermieteten Monate mit deiner gesonderten Berechnung übereinstimmen. Andere Fälle bleiben für den Ausdruck gesperrt.",
+    "afaBeleg": "Jahresbetrag laut gesonderter AfA-Berechnung in Euro",
+    "afaAnlage": "Der Betrag stimmt mit der linearen AfA überein. Lege deine gesonderte Berechnung zur Anlage V, Zeile 33, bei.",
     "fakten": {
       "leer": "Noch keine Angaben.",
       "miete": "Mieteinnahmen: {{betrag}}",
@@ -2289,6 +2390,10 @@
     "unsavedLeave": "Eine Eingabe ist noch nicht gespeichert. Tipp noch einmal, um trotzdem zu gehen."
   },
   "katalog": {
+    "offen": "Noch offen · Du hast dazu noch nichts bestätigt.",
+    "vertagt": "Zurückgestellt · Der Betrag ist noch offen.",
+    "nein": "Trifft nicht zu · So hast du es bisher angegeben.",
+    "antwort": "Bisherige Antwort · {{wert}}",
     "fuerWen": {
       "label": "Diese Fragen beantwortest du für:",
       "mich": "mich",
@@ -2298,6 +2403,8 @@
       "frageFuerOhneName": "Gefragt für deinen Partner — antworte so, wie es bei deinem Partner war.",
       "gemeinsam": "In eurer gemeinsamen Erklärung zählen Spenden für euch beide. Einmal eintragen reicht, egal bei wem."
     },
+    "editSaved": "{{value}} · ändern",
+    "bothIncomeTypes": "Kapitalerträge und Vermietung",
     "einkuenfteBeantworten": "Frage jetzt beantworten",
     "back": "Zurück",
     "loading": "Wird geladen …",
@@ -2347,7 +2454,7 @@
       "gesundheit-betrag": "Krankheitskosten laut Rechnungen im Jahr, vor Erstattungen",
       "gesundheit-erstattung": "Davon erstattet von Krankenkasse, Versicherung oder Beihilfe (€, ggf. 0)",
       "vorauszahlungen-gate": "Hast du für dieses Jahr festgesetzte Einkommensteuer-Vorauszahlungen geleistet?",
-      "vorauszahlungen-betrag": "Gezahlte Vorauszahlungen im Jahr inkl. Soli und Kirchensteuer (€)",
+      "vorauszahlungen-betrag": "Vorauszahlungen (€)",
       "riester-einnahmen-vorjahr": "Beitragspflichtige Vorjahreseinnahmen laut Renteninfo oder Sozialversicherungsmeldung",
       "altersvorsorge": "Zahlst du selbst in eine Altersvorsorge ein (gesetzliche Rente, Versorgungswerk, Rürup)?",
       "av-rv-betrag": "Eigene Beiträge zur gesetzlichen Rentenversicherung im Jahr (auch über die Künstlersozialkasse; €, ggf. 0)",
@@ -2359,7 +2466,7 @@
       "steuerklassen": "Welche Steuerklassen habt ihr in diesem Jahr?"
     },
     "hints": {
-      "vorauszahlungen-betrag": "Bescheid schon unter „Vorauszahlungen“ erfasst? Wir übernehmen die Summe der vier Termine.",
+      "vorauszahlungen-betrag": "Gezahlte Jahressumme mit Soli und Kirchensteuer. Aus dem Bescheid übernehmen wir alle vier Raten. Bei zwei Konten den gemeinsamen Betrag nur einmal erfassen. Zwei gleich hohe Bescheide? Tragt die Summe in einem Konto ein und im anderen 0.",
       "haushalt-gate": "Nur Arbeits-, Maschinen- und Fahrtkosten zählen, kein Material. Bezahlt per Überweisung, nicht bar.",
       "steuerklassen": "Die Steuerklassen stehen auf euren Lohnabrechnungen (ELStAM). III/V, V/III und IV/IV mit Faktor machen die Steuererklärung zur Pflicht (§ 46 Abs. 2 Nr. 3a EStG). „III/V“ heißt: du in III, dein Partner in V."
     },
@@ -2389,24 +2496,31 @@
       "IV/IV": "IV/IV",
       "IV/IV mit Faktor": "IV/IV mit Faktor"
     },
+    "rounded": "Für das Formular auf {{amount}} gerundet.",
     "amountEinheit": "Ganzzahlige Euro",
     "riesterAusLstb": "Aus deiner Lohnsteuerbescheinigung {{year}}: {{amount}} übernehmen",
     "riesterAusLstbHinweis": "Aus dem Rentenbeitrag in Zeile 23 berechnet, ohne sozialversicherungsfreien Lohn. Bei Abweichung gilt der Betrag deiner Renteninformation.",
     "riesterAusLstbGedeckelt": "Dein Lohn liegt über der Beitragsbemessungsgrenze. Nur der Betrag bis zur Grenze zählt."
   },
   "strom": {
+    "korrektur": "Formular {{year}} korrigieren",
+    "zurueckZumFormular": "Speichern und zum Formular zurück",
     "laden": "Einen Moment …",
     "weiter": "Weiter",
-    "spaeter": "Später",
+    "spaeter": "Dieses Thema zurückstellen",
+    "vertagt": "Zurückgestellt · {{topic}} öffnen",
     "spaeterMarkiert": "Später eintragen",
     "zurueck": "Zurück",
-    "pause": "Später weiter",
+    "pause": "Zum Cockpit",
     "position": "Schritt {{index}} von {{total}}",
     "positionOhneGesamt": "Schritt {{index}} · Basisfragen",
     "bisher": "Bereits erfasst · {{wert}}",
     "nurHandwerker": "Nur Handwerker · keine weiteren Haushaltskosten",
     "alleKosten": "Weitere Haushaltskosten eintragen",
     "fertigMarke": "Interview beendet",
+    "antwortFehlt": "Bitte wähle eine Antwort aus.",
+    "fragenOffen_one": "Noch eine Frage offen",
+    "fragenOffen_other": "Noch {{count}} Fragen offen",
     "fehlt": "Bitte ausfüllen – oder „Später“ tippen.",
     "artFehlt": "Wähl noch aus, was davon zutrifft.",
     "konflikt": "Das passte nicht zum gespeicherten Stand. Wir haben deine Angaben neu geladen.",
@@ -2417,7 +2531,7 @@
     "auswahl": {
       "titel": "Was trifft {{year}} auf dich zu?",
       "kurz": "Was trifft auf dich zu?",
-      "hilfe": "Wähle alles Zutreffende. Der Rest gilt als „Nein“. Später änderbar.",
+      "hilfe": "Wähle alle passenden Themen. Erst mit „Weiter“ wird der Rest als „Nein“ gespeichert. Im Cockpit kannst du jederzeit alle Themen öffnen und ändern.",
       "mehr": "Mehr anzeigen",
       "nichtsDavon": "Nichts davon – weiter",
       "weiterMit_one": "Weiter mit {{count}} Thema",
@@ -2504,8 +2618,20 @@
       "erstattung": "Voraussichtliche Erstattung",
       "nachzahlung": "Voraussichtliche Nachzahlung",
       "ergebnis": "Voraussichtliches Ergebnis",
+      "unveraendert": "Schätzung unverändert",
       "keinEinzeleffekt": "Wirkung nicht einzeln ermittelt",
-      "ohneSchaetzung": "Die Schätzung kommt, sobald deine Lohnangaben da sind.",
+      "vorZahlungen": "Vor den Vorauszahlungen",
+      "angerechnet": "Bereits angerechnete Vorauszahlungen für dieses Jahr · {{betrag}}",
+      "keineKirchensteuer": "Keine Kirchensteuer laut deinen Angaben.",
+      "druckpruefung": "Druckprüfung öffnen",
+      "downloadKosten": "Der PDF-Download kostet einmalig {{preis}} für {{year}}. Die Druckprüfung ist kostenlos.",
+      "downloadOhnePreis": "Für den PDF-Download brauchst du eine Freischaltung. Du siehst den Preis vor der Zahlung. Die Druckprüfung ist kostenlos.",
+      "downloadNichtVerfuegbar": "Der PDF-Download ist gerade nicht verfügbar. Die Druckprüfung ist kostenlos.",
+      "downloadStatus": "Die Freischaltung für den PDF-Download lässt sich gerade nicht prüfen. Öffne die Druckprüfung für den aktuellen Stand.",
+      "ohneSchaetzung": "Die Schätzung ist noch offen. Prüfe die ausstehenden Angaben.",
+      "fahrtenFehlen": "Person {{person}} · Tatsächliche Fahrtage ergänzen",
+      "wegFehlt": "Person {{person}} · Arbeitsweg prüfen",
+      "warumFahrten": "Für die Schätzung fehlen Angaben zum Arbeitsweg. Prüfe die Tage, an denen du tatsächlich gefahren bist.",
       "schaetzungLadefehler": "Die Schätzung konnte nicht geladen werden.",
       "uebernommen": "In deine Erklärung übernommen",
       "offen": "Noch offen",
@@ -2548,7 +2674,22 @@
     "urlaub": "Urlaubstage",
     "krank": "Krankheitstage",
     "homeoffice": "Homeoffice-Tage",
-    "daysPlaceholder": "0",
+    "homeofficeAbzug": "Homeoffice-Tagespauschale",
+    "arbeitsplatzFrage": "Stand dir für diese Tätigkeit ein anderer Arbeitsplatz zur Verfügung?",
+    "arbeitsplatzJa": "Ja, es gab einen anderen Arbeitsplatz",
+    "arbeitsplatzNein": "Nein, dauerhaft keiner",
+    "arbeitsplatzOffen": "Für den Ausdruck fehlt noch die Angabe zum Arbeitsplatz.",
+    "arbeitsplatzTage": "Zähle nur die oben angegebenen Tage ohne Fahrt zur Arbeit. Prüfe Tage mit einer zusätzlichen Fahrt gesondert.",
+    "arbeitsplatzFahrten": "Ohne eingetragene Fahrten zählen Homeoffice-Tage als Tage ohne Fahrt. Bist du an solchen Tagen ins Büro gefahren, gib die tatsächlichen Fahrtage für jeden Weg an.",
+    "mitAbzug": "Pauschale beantragen",
+    "ohneAbzug": "Keine Pauschale beantragen",
+    "homeofficeHinweis": "Heimarbeitstage verringern die Fahrtage auch ohne Abzug.",
+    "zweiteRegion": "Feiertagsregion am neuen Arbeitsort",
+    "fahrtenOffen": "Die Fahrtage sind offen. Ergänze Entfernung und Verkehrsmittel für jeden Weg. Gib die tatsächlichen Fahrten an oder vervollständige Urlaub, Krankheit und Homeoffice. Trage 0 ein, wenn es keine gab.",
+    "entfernungOffen": "Ergänze die einfache Entfernung.",
+    "transportOffen": "Wähle dein Verkehrsmittel.",
+    "tageOffen": "Gib deine tatsächlichen Fahrtage an oder ergänze Urlaub, Krankheit und Homeoffice. Trage 0 ein, wenn es keine gab.",
+    "daysPlaceholder": "–",
     "wochentage": "Wochentage im Jahr",
     "werktage": "Werktage",
     "pendlertage": "Pendlertage",
@@ -2609,15 +2750,20 @@
         "titel": "Neuer Weg zur Arbeit",
         "ab": "Neuer Weg ab",
         "datumPlaceholder": "TT.MM.JJJJ",
+        "reihenfolge": "Gib beide Daten an. Der bisherige Weg muss vor dem neuen enden.",
         "datumFehler": "Bitte als TT.MM.JJJJ eingeben."
       },
       "kuerzeste": "Kürzeste Straßenverbindung, auch bei Umwegen (§ 9 Abs. 1 Nr. 4 EStG).",
       "fahrtage": {
+        "direkt": "Tatsächliche Fahrtage",
+        "direktZweiter": "Tatsächliche Fahrtage zum zweiten Arbeitsort",
+        "beispiel": "Anzahl der Tage",
         "label": "Tatsächlich aufgesucht an … Tagen (optional)",
         "labelZweiter": "Zweiter Weg: Tatsächlich aufgesucht an … Tagen (optional)",
         "placeholder": "leer = aus Arbeitstagen berechnet",
         "pendlertage": "Pendlertage (so angegeben)",
         "pendlertageZweiter": "Pendlertage zweiter Weg (so angegeben)",
+        "schaetzung": "Weg {{nr}} · {{tage}} Fahrtage, {{feiertage}} Feiertage, {{frei}} weitere Tage ohne Fahrt. Die Aufteilung ist geschätzt. Gib die tatsächlichen Fahrtage an, wenn sie abweichen.",
         "widerspruch": "Zu viele Fahrtage für diesen Zeitraum. Höchstens die Arbeitstage zählen (max. 366)."
       }
     },
@@ -2670,6 +2816,16 @@
       "betrag-spaeter": "Mindestens ein Betrag ist noch mit „Später eintragen“ markiert."
     },
     "ausdruckOffen_one": "Für den Ausdruck fehlt noch 1 Angabe.",
+    "ausdruckWeitere_one": "1 weiterer Prüfhinweis",
+    "pruefen": "{{anlage}} bestätigen",
+    "pruefenB": "Person B muss die eigenen Angaben bestätigen",
+    "zuLang": "{{feld}} kürzen",
+    "zeichen": "Sonderzeichen in „{{feld}}“ prüfen",
+    "druckfeld": "Formularfeld",
+    "ehegatte": "Veranlagungsart",
+    "zustimmungB": "Zustimmung von Person B",
+    "zusammenfassung": "Person A erstellt den Ausdruck",
+    "ausdruckWeitere_other": "{{count}} weitere Prüfhinweise",
     "ausdruckOffen_other": "Für den Ausdruck fehlen noch {{count}} Angaben.",
     "ibanHinweis": "Eine IBAN fehlt. Für eine Nachzahlung brauchst du keine; ergibt sich doch eine Erstattung, trag sie in „Angaben für die Erklärung“ ein.",
     "belegabruf": {
@@ -2681,6 +2837,7 @@
     "ausdruckOffenListe_other": "Für den Ausdruck fehlen noch {{count}} Angaben: {{liste}}."
   },
   "cockpit": {
+    "eingereichtStand": "Deine Erklärung für {{jahr}} ist bereits eingereicht. Sobald der Bescheid da ist, kannst du ihn hier prüfen.",
     "filedDetails": "Stammdaten für künftige Erklärungen prüfen",
     "loading": "Dein Cockpit wird geladen …",
     "bereicheFehler": "Einige Bereiche konnten gerade nicht geladen werden. Ihr Stand ist unbekannt, nicht offen.",
@@ -2694,6 +2851,9 @@
     },
     "hero": {
       "label": "Erfasstes Einkommen",
+      "capital": "Erfasste Kapitalerträge",
+      "property": "Objekt {{number}}",
+      "rent": "Kaltmiete vor Kosten · {{label}}",
       "openItems_one": "{{count}} Frage offen",
       "openItems_other": "{{count}} Fragen offen",
       "nochOffen": "Noch offen",
@@ -2823,6 +2983,7 @@
       "weniger": "−{{betrag}} zu deinen Lasten",
       "schliessen": "Hinweis ausblenden"
     },
+    "lastInterview": "Zuletzt im Interview · {{field}}",
     "stammdatenErgaenzen": "Angaben für die Erklärung ergänzen · {{anzahl}} fehlen",
     "bescheidStand": "Für {{jahr}} liegt ein Bescheid vor. Prüfe im Verlauf den Bescheid und die offenen Fristen.",
     "stammdatenErgaenzenKurz": "Angaben für die Erklärung ergänzen",
@@ -2834,6 +2995,10 @@
       "unbekannt": "Angaben"
     },
     "stammdatenAnsehen": "Angaben für die Erklärung & Partner",
+    "familienstandAbweichend": "Im Interview für {{year}} steht „ledig“. Für dieses Jahr habt ihr eine gemeinsame Erklärung gewählt. Welcher Familienstand galt am 31.12.{{year}}?",
+    "familienstandUebernehmen": "Für {{year}} „verheiratet“ eintragen",
+    "familienstandPruefen": "Stammdaten und Veranlagung prüfen",
+    "familienstandFehler": "Änderung nicht gespeichert. Bitte prüfe die Angaben und versuche es erneut.",
     "erstattung": {
       "erstattung": "Voraussichtlich {{von}} – {{bis}} € Erstattung",
       "nachzahlung": "Voraussichtlich {{von}} – {{bis}} € Nachzahlung",
@@ -2841,6 +3006,7 @@
       "nachzahlungRund": "Voraussichtlich rund {{betrag}} € Nachzahlung",
       "offenesErgebnis": "Voraussichtlich zwischen {{nachzahlung}} € Nachzahlung und {{erstattung}} € Erstattung",
       "kirchensteuer": "Kirchensteuer ist in der Schätzung noch nicht enthalten.",
+      "arbeitsweg": "Deine Entfernungspauschale {{weg}} · Werbungskosten insgesamt {{gesamt}}",
       "kirchensteuerKurz": "Kirchensteuer noch nicht eingerechnet",
       "kirchensteuerOffen": {
         "konfession-fehlt": "Kirchensteuer offen: Trag in „Angaben für die Erklärung“ deine Konfession ein, dann rechnen wir sie mit.",
@@ -2850,7 +3016,7 @@
       },
       "kirchensteuerKappung": "Bei hohem Einkommen kann deine Kirche die Kirchensteuer auf Antrag kappen.",
       "ladefehler": "Die Schätzung konnte gerade nicht geladen werden.",
-      "veranlagungsartOffen": "Ihr seid verheiratet: Leg in „Angaben für die Erklärung“ die Zusammenveranlagung an – dann rechnen wir für euch beide.",
+      "veranlagungsartOffen": "Wählt in „Angaben für die Erklärung“, ob ihr einzeln oder gemeinsam veranlagt werden möchtet. Erst danach können wir für euch beide rechnen.",
       "offen_one": "Für die Schätzung fehlt noch 1 Angabe.",
       "offen_other": "Für die Schätzung fehlen noch {{count}} Angaben.",
       "fehlt": {
@@ -2873,8 +3039,12 @@
         "berufliche-vorsorge": "Berufliche Vorsorge (Ziffer 10)",
         "quellensteuer": "Quellensteuer (Ziffer 12)",
         "wechselkurs": "Wechselkurs",
+        "taggeld-anspruch": "Krankentaggeld prüfen. Bis Anspruch und Betrag im Bruttolohn geklärt sind, entfällt ein bisheriger Abzug.",
+        "beitrag-pruefen": "Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Die Angaben passen nicht zusammen.",
+        "beitrag-fehlt": "Trage den Arbeitgeberbeitrag in CHF ein, wenn der Arbeitgeber die gesamte Prämie übernimmt.",
         "pk-obligatorium": "Pensionskasse: Arbeitnehmerbeitrag",
         "rente": "Rentenbetrag",
+        "vorauszahlungen-doppelt": "In beiden Konten steht derselbe Betrag. Ist es derselbe Bescheid?",
         "lohnersatz-betrag": "Betrag der Lohnersatzleistungen",
         "selbststaendig": "Angaben zur Selbstständigkeit",
         "einkommen": "Angaben zum Einkommen",
@@ -2882,7 +3052,7 @@
       },
       "grund": {
         "verheiratet": "Für Verheiratete rechnen wir die Erstattung noch nicht.",
-        "nur-angestellte": "Die Erstattung rechnen wir bisher nur für Angestellte.",
+        "nur-angestellte": "Für diese Einkünfte liegt noch keine Schätzung der Erstattung oder Nachzahlung vor.",
         "besondere-lebenslage": "Mit Nebenjob, Abfindung, Lohnersatz oder doppelter Haushaltsführung rechnen wir die Erstattung noch nicht.",
         "kein-grenzgaenger": "Mehr als 60 Tage ohne Rückkehr oder Wohnsitz in der Schweiz: Dann ist der Schweizer Lohn in Deutschland steuerfrei und erhöht nur den Steuersatz. Das rechnen wir noch nicht.",
         "jahr-ohne-tarif": "Für dieses Jahr haben wir noch keinen Steuertarif.",
@@ -2925,8 +3095,8 @@
       "provenanceOwl": "Von Eule",
       "provenanceUser": "Selbst eingetragen"
     },
-    "fortschritt_one": "{{erledigt}} von {{count}} Schritt erledigt",
-    "fortschritt_other": "{{erledigt}} von {{count}} Schritten erledigt",
+    "fortschritt_one": "Interview · {{erledigt}} von {{count}} Schritt erledigt",
+    "fortschritt_other": "Interview · {{erledigt}} von {{count}} Schritten erledigt",
     "gruppe": {
       "pflicht": "Pflicht",
       "optional": "optional",
@@ -3032,6 +3202,18 @@
     "lesen": "Wird zugeordnet …"
   },
   "belege": {
+    "abgleich": {
+      "titel": "Belegabgleich {{year}} · {{count}} geladene Dateien",
+      "grenze": "Hier siehst du die bisherigen Übernahmen und den aktuellen Stand. Vergleiche Ergänzungen aus dem Gespräch selbst mit den Originalen. Ob du abgeben kannst, zeigt die Abgabeprüfung.",
+      "fehler": "Abgleich unvollständig. Erneut laden",
+      "jahr": "Jahreszuordnung prüfen",
+      "manuell": "Von dir ergänzt oder korrigiert auf {{value}}",
+      "aktuell": "Aktuell {{value}}",
+      "offen": "Aktuellen Wert prüfen",
+      "mehr": "Weitere Dateien laden"
+    },
+    "alleAnzeigen": "Alle Belege anzeigen",
+    "quelleOeffnen": "Quellbeleg öffnen",
     "appbarTitle": "Belege",
     "mehrLaden": {
       "cta": "Mehr laden",
@@ -3047,8 +3229,10 @@
     "upload": {
       "cta": "PDF oder Foto hochladen",
       "uploading": "Wird verschlüsselt hochgeladen …",
+      "retry": "„{{datei}}“ erneut hochladen",
       "success": "Beleg gespeichert.",
       "errorUnsupported": "Bitte wähle eine PDF-, JPEG-, PNG- oder WebP-Datei aus.",
+      "unreadableFile": "Datei nicht lesbar. Prüfe das Netzlaufwerk oder wähle eine lokale Kopie aus.",
       "errorFailed": "Der Upload hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.",
       "limit": "PDF, JPG, PNG oder WebP, höchstens {{receiptFileSize}} je Datei."
     },
@@ -3068,7 +3252,7 @@
       "confirmCancel": "Abbrechen",
       "deleting": "Wird gelöscht …",
       "error": "Der Beleg konnte nicht gelöscht werden.",
-      "mitWerten": "Dieser Beleg hat {{werte}} gefüllt. Werte auch entfernen?",
+      "mitWerten": "{{werte}}. Werte auch entfernen? Die Beträge anderer Belege bleiben erhalten.",
       "mitVorschlaegen_one": "Von diesem Beleg wartet noch {{count}} Vorschlag. Auch zurückziehen?",
       "mitVorschlaegen_other": "Von diesem Beleg warten noch {{count}} Vorschläge. Auch zurückziehen?",
       "auchVorschlaege_one": "Sein wartender Vorschlag wird dann auch zurückgezogen.",
@@ -3107,6 +3291,7 @@
     "art": {
       "generic": "Beleg",
       "lohnausweis": "Lohnausweis",
+      "lstb": "Deutsche Lohnsteuerbescheinigung",
       "quellensteuer": "Quellensteuer",
       "pensionskasse": "Pensionskasse",
       "saeule3a": "Säule 3a",
@@ -3141,7 +3326,9 @@
     },
     "bescheid": {
       "cta": "Steuerbescheid ablegen",
-      "gespeichert": "Steuerbescheid ({{datei}}) gespeichert und gelesen. Du findest ihn im Ordner „Bescheide & Nachweise“. Den Abgleich mit deiner Erklärung startest du im Cockpit unter „Bescheid prüfen“."
+      "gespeichert": "Bescheid für {{jahr}} ({{datei}}) gespeichert und gelesen. Prüfe die Werte vor der Übernahme.",
+      "abweichend": "Datei {{datei}} gespeichert. Im Bescheid steht {{jahr}}, geöffnet ist {{offen}}. Prüfe die Jahreszahl im Dokument, bevor du Werte für {{jahr}} übernimmst.",
+      "ungeprueft": "Datei {{datei}} gespeichert. Bescheid, Jahr oder Beträge waren nicht eindeutig lesbar. Prüfe die Belegkarte."
     },
     "eule": {
       "lesen": "Noch mal lesen",
@@ -3174,6 +3361,8 @@
     },
     "grund": {
       "nichts_erkannt": "nichts erkannt",
+      "betrag_pruefen": "Betrag und Währung prüfen",
+      "abschlag_pruefen": "Abschlag und Schlussrechnung gemeinsam prüfen",
       "keine_rechnung": "keine Rechnung",
       "nicht_absetzbar": "nicht absetzbar",
       "schon_gezaehlt": "schon gezählt",
@@ -3189,6 +3378,8 @@
     },
     "grundSatz": {
       "nichts_erkannt": "Wir konnten keine Angaben sicher auslesen. Prüfe den Beleg und ergänze fehlende Werte selbst.",
+      "betrag_pruefen": "Prüfe Summe und Währung am Original. Wir haben keinen Betrag übernommen. Ordne den Beleg einem Feld mit der passenden Währung zu.",
+      "abschlag_pruefen": "Welchen Anteil am Arbeitslohn hast du bereits als Abschlag bezahlt? Gleiche beide Rechnungen ab, damit du den Arbeitslohn nur einmal erfasst. Es wurde kein Betrag übernommen.",
       "keine_rechnung": "Das ist eine Auftragsbestätigung oder ein Angebot. Es zählt erst die Rechnung.",
       "nicht_absetzbar": "Das Gelesene lässt sich nicht von der Steuer absetzen.",
       "schon_gezaehlt": "Was darauf steht, zählt schon über einen anderen Beleg.",
@@ -3311,8 +3502,13 @@
       },
       "taggeld": {
         "frage": "Woher kam das Taggeld im Bruttolohn (Ziffer 8)?",
-        "hilfe": "Nur das Taggeld einer Versicherung ist steuerfrei und wird vom Bruttolohn abgezogen. Ein Hinweis auf die Versicherung ist eine Bemerkung wie „KK-Taggeld Verrechnung“ auf dem Lohnausweis. Zahlt eine private Versicherung dir direkt, steht es nicht im Lohnausweis: dann „kein Taggeld“.",
+        "hilfe": "Wer hat laut Vertrag einen eigenen Anspruch gegen die Versicherung? Prüfe die Police oder eine Bestätigung des Versicherers. Ein Vermerk zur Verrechnung und die AHV-Beiträge reichen dafür nicht. Berücksichtige nur den im Bruttolohn enthaltenen Betrag.",
+        "offen": "Kläre Anspruch und Betrag im Bruttolohn. Bei früheren Angaben reicht die Versicherung als Zahler allein nicht aus. Bis zur Klärung rechnen wir ohne Abzug.",
         "quelle": {
+          "eigenerAnspruch": "Eigener Anspruch gegen die Versicherung",
+          "eigenerAnteil": "Eigener Anspruch und Aufstockung des Arbeitgebers",
+          "arbeitgeberAnspruch": "Nur der Arbeitgeber hat den Anspruch",
+          "ungeklaert": "Anspruch noch ungeklärt",
           "krankentaggeldversicherung": "Krankentaggeldversicherung (mit dem Lohn verrechnet)",
           "lohnfortzahlung": "Lohnfortzahlung des Arbeitgebers ohne Versicherung",
           "beides": "beides (Versicherung zahlt einen Teil, der Arbeitgeber stockt auf)",
@@ -3333,8 +3529,6 @@
           "mutterschaftIv": "Steuerfrei. Die eigene Zeile der Anlage N-Gre für Mutterschafts- und IV-Taggelder füllt die App noch nicht: Der Betrag wird vorerst wie Krankentaggeld abgezogen, ohne Progressionsvorbehalt."
         },
         "lohnfortzahlung": "Die Lohnfortzahlung des Arbeitgebers ist Lohn: Es wird nichts abgezogen.",
-        "empfehlung": "Empfehlung: Krankentaggeldversicherung, also abziehen. Die AHV-Beiträge in Ziffer 9 passen zum Lohn ohne das Taggeld; das spricht für eine Versicherungsleistung, die steuerfrei ist. Entscheiden tust du.",
-        "widerspruch": "Das widerspricht dem Lohnausweis: Die AHV-Beiträge in Ziffer 9 passen zum Lohn ohne das Taggeld von {{betrag}}, das spricht für eine Versicherungsleistung. Wähle Lohnfortzahlung nur, wenn die Taggeld-Abrechnung oder die Monatslohnabrechnungen das zeigen (AHV-pflichtiger Lohn des Arbeitgebers); sonst wird steuerfreies Geld versteuert.",
         "ahv": {
           "fits_without": "Hinweis zur Plausibilität (keine Entscheidung): Die Beiträge in Ziffer 9 ({{ziffer9}}) passen besser zum Bruttolohn ohne das Taggeld (AHV/IV/EO und ALV etwa {{ohne}}) als mit dem Taggeld (etwa {{mit}}), um {{abstand}}. Das spricht für eine Versicherungsleistung, denn sie ist kein AHV-pflichtiger Lohn. Ziffer 9 kann auch die NBU-Prämie enthalten; entscheidend ist die Taggeld-Abrechnung.",
           "fits_with": "Hinweis zur Plausibilität (keine Entscheidung): Die Beiträge in Ziffer 9 ({{ziffer9}}) passen besser zum Bruttolohn mit dem Taggeld (AHV/IV/EO und ALV etwa {{mit}}) als ohne das Taggeld (etwa {{ohne}}), um {{abstand}}. Das spricht dafür, dass das Geld als Lohn gezahlt wurde, also als Lohnfortzahlung des Arbeitgebers. Ziffer 9 kann auch die NBU-Prämie enthalten; entscheidend ist die Taggeld-Abrechnung.",
@@ -3365,7 +3559,7 @@
         "titleBefore": "Wie viele Tage bist du ",
         "titleMark": "nicht",
         "titleAfter": " nach Hause zurückgekehrt?",
-        "help": "Mehr als 60 Arbeitstage ohne Rückkehr an deinen Wohnsitz beenden den Grenzgänger-Status (Art. 15a DBA Schweiz).",
+        "help": "Zähle nur beruflich bedingte Nichtrückkehrtage. Private Übernachtungen und ganze Homeoffice-Tage gehören nicht dazu. Prüfe den Zeitraum und den Beschäftigungsumfang am Arbeitgebernachweis. Bei einem Teiljahr kann die Grenze niedriger als 60 Tage sein.",
         "label": "Nichtrückkehrtage",
         "placeholder": "0"
       },
@@ -3418,12 +3612,12 @@
       },
       "status": {
         "label": "Status",
-        "echterGrenzgaenger": "Echter Grenzgänger (höchstens 60 Nichtrückkehrtage)",
+        "echterGrenzgaenger": "Echter Grenzgänger nach den erfassten Angaben",
         "keinGrenzgaenger": "Kein Grenzgänger",
         "offen": "Noch offen — beantworte die zwei Fragen."
       },
       "stand": {
-        "label": "Faltung",
+        "label": "Umrechnung in Euro",
         "einnahmen": "Einnahmen",
         "vorsorgeaufwand": "Vorsorgeaufwand",
         "anrechnung": "Quellensteuer-Anrechnung",
@@ -3652,13 +3846,18 @@
     "error": "Fehler bei der Autorisierung. Bitte versuchen Sie es erneut."
   },
   "eule": {
+    "pruefeJahr": "{{year}} · Im Verlauf prüfen, ob du schon abgegeben hast und welche Fristen gelten",
+    "einspruchJahr": "{{year}} · Bescheid und mögliche Einspruchsfrist bis {{date}} prüfen",
+    "bescheidJahr": "{{year}} · Bescheid liegt vor. Öffne den Vergleich für Korrektur oder Rückblick",
+    "abgegebenJahr": "{{year}} · Schon abgegeben. Prüfe den Stand vor einer Korrektur",
+    "frageOffen": "Deine Frage ist noch offen. Du kannst die Antwort abwarten, bevor du Entwürfe übernimmst.",
     "loading": "Eulen-Modus wird geladen …",
     "back": "Zurück",
     "heroTitle": "Deine Eule",
     "heroBody": "Zeigt mit Rechtsgrundlage, wo du Abzüge nicht nutzt.",
     "optInLabel": "Eulen-Modus aktivieren (proaktive Hinweise ab 50 €)",
-    "emptyTitle": "Keine offenen Fragen.",
-    "emptyHelp": "Zurzeit gibt es keine weiteren Hinweise. Offene Entwürfe müssen noch geprüft werden.",
+    "emptyTitle": "Keine weiteren Hinweise.",
+    "emptyHelp": "Prüfe deine Angaben und alle offenen Entwürfe vor der Abgabe.",
     "rechtsstand": "Geprüft nach den Regeln der App für dieses Steuerjahr, jedes Mal wenn du die Eule öffnest.",
     "counter": "Frage {{current}} von {{total}}",
     "sender": "Die Eule",
@@ -3681,7 +3880,10 @@
     },
     "workspace": {
       "previewBatch": "Gemeinsame Wirkung prüfen",
-      "previewResult": "Änderung der Erstattung für {{year}} bei gemeinsamer Übernahme aller Entwürfe für dieses Jahr: {{amount}}. Noch nicht gespeichert.",
+      "inSelection": "Ausgewählt",
+      "notSelected": "Nicht ausgewählt",
+      "applySelected": "Auswahl übernehmen ({{count}})",
+      "previewResult": "Änderung der Erstattung für {{year}} bei gemeinsamer Übernahme der ausgewählten Entwürfe: {{amount}}. Noch nicht gespeichert.",
       "reviewValue": "Wert am Original prüfen",
       "previewOpen": "Gemeinsame Wirkung offen. Prüfe fehlende Angaben oder geänderte Werte.",
       "topbar": {
@@ -3715,6 +3917,7 @@
       },
       "checkBatch": "Prüfe die Beträge und den Eigenanteil vor der Übernahme. Einzelne Schätzungen lassen sich nicht zu einer Gesamtwirkung addieren.",
       "checkSingle": "Mindestens ein Wert muss geprüft werden. Prüfe und übernimm diese Vorschläge einzeln.",
+      "reviewCount": "{{offen}} von {{alle}} Entwürfen einzeln prüfen",
       "draftStageTitle": "Vorbereitete Änderungen ({{count}})",
       "applyAll": "{{count}} Änderungen übernehmen",
       "resize": "Breite ändern: {{panel}}",
@@ -3734,7 +3937,7 @@
       "inspectMask": "Maske ansehen →",
       "receiptResultTitle": "Beleg geprüft: {{fileName}}",
       "receiptBlocked": "Sensibler Inhalt geschwärzt (Mandantengeheimnis)",
-      "pauschbetragBadge": "Im Pauschbetrag (1.230 €)",
+      "pauschbetragBadge": "Im Pauschbetrag",
       "provenanceReceiptOwl": "Beleg + Eule",
       "provenanceOwlDraft": "Eulen-Entwurf",
       "receiptInInbox": "Das Original liegt in deinen Belegen →",
@@ -3886,6 +4089,8 @@
       },
       "round": {
         "recommended": "Empfohlen",
+        "showHistory": "Frühere Fragen anzeigen",
+        "hideHistory": "Frühere Fragen ausblenden",
         "takeRecommended": "Empfehlungen übernehmen",
         "multiple": "Mehrere Antworten möglich",
         "submit": "Antworten senden"
@@ -3935,7 +4140,14 @@
         "Rechnet nach …",
         "Formuliert die Antwort …"
       ],
-      "basisMode": "Basis-Modus: Die KI ist gerade nicht erreichbar, diese Antwort stammt aus den festen Regeln der Eule.",
+      "basisMode": "Die Eule hat diese Antwort mit ihren festen Regeln erstellt.",
+      "householdHint": "Möchtet ihr für {{jahr}} gemeinsam abgeben? Eure Wahl und die Partnerdaten bleiben in der App.",
+      "householdFirst": "Gehören die Angaben zu euch beiden? Richte die gemeinsame Erklärung für {{jahr}} ein, damit ich die Beträge richtig zuordnen kann. Deine Nachricht steht noch im Eingabefeld.",
+      "householdSingle": "Ohne gemeinsame Einrichtung fortfahren",
+      "householdReady": "Prüfe deine Nachricht und sende sie jetzt. Kennzeichne Beträge für Person A und Person B getrennt.",
+      "householdOpen": "Gemeinsame Erklärung einrichten",
+      "householdLater": "Später entscheiden",
+      "householdBack": "Zurück zum Gespräch",
       "choicesCaption": "Schnellantwort wählen:",
       "legalSourceCloseAria": "Rechtsquelle schließen",
       "legalSourceClose": "Schließen",
@@ -3957,8 +4169,9 @@
       "refundSimulation": "Erstattung (Simulation):",
       "appliedBadge": "Übernommen & bestätigt (SteuerEule)",
       "supersededBadge": "Ersetzt durch neueren Entwurf",
+      "alternativeBadge": "Du hast die andere Angabe gewählt.",
       "dismissedBadge": "Verworfen",
-      "pauschbetragBadge": "Im Pauschbetrag (1.230 €)",
+      "pauschbetragBadge": "Im Pauschbetrag",
       "inspectMask": "Maske ansehen →",
       "attachReceiptAria": "Beleg anhängen",
       "receiptFileCta": "PDF oder Foto auswählen",
@@ -4184,6 +4397,7 @@
       "offen": "offen",
       "eckjahrBescheid": "nur Bescheid",
       "lstb": "Lohnsteuerbescheinigung",
+      "lohnDeCh": "Lohn aus Deutschland und der Schweiz",
       "lohnausweis": "Lohnausweis"
     },
     "zumCockpit": "Zum Cockpit {{jahr}}",
@@ -4228,7 +4442,11 @@
       "nichtGelesen": "nicht gelesen",
       "nichtErklaert": "nicht erklärt",
       "warumSumme": "Warum die Summe abweicht",
-      "nichtLinear": "Jede Zeile setzt nur diese Position auf den Bescheid-Wert. Die Summe ({{summe}}) weicht um {{abstand}} von der Gesamtwirkung ({{gesamt}}) ab, weil der Tarif nicht linear ist.",
+      "rest": "Nach Abzug der Einzelwirkungen bleiben {{betrag}} zu erklären. Prüfe auch Rundungen und fehlende Positionen.",
+      "restOffen": "Der verbleibende Unterschied ist offen. Mindestens eine Einzelwirkung lässt sich noch nicht berechnen.",
+      "quelle": "Eingaben für {{jahr}} prüfen · {{quelle}}",
+      "arbeitsweg": "Werbungskosten Person {{person}}",
+      "nichtLinear": "Jede Zeile setzt nur diese Position auf den Bescheid-Wert. Die Summe ({{summe}}) weicht um {{abstand}} von der Gesamtwirkung ({{gesamt}}) ab. Prüfe fehlende Positionen und Rundungen. Auch der Steuertarif kann zum Unterschied beitragen.",
       "eingereicht": "Eingereicht am {{datum}}",
       "bescheidVom": "Bescheid vom {{datum}}",
       "gruppe": {
@@ -4362,6 +4580,9 @@
       "a11y": "{{titel}} als Tabelle"
     },
     "tippeJahr": "Tippe ein Jahr für Details.",
+    "ohneWerte": "Für diese Kennzahl liegen noch keine Werte vor.",
+    "aktualisierung": "Wir aktualisieren die Beträge. Bis dahin siehst du den bisherigen Stand.",
+    "wahlOffen": "Veranlagungsart noch offen",
     "delta": {
       "zumVorjahr": "{{wert}} zum Vorjahr",
       "spanneWerte": "{{von}} bis {{bis}}",
@@ -4442,7 +4663,7 @@
         "unter": "Unter dem Pauschbetrag lagen {{liste}}; dort hat der Pauschbetrag gezählt.",
         "personJahr": "{{person}} {{jahr}} ({{betrag}})",
         "jahr": "{{jahr}} ({{betrag}})",
-        "ueber": "In allen ausgewerteten Jahren lagen die Werbungskosten über dem Pauschbetrag.",
+        "ueber": "Die Werbungskosten lagen {{jahre}} über dem Pauschbetrag.",
         "groesster": "{{jahr}} bringt {{teil}} am meisten ({{betrag}}).",
         "leer": "Für die Werbungskosten fehlt noch ein Jahr mit Angaben."
       },
@@ -4477,7 +4698,11 @@
       "veranlagungsart": "die Veranlagungsart",
       "wechselkurs": "der Wechselkurs",
       "bruttolohn-total": "der Bruttolohn aus dem Lohnausweis",
+      "taggeld-anspruch": "Anspruch und enthaltenen Betrag des Krankentaggelds prüfen",
+      "beitrag-pruefen": "Prüfe die Pensionskassenbeiträge und die Arbeitgeberanteile. Die Angaben passen nicht zusammen.",
+      "beitrag-fehlt": "Trage den Arbeitgeberbeitrag in CHF ein, wenn der Arbeitgeber die gesamte Prämie übernimmt.",
       "pk-obligatorium": "die Pensionskassenbeiträge",
+      "vorauszahlungen-doppelt": "die Klärung gleicher Vorauszahlungen in beiden Konten",
       "lohnersatz-betrag": "der Betrag der Lohnersatzleistungen",
       "jahr-ohne-tarif": "der Steuertarif des Jahres (für dieses Jahr rechnet die Eule nicht)",
       "nur-angestellte": "eine Schätzung (die Eule rechnet bisher nur für Angestellte)",
@@ -4501,6 +4726,9 @@
       "eckjahr": "{{jahr}} hat keine Erklärung in SteuerEule: Übernimmst du die Werte, steht {{jahr}} im Verlauf als „nur Bescheid“ (extern erledigt).",
       "entwuerfe_one": "{{count}} Entwurf wartet bei der Eule, bis du ihn übernimmst.",
       "entwuerfe_other": "{{count}} Entwürfe warten bei der Eule, bis du sie übernimmst.",
+      "bestaetigen": "Für {{jahr}} übernehmen ({{anzahl}})",
+      "zumJahr": "Zum Verlauf {{jahr}}",
+      "einzeln": "In der Eule einzeln prüfen",
       "zurEule": "Zu den Vorschlägen"
     },
     "zurueck": "Zurück zum Verlauf",
@@ -4683,7 +4911,7 @@
         "vorauszahlungen": "Vorauszahlungen"
       },
       "schweiz": {
-        "kursTitel": "Kurs und Lohn in Euro",
+        "kursTitel": "Kurs und Lohn für die Steuerschätzung",
         "kursZeile": "{{kurs}} €/CHF · {{chf}} CHF → {{eur}}",
         "kursAenderung": "Kurs {{prozent}} zum Vorjahr",
         "qstTitel": "Schweizer Quellensteuer angerechnet",
@@ -4693,8 +4921,8 @@
         "anteilZeile": "{{jahr}}: {{prozent}}",
         "kurs": "Kurs €/CHF",
         "lohnChf": "Lohn CHF",
-        "lohnEur": "Lohn €",
-        "qstChf": "Quellensteuer CHF",
+        "lohnEur": "Lohn für die Schätzung €",
+        "qstChf": "Einbehaltene Quellensteuer CHF",
         "angerechnet": "angerechnet €",
         "person": "Person"
       },
@@ -5182,12 +5410,20 @@
       "dateiWaehlen": "Datei wählen",
       "nurWeb": "Das Einlesen geht im Browser.",
       "ergebnis": "{{added}} neu, {{duplicates}} schon da, {{outside}} außerhalb des Jahres",
+      "nullzeilen_one": "{{count}} Zeile mit Nullbetrag übersprungen",
+      "nullzeilen_other": "{{count}} Zeilen mit Nullbetrag übersprungen",
+      "nullbetrag": "Umsatz ohne Betrag. Du kannst diese Zeile ignorieren.",
       "vorschlaege_one": "{{count}} Vorschlag",
       "vorschlaege_other": "{{count}} Vorschläge",
       "leer": "Nichts zu prüfen.",
       "vorschlag": "Konto {{konto}} · {{text}}",
       "konto": "Konto",
       "regelMerken": "Als Regel merken",
+      "kurs": "Euro je Schweizer Franken",
+      "kursHinweis": "Gib den Kurs dieser Buchung ein, zum Beispiel 1,065.",
+      "gegenwert": "Gebucht werden {{betrag}}",
+      "waehrungFehlt": "Prüfe Betrag und Währung in der Bankdatei. Unterstützt werden EUR und CHF.",
+      "dateiwaehrung": "Währung der Beträge in der Datei",
       "buchen": "Buchen",
       "ignorieren": "Ignorieren",
       "mapping": {
@@ -5210,6 +5446,10 @@
     },
     "anlagen": {
       "leer": "Noch keine Anlagegüter.",
+      "pruefen": "Bei „{{name}}“ ist die Sonderabschreibung unklar. Bis zur Korrektur fehlt diese Anlage im Buchwert und die Buchung ist gesperrt. Bitte gib alle bisherigen Beträge erneut ein. Leere Felder entfallen. Wenn keine Sonderabschreibung anfällt, trage im ersten Jahr 0 ein.",
+      "sonderJahr": "Sonderabschreibung {{jahr}} (€)",
+      "kuerzung": "Kürzung durch Investitionsabzugsbetrag (€, optional)",
+      "ersetzen": "Angaben zur Sonderabschreibung ersetzen",
       "anschaffung": "Anschaffung {{betrag}}",
       "summe": "Buchwert gesamt",
       "abgang": "Abgang",
@@ -5273,7 +5513,12 @@
       "uebertragenButton": "In {{year}} übernehmen"
     },
     "ust": {
-      "klein": "Kleinunternehmer: keine Umsatzsteuer.",
+      "klein": "Im Profil hast du die Kleinunternehmerregelung ausgewählt. Prüfe die Voraussetzungen und einen möglichen Verzicht.",
+      "prognose": "Damals erwarteter Umsatz in Euro",
+      "prognoseHinweis": "Im Buch stehen {{actual}} Umsatz. Für {{year}} zählt die damalige Prognose zu Jahresbeginn oder bei Gründung. Bei Gründung rechnen wir auf zwölf Monate hoch. Dieser Vergleich ändert dein Profil nicht.",
+      "prognoseOffen": "Vergleich offen. Prüfe die damalige Prognose und gegebenenfalls den Gründungsmonat.",
+      "unter": "Die damalige Prognose von {{forecast}} liegt im Jahresvergleich innerhalb der Grenze von {{limit}}. Die übrigen Voraussetzungen sind gesondert zu prüfen.",
+      "ueber": "Die damalige Prognose von {{forecast}} überschreitet im Jahresvergleich die Grenze von {{limit}}. Prüfe deine Auswahl.",
       "umsatzsteuer": "Umsatzsteuer 19 %",
       "umsatzsteuerErmaessigt": "Umsatzsteuer 7 %",
       "vorsteuer": "Abziehbare Vorsteuer",
@@ -5420,6 +5665,15 @@
       "nichtEingerichtet": "Diese Stufe ist noch nicht eingerichtet. Bitte versuch es später."
     },
     "entwurf": {
+      "zahlung": "Zahlungsdatum",
+      "pruefen": "Prüfe, wann das Geld geflossen ist und ob du Vorsteuer abziehen darfst. Wähle den Steuerschlüssel für jede Zeile.",
+      "ungueltig": "Prüfe das Datum, die Belegnummer und die Konten. Soll und Haben müssen gleich hoch sein.",
+      "vorschau": "Geänderten Entwurf ansehen",
+      "abbrechen": "Abbrechen",
+      "bearbeiten": "Buchung prüfen und ändern",
+      "buch": "Zum Buch {{year}}",
+      "betrieb": "Betrieb für {{year}} öffnen",
+      "betriebHinweis": "Im Betrieb für {{year}} findest du Tätigkeit, Gewinnermittlung und Buchungen. Halte die tatsächlichen Zahlungseingänge und die größten Ausgaben mit Einzelbelegen bereit. Ein Entwurf ist noch keine Buchung. Die ELSTER-Ausfüllhilfe kann eine Freischaltung erfordern.",
       "soll": "Soll",
       "haben": "Haben",
       "buchen": "Buchen",
@@ -5512,7 +5766,9 @@
         "ja": "Mehr als 50 % betrieblich",
         "nein": "50 % oder weniger"
       },
-      "privatanteilBerechnet": "Privatanteil laut Fahrtenbuch: {{prozent}} %, aus den km berechnet",
+      "monatePruefen": "Gib 1 bis 12 Monate an. Der Anschaffungsmonat zählt mit.",
+      "privatanteilBerechnet": "Privatanteil laut Fahrtenbuch: {{prozent}} %. Wir rechnen mit den genauen Kilometern.",
+      "kilometerPruefen": "Entweder private Kilometer und Gesamtkilometer oder einen Prozentsatz eingeben. Die privaten Kilometer dürfen die Gesamtstrecke nicht überschreiten.",
       "feld": {
         "listPriceGrossEur": "Bruttolistenpreis mit Sonderausstattung (€)",
         "acquired": "Angeschafft am",
@@ -5530,7 +5786,7 @@
         "distanceKm": "Entfernung Wohnung–Betrieb (km, einfach)",
         "days": "Tage mit dieser Fahrt"
       },
-      "ungueltig": "Bitte Listenpreis und Anschaffungsdatum (JJJJ-MM-TT) eintragen und nur ganze Zahlen verwenden.",
+      "ungueltig": "Bitte prüfe Listenpreis und Anschaffungsdatum (JJJJ-MM-TT). Geldbeträge dürfen bis zu zwei Nachkommastellen haben. Gib volle Monate, Tage und Kilometer sowie einen Privatanteil von 0 bis 100 % an.",
       "berechnen": "Berechnen",
       "buchen": "Als Buchung übernehmen",
       "gebucht": "Gebucht zum 31.12. – zu sehen im Buch.",
@@ -5681,6 +5937,7 @@
         "45": "BAV-Förderbetrag"
       },
       "minijobAbgaben": "Minijob-Abgaben an die Minijob-Zentrale",
+      "erstattung": "Der Rentenbeitrag übersteigt den Lohn. Die beschäftigte Person muss dir {{betrag}} erstatten.",
       "minijobHinweis": "Fällig am drittletzten Bankarbeitstag des Monats; die Pauschsteuer von 2 % ist darin enthalten.",
       "ueber30": "Mehr als 30 Beschäftigte (keine Umlage U1)",
       "kircheOhneZeile": "Für {{kuerzel}} hat die Lohnsteuer-Anmeldung deines Bundeslandes keine eigene Zeile, oder der Gemeindeschlüssel im Profil fehlt. Die Kirchensteuer steckt nur im Gesamtbetrag (Kz 83); frag dein Finanzamt, wohin sie gehört."
@@ -6040,12 +6297,14 @@
     "bescheid": {
       "datum": "Datum des Vorauszahlungsbescheids",
       "termin": "Fällig am {{datum}}",
-      "betragHinweis": "Je Termin der Betrag aus dem Bescheid: Einkommensteuer mit Solidaritätszuschlag und Kirchensteuer, in ganzen Euro.",
+      "abweichung": "Für die Schätzung zählt weiterhin deine Angabe von {{bezahlt}}. Im Bescheid stehen insgesamt {{summe}}. Übernimm die Summe nur, wenn du sie tatsächlich gezahlt hast und sie im anderen Konto noch nicht erfasst ist.",
+      "uebernehmen": "{{summe}} als gezahlt übernehmen",
+      "betragHinweis": "Trage je Termin die Summe aus Einkommensteuer, Soli und Kirchensteuer in Euro und Cent ein. Der Import liest nur die erste Betragsspalte. Prüfe, ob du Soli oder Kirchensteuer dazurechnen musst.",
       "platzhalter": "Betrag in €",
       "speichern": "Speichern",
       "gespeichert": "Gespeichert",
       "speicherFehler": "Speichern hat nicht geklappt. Versuch es noch einmal.",
-      "ungueltig": "Bitte jeden Betrag in ganzen Euro eintragen, auch 0 €."
+      "ungueltig": "Bitte gib jeden Betrag mit höchstens zwei Nachkommastellen ein, zum Beispiel 1.234,56 €."
     },
     "naechsterTermin": "Nächster Termin: {{datum}}",
     "kalender": {
@@ -6077,6 +6336,8 @@
       "no-date-left": "Alle Termine des Jahres sind vorbei. Den Rest regelt der Steuerbescheid."
     },
     "hinweis": {
+      "abweichung": "Vorauszahlungen {{jahr}} · Im Interview stehen {{bezahlt}}, im Bescheid {{summe}}. Für die Schätzung zählt das Interview.",
+      "pruefen": "Vorauszahlungen prüfen",
       "reduce": "Vorauszahlungen {{jahr}}: Herabsetzung um {{betrag}} möglich",
       "increase": "Vorauszahlungen {{jahr}}: Erhöhung um {{betrag}} empfohlen",
       "oeffnen": "Vorschlag ansehen",
@@ -6246,7 +6507,10 @@
     "religion": "Religion",
     "familienstand": "Familienstand",
     "iban": "IBAN",
-    "finanzamt": "Finanzamt"
+    "finanzamt": "Finanzamt",
+    "personB": "Angaben zu Person B",
+    "grenzgaenger": "A · Schweizer Arbeitslohn",
+    "kinder": "Angaben zur Anlage Kind"
   },
   "dokumentLesen": {
     "hochladen": "Dokument hochladen",

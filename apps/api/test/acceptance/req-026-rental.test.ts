@@ -170,6 +170,22 @@ describe('REQ-026 — the Vermietung vertical (Anlage V einfach), against the re
     expect(createResponse.status).toBe(401)
   })
 
+  it('ties the encrypted statement to this year, purchase month and building costs', async () => {
+    const { cookie, userId } = await signUp('afa-statement@example.com')
+    const created = (await (await create(cookie)).json()) as { properties: Array<{ id: string }> }
+    const id = created.properties[0]!.id
+    await putField(cookie, id, 'anschaffungskosten', { kind: 'erfasst', value: 150000 })
+    await putField(cookie, id, 'baujahr', { kind: 'erfasst', value: 1995 })
+    const saved = await putField(cookie, id, 'adresse', { depreciationAsLastYear: false, anschaffungsdatum: `${TAX_YEAR}-04-01`, depreciationStatement: '2250' })
+    expect(saved.ok).toBe(true)
+    expect(await (await get(cookie)).json()).toMatchObject({ properties: [{ depreciationStatement: '2250', facts: { depreciation: { amount: 2250 } } }] })
+    const rows = await prisma.$queryRaw<{ value: string }[]>`SELECT "afaLautErlaeuterung" as value FROM "Vermietungsobjekt" WHERE "userId" = ${userId}`
+    expect(rows[0]?.value).toBeTruthy()
+    expect(rows[0]?.value).not.toContain('2250')
+    await putField(cookie, id, 'anschaffungskosten', { kind: 'erfasst', value: 160000 })
+    expect(await (await get(cookie)).json()).toMatchObject({ properties: [{ depreciationStatement: null }] })
+  })
+
   it('is scoped strictly to userId — a foreign objektId is a 404, another account reads its own empty list', async () => {
     const { cookie: cookieA, userId: userA } = await signUp('scope-a@example.com')
     const { cookie: cookieB } = await signUp('scope-b@example.com')

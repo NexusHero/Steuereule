@@ -855,6 +855,8 @@ export interface BankImportDto {
 }
 
 export interface BankImportResultDto {
+  /** Zero-value rows skipped during import, omitted if none. */
+  skippedZero?: number;
   added: number;
   duplicates: number;
   /** Transactions dated in another year (not imported into this book). */
@@ -876,7 +878,7 @@ export interface BankTransactionDataDto {
   bookingDate: string;
   /** @nullable */
   valueDate: string | null;
-  /** Signed integer cents: positive is money in, negative money out. */
+  /** Signed minor units in currency (EUR cents or CHF rappen). Positive for money in. */
   amount: number;
   currency: string;
   /** @nullable */
@@ -908,6 +910,8 @@ export interface BankTransactionDto {
 }
 
 export interface AcceptBankTransactionDto {
+  /** EUR per CHF, required on CHF transactions only. Decimal point and up to eight places. */
+  eurPerChf?: string;
   /** Account; defaults to the suggestion. */
   account?: string;
   taxKey?: string;
@@ -1046,6 +1050,8 @@ export interface FixedAssetDto {
   category: FixedAssetDtoCategory;
   /** @nullable */
   usefulLifeYears: number | null;
+  /** Re-enter special depreciation before booking or exporting. This asset is excluded from register totals. */
+  specialDepreciationNeedsReview?: boolean;
   /**
      * JSON: { byYear: { [year]: cents }, costReduction: cents }.
      * @nullable
@@ -1496,6 +1502,8 @@ export interface CompanyCarInputDto {
   leasingEur?: number;
   /** Logbook: private share of the km, 0–1. */
   privateShare?: number;
+  /** Private kilometres from the logbook. Provide with positive totalKm instead of privateShare. */
+  privateKm?: number;
   /** Logbook: km of the year. */
   totalKm?: number;
   /** Logbook: costs that carried input VAT, euros. */
@@ -1589,6 +1597,8 @@ export interface PayrollRunDto {
   grossEur: number;
   /** Euros. */
   netEur: number;
+  /** Pension contribution above gross pay, owed by the employee. */
+  reimbursementEur?: number;
   /** Euros. */
   wageTaxEur: number;
   /** Euros. */
@@ -1841,6 +1851,17 @@ export interface NetByRateDto {
 }
 
 export interface VatFiguresDto {
+  intraEuAcquisitionNetEur?: NetByRateDto;
+  /** Euros. */
+  reverseChargeEuServicesNetEur?: number;
+  /** Euros. */
+  reverseChargeOtherNetEur?: number;
+  /** Euros. */
+  reverseChargeEuServicesReducedNetEur?: number;
+  /** Euros. */
+  reverseChargeOtherReducedNetEur?: number;
+  /** Euros. */
+  euServicesNetEur?: number;
   /** Taxable net turnover per rate, euros. */
   taxableNetEur: NetByRateDto;
   /** § 13b net fees received, euros. */
@@ -2015,6 +2036,8 @@ export interface BookFinancingDto {
 }
 
 export interface TradeTaxDto {
+  /** Inputs used for this return, including financing from the ledger. */
+  inputs?: TradeTaxInputsDto;
   status: TradeTaxDtoStatus;
   /** status berechnet: the Gewinn aus Gewerbebetrieb the return starts from, euros. */
   profitEur?: number;

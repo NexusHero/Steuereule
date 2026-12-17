@@ -65,6 +65,7 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
       // The answer is the same for a new and a taken address and carries no session (ADR-0109): say only
       // that a mail is on its way. The guest carries on; the data moves at the first verified sign-in.
       rememberPendingVerification(mail)
+      setPass('')
       setStage({ kind: 'success', email: mail })
     } catch {
       setStage({ kind: 'form' })
@@ -76,12 +77,14 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
     return (
       <ScrollView contentContainerStyle={bp === 's' ? styles.successScreen : styles.wideSuccessScreen} keyboardShouldPersistTaps="handled" testID="screen-container">
         <Text style={styles.successHeading} role="heading" aria-level={1}>
-          {tr('registrierung.success.heading')}
+          {tr(verifiedForThisAccount ? 'registrierung.success.signedIn' : 'registrierung.success.heading')}
         </Text>
         <EmailVerificationBanner email={stage.email} verified={verifiedForThisAccount} />
-        <Text style={styles.successSubtitle} testID="registrierung-empfehlung-zweiter-faktor">
-          {tr('registrierung.success.secondFactor')}
-        </Text>
+        {!verifiedForThisAccount ? (
+          <Text style={styles.successSubtitle} testID="registrierung-empfehlung-zweiter-faktor">
+            {tr('registrierung.success.secondFactor')}
+          </Text>
+        ) : null}
 
         {onLogin && !verifiedForThisAccount ? (
           <Button onPress={onLogin} style={styles.cta} testID="registrierung-success-login">

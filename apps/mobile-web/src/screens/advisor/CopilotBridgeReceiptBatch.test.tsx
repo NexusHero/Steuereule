@@ -24,6 +24,7 @@ const BY_FILE: Readonly<Record<string, Partial<ParseReceiptResponseDto>>> = {
   'spende-2024.pdf': { draftsTaxYear: 2024, filedInTaxYear: 2024, processing: processing({ state: 'vorschlaege', pending: 1, draftsTaxYear: 2024 }) },
   'waage-2025.pdf': { noValuesReason: 'nicht_absetzbar', processing: processing({ state: 'nichts_verwertbar', reason: 'nicht_absetzbar', open: false }) },
   'handwerker-2025.pdf': { processing: processing({ state: 'nichts_verwertbar', reason: 'nichts_erkannt', open: false }) },
+  'installation.pdf': { processing: processing({ state: 'nichts_verwertbar', reason: 'abschlag_pruefen', open: false }) },
   'kaputt.pdf': { processing: processing({ state: 'nicht_lesbar', reason: 'unlesbar' }) },
 }
 
@@ -97,14 +98,15 @@ describe('chat batch upload (ADR-0097 §3)', () => {
 
     fireEvent.click(screen.getByText('upload-batch'))
 
-    await waitFor(() => expect(screen.getByTestId('advisor-receipt-result-3-stand')).toBeTruthy(), { timeout: 5000 })
+    await waitFor(() => expect(screen.getByTestId('advisor-receipt-result-4-stand')).toBeTruthy(), { timeout: 5000 })
     expect(screen.getByTestId('advisor-receipt-result-0-stand').textContent).toBe('spende-2024.pdf: 1 Wert wartet auf dich')
     expect(screen.getByTestId('advisor-receipt-result-0-jahr').textContent).toBe('Liegt im Steuerjahr 2024')
     expect(screen.getByTestId('advisor-receipt-result-1-stand').textContent).toBe('waage-2025.pdf: Nichts für die Erklärung: nicht absetzbar')
     expect(screen.getByTestId('advisor-receipt-result-2-stand').textContent).toBe('handwerker-2025.pdf: Nichts erkannt')
-    expect(screen.getByTestId('advisor-receipt-result-3-stand').textContent).toBe('kaputt.pdf: Nicht lesbar (Datei nicht lesbar)')
+    expect(screen.getByTestId('advisor-receipt-result-3-stand').textContent).toBe('installation.pdf: Abschlag und Schlussrechnung gemeinsam prüfen')
+    expect(screen.getByTestId('advisor-receipt-result-4-stand').textContent).toBe('kaputt.pdf: Nicht lesbar (Datei nicht lesbar)')
     // The unreadable file sent no text, only the failure, so its Beleg does not stay „neu“.
-    expect(parseBodies.find((b) => b.fileName === 'kaputt.pdf')).toMatchObject({ receiptId: 'id-3', deviceReadFailure: 'read_failed' })
+    expect(parseBodies.find((b) => b.fileName === 'kaputt.pdf')).toMatchObject({ receiptId: 'id-4', deviceReadFailure: 'read_failed' })
     // Uploaded in the chat of a year: the Beleg is filed in that year, also when it yields nothing (real-data run 4).
     expect(parseBodies.find((b) => b.fileName === 'handwerker-2025.pdf')).toMatchObject({ inChat: true })
 

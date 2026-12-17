@@ -37,7 +37,7 @@ function yearDto({ reports, plan, deviations }: YearReports): PrefillYearRespons
         absender: report.sender,
         gemeldetAm: report.reportedOn,
         version: report.version,
-        felder: plan.values.filter((v) => v.reportId === report.id).map((v) => ({ key: v.key, wert: v.value })),
+        felder: plan.values.filter((v) => v.reportId === report.id).map((v) => ({ key: v.key, wert: v.reportedCent ?? v.value })),
         ...(notTakenOver === undefined ? {} : { nichtUebernommen: notTakenOver.reason }),
       }
     }),

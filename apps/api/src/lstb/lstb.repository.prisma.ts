@@ -1,7 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { WageTaxCertificateFieldId } from '@steuereule/core'
+import { loadCents, storeCents } from '../prisma/tax-money.js'
+import type { Cents, WageCell, WageTaxCertificateFieldId } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type { LstbLinePatch, WageTaxCertificateChurchTax, WageTaxCertificateRecord, WageTaxCertificateRepository } from './lstb.repository.js'
+
+function readCell(value: string | null): WageCell {
+  return value === 'unklar' ? value : loadCents(value)
+}
 
 function toRecord(row: {
   userId: string
@@ -20,24 +25,26 @@ function toRecord(row: {
   zuschussPv?: string | null
   solidaritaetszuschlag?: string | null
   arbeitgeber?: string | null
+  wageColumns?: string | null
 }): WageTaxCertificateRecord {
   return {
     userId: row.userId,
     taxYear: row.taxYear,
-    bruttoarbeitslohn: row.bruttoarbeitslohn,
-    lohnsteuer: row.lohnsteuer,
-    sozialversicherung: row.sozialversicherung,
-    kirchensteuer: row.kirchensteuer ?? null,
-    kirchensteuerEhegatte: row.kirchensteuerEhegatte ?? null,
-    zuschuesseKvPv: row.zuschuesseKvPv ?? null,
-    rvArbeitnehmer: row.rvArbeitnehmer ?? null,
-    rvArbeitgeber: row.rvArbeitgeber ?? null,
-    kvArbeitnehmer: row.kvArbeitnehmer ?? null,
-    pvArbeitnehmer: row.pvArbeitnehmer ?? null,
-    avArbeitnehmer: row.avArbeitnehmer ?? null,
-    zuschussPv: row.zuschussPv ?? null,
-    solidaritaetszuschlag: row.solidaritaetszuschlag ?? null,
+    bruttoarbeitslohn: readCell(row.bruttoarbeitslohn),
+    lohnsteuer: readCell(row.lohnsteuer),
+    sozialversicherung: readCell(row.sozialversicherung),
+    kirchensteuer: loadCents(row.kirchensteuer),
+    kirchensteuerEhegatte: loadCents(row.kirchensteuerEhegatte),
+    zuschuesseKvPv: loadCents(row.zuschuesseKvPv),
+    rvArbeitnehmer: loadCents(row.rvArbeitnehmer),
+    rvArbeitgeber: loadCents(row.rvArbeitgeber),
+    kvArbeitnehmer: loadCents(row.kvArbeitnehmer),
+    pvArbeitnehmer: loadCents(row.pvArbeitnehmer),
+    avArbeitnehmer: loadCents(row.avArbeitnehmer),
+    zuschussPv: loadCents(row.zuschussPv),
+    solidaritaetszuschlag: loadCents(row.solidaritaetszuschlag),
     arbeitgeber: row.arbeitgeber ?? null,
+    wageColumns: row.wageColumns ?? null,
   }
 }
 
@@ -64,12 +71,12 @@ export class PrismaLstbRepository implements WageTaxCertificateRepository {
     return row === null ? null : toRecord(row)
   }
 
-  async setField(userId: string, taxYear: number, field: WageTaxCertificateFieldId, value: string | null): Promise<WageTaxCertificateRecord> {
+  async setField(userId: string, taxYear: number, field: WageTaxCertificateFieldId, value: WageCell): Promise<WageTaxCertificateRecord> {
     const [row] = await this.prisma.$transaction([
       this.prisma.lstb.upsert({
         where: { userId_taxYear: { userId, taxYear } },
-        create: { userId, taxYear, bruttoarbeitslohn: null, lohnsteuer: null, sozialversicherung: null, ...fieldData(field, value) },
-        update: fieldData(field, value),
+        create: { userId, taxYear, bruttoarbeitslohn: null, lohnsteuer: null, sozialversicherung: null, ...fieldData(field, storeCents(value)) },
+        update: fieldData(field, storeCents(value)),
       }),
       this.prisma.taxDataAccessLog.create({
         data: { userId, action: 'WRITE', resource: 'lstb' },
@@ -90,7 +97,8 @@ export class PrismaLstbRepository implements WageTaxCertificateRepository {
     return toRecord(row)
   }
 
-  async setSubsidies(userId: string, taxYear: number, zuschuesseKvPv: string | null): Promise<WageTaxCertificateRecord> {
+  async setSubsidies(userId: string, taxYear: number, amount: Cents | null): Promise<WageTaxCertificateRecord> {
+    const zuschuesseKvPv = storeCents(amount)
     const [row] = await this.prisma.$transaction([
       this.prisma.lstb.upsert({
         where: { userId_taxYear: { userId, taxYear } },
@@ -102,7 +110,10 @@ export class PrismaLstbRepository implements WageTaxCertificateRepository {
     return toRecord(row)
   }
 
-  async setLines(userId: string, taxYear: number, lines: LstbLinePatch): Promise<WageTaxCertificateRecord> {
+  async setLines(userId: string, taxYear: number, patch: LstbLinePatch): Promise<WageTaxCertificateRecord> {
+    const lines = Object.fromEntries(Object.entries(patch).map(([field, value]) => [
+      field, field === 'wageColumns' ? value : storeCents(patch[field as Exclude<keyof LstbLinePatch, 'wageColumns'>] ?? null),
+    ]))
     const [row] = await this.prisma.$transaction([
       this.prisma.lstb.upsert({
         where: { userId_taxYear: { userId, taxYear } },
@@ -115,7 +126,7 @@ export class PrismaLstbRepository implements WageTaxCertificateRepository {
   }
 
   async setChurchTax(userId: string, taxYear: number, values: WageTaxCertificateChurchTax): Promise<WageTaxCertificateRecord> {
-    const data = { kirchensteuer: values.kirchensteuer, kirchensteuerEhegatte: values.kirchensteuerEhegatte }
+    const data = { kirchensteuer: storeCents(values.kirchensteuer), kirchensteuerEhegatte: storeCents(values.kirchensteuerEhegatte) }
     const [row] = await this.prisma.$transaction([
       this.prisma.lstb.upsert({
         where: { userId_taxYear: { userId, taxYear } },

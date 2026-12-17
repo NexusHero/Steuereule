@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common'
-import { structuredErrorLogging, writeErrorReport } from '../common/error-report.js'
+import { safeModelFailure, structuredErrorLogging, writeErrorReport } from '../common/error-report.js'
 
 /**
  * The Google SDK reads a Gemini stream twice: once for the caller and once to build the final
@@ -38,14 +38,15 @@ export function installProviderRejectionGuard(options: RejectionGuardOptions = {
   const report =
     options.report ??
     ((reason) => {
-      if (structuredErrorLogging()) writeErrorReport({ error: reason })
-      else logger.error(`Unhandled rejection, ending the process: ${String(reason)}`, reason instanceof Error ? reason.stack : undefined)
+      const failure = safeModelFailure(reason)
+      if (structuredErrorLogging()) writeErrorReport({ error: failure })
+      else logger.error(`Unhandled rejection, ending the process (${failure.name})`, failure.stack)
     })
   let ending = false
 
   target.on('unhandledRejection', (reason) => {
     if (isLeftoverProviderStreamError(reason)) {
-      logger.warn(`A model stream broke off; the turn was ended already (${(reason as Error).message.slice(0, 120)})`)
+      logger.warn(`Model stream interrupted (${safeModelFailure(reason).name})`)
       return
     }
     report(reason)

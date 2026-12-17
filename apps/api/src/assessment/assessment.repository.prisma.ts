@@ -1,7 +1,8 @@
+import { loadCents, loadOptionalCents, storeCents } from '../prisma/tax-money.js'
 import { Inject, Injectable } from '@nestjs/common'
-import { ASSESSMENT_NEW_POSITION_IDS, isAppealOutcome, type AppealOutcome, type AssessmentPositionId, type AssessmentStatus } from '@steuereule/core'
+import { ASSESSMENT_NEW_POSITION_IDS, isAppealOutcome, type Cents, type AppealOutcome, type AssessmentPositionId, type AssessmentStatus } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
-import type { AssessmentFields, AssessmentRecord, AssessmentRepository, AssessmentStoredField } from './assessment.repository.js'
+import type { AssessmentCell, AssessmentFields, AssessmentRecord, AssessmentRepository, AssessmentStoredField } from './assessment.repository.js'
 
 type Row = {
   userId: string
@@ -22,11 +23,11 @@ type Row = {
 
 function fieldsFromRow(row: Row): AssessmentFields {
   return {
-    einnahmen: row.einnahmen,
-    vorsorgeaufwand: row.vorsorgeaufwand,
-    anrechnung: row.anrechnung,
-    festgesetzteSteuer: row.festgesetzteSteuer,
-    erstattung: row.erstattung,
+    einnahmen: loadOptionalCents(row.einnahmen),
+    vorsorgeaufwand: loadOptionalCents(row.vorsorgeaufwand),
+    anrechnung: loadOptionalCents(row.anrechnung),
+    festgesetzteSteuer: loadOptionalCents(row.festgesetzteSteuer),
+    erstattung: loadOptionalCents(row.erstattung),
   }
 }
 
@@ -39,17 +40,14 @@ function toRecord(row: Row): AssessmentRecord {
     appealReason: row.appealReason,
     appealDate: row.appealDate ?? null,
     appealOutcome: row.appealOutcome !== null && row.appealOutcome !== undefined && isAppealOutcome(row.appealOutcome) ? row.appealOutcome : null,
-    appealOutcomeAmount: row.appealOutcomeAmount ?? null,
+    appealOutcomeAmount: loadCents(row.appealOutcomeAmount),
     fields: fieldsFromRow(row),
-    positions: Object.fromEntries(ASSESSMENT_NEW_POSITION_IDS.map((id) => [id, row[id] ?? null])),
+    positions: Object.fromEntries(ASSESSMENT_NEW_POSITION_IDS.map((id) => [id, loadOptionalCents(row[id])])),
     explanations: row.erlaeuterungen,
   }
 }
 
 /** Every stored field is a column of the same name, so the write is that one column. */
-function fieldData(field: AssessmentStoredField, value: string | null): Record<string, string | null> {
-  return { [field]: value }
-}
 
 @Injectable()
 export class PrismaAssessmentRepository implements AssessmentRepository {
@@ -79,8 +77,8 @@ export class PrismaAssessmentRepository implements AssessmentRepository {
     return toRecord(row)
   }
 
-  setField(userId: string, taxYear: number, field: AssessmentStoredField, value: string | null): Promise<AssessmentRecord> {
-    return this.upsert(userId, taxYear, fieldData(field, value))
+  setField(userId: string, taxYear: number, field: AssessmentStoredField, value: AssessmentCell): Promise<AssessmentRecord> {
+    return this.upsert(userId, taxYear, { [field]: storeCents(value) })
   }
 
   setExplanations(userId: string, taxYear: number, text: string | null): Promise<AssessmentRecord> {
@@ -99,8 +97,8 @@ export class PrismaAssessmentRepository implements AssessmentRepository {
     return this.upsert(userId, taxYear, { status: 'einspruch-eingelegt', appealReason: reason, appealDate: date, appealOutcome: 'offen', appealOutcomeAmount: null })
   }
 
-  setAppealOutcome(userId: string, taxYear: number, outcome: AppealOutcome, amount: string | null): Promise<AssessmentRecord> {
-    return this.upsert(userId, taxYear, { appealOutcome: outcome, appealOutcomeAmount: amount })
+  setAppealOutcome(userId: string, taxYear: number, outcome: AppealOutcome, amount: Cents | null): Promise<AssessmentRecord> {
+    return this.upsert(userId, taxYear, { appealOutcome: outcome, appealOutcomeAmount: storeCents(amount) })
   }
 
   async hasDeclaration(userId: string, taxYear: number): Promise<boolean> {

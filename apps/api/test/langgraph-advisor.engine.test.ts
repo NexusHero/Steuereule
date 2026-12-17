@@ -197,6 +197,28 @@ describe('AiRuntimeConfigService & LangGraphAdvisorEngine (#446 Slice 2)', () =>
     })
   })
 
+  it.each([
+    ['spenden-betrag', '245', '246', 'Nur das aktive Jahr 2024. Bitte die Spende als Entwurf vorbereiten.'],
+    ['fortbildung-kosten', '135', '136', 'Die Fortbildung habe ich 2024 vollständig selbst bezahlt. Genau 135,23 EUR und keine Erstattung.'],
+  ])('checks the unrounded source against an already rounded %s proposal', async (field, newValue, expected, message) => {
+    const model = new ScriptedChatModel([
+      new AIMessage({ content: '', tool_calls: [{ id: 'tc-1', name: 'stage_field_draft',
+        args: { screen: 'interview', field, newValue, label: 'Ausgaben', reason: 'Bezahlt', sourceId: 'estg-10b' },
+      }] }),
+      new AIMessage('Bitte prüfe den Entwurf.'),
+    ])
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => model)
+    const result = await engine.runTurn({
+      message, digest: { ...sampleDigest, taxYear: 2024 },
+      history: [
+        { role: 'user', content: 'Spenden für 2024 und 2025 eintragen. Im Jahr 2024 habe ich 245,39 EUR gespendet, im Jahr 2025 waren es 175,51 EUR.' },
+        { role: 'assistant', content: 'Geöffnet ist 2024. Sollen wir zuerst nur dieses Steuerjahr prüfen und die anderen Jahre getrennt bearbeiten?' },
+      ],
+    })
+    expect(result.meta.action).toMatchObject({ field, newValue: expected, status: 'pending' })
+    expect(result.meta.action?.reason).toContain(expected)
+  })
+
   it('executes compiled LangGraph tool-calling loop to simulate and stage a pending draft without writing DB', async () => {
     const scriptedModel = new ScriptedChatModel([
       new AIMessage({
@@ -304,6 +326,29 @@ describe('AiRuntimeConfigService & LangGraphAdvisorEngine (#446 Slice 2)', () =>
     expect(result.mode).toBe('langgraph')
     expect(result.meta.action).toBeUndefined()
     expect(result.meta.twoPaths).toBeUndefined()
+  })
+
+  it('asks only for B’s payment records without contacting a model or offering a declined allowance', async () => {
+    const model = new ScriptedChatModel([new AIMessage('Should not run')])
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => model)
+    const result = await engine.runTurn({ message: 'Für 2025 bitte keinen Homeoffice-Abzug ansetzen. Person B hat Krankentaggeld ausgezahlt bekommen. Bei Person A gab es kein Krankentaggeld. Was fehlt zur Einordnung von B? Bitte nichts eintragen.', digest: { ...sampleDigest, taxYear: 2025 } })
+    expect(result.replyText).toContain('Person B')
+    expect(result.replyText).not.toContain('Person A')
+    expect(result.meta.choices).toEqual([])
+    expect(result.meta.action).toBeUndefined()
+    expect(model.invokeCount).toBe(0)
+  })
+
+  it('answers direct questions about saved commute inputs locally even with a model configured', async () => {
+    const model = new ScriptedChatModel([new AIMessage('Should not run')])
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => model)
+    const result = await engine.runTurn({
+      message: 'Wie ist mein Arbeitsweg in der Schätzung berücksichtigt?',
+      digest: { ...sampleDigest, commuteAndWorkdays: { ...sampleDigest.commuteAndWorkdays,
+        distanceKm: 30, storedWays: 1, meansOfTransport: { transport: null, secondTransport: null } } },
+    })
+    expect(result.replyText).toContain('Verkehrsmittel')
+    expect(model.invokeCount).toBe(0)
   })
 
   it('enforces checkPiiFree & StBerG guardrails before invoking external LLM, and falls back on upstream failure', async () => {
@@ -653,4 +698,44 @@ describe('a turn that comes back completely empty (ADR-0084)', () => {
     expect(result.meta.modelFailure).toMatchObject({ reason: 'unknown' })
     expect(result.replyText).not.toContain('Ich habe deine Steuerakte geprüft.')
   })
+})
+
+describe('checking an existing Swiss employment draft', () => {
+  const request = {
+    digest: { ...sampleDigest, taxYear: 2022 },
+    message: 'Vom 1. Juli bis 31. Dezember 2022 Vollzeit in Basel, 35 berufliche Nichtrückkehrtage, acht private Übernachtungen, 20 Heimarbeitstage. Was soll ich jetzt konkret tun und ist dein Entwurf so richtig?',
+    pendingSwissEmployment: true,
+  }
+  it('reviews the existing choices before another model call and makes no new draft', async () => {
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => new ScriptedChatModel([]))
+    const result = await engine.runTurn(request)
+    expect(result.replyText).toMatch(/^Die Angaben „Angestellt“ und „Ja, in die Schweiz“/)
+    // The job and country can share one card or appear as separate drafts.
+    expect(result.replyText).not.toContain('zwei Entwürfe')
+    expect(result.replyText).toContain('30 Tage')
+    expect(result.replyText).toContain('35 beruflichen Nichtrückkehrtage')
+    expect(result.replyText).toContain('Gre-3')
+    expect(result.meta.action).toBeUndefined()
+    expect(result.meta.actions).toBeUndefined()
+  })
+  it.each([
+    { ...request, pendingSwissEmployment: false },
+    { ...request, message: request.message + ' Trage den Lohn ein.' },
+    { ...request, message: request.message + ' Bitte ändere die Angaben.' },
+    { ...request, message: 'Ist der Entwurf für meine Spenden richtig?' },
+  ])('does not pre-empt a different question or an edit', async input => {
+    const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => new ScriptedChatModel([new AIMessage('Modellantwort')]))
+    expect((await engine.runTurn(input)).replyText).toBe('Modellantwort')
+  })
+})
+
+it.each([
+  ['Vom 1. März bis 30. Juni 2022 Vollzeit', '20 Tage'],
+  ['Vom 1. März bis 30. Juni 2022 Teilzeit', 'anteilig zu kürzen'],
+  ['Vom 1. März bis 15. Juni 2022 Vollzeit', 'anteilig zu kürzen'],
+  ['Vom 1. März bis 30. Juni 2022 Vollzeit mit Arbeitgeberwechsel', 'anteilig zu kürzen'],
+])('only counts an unambiguous full-month period for the draft check: %s', async (period, expected) => {
+  const engine = new LangGraphAdvisorEngine(runtimeWithProvider('google-genai'), () => new ScriptedChatModel([]))
+  const result = await engine.runTurn({ message: period + ' mit 10 Nichtrückkehrtagen. Passt der Entwurf?', digest: { ...sampleDigest, taxYear: 2022 }, pendingSwissEmployment: true })
+  expect(result.replyText).toContain(expected)
 })

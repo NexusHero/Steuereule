@@ -1,4 +1,5 @@
-import { fieldLabel, receiptFilingYear, type OwlSourceId, type Screen } from '@steuereule/core'
+import { taxDocumentValue } from '../common/tax-document-value.js'
+import { type Cents, formatEuroCents, euroFromCents, fieldLabel, majorText, receiptFilingYear, type OwlSourceId, type Screen } from '@steuereule/core'
 import type { DocumentDraftField, DocumentStaging } from '../receipt/document-staging.port.js'
 import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedTaxDocumentResponseDto } from '../receipt/dto/parse-receipt.dto.js'
 import { DETERMINISTIC_ENGINE, NOTHING_STAGED, SCAN_CHECK_NOTE, isFromOcr, noTaxYearReason, stagedDraftsOf, yearConflictOf } from '../receipt/parse/document-parse-steps.js'
@@ -8,6 +9,7 @@ export interface TaxDocumentRead {
   readonly kind: ParsedTaxDocumentResponseDto['kind']
   readonly taxYear: number | null
   /** Every field the mask could take from this document, in order; those read carry a value. */
+  readonly review?: readonly { field: string; amount: Cents }[]
   readonly fields: readonly { readonly field: string; readonly value: number | string | undefined }[]
 }
 
@@ -30,7 +32,12 @@ export async function stageTaxDocument(staging: DocumentStaging, userId: string,
   const fromScan = isFromOcr(dto)
   const status = fromScan ? ('pruefen' as const) : ('ok' as const)
   const found = read.fields.filter((f): f is { field: string; value: number | string } => f.value !== undefined)
-  const fields: DocumentDraftField[] = found.map((f) => ({ field: f.field, label: fieldLabel(target.screen, f.field) ?? f.field, value: f.value, status, reason: null }))
+  const fields: DocumentDraftField[] = found.map((f) => {
+    const value = taxDocumentValue(target.screen, f.field, f.value)
+    return { field: f.field, label: fieldLabel(target.screen, f.field) ?? f.field, value: typeof value === 'string' ? value : majorText(value.cent), status, reason: null }
+  })
+  const notes = (read.review ?? []).map(({ field, amount }) =>
+    (fieldLabel(target.screen, field) ?? field) + ' mit ' + formatEuroCents(euroFromCents(amount)) + ' bitte am Original prüfen. Die Maske erwartet volle Euro.')
   const year = filingYear ?? dto.taxYear
   const staged =
     (dto.stageDraft ?? true) && filingYear !== null && target.person !== null && target.dataUser !== null && fields.length > 0
@@ -41,13 +48,14 @@ export async function stageTaxDocument(staging: DocumentStaging, userId: string,
             digestUserId: target.dataUser,
             receiptId: dto.receiptId ?? null,
             engine: DETERMINISTIC_ENGINE,
-            summaryText: [`Ich habe ${target.title}${target.person === 'B' ? ' von Person B' : ''} für ${year} gelesen.`, ...(fromScan ? [SCAN_CHECK_NOTE] : [])].join('\n'),
+            summaryText: [`Ich habe ${target.title}${target.person === 'B' ? ' von Person B' : ''} für ${year} gelesen.`, ...notes, ...(fromScan ? [SCAN_CHECK_NOTE] : [])].join('\n'),
             sourceId: target.sourceId,
             fields,
           }),
         )
       : NOTHING_STAGED
   const first = found[0]
+  const suggestion = first ? taxDocumentValue(target.screen, first.field, first.value) : null
   return {
     mode: 'deterministic_fallback',
     securityBlocked: false,
@@ -57,8 +65,8 @@ export async function stageTaxDocument(staging: DocumentStaging, userId: string,
       amountEur: null,
       suggestedScreen: target.screen,
       suggestedField: first?.field ?? null,
-      suggestedValue: first === undefined ? null : String(first.value),
-      summary: `${target.title.charAt(0).toUpperCase()}${target.title.slice(1)} gelesen.`,
+      suggestedValue: typeof suggestion === 'string' ? suggestion : suggestion?.cent ?? null,
+      summary: [`${target.title.charAt(0).toUpperCase()}${target.title.slice(1)} gelesen.`, ...notes].join(' '),
       taxYear: read.taxYear ?? dto.taxYear,
     },
     stagedAction: staged.stagedAction,

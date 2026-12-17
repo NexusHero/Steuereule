@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Unit tier (ADR-0004): the prepayment proposal (#652, ADR-0119) against a fake notice store and a scripted
 // estimate. The core decides the proposal; these tests pin what the service hands it and what it answers.
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -12,21 +13,21 @@ import { FakeInterviewAnswerRepository } from './fakes/fake-interview-answer.rep
 
 const USER = 'user-1'
 const YEAR = 2026
-const NOTICE = { noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2500, 2500] as const }
+const NOTICE = { noticeDate: '2025-11-14', amountsEur: [centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2500)] as const }
 
 /** An estimate whose result (positive = refund) is the given range; the rest is filler the service does not read. */
 function estimate(result: { from: number; to: number }, extra: Partial<Extract<TaxEstimateStatus, { kind: 'spanne' }>> = {}): TaxEstimateStatus {
-  const range = { from: 0, to: 0 }
+  const range = { from: centsFromEuro(0), to: centsFromEuro(0) }
   return {
     kind: 'spanne',
-    werbungskosten: 0,
+    werbungskosten: centsFromEuro(0),
     provision: range,
-    specialExpenses: 0,
+    specialExpenses: centsFromEuro(0),
     taxableIncome: range,
     incomeTax: range,
     solidaritaetszuschlag: range,
-    anrechnung: 0,
-    result,
+    anrechnung: centsFromEuro(0),
+    result: { from: centsFromEuro(result.from), to: centsFromEuro(result.to) },
     churchTaxOpen: false,
     ...extra,
   }
@@ -64,20 +65,20 @@ describe('PrepaymentService', () => {
   })
 
   it('a halved profit: proposes the reduction with the amount for each open date, and the letter', async () => {
-    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 21000, tradeEur: 0 } as never })
+    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: centsFromEuro(21000), tradeEur: centsFromEuro(0) } as never })
     const state = await service.save(USER, YEAR, NOTICE)
-    expect(state.notice).toEqual({ noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2500, 2500] })
-    expect(state.proposal).toMatchObject({ kind: 'reduce', fixedEur: 10000, targetEur: 5100 })
+    expect(state.notice).toEqual({ noticeDate: '2025-11-14', amountsEur: [centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2500)] })
+    expect(state.proposal).toMatchObject({ kind: 'reduce', fixedEur: centsFromEuro(10000), targetEur: centsFromEuro(5100) })
     if (state.proposal.kind !== 'reduce') throw new Error('expected a reduction')
-    expect(state.proposal.dates.filter((d) => d.open).map((d) => d.proposedEur)).toEqual([866, 866, 868])
+    expect(state.proposal.dates.filter((d) => d.open).map((d) => d.proposedEur)).toEqual([866, 866, 868].map(centsFromEuro))
     expect(state.letter).toContain('Antrag auf Herabsetzung der Einkommensteuer-Vorauszahlungen 2026')
     expect(state.letter).toMatch(/Gewinn aus selbständiger Arbeit 2026, hochgerechnet aus den Buchungen Januar bis März: 21\.000\s€/)
   })
 
   it('takes the prepayments already credited in the estimate out again before it compares', async () => {
-    estimates.status = estimate({ from: 4900, to: 5800 }, { prepayments: 10000 })
+    estimates.status = estimate({ from: 4900, to: 5800 }, { prepayments: centsFromEuro(10000) })
     const state = await service.save(USER, YEAR, NOTICE)
-    expect(state.proposal).toMatchObject({ kind: 'reduce', expectedTax: { from: 4200, to: 5100 } })
+    expect(state.proposal).toMatchObject({ kind: 'reduce', expectedTax: { from: centsFromEuro(4200), to: centsFromEuro(5100) } })
   })
 
   it('proposes nothing while the range of the estimate covers the prepayments', async () => {
@@ -91,7 +92,7 @@ describe('PrepaymentService', () => {
     await service.save(USER, YEAR, NOTICE)
     expect(estimates.calls.at(-1)).toEqual({ completedMonths: 3 })
     today = '2026-01-20'
-    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 1000, tradeEur: 0 } as never })
+    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: centsFromEuro(1000), tradeEur: centsFromEuro(0) } as never })
     expect((await service.read(USER, YEAR)).proposal).toEqual({ kind: 'open', reason: 'year-just-started' })
   })
 
@@ -107,13 +108,13 @@ describe('PrepaymentService', () => {
     estimates.status = estimate({ from: -5100, to: -4200 }, { churchTaxOpen: true })
     expect((await service.read(USER, YEAR)).proposal).toEqual({ kind: 'open', reason: 'church-tax-open' })
     estimates.status = estimate({ from: -5100, to: -4200 })
-    expect((await service.save(USER, YEAR, { noticeDate: null, amountsEur: [2500, null, 2500, 2500] })).proposal).toEqual({ kind: 'open', reason: 'amounts-missing' })
+    expect((await service.save(USER, YEAR, { noticeDate: null, amountsEur: [centsFromEuro(2500), null, centsFromEuro(2500), centsFromEuro(2500)] })).proposal).toEqual({ kind: 'open', reason: 'amounts-missing' })
   })
 
-  it('rejects amounts that are not whole euros and dates that are not ISO days', async () => {
-    await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [2500, -1, 0, 0] })).rejects.toBeInstanceOf(InvalidInputError)
-    await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [2500.5, 0, 0, 0] })).rejects.toBeInstanceOf(InvalidInputError)
-    await expect(service.save(USER, YEAR, { noticeDate: '14.11.2025', amountsEur: [0, 0, 0, 0] })).rejects.toBeInstanceOf(InvalidInputError)
+  it('rejects fractional cents and dates that are not ISO days', async () => {
+    await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [centsFromEuro(2500), centsFromEuro(-1), centsFromEuro(0), centsFromEuro(0)] })).rejects.toBeInstanceOf(InvalidInputError)
+    await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [0.1 as ReturnType<typeof centsFromEuro>, centsFromEuro(0), centsFromEuro(0), centsFromEuro(0)] })).rejects.toBeInstanceOf(InvalidInputError)
+    await expect(service.save(USER, YEAR, { noticeDate: '14.11.2025', amountsEur: [centsFromEuro(0), centsFromEuro(0), centsFromEuro(0), centsFromEuro(0)] })).rejects.toBeInstanceOf(InvalidInputError)
   })
 
   it('logs each read of the notice', async () => {
@@ -123,7 +124,7 @@ describe('PrepaymentService', () => {
 
   it('hands the owl the proposal of the running year, and nothing without one', async () => {
     expect(await service.runningYearProposal(USER)).toBeNull()
-    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 21000, tradeEur: 0 } as never })
+    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: centsFromEuro(21000), tradeEur: centsFromEuro(0) } as never })
     await service.save(USER, YEAR, NOTICE)
     expect(await service.runningYearProposal(USER)).toEqual({ year: 2026, kind: 'reduce', fixedEur: 10000, targetEur: 5100, nextDueDate: '2026-06-10', projected: true })
   })
@@ -131,25 +132,44 @@ describe('PrepaymentService', () => {
   describe('the paid prepayments of the interview follow the notice', () => {
     const answers = async () => Object.fromEntries((await interview.findAllForUserAndYear(USER, YEAR)).map((row) => [row.questionId, row.value]))
 
+    it('rejects an unrepresentable annual total before storing the notice or touching the interview', async () => {
+      const quarter = centsFromEuro(3_000_000)
+      await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [quarter, quarter, quarter, quarter] })).rejects.toBeInstanceOf(InvalidInputError)
+      expect(await notices.find(USER, YEAR)).toBeNull()
+      expect(interview.writes).toEqual([])
+    })
+
     it('a complete notice answers the question with the sum of its four dates, so nobody adds them up', async () => {
-      await service.save(USER, YEAR, { noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2600, 2400] })
-      expect(await answers()).toEqual({ 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '10000' })
+      await service.save(USER, YEAR, { noticeDate: '2025-11-14', amountsEur: [centsFromEuro(2500), centsFromEuro(2500), centsFromEuro(2600), centsFromEuro(2400)] })
+      expect(await answers()).toEqual({ 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': 1000000 })
     })
 
     it('a sum taken from the earlier notice follows the corrected one', async () => {
       await service.save(USER, YEAR, NOTICE)
-      await service.save(USER, YEAR, { noticeDate: '2026-05-02', amountsEur: [2500, 1500, 1500, 1500] })
-      expect((await answers())['vorauszahlungen-betrag']).toBe('7000')
+      await service.save(USER, YEAR, { noticeDate: '2026-05-02', amountsEur: [centsFromEuro(2500), centsFromEuro(1500), centsFromEuro(1500), centsFromEuro(1500)] })
+      expect((await answers())['vorauszahlungen-betrag']).toBe(700000)
+    })
+
+    it('ignores a stale amount behind No for both the hint and the next complete notice', async () => {
+      interview.seed(USER, YEAR, { 'vorauszahlungen-gate': 'Nein', 'vorauszahlungen-betrag': '500' })
+      await notices.save({ userId: USER, taxYear: YEAR, ...NOTICE })
+      expect(await service.read(USER, YEAR)).not.toHaveProperty('paidInInterviewEur')
+      await expect(service.save(USER, YEAR, NOTICE, centsFromEuro(500))).rejects.toMatchObject({ code: 'PREPAYMENT_PAID_CHANGED' })
+      const rate = centsFromEuro(300)
+      const state = await service.save(USER, YEAR, { noticeDate: null, amountsEur: [rate, rate, rate, rate] })
+      expect(state).not.toHaveProperty('paidInInterviewEur')
+      expect(await answers()).toEqual({ 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': 120000 })
     })
 
     it('keeps a sum the user typed that is not the notice’s', async () => {
-      interview.seed(USER, YEAR, { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '9100' })
+      interview.seed(USER, YEAR, { 'vorauszahlungen-gate': 'Ja' })
+      await interview.write({ userId: USER, taxYear: YEAR, questionId: 'vorauszahlungen-betrag', value: centsFromEuro(9100), openItems: 0 })
       await service.save(USER, YEAR, NOTICE)
-      expect((await answers())['vorauszahlungen-betrag']).toBe('9100')
+      expect((await answers())['vorauszahlungen-betrag']).toBe(910000)
     })
 
     it('leaves the question alone while a date of the notice has no amount', async () => {
-      await service.save(USER, YEAR, { noticeDate: null, amountsEur: [2500, null, null, null] })
+      await service.save(USER, YEAR, { noticeDate: null, amountsEur: [centsFromEuro(2500), null, null, null] })
       expect(interview.writes).toEqual([])
     })
   })

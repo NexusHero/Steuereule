@@ -8,6 +8,7 @@ describe('BELEGARTEN — the CH document types (ADR-029)', () => {
   it('lists the CH sources, the Rentenbezugsmitteilung, the Steuerbescheinigung and the generic fallback in canonical order', () => {
     expect(RECEIPT_TYPES).toEqual([
       'Lohnausweis',
+      'Lohnsteuerbescheinigung',
       'Quellensteuer',
       'Pensionskasse',
       'Saeule3a',

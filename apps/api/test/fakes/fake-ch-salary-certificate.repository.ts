@@ -3,7 +3,7 @@
 // satisfies the interface; the Bescheid service never calls them (ADR-0004: honour the real
 // per-(userId, steuerjahr) one-row contract without a database).
 import type { SalaryCertificateAmountFieldId } from '@steuereule/core'
-import { EMPTY_N_GRE, type CrossBorderSalaryStatementRecord, type CrossBorderSalaryStatementRepository, type NGreDetails, type ProvisionUpdate } from '../../src/ch-salary-certificate/ch-salary-certificate.repository.js'
+import { EMPTY_N_GRE, type SalaryCell, type CrossBorderSalaryStatementRecord, type CrossBorderSalaryStatementRepository, type NGreDetails, type ProvisionUpdate } from '../../src/ch-salary-certificate/ch-salary-certificate.repository.js'
 
 function key(userId: string, taxYear: number): string {
   return `${userId}::${taxYear}`
@@ -42,7 +42,7 @@ export class FakeChSalaryCertificateRepository implements CrossBorderSalaryState
     return Promise.resolve([...this.store.values()].filter((r) => wanted.has(r.userId)).sort((a, b) => b.taxYear - a.taxYear))
   }
 
-  setField(userId: string, taxYear: number, field: SalaryCertificateAmountFieldId, value: string | null): Promise<CrossBorderSalaryStatementRecord> {
+  setField(userId: string, taxYear: number, field: SalaryCertificateAmountFieldId, value: SalaryCell): Promise<CrossBorderSalaryStatementRecord> {
     const k = key(userId, taxYear)
     const existing = this.store.get(k) ?? this.leer(userId, taxYear)
     const updated = { ...existing, fields: { ...existing.fields, [field]: value } }

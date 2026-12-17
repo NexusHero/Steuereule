@@ -1,3 +1,5 @@
+import type { Cents } from '@steuereule/core'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 import { PensionFieldDto } from './pension-field.dto.js'
 
@@ -6,8 +8,8 @@ export class PensionItemDto {
   @ApiProperty({ type: String, example: 'rente', description: 'The stable posten id.' })
   id!: string
 
-  @ApiProperty({ type: Number, example: 16000, description: 'The taxable share (whole euros).' })
-  amount!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 16000, description: 'The taxable share (whole euros).' })
+  amount!: Cents
 
   @ApiProperty({ type: String, description: 'The § 22 Nr. 1 Satz 3 EStG rule citation (Herkunft).' })
   provenance!: string
@@ -18,14 +20,14 @@ export class PensionStatusDto {
   @ApiProperty({ enum: ['bestimmt', 'offen'], description: 'Determined, or open (naming what blocks).' })
   kind!: 'bestimmt' | 'offen'
 
-  @ApiProperty({ type: Number, description: 'Sum of Einnahme Posten (whole euros).' })
-  einnahmen!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Sum of Einnahme Posten (whole euros).' })
+  einnahmen!: Cents
 
-  @ApiProperty({ type: Number, description: 'Sum of Vorsorgeaufwand Posten (whole euros).' })
-  vorsorgeaufwand!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Sum of Vorsorgeaufwand Posten (whole euros).' })
+  vorsorgeaufwand!: Cents
 
-  @ApiProperty({ type: Number, description: 'Sum of Anrechnung Posten (whole euros).' })
-  anrechnung!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Sum of Anrechnung Posten (whole euros).' })
+  anrechnung!: Cents
 
   @ApiProperty({ type: Number, required: false, description: 'Required-but-empty line items (only when offen).' })
   openItems?: number

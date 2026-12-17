@@ -2,7 +2,7 @@
 // values as the official form, with the Zeile the API names for the year. Nothing is calculated a second
 // time here, except the Entfernungspauschale of one printed way (the form carries only its days and
 // kilometres; the core function is the one the commute mask uses).
-import { commuterAllowance, formatEuro } from '@steuereule/core'
+import { commuterAllowance, formatEuro, formatEuroCents } from '@steuereule/core'
 import type { Screen } from '@steuereule/core'
 import type { LiveFormDto, LiveFormInstanceDto } from '@steuereule/api-client'
 import { maskTargetForAcroField } from '../shared/formLineMapping'
@@ -78,7 +78,7 @@ function nGreAmountRows(copy: LiveFormInstanceDto, ctx: LiveRowContext, rows: re
     const chf = amount(copy, chfId)
     const eur = amount(copy, `anlNGre.${name}Eur`)
     if (chf === null || chf === 0) return []
-    const value = ctx.tr(`${KEY}.chfUndEur`, { chf: formatNumberIn(GERMAN, chf), eur: formatEuro(eur ?? 0) })
+    const value = ctx.tr(`${KEY}.chfUndEur`, { chf: formatNumberIn(GERMAN, chf), eur: name === 'z25' ? formatEuroCents(eur ?? 0) : formatEuro(eur ?? 0) })
     return [row(ctx, `ngre-${name}-${suffix(ctx.person)}`, maskOf(chfId), linePill(copy, [chfId], N_GRE_FORM, ctx.tr), ctx.tr(`${KEY}.nGre.${name}`), value)]
   })
 }
@@ -153,7 +153,29 @@ export function nGreRows(copy: LiveFormInstanceDto, ctx: LiveRowContext): GlassF
 
 /** The way(s) to work and the further Werbungskosten printed on one person's Anlage N. */
 export function anlageNWorkRows(copy: LiveFormInstanceDto, ctx: LiveRowContext): GlassFormRow[] {
-  return [...wayRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx), ...workExpenseRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx)]
+  const split = copy.values['anlN.kz111Brutto'] != null
+  const extra = ['kz168', 'kz110', 'kz111Brutto', 'kz140', 'kz141', 'kz151', 'kz143', 'kz145']
+  const columns = split ? extra.flatMap(key => {
+    const id = 'anlN.' + key
+    const value = text(copy, id)
+    if (value === null) return []
+    const label = ctx.tr(`ausdruck.feldNamen.anlN_${key}`)
+    const euros = amount(copy, id)
+    const formatted = key === 'kz168' || euros === null ? value : formatEuroCents(euros)
+    return [row(ctx, 'anlageN-' + key + '-' + suffix(ctx.person), maskOf(id), linePill(copy, [id], 'Anlage N', ctx.tr), label, formatted)]
+  }) : []
+  const taxes = [
+    ['kz150', ctx.tr('ausdruck.glasErklaerung.vordruck.n.kz150')],
+    ['kz142', ctx.tr('ausdruck.glasErklaerung.vordruck.n.kz142')],
+    ['kz144', ctx.tr('ausdruck.glasErklaerung.vordruck.n.kz144')],
+  ] as const
+  const taxRows = taxes.flatMap(([key, label]) => {
+    const id = 'anlN.' + key
+    const tax = amount(copy, id)
+    if (tax === null) return []
+    return [row(ctx, 'anlageN-' + key + '-' + suffix(ctx.person), maskOf(id), linePill(copy, [id], 'Anlage N', ctx.tr), label, formatEuroCents(tax))]
+  })
+  return [...columns, ...taxRows, ...wayRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx), ...workExpenseRows(copy, 'anlN', 'anlageN', 'Anlage N', ctx)]
 }
 
 /** Anlage Vorsorgeaufwand Z. 16–33: Person A's Kennzahlen start with 3, Person B's with 4. */

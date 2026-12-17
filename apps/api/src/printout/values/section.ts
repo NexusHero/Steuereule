@@ -1,3 +1,4 @@
+import { wageEuros } from '@steuereule/core'
 import type { FieldValues } from '../form-renderer.js'
 import type { ChildGapField } from './children.js'
 import type { PersonBFacts, PrintoutFacts } from './facts.js'
@@ -33,9 +34,10 @@ export const isJoint = (facts: PrintoutFacts): boolean => facts.link?.filingType
 /** Person B when the couple files jointly; in a separate return B is on no form of A. */
 export const jointPersonB = (facts: PrintoutFacts): PersonBFacts | null => (isJoint(facts) ? facts.link?.personB ?? null : null)
 
-/** The German wage of Person A and of a jointly filing Person B, each when it is whole euros. */
+/** The German wage of Person A and of a jointly filing Person B, preserving the certificate cents. */
 export function germanWages(facts: PrintoutFacts): { readonly a: string | null; readonly b: string | null } {
-  return { a: wholeEuros(facts.bruttoarbeitslohn), b: wholeEuros(jointPersonB(facts)?.bruttoarbeitslohn) }
+  const checked = (value: string | null | undefined) => wageEuros(value) === null ? null : value ?? null
+  return { a: checked(facts.bruttoarbeitslohn), b: checked(jointPersonB(facts)?.bruttoarbeitslohn) }
 }
 
 /** The head of every Anlage: name, first name and Steuernummer, each only when known. */

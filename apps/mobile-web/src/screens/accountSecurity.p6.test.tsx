@@ -16,9 +16,28 @@ import { LoginScreen } from './LoginScreen'
 import { SignOutSection } from './profile/SignOutSection'
 import { ChangePasswordSection } from './security/ChangePasswordSection'
 import { StepUpChoices } from '../auth/StepUpOptions'
-import { PartnerYearConsent } from './master-data/PartnerYearConsent'
+import { PartnerYearConsent } from './shared/PartnerYearConsent'
 import { clearPendingVerification, readPendingVerification, rememberPendingVerification } from '../auth/pendingVerification'
 import { renderWithQuery } from '../../test/test-render'
+
+it('updates the plan when only children or the second occupation changes', () => {
+  const plan = (kinder: string, partnerJob: string) => wrap(
+    <AccountWallScreen path="angestellte" job="Beides"
+      household={{ familienstand: 'Verheiratet', kinder, 'partner-job': partnerJob, 'partner-ausland': 'Ja, in die Schweiz' }}
+      onRegister={() => {}} onLogin={() => {}} onLater={() => {}} />,
+  )
+  const { rerender } = renderWithQuery(plan('1 Kind', 'Beides'))
+  expect(screen.getByText(/Betreuungskosten/)).toBeTruthy()
+  expect(screen.getByText(/Betrieb der zweiten Person/)).toBeTruthy()
+  expect(screen.getByText(/Lohnausweis der zweiten Person/)).toBeTruthy()
+  rerender(plan('Nein', 'Selbstständig'))
+  expect(screen.queryByText(/Betreuungskosten/)).toBeNull()
+  expect(screen.getByText(/Betrieb der zweiten Person/)).toBeTruthy()
+  expect(screen.queryByText(/Lohnausweis der zweiten Person/)).toBeNull()
+  rerender(plan('Nein', 'Rente'))
+  expect(screen.getByText(/Rentenbezugsmitteilung der zweiten Person/)).toBeTruthy()
+  expect(screen.queryByText(/Betrieb der zweiten Person/)).toBeNull()
+})
 
 const BASE_URL = 'http://localhost:3000'
 
@@ -55,6 +74,17 @@ describe('WEB-4: after a registration the wall asks to confirm the address', () 
     expect(screen.getByText('Bestätige deine E-Mail')).toBeTruthy()
     expect(screen.getByText(/kim@beispiel\.de/)).toBeTruthy()
     expect(screen.queryByText('Konto anlegen')).toBeNull()
+  })
+
+  it('separates the correction action from sign-in on the guest plan', () => {
+    const edit = vi.fn()
+    const login = vi.fn()
+    renderWithQuery(wrap(<AccountWallScreen path="angestellte" onRegister={() => {}} onLogin={login} onEdit={edit} onLater={() => {}} />))
+    const button = screen.getByTestId('konto-wand-basis')
+    expect(Number.parseFloat(getComputedStyle(button).marginTop)).toBeGreaterThanOrEqual(12)
+    fireEvent.click(button)
+    expect(edit).toHaveBeenCalledOnce()
+    expect(login).not.toHaveBeenCalled()
   })
 
   it('offers both ways when nothing waits', () => {

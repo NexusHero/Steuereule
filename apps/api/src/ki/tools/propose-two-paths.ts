@@ -1,15 +1,15 @@
-import { ADVISOR_LEGAL_SOURCES, simulateAdvisorFieldDelta, simulatedDraftEffect, checkDraftPerson, checkDraftRules } from '@steuereule/core'
+import { ADVISOR_LEGAL_SOURCES, draftSourceId, simulateAdvisorFieldDelta, simulatedDraftEffect, checkDraftPerson, checkDraftRules } from '@steuereule/core'
 import { checkStageValue, normalizeSourceId, validateStageTarget } from '../advisor-safety.js'
 import { checkPiiFree } from '../ki.adapter.js'
 import { TOOL_ARG_SCHEMAS } from '../advisor-tools.js'
-import { draftValuesOf, toolHandler } from './tool-call-context.js'
+import { draftContextFor, toolHandler } from './tool-call-context.js'
 
 export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_call, ctx) => {
   const { request, consent, turn, answer, rejectTarget } = ctx
   const args = ctx.parseArgs(TOOL_ARG_SCHEMAS.propose_two_paths)
   if (args === null) return
   const title = args.title
-  const sourceId = normalizeSourceId(args.sourceId)
+  const fallbackSource = normalizeSourceId(args.sourceId)
   const rawSafe = args.safePath
   const rawMax = args.maxPath
 
@@ -37,16 +37,23 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
   const maxField = rawMax.field.trim()
   const safeValue = checkStageValue(safeCheck.screen, safeField, rawSafe.newValue)
   const maxValue = checkStageValue(maxCheck.screen, maxField, rawMax.newValue)
-  if (!safeValue.ok || !maxValue.ok) {
-    answer({ ok: false, error: !safeValue.ok ? safeValue.error : !maxValue.ok ? maxValue.error : '' })
+  if (!safeValue.ok) {
+    answer({ ok: false, error: safeValue.error })
+    return
+  }
+  if (!maxValue.ok) {
+    answer({ ok: false, error: maxValue.error })
     return
   }
   const safeNewValue = safeValue.value
   const maxNewValue = maxValue.value
-  const others = turn.pendingActions.map(draftValuesOf)
+  if (safeForB !== maxForB) {
+    answer({ ok: false, error: 'PERSON_MISMATCH: Beide Alternativen müssen dieselbe Person betreffen.' })
+    return
+  }
   const pathRule = [
-    checkDraftRules({ screen: safeCheck.screen, values: { [safeField]: safeNewValue }, tool: 'two-paths', others }),
-    checkDraftRules({ screen: maxCheck.screen, values: { [maxField]: maxNewValue }, tool: 'two-paths', others }),
+    checkDraftRules({ screen: safeCheck.screen, values: { [safeField]: safeNewValue }, tool: 'two-paths', ...draftContextFor(turn, request, safeCheck.screen, safeForB) }),
+    checkDraftRules({ screen: maxCheck.screen, values: { [maxField]: maxNewValue }, tool: 'two-paths', ...draftContextFor(turn, request, maxCheck.screen, maxForB) }),
   ].find((check) => !check.ok)
   if (pathRule && !pathRule.ok) {
     answer({ ok: false, error: `${pathRule.code}: ${pathRule.reason}` })
@@ -56,9 +63,12 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
   // Two paths name no record: fine while there is exactly one, a question for the user otherwise.
   const safeRecord = ctx.resolveInstance(safeCheck.screen, safeField, rawSafe.instance)
   const maxRecord = ctx.resolveInstance(maxCheck.screen, maxField, rawMax.instance)
-  const missingRecord = !safeRecord.ok ? safeRecord : !maxRecord.ok ? maxRecord : null
-  if (!safeRecord.ok || !maxRecord.ok || missingRecord) {
-    answer({ ok: false, error: missingRecord ? `${missingRecord.code}: ${missingRecord.reason}` : '' })
+  if (!safeRecord.ok) {
+    answer({ ok: false, error: `${safeRecord.code}: ${safeRecord.reason}` })
+    return
+  }
+  if (!maxRecord.ok) {
+    answer({ ok: false, error: `${maxRecord.code}: ${maxRecord.reason}` })
     return
   }
   try {
@@ -77,9 +87,14 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
   const safeSim = safeForB ? unknownForB : simulated(safeCheck.screen, safeField, safeNewValue)
   const maxSim = maxForB ? unknownForB : simulated(maxCheck.screen, maxField, maxNewValue)
   const safeEffect = await ctx.effectOf({ screen: safeCheck.screen, instance: safeRecord.id, ...(safeForB ? { person: 'B' as const } : {}), values: [[safeField, safeNewValue]] }, safeSim.effect)
+  if (!safeEffect) return
   const maxEffect = await ctx.effectOf({ screen: maxCheck.screen, instance: maxRecord.id, ...(maxForB ? { person: 'B' as const } : {}), values: [[maxField, maxNewValue]] }, maxSim.effect)
+  if (!maxEffect) return
   const baseActionId = ctx.makeActionId()
+  const sourceId = draftSourceId(safeCheck.screen, safeField, safeNewValue, fallbackSource)
+  const maxSource = draftSourceId(maxCheck.screen, maxField, maxNewValue, fallbackSource)
   turn.sources.push(sourceId)
+  if (maxSource !== sourceId) turn.sources.push(maxSource)
 
   turn.pendingTwoPaths = {
     title,
@@ -116,8 +131,8 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
       ...maxEffect,
       reason: rawMax.reason,
       evidenceHint: rawMax.evidenceHint,
-      sourceId,
-      paragraph: ADVISOR_LEGAL_SOURCES[sourceId].paragraph,
+      sourceId: maxSource,
+      paragraph: ADVISOR_LEGAL_SOURCES[maxSource].paragraph,
     },
   }
 

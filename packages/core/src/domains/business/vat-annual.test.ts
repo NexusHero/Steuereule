@@ -56,10 +56,21 @@ describe('annual VAT return (§ 18 Abs. 3 UStG)', () => {
     expect(vatAnnualReturn({ ...base, regime: 'klein', inputVatCorrectionEur: 300 }).vatOfYearEur).toBe(-300)
   })
 
+  it('drops fractional bases per rate, including credit notes, and keeps invoice VAT to the cent', () => {
+    const result = vatAnnualReturn({
+      year: 2025, method: 'ist', regime: 'regel', taxableNetEur: { standard: 9532.24, reduced: -100.99 },
+      reverseChargeNetEur: { standard: 777.77 }, inputVatEur: 1.23, prepaymentsEur: 0.01,
+    })
+    expect(result).toMatchObject({
+      outputVat: { standard: 1811.08, reduced: -7 }, reverseChargeVatEur: 147.63,
+      inputVatDeductibleEur: 148.86, balanceEur: 1802.84,
+    })
+  })
+
   it('gives a refund when the prepayments were higher', () => {
     const result = vatAnnualReturn({ year: 2022, method: 'ist', regime: 'regel', taxableNetEur: { standard: 10_000.5 }, inputVatEur: 500, prepaymentsEur: 2_000 })
-    // 10.000,50 × 19 % = 1.900,10 €; − 500 € = 1.400,10 €; − 2.000 € = −599,90 € (Erstattung).
-    expect(result.balanceEur).toBe(-599.9)
+    // USt 2 E takes the net base of 10,000 whole euros. Invoice VAT and advances keep their cents.
+    expect(result.balanceEur).toBe(-600)
   })
 
   it('lets a Kleinunternehmer owe only the § 13b tax, without deduction', () => {

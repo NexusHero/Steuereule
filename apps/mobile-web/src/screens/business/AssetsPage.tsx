@@ -21,7 +21,7 @@ import { eurosToCents, personParams, plainCents, problemOf, type ApiProblem } fr
 import { CatalogPicker } from './CatalogPicker'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount, parseSignedGermanAmount } from '../shared/germanNumber'
 import type { BusinessPageProps } from './BusinessScreen'
 
 const METHODS: readonly FixedAssetInputDtoMethod[] = ['linear', 'degressive', 'elektrofahrzeug', 'gwg', 'sofort', 'building', 'building_degressive']
@@ -53,6 +53,45 @@ const parseJson = <T,>(raw: string | null | undefined): T | null => {
     return JSON.parse(raw) as T
   } catch {
     return null
+  }
+}
+
+function newAsset(form: typeof EMPTY_FORM): FixedAssetInputDto | null {
+  const cents = eurosToCents(form.cost)
+  const date = germanDateToIso(form.date)
+  const years = form.category !== null || form.years.trim() === '' || isBuilding(form.method) ? undefined : Number(form.years)
+  const optionalDate = (raw: string) => (raw.trim() === '' ? undefined : (germanDateToIso(raw) ?? null))
+  const completed = optionalDate(form.completed)
+  const applicationFiled = optionalDate(form.applicationFiled)
+  const constructionStarted = optionalDate(form.constructionStarted)
+  const contractSigned = optionalDate(form.contractSigned)
+  const special = form.special.trim() === '' ? undefined : eurosToCents(form.special)
+  const priorProfit = form.priorProfit.trim() === '' ? undefined : parseSignedGermanAmount(form.priorProfit)
+  const badBuilding = isBuilding(form.method) && (completed === undefined || [completed, applicationFiled, constructionStarted, contractSigned].includes(null))
+  if (cents === null || date === null || form.label.trim() === '' || form.account.trim() === '' || (years !== undefined && !Number.isInteger(years)) || badBuilding || special === null || priorProfit === null) return null
+  return {
+    label: form.label.trim(),
+    account: form.account.trim(),
+    acquisitionDate: date,
+    acquisitionCostCents: cents,
+    method: form.method,
+    ...(form.category !== null && !isBuilding(form.method) ? { category: form.category } : {}),
+    ...(years !== undefined ? { usefulLifeYears: years } : {}),
+    ...(isBuilding(form.method)
+      ? {
+          building: {
+            use: form.use,
+            completed: completed!,
+            ...(applicationFiled ? { applicationFiled } : {}),
+            ...(constructionStarted ? { constructionStarted } : {}),
+            ...(contractSigned ? { contractSigned } : {}),
+          },
+        }
+      : {}),
+    // § 7g Abs. 5 EStG: the Sonder-AfA of the acquisition year; later years on the asset's own line.
+    ...(special !== undefined && special > 0
+      ? { specialDepreciation: { byYear: { [date.slice(0, 4)]: special }, ...(priorProfit !== undefined ? { priorYearProfitEur: priorProfit } : {}) } }
+      : {}),
   }
 }
 
@@ -92,6 +131,7 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
   }
   const rows = query.data.data.register.rows
   const records = query.data.data.records
+  const flagged = records.filter(record => record.specialDepreciationNeedsReview)
   // The book of the year before holds its profit (§ 7g Abs. 6 Nr. 1 EStG), the purchase's booking its input VAT (§ 15a UStG).
   const priorYearProfitEur = query.data.data.priorYearProfitEur ?? null
   const germanEuros = (euros: number) => euros.toFixed(2).replace('.', ',')
@@ -110,43 +150,9 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
   }
 
   function submitAsset() {
-    const cents = eurosToCents(form.cost)
-    const date = germanDateToIso(form.date)
-    const years = form.category !== null || form.years.trim() === '' || isBuilding(form.method) ? undefined : Number(form.years)
-    const optionalDate = (raw: string) => (raw.trim() === '' ? undefined : (germanDateToIso(raw) ?? null))
-    const completed = optionalDate(form.completed)
-    const applicationFiled = optionalDate(form.applicationFiled)
-    const constructionStarted = optionalDate(form.constructionStarted)
-    const contractSigned = optionalDate(form.contractSigned)
-    const special = form.special.trim() === '' ? undefined : eurosToCents(form.special)
-    const priorProfit = form.priorProfit.trim() === '' ? undefined : eurosToCents(form.priorProfit)
-    const badBuilding = isBuilding(form.method) && (completed === undefined || [completed, applicationFiled, constructionStarted, contractSigned].includes(null))
-    if (cents === null || date === null || form.label.trim() === '' || form.account.trim() === '' || (years !== undefined && !Number.isInteger(years)) || badBuilding || special === null || priorProfit === null) return setInvalid(true)
+    const data = newAsset(form)
+    if (!data) return setInvalid(true)
     setInvalid(false)
-    const data: FixedAssetInputDto = {
-      label: form.label.trim(),
-      account: form.account.trim(),
-      acquisitionDate: date,
-      acquisitionCostCents: cents,
-      method: form.method,
-      ...(form.category !== null && !isBuilding(form.method) ? { category: form.category } : {}),
-      ...(years !== undefined ? { usefulLifeYears: years } : {}),
-      ...(isBuilding(form.method)
-        ? {
-            building: {
-              use: form.use,
-              completed: completed!,
-              ...(applicationFiled ? { applicationFiled } : {}),
-              ...(constructionStarted ? { constructionStarted } : {}),
-              ...(contractSigned ? { contractSigned } : {}),
-            },
-          }
-        : {}),
-      // § 7g Abs. 5 EStG: the Sonder-AfA of the acquisition year; later years on the asset's own line.
-      ...(special !== undefined && special > 0
-        ? { specialDepreciation: { byYear: { [date.slice(0, 4)]: special }, ...(priorProfit !== undefined ? { priorYearProfitEur: priorProfit / 100 } : {}) } }
-        : {}),
-    }
     void run(
       () => create.mutateAsync({ jahr: taxYear, data, ...(params ? { params } : {}) }),
       () => {
@@ -199,7 +205,18 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
     <BusinessFrame title={tr('business.seite.anlagen')} onBack={onBack} testID="anlagen-seite">
       <ProblemNote problem={problem} testID="business-speichern-fehler" />
       <Section>
-        {rows.length === 0 ? <Note testID="anlagen-leer">{tr('business.anlagen.leer')}</Note> : null}
+        {flagged.map(record => (
+          <RepairDepreciation
+            key={record.id}
+            label={record.label}
+            firstYear={Number(record.acquisitionDate.slice(0, 4))}
+            busy={flight.busy}
+            onSave={specialDepreciation => void run(() => setFacts.mutateAsync({
+              jahr: taxYear, anlageId: record.id, data: { specialDepreciation }, ...(params ? { params } : {}),
+            }))}
+          />
+        ))}
+        {rows.length === 0 && flagged.length === 0 ? <Note testID="anlagen-leer">{tr('business.anlagen.leer')}</Note> : null}
         {rows.map((row) => (
           <View key={row.id} style={{ paddingVertical: t.space.s2, borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }} testID={`anlage-${row.id}`}>
             <Figure label={row.label} value={plainCents(row.closingBookValue)} />
@@ -256,7 +273,7 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
             )}
           </View>
         ))}
-        {rows.length > 0 ? <Figure strong label={tr('business.anlagen.summe')} value={plainCents(totalBook)} /> : null}
+        {rows.length > 0 && flagged.length === 0 ? <Figure strong label={tr('business.anlagen.summe')} value={plainCents(totalBook)} /> : null}
       </Section>
       {invalid ? <Note tone="error">{tr('business.anlagen.ungueltig')}</Note> : null}
 
@@ -357,11 +374,55 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
         </Button>
       )}
 
-      <Button style={{ marginTop: t.space.s3 }} disabled={flight.busy} onPress={() => confirmDepreciation.ask(() => void run(() => depreciate.mutateAsync({ jahr: taxYear, ...(params ? { params } : {}) })), { jahr: taxYear })} testID="anlage-afa-buchen">
+      <Button style={{ marginTop: t.space.s3 }} disabled={flight.busy || flagged.length > 0} onPress={() => confirmDepreciation.ask(() => void run(() => depreciate.mutateAsync({ jahr: taxYear, ...(params ? { params } : {}) })), { jahr: taxYear })} testID="anlage-afa-buchen">
         {tr('business.anlagen.afaBuchen')}
       </Button>
       {confirmDispose.dialog}
       {confirmDepreciation.dialog}
     </BusinessFrame>
+  )
+}
+
+function RepairDepreciation({ label, firstYear, busy, onSave }: {
+  label: string
+  firstYear: number
+  busy: boolean
+  onSave: (facts: NonNullable<FixedAssetInputDto['specialDepreciation']>) => void
+}) {
+  const { t: tr } = useTranslation(APP_NS)
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [invalid, setInvalid] = useState(false)
+  const years = Array.from({ length: 5 }, (_, i) => String(firstYear + i))
+  function submit() {
+    const byYear: Record<string, number> = {}
+    for (const year of years) {
+      const typed = values[year]?.trim()
+      if (!typed) continue
+      const amount = eurosToCents(typed)
+      if (amount === null || amount < 0) return setInvalid(true)
+      byYear[year] = amount
+    }
+    const costReduction = values.cost?.trim() ? eurosToCents(values.cost) : undefined
+    const prior = values.prior?.trim() ? parseSignedGermanAmount(values.prior) : undefined
+    if (!Object.keys(byYear).length || costReduction === null || (costReduction !== undefined && costReduction < 0) || prior === null) return setInvalid(true)
+    setInvalid(false)
+    onSave({ byYear: Object.fromEntries(Object.entries(byYear).filter(([, amount]) => amount > 0)), ...(costReduction !== undefined && { costReduction }), ...(prior !== undefined && { priorYearProfitEur: prior }) })
+  }
+  function entry(key: string, title: string) {
+    return (
+      <Feld key={key} label={title}>
+        <Input type="numeric" mono accessibilityLabel={title} value={values[key] ?? ''} onChange={v => setValues(prev => ({ ...prev, [key]: v }))} testID={`anlage-korrektur-${key}`} />
+      </Feld>
+    )
+  }
+  return (
+    <View>
+      <Note tone="error">{tr('business.anlagen.pruefen', { name: label })}</Note>
+      {years.map(year => entry(year, tr('business.anlagen.sonderJahr', { jahr: year })))}
+      {entry('cost', tr('business.anlagen.kuerzung'))}
+      {entry('prior', tr('business.anlagen.gewinnVorjahr'))}
+      {invalid ? <Note tone="error">{tr('business.anlagen.ungueltig')}</Note> : null}
+      <Button disabled={busy} onPress={submit} testID="anlage-korrektur-speichern">{tr('business.anlagen.ersetzen')}</Button>
+    </View>
   )
 }

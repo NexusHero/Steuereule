@@ -326,6 +326,17 @@
       "spalte": null
     },
     {
+      "id": "anlN.kz168",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "5",
+      "kennzahlen": [
+        "168"
+      ],
+      "label": "Angaben zum Arbeitslohn",
+      "spalte": null
+    },
+    {
       "id": "anlN.kz110",
       "formular": "anlage-n",
       "seite": 1,
@@ -334,7 +345,18 @@
         "110"
       ],
       "label": "Bruttoarbeitslohn",
-      "spalte": null
+      "spalte": "EUR"
+    },
+    {
+      "id": "anlN.kz111Brutto",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "6",
+      "kennzahlen": [
+        "111"
+      ],
+      "label": "Bruttoarbeitslohn",
+      "spalte": "EUR"
     },
     {
       "id": "anlN.kz140",
@@ -345,6 +367,83 @@
         "140"
       ],
       "label": "Lohnsteuer",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz141",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "7",
+      "kennzahlen": [
+        "141"
+      ],
+      "label": "Lohnsteuer",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz150",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "8",
+      "kennzahlen": [
+        "150"
+      ],
+      "label": "Solidaritätszuschlag",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz151",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "8",
+      "kennzahlen": [
+        "151"
+      ],
+      "label": "Solidaritätszuschlag",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz142",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "9",
+      "kennzahlen": [
+        "142"
+      ],
+      "label": "Kirchensteuer des Arbeitnehmers",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz143",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "9",
+      "kennzahlen": [
+        "143"
+      ],
+      "label": "Kirchensteuer des Arbeitnehmers",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz144",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "10",
+      "kennzahlen": [
+        "144"
+      ],
+      "label": "Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / Lebenspartner",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz145",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "10",
+      "kennzahlen": [
+        "145"
+      ],
+      "label": "Nur bei Konfessionsverschiedenheit: Kirchensteuer für den Ehegatten / Lebenspartner",
       "spalte": null
     },
     {
@@ -1845,6 +1944,17 @@
         "330"
       ],
       "label": "Fortbildungskosten – soweit nicht steuerfrei ersetzt –",
+      "spalte": null
+    },
+    {
+      "id": "anlNGre.kz335",
+      "formular": "anlage-n-gre",
+      "seite": 2,
+      "zeile": "41",
+      "kennzahlen": [
+        "335"
+      ],
+      "label": "Homeoffice-Pauschale Kalendertage, an denen die berufliche Tätigkeit ausschließlich in der häuslichen Wohnung ausgeübt wurde",
       "spalte": null
     },
     {

@@ -210,6 +210,9 @@ describe('RegistrierungScreen', () => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
     await screen.findByText('E-Mail bestätigt')
+    expect(screen.getByText('Du bist angemeldet.')).toBeTruthy()
+    expect(screen.queryByTestId('registrierung-success-login')).toBeNull()
+    expect(screen.queryByTestId('registrierung-empfehlung-zweiter-faktor')).toBeNull()
     expect(screen.queryByText('Bitte bestätige noch deine E-Mail.')).toBeNull()
   })
 

@@ -1,13 +1,15 @@
 import {
-  checkSmallBusiness,
-  smallBusinessCutoff,
+  checkSmallBusinessCents,
+  smallBusinessCutoffCents,
   AssetError,
   ClosingError,
   EBilanzError,
   LedgerError,
   chartAccounts,
-  ENTERTAINMENT_DEDUCTIBLE_SHARE,
-  euerProfit,
+  asCents,
+  type Cents,
+  entertainmentDeductionCents,
+  euerProfitCents,
   euerTotals,
   incomeStatement,
   type BankTransaction,
@@ -19,7 +21,7 @@ import {
 } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import type { BusinessProfilePatch, BusinessProfileRecord } from './business.repository.js'
-import { deductibleByKeyInEuros, eur, type VatFigures } from './business-ledger.js'
+import { deductibleByKeyInCents, type VatFigures } from './business-ledger.js'
 import type { SmallBusinessCheck } from './views.js'
 
 export const parseJson = <T>(value: string | null, fallback: T): T => {
@@ -54,12 +56,8 @@ export function withDefaultAnswers(answers: Partial<ProfessionAnswers>): Profess
   return { ...answers, ownExpertWork: answers.ownExpertWork ?? false, employsQualifiedStaff: answers.employsQualifiedStaff ?? false, leadsPersonally: answers.leadsPersonally ?? false, tradesGoods: answers.tradesGoods ?? false }
 }
 
-export function round2(value: number): number {
-  return Math.round(value * 100) / 100
-}
-
 export function emptyTransaction(): Omit<BankTransaction, 'amount'> {
-  return { accountIban: null, bookingDate: '1970-01-01', valueDate: null, currency: 'EUR', counterpartyName: null, counterpartyIban: null, reference: '', endToEndId: null, bankReference: null }
+  return { accountIban: null, bookingDate: '1970-01-01', valueDate: null, currency: '', counterpartyName: null, counterpartyIban: null, reference: '', endToEndId: null, bankReference: null }
 }
 
 /** The core's own errors carry German messages for the user: they become a 400 with that message. */
@@ -76,30 +74,30 @@ export function ledgerCall<T>(work: () => T): T {
 }
 
 /** Gesamtumsatz as § 19 Abs. 3 UStG counts it, read off the book: taxable, tax-free and Kleinunternehmer turnover. */
-export function turnoverOf(f: VatFigures): number {
-  return round2((f.taxableNetEur.standard ?? 0) + (f.taxableNetEur.reduced ?? 0) + f.smallBusinessTurnoverEur + f.taxFreeWithDeductionEur + f.taxFreeWithoutDeductionEur)
+export function turnoverOf(f: VatFigures): Cents {
+  return asCents((f.taxableNetEur.standard ?? 0) + (f.taxableNetEur.reduced ?? 0) + f.smallBusinessTurnoverEur + f.taxFreeWithDeductionEur + f.taxFreeWithoutDeductionEur)
 }
 
 export function smallBusinessCheckOf(
   year: number,
   profile: BusinessProfileRecord | null,
-  turnoverEur: number,
-  priorYearTurnoverEur: number | null,
-  supplies: readonly { readonly date: string; readonly netEur: number }[] = [],
+  turnoverEur: Cents,
+  priorYearTurnoverEur: Cents | null,
+  supplies: readonly { readonly date: string; readonly netEur: Cents }[] = [],
 ): SmallBusinessCheck {
   const start = profile?.startDate ?? null
   const foundingYear = start !== null && Number(start.slice(0, 4)) === year
   const monthsActive = foundingYear ? 12 - Number(start.slice(5, 7)) + 1 : 12
   // Started during the year before: until 2024 its turnover is annualised (§ 19 Abs. 3 Satz 3 UStG a. F.).
   const startedYearBefore = start !== null && Number(start.slice(0, 4)) === year - 1
-  const result = checkSmallBusiness({
+  const result = checkSmallBusinessCents({
     year,
-    priorYearTurnoverEur: foundingYear ? 0 : (priorYearTurnoverEur ?? 0),
+    priorYearTurnoverEur: asCents(foundingYear ? 0 : (priorYearTurnoverEur ?? 0)),
     currentYearTurnoverEur: turnoverEur,
     ...(foundingYear ? { founding: { monthsActive } } : {}),
     ...(startedYearBefore ? { priorYearMonthsActive: 12 - Number(start.slice(5, 7)) + 1 } : {}),
   })
-  const taxedFrom = result.crossed === 'current_year' ? smallBusinessCutoff({ year, founding: foundingYear, supplies }) : null
+  const taxedFrom = result.crossed === 'current_year' ? smallBusinessCutoffCents({ year, founding: foundingYear, supplies }) : null
   return { ...result, foundingYear, priorYearKnown: foundingYear || priorYearTurnoverEur !== null, turnoverEur, matchesProfile: !(profile?.smallBusiness === true && !result.eligible), taxedFrom }
 }
 
@@ -126,45 +124,45 @@ export function withoutPersonWide(patch: BusinessProfilePatch): BusinessProfileP
 export const PERSON_FORMS: ReadonlySet<ElsterForm> = new Set<ElsterForm>(['ust-2-a', 'est-1-a', 'anlage-sonstiges'])
 
 /** Net debit of the private accounts in the year, euros: positive = more withdrawn than deposited. */
-export function privateBalanceEur(ledger: Ledger, year: number): number {
+export function privateBalanceCents(ledger: Ledger, year: number): Cents {
   const privateAccounts = new Set(chartAccounts(ledger.chart).filter((a) => a.kind === 'private').map((a) => a.number))
   let cents = 0
   for (const entry of ledger.entries) {
     if (Number(entry.date.slice(0, 4)) !== year) continue
     for (const line of entry.lines) if (privateAccounts.has(line.account)) cents += line.side === 'debit' ? line.amount : -line.amount
   }
-  return eur(cents)
+  return asCents(cents)
 }
 
 /**
  * § 34 Abs. 3 Satz 4 EStG: the reduced rate for one gain only (the largest that asks for it); every other
  * gain with § 34 takes the Fünftelregelung (ADR-0101 §22).
  */
-export function extraordinaryOf(gains: readonly { gainEur: number; method: 'fuenftel' | 'ermaessigt' }[]): { gainEur: number; method: 'fuenftel' | 'ermaessigt'; fifthGainEur?: number } {
+export function extraordinaryOf(gains: readonly { gainEur: Cents; method: 'fuenftel' | 'ermaessigt' }[]): { gainEur: Cents; method: 'fuenftel' | 'ermaessigt'; fifthGainEur?: Cents } {
   const reduced = gains.filter((g) => g.method === 'ermaessigt').sort((a, b) => b.gainEur - a.gainEur)[0]
-  const total = round2(gains.reduce((s, g) => s + g.gainEur, 0))
+  const total = asCents(gains.reduce((s, g) => s + g.gainEur, 0))
   if (!reduced) return { gainEur: total, method: 'fuenftel' }
-  const rest = round2(total - reduced.gainEur)
+  const rest = asCents(total - reduced.gainEur)
   return { gainEur: reduced.gainEur, method: 'ermaessigt', ...(rest > 0 ? { fifthGainEur: rest } : {}) }
 }
 
 /**
- * The profit the taxes start from, in euros (§ 4 Abs. 1, 3 EStG): for the EÜR the tax rules count the
+ * The profit the taxes start from, in cents (§ 4 Abs. 1, 3 EStG): for the EÜR the tax rules count the
  * restricted expenses; for a Bilanz the GuV holds them in full, so they are added back outside the Bilanz.
  */
-export function profitOf(ledger: Ledger, year: number): number {
-  if (ledger.mode === 'euer') return euerProfit(year, deductibleByKeyInEuros(euerTotals(ledger, year))).profitEur
-  return eur(incomeStatement(ledger, year).profit + nonDeductibleExpensesOf(ledger, year))
+export function profitInCents(ledger: Ledger, year: number): Cents {
+  if (ledger.mode === 'euer') return euerProfitCents(year, deductibleByKeyInCents(euerTotals(ledger, year))).profitEur
+  return asCents(incomeStatement(ledger, year).profit + nonDeductibleExpensesOf(ledger, year))
 }
 
-/** The Jahresüberschuss of a Bilanz book as its GuV shows it, in euros: the profit § 34a EStG starts from. */
-export function balanceSheetProfitOf(ledger: Ledger, year: number): number {
-  return eur(incomeStatement(ledger, year).profit)
+/** The Jahresüberschuss of a Bilanz book as its GuV shows it, in cents: the profit § 34a EStG starts from. */
+export function balanceSheetProfitOf(ledger: Ledger, year: number): Cents {
+  return asCents(incomeStatement(ledger, year).profit)
 }
 
 /**
  * The expenses of the year in a Bilanz book that the tax does not accept, in cents, by the rules the EÜR
- * applies (`euerProfit`, `deductibleByKeyInEuros`): what is booked on an account marked not deductible in
+ * applies (`euerProfitCents`, `deductibleByKeyInCents`): what is booked on an account marked not deductible in
  * full (Gewerbesteuer § 4 Abs. 5b EStG, fines, interest of § 4 Abs. 4a, gifts above the limit, the commute
  * and home office beyond their allowance), and 30 % of all Bewirtung (§ 4 Abs. 5 Satz 1 Nr. 2 EStG).
  */
@@ -182,5 +180,5 @@ function nonDeductibleExpensesOf(ledger: Ledger, year: number): number {
       else if (account.nonDeductible) inFull += amount
     }
   }
-  return inFull + Math.round(entertainment * (1 - ENTERTAINMENT_DEDUCTIBLE_SHARE))
+  return asCents(inFull + (entertainment - entertainmentDeductionCents(asCents(entertainment))))
 }

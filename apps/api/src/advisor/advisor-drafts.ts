@@ -1,11 +1,14 @@
-import { ADVISOR_LEGAL_SOURCES, alternativeKeyOf, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
+import { type StoredUndo, type StoredDraft, type StoredMeta } from '../common/draft-money.js'
+import { markedText, markedValue } from '../marking/marking-value.js'
+import { orderAdvisorWrites } from './advisor-write-order.js'
+import { euerYearOf, parseBookingDraft, serializeBookingDraft, ADVISOR_LEGAL_SOURCES, alternativeKeyOf, excludeEachOther, excludeByChoice, afterChoiceUndo, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type MarkedValue, type Screen } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { AuditService } from '../audit/audit.service.js'
 import { LinkService } from '../link/link.service.js'
 import { PersonalDataConsentService } from '../owl-mode/personal-data-consent.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { assertAiWritable } from '../common/ai-write-policy.js'
-import { ConfirmationService } from '../confirmation/confirmation.service.js'
+import { ConfirmationService, staleValueConflict } from '../confirmation/confirmation.service.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import { ADVISOR_REPOSITORY, type AdvisorChatMessageRecord, type AdvisorRepository } from './advisor.repository.js'
 import type { AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor-drafts.dto.js'
@@ -28,6 +31,22 @@ export const DRAFT_RECORDS = Symbol('DRAFT_RECORDS')
 
 /** A field's record: whose data, which mask and which row — the part of the key before the field. */
 const recordOf = (dataUserId: string, key: string): string => `${dataUserId}|${key.slice(0, key.lastIndexOf('.'))}`
+
+/** A batch has one appliedAt. Match a peer only on the same person, exact field and written value. */
+function sharedBatchWrites(action: StoredDraft, history: readonly AdvisorChatMessageRecord[]) {
+  const owners = new Map<string, string>()
+  if (!action.appliedAt || !action.undoSnapshot) return owners
+  for (const { meta } of history) {
+    for (const peer of [meta?.action, ...(meta?.actions ?? []), meta?.twoPaths?.safePath, meta?.twoPaths?.maxPath]) {
+      if (!peer || peer.status !== 'applied' || peer.actionId === action.actionId || peer.appliedAt !== action.appliedAt) continue
+      if ((peer.person ?? 'A') !== (action.person ?? 'A')) continue
+      for (const entry of peer.undoSnapshot ?? []) {
+        if (action.undoSnapshot.some(e => e.key === entry.key && e.appliedValue === entry.appliedValue)) owners.set(entry.key, peer.actionId)
+      }
+    }
+  }
+  return owners
+}
 
 /** The life of a draft after the owl proposed it: baseline, superseding, applying with a compare-and-set, undo and dismissal. */
 @Injectable()
@@ -105,10 +124,15 @@ export class AdvisorDrafts {
     key: string,
     fallback: string | null | undefined,
   ): Promise<string | null | undefined> {
+    const current = await this.storedBaseline(userId, taxYear, key)
+    return current === undefined ? fallback : markedText(current)
+  }
+
+  private async storedBaseline(userId: string, taxYear: number, key: string): Promise<MarkedValue | undefined> {
     try {
-      return await this.confirmationService.readRawValue(userId, taxYear, key)
+      return await this.confirmationService.readMarkedValue(userId, taxYear, key)
     } catch (error) {
-      if (error instanceof InvalidInputError || error instanceof NotFoundError) return fallback
+      if (error instanceof InvalidInputError || error instanceof NotFoundError) return undefined
       throw error
     }
   }
@@ -155,45 +179,49 @@ export class AdvisorDrafts {
     userId: string,
     taxYear: number,
     targetKeys: ReadonlyMap<string, ReadonlySet<string>>,
-    excludeActionIds: Set<string> = new Set(),
-    /** Alternative groups of the applied drafts: their other pending alternatives drop out too. */
-    alternativeKeys: Set<string> = new Set(),
-  ): Promise<void> {
-    if (targetKeys.size === 0 && alternativeKeys.size === 0) return
-    const history = await this.advisorRepo.listForUserAndYear(userId, taxYear)
+  ): Promise<AdvisorChatMessageRecord[]> {
+    if (!targetKeys.size) return []
+    return this.updateAlternatives(userId, taxYear, proposal => {
+      if (proposal.status !== 'pending' && proposal.status !== 'undone' && !proposal.supersededBy?.length) return proposal
+      const replaced = targetKeys.has(this.targetKeyOf(proposal)) ||
+        Object.entries(proposal.companionFields ?? {}).some(([field, value]) => {
+          const choices = targetKeys.get(this.targetKeyOf({ ...proposal, field }))
+          return choices !== undefined && !choices.has(markedText(value)!)
+        })
+      if (!replaced) return proposal
+      const { supersededBy: _obsolete, ...rest } = proposal
+      return { ...rest, status: 'superseded' }
+    })
+  }
+
+  private async updateAlternatives(
+    userId: string, taxYear: number, change: (proposal: StoredDraft) => StoredDraft,
+    records?: readonly AdvisorChatMessageRecord[],
+  ): Promise<AdvisorChatMessageRecord[]> {
+    const changedMessages: AdvisorChatMessageRecord[] = []
+    const history = records ?? await this.advisorRepo.listForUserAndYear(userId, taxYear)
     for (const msg of history) {
       if (!msg.meta) continue
       let changed = false
       let updatedMeta = msg.meta
 
-      const maybeSupersede = (proposal: AdvisorActionProposal): AdvisorActionProposal => {
-        if (
-          proposal.status === 'pending' &&
-          !excludeActionIds.has(proposal.actionId) &&
-          (targetKeys.has(this.targetKeyOf(proposal)) ||
-            alternativeKeys.has(alternativeKeyOf(proposal)) ||
-            Object.entries(proposal.companionFields ?? {}).some(([field, value]) => {
-              const choices = targetKeys.get(this.targetKeyOf({ ...proposal, field }))
-              return choices !== undefined && !choices.has(value)
-            }))
-        ) {
-          changed = true
-          return { ...proposal, status: 'superseded' }
-        }
-        return proposal
+      const update = (proposal: StoredDraft): StoredDraft => {
+        const next = change(proposal)
+        if (next !== proposal) changed = true
+        return next
       }
 
       if (updatedMeta.action) {
-        updatedMeta = { ...updatedMeta, action: maybeSupersede(updatedMeta.action) }
+        updatedMeta = { ...updatedMeta, action: update(updatedMeta.action) }
       }
       if (updatedMeta.actions) {
-        updatedMeta = { ...updatedMeta, actions: updatedMeta.actions.map(maybeSupersede) }
+        updatedMeta = { ...updatedMeta, actions: updatedMeta.actions.map(update) }
       }
       if (updatedMeta.twoPaths) {
         // A comparison stored before alternative groups existed still has its two paths exclude each other.
         const grouped = withTwoPathsGroup(updatedMeta.twoPaths)
-        const nextSafe = maybeSupersede(grouped.safePath)
-        const nextMax = maybeSupersede(grouped.maxPath)
+        const nextSafe = update(grouped.safePath)
+        const nextMax = update(grouped.maxPath)
         updatedMeta = {
           ...updatedMeta,
           twoPaths: {
@@ -208,15 +236,16 @@ export class AdvisorDrafts {
       }
 
       if (changed) {
-        await this.advisorRepo.updateMessageMeta(msg.id, userId, updatedMeta)
+        changedMessages.push(await this.advisorRepo.updateMessageMeta(msg.id, userId, updatedMeta))
       }
     }
+    return changedMessages
   }
 
   findActionInMeta(
-    meta: AdvisorMessageMeta | null,
+    meta: StoredMeta | null,
     actionId: string,
-  ): AdvisorActionProposal | null {
+  ): StoredDraft | null {
     if (!meta) return null
     if (meta.action?.actionId === actionId) return meta.action
     const inActions = meta.actions?.find((a) => a.actionId === actionId)
@@ -227,9 +256,9 @@ export class AdvisorDrafts {
   }
 
   replaceActionInMeta(
-    meta: AdvisorMessageMeta,
-    updatedAction: AdvisorActionProposal,
-  ): AdvisorMessageMeta {
+    meta: StoredMeta,
+    updatedAction: StoredDraft,
+  ): StoredMeta {
     if (meta.action?.actionId === updatedAction.actionId) {
       return { ...meta, action: updatedAction }
     }
@@ -265,12 +294,14 @@ export class AdvisorDrafts {
     return meta
   }
 
-  assertActionApplicable(action: AdvisorActionProposal, personalDataConsent = false): void {
+  assertActionApplicable(action: StoredDraft, personalDataConsent = false): void {
     if (action.status === 'applied') {
       throw new ConflictError('ADVISOR_ACTION_ALREADY_APPLIED', 'Dieser Vorschlag wurde bereits übernommen.')
     }
     if (action.status === 'superseded') {
-      throw new ConflictError('ADVISOR_ACTION_SUPERSEDED', 'Dieser Entwurf wurde durch einen neueren Vorschlag ersetzt.')
+      throw new ConflictError('ADVISOR_ACTION_SUPERSEDED', action.supersededBy?.length
+        ? 'Du hast die andere Angabe gewählt. Mache die Übernahme zuerst rückgängig.'
+        : 'Dieser Entwurf wurde durch einen neueren Vorschlag ersetzt.')
     }
     if (action.status === 'dismissed') {
       throw new ConflictError('ADVISOR_ACTION_DISMISSED', 'Dieser Entwurf wurde bereits verworfen.')
@@ -302,10 +333,18 @@ export class AdvisorDrafts {
   writePlan(
     draft: ResolvedDraft,
     acknowledged: Readonly<Record<string, string | null>> | undefined,
-  ): Array<{ key: string; newValue: string; expected: string | null }> {
-    const { action, key } = draft
-    const baseline = (writeKey: string, own: string | null): string | null =>
-      acknowledged !== undefined && Object.hasOwn(acknowledged, writeKey) ? (acknowledged[writeKey] ?? null) : own
+  ): Array<{ key: string; newValue: NonNullable<MarkedValue>; expected: MarkedValue }> {
+    const key = draft.key
+    const action = draft.action
+    const baseline = (writeKey: string, own: MarkedValue): MarkedValue => {
+      if (!acknowledged || !Object.hasOwn(acknowledged, writeKey)) return own
+      try {
+        return markedValue(writeKey, acknowledged[writeKey] ?? null)
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error
+        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Der bestätigte Vergleichswert ist kein gültiger Betrag.')
+      }
+    }
     const companions = Object.entries(action.companionFields ?? {}).map(([field, newValue]) => {
       const companionKey = provenanceKey(action.screen, field, action.instance ?? undefined)
       return { key: companionKey, newValue, expected: baseline(companionKey, action.companionExpectedValues?.[field] ?? null) }
@@ -323,17 +362,17 @@ export class AdvisorDrafts {
 
   async collectStaleConflicts(
     taxYear: number,
-    plans: ReadonlyArray<{ actionId: string; dataUserId: string; fresh?: boolean; writes: ReadonlyArray<{ key: string; expected: string | null; newValue?: string | undefined }> }>,
+    plans: ReadonlyArray<{ actionId: string; dataUserId: string; fresh?: boolean; writes: ReadonlyArray<{ key: string; expected: MarkedValue; newValue?: NonNullable<MarkedValue> | undefined }> }>,
   ): Promise<Array<{ actionId: string; key: string; currentValue: string | null }>> {
     const conflicts: Array<{ actionId: string; key: string; currentValue: string | null }> = []
     for (const plan of plans) {
       // A row this batch has just created holds nothing anyone could have changed (ADR-0091).
       if (plan.fresh === true) continue
       for (const write of plan.writes) {
-        const currentValue = (await this.confirmationService.readRawValue(plan.dataUserId, taxYear, write.key)) ?? null
+        const currentValue = (await this.confirmationService.readMarkedValue(plan.dataUserId, taxYear, write.key)) ?? null
         // A field that meanwhile holds exactly what the draft writes overwrites nothing (two receipts
         // both opening „Krankheitskosten: Ja“): no conflict to show.
-        if (currentValue !== write.expected && currentValue !== (write.newValue ?? undefined)) conflicts.push({ actionId: plan.actionId, key: write.key, currentValue })
+        if (currentValue !== write.expected && currentValue !== (write.newValue ?? undefined)) conflicts.push({ actionId: plan.actionId, key: write.key, currentValue: markedText(currentValue) })
       }
     }
     return conflicts
@@ -345,7 +384,7 @@ export class AdvisorDrafts {
    * they are, pending, for the user to decide. Two-path proposals always wait for a choice.
    */
   async applyPendingOf(userId: string, taxYear: number, message: AdvisorChatMessageRecord): Promise<AdvisorChatMessageRecord | null> {
-    const pending = [message.meta?.action, ...(message.meta?.actions ?? [])].filter((a): a is AdvisorActionProposal => a?.status === 'pending')
+    const pending = [message.meta?.action, ...(message.meta?.actions ?? [])].filter((a): a is StoredDraft => a?.status === 'pending')
     if (pending.length === 0 || pending.some((action) => action.confidenceStatus === 'pruefen')) return null
     try {
       await this.applyBatch(userId, taxYear, { drafts: pending.map((a) => ({ actionId: a.actionId })) })
@@ -363,13 +402,9 @@ export class AdvisorDrafts {
     return { message: result.messages[0]!, action: result.actions[0]! }
   }
 
-  /**
-   * Applies several drafts as one unit: one transaction, a compare-and-set per field, and
-   * every stale field reported at once so the client can show the whole conflict.
-   */
   /** Detect conflicting writes even when one target is an implicit companion field. */
-  private checkWrites(actions: readonly AdvisorActionProposal[]) {
-    const seen = new Map<string, string>()
+  private checkWrites(actions: readonly StoredDraft[]) {
+    const seen = new Map<string, StoredDraft['newValue']>()
     for (const action of actions) {
       if (actions.length > 1 && action.confidenceStatus === 'pruefen') {
         throw new ConflictError('ADVISOR_REVIEW_REQUIRED', 'Prüfe unsichere Belegwerte einzeln vor der Übernahme.')
@@ -384,9 +419,34 @@ export class AdvisorDrafts {
     }
   }
 
+  private reviewedDraft(draft: ResolvedDraft, entry: string | undefined, year: number, count: number): ResolvedDraft {
+    if (entry === undefined) return draft
+    const { action } = draft
+    if (count !== 1 || action.screen !== 'buchung' || action.field !== 'entry' || action.status !== 'pending') {
+      throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Bitte prüfe eine offene Buchung einzeln.')
+    }
+    const original = parseBookingDraft(typeof action.newValue === 'string' ? action.newValue : '')
+    const review = parseBookingDraft(entry)
+    if (!original.ok || !review.ok || !review.draft.date.startsWith(`${year}-`)) {
+      throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Prüfe das Zahlungsdatum, die Konten und die Beträge.')
+    }
+    // Preserve the draft reference, asset, recurring payment, text and all other information not shown in the editor.
+    const { date, documentNumber, lines } = review.draft
+    if (lines.length !== original.draft.lines.length || lines.some((line, i) => line.side !== original.draft.lines[i]?.side || line.amountIs !== original.draft.lines[i]?.amountIs)) {
+      throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Die Buchungszeilen müssen zum Entwurf passen.')
+    }
+    const { regularPayment } = original.draft
+    if (regularPayment && euerYearOf({ date, regularPayment }) !== euerYearOf({ date: original.draft.date, regularPayment })) {
+      throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Das neue Zahlungsdatum ändert das EÜR-Jahr. Prüfe Fälligkeit und Zeitraum in einem neuen Entwurf.')
+    }
+    const newValue = serializeBookingDraft({ ...original.draft, date, documentNumber, lines })
+    return { ...draft, action: { ...action, newValue } }
+  }
+
   async previewBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto) {
     const consent = await this.personalDataConsent.hasConsent(userId)
-    const drafts = await Promise.all(dto.drafts.map(({ actionId }) => this.resolveDraft(userId, taxYear, actionId)))
+    const drafts = await Promise.all(dto.drafts.map(async ({ actionId, reviewedBooking }) =>
+      this.reviewedDraft(await this.resolveDraft(userId, taxYear, actionId), reviewedBooking, taxYear, dto.drafts.length)))
     const actions = drafts.map((draft) => draft.action)
     const keys = new Set<string>()
     const alternatives = new Set<string>()
@@ -407,10 +467,11 @@ export class AdvisorDrafts {
     if (conflicts.length) throw new ConflictError('ADVISOR_ACTION_STALE_CONFLICT', 'Zwischenzeitlich geänderte Felder zuerst prüfen.', { conflicts })
     return this.previewer.previewTogether(userId, taxYear, actions.map((action) => ({
       screen: action.screen, instance: action.instance, ...(action.person ? { person: action.person } : {}),
-      values: [...Object.entries(action.companionFields ?? {}), [action.field, action.newValue]] as [string, string][],
+      values: [...Object.entries(action.companionFields ?? {}), [action.field, action.newValue]] as [string, NonNullable<MarkedValue>][],
     })))
   }
 
+  /** Apply as one transaction, checking all stale fields before writing any. */
   async applyBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto): Promise<ApplyBatchActionsResponseDto> {
     const actionIds = dto.drafts.map((d) => d.actionId)
     if (new Set(actionIds).size !== actionIds.length) {
@@ -418,19 +479,19 @@ export class AdvisorDrafts {
     }
 
     const consent = await this.personalDataConsent.hasConsent(userId)
-    const effects = await this.previewConfirmedEffects(userId, taxYear, actionIds)
+    const effects = dto.drafts.some((item) => item.reviewedBooking !== undefined) ? [] : await this.previewConfirmedEffects(userId, taxYear, actionIds)
     return this.transactions.run(async () => {
       const drafts: ResolvedDraft[] = []
-      const targetKeys = new Map<string, Set<string>>()
+      const targetKeys = new Set<string>()
       const alternativeKeys = new Set<string>()
       for (const item of dto.drafts) {
-        const draft = await this.resolveDraft(userId, taxYear, item.actionId)
+        const draft = this.reviewedDraft(await this.resolveDraft(userId, taxYear, item.actionId), item.reviewedBooking, taxYear, dto.drafts.length)
         this.assertActionApplicable(draft.action, consent)
         const targetKey = this.targetKeyOf(draft.action)
         if (targetKeys.has(targetKey)) {
           throw new ConflictError('ADVISOR_BATCH_TARGET_CONFLICT', `Mehrere Entwürfe im Batch zielen auf dasselbe Feld "${draft.key}".`)
         }
-        targetKeys.set(targetKey, new Set([draft.action.newValue]))
+        targetKeys.add(targetKey)
         if (draft.action.alternativeGroup !== undefined) {
           const alternativeKey = alternativeKeyOf(draft.action)
           if (alternativeKeys.has(alternativeKey)) {
@@ -441,11 +502,13 @@ export class AdvisorDrafts {
         drafts.push(draft)
       }
 
-      this.checkWrites(drafts.map((draft) => draft.action))
+      this.checkWrites(drafts.map(draft => draft.action))
 
       // Rows the owl prepared as new are created now, once per answer and placeholder (ADR-0091).
       const created = await this.createNewRecords(taxYear, drafts)
       const placed = drafts.map((draft) => this.placeOnCreatedRecord(draft, created))
+      // After creation, pending siblings address the actual row instead of its placeholder.
+      if (created.size) this.checkWrites(placed.map(draft => draft.action))
       const plans = placed.map((draft, i) => ({
         draft,
         actionId: draft.action.actionId,
@@ -469,7 +532,7 @@ export class AdvisorDrafts {
       // the audit row this answers "which AI suggestion changed which field when" (StBerG), while
       // the audit table keeps carrying no value-bearing column (REQ-004.5).
       const appliedAt = new Date().toISOString()
-      const appliedActions: AdvisorActionProposal[] = []
+      const appliedActions: StoredDraft[] = []
       // The first write to a record that does not exist yet creates it with its defaults (a commute
       // record starts with Mon–Fri), so a sibling field of the same draft no longer holds the value
       // it had when the draft was made. All baselines were checked above, inside this transaction;
@@ -477,36 +540,31 @@ export class AdvisorDrafts {
       const writtenRecords = new Set<string>()
       // The other drafts of the same answers, as they read before these writes (C3).
       const siblings = await this.siblingBaselines(userId, taxYear, placed, plans)
-      for (const { draft, writes, fresh } of plans) {
-        const undoSnapshot: AdvisorUndoEntry[] = []
-        const provenanceOverride = draft.action.receiptId
-          ? ({ kind: 'beleg', receiptId: draft.action.receiptId } as const)
-          : undefined
-        for (const write of writes) {
-          const record = `${draft.dataUserId}|${write.key.slice(0, write.key.lastIndexOf('.'))}`
-          const current = (await this.confirmationService.readRawValue(draft.dataUserId, taxYear, write.key)) ?? null
-          // A field that already holds the draft's value (checked above) is compared with itself: its undo keeps it.
-          const expected = fresh || writtenRecords.has(record) || current === write.newValue ? current : write.expected
-          undoSnapshot.push(
-            await this.confirmationService.writeConfirmedByAdvisor(
-              draft.dataUserId,
-              taxYear,
-              write.key,
-              write.newValue,
-              expected,
-              provenanceOverride,
-              { personalDataConsent: consent },
-            ),
-          )
-          writtenRecords.add(record)
-        }
+      const snapshots = plans.map((): StoredUndo[] => [])
+      const batchWrites = plans.flatMap(({ writes }, index) => writes.map(write => ({ ...write, index })))
+      for (const write of orderAdvisorWrites(batchWrites)) {
+        const { draft, fresh } = plans[write.index]!
+        const record = recordOf(draft.dataUserId, write.key)
+        const current = (await this.confirmationService.readMarkedValue(draft.dataUserId, taxYear, write.key)) ?? null
+        const expected = fresh || writtenRecords.has(record) || current === write.newValue ? current : write.expected
+        snapshots[write.index]!.push(
+          await this.confirmationService.writeConfirmedByAdvisor(
+            draft.dataUserId, taxYear, write.key, write.newValue, expected,
+            draft.action.receiptId ? { kind: 'beleg', receiptId: draft.action.receiptId } : undefined,
+            { personalDataConsent: consent },
+          ),
+        )
+        writtenRecords.add(record)
+      }
+      for (const [index, { draft, fresh }] of plans.entries()) {
+        const undoSnapshot = snapshots[index]!
         const { undoneAt: _previousUndo, ...reapplicable } = draft.action
         appliedActions.push({
           ...reapplicable,
-          ...(fresh && created.get(this.placeholderKey(drafts[plans.findIndex((p) => p.draft === draft)]!))?.creator === draft.action.actionId ? { createdRecord: true as const } : {}),
+          ...(fresh && created.get(this.placeholderKey(drafts[index]!))?.creator === draft.action.actionId ? { createdRecord: true as const } : {}),
           status: 'applied',
           appliedAt,
-          previousValue: undoSnapshot[undoSnapshot.length - 1]!.previousValue,
+          previousValue: undoSnapshot.find(entry => entry.key === draft.key)!.previousValue,
           undoSnapshot,
         })
       }
@@ -520,7 +578,14 @@ export class AdvisorDrafts {
       }
       await this.settleSiblings(userId, taxYear, siblings, created, updatedMessages)
 
-      await this.supersedePendingDraftsForSameTargets(userId, taxYear, targetKeys, new Set(actionIds), alternativeKeys)
+      const retired = await this.updateAlternatives(userId, taxYear, proposal => {
+        const ids = appliedActions.filter(choice => choice.actionId !== proposal.actionId && excludeEachOther(choice, proposal))
+          .map(choice => choice.actionId)
+        return excludeByChoice(proposal, ids)
+      })
+      for (const message of retired) {
+        if (updatedMessages.has(message.id)) updatedMessages.set(message.id, message)
+      }
       await this.auditService.append({
         userId,
         action: 'WRITE',
@@ -565,7 +630,12 @@ export class AdvisorDrafts {
   private async createNewRecords(taxYear: number, drafts: readonly ResolvedDraft[]): Promise<Map<string, { id: string; creator: string }>> {
     const created = new Map<string, { id: string; creator: string }>()
     const fresh = drafts.filter((draft) => isNewRecordId(draft.action.instance))
-    const valuesOf = (draft: ResolvedDraft): Record<string, string> => ({ ...draft.action.companionFields, [draft.action.field]: draft.action.newValue })
+    const valuesOf = (draft: ResolvedDraft): Record<string, string> => {
+      // Row creation only needs the child's name and birth date. Amounts follow in the normal write plan.
+      const { action } = draft
+      return Object.fromEntries(Object.entries({ ...action.companionFields, [action.field]: action.newValue })
+        .filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+    }
     const canCreate = (draft: ResolvedDraft): boolean => draft.action.screen !== 'kind' || (valuesOf(draft).firstName !== undefined && valuesOf(draft).geburtsdatum !== undefined)
     for (const draft of [...fresh.filter(canCreate), ...fresh.filter((d) => !canCreate(d))]) {
       const key = this.placeholderKey(draft)
@@ -599,14 +669,14 @@ export class AdvisorDrafts {
     taxYear: number,
     batch: readonly ResolvedDraft[],
     plans: ReadonlyArray<{ dataUserId: string; writes: ReadonlyArray<{ key: string }> }>,
-  ): Promise<Array<{ messageId: string; draft: ResolvedDraft; before: Map<string, string | null> }>> {
+  ): Promise<Array<{ messageId: string; draft: ResolvedDraft; before: Map<string, MarkedValue> }>> {
     const inBatch = new Set(batch.map((draft) => draft.action.actionId))
     const touched = new Set(plans.flatMap((plan) => plan.writes.map((write) => recordOf(plan.dataUserId, write.key))))
-    const result: Array<{ messageId: string; draft: ResolvedDraft; before: Map<string, string | null> }> = []
+    const result: Array<{ messageId: string; draft: ResolvedDraft; before: Map<string, MarkedValue> }> = []
     const messages = new Map(batch.map((draft) => [draft.messageRecord.id, draft.messageRecord]))
     for (const message of messages.values()) {
       const pending = [message.meta?.action, ...(message.meta?.actions ?? [])].filter(
-        (a): a is AdvisorActionProposal => a !== undefined && a.status === 'pending' && !inBatch.has(a.actionId),
+        (a): a is StoredDraft => a !== undefined && a.status === 'pending' && !inBatch.has(a.actionId),
       )
       for (const action of pending) {
         let dataUserId: string
@@ -616,10 +686,12 @@ export class AdvisorDrafts {
           continue
         }
         const draft: ResolvedDraft = { messageRecord: message, action, dataUserId, key: provenanceKey(action.screen, action.field, action.instance ?? undefined) }
-        const before = new Map<string, string | null>()
-        for (const write of this.writePlan(draft, undefined)) {
+        const before = new Map<string, MarkedValue>()
+        // An excluded alternative becomes available only after undo restores the old values.
+        const blocked = batch.some(other => excludeEachOther(other.action, action))
+        for (const write of blocked ? [] : this.writePlan(draft, undefined)) {
           if (!touched.has(recordOf(dataUserId, write.key))) continue
-          before.set(write.key, (await this.readBaseline(dataUserId, taxYear, write.key, null)) ?? null)
+          before.set(write.key, (await this.storedBaseline(dataUserId, taxYear, write.key)) ?? null)
         }
         result.push({ messageId: message.id, draft, before })
       }
@@ -635,7 +707,7 @@ export class AdvisorDrafts {
   private async settleSiblings(
     userId: string,
     taxYear: number,
-    siblings: ReadonlyArray<{ messageId: string; draft: ResolvedDraft; before: Map<string, string | null> }>,
+    siblings: ReadonlyArray<{ messageId: string; draft: ResolvedDraft; before: Map<string, MarkedValue> }>,
     created: ReadonlyMap<string, { id: string; creator: string }>,
     updatedMessages: Map<string, AdvisorChatMessageRecord>,
   ): Promise<void> {
@@ -644,7 +716,7 @@ export class AdvisorDrafts {
       const row = created.get(this.placeholderKey(draft))
       if (row !== undefined) action = { ...action, instance: row.id }
       for (const [key, previous] of before) {
-        const now = (await this.readBaseline(draft.dataUserId, taxYear, key, null)) ?? null
+        const now = (await this.storedBaseline(draft.dataUserId, taxYear, key)) ?? null
         if (now === previous) continue
         const plan = this.writePlan(draft, undefined).find((write) => write.key === key)
         if (plan === undefined || plan.expected !== previous) continue
@@ -669,27 +741,49 @@ export class AdvisorDrafts {
         throw new ConflictError('ADVISOR_ACTION_NOT_APPLIED', 'Nur bereits übernommene Vorschläge können rückgängig gemacht werden.')
       }
       // Drafts applied before snapshots existed only remember the main field's previous value.
-      const snapshot: readonly AdvisorUndoEntry[] = draft.action.undoSnapshot ?? [
+      const snapshot: readonly StoredUndo[] = draft.action.undoSnapshot ?? [
         { key: draft.key, previousValue: draft.action.previousValue, appliedValue: draft.action.newValue, previousMarking: null },
       ]
+      // The order of confirmations is not an undo stack. A main field and a
+      // companion can share a value, even across messages of the same batch.
+      const history = await this.advisorRepo.listForUserAndYear(userId, taxYear)
+      const shared = sharedBatchWrites(draft.action, history)
       // A row the draft created goes with it (ADR-0091); a rental object stays, emptied, as the mask keeps it.
       const removable = draft.action.createdRecord === true && draft.action.screen === 'kind' && draft.action.instance !== null
       if (removable) {
         await this.records.remove(draft.dataUserId, taxYear, draft.action.screen, draft.action.instance!)
       } else {
-        // Main field first, companions after — the reverse of the apply order.
+        // Reverse the actual write order, including any deferred statement.
         for (let i = snapshot.length - 1; i >= 0; i -= 1) {
-          await this.confirmationService.restoreByAdvisor(draft.dataUserId, taxYear, snapshot[i]!, { personalDataConsent: consent })
+          const entry = snapshot[i]!
+          if (shared.has(entry.key)) {
+            const current = await this.confirmationService.readMarkedValue(draft.dataUserId, taxYear, entry.key)
+            if (current !== entry.appliedValue) throw staleValueConflict(entry.key, current)
+            continue
+          }
+          await this.confirmationService.restoreByAdvisor(draft.dataUserId, taxYear, entry, { personalDataConsent: consent })
         }
       }
 
       const { undoSnapshot: _consumed, ...rest } = draft.action
-      const undone: AdvisorActionProposal = { ...rest, status: 'undone', undoneAt: new Date().toISOString() }
-      const updatedMessage = await this.advisorRepo.updateMessageMeta(
-        draft.messageRecord.id,
-        userId,
-        this.replaceActionInMeta(draft.messageRecord.meta!, undone),
-      )
+      const undone: StoredDraft = { ...rest, status: 'undone', undoneAt: new Date().toISOString() }
+      const updated = await this.updateAlternatives(userId, taxYear, proposal => {
+        if (proposal.actionId === actionId) return undone
+        if (proposal.status !== 'applied' || !proposal.undoSnapshot || !shared.size) return afterChoiceUndo(proposal, actionId)
+        // Pass the pre-batch value and its provenance to the remaining owner.
+        // On the last undo it will restore exactly what preceded this batch.
+        let changed = false
+        const undoSnapshot = proposal.undoSnapshot.map(entry => {
+          if (shared.get(entry.key) !== proposal.actionId) return entry
+          const original = draft.action.undoSnapshot?.find(e => e.key === entry.key)
+          if (!original || original.previousValue === original.appliedValue) return entry
+          changed = true
+          return original
+        })
+        return changed ? { ...proposal, undoSnapshot } : proposal
+      }, history)
+      const updatedMessage = updated.find(m => m.id === draft.messageRecord.id)
+      if (!updatedMessage) throw new NotFoundError('ADVISOR_ACTION_NOT_FOUND', 'Dieser Vorschlag ist nicht mehr verfügbar.')
       await this.auditService.append({
         userId,
         action: 'WRITE',
@@ -698,7 +792,7 @@ export class AdvisorDrafts {
       })
       // The effect belongs to the confirmation: undone with it, recorded again by a re-apply.
       await this.effects?.forget(userId, actionId)
-      return { message: toMessageDto(updatedMessage), action: undone }
+      return { message: toMessageDto(updatedMessage), action: toPublicAction(undone) }
     })
   }
 

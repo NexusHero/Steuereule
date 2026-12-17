@@ -42,7 +42,8 @@ export function SubmissionScreen({
   const { t: tr } = useTranslation(APP_NS)
   const { confirmNotices, areNoticesConfirmed } = useShellState()
   const failureMessage = useApiFailureMessage()
-  const plausibility = usePlausibility(taxYear)
+  const isRunningYear = isRunningTaxYear(taxYear)
+  const plausibility = usePlausibility(taxYear, { printout: isRunningYear ? 'unavailable' : 'required' })
   const unlock = useUnlockControllerStatus(taxYear, { query: { enabled: onOpenElsterHelp !== undefined } })
   const viaElster = onOpenElsterHelp !== undefined && unlock.data?.data.filingPath === 'elster-ausfuellhilfe'
   const masterDataQuery = useMasterDataControllerRead()
@@ -88,7 +89,6 @@ export function SubmissionScreen({
   const step1Passed = !hasConflicts && noticesConfirmed
   const isJointFiling =
     isMarried && linkQuery.data?.data.filingType === 'zusammen'
-  const isRunningYear = isRunningTaxYear(taxYear)
   // The filing type is recorded with the partner (Kopplung): the comparison is an extra, never a gate.
   const canOpenPrintout = !isRunningYear && step1Passed
 

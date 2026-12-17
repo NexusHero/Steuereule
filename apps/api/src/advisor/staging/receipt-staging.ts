@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import {
   ADVISOR_LEGAL_SOURCES,
   addAmounts,
+  exactCentsFromText,
   amountCombination,
   dailyBenefitRecommendation,
   sameReceiptAgain,
@@ -23,6 +24,8 @@ import { dailyBenefitContext, dailyBenefitPaths } from './daily-benefit-paths.js
 import { ACCUMULATING_KEYS, combinationDrafts, eurText, periodsApart } from './document-amounts.js'
 import { DocumentDraftLookup } from './document-draft-lookup.js'
 import { StagedMessageWriter } from './staged-message-writer.js'
+
+const isReceiptAmount = (value: string) => /^\d+(?:\.\d{1,2})?$/.test(value)
 
 /**
  * Drafts read from a receipt or another uploaded document (not the LStB), each staged as one owl message,
@@ -46,7 +49,11 @@ export class ReceiptDraftStaging {
     const person = input.person ?? 'A'
     const dataUserId = input.digestUserId ?? userId
     const digest = await this.caseDigest.buildCaseDigest(dataUserId, taxYear)
-    const counted = input.countedItems
+    const invoice = input.companionFields?.['haushalt-handwerker-rechnungsbetrag']
+    const counted = input.countedItems?.map((item, index) =>
+      index === 0 && item.receiptId && isReceiptAmount(input.newValue)
+        ? { ...item, contributionCents: exactCentsFromText(input.newValue), ...(invoice ? { invoiceCents: exactCentsFromText(invoice) } : {}) }
+        : item)
     const proposal = (value: string, extra: Partial<AdvisorActionProposal> = {}): AdvisorActionProposal => {
       const sim = simulateAdvisorFieldDelta(digest, input.screen, input.field, value)
       return {
@@ -74,19 +81,19 @@ export class ReceiptDraftStaging {
       }
     }
     const target = { screen: input.screen, field: input.field, person }
-    const existing = /^\d+$/.test(input.newValue) ? await this.lookup.existingAmount(userId, taxYear, dataUserId, target, input.receiptId ?? null) : null
+    const existing = isReceiptAmount(input.newValue) ? await this.lookup.existingAmount(userId, taxYear, dataUserId, target, input.receiptId ?? null) : null
     // A sum's companions (a craftsman's invoice total) add up with it.
     const companionsAdded = async (): Promise<Record<string, string> | undefined> => {
       if (!input.companionFields) return undefined
       const entries: [string, string][] = []
       for (const [field, value] of Object.entries(input.companionFields)) {
         const key = `${input.screen}.${field}`
-        if (!ACCUMULATING_KEYS.has(key) || !/^\d+$/.test(value)) {
+        if (!ACCUMULATING_KEYS.has(key) || !isReceiptAmount(value)) {
           entries.push([field, value])
           continue
         }
         const base = existing?.companions?.[field] ?? (await this.confirmationService.readRawValue(dataUserId, taxYear, key).catch(() => null))
-        entries.push([field, base !== null && base !== undefined && /^\d+$/.test(base) ? addAmounts(base, value) : value])
+        entries.push([field, base !== null && base !== undefined && isReceiptAmount(base) ? addAmounts(base, value) : value])
       }
       return Object.fromEntries(entries)
     }
@@ -172,7 +179,9 @@ export class ReceiptDraftStaging {
           ? 'write'
           : ACCUMULATING_KEYS.has(`${screen}.${item.field}`)
             ? sumFieldCombination(existing.value, incoming, existing.source, false)
-            : amountCombination(existing.value, incoming, existing.source)
+            : item.accumulate && existing.fromDocument && existing.source === 'other' && Number(existing.value) > 0 && Number(incoming) === Number(existing.value)
+              ? 'ask'
+              : amountCombination(existing.value, incoming, existing.source)
       if (how === 'write') {
         rawActions.push(draft(incoming))
         continue
@@ -180,7 +189,7 @@ export class ReceiptDraftStaging {
       // A second insurer's statement for another part of the year adds up; „ersetzen“ would delete the first
       // insurer's premium (real-data run). Both ways stay where the periods overlap, a period is unknown (a
       // correction of the same statement, N2) or the value was typed.
-      if (how === 'ask' && item.accumulate === true && existing!.fromDocument && periodsApart(existing!.counted, item.countedItems)) {
+      if (how === 'ask' && item.accumulate === true && existing!.fromDocument && periodsApart(existing!.counted, item.countedItems, taxYear)) {
         const sum = addAmounts(existing!.value!, incoming)
         rawActions.push(
           draft(sum, {
@@ -198,10 +207,8 @@ export class ReceiptDraftStaging {
       rawActions.push(...combinationDrafts(draft, item.label, existing!, incoming, item.countedItems))
     }
     const question = await this.sickPayQuestion(taxYear, input)
-    // A daily benefit with a printed amount is proposed the only way the rules allow it (ADR-0093): as
-    // two paths the user chooses between, never as a value that is simply taken over. A sickness benefit
-    // and an accident benefit (UVG/SUVA) each go to their own field.
-    const benefit = question !== null && input.dailyBenefit && input.dailyBenefit.amountChf !== null ? { kind: input.dailyBenefit.kind, amountChf: input.dailyBenefit.amountChf } : null
+    // A remark alone cannot establish the contractual claim. Ask first and offer no sickness deduction.
+    const benefit = question !== null && input.dailyBenefit?.kind === 'accident' && input.dailyBenefit.amountChf !== null ? { kind: input.dailyBenefit.kind, amountChf: input.dailyBenefit.amountChf } : null
     const initialMeta: AdvisorMessageMeta = {
       sources: [input.sourceId],
       actions: rawActions,

@@ -59,6 +59,13 @@ describe('estimateMissingItems', () => {
 describe('missingItemText', () => {
   const item = (overrides: Partial<MissingItem>): MissingItem => ({ id: 'lohnsteuer', raw: 'lohnsteuer', person: 'A', known: true, target: { kind: 'tile', tile: 'lstb' }, ...overrides })
 
+  it('points to the missing transport instead of reporting contradictory days', () => {
+    const route = item({ id: 'entfernungspauschale', target: { kind: 'tile', tile: 'arbeitsweg' } })
+    expect(missingItemText(route, tr, 'Alex', { oneWayKm: 30, transport: null, publicHolidayRegion: 'BE' })).toContain('30 km · arbeitstage.feiertage.regionen.BE · arbeitstage.transportOffen')
+    expect(missingItemText(route, tr, 'Alex', { oneWayKm: 30, transport: 'pkw' })).toContain('fehlt.entfernungspauschale')
+    expect(missingItemText(item({}), tr, 'Alex', { oneWayKm: 30, transport: null })).toContain('fehlt.lohnsteuer')
+  })
+
   it('names the detail and the tile that holds it', () => {
     expect(missingItemText(item({}), tr, 'Alex')).toBe('cockpit.erstattung.fehlt.eigene {"was":"cockpit.erstattung.fehlt.lohnsteuer","wo":"cockpit.kachel.lstb.titel"}')
   })
@@ -94,6 +101,11 @@ describe('effectText', () => {
 })
 
 describe('heroDisplay', () => {
+  it('shows both cents in determined amounts and collapsed ranges', () => {
+    expect(heroDisplay({ kind: 'bestimmt', value: 52000.1 }, 'offen')).toBe('52.000,10\u00a0€')
+    expect(heroDisplay({ kind: 'spanne', from: 0.5, to: 0.5 }, 'offen')).toBe('0,50\u00a0€')
+  })
+
   it('shows a settled value as one figure', () => {
     expect(heroDisplay({ kind: 'bestimmt', value: 42000 }, 'offen')).toBe(formatEuro(42000))
     expect(heroDisplay({ kind: 'bestimmt' }, 'offen')).toBe(formatEuro(0))

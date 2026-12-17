@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { View, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Option, useTheme, type UiTheme } from '@steuereule/ui'
+import { useStromOptions } from './stromOptions'
 import { interviewOptionIcon } from '../interview/optionIcons'
-import { QUESTIONS, formatEuro, type Answers, type EntryStepId } from '@steuereule/core'
+import { QUESTIONS, isValidAnswer, formatEuro, isBusinessJob, type Answers, type EntryStepId } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { GlossaryHint } from '../shared/GlossaryHint'
-import { wholeEurosFrom } from '../shared/wholeEuros'
+import { wageInputText } from '../shared/germanNumber'
+import { interviewNumber, roundedInterviewAmount } from '../shared/interviewNumber'
 import { RiesterIncomeSuggestion } from '../shared/RiesterIncomeSuggestion'
 import { MaskLessonHint } from '../shared/MaskLessonHint'
 
@@ -21,6 +23,7 @@ export interface FieldCopy {
 
 export interface StromFieldsProps {
   readonly steps: readonly EntryStepId[]
+  readonly focusAmount?: boolean
   readonly draft: Answers
   readonly onChange: (id: EntryStepId, value: string) => void
   readonly copy: FieldCopy
@@ -35,9 +38,10 @@ export interface StromFieldsProps {
 }
 
 /** One page, many fields: every question of a Strom page in order, with notices in place. */
-export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, missing, taxYear }: StromFieldsProps) {
+export function StromFields({ steps, focusAmount = false, draft, onChange, copy, idPrefix, prior, missing, taxYear }: StromFieldsProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
+  const { selfEmployment } = useStromOptions()
   const styles = makeStyles(t)
   useEffect(() => {
     const first = missing?.values().next().value
@@ -69,11 +73,16 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
             <Text style={styles.label} nativeID={`strom-label-${id}`}>
               {copy.question(id)}
             </Text>
+            {isMissing && decl.form.kind === 'enum' ? (
+              <Text style={styles.missing} accessibilityLiveRegion="polite" testID={`strom-fehlt-${id}`}>
+                {tr('strom.antwortFehlt')}
+              </Text>
+            ) : null}
             {copy.help !== undefined && copy.help(id) !== '' ? <Text style={styles.help}>{copy.help(id)}</Text> : null}
             <GlossaryHint stepId={id} />
             {decl.form.kind === 'enum' ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s3 }}>
-                {decl.form.values.map((value) => (
+                {decl.form.values.filter((value) => id !== 'partner-job' || selfEmployment || !isBusinessJob(value)).map((value) => (
                   <View key={value} style={{ flexGrow: 1, flexBasis: 240, minWidth: 0 }}>
                     <Option style={{ flexGrow: 1, maxWidth: '100%' }} selected={draft[id] === value} onPress={() => onChange(id, value)} icon={interviewOptionIcon(id, value, draft[id] === value)} testID={`${idPrefix}-option-${id}-${value}`}>
                       {copy.option(id, value)}
@@ -82,18 +91,13 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
                 ))}
               </View>
             ) : (
-              <AmountField id={id} value={draft[id]} onChange={(v) => onChange(id, v)} label={copy.question(id)} idPrefix={idPrefix} prior={prior} />
+              <AmountField id={id} autoFocus={focusAmount && id === steps[0]} missing={isMissing} value={draft[id]} onChange={(v) => onChange(id, v)} label={copy.question(id)} idPrefix={idPrefix} prior={prior} />
             )}
             {/* The Strom's topic pages answer Person A's interview; B's answers come from the catalogue's chip. */}
             {id === 'riester-einnahmen-vorjahr' && taxYear !== undefined && draft[id] === undefined ? (
               <RiesterIncomeSuggestion wageYear={taxYear - 1} person="A" onTake={(value) => onChange(id, String(value))} />
             ) : null}
             {taxYear !== undefined && decl.form.kind !== 'enum' ? <MaskLessonHint taxYear={taxYear} screen="interview" field={id} /> : null}
-            {isMissing ? (
-              <Text style={styles.missing} accessibilityLiveRegion="polite" testID={`strom-fehlt-${id}`}>
-                {tr('strom.fehlt')}
-              </Text>
-            ) : null}
           </View>
         )
       })}
@@ -103,6 +107,8 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
 
 function AmountField({
   id,
+  autoFocus,
+  missing,
   value,
   onChange,
   label,
@@ -110,6 +116,8 @@ function AmountField({
   prior,
 }: {
   readonly id: EntryStepId
+  readonly autoFocus: boolean
+  readonly missing: boolean
   readonly value: string | undefined
   readonly onChange: (value: string) => void
   readonly label: string
@@ -121,8 +129,12 @@ function AmountField({
   const styles = makeStyles(t)
   const later = value === 'spaeter'
   const [typed, setTyped] = useState<string | null>(null)
+  const [rounded, setRounded] = useState<number | null>(null)
+  const form = QUESTIONS[id].form
+  const amount = form.kind !== 'enum' && form.money
+  const [invalid, setInvalid] = useState(false)
   const priorRaw = prior?.steps.has(id) === true ? prior.answers[id] : undefined
-  const priorValue = priorRaw !== undefined && /^\d+$/.test(priorRaw) && Number(priorRaw) > 0 ? Number(priorRaw) : null
+  const priorValue = priorRaw !== undefined && isValidAnswer(id, priorRaw) && Number(priorRaw) > 0 ? Number(priorRaw) : null
   return (
     <View>
       {priorValue !== null && prior !== undefined && value === undefined ? (
@@ -131,21 +143,34 @@ function AmountField({
         </Button>
       ) : null}
       <Input
-        type="numeric"
+        autoFocus={autoFocus}
+        type={amount ? 'decimal' : 'numeric'}
         mono
-        value={later ? '' : (typed ?? value ?? '')}
+        value={later ? '' : (typed ?? wageInputText(value))}
         onChange={(next) => {
-          // What is typed stays visible („2938,17“); what is kept is the whole amount, rounded.
+          // Keep the typed text until blur. Only whole-euro fields show a rounding hint.
           setTyped(next)
-          const n = wholeEurosFrom(next)
-          if (next.trim() === '') onChange('')
-          else if (n !== null) onChange(String(n))
+          setInvalid(false)
+          const parsed = interviewNumber(id, next)
+          setRounded(roundedInterviewAmount(next, parsed))
+          onChange(typeof parsed === 'number' ? String(parsed) : '')
         }}
-        onBlur={() => setTyped(null)}
+        onBlur={() => {
+          if (typed && interviewNumber(id, typed) === 'unreadable') setInvalid(true)
+          else setTyped(null)
+        }}
         placeholder={later ? tr('strom.spaeterMarkiert') : tr('katalog.amountPlaceholder')}
-        accessibilityLabel={`${label} (${tr('katalog.amountEinheit')})`}
+        accessibilityLabel={amount ? `${label} (${tr('katalog.amountEinheit')})` : label}
         testID={`${idPrefix}-input-${id}`}
       />
+      {rounded !== null && !later ? (
+        <Text style={styles.help} accessibilityLiveRegion="polite">{tr('katalog.rounded', { amount: formatEuro(rounded) })}</Text>
+      ) : null}
+      {invalid || missing ? (
+        <Text style={styles.missing} accessibilityLiveRegion="polite" testID={`strom-fehlt-${id}`}>
+          {tr(invalid ? (amount ? 'betrag.unlesbar' : 'arbeitstage.zahlUnlesbar') : 'strom.fehlt')}
+        </Text>
+      ) : null}
     </View>
   )
 }

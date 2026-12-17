@@ -1,3 +1,5 @@
+import { asCents } from '../common/cents'
+import { checkRentalRepairsCents } from './rental-repairs'
 import { describe, expect, it } from 'vitest'
 import { checkRentalRepairs, deserializeRentalRepairs, immediatelyDeductibleRepairsEur, serializeRentalRepairs } from './rental-repairs'
 
@@ -60,4 +62,14 @@ describe('the repairs deducted in the year (Anlage V Kz 36)', () => {
   it('deducts an undated invoice of a building bought more than three years before', () => {
     expect(immediatelyDeductibleRepairsEur({ repairs: [{ betrag: 50_000, datum: null }], acquiredOn: '2019-06-01', buildingCostEur: 200_000, taxYear: 2025 })).toBe(50_000)
   })
+})
+
+it('compares cents at the exact 15 percent boundary, including the last cent of room', () => {
+  const check = (net: number) => checkRentalRepairsCents({
+    acquiredOn: '2024-01-01', buildingCostEur: asCents(100_010),
+    repairs: [{ doneOn: '2025-03-01', netEur: asCents(net) }],
+  })
+  expect(check(15000)).toMatchObject({ limitEur: 15001, roomLeftEur: 1, exceeds: false })
+  expect(check(15001)).toMatchObject({ roomLeftEur: 0, exceeds: false })
+  expect(check(15002)).toMatchObject({ roomLeftEur: 0, exceeds: true })
 })

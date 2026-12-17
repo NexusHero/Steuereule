@@ -1,3 +1,4 @@
+import { asCents, scaleCents, FULL_PERCENT, type Cents } from '../../common/cents'
 import { accountFor, findAccount, type AccountConceptId, type BookingTaxKey, type ChartOfAccounts } from './accounts'
 
 /**
@@ -146,13 +147,13 @@ export function yearOf(date: IsoDate): number {
  * VAT contained in a gross amount, rounded half away from zero to the cent.
  * § 10 Abs. 1 Satz 2 UStG: the Entgelt is the gross amount less the VAT in it; rates of § 12 Abs. 1 and 2 UStG.
  */
-export function vatFromGross(gross: number, rate: number): number {
-  return Math.round((gross * rate) / (100 + rate))
+export function vatFromGross(gross: number, rate: number): Cents {
+  return scaleCents(asCents(gross), rate, FULL_PERCENT + rate)
 }
 
 /** VAT on an Entgelt at the rate of § 12 Abs. 1 or 2 UStG, rounded to the cent (amounts in cents). */
-export function vatOnNet(net: number, rate: number): number {
-  return Math.round((net * rate) / 100)
+export function vatOnNet(net: number, rate: number): Cents {
+  return scaleCents(asCents(net), rate, FULL_PERCENT)
 }
 
 function expandLine(chart: ChartOfAccounts, line: EntryDraftLine): JournalLine[] {
@@ -197,6 +198,7 @@ export function validateDraft(ledger: Ledger, draft: EntryDraft): readonly Ledge
   const lines = draft.lines.flatMap((l) => expandLine(ledger.chart, l))
   const debit = sum(lines.filter((l) => l.side === 'debit'))
   const credit = sum(lines.filter((l) => l.side === 'credit'))
+  if (!Number.isSafeInteger(debit) || !Number.isSafeInteger(credit)) errors.push(new LedgerError('invalid_amount', 'Die Buchungssumme ist zu groß.'))
   if (debit !== credit) errors.push(new LedgerError('unbalanced', `Soll ${debit} und Haben ${credit} sind nicht gleich.`))
   return errors
 }
@@ -280,7 +282,7 @@ function withinShortTime(date: IsoDate): boolean {
  * paid and due within ten days of the turn of the year (22.12. to 10.1., BFH X R 44/16): it counts in
  * the year it belongs to. Non-cash entries (depreciation, quick-path totals) count in their own year.
  */
-export function euerYearOf(entry: JournalEntry): number {
+export function euerYearOf(entry: Pick<JournalEntry, 'date' | 'regularPayment'>): number {
   const payment = entry.regularPayment
   if (payment === null) return yearOf(entry.date)
   if (!withinShortTime(entry.date) || !withinShortTime(payment.dueDate)) return yearOf(entry.date)

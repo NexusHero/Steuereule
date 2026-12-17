@@ -1,5 +1,6 @@
+import { asCents, certificateInCents, employeeIncomeCents } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
-import { answersFrom } from '../src/interview/answers.js'
+import { answersFrom, incomeAnswers, recordedProgressionClause } from '../src/interview/answers.js'
 import { interviewFieldAccess } from '../src/interview/interview-field-access.js'
 
 describe('answersFrom (#346)', () => {
@@ -29,4 +30,20 @@ describe('interviewFieldAccess.read (#346)', () => {
     expect(Object.keys(read)).toEqual(['__proto__'])
     expect(Object.getPrototypeOf(read)).toBe(Object.prototype)
   })
+})
+
+it('keeps side wages and replacement benefits separate from the choices that enable them', () => {
+  const { values, sideGross, answers } = incomeAnswers([
+    { questionId: 'nebenjob', value: 'Midijob' },
+    { questionId: 'nebenjob-brutto', value: asCents(1) },
+    { questionId: 'nebenjob-brutto', value: asCents(123401) },
+    { questionId: 'lohnersatz', value: 'Ja' },
+    { questionId: 'lohnersatz-betrag', value: asCents(50001) },
+  ])
+  expect(answers).toEqual({ nebenjob: 'Midijob', lohnersatz: 'Ja' })
+  expect(employeeIncomeCents(certificateInCents(null), answers, sideGross).einnahmen).toBe(123401)
+  expect(employeeIncomeCents(certificateInCents(null), {}, sideGross).einnahmen).toBe(0)
+  expect(recordedProgressionClause(values)).toEqual({ kind: 'lohnersatzleistungen', amount: 50001 })
+  expect(recordedProgressionClause({ ...values, lohnersatz: 'Nein' })).toEqual({ kind: 'keine' })
+  expect(recordedProgressionClause({ ...values, 'lohnersatz-betrag': 'spaeter' })).toEqual({ kind: 'nicht-angegeben' })
 })

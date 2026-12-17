@@ -22,6 +22,7 @@ export interface ChHealthStatementRead {
   readonly insurer: string
   readonly taxYear: number | null
   readonly insured: readonly InsuredPremium[]
+  readonly ambiguousAmount?: boolean
 }
 
 const STATEMENT = /(?:auszug|zusammenstellung|bescheinigung|(?:ü|u|ue|ii)bersicht)\s+f(?:ü|u|ue|ii)r\s+(?:die\s+|ihre\s+)?steuererkl|kostenzusammenstellung\s+f(?:ü|u|ue|ii)r|steuerbescheinigung|tax\s+statement/i
@@ -34,15 +35,20 @@ export function looksLikeChHealthStatement(text: string): boolean {
 }
 
 /** CHF amounts: „1'234.50“, „456.70“, OCR „0:00“. */
-const CHF = /\d{1,3}(?:['’]\d{3})*[.:]\d{2}(?!\d)/g
+// Read the entire column, never a three-digit suffix or part of a printed date.
+const CHF = /(?<![\d.,:'’])(?:\d{1,3}(?:['’\u00a0\u202f ]\d{3}){1,3}|\d{1,12})[.,:]\d{2}(?!\d|[.,:]\d)/g
 
 function centsOf(token: string): number {
   return Number(token.replace(/\D/g, ''))
 }
 
+function lastToken(line: string): string | undefined {
+  return [...line.matchAll(CHF)].at(-1)?.[0]
+}
+
 function lastAmount(line: string): number | null {
-  const all = [...line.matchAll(CHF)]
-  return all.length > 0 ? centsOf(all.at(-1)![0]) : null
+  const token = lastToken(line)
+  return token ? centsOf(token) : null
 }
 
 function insurerOf(text: string): string {
@@ -99,12 +105,22 @@ function personLine(line: string): { readonly name: string; readonly insuredNo: 
   return insuredNo === null ? null : { name: padding + printed, insuredNo }
 }
 
-function readBlock(block: readonly string[], name: string, insuredNo: string | null): InsuredPremium {
+function readBlock(block: readonly string[], name: string, insuredNo: string | null): InsuredPremium | null {
   // Only the basic insurance (KVG) counts; supplementary cover (VVG) is another line and stays out.
   const premiumLines = block.filter((l) => PREMIUM.test(l) && BASIC_INSURANCE.test(l) && !/\bVVG\b|zusatzversicherung/i.test(l) && lastAmount(l) !== null)
-  const total = block.find((l) => /(?:total\s+versicherungspr|pr(?:ä|a)mientotal)/i.test(l) && lastAmount(l) !== null)
-  const premiumCents = premiumLines.length > 0 ? premiumLines.reduce((s, l) => s + lastAmount(l)!, 0) : total ? lastAmount(total)! : 0
+  const total = block.find((l) => !/\bVVG\b|zusatzversicherung/i.test(l) && /(?:total\s+versicherungspr|pr(?:ä|a)mientotal)/i.test(l) && lastAmount(l) !== null)
+  const detail = premiumLines.filter((line) => !/total|summe/i.test(line))
+  const rows = detail.length > 0 ? detail : premiumLines
+  const premiumCents = rows.length > 0 ? rows.reduce((s, l) => s + lastAmount(l)!, 0) : total ? lastAmount(total)! : 0
   const selfLine = block.find((l) => /total\s+selbstgetragene|total\s+ihres\s+kostenanteils/i.test(l) && lastAmount(l) !== null)
+  // OCR can join a month count to a premium ("12 350.00") using any of the
+  // spaces accepted by CHF. Check the detail sum against the annual total.
+  // The total itself can use a typographic thousands separator, not a column gap.
+  const plainGap = (line: string) => lastToken(line)?.includes(' ') === true
+  const spacedDetail = rows.some(line => /\s/u.test(lastToken(line) ?? ''))
+  if (spacedDetail && (!total || plainGap(total) || lastAmount(total) !== premiumCents)) return null
+  if (!rows.length && total && plainGap(total)) return null
+  if (selfLine && plainGap(selfLine)) return null
   const period = premiumLines.map((l) => /\d{2}\.\d{2}\.\d{4}\s*-\s*\d{2}\.\d{2}\.\d{4}/.exec(l)?.[0]).find(Boolean) ?? null
   return { name: name.trim(), insuredNo: insuredNo?.replace(/\s/g, '') || null, premiumCents, selfBorneCents: selfLine ? lastAmount(selfLine)! : 0, period }
 }
@@ -113,7 +129,7 @@ export function parseChHealthStatement(text: string): ChHealthStatementRead {
   const lines = (text ?? '').split(/\r?\n/)
   const year = /steuererkl(?:ä|a)rung\s+(20\d{2})|zusammenstellung\s+f(?:ü|u|ii)r\s+(20\d{2})/i.exec(text ?? '')
   const taxYear = year ? Number(year[1] ?? year[2]) : null
-  const insured: InsuredPremium[] = []
+  const insured: (InsuredPremium | null)[] = []
 
   for (const block of blocks(lines, (l) => personLine(l) !== null)) {
     const person = personLine(block[0]!)!
@@ -126,10 +142,12 @@ export function parseChHealthStatement(text: string): ChHealthStatementRead {
   }
   // The same person twice (a statement printed with a detail page) counts once.
   const seen = new Set<string>()
+  const valid = insured.filter((p): p is InsuredPremium => p !== null)
   return {
     insurer: insurerOf(text ?? ''),
     taxYear,
-    insured: insured.filter((p) => {
+    ...(valid.length < insured.length ? { ambiguousAmount: true } : {}),
+    insured: valid.filter((p) => {
       const key = `${p.insuredNo ?? p.name.toLowerCase()}`
       if (seen.has(key) || p.premiumCents === 0) return false
       seen.add(key)

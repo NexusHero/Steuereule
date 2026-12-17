@@ -1,5 +1,5 @@
-import { PENSION_FIELDS, type PensionFieldId } from '@steuereule/core'
-import type { ScreenAccess } from '../common/screen-access.js'
+import { PENSION_FIELDS } from '@steuereule/core'
+import { fieldCents, fieldText, type ScreenAccess } from '../common/screen-access.js'
 import type { PensionRepository } from './pension.repository.js'
 
 export const PENSION_ACCESS_FIELDS = ['rentenart', ...PENSION_FIELDS] as const
@@ -20,8 +20,12 @@ export function pensionFieldAccess(pension: PensionRepository): ScreenAccess {
       }
     },
     async write(userId, taxYear, _instance, field, value) {
-      if (field === 'rentenart') await pension.setPensionKind(userId, taxYear, value)
-      else await pension.setField(userId, taxYear, field as PensionFieldId, value)
+      if (field === 'rentenart') await pension.setPensionKind(userId, taxYear, fieldText(value))
+      else if (field === 'jahresbetrag' || field === 'rentenfreibetrag') {
+        await pension.setField(userId, taxYear, field, value === null || value === 'unklar' ? value : fieldCents(value))
+      } else if (field === 'rentenbeginnJahr' || field === 'alterBeiRentenbeginn') {
+        await pension.setField(userId, taxYear, field, fieldText(value))
+      } else return false
       return true
     },
   }

@@ -32,7 +32,7 @@ describe('the local preview chat', () => {
     const digest = localDigest(2024, [card])
     expect(digest.taxYear).toBe(2024)
     expect(digest.filingStatus).toBe(DEFAULT_LOCAL_DIGEST.filingStatus)
-    expect(digest.openOwlHints).toEqual([{ id: 'k1', fingerprint: 'f1', title: 'Laptop', message: 'Absetzbar?', sourceId: 'estg-9-1', amountEur: 120 }])
+    expect(digest.openOwlHints).toEqual([{ id: 'k1', fingerprint: 'f1', title: 'Laptop', message: 'Absetzbar?', sourceId: 'estg-9-1', amountCent: 12000 }])
   })
 
   it('drops the replaced turn and everything after it', () => {

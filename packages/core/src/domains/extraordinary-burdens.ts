@@ -1,4 +1,4 @@
-import { amountFromAnswer, type Answers } from './answers'
+import { asCents, centsFromEuro, euroFromCents, shareHalfUp, type Cents } from '../common/cents'
 import { getTaxYearParameters, type ReasonableBurdenParameters, type UnsupportedTaxYear } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
 
@@ -38,7 +38,7 @@ export function burdenChildrenBracket(kinderAnswer: string | undefined, recorded
   return '0'
 }
 
-function resolveBracket(input: ExtraordinaryBurdenInput): BurdenChildrenBracket {
+function resolveBracket(input: Pick<ExtraordinaryBurdenInput, 'childrenCount' | 'childrenBracket'>): BurdenChildrenBracket {
   if (input.childrenBracket !== undefined) return input.childrenBracket
   const count = input.childrenCount ?? 0
   if (!Number.isInteger(count) || count < 0) {
@@ -74,34 +74,44 @@ export function calculateExtraordinaryBurden(input: ExtraordinaryBurdenInput): E
   }
 
   if (!isSupportedIncomeTaxYear(input.year)) return { kind: 'unsupported-year', year: input.year }
-  const params = getTaxYearParameters(input.year).reasonableBurden
-  const [rate1, rate2, rate3] = ratesFor(params, input.filing, resolveBracket(input))
-
-  const gdeCents = Math.round(input.gdeEur * 100)
-  const tier1LimitCents = Math.round(params.tier1MaxGdeEur * 100)
-  const tier2LimitCents = Math.round(params.tier2MaxGdeEur * 100)
-
-  const tier1Base = Math.min(gdeCents, tier1LimitCents)
-  const tier2Base = Math.max(0, Math.min(gdeCents, tier2LimitCents) - tier1LimitCents)
-  const tier3Base = Math.max(0, gdeCents - tier2LimitCents)
-
-  const burdenCents =
-    Math.round(tier1Base * rate1) + Math.round(tier2Base * rate2) + Math.round(tier3Base * rate3)
-  const expensesCents = Math.round(input.expensesEur * 100)
-  const deductibleCents = Math.max(0, expensesCents - burdenCents)
-
+  const { reasonableBurdenCents, deductibleCents } = burdenInCents({
+    ...input, year: input.year, gdeCents: centsFromEuro(input.gdeEur), expensesCents: centsFromEuro(input.expensesEur),
+  })
   return {
     kind: 'known',
-    reasonableBurdenCents: burdenCents,
-    reasonableBurdenEur: burdenCents / 100,
+    reasonableBurdenCents,
+    reasonableBurdenEur: euroFromCents(reasonableBurdenCents),
     deductibleCents,
-    deductibleEur: deductibleCents / 100,
+    deductibleEur: euroFromCents(deductibleCents),
   }
 }
 
-export function extraordinaryBurdenFromAnswers(answers: Answers): number {
-  if (answers['gesundheit-gate'] !== 'Ja') return 0
-  // § 33 EStG: only what the taxpayer bore — costs less what was reimbursed (ADR-0090).
-  const costs = amountFromAnswer(answers['gesundheit-betrag']) ?? 0
-  return Math.max(0, costs - (amountFromAnswer(answers['gesundheit-erstattung']) ?? 0))
+/** § 33 Abs. 3 EStG, BFH VI R 75/14. Apply each marginal rate to its own tier, rounded to the nearest cent. */
+export function burdenInCents(input: Pick<ExtraordinaryBurdenInput, 'filing' | 'childrenCount' | 'childrenBracket'> & {
+  readonly year: IncomeTaxYear
+  readonly gdeCents: Cents
+  readonly expensesCents: Cents
+}) {
+  const { gdeCents, expensesCents } = input
+  if (gdeCents < 0 || expensesCents < 0) throw new RangeError('Expected non-negative income and expenses')
+  const params = getTaxYearParameters(input.year).reasonableBurden
+  const [rate1, rate2, rate3] = ratesFor(params, input.filing, resolveBracket(input))
+
+  const tier1LimitCents = centsFromEuro(params.tier1MaxGdeEur)
+  const tier2LimitCents = centsFromEuro(params.tier2MaxGdeEur)
+  const tier1Base = asCents(Math.min(gdeCents, tier1LimitCents))
+  const tier2Base = asCents(Math.max(0, Math.min(gdeCents, tier2LimitCents) - tier1LimitCents))
+  const tier3Base = asCents(Math.max(0, gdeCents - tier2LimitCents))
+  const reasonableBurdenCents = asCents(
+    shareHalfUp(tier1Base, rate1) + shareHalfUp(tier2Base, rate2) + shareHalfUp(tier3Base, rate3),
+  )
+  return { reasonableBurdenCents, deductibleCents: asCents(Math.max(0, expensesCents - reasonableBurdenCents)) }
+}
+
+/** § 33 EStG (ADR-0090). Subtract reimbursements per person before combining household expenses. */
+export function netHealthExpensesCent(values: Readonly<Record<string, string | Cents | undefined>>): Cents {
+  const billed = values['gesundheit-betrag']
+  if (values['gesundheit-gate'] !== 'Ja' || typeof billed !== 'number') return asCents(0)
+  const reimbursed = values['gesundheit-erstattung']
+  return asCents(Math.max(0, billed - (typeof reimbursed === 'number' ? reimbursed : 0)))
 }

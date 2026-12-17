@@ -1,16 +1,16 @@
+import { moneyCount, moneyUnit } from '../../common/money-unit.js'
 // Typed wire shapes of the derived results (ADR-0101): closing, VAT, trade tax, losses, assets, catalogues,
-// and the profile/mapping inputs the app edits. Units are stated on every amount: `Cents` (integer cents)
-// or `Eur` (euros as numbers, two decimals at most).
+// and the profile/mapping inputs the app edits. Both Cents and legacy Eur fields carry cents internally.
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator'
-import { BANK_CSV_PRESETS, CATALOG_PROFESSIONS, CHURCH_CODES, FREE_ACTIVITIES, USEFUL_LIVES, type ChurchCode } from '@steuereule/core'
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator'
+import { BANK_CSV_PRESETS, CATALOG_PROFESSIONS, CHURCH_CODES, FREE_ACTIVITIES, USEFUL_LIVES, type ChurchCode, type Cents } from '@steuereule/core'
 import type { InputVatCorrectionLine, PayrollOverview, VatPrepaymentOverview } from '../views.js'
 
 export const ASSET_CATEGORIES = Object.keys(USEFUL_LIVES) as (keyof typeof USEFUL_LIVES)[]
-const EUR = { type: Number, description: 'Euros.' } as const
-const CENTS = { type: Number, description: 'Integer cents.' } as const
-const BY_KEY = { type: 'object', additionalProperties: { type: 'number' } } as const
+const AMOUNT = { ...moneyCount('cent'), description: 'Euros.' } as const
+const CENTS = { ...moneyUnit('minor'), type: 'integer', description: 'Integer cents.' } as const
+const BY_KEY = { ...moneyUnit('minor'), type: 'object', additionalProperties: { type: 'number' } } as const
 
 // ---------------------------------------------------------------------------------------------------
 // Errors and integrity
@@ -61,37 +61,37 @@ export class ProfessionAnswersDto {
 }
 
 export class FinancingComponentsDto {
-  @ApiPropertyOptional({ ...EUR, description: '§ 8 Nr. 1 a GewStG: Entgelte für Schulden, euros.' }) @IsOptional() @IsNumber() @Min(0) debtChargesEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '§ 8 Nr. 1 b: Renten und dauernde Lasten, euros.' }) @IsOptional() @IsNumber() @Min(0) annuitiesEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '§ 8 Nr. 1 c: Gewinnanteile stiller Gesellschafter, euros.' }) @IsOptional() @IsNumber() @Min(0) silentPartnerSharesEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '§ 8 Nr. 1 d: Miete/Leasing beweglicher Wirtschaftsgüter, euros.' }) @IsOptional() @IsNumber() @Min(0) rentMovableEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '§ 8 Nr. 1 d: dieselbe für E-Fahrzeuge und Fahrräder, euros.' }) @IsOptional() @IsNumber() @Min(0) rentMovableLowEmissionEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '§ 8 Nr. 1 e: Miete/Pacht unbeweglicher Wirtschaftsgüter, euros.' }) @IsOptional() @IsNumber() @Min(0) rentImmovableEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '§ 8 Nr. 1 f: Lizenzen und Konzessionen, euros.' }) @IsOptional() @IsNumber() @Min(0) licencesEur?: number | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '§ 8 Nr. 1 a GewStG: Entgelte für Schulden, euros.' }) @IsOptional() @IsInt() @Min(0) debtChargesEur?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '§ 8 Nr. 1 b: Renten und dauernde Lasten, euros.' }) @IsOptional() @IsInt() @Min(0) annuitiesEur?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '§ 8 Nr. 1 c: Gewinnanteile stiller Gesellschafter, euros.' }) @IsOptional() @IsInt() @Min(0) silentPartnerSharesEur?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '§ 8 Nr. 1 d: Miete/Leasing beweglicher Wirtschaftsgüter, euros.' }) @IsOptional() @IsInt() @Min(0) rentMovableEur?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '§ 8 Nr. 1 d: dieselbe für E-Fahrzeuge und Fahrräder, euros.' }) @IsOptional() @IsInt() @Min(0) rentMovableLowEmissionEur?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '§ 8 Nr. 1 e: Miete/Pacht unbeweglicher Wirtschaftsgüter, euros.' }) @IsOptional() @IsInt() @Min(0) rentImmovableEur?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '§ 8 Nr. 1 f: Lizenzen und Konzessionen, euros.' }) @IsOptional() @IsInt() @Min(0) licencesEur?: Cents | undefined
 }
 
 export class TradeTaxInputsDto {
   @ApiPropertyOptional({ type: FinancingComponentsDto, nullable: true }) @IsOptional() @ValidateNested() @Type(() => FinancingComponentsDto) financing?: FinancingComponentsDto | null | undefined
-  @ApiPropertyOptional({ ...EUR, nullable: true, description: 'Further additions (§ 8 Nr. 4–12 GewStG), euros.' }) @IsOptional() @IsNumber() @Min(0) otherAdditionsEur?: number | null | undefined
-  @ApiPropertyOptional({ ...EUR, nullable: true, description: 'Einheitswert of the business land for § 9 Nr. 1 GewStG, euros.' }) @IsOptional() @IsNumber() @Min(0) einheitswertEur?: number | null | undefined
-  @ApiPropertyOptional({ ...EUR, nullable: true, description: 'Further deductions (§ 9 Nr. 2–10), euros.' }) @IsOptional() @IsNumber() @Min(0) otherDeductionsEur?: number | null | undefined
-  @ApiPropertyOptional({ ...EUR, nullable: true, description: 'Gewerbeverlust carried forward (§ 10a GewStG), euros.' }) @IsOptional() @IsNumber() @Min(0) lossCarriedForwardEur?: number | null | undefined
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: 'Further additions (§ 8 Nr. 4–12 GewStG), euros.' }) @IsOptional() @IsInt() @Min(0) otherAdditionsEur?: Cents | null | undefined
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: 'Einheitswert of the business land for § 9 Nr. 1 GewStG, euros.' }) @IsOptional() @IsInt() @Min(0) einheitswertEur?: Cents | null | undefined
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: 'Further deductions (§ 9 Nr. 2–10), euros.' }) @IsOptional() @IsInt() @Min(0) otherDeductionsEur?: Cents | null | undefined
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: 'Gewerbeverlust carried forward (§ 10a GewStG), euros.' }) @IsOptional() @IsInt() @Min(0) lossCarriedForwardEur?: Cents | null | undefined
 }
 
 export class LossFactsDto {
-  @ApiPropertyOptional({ ...EUR, nullable: true, description: 'Verbleibender Verlustvortrag of the last Feststellungsbescheid, euros.' }) @IsOptional() @IsNumber() @Min(0) carriedForwardEur?: number | null | undefined
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: 'Verbleibender Verlustvortrag of the last Feststellungsbescheid, euros.' }) @IsOptional() @IsInt() @Min(0) carriedForwardEur?: Cents | null | undefined
   @ApiPropertyOptional({ type: Boolean, nullable: true, description: '§ 10d Abs. 1 Satz 5: waive the Rücktrag (as a whole).' }) @IsOptional() @IsBoolean() waiveCarryBack?: boolean | null | undefined
-  @ApiPropertyOptional({ type: [Number], nullable: true, description: 'What the GdE of the year before and the second year before still offers, euros: [y−1, y−2].' })
-  @IsOptional() @IsArray() @ArrayMaxSize(2) @IsNumber({}, { each: true }) roomEur?: readonly [number, number] | null | undefined
-  @ApiPropertyOptional({ ...EUR, nullable: true, description: 'A later year’s loss carried back into this year, euros.' }) @IsOptional() @IsNumber() @Min(0) carriedBackEur?: number | null | undefined
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: 'array', items: { type: 'integer' }, nullable: true, description: 'What the GdE of the year before and the second year before still offers, euros: [y−1, y−2].' })
+  @IsOptional() @IsArray() @ArrayMinSize(2) @ArrayMaxSize(2) @IsInt({ each: true }) roomEur?: readonly [Cents, Cents] | null | undefined
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: 'A later year’s loss carried back into this year, euros.' }) @IsOptional() @IsInt() @Min(0) carriedBackEur?: Cents | null | undefined
 }
 
 export class PartnershipShareDto {
   @ApiProperty({ type: String }) @IsString() @MaxLength(200) name!: string
   @ApiProperty({ enum: ['freiberuf', 'gewerbe'] }) @IsIn(['freiberuf', 'gewerbe']) kind!: 'freiberuf' | 'gewerbe'
-  @ApiProperty({ ...EUR, description: 'Share of the profit per Feststellungsbescheid, euros (negative for a loss).' }) @IsNumber() profitEur!: number
-  @ApiPropertyOptional({ ...EUR, description: 'Share of the Gewerbesteuer-Messbetrag (§ 35), euros.' }) @IsOptional() @IsNumber() baseAmountEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'Share of the Gewerbesteuer actually due (§ 35), euros.' }) @IsOptional() @IsNumber() tradeTaxEur?: number | undefined
+  @ApiProperty({ ...AMOUNT, description: 'Share of the profit per Feststellungsbescheid, euros (negative for a loss).' }) @IsInt() profitEur!: Cents
+  @ApiPropertyOptional({ ...AMOUNT, description: 'Share of the Gewerbesteuer-Messbetrag (§ 35), euros.' }) @IsOptional() @IsInt() baseAmountEur?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: 'Share of the Gewerbesteuer actually due (§ 35), euros.' }) @IsOptional() @IsInt() tradeTaxEur?: Cents | undefined
 }
 
 /** A CSV column: by header name (`nth` for a repeated header, 1 = first) or by position (`index`, 0 = first). */
@@ -156,17 +156,17 @@ export class EuerTotalsDto {
 
 export class ProfitLineDto {
   @ApiProperty({ type: String, description: 'EuerKey.' }) key!: string
-  @ApiProperty(EUR) amountEur!: number
-  @ApiProperty({ ...EUR, description: 'What the profit counts of it, euros.' }) countedEur!: number
-  @ApiProperty({ ...EUR, description: 'Signed effect on the profit, euros.' }) effectEur!: number
+  @ApiProperty(AMOUNT) amountEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'What the profit counts of it, euros.' }) countedEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Signed effect on the profit, euros.' }) effectEur!: Cents
 }
 
 export class EuerProfitDto {
-  @ApiProperty(EUR) incomeEur!: number
-  @ApiProperty(EUR) expensesEur!: number
-  @ApiProperty(EUR) nonDeductibleEur!: number
-  @ApiProperty(EUR) profitBeforeIabEur!: number
-  @ApiProperty({ ...EUR, description: 'Gewinn, euros (negative = Verlust).' }) profitEur!: number
+  @ApiProperty(AMOUNT) incomeEur!: Cents
+  @ApiProperty(AMOUNT) expensesEur!: Cents
+  @ApiProperty(AMOUNT) nonDeductibleEur!: Cents
+  @ApiProperty(AMOUNT) profitBeforeIabEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Gewinn, euros (negative = Verlust).' }) profitEur!: Cents
   @ApiProperty({ type: [ProfitLineDto] }) lines!: readonly ProfitLineDto[]
   @ApiProperty({ type: [String], description: 'Restricted expenses entered as totals only; the user should check them.' }) openPoints!: readonly string[]
 }
@@ -238,44 +238,50 @@ export class ClosingDto {
 // Umsatzsteuer
 
 export class NetByRateDto {
-  @ApiPropertyOptional({ ...EUR, description: '19 %, euros.' }) standard?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '7 %, euros.' }) reduced?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: '0 %, euros.' }) zero?: number | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '19 %, euros.' }) standard?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '7 %, euros.' }) reduced?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: '0 %, euros.' }) zero?: Cents | undefined
 }
 
 export class VatFiguresDto {
+  @ApiPropertyOptional({ type: NetByRateDto }) intraEuAcquisitionNetEur?: NetByRateDto
+  @ApiPropertyOptional(AMOUNT) reverseChargeEuServicesNetEur?: Cents
+  @ApiPropertyOptional(AMOUNT) reverseChargeOtherNetEur?: Cents
+  @ApiPropertyOptional(AMOUNT) reverseChargeEuServicesReducedNetEur?: Cents
+  @ApiPropertyOptional(AMOUNT) reverseChargeOtherReducedNetEur?: Cents
+  @ApiPropertyOptional(AMOUNT) euServicesNetEur?: Cents
   @ApiProperty({ type: NetByRateDto, description: 'Taxable net turnover per rate, euros.' }) taxableNetEur!: NetByRateDto
   @ApiProperty({ type: NetByRateDto, description: '§ 13b net fees received, euros.' }) reverseChargeNetEur!: NetByRateDto
-  @ApiProperty(EUR) taxFreeWithDeductionEur!: number
-  @ApiProperty(EUR) taxFreeWithoutDeductionEur!: number
-  @ApiProperty({ ...EUR, description: 'Turnover as Kleinunternehmer, euros.' }) smallBusinessTurnoverEur!: number
-  @ApiProperty(EUR) inputVatEur!: number
+  @ApiProperty(AMOUNT) taxFreeWithDeductionEur!: Cents
+  @ApiProperty(AMOUNT) taxFreeWithoutDeductionEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Turnover as Kleinunternehmer, euros.' }) smallBusinessTurnoverEur!: Cents
+  @ApiProperty(AMOUNT) inputVatEur!: Cents
 }
 
 export class OutputVatDto {
-  @ApiProperty(EUR) standard!: number
-  @ApiProperty(EUR) reduced!: number
-  @ApiProperty(EUR) zero!: number
+  @ApiProperty(AMOUNT) standard!: Cents
+  @ApiProperty(AMOUNT) reduced!: Cents
+  @ApiProperty(AMOUNT) zero!: Cents
 }
 
 export class VatResultDto {
   @ApiProperty({ type: OutputVatDto, description: 'Output VAT per rate, euros.' }) outputVat!: OutputVatDto
-  @ApiProperty(EUR) reverseChargeVatEur!: number
-  @ApiProperty(EUR) inputVatDeductibleEur!: number
-  @ApiProperty({ ...EUR, description: 'The Vorsteuerberichtigung of the year inside the VAT (§ 15a UStG): positive more input tax, negative to pay back.' }) inputVatCorrectionEur!: number
-  @ApiProperty({ ...EUR, description: 'Umsatzsteuer of the year before the prepayments, euros.' }) vatOfYearEur!: number
-  @ApiProperty(EUR) prepaymentsEur!: number
-  @ApiProperty({ ...EUR, description: 'Positive = Abschlusszahlung, negative = Erstattung, euros.' }) balanceEur!: number
+  @ApiProperty(AMOUNT) reverseChargeVatEur!: Cents
+  @ApiProperty(AMOUNT) inputVatDeductibleEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'The Vorsteuerberichtigung of the year inside the VAT (§ 15a UStG): positive more input tax, negative to pay back.' }) inputVatCorrectionEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Umsatzsteuer of the year before the prepayments, euros.' }) vatOfYearEur!: Cents
+  @ApiProperty(AMOUNT) prepaymentsEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Positive = Abschlusszahlung, negative = Erstattung, euros.' }) balanceEur!: Cents
 }
 
 export class SmallBusinessCheckDto {
   @ApiProperty({ type: Boolean, description: 'The § 19 UStG limits are kept by the book’s turnover.' }) eligible!: boolean
-  @ApiProperty({ type: Number, description: 'Limit for the year before (in the founding year: for the running year), euros.' }) priorYearLimitEur!: number
-  @ApiProperty({ type: Number, description: 'Limit for the running year, euros.' }) currentYearLimitEur!: number
+  @ApiProperty({ ...moneyCount('cent'), description: 'Limit for the year before (in the founding year: for the running year), euros.' }) priorYearLimitEur!: Cents
+  @ApiProperty({ ...moneyCount('cent'), description: 'Limit for the running year, euros.' }) currentYearLimitEur!: Cents
   @ApiProperty({ enum: ['prior_year', 'current_year'], nullable: true, description: 'Which limit is crossed.' }) crossed!: 'prior_year' | 'current_year' | null
   @ApiProperty({ type: Boolean, description: 'The business started this year (§ 19 Abs. 2 UStG nF, Abschn. 19.1 Abs. 4 UStAE).' }) foundingYear!: boolean
   @ApiProperty({ type: Boolean, description: 'The turnover of the year before is known from its book.' }) priorYearKnown!: boolean
-  @ApiProperty(EUR) turnoverEur!: number
+  @ApiProperty(AMOUNT) turnoverEur!: Cents
   @ApiProperty({ type: Boolean, description: 'False when the profile claims the rule although a limit is crossed.' }) matchesProfile!: boolean
   @ApiProperty({ type: String, nullable: true, description: 'From 2025: the date of the supply that passed the running year’s limit; it and every later one are taxed (§ 19 Abs. 1 Satz 1 UStG).' }) taxedFrom!: string | null
 }
@@ -283,7 +289,7 @@ export class SmallBusinessCheckDto {
 export class InputVatCorrectionLineDto implements InputVatCorrectionLine {
   @ApiProperty({ type: String }) assetId!: string
   @ApiProperty({ type: String }) label!: string
-  @ApiProperty(EUR) correctionEur!: number
+  @ApiProperty(AMOUNT) correctionEur!: Cents
   @ApiProperty({ type: Boolean, description: 'Above 6.000 € or in the year of a sale: already in the Voranmeldung (§ 44 Abs. 3 UStDV).' }) inPrepayment!: boolean
 }
 
@@ -299,16 +305,16 @@ export class VatReturnDto {
 // Gewerbesteuer
 
 export class TradeTaxResultDto {
-  @ApiProperty(EUR) additionsEur!: number
-  @ApiProperty(EUR) deductionsEur!: number
-  @ApiProperty(EUR) tradeIncomeBeforeLossEur!: number
-  @ApiProperty({ ...EUR, description: '§ 10a GewStG: Gewerbeverlust (Fehlbetrag) of earlier years used this year, euros — why the Gewerbeertrag is below Gewinn + Hinzurechnungen − Kürzungen.' }) lossUsedEur!: number
-  @ApiProperty({ ...EUR, description: 'Gewerbeverlust left to carry forward (§ 10a Satz 6), euros.' }) lossRemainingEur!: number
-  @ApiProperty(EUR) roundedTradeIncomeEur!: number
-  @ApiProperty(EUR) allowanceEur!: number
-  @ApiProperty({ ...EUR, description: 'Steuermessbetrag, whole euros.' }) baseAmountEur!: number
+  @ApiProperty(AMOUNT) additionsEur!: Cents
+  @ApiProperty(AMOUNT) deductionsEur!: Cents
+  @ApiProperty(AMOUNT) tradeIncomeBeforeLossEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: '§ 10a GewStG: Gewerbeverlust (Fehlbetrag) of earlier years used this year, euros — why the Gewerbeertrag is below Gewinn + Hinzurechnungen − Kürzungen.' }) lossUsedEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Gewerbeverlust left to carry forward (§ 10a Satz 6), euros.' }) lossRemainingEur!: Cents
+  @ApiProperty(AMOUNT) roundedTradeIncomeEur!: Cents
+  @ApiProperty(AMOUNT) allowanceEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Steuermessbetrag, whole euros.' }) baseAmountEur!: Cents
   @ApiProperty({ type: Number, description: 'Hebesatz in percent.' }) multiplierPercent!: number
-  @ApiProperty(EUR) tradeTaxEur!: number
+  @ApiProperty(AMOUNT) tradeTaxEur!: Cents
 }
 
 export class TradeTaxMultiplierDto {
@@ -319,14 +325,15 @@ export class TradeTaxMultiplierDto {
 }
 
 export class BookFinancingDto {
-  @ApiProperty({ ...EUR, description: 'Interest booked as expense (§ 8 Nr. 1 Buchst. a GewStG).' }) debtChargesEur!: number
-  @ApiProperty({ ...EUR, description: 'Rent and leasing of movable assets, the car leasing included (Buchst. d).' }) rentMovableEur!: number
-  @ApiProperty({ ...EUR, description: 'Rent of the premises, garage and parking space (Buchst. e).' }) rentImmovableEur!: number
+  @ApiProperty({ ...AMOUNT, description: 'Interest booked as expense (§ 8 Nr. 1 Buchst. a GewStG).' }) debtChargesEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Rent and leasing of movable assets, the car leasing included (Buchst. d).' }) rentMovableEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Rent of the premises, garage and parking space (Buchst. e).' }) rentImmovableEur!: Cents
 }
 
 export class TradeTaxDto {
+  @ApiPropertyOptional({ type: TradeTaxInputsDto, description: 'Inputs used for this return, including financing from the ledger.' }) inputs?: TradeTaxInputsDto
   @ApiProperty({ enum: ['berechnet', 'offen', 'entfaellt'] }) status!: 'berechnet' | 'offen' | 'entfaellt'
-  @ApiPropertyOptional({ ...EUR, description: 'status berechnet: the Gewinn aus Gewerbebetrieb the return starts from, euros.' }) profitEur?: number | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: 'status berechnet: the Gewinn aus Gewerbebetrieb the return starts from, euros.' }) profitEur?: Cents | undefined
   @ApiPropertyOptional({ type: TradeTaxResultDto, description: 'status berechnet.' }) result?: TradeTaxResultDto | undefined
   @ApiPropertyOptional({ type: TradeTaxMultiplierDto, description: 'status berechnet.' }) multiplier?: TradeTaxMultiplierDto | undefined
   @ApiPropertyOptional({ type: [String], example: ['hebesatz'], description: 'status offen: what is missing.' }) missing?: readonly string[] | undefined
@@ -334,42 +341,42 @@ export class TradeTaxDto {
   @ApiPropertyOptional({ type: BookFinancingDto, description: 'status berechnet: the financing items as the book holds them, euros.' }) bookFinancing?: BookFinancingDto | undefined
   @ApiPropertyOptional({ enum: ['debtChargesEur', 'rentMovableEur', 'rentImmovableEur'], isArray: true, description: 'status berechnet: the items the user left open and the computation took from the book.' })
   fromBook?: readonly ('debtChargesEur' | 'rentMovableEur' | 'rentImmovableEur')[] | undefined
-  @ApiProperty({ ...EUR, nullable: true, description: 'The Gewerbeverlust the year before left (§ 10a Satz 6 GewStG) as the app computed it; null without a book that year. A suggestion: the Bescheid decides.' })
-  priorYearLossRemainingEur!: number | null
+  @ApiProperty({ ...AMOUNT, nullable: true, description: 'The Gewerbeverlust the year before left (§ 10a Satz 6 GewStG) as the app computed it; null without a book that year. A suggestion: the Bescheid decides.' })
+  priorYearLossRemainingEur!: Cents | null
 }
 
 // ---------------------------------------------------------------------------------------------------
 // Verluste
 
 export class LossRulesDto {
-  @ApiProperty(EUR) carryBackCapEur!: number
+  @ApiProperty(AMOUNT) carryBackCapEur!: Cents
   @ApiProperty({ type: Number }) carryBackYears!: number
-  @ApiProperty(EUR) forwardBaseEur!: number
+  @ApiProperty(AMOUNT) forwardBaseEur!: Cents
   @ApiProperty({ type: Number, description: 'Share above the Sockelbetrag, e.g. 0.7.' }) forwardRate!: number
 }
 
 export class LossYearDto {
-  @ApiProperty(EUR) carryBackDeductedEur!: number
-  @ApiProperty(EUR) carryForwardDeductedEur!: number
-  @ApiProperty(EUR) gdeAfterLossesEur!: number
-  @ApiProperty({ ...EUR, description: 'This year’s loss as a positive amount; 0 in a profit year.' }) newLossEur!: number
-  @ApiProperty(EUR) remainingCarryForwardEur!: number
+  @ApiProperty(AMOUNT) carryBackDeductedEur!: Cents
+  @ApiProperty(AMOUNT) carryForwardDeductedEur!: Cents
+  @ApiProperty(AMOUNT) gdeAfterLossesEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'This year’s loss as a positive amount; 0 in a profit year.' }) newLossEur!: Cents
+  @ApiProperty(AMOUNT) remainingCarryForwardEur!: Cents
 }
 
 export class CarryBackDto {
-  @ApiProperty(EUR) intoYearBeforeEur!: number
-  @ApiProperty(EUR) intoSecondYearBeforeEur!: number
-  @ApiProperty({ ...EUR, description: 'What goes forward into the Feststellung.' }) remainingEur!: number
+  @ApiProperty(AMOUNT) intoYearBeforeEur!: Cents
+  @ApiProperty(AMOUNT) intoSecondYearBeforeEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'What goes forward into the Feststellung.' }) remainingEur!: Cents
 }
 
 export class LossesDto {
   @ApiProperty({ type: LossFactsDto }) facts!: LossFactsDto
   @ApiProperty({ type: LossRulesDto }) rules!: LossRulesDto
-  @ApiProperty({ ...EUR, description: 'The business profit of the year from the book, euros.' }) businessProfitEur!: number
+  @ApiProperty({ ...AMOUNT, description: 'The business profit of the year from the book, euros.' }) businessProfitEur!: Cents
   @ApiProperty({ type: LossYearDto }) year!: LossYearDto
   @ApiProperty({ type: CarryBackDto, nullable: true, description: 'Only in a loss year.' }) carryBack!: CarryBackDto | null
-  @ApiProperty({ ...EUR, nullable: true, description: 'The Verlustvortrag the year before ended with as the app computed it; null without a book that year. A suggestion: the Feststellungsbescheid decides.' })
-  priorYearCarriedForwardEur!: number | null
+  @ApiProperty({ ...AMOUNT, nullable: true, description: 'The Verlustvortrag the year before ended with as the app computed it; null without a book that year. A suggestion: the Feststellungsbescheid decides.' })
+  priorYearCarriedForwardEur!: Cents | null
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -407,6 +414,7 @@ export class FixedAssetDto {
   @ApiProperty({ enum: ['linear', 'degressive', 'elektrofahrzeug', 'gwg', 'sofort', 'building', 'building_degressive'] }) method!: string
   @ApiProperty({ enum: ASSET_CATEGORIES, nullable: true }) category!: string | null
   @ApiProperty({ type: Number, nullable: true }) usefulLifeYears!: number | null
+  @ApiPropertyOptional({ type: Boolean, description: 'Re-enter special depreciation before booking or exporting. This asset is excluded from register totals.' }) specialDepreciationNeedsReview?: boolean
   @ApiProperty({ type: String, nullable: true, description: 'JSON: { byYear: { [year]: cents }, costReduction: cents }.' }) specialDepreciation!: string | null
   @ApiProperty({ type: String, nullable: true, description: 'JSON: { date, proceedsCents }.' }) disposal!: string | null
   @ApiProperty({ type: String, nullable: true, description: 'JSON: { use, completed, applicationFiled?, constructionStarted?, contractSigned? } (§ 7 Abs. 4, 5a EStG).' }) buildingFacts!: string | null
@@ -417,15 +425,17 @@ export class FixedAssetDto {
 export class AssetsResponseDto {
   @ApiProperty({ type: AssetRegisterDto }) register!: AssetRegisterDto
   @ApiProperty({ type: [FixedAssetDto] }) records!: readonly FixedAssetDto[]
-  @ApiProperty({ ...EUR, nullable: true, description: 'The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.' }) priorYearProfitEur!: number | null
+  @ApiProperty({ ...AMOUNT, nullable: true, description: 'The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.' }) priorYearProfitEur!: Cents | null
 }
+
+const CAR_CENTS = { ...moneyCount('cent'), description: 'Euros.' } as const
 
 export class CompanyCarBookFactsDto {
   @ApiProperty({ enum: ['buch', 'mehrereFahrzeuge'], description: 'mehrereFahrzeuge: the register holds more than one Personenwagen, the Kfz accounts mix them.' }) kind!: 'buch' | 'mehrereFahrzeuge'
-  @ApiProperty({ ...EUR, nullable: true, description: 'The car’s own costs with its AfA (R 8.1 Abs. 9 Nr. 2 LStR).' }) totalCostsEur!: number | null
-  @ApiProperty({ ...EUR, nullable: true, description: 'The AfA of the one Personenwagen; null without one (a leased car).' }) depreciationEur!: number | null
-  @ApiProperty({ ...EUR, nullable: true }) leasingEur!: number | null
-  @ApiProperty({ ...EUR, nullable: true, description: 'The costs with input VAT (§ 3 Abs. 9a Nr. 1 UStG).' }) costsWithInputVatEur!: number | null
+  @ApiProperty({ ...CAR_CENTS, nullable: true, description: 'The car’s own costs with its AfA (R 8.1 Abs. 9 Nr. 2 LStR).' }) totalCostsEur!: Cents | null
+  @ApiProperty({ ...CAR_CENTS, nullable: true, description: 'The AfA of the one Personenwagen; null without one (a leased car).' }) depreciationEur!: Cents | null
+  @ApiProperty({ ...CAR_CENTS, nullable: true }) leasingEur!: Cents | null
+  @ApiProperty({ ...CAR_CENTS, nullable: true, description: 'The costs with input VAT (§ 3 Abs. 9a Nr. 1 UStG).' }) costsWithInputVatEur!: Cents | null
   @ApiProperty({ type: String, nullable: true, description: 'Acquisition date of the one Personenwagen in the register.' }) acquired!: string | null
 }
 
@@ -434,23 +444,23 @@ export class CompanyCarBookFactsDto {
 // Firmenwagen (ADR-0101 §22)
 
 export class CarCommuteResultDto {
-  @ApiProperty(EUR) valueEur!: number
-  @ApiProperty(EUR) allowanceEur!: number
-  @ApiProperty(EUR) nonDeductibleEur!: number
+  @ApiProperty(CAR_CENTS) valueEur!: Cents
+  @ApiProperty(CAR_CENTS) allowanceEur!: Cents
+  @ApiProperty(CAR_CENTS) nonDeductibleEur!: Cents
 }
 
 export class CarVatResultDto {
-  @ApiProperty({ ...EUR, description: 'Net base of the Wertabgabe at 19 %.' }) baseEur!: number
-  @ApiProperty(EUR) vatEur!: number
-  @ApiProperty({ ...EUR, description: 'The part without VAT (20 % of the 1 % value).' }) freeOfVatEur!: number
+  @ApiProperty({ ...CAR_CENTS, description: 'Net base of the Wertabgabe at 19 %.' }) baseEur!: Cents
+  @ApiProperty(CAR_CENTS) vatEur!: Cents
+  @ApiProperty({ ...CAR_CENTS, description: 'The part without VAT (20 % of the 1 % value).' }) freeOfVatEur!: Cents
 }
 
 export class CompanyCarResultDto {
   @ApiProperty({ enum: ['berechnet', 'nicht_zulaessig', 'offen'] }) kind!: 'berechnet' | 'nicht_zulaessig' | 'offen'
   @ApiPropertyOptional({ enum: ['pauschal', 'fahrtenbuch'] }) method?: 'pauschal' | 'fahrtenbuch' | undefined
   @ApiPropertyOptional({ type: Number, description: 'Fraction of the list price (1, 0,5, 0,25).' }) factor?: number | undefined
-  @ApiPropertyOptional(EUR) assessedListPriceEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'The Entnahme of the year.' }) privateUseEur?: number | undefined
+  @ApiPropertyOptional(CAR_CENTS) assessedListPriceEur?: Cents | undefined
+  @ApiPropertyOptional({ ...CAR_CENTS, description: 'The Entnahme of the year.' }) privateUseEur?: Cents | undefined
   @ApiPropertyOptional({ type: CarCommuteResultDto, nullable: true }) commute?: CarCommuteResultDto | null | undefined
   @ApiPropertyOptional({ type: Boolean }) capped?: boolean | undefined
   @ApiPropertyOptional({ type: CarVatResultDto, nullable: true }) vat?: CarVatResultDto | null | undefined
@@ -464,7 +474,7 @@ export class CompanyCarResultDto {
 export class VatPeriodFactsDto {
   @ApiPropertyOptional({ enum: ['monat', 'quartal', 'befreit'], nullable: true, description: 'The period the office set; absent = derived from the year before.' }) @IsOptional() @IsIn(['monat', 'quartal', 'befreit']) period?: 'monat' | 'quartal' | 'befreit' | null | undefined
   @ApiPropertyOptional({ type: Boolean, nullable: true, description: 'Dauerfristverlängerung (§ 46 UStDV).' }) @IsOptional() @IsBoolean() extension?: boolean | null | undefined
-  @ApiPropertyOptional({ ...EUR, nullable: true, description: 'The Sondervorauszahlung as paid; absent = 1/11 of last year (§ 47 UStDV).' }) @IsOptional() @IsNumber() @Min(0) specialPrepaymentEur?: number | null | undefined
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: 'The Sondervorauszahlung as paid; absent = 1/11 of last year (§ 47 UStDV).' }) @IsOptional() @IsInt() @Min(0) specialPrepaymentEur?: Cents | null | undefined
   @ApiPropertyOptional({ type: Boolean, nullable: true, description: 'Monthly by choice after a refund above the limit (§ 18 Abs. 2a UStG).' }) @IsOptional() @IsBoolean() chooseMonthly?: boolean | null | undefined
   @ApiPropertyOptional({ type: Boolean, nullable: true, description: 'Freed from keeping books by the office (§ 148 AO): Istversteuerung whatever the turnover (§ 20 Satz 1 Nr. 2 UStG).' }) @IsOptional() @IsBoolean() exemptFromBookkeeping?: boolean | null | undefined
 }
@@ -474,14 +484,14 @@ export class VatPeriodDto {
   @ApiProperty({ type: String }) from!: string
   @ApiProperty({ type: String }) to!: string
   @ApiProperty({ type: String, description: 'Due date before any § 108 AO shift.' }) due!: string
-  @ApiProperty({ type: 'object', additionalProperties: { type: 'number' }, description: 'Kennzahl → euros (USt 1 A).' }) kennzahlen!: Record<string, number>
-  @ApiProperty({ ...EUR, description: 'Kz 83: to pay (+) or refund (−).' }) vatDueEur!: number
+  @ApiProperty({ ...moneyUnit('centMap'), type: 'object', additionalProperties: { type: 'integer' }, description: 'Kennzahl → euros (USt 1 A).' }) kennzahlen!: Record<string, Cents>
+  @ApiProperty({ ...AMOUNT, description: 'Kz 83: to pay (+) or refund (−).' }) vatDueEur!: Cents
 }
 
 export class EcSalesRowDto {
   @ApiProperty({ type: String, nullable: true, description: 'The buyer’s VAT id; null when the entry has none (to be completed).' }) vatId!: string | null
-  @ApiProperty(EUR) goodsEur!: number
-  @ApiProperty(EUR) servicesEur!: number
+  @ApiProperty(AMOUNT) goodsEur!: Cents
+  @ApiProperty(AMOUNT) servicesEur!: Cents
 }
 
 export class EcSalesReportDto {
@@ -499,9 +509,9 @@ export class VatPrepaymentsDto implements VatPrepaymentOverview {
   @ApiProperty({ enum: ['monat', 'quartal', 'befreit'] }) period!: 'monat' | 'quartal' | 'befreit'
   @ApiProperty({ enum: ['angabe', 'vorjahressteuer', 'gruendung_schaetzung', 'wahl_ueberschuss'] }) periodSource!: 'angabe' | 'vorjahressteuer' | 'gruendung_schaetzung' | 'wahl_ueberschuss'
   @ApiProperty({ type: Boolean }) extension!: boolean
-  @ApiProperty({ type: Number, nullable: true, description: 'Sondervorauszahlung, euros; monthly filers with extension only.' }) specialPrepaymentEur!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Sondervorauszahlung, euros; monthly filers with extension only.' }) specialPrepaymentEur!: Cents | null
   @ApiProperty({ type: [VatPeriodDto] }) periods!: readonly VatPeriodDto[]
-  @ApiProperty({ ...EUR, description: 'All prepayments with the Sondervorauszahlung: the annual return’s Vorauszahlungssoll.' }) totalEur!: number
+  @ApiProperty({ ...AMOUNT, description: 'All prepayments with the Sondervorauszahlung: the annual return’s Vorauszahlungssoll.' }) totalEur!: Cents
   @ApiProperty({ type: EcSalesListDto }) ecSalesList!: EcSalesListDto
 }
 
@@ -511,34 +521,34 @@ export class VatPrepaymentsDto implements VatPrepaymentOverview {
 export class DisposalFactsDto {
   @ApiProperty({ enum: ['veraeusserung', 'aufgabe'] }) @IsIn(['veraeusserung', 'aufgabe']) kind!: 'veraeusserung' | 'aufgabe'
   @ApiProperty({ type: String, example: '2025-09-30' }) @Matches(/^\d{4}-\d{2}-\d{2}$/) date!: string
-  @ApiProperty({ ...EUR, description: 'Price, or for an Aufgabe the value of the assets taken over and the proceeds of their sale.' }) @IsNumber() @Min(0) priceEur!: number
-  @ApiProperty(EUR) @IsNumber() @Min(0) costsEur!: number
-  @ApiProperty({ ...EUR, description: 'Wert des Betriebsvermögens (capital account) at the date.' }) @IsNumber() capitalAccountEur!: number
+  @ApiProperty({ ...AMOUNT, description: 'Price, or for an Aufgabe the value of the assets taken over and the proceeds of their sale.' }) @IsInt() @Min(0) priceEur!: Cents
+  @ApiProperty(AMOUNT) @IsInt() @Min(0) costsEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Wert des Betriebsvermögens (capital account) at the date.' }) @IsInt() capitalAccountEur!: Cents
   @ApiProperty({ type: Boolean, description: '§ 16 Abs. 4: allowance applied for (age 55 or disabled, never used before).' }) @IsBoolean() allowance!: boolean
   @ApiProperty({ enum: ['fuenftel', 'ermaessigt', 'keine'] }) @IsIn(['fuenftel', 'ermaessigt', 'keine']) method!: 'fuenftel' | 'ermaessigt' | 'keine'
 }
 
 export class RetainedFactsDto {
-  @ApiProperty({ ...EUR, description: 'The amount applied for under § 34a.' }) @IsNumber() @Min(0) requestedEur!: number
-  @ApiPropertyOptional({ ...EUR, description: 'Nachversteuerungspflichtiger Betrag of the last Feststellung.' }) @IsOptional() @IsNumber() @Min(0) carriedForwardEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'From 2024: withdrawals this year to pay the § 34a tax of earlier years (Abs. 2 Satz 2); this year\'s tax the app deems paid from the withdrawals itself (Satz 3).' }) @IsOptional() @IsNumber() @Min(0) withdrawalsForRetainedTaxEur?: number | undefined
+  @ApiProperty({ ...AMOUNT, description: 'The amount applied for under § 34a.' }) @IsInt() @Min(0) requestedEur!: Cents
+  @ApiPropertyOptional({ ...AMOUNT, description: 'Nachversteuerungspflichtiger Betrag of the last Feststellung.' }) @IsOptional() @IsInt() @Min(0) carriedForwardEur?: Cents | undefined
+  @ApiPropertyOptional({ ...AMOUNT, description: 'From 2024: withdrawals this year to pay the § 34a tax of earlier years (Abs. 2 Satz 2); this year\'s tax the app deems paid from the withdrawals itself (Satz 3).' }) @IsOptional() @IsInt() @Min(0) withdrawalsForRetainedTaxEur?: Cents | undefined
 }
 
 export class DisposalResultDto {
-  @ApiProperty(EUR) gainEur!: number
-  @ApiProperty(EUR) allowanceEur!: number
-  @ApiProperty(EUR) taxableGainEur!: number
+  @ApiProperty(AMOUNT) gainEur!: Cents
+  @ApiProperty(AMOUNT) allowanceEur!: Cents
+  @ApiProperty(AMOUNT) taxableGainEur!: Cents
   @ApiProperty({ enum: ['fuenftel', 'ermaessigt', 'keine'] }) method!: 'fuenftel' | 'ermaessigt' | 'keine'
 }
 
 export class RetainedResultDto {
-  @ApiProperty(EUR) nonWithdrawnEur!: number
-  @ApiProperty(EUR) favouredEur!: number
+  @ApiProperty(AMOUNT) nonWithdrawnEur!: Cents
+  @ApiProperty(AMOUNT) favouredEur!: Cents
   @ApiProperty({ type: Number }) rate!: number
-  @ApiProperty(EUR) taxEur!: number
-  @ApiProperty(EUR) recaptureBaseEur!: number
-  @ApiProperty(EUR) recaptureEur!: number
-  @ApiProperty({ ...EUR, description: 'Nachversteuerungspflichtiger Betrag to be declared at year end.' }) nextCarriedForwardEur!: number
+  @ApiProperty(AMOUNT) taxEur!: Cents
+  @ApiProperty(AMOUNT) recaptureBaseEur!: Cents
+  @ApiProperty(AMOUNT) recaptureEur!: Cents
+  @ApiProperty({ ...AMOUNT, description: 'Nachversteuerungspflichtiger Betrag to be declared at year end.' }) nextCarriedForwardEur!: Cents
 }
 
 export class SpecialTariffsDto {
@@ -550,24 +560,26 @@ export class SpecialTariffsDto {
 // ---------------------------------------------------------------------------------------------------
 // Lohn (ADR-0101 §22)
 
+const PAYROLL_CENTS = { ...moneyCount('cent'), description: 'Euros.' } as const
+
 export class PayrollRunInputDto {
   @ApiProperty({ type: Number, minimum: 1, maximum: 12 }) @IsInt() @Min(1) @Max(12) month!: number
   @ApiProperty({ enum: ['regulaer', 'minijob'] }) @IsIn(['regulaer', 'minijob']) kind!: 'regulaer' | 'minijob'
   @ApiProperty({ type: String, maxLength: 80, description: 'The employee as the user calls them.' }) @IsString() @MaxLength(80) employee!: string
-  @ApiProperty(EUR) @IsNumber() @Min(0) grossEur!: number
-  @ApiPropertyOptional(EUR) @IsOptional() @IsNumber() @Min(0) wageTaxEur?: number | undefined
-  @ApiPropertyOptional(EUR) @IsOptional() @IsNumber() @Min(0) soliEur?: number | undefined
-  @ApiPropertyOptional(EUR) @IsOptional() @IsNumber() @Min(0) churchTaxEur?: number | undefined
+  @ApiProperty(PAYROLL_CENTS) @IsInt() @Min(0) grossEur!: Cents
+  @ApiPropertyOptional(PAYROLL_CENTS) @IsOptional() @IsInt() @Min(0) wageTaxEur?: Cents | undefined
+  @ApiPropertyOptional(PAYROLL_CENTS) @IsOptional() @IsInt() @Min(0) soliEur?: Cents | undefined
+  @ApiPropertyOptional(PAYROLL_CENTS) @IsOptional() @IsInt() @Min(0) churchTaxEur?: Cents | undefined
   @ApiPropertyOptional({ enum: [...CHURCH_CODES], nullable: true, description: 'Church-tax code of the ELStAM; ev and rk go to Kz 61/62, the others to the line of the Betriebsstätte’s Land.' })
   @IsOptional()
   @IsIn([...CHURCH_CODES, null])
   church?: ChurchCode | null | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'Pauschale Lohnsteuer the employer takes over (§§ 40, 40a Abs. 1, 3, 40b EStG), Kz 41.' }) @IsOptional() @IsNumber() @Min(0) flatWageTaxEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'Pauschale Lohnsteuer under § 37b EStG, Kz 44.' }) @IsOptional() @IsNumber() @Min(0) flat37bTaxEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'Pauschale Kirchensteuer in the simplified procedure, Kz 47.' }) @IsOptional() @IsNumber() @Min(0) flatChurchTaxEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'BAV-Förderbetrag taken off the wage tax (§ 100 EStG), Kz 45; at most 288 € a year per employee.' }) @IsOptional() @IsNumber() @Min(0) @Max(288) bavSupportEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'The employee’s share of social security.' }) @IsOptional() @IsNumber() @Min(0) employeeSocialEur?: number | undefined
-  @ApiPropertyOptional({ ...EUR, description: 'The employer’s share and the levies.' }) @IsOptional() @IsNumber() @Min(0) employerSocialEur?: number | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'Pauschale Lohnsteuer the employer takes over (§§ 40, 40a Abs. 1, 3, 40b EStG), Kz 41.' }) @IsOptional() @IsInt() @Min(0) flatWageTaxEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'Pauschale Lohnsteuer under § 37b EStG, Kz 44.' }) @IsOptional() @IsInt() @Min(0) flat37bTaxEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'Pauschale Kirchensteuer in the simplified procedure, Kz 47.' }) @IsOptional() @IsInt() @Min(0) flatChurchTaxEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'BAV-Förderbetrag taken off the wage tax (§ 100 EStG), Kz 45; at most 288 € a year per employee.' }) @IsOptional() @IsInt() @Min(0) @Max(28_800) bavSupportEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'The employee’s share of social security.' }) @IsOptional() @IsInt() @Min(0) employeeSocialEur?: Cents | undefined
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'The employer’s share and the levies.' }) @IsOptional() @IsInt() @Min(0) employerSocialEur?: Cents | undefined
   @ApiPropertyOptional({ type: Boolean, description: 'Minijob: in the statutory health insurance (flat 13 % KV).' }) @IsOptional() @IsBoolean() statutoryHealthInsured?: boolean | undefined
   @ApiPropertyOptional({ type: Boolean, description: 'Minijob: exempt from the pension insurance.' }) @IsOptional() @IsBoolean() rvExempt?: boolean | undefined
   @ApiPropertyOptional({ type: Boolean, description: 'Minijob: false for an employer with more than 30 employees, who pays no U1 (§ 1 Abs. 1 AAG).' }) @IsOptional() @IsBoolean() u1Applies?: boolean | undefined
@@ -578,22 +590,24 @@ export class PayrollRunDto {
   @ApiProperty({ type: Number }) month!: number
   @ApiProperty({ enum: ['regulaer', 'minijob'] }) kind!: 'regulaer' | 'minijob'
   @ApiProperty({ type: String }) employee!: string
-  @ApiProperty(EUR) grossEur!: number
-  @ApiProperty(EUR) netEur!: number
-  @ApiProperty(EUR) wageTaxEur!: number
-  @ApiProperty(EUR) employerChargesEur!: number
+  @ApiProperty(PAYROLL_CENTS) grossEur!: Cents
+  @ApiProperty(PAYROLL_CENTS) netEur!: Cents
+  @ApiPropertyOptional({ ...PAYROLL_CENTS, description: 'Pension contribution above gross pay, owed by the employee.' })
+  reimbursementEur?: Cents
+  @ApiProperty(PAYROLL_CENTS) wageTaxEur!: Cents
+  @ApiProperty(PAYROLL_CENTS) employerChargesEur!: Cents
   @ApiProperty({ type: Number, nullable: true }) entryNumber!: number | null
 }
 
 export class WageTaxReturnDto {
   @ApiProperty({ type: String }) label!: string
   @ApiProperty({ type: String }) due!: string
-  @ApiProperty({ type: 'object', additionalProperties: { type: 'number' }, description: 'Kennzahl → value (Lohnsteuer-Anmeldung).' }) kennzahlen!: Record<string, number>
+  @ApiProperty({ ...moneyUnit('payrollMap'), type: 'object', additionalProperties: { type: 'integer' }, description: 'Kennzahl → value (Lohnsteuer-Anmeldung).' }) kennzahlen!: Record<string, number>
 }
 
 export class MinijobMonthDto {
   @ApiProperty({ type: Number }) month!: number
-  @ApiProperty({ ...EUR, description: 'Employer charges and the Minijobber’s RV share, to the Minijob-Zentrale.' }) totalEur!: number
+  @ApiProperty({ ...PAYROLL_CENTS, description: 'Employer charges and the Minijobber’s RV share, to the Minijob-Zentrale.' }) totalEur!: Cents
 }
 
 export class PayrollOverviewDto implements PayrollOverview {

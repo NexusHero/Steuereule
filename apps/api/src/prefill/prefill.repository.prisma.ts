@@ -1,15 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { TAX_OFFICE_REPORT_KINDS, type TaxOfficeReport } from '@steuereule/core'
+import { knownReport, storeReport } from '../prisma/prefill-money.js'
+import { minorStorageEnabled } from '../prisma/tax-money.js'
+import type { TaxOfficeReport } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type { ActivePrefillAuthorization, PrefillAuthorizationRecord, PrefillRepository } from './prefill.repository.js'
 
 /** A year still being worked on (ADR-0039); every other state has been filed or settled. */
 const OPEN_YEAR_STATUSES = ['entwurf', 'pruefung']
-
-function reportFrom(content: string): TaxOfficeReport | null {
-  const parsed = JSON.parse(content) as TaxOfficeReport
-  return (TAX_OFFICE_REPORT_KINDS as readonly string[]).includes(parsed.kind) ? parsed : null
-}
 
 /** The encrypted client: the code and the reports are stored as ciphertext (ADR-0121 rules 5 and 10). */
 @Injectable()
@@ -31,7 +28,7 @@ export class PrismaPrefillRepository implements PrefillRepository {
     const versionOf = new Map(stored.map((row) => [row.externalId, row.version]))
     const changed = reports.filter((r) => (versionOf.get(r.id) ?? 0) < r.version)
     for (const report of changed) {
-      const data = { taxYear: report.taxYear, kind: report.kind, version: report.version, content: JSON.stringify(report), retrievedAt }
+      const data = { taxYear: report.taxYear, kind: report.kind, version: report.version, content: storeReport(report, minorStorageEnabled()), retrievedAt }
       await this.prisma.prefillReport.upsert({ where: { userId_externalId: { userId, externalId: report.id } }, create: { userId, externalId: report.id, ...data }, update: data })
     }
     return changed.map((r) => r.id)
@@ -39,9 +36,9 @@ export class PrismaPrefillRepository implements PrefillRepository {
 
   async listReports(userId: string, taxYear?: number): Promise<TaxOfficeReport[]> {
     const rows = await this.prisma.prefillReport.findMany({ where: { userId, ...(taxYear === undefined ? {} : { taxYear }) }, orderBy: [{ taxYear: 'desc' }, { externalId: 'asc' }], select: { content: true } })
-    return rows.flatMap((row) => {
-      const report = reportFrom(row.content)
-      return report === null ? [] : [report]
+    return rows.flatMap(row => {
+      const report = knownReport(row.content)
+      return report ? [report] : []
     })
   }
 

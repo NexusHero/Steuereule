@@ -1,5 +1,6 @@
+import { centsFromEuro } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
-import { compareTaxClasses } from '@steuereule/core'
+import { compareTaxClassesInCents } from '@steuereule/core'
 import { AuditService } from '../src/audit/audit.service.js'
 import type { PartnerCouplingRecord } from '../src/link/link.repository.js'
 import type { WageTaxCertificateRecord } from '../src/lstb/lstb.repository.js'
@@ -18,7 +19,7 @@ const MARRIED_BOTH_EMPLOYED = [
 ]
 
 function lstb(gross: number): WageTaxCertificateRecord {
-  return { userId: '', taxYear: YEAR, bruttoarbeitslohn: String(gross), lohnsteuer: null, sozialversicherung: null }
+  return { userId: '', taxYear: YEAR, bruttoarbeitslohn: centsFromEuro(gross), lohnsteuer: null, sozialversicherung: null }
 }
 
 function coupling(over: Partial<PartnerCouplingRecord & { personBWithheld: boolean }> = {}): PartnerCouplingRecord {
@@ -69,7 +70,7 @@ describe('TaxClassComparisonService (#651)', () => {
     })
     const r = await s.getComparison(A, YEAR, {})
     expect(r).toMatchObject({ kind: 'vergleich', consentMissing: false, source: { grossA: 'lstb', grossB: 'kopplung' }, current: 'III/V' })
-    const core = compareTaxClasses({ year: YEAR, partnerA: { annualGross: 60_000 }, partnerB: { annualGross: 25_000 } })
+    const core = compareTaxClassesInCents({ year: YEAR, partnerA: { annualGross: centsFromEuro(60_000) }, partnerB: { annualGross: centsFromEuro(25_000) } })
     expect(r.kind === 'vergleich' && r.annualTax).toEqual(core.annualTax)
     expect(r.kind === 'vergleich' && r.variants.map((v) => [v.combination, v.filingMandatory, v.settlement])).toEqual(
       core.variants.map((v) => [v.combination, v.filingMandatory, v.settlement]),
@@ -86,14 +87,14 @@ describe('TaxClassComparisonService (#651)', () => {
       [A]: { wageTaxCertificate: lstb(60_000), interviewRows: MARRIED_BOTH_EMPLOYED, coupling: coupling({ personBUserId: '', personBWithheld: true }) },
       [B]: { wageTaxCertificate: lstb(25_000) },
     })
-    await expect(s.getComparison(A, YEAR, {})).resolves.toEqual({ kind: 'offen', missing: ['bruttoB'], consentMissing: true, prefill: { grossA: 60_000, grossB: null } })
-    const typed = await s.getComparison(A, YEAR, { grossB: 25_000 })
+    await expect(s.getComparison(A, YEAR, {})).resolves.toEqual({ kind: 'offen', missing: ['bruttoB'], consentMissing: true, prefill: { grossA: centsFromEuro(60_000), grossB: null } })
+    const typed = await s.getComparison(A, YEAR, { grossB: centsFromEuro(25_000) })
     expect(typed).toMatchObject({ kind: 'vergleich', consentMissing: true, source: { grossA: 'lstb', grossB: 'eingabe' } })
   })
 
   it('typed-in wages win over the stored ones; the IV/IV-with-factor answer marks the factor variant', async () => {
     const { service: s } = service({ [A]: { wageTaxCertificate: lstb(50_000), interviewRows: [...MARRIED_BOTH_EMPLOYED, { questionId: 'steuerklassen', value: 'IV/IV mit Faktor' }] } })
-    const r = await s.getComparison(A, YEAR, { grossA: 60_000, grossB: 25_000 })
+    const r = await s.getComparison(A, YEAR, { grossA: centsFromEuro(60_000), grossB: centsFromEuro(25_000) })
     expect(r).toMatchObject({ kind: 'vergleich', source: { grossA: 'eingabe', grossB: 'eingabe' }, current: 'IV/IV-Faktor', factor: 0.936 })
   })
 
@@ -102,14 +103,14 @@ describe('TaxClassComparisonService (#651)', () => {
       [A]: { wageTaxCertificate: lstb(60_000) },
       [B]: { wageTaxCertificate: lstb(25_000), interviewRows: MARRIED_BOTH_EMPLOYED, coupling: coupling() },
     })
-    await expect(s.getComparison(B, YEAR, {})).resolves.toMatchObject({ kind: 'vergleich', prefill: { grossA: 25_000, grossB: 60_000 } })
+    await expect(s.getComparison(B, YEAR, {})).resolves.toMatchObject({ kind: 'vergleich', prefill: { grossA: centsFromEuro(25_000), grossB: centsFromEuro(60_000) } })
   })
 
   it('names what is missing, and refuses a year without an official PAP and a single person', async () => {
     const { service: s } = service({ [A]: { interviewRows: MARRIED_BOTH_EMPLOYED } })
     await expect(s.getComparison(A, YEAR, {})).resolves.toEqual({ kind: 'offen', missing: ['bruttoA', 'bruttoB'], consentMissing: false, prefill: { grossA: null, grossB: null } })
-    await expect(s.getComparison(A, 2024, { grossA: 1, grossB: 1 })).resolves.toEqual({ kind: 'nicht-moeglich', reason: 'jahr-ohne-pap', supportedYears: [2025, 2026] })
+    await expect(s.getComparison(A, 2024, { grossA: centsFromEuro(1), grossB: centsFromEuro(1) })).resolves.toEqual({ kind: 'nicht-moeglich', reason: 'jahr-ohne-pap', supportedYears: [2025, 2026] })
     const single = service({ [A]: { interviewRows: [{ questionId: 'familienstand', value: 'Ledig' }] } }).service
-    await expect(single.getComparison(A, YEAR, { grossA: 1, grossB: 1 })).resolves.toEqual({ kind: 'nicht-moeglich', reason: 'nicht-verheiratet', supportedYears: [2025, 2026] })
+    await expect(single.getComparison(A, YEAR, { grossA: centsFromEuro(1), grossB: centsFromEuro(1) })).resolves.toEqual({ kind: 'nicht-moeglich', reason: 'nicht-verheiratet', supportedYears: [2025, 2026] })
   })
 })

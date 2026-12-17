@@ -39,6 +39,7 @@ import {
   useInterviewControllerGetInterview,
   useInterviewControllerPostAnswer,
   useOwlModeControllerDismissCard,
+  useCommuteControllerGet,
   useOwlModeControllerGetCards,
   useOwlModeControllerGetSetting,
   useOwlModeControllerSetSetting,
@@ -63,6 +64,11 @@ export function professionFrom(value: string | undefined): Profession | null {
   return (PROFESSION_VALUES as readonly string[]).includes(value ?? '') ? (value as Profession) : null
 }
 
+function useHomeOfficeSuggestion(taxYear: number) {
+  const commute = useCommuteControllerGet(taxYear)
+  return commute.isSuccess && commute.data.data.inputs?.claimHomeOffice !== false
+}
+
 export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear(), onAcceptPath }: OwlModeScreenProps) {
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
@@ -71,13 +77,14 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
   const bridge = useOptionalCopilotBridge()
   const settingQuery = useOwlModeControllerGetSetting()
   const cardsQuery = useOwlModeControllerGetCards(taxYear)
+  const showHomeOffice = useHomeOfficeSuggestion(taxYear)
   const {
     conversationId, selectConversation, sessionQuery, partnerName, ownName, jointReturn,
     searchConversations,
   } = useConversationSession(taxYear, bridge, queryClient)
   const { openingState } = useOpening(taxYear, bridge, sessionQuery)
   const connectionQuery = useAdvisorControllerConnection(taxYear, { query: { retry: false, refetchInterval: 60_000, refetchOnWindowFocus: true } })
-  const connectionView: ConnectionView = connectionQuery.isError
+  const connectionView: ConnectionView = connectionQuery.isError || bridge?.chatOffline
     ? { kind: 'offline' }
     : connectionQuery.isSuccess
       ? { kind: 'model', connection: connectionQuery.data.data as AdvisorConnection }
@@ -234,9 +241,11 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
     <OwlVoiceContext.Provider value={owlVoice}>
     <SaveFailedNotice visible={actionError !== null} error={actionError} />
     <OwlModeScreenView
+      key={taxYear}
       onDone={onDone}
       {...(onBack ? { onBack } : {})}
       taxYear={taxYear}
+      showHomeOffice={showHomeOffice}
       initialCards={cards}
       initialMessages={serverMessages}
       optInEnabled={settingQuery.data.data.enabled}
@@ -283,7 +292,10 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
       }}
       opening={openingOptions()}
       connection={connectionView}
-      onRecheckConnection={() => connectionQuery.refetch()}
+      onRecheckConnection={async () => {
+        const result = await connectionQuery.refetch()
+        if (result.isSuccess && bridge?.chatOffline) bridge.clearChatError()
+      }}
       conversations={session?.conversations}
       model={modelOptions()}
       onSearchConversations={searchConversations}

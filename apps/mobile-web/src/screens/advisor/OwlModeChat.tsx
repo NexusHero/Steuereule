@@ -1,3 +1,8 @@
+import { chatGuidance } from './chatGuidance'
+import { runningTaxYear } from '../../config/taxYear'
+import { ChatYearStatus } from './ChatYearStatus'
+import { DocumentReview } from './DocumentReview'
+import { BusinessLink } from './BusinessLink'
 import { useState } from 'react'
 import { Pressable, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -5,6 +10,7 @@ import { LEGAL_STATUS_DATE } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { ChatDocumentAssignment } from './ChatDocumentAssignment'
 import { ChatReceiptResults } from './ChatReceiptResults'
+import { ChatHouseholdSetup } from './ChatHouseholdSetup'
 import { AdvisorChatPanel } from './AdvisorChatPanel'
 import { SituationChip } from './chat/SituationChip'
 import { StoredReceiptPicker } from './chat/StoredReceiptPicker'
@@ -25,6 +31,7 @@ type OwlModeChatProps = Pick<
   | 'opening'
   | 'situation'
   | 'onSaveSituation'
+  | 'showHomeOffice'
   | 'context'
   | 'onSummarize'
 > & {
@@ -45,6 +52,7 @@ export function OwlModeChat({
   opening,
   situation,
   onSaveSituation,
+  showHomeOffice,
   context,
   onSummarize,
 }: OwlModeChatProps) {
@@ -70,6 +78,8 @@ export function OwlModeChat({
   const lastAnswer = displayedMessages.filter((message) => message.role === 'assistant').at(-1)
   // The message of the running turn is known before it is stored: its masking shows while the owl still thinks.
   const lastSaid = bridge?.pendingUserMessage ?? displayedMessages.filter((message) => message.role === 'user').at(-1)
+  const latest = displayedMessages.at(-1)
+  const guidance = chatGuidance(lastSaid?.content ?? '', latest?.role === 'assistant' ? latest.meta : undefined, bridge?.taxYear)
   const chatReceipts = (): NonNullable<React.ComponentProps<typeof AdvisorChatPanel>['receipts']> => {
     return {
           onAttachReceipt: handleAttachReceipt,
@@ -120,6 +130,37 @@ export function OwlModeChat({
           plan: bridge?.plan,
     }
   }
+  function householdProps() {
+    return {
+      householdContext: bridge?.isAuthenticated ? { year: bridge.taxYear, conversation: bridge.conversationId } : undefined,
+      householdOffer: bridge && lastSaid && !effectiveSending && guidance.household ? <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} /> : null,
+    }
+  }
+  function renderChatGuidance() {
+    return (
+      <>
+        {bridge && switchToTab && bridge.taxYear < runningTaxYear() && displayedMessages.length === 0 ? (
+          <ChatYearStatus year={bridge.taxYear} open={() => switchToTab('History')} />
+        ) : null}
+        {effectiveSending && lastSaid?.content.includes('?') ? (
+          <Text style={styles.help} testID="chat-question-pending" accessibilityLiveRegion="polite">{tr('eule.frageOffen')}</Text>
+        ) : null}
+        {bridge && lastSaid && !effectiveSending ? (
+          <>
+            {guidance.business ? <BusinessLink year={bridge.taxYear} /> : null}
+            {guidance.documents
+              ? <DocumentReview key={bridge.taxYear} year={bridge.taxYear} /> : null}
+          </>
+        ) : null}
+        {owl.requiresReview.length > 0 && !effectiveSending ? (
+          <Pressable testID="chat-review-count" accessibilityRole="button" onPress={() => owl.setPanelChoice('open')}>
+            <Text style={styles.help}>{tr('eule.workspace.reviewCount', { offen: owl.requiresReview.length, alle: owl.pendingDrafts.length })}</Text>
+          </Pressable>
+        ) : null}
+      </>
+    )
+  }
+
   return (
     <AdvisorChatPanel
       onOpenConversation={canConverse ? () => setConversationOpen(true) : undefined}
@@ -135,6 +176,8 @@ export function OwlModeChat({
       }
       model={{ models, chatModel, onPickModel: onPickModel ? (picked) => void onPickModel(picked) : undefined }}
       messages={displayedMessages}
+      {...householdProps()}
+      householdSetup={renderChatGuidance()}
       opening={opening}
       situationChip={hasSituationDialog ? <SituationChip text={situation ?? ''} onPress={() => setSituationOpen(true)} /> : undefined}
       footnote={tr('eule.workspace.topbar.legalStatus', { date: formatLegalDate(LEGAL_STATUS_DATE, i18n.language) })}
@@ -142,7 +185,7 @@ export function OwlModeChat({
         // The first four show on an empty chat; the rest wait behind "Mehr …".
         { label: tr('advisor.chat.forgottenChip'), testID: 'advisor-chip-vergessen', quickAction: 'forgotten_check' },
         { label: tr('advisor.chat.assessmentChip'), testID: 'advisor-chip-bescheid', quickAction: 'assessment_check' },
-        { label: tr('advisor.chat.homeOfficeChip'), testID: 'advisor-chip-homeoffice' },
+        ...(showHomeOffice ? [{ label: tr('advisor.chat.homeOfficeChip'), testID: 'advisor-chip-homeoffice' }] : []),
         { label: tr('advisor.chat.finalReviewChip'), testID: 'advisor-chip-endpruefung' },
         { label: tr('advisor.chat.savingsPlanChip'), testID: 'advisor-chip-sparplan', quickAction: 'savings_plan' },
         { label: tr('advisor.chat.trainingChip'), testID: 'advisor-chip-fortbildung' },

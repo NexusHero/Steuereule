@@ -1,3 +1,4 @@
+import { ADVISOR_LEGAL_SOURCES, N_GRE_SOURCES_CHECKED_ON, LEGAL_SOURCES_CHECKED_ON } from '@steuereule/core'
 import { Injectable } from '@nestjs/common'
 import { INCOME_TYPES, type IncomeType, type OwlSourceId, type KiPort, type AiProposal } from '@steuereule/core'
 
@@ -11,14 +12,28 @@ export interface LegalSourceEntry {
   readonly url: string
 }
 
-export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSourceEntry>> = {
+function catalogEntry(id: OwlSourceId): LegalSourceEntry {
+  const { paragraph, legalStatusDate, summary, url } = ADVISOR_LEGAL_SOURCES[id]
+  return { id, paragraph, legalStatusDate, translation: summary, url }
+}
+
+export const LEGAL_SOURCES: Readonly<Record<OwlSourceId, LegalSourceEntry>> = {
+  'estg-4-5-6b': catalogEntry('estg-4-5-6b'),
+  'estg-4-4': catalogEntry('estg-4-4'),
+  'estg-11-1': catalogEntry('estg-11-1'),
+  'estg-2': catalogEntry('estg-2'),
+  'estg-41b': catalogEntry('estg-41b'),
+  'estg-19': catalogEntry('estg-19'),
+  'estg-22': catalogEntry('estg-22'),
+  'estg-10a': catalogEntry('estg-10a'),
+  'estg-32b': catalogEntry('estg-32b'),
+  'estg-34': catalogEntry('estg-34'),
+  'estg-10': catalogEntry('estg-10'),
+  'estg-18-1-1': catalogEntry('estg-18-1-1'),
   'estg-4-5-6c': {
-    id: 'estg-4-5-6c',
+    ...catalogEntry('estg-4-5-6c'),
     paragraph: '§ 4 Abs. 5 Satz 1 Nr. 6c EStG',
     legalStatusDate: '01.01.2025',
-    translation:
-      'Für jeden Kalendertag, an dem die berufliche Tätigkeit überwiegend in der häuslichen Wohnung ausgeübt wird, kann eine Tagespauschale von 6 € abgezogen werden, höchstens 1.260 € im Jahr (210 Tage).',
-    url: 'https://www.gesetze-im-internet.de/estg/__4.html',
   },
   'estg-9-1': {
     id: 'estg-9-1',
@@ -51,6 +66,13 @@ export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSource
     translation:
       'Kosten einer Erstausbildung oder eines Erststudiums sind nur Werbungskosten, wenn sie im Rahmen eines Dienstverhältnisses stattfinden; eine Zweitausbildung ist voll als Werbungskosten abziehbar.',
     url: 'https://www.gesetze-im-internet.de/estg/__9.html',
+  },
+  'estg-3c-1': {
+    id: 'estg-3c-1',
+    paragraph: '§ 3c Abs. 1 EStG',
+    legalStatusDate: N_GRE_SOURCES_CHECKED_ON,
+    translation: 'Bei steuerfrei erstatteten Kosten ist der unmittelbar damit zusammenhängende Anteil grundsätzlich nicht abziehbar.',
+    url: 'https://www.gesetze-im-internet.de/estg/__3c.html',
   },
   'estg-9-1-4a': {
     id: 'estg-9-1-4a',
@@ -87,7 +109,7 @@ export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSource
   'estg-35a': {
     id: 'estg-35a',
     paragraph: '§ 35a Abs. 3 EStG',
-    legalStatusDate: '13.11.2026',
+    legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     translation:
       'Für Handwerkerleistungen im Haushalt ermäßigt sich die Steuer um 20 % der Arbeitskosten (mit Umsatzsteuer), höchstens 1.200 € im Jahr; Material zählt nicht, gefördertes ist ausgeschlossen.',
     url: 'https://www.gesetze-im-internet.de/estg/__35a.html',
@@ -95,7 +117,7 @@ export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSource
   'estg-10-1-3': {
     id: 'estg-10-1-3',
     paragraph: '§ 10 Abs. 1 Nr. 3 EStG',
-    legalStatusDate: '13.11.2026',
+    legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     translation:
       'Beiträge zur Basis-Krankenversicherung (auch die Schweizer Grundversicherung) sind voll als Sonderausgaben abziehbar; die Prämien eines Kindes zählen bei den Eltern.',
     url: 'https://www.gesetze-im-internet.de/estg/__10.html',

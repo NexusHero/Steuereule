@@ -1,7 +1,7 @@
 import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
-import { JOB_VALUES, RETENTION } from '@steuereule/core'
+import { GERMAN_JOB_TOO, JOB_VALUES, KINDER_VALUES, RETENTION, hasWageJob, partnerDeclaresBusiness, type Answers } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 
 export type FunnelPath = 'angestellte' | 'rente' | 'ch'
@@ -12,11 +12,17 @@ export function pathFromAnswers(answers: Readonly<Record<string, string | undefi
   return 'angestellte'
 }
 
+export type GuestTopic = 'kapital' | 'vermietung'
+
 export interface AccountWallScreenProps {
+  readonly topics?: readonly GuestTopic[] | undefined
+  readonly germanJob?: string | undefined
+  readonly household?: Answers | undefined
   readonly job?: string | undefined
   readonly path: FunnelPath
   readonly onRegister: () => void
   readonly onLogin: () => void
+  readonly onEdit?: () => void
   readonly onLater: () => void
   /** A registration from this browser that waits for its verification link (WEB-4). */
   readonly pendingVerificationEmail?: string | null
@@ -28,7 +34,25 @@ const STEPS: Record<FunnelPath, readonly string[]> = {
   ch: ['lohnausweis', 'nichtrueckkehrtage'],
 }
 
-export function AccountWallScreen({ job, path, onRegister, onLogin, onLater, pendingVerificationEmail = null }: AccountWallScreenProps) {
+function householdSteps(answers: Answers): string[] {
+  const steps: string[] = []
+  if (answers.familienstand === 'Verheiratet') {
+    steps.push('partner')
+    const job = answers['partner-job']
+    if (hasWageJob(job)) {
+      const swiss = answers['partner-ausland'] === 'Ja, in die Schweiz'
+      if (swiss) steps.push('partnerCh')
+      if (!swiss || answers['partner-de-job'] === GERMAN_JOB_TOO) steps.push('partnerDe')
+    }
+    if (job === 'Rente') steps.push('partnerRente')
+    if (partnerDeclaresBusiness(answers)) steps.push('partnerBetrieb')
+  }
+  if (answers.kinder === KINDER_VALUES[1]) steps.push('kind')
+  if (answers.kinder === KINDER_VALUES[2]) steps.push('kinder')
+  return steps
+}
+
+export function AccountWallScreen({ topics = [], household = {}, germanJob, job, path, onRegister, onLogin, onEdit, onLater, pendingVerificationEmail = null }: AccountWallScreenProps) {
   const t = useTheme()
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
@@ -36,13 +60,17 @@ export function AccountWallScreen({ job, path, onRegister, onLogin, onLater, pen
   const [, selfEmployed] = JOB_VALUES
   const solo = job === selfEmployed
   const mixed = job === 'Beides'
-  const steps = solo ? ['betrieb', 'lebenslagen', 'sonderausgaben'] : mixed ? [...STEPS[path], 'betrieb'] : STEPS[path]
+  const topicsOnly = topics.length > 0 && !job
+  const standard = topicsOnly ? [] : solo ? ['betrieb', 'lebenslagen', 'sonderausgaben'] : mixed ? [...STEPS[path], 'betrieb'] : STEPS[path]
 
+  const switchCountry = !topicsOnly && path === 'ch' && germanJob === GERMAN_JOB_TOO
+  const steps = [...standard, ...(switchCountry ? ['lstb', 'beideWege'] : []), ...(topicsOnly ? [] : householdSteps(household)), ...topics]
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <Text style={styles.heading} accessibilityRole="header">
         {tr('funnel.kontoWand.titleBefore')}
-        <Text style={styles.mark}>{solo ? tr('interview.job.options.selbststaendig') : mixed ? tr('interview.job.options.beides') : tr(`funnel.kontoWand.pfad.${path}`)}</Text>
+        {topicsOnly ? null : <Text style={styles.mark}>{solo ? tr('interview.job.options.selbststaendig') : mixed ? tr('interview.job.options.beides') : tr(`funnel.kontoWand.pfad.${path}`)}</Text>}
+        {topics.map((topic, index) => <Text key={topic}>{topicsOnly && index === 0 ? '' : ' · '}{tr(`cockpit.kachel.${topic}.titel`)}</Text>)}
         {tr('funnel.kontoWand.titleAfter')}
       </Text>
 
@@ -77,6 +105,7 @@ export function AccountWallScreen({ job, path, onRegister, onLogin, onLater, pen
         </>
       )}
       {/* A button like the two above, one width for all three: a small chip read as an afterthought (#682). */}
+      {onEdit ? <Button variant="ghost" onPress={onEdit} style={styles.secondaryCta} testID="konto-wand-basis">{tr('guestEstimate.edit')}</Button> : null}
       <Button variant="ghost" onPress={onLater} style={styles.secondaryCta} testID="konto-wand-spaeter">
         {tr('funnel.kontoWand.later')}
       </Button>

@@ -102,6 +102,7 @@ export interface CopilotBridgeContextValue {
   /** The question of the running turn, known from its first event; shown until the session has it. */
   readonly pendingUserMessage: AdvisorChatMessageView | null
   /** True while the connection to a running answer is being restored. */
+  readonly chatOffline?: boolean
   readonly reconnecting: boolean
   /** The conversation the chat is in (#481); null = the one used last in this tax year. */
   readonly conversationId: string | null

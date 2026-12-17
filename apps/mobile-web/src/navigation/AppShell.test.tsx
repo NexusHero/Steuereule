@@ -177,6 +177,20 @@ describe('the interview and the Strom', () => {
     await at('CockpitHome')
   })
 
+  it.each(['kapital', 'vermietung'])('keeps the explicit %s guest tile as the plan and login destination', async (topic) => {
+    signedIn(false)
+    const onLogin = vi.fn()
+    await open('/app/steuerjahr/2025/' + topic, { onLogin })
+    await at('AccountWall')
+    await screen.findByTestId('stub-wall')
+    expect(propsOf('wall')).toMatchObject({ topics: [topic] })
+    press('wall', 'onLogin')
+    expect(rememberedReturnTo()).toBe('/app/steuerjahr/2025/' + topic)
+    press('wall', 'onEdit')
+    await at('Strom', { year: YEAR, step: 'basis' })
+    expect(rememberedReturnTo()).toBeNull()
+  })
+
   it('has the account wall hand the registration and login to the shell', async () => {
     const onRegister = vi.fn()
     const onLogin = vi.fn()
@@ -218,10 +232,12 @@ describe('the sheets of the cockpit', () => {
     ['/app/steuerjahr/2025/katalog/lebenslagen', 'catalog'],
   ])('%s hands its screen the year, and both its Done and its Back lead home', async (path, name) => {
     await open(path)
+    await screen.findByTestId(`stub-${name}`)
     expect(propsOf(name)).toMatchObject({ taxYear: YEAR })
     press(name, 'onDone')
     await at('CockpitHome')
     await open(path)
+    await screen.findByTestId(`stub-${name}`)
     press(name, 'onBack')
     await at('CockpitHome')
   })
@@ -253,22 +269,28 @@ describe('the sheets of the cockpit', () => {
 describe('the full-screen routes', () => {
   it('assessment: Done and Back lead home', async () => {
     await open('/app/steuerjahr/2025/bescheid')
+    await screen.findByTestId('stub-assessment')
     press('assessment', 'onDone')
     await at('CockpitHome')
     await open('/app/steuerjahr/2025/bescheid')
+    await screen.findByTestId('stub-assessment')
     press('assessment', 'onBack')
     await at('CockpitHome')
   })
 
   it('walks the pre-filing check: on to the comparison, back to the check, then home', async () => {
     await open('/app/steuerjahr/2025/plausibilitaet')
+    await screen.findByTestId('stub-plausibility')
     press('plausibility', 'onDone')
     await at('FilingTypeComparison', { year: YEAR })
+    await screen.findByTestId('stub-comparison')
     press('comparison', 'onBack')
     await at('Plausibility')
     press('plausibility', 'onBack')
     await at('CockpitHome')
+    cleanup()
     await open('/app/steuerjahr/2025/veranlagungsvergleich')
+    await screen.findByTestId('stub-comparison')
     press('comparison', 'onDone')
     await at('CockpitHome')
   })
@@ -276,14 +298,18 @@ describe('the full-screen routes', () => {
   // #651: the calculator opens from the filing-type comparison, the Stammdaten and the Strom; it leads to the question.
   it('the tax class calculator: from the comparison and back, on to the question, home when it was the first route', async () => {
     await open('/app/steuerjahr/2025/veranlagungsvergleich')
+    await screen.findByTestId('stub-comparison')
     press('comparison', 'onOpenTaxClasses')
     await at('TaxClassComparison', { year: YEAR })
+    await screen.findByTestId('stub-taxclasses')
     press('taxclasses', 'onBack')
     await at('FilingTypeComparison')
     await open('/app/steuerjahr/2025/steuerklassen-rechner')
+    await screen.findByTestId('stub-taxclasses')
     press('taxclasses', 'onAnswerTaxClasses')
     await at('Catalog', { year: YEAR, entry: 'steuerklassen' })
     await open('/app/steuerjahr/2025/steuerklassen-rechner')
+    await screen.findByTestId('stub-taxclasses')
     press('taxclasses', 'onBack')
     await at('CockpitHome')
   })
@@ -298,6 +324,7 @@ describe('the full-screen routes', () => {
     it('opens the route of a tile, the fill-in help, and the printout the shell offers', async () => {
       const onOpenPrintout = vi.fn()
       await open('/app/steuerjahr/2025/abgabe', { onOpenPrintout })
+      await screen.findByTestId('stub-submission')
       press('submission', 'onOpenPrintout', 2024)
       expect(onOpenPrintout).toHaveBeenCalledWith(2024)
       press('submission', 'onOpenTile', 'kinder', true)
@@ -306,12 +333,14 @@ describe('the full-screen routes', () => {
 
     it('opens the fill-in help of another year', async () => {
       await open('/app/steuerjahr/2025/abgabe')
+      await screen.findByTestId('stub-submission')
       press('submission', 'onOpenElsterHelp', 2024)
       await at('Business', { year: 2024, page: 'elster' })
     })
 
     it('leaves to the home beneath, or makes one when it was the first route', async () => {
       await open('/app/steuerjahr/2025/abgabe')
+      await screen.findByTestId('stub-submission')
       press('submission', 'onBack')
       await at('CockpitHome')
       cleanup()
@@ -323,6 +352,7 @@ describe('the full-screen routes', () => {
 
     it('does nothing at the printout when the shell has none', async () => {
       await open('/app/steuerjahr/2025/abgabe')
+      await screen.findByTestId('stub-submission')
       press('submission', 'onOpenPrintout', 2024)
       expect(currentRoute().name).toBe('Submission')
     })
@@ -366,6 +396,14 @@ describe('the full-screen routes', () => {
       await open('/app/steuerjahr/2025/formular/anlage-n')
       press('form', 'onInspectField', maskScreen, 'feld', person)
       await at(route)
+    })
+
+    it('returns to the selected official form after correcting training costs', async () => {
+      await open('/app/steuerjahr/2025/formular/anlage-n')
+      press('form', 'onInspectField', 'interview', 'fortbildung-kosten', 'A')
+      await at('Strom', { step: 'fortbildung', from: 'formular' })
+      press('strom', 'onGo', { kind: 'fertig' })
+      await at('OfficialForm', { form: 'anlage-n', year: YEAR })
     })
 
     it('opens a mask for person A when the form names no person', async () => {
@@ -628,6 +666,7 @@ describe('the owl tab and the tab bar', () => {
   it('hides the bar while a sheet is open, and shows it on the pages', async () => {
     await open('/app/steuerjahr/2025/kapital')
     expect(screen.queryByRole('tab', { name: 'Cockpit' })).toBeNull()
+    await screen.findByTestId('stub-capital')
     press('capital', 'onDone')
     expect(await screen.findByRole('tab', { name: 'Cockpit' })).toBeTruthy()
   })

@@ -8,9 +8,8 @@ import {
   dailyBenefitAmountField,
   dailyBenefitEntry,
   formatChf,
-  goesAgainstRecommendation,
   isDailyBenefitSource,
-  recommendedDailyBenefitSource,
+  sicknessClaimOpen,
   type DailyBenefitAmountField,
   type DailyBenefitSource,
 } from '@steuereule/core'
@@ -50,10 +49,12 @@ export function DailyBenefitQuestion({
     steuerfreiesUnfalltaggeldChf: nGre.steuerfreiesUnfalltaggeldChf ?? null,
   })
 
-  // The last sickness amount recorded: it stays the basis of the check after an answer that clears the field.
-  const [lastSicknessChf, setLastSicknessChf] = useState<number | null>((nGre.steuerfreiesKrankentaggeldChf ?? 0) > 0 ? nGre.steuerfreiesKrankentaggeldChf! : null)
-
   const choose = (next: DailyBenefitSource) => {
+    if (next === 'ungeklaert') {
+      setSource(next)
+      onSet({ taggeldQuelle: next })
+      return
+    }
     const field = dailyBenefitAmountField(next)
     const entry = dailyBenefitEntry(next, field === null ? null : amounts[field])
     setSource(next)
@@ -63,26 +64,22 @@ export function DailyBenefitQuestion({
 
   // Before the answer only an amount recorded earlier is shown, so nothing stored stays out of sight.
   const shown: readonly DailyBenefitAmountField[] =
-    source === null ? AMOUNT_FIELDS.filter((field) => (amounts[field] ?? 0) > 0) : [dailyBenefitAmountField(source)].filter((field): field is DailyBenefitAmountField => field !== null)
+    source === null || source === 'ungeklaert' ? AMOUNT_FIELDS.filter((field) => (amounts[field] ?? 0) > 0) : [dailyBenefitAmountField(source)].filter((field): field is DailyBenefitAmountField => field !== null)
   const candidate = shown.length === 1 ? amounts[shown[0]!] : null
   const fit =
     candidate !== null && candidate > 0 && grossWageChf !== null && ahvContributionsChf !== null
       ? ahvContributionFit({ taxYear, grossWageChf, ahvContributionsChf, candidateChf: candidate, familyAllowancesChf: nGre.familienzulagenImBruttolohn === true ? (nGre.familienzulagenChf ?? 0) : 0 })
       : null
 
-  const sicknessFit =
-    lastSicknessChf !== null && grossWageChf !== null && ahvContributionsChf !== null
-      ? ahvContributionFit({ taxYear, grossWageChf, ahvContributionsChf, candidateChf: lastSicknessChf, familyAllowancesChf: nGre.familienzulagenImBruttolohn === true ? (nGre.familienzulagenChf ?? 0) : 0 })
-      : null
-  const recommended = recommendedDailyBenefitSource('sickness', sicknessFit)
-  const contradiction = source !== null && goesAgainstRecommendation(source, recommended)
+  const open = sicknessClaimOpen(source, amounts.steuerfreiesKrankentaggeldChf)
+  const amountLabel = source === 'eigenerAnspruch' ? 'krankentaggeldversicherung' : source === 'eigenerAnteil' ? 'beides' : source
 
   return (
     <>
       <Feld label={tr('grenzgaenger.nGre.taggeld.frage')}>
         <Text style={help}>{tr('grenzgaenger.nGre.taggeld.hilfe')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
-          {DAILY_BENEFIT_SOURCES.map((option) => (
+          {DAILY_BENEFIT_SOURCES.filter(option => option !== 'krankentaggeldversicherung' && option !== 'beides').map((option) => (
             <Chip key={option} active={source === option} onPress={() => choose(option)} testID={`ch-ngre-taggeldQuelle-${option}`}>
               {tr(`grenzgaenger.nGre.taggeld.quelle.${option}`)}
             </Chip>
@@ -99,32 +96,25 @@ export function DailyBenefitQuestion({
           })}
         </Text>
       ) : null}
-      {recommended !== null && source === null ? (
-        <Text style={help} testID="ch-ngre-taggeld-empfehlung">
-          {tr('grenzgaenger.nGre.taggeld.empfehlung')}
-        </Text>
-      ) : null}
-      {contradiction ? (
-        <Text style={{ ...help, color: t.color.warn }} testID="ch-ngre-taggeld-widerspruch">
-          {tr('grenzgaenger.nGre.taggeld.widerspruch', { betrag: formatChf(lastSicknessChf ?? 0) })}
-        </Text>
+      {open ? (
+        <Text style={{ ...help, color: t.color.warn }} testID="ch-ngre-taggeld-offen">{tr('grenzgaenger.nGre.taggeld.offen')}</Text>
       ) : null}
       {source === 'lohnfortzahlung' ? <Text style={help}>{tr('grenzgaenger.nGre.taggeld.lohnfortzahlung')}</Text> : null}
       {shown.map((field) => (
         <View key={`${source ?? 'offen'}-${field}`}>
           <NGreInput
-            label={source === null ? tr(`grenzgaenger.nGre.felder.${field}`) : tr(`grenzgaenger.nGre.taggeld.betrag.${source}`)}
+            label={amountLabel === null || amountLabel === 'ungeklaert' ? tr(`grenzgaenger.nGre.felder.${field}`) : tr(`grenzgaenger.nGre.taggeld.betrag.${amountLabel}`)}
             initial={amounts[field] === null ? '' : String(amounts[field])}
             numeric
+            rappen
             testID={`ch-ngre-${field}`}
             onCommit={(text) => {
               const value = text === '' ? null : Number(text)
               setAmounts((previous) => ({ ...previous, [field]: value }))
-              if (field === 'steuerfreiesKrankentaggeldChf' && value !== null && value > 0) setLastSicknessChf(value)
               onSet({ [field]: value })
             }}
           />
-          {source !== null ? <Text style={help}>{tr(`grenzgaenger.nGre.taggeld.betragHilfe.${source}`)}</Text> : null}
+          {amountLabel !== null && amountLabel !== 'ungeklaert' ? <Text style={help}>{tr(`grenzgaenger.nGre.taggeld.betragHilfe.${amountLabel}`)}</Text> : null}
         </View>
       ))}
     </>

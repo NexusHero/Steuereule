@@ -75,7 +75,7 @@ export interface ToolCallContext {
    * only remains for setups without a database behind the engine; where it lacks an input it is
    * itself marked not computable and names the input (`simulatedDraftEffect`).
    */
-  effectOf(target: AdvisorPreviewTarget, approximation: SimulatedDraftEffect): Promise<DraftEffect>
+  effectOf(target: AdvisorPreviewTarget, approximation: SimulatedDraftEffect): Promise<DraftEffect | null>
 }
 
 /** Executes the calls of one tool, or of a small group of tools that share their checks. */
@@ -137,7 +137,11 @@ export function createToolCallContext(input: {
   const effectOf = async (
     target: AdvisorPreviewTarget,
     approximation: SimulatedDraftEffect,
-  ): Promise<DraftEffect> => {
+  ): Promise<DraftEffect | null> => {
+    if (target.screen === 'interview' && target.values.some(([field]) => field === 'weg')) {
+      answer({ ok: false, error: 'Verwende commute.oneWayKm oder commute.secondOneWayKm für den bestätigten Arbeitsort.' })
+      return null
+    }
     if (!request.previewEffect) {
       // The approximation only knows the user's own figures; for Person B it would be made up.
       return target.person === 'B'
@@ -149,6 +153,10 @@ export function createToolCallContext(input: {
       preview = await request.previewEffect(target)
     } catch {
       preview = { kind: 'not-computable', hint: 'Die Wirkung lässt sich gerade nicht berechnen.' }
+    }
+    if (preview.kind === 'conflict') {
+      answer({ ok: false, error: preview.hint })
+      return null
     }
     if (preview.kind === 'computed') {
       return { beforeRefundEur: preview.beforeRefundEur, afterRefundEur: preview.afterRefundEur, deltaEur: preview.deltaEur, effect: 'computed' }
@@ -162,4 +170,16 @@ export function createToolCallContext(input: {
 /** A staged draft as the fixed rules read it: its mask and every value it would write. */
 export function draftValuesOf(action: AdvisorActionProposal): { screen: Screen; values: Record<string, string> } {
   return { screen: action.screen, values: { [action.field]: action.newValue, ...action.companionFields } }
+}
+
+/** A joint child draft can conflict with either spouse's wage. Only the matching
+ * salary statement can supply a prior benefit source for this individual. */
+export function draftContextFor(turn: ToolRoundTurn, request: AdvisorTurnRequest, screen: Screen, forB: boolean) {
+  const others = turn.pendingActions
+    .filter(action => screen !== 'chLohnausweis' || action.screen !== 'chLohnausweis' || (action.person === 'B') === forB)
+    .map(draftValuesOf)
+  const storedDailyBenefitSource = forB
+    ? request.household?.personB?.figures?.dailyBenefitSource
+    : request.digest.crossBorder.dailyBenefitSource
+  return { others, storedDailyBenefitSource }
 }

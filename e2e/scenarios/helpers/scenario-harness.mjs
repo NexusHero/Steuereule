@@ -1,3 +1,4 @@
+import { assertReviewControls } from '../../harness/review-controls.mjs'
 // Shared Playwright harness for standalone and composite E2E scenarios.
 import { downloadWithStepUp, answerStepUpSecondFactor } from '../../harness/step-up.mjs'
 import { signInWithSecondFactor } from '../../harness/second-factor.mjs'
@@ -220,6 +221,7 @@ export async function waitForStromStep(page, slug) {
     // does not record B goes on to the step it waits for at its own address, as a user could.
     const partner = page.locator('[data-testid^="strom-schritt-partner"]')
     await wanted.or(partner).first().waitFor({ state: 'visible', timeout: 15_000 })
+    if (slug === 'fertig') await assertReviewControls(page)
     if (!slug.startsWith('partner') && !(await wanted.isVisible()) && (await partner.first().isVisible())) {
       const url = new URL(page.url())
       url.pathname = url.pathname.replace(/\/strom\/[^/]+$/, `/strom/${slug}`)

@@ -1,3 +1,5 @@
+import type { Cents } from '@steuereule/core'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
 export class LstbConflictDto {
@@ -8,12 +10,12 @@ export class LstbConflictDto {
   })
   kind!: 'lohnsteuer-uebersteigt-brutto' | 'sozialversicherung-uebersteigt-brutto'
 
-  @ApiPropertyOptional({ type: Number, description: 'The einbehaltene Lohnsteuer (only when art is lohnsteuer-uebersteigt-brutto).' })
-  lohnsteuer?: number
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'The einbehaltene Lohnsteuer (only when art is lohnsteuer-uebersteigt-brutto).' })
+  lohnsteuer?: Cents
 
-  @ApiPropertyOptional({ type: Number, description: 'The Bruttoarbeitslohn (both arts).' })
-  bruttoarbeitslohn?: number
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'The Bruttoarbeitslohn (both arts).' })
+  bruttoarbeitslohn?: Cents
 
-  @ApiPropertyOptional({ type: Number, description: 'The SV-Arbeitnehmeranteil (only when art is sozialversicherung-uebersteigt-brutto).' })
-  sozialversicherung?: number
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'The SV-Arbeitnehmeranteil (only when art is sozialversicherung-uebersteigt-brutto).' })
+  sozialversicherung?: Cents
 }

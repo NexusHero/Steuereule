@@ -50,7 +50,7 @@ describe('unused savings levers (#501)', () => {
   })
 
   it('reads household services, health costs and wage replacement off the case, now that the app has fields for them', () => {
-    const further = { answeredQuestions: 5, filingStatusAnswered: true, singleParent: false, pension: null, rentals: { rentEur: null, expensesEur: null, loanInterestEur: null }, capital: { withheldTaxEur: null, saverAllowanceUsedEur: null, depot: null }, sideJobGrossEur: null, severanceEur: null, filingDeadline: null, voluntaryFilingDeadline: null }
+    const further = { answeredQuestions: 5, filingStatusAnswered: true, singleParent: false, pension: null, rentals: { rentEur: null, expensesEur: null, loanInterestEur: null }, capital: { withheldTaxCent: null, saverAllowanceUsedCent: null, depot: null }, sideJobGrossEur: null, severanceEur: null, filingDeadline: null, voluntaryFilingDeadline: null }
     const empty = unusedSavingsLevers({ ...DIGEST, furtherFacts: { ...further, wageReplacementEur: null, healthCostsEur: null, householdServicesEur: null } })
     expect(empty.find((lever) => lever.id === 'haushaltsnah')?.state).toBe('unused')
     expect(empty.find((lever) => lever.id === 'gesundheit')?.state).toBe('unused')

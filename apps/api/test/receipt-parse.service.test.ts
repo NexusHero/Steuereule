@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { CallbackManagerForLLMRun } from '@langchain/core/callbacks/manager'
 import { BaseChatModel, type BaseChatModelCallOptions, type BindToolsInput } from '@langchain/core/language_models/chat_models'
 import { AIMessage, AIMessageChunk, type BaseMessage } from '@langchain/core/messages'
@@ -150,14 +151,14 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
     expect(res.mode).toBe('vision_ocr')
     expect(res.parsed).toMatchObject({
       vendorCategory: 'spende',
-      amountEur: 250,
+      amountEur: 25000,
       receiptDate: '2025-11-02',
       suggestedScreen: 'interview',
       suggestedField: 'spenden-betrag',
     })
     expect(res.stagedAction).toBeDefined()
     expect(res.stagedAction?.status).toBe('pending')
-    expect(res.stagedAction?.newValue).toBe('250')
+    expect(res.stagedAction?.newValue).toBe(25000)
 
     // Zero-Write proof: interview answers remain empty until user explicitly confirms
     const saved = await h.interviewRepo.findAllForUserAndYear('user-r1', 2025)
@@ -238,13 +239,33 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
     ])
     const res = await h.parseService.parseReceipt('user-r6', { taxYear: 2025, fileName: 'spenden.pdf', rawText: 'Sammelbestätigung Geldzuwendungen 2025 Gesamt 3.135,00 EUR' })
     expect(res.securityBlocked).toBe(false)
-    expect(res.stagedAction).toMatchObject({ screen: 'interview', field: 'spenden-betrag', newValue: '3135' })
+    expect(res.stagedAction).toMatchObject({ screen: 'interview', field: 'spenden-betrag', newValue: 313500 })
   })
 
   it('rounds a model’s decimal amount to whole euros, so the draft can be applied', async () => {
     const h = buildTestHarness([JSON.stringify({ vendorCategory: 'sonstiges', amountEur: 650.4, suggestedScreen: 'interview', suggestedField: 'umzug-kosten', suggestedValue: '650.40', summary: 'Umzug', taxYear: 2025 })])
     const res = await h.parseService.parseReceipt('user-r7', { taxYear: 2025, fileName: 'umzug.pdf', rawText: 'Spedition Umzug 650,40 EUR' })
-    expect(res.stagedAction?.newValue).toBe('650')
+    expect(res.parsed.originalAmount).toEqual({ cent: 65040 })
+    expect(res.stagedAction?.newValue).toBe(65100)
+  })
+
+  it.each([
+    ["Monitor CHF 1'234.56", { rappen: 123456 }],
+    ['Monitor 480 CHF, 470 EUR', undefined],
+    ['Monitor Rechnung 100,20', undefined],
+    ['Monitor 123.999 CHF', undefined],
+  ])('does not let a model turn %s into euro', async (rawText, amount) => {
+    const h = buildTestHarness([JSON.stringify({ vendorCategory: 'arbeitsmittel', amountEur: 123456, suggestedScreen: 'commute', suggestedField: 'workEquipmentEur', suggestedValue: '123456' })])
+    const response = await h.parseService.parseReceipt('user-money', { taxYear: 2025, fileName: 'monitor.pdf', rawText })
+    expect(response.parsed.originalAmount).toEqual(amount)
+    expect(response).toMatchObject({ noValuesReason: 'betrag_pruefen', stagedAction: null, parsed: { amountEur: null, suggestedValue: null } })
+  })
+
+  it('takes source cents over an incorrect model scale', async () => {
+    const h = buildTestHarness([JSON.stringify({ vendorCategory: 'arbeitsmittel', amountEur: 123456, suggestedScreen: 'commute', suggestedField: 'workEquipmentEur', suggestedValue: '123456' })])
+    const response = await h.parseService.parseReceipt('user-money', { taxYear: 2025, fileName: 'monitor.pdf', rawText: 'Monitor 1.234,56 EUR' })
+    expect(response.parsed.originalAmount).toEqual({ cent: 123456 })
+    expect(response.stagedAction?.newValue).toBe(123456)
   })
 
   it('supports deterministic offline parsing when vision_ocr kill-switch is active and blocks workplace tampering', async () => {
@@ -258,12 +279,12 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
 
     expect(res.mode).toBe('deterministic_fallback')
     expect(res.parsed.vendorCategory).toBe('arbeitsmittel')
-    expect(res.parsed.amountEur).toBe(640)
+    expect(res.parsed.amountEur).toBe(64000)
     expect(res.stagedAction?.status).toBe('pending')
     // Work tools are Kz 320 in the commute mask, not training (ADR-0076).
     expect(res.stagedAction?.screen).toBe('commute')
     expect(res.stagedAction?.field).toBe('workEquipmentEur')
-    expect(res.stagedAction?.newValue).toBe('640')
+    expect(res.stagedAction?.newValue).toBe(64000)
   })
 
   it('reads an amount with a thousands separator whole, and the invoice total before other amounts', async () => {
@@ -273,15 +294,136 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
       fileName: 'laptop.pdf',
       rawText: 'Rechnung vom 03.07.2025\nLaptop für die Arbeit, Versand 9,90 EUR\nRechnungsbetrag: 1.700,00 EUR',
     })
-    expect(res.parsed.amountEur).toBe(1700)
-    expect(res.stagedAction).toMatchObject({ field: 'workEquipmentEur', newValue: '1700' })
+    expect(res.parsed.amountEur).toBe(170000)
+    expect(res.stagedAction).toMatchObject({ field: 'workEquipmentEur', newValue: 170000 })
   })
 
   it('adds a second work-tool receipt to the year’s total instead of replacing it', async () => {
     const h = buildTestHarness([], false)
-    await h.commuteRepo.save('user-r5', 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: 110 })
+    await h.commuteRepo.save('user-r5', 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: centsFromEuro(110) })
     const res = await h.parseService.parseReceipt('user-r5', { taxYear: 2025, fileName: 'monitor.pdf', rawText: 'Hardware Monitor 240 EUR vom 2025-07-03' })
-    expect(res.stagedAction).toMatchObject({ field: 'workEquipmentEur', previousValue: '110', newValue: '350' })
+    expect(res.stagedAction).toMatchObject({ field: 'workEquipmentEur', previousValue: 11000, newValue: 35000 })
+  })
+
+  it('retains both receipts in a pending sum with cents and counts a retry only once', async () => {
+    const h = buildTestHarness([], false)
+    const user = 'user-tools'
+    const inbox = new ReceiptService(h.receiptRepo, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner(), h.staging)
+    const first = await h.receiptRepo.create(user, { fileName: 'Bu\u0308ro.pdf' })
+    const last = await h.receiptRepo.create(user, { fileName: 'Büro.pdf' })
+    const read = (receipt: typeof first, day: number, amount: string) => h.parseService.parseReceipt(user, {
+      taxYear: 2025, receiptId: receipt.id, fileName: receipt.fileName,
+      rawText: `Rechnung vom ${day}.06.2025\nArbeitsmittel Drucker\nGesamtbetrag ${amount} EUR`,
+    })
+    expect((await read(first, 14, '16,99')).stagedAction?.newValue).toBe(1699)
+    const sum = await read(last, 12, '120,01')
+    expect(sum.stagedAction?.newValue).toBe(13700)
+    expect(sum.stagedAction?.reason).toMatch(/16,99.*120,01.*137/)
+    expect((await inbox.list(user)).map(r => r.processing.state)).toEqual(['vorschlaege', 'vorschlaege'])
+    for (const [receipt, day, value] of [[first, 14, '16,99'], [last, 12, '120,01']] as const) {
+      expect((await read(receipt, day, value)).stagedAction).toBeNull()
+    }
+    const third = await h.receiptRepo.create(user, { fileName: 'Büro.pdf' })
+    const next = await read(third, 16, '16,99')
+    expect(next.stagedAction?.newValue).toBe(15399)
+    await h.staging.applyDrafts(user, 2025, [next.stagedAction!.actionId])
+    expect((await inbox.list(user)).map(r => r.processing.state)).toEqual(['uebernommen', 'uebernommen', 'uebernommen'])
+    expect((await read(first, 14, '16,99')).stagedAction).toBeNull()
+    const amount = async () => (await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur
+    expect((await inbox.list(user)).find(r => r.id === first.id)?.filledFields[0]?.label).toMatch(/16,99/)
+    await h.staging.takeBackDocumentValues(user, 2025, first.id)
+    expect(await amount()).toBe(13700)
+    await h.staging.takeBackDocumentValues(user, 2025, third.id)
+    expect(await amount()).toBe(12001)
+    await h.staging.takeBackDocumentValues(user, 2025, last.id)
+    expect(await amount()).toBeNull()
+  })
+
+  it.each(['first', 'last', 'manual'] as const)('keeps one current total for separately applied receipts, removing %s', async mode => {
+    const h = buildTestHarness([], false)
+    const user = 'user-tools'
+    const inbox = new ReceiptService(h.receiptRepo, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner(), h.staging)
+    const add = async (day: number, value: string) => {
+      const row = await h.receiptRepo.create(user, { fileName: 'Monitor-' + day + '.pdf' })
+      const res = await h.parseService.parseReceipt(user, {
+        taxYear: 2025, receiptId: row.id, fileName: row.fileName,
+        rawText: `Rechnung vom ${day}.06.2025\nArbeitsmittel Monitor\nGesamtbetrag ${value} EUR`,
+      })
+      await h.staging.applyDrafts(user, 2025, [res.stagedAction!.actionId])
+      return row.id
+    }
+    const first = await add(12, '16,99')
+    const amount = async () => (await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur
+    if (mode === 'manual') {
+      const commute = await h.commuteRepo.findForUserAndYear(user, 2025)
+      await h.commuteRepo.save(user, 2025, { ...commute!, workEquipmentEur: centsFromEuro(42) })
+    }
+    const last = await add(14, '120,01')
+    expect(await amount()).toBe(mode === 'manual' ? 16201 : 13700)
+    const previous = (await inbox.list(user)).find(row => row.id === first)!.filledFields
+    await h.staging.takeBackDocumentValues(user, 2025, mode === 'last' ? last : first)
+    expect(await amount()).toBe(mode === 'last' ? 1699 : mode === 'manual' ? 16201 : 12001)
+    await h.staging.takeBackDocumentValues(user, 2025, mode === 'last' ? first : last)
+    expect(await amount()).toBe(mode === 'manual' ? 4200 : null)
+    expect(previous).toHaveLength(1)
+    if (mode !== 'manual') expect(previous[0]?.value).toBe('137')
+  })
+
+  it.each([true, false])('uses a hand correction as the baseline with an outstanding bill (withdrawn: %s)', async withdrawn => {
+    const h = buildTestHarness([], false)
+    const user = 'user-edit'
+    const set = (amount: number) => h.commuteRepo.save(user, 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: centsFromEuro(amount) })
+    const read = async (day: number, amount: string) => {
+      const row = await h.receiptRepo.create(user, { fileName: 'Monitor-' + day + '.pdf' })
+      const res = await h.parseService.parseReceipt(user, {
+        taxYear: 2025, receiptId: row.id, fileName: row.fileName,
+        rawText: `Rechnung vom ${day}.06.2025\nArbeitsmittel Monitor\nGesamtbetrag ${amount} EUR`,
+      })
+      return { id: row.id, action: res.stagedAction!.actionId }
+    }
+    await set(35)
+    const a = await read(12, '16,99')
+    await h.staging.applyDrafts(user, 2025, [a.action])
+    const b = await read(13, '45,50')
+    if (withdrawn) {
+      await h.staging.takeBackDocumentValues(user, 2025, b.id)
+      const messages = await h.advisorRepo.listForUserAndYear(user, 2025)
+      expect(messages.flatMap(m => [m.meta?.action, ...m.meta?.actions ?? []]).filter(d => d?.status === 'pending')).toHaveLength(0)
+    }
+    await set(42)
+    const c = await read(14, '300,17')
+    await h.staging.applyDrafts(user, 2025, [c.action])
+    const amount = async () => (await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur
+    expect(await amount()).toBe(withdrawn ? 34217 : 38767)
+    await h.staging.takeBackDocumentValues(user, 2025, a.id)
+    expect(await amount()).toBe(withdrawn ? 34217 : 38767)
+    if (!withdrawn) await h.staging.takeBackDocumentValues(user, 2025, b.id)
+    expect(await amount()).toBe(34217)
+    await h.staging.takeBackDocumentValues(user, 2025, c.id)
+    expect(await amount()).toBe(4200)
+  })
+
+  it.each(['012', '021', '102', '120', '201', '210'])('restores the original amount after removing three saved bills in order %s', async order => {
+    const h = buildTestHarness([], false)
+    const user = 'user-three'
+    await h.commuteRepo.save(user, 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: centsFromEuro(35) })
+    const ids: string[] = []
+    const amounts = [1699, 12001, 4550]
+    for (const [i, amount] of amounts.entries()) {
+      const row = await h.receiptRepo.create(user, { fileName: 'Monitor-' + i + '.pdf' })
+      const res = await h.parseService.parseReceipt(user, {
+        taxYear: 2025, receiptId: row.id, fileName: row.fileName,
+        rawText: `Rechnung vom ${12 + i}.06.2025\nArbeitsmittel Monitor\nGesamtbetrag ${(amount / 100).toFixed(2).replace('.', ',')} EUR`,
+      })
+      await h.staging.applyDrafts(user, 2025, [res.stagedAction!.actionId])
+      ids.push(row.id)
+    }
+    let expected = 3500 + amounts.reduce((a, b) => a + b, 0)
+    for (const i of [...order].map(Number)) {
+      await h.staging.takeBackDocumentValues(user, 2025, ids[i]!)
+      expected -= amounts[i]!
+      expect((await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur).toBe(expected)
+    }
   })
 
   it('blocks commute.workplace tampering from Stage 1 and rejects disallowed receipt MIME types', async () => {
@@ -386,25 +528,103 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
   })
 })
 
+
+describe('joint receipt amounts keep their interview answers', () => {
+  const cases = [
+    ['spenden-betrag', 'spenden', 120, 80],
+    ['fortbildung-kosten', 'fortbildung', 200, 451],
+    ['umzug-kosten', 'umzug', 651, 120],
+    ['gesundheit-betrag', 'gesundheit-gate', 500, 300],
+  ] as const
+  for (const [field, gate, a, b] of cases) {
+    it.each(['01', '10', '012', '021', '102', '120', '201', '210', 'edit'])(`keeps ${gate} for remaining receipts or a manual correction (%s)`, async order => {
+      const h = buildTestHarness([], false)
+      const user = 'receipt-gates'
+      const answers = async () => Object.fromEntries((await h.interviewRepo.findAllForUserAndYear(user, 2025)).map(row => [row.questionId, row.value]))
+      const add = async (value: number) => {
+        const { id } = await h.receiptRepo.create(user, { fileName: 'Beleg.pdf' })
+        const result = await h.staging.stageReceiptProposal(user, 2025, {
+          receiptId: id, screen: 'interview', field, newValue: String(value), companionFields: { [gate]: 'Ja' },
+          label: field, reason: 'Beleg', summaryText: 'Beleg', sourceId: 'estg-10b',
+          countedItems: [{ receiptId: id, amountKey: id, ref: null }], engine: { mode: 'deterministic_fallback', provider: 'deterministic' },
+        })
+        await h.staging.applyDrafts(user, 2025, [result.action.actionId])
+        return id
+      }
+      const amounts = [a, b, 61].slice(0, order === 'edit' ? 2 : order.length)
+      const ids: string[] = []
+      for (const amount of amounts) ids.push(await add(amount))
+      if (order === 'edit') {
+        await h.interviewRepo.write({ userId: user, taxYear: 2025, questionId: field, value: centsFromEuro(42), openItems: 0 })
+        for (const id of ids) {
+          const removed = await h.staging.takeBackDocumentValues(user, 2025, id)
+          expect(await answers()).toMatchObject({ [gate]: 'Ja', [field]: 4200 })
+          expect(removed).toBe(0)
+        }
+        return
+      }
+      let total = amounts.reduce((sum, amount) => sum + amount, 0)
+      for (const i of [...order].map(Number)) {
+        expect(await answers()).toMatchObject({ [gate]: 'Ja', [field]: total * 100 })
+        expect(await h.staging.takeBackDocumentValues(user, 2025, ids[i]!)).toBe(1)
+        total -= amounts[i]!
+      }
+      expect(await answers()).not.toHaveProperty(field)
+      expect(await answers()).not.toHaveProperty(gate)
+    })
+  }
+})
+
+it('rereads an outdated pending receipt on top of a hand correction exactly once', async () => {
+  const h = buildTestHarness([], false)
+  const user = 'receipt-reread'
+  const set = (amount: number) => h.commuteRepo.save(user, 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: centsFromEuro(amount) })
+  const read = async (id: string, day: number, amount: string) => h.parseService.parseReceipt(user, {
+    taxYear: 2025, receiptId: id, fileName: 'Monitor.pdf',
+    rawText: `Rechnung vom ${day}.06.2025\nArbeitsmittel Monitor\nGesamtbetrag ${amount} EUR`,
+  })
+  const a = await h.receiptRepo.create(user, { fileName: 'Monitor.pdf' })
+  const b = await h.receiptRepo.create(user, { fileName: 'Monitor.pdf' })
+  await set(35)
+  await h.staging.applyDrafts(user, 2025, [(await read(a.id, 12, '16,99')).stagedAction!.actionId])
+  const pending = (await read(b.id, 13, '45,50')).stagedAction!
+  expect(pending.newValue).toBe(9749)
+  await set(42)
+  await expect(h.staging.applyDrafts(user, 2025, [pending.actionId])).rejects.toThrow(/manuell geändert/)
+  const retry = await read(b.id, 13, '45,50')
+  expect(retry.stagedAction).toMatchObject({ previousValue: 4200, newValue: 8750 })
+  expect((await read(b.id, 13, '45,50')).stagedAction).toBeNull()
+  await h.staging.applyDrafts(user, 2025, [retry.stagedAction!.actionId])
+  expect((await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur).toBe(8750)
+  await h.staging.takeBackDocumentValues(user, 2025, b.id)
+  expect((await h.commuteRepo.findForUserAndYear(user, 2025))?.workEquipmentEur).toBe(4200)
+})
 describe('ReceiptParseService — medical invoices (escalation case, § 33 EStG)', () => {
   const dentist = (no: string, amount: string) =>
     `Zahnarztpraxis Dr. Beispiel\nRechnung Nr. ${no} vom 14.05.2025\nZahnärztliche Behandlung nach GOZ\nRechnungsbetrag: ${amount} EUR`
+
+  it('preserves the original 49 cents separately from the whole-euro medical draft', async () => {
+    const h = buildTestHarness([], false)
+    const result = await h.parseService.parseReceipt('user-med', { taxYear: 2025, fileName: 'dentist.pdf', rawText: dentist('2025-0816', '1.700,49') })
+    expect(result.parsed.amountEur).toBe(170049)
+    expect(result.stagedAction).toMatchObject({ field: 'gesundheit-betrag', newValue: 170100 })
+  })
 
   it('drafts a dentist’s invoice into the Krankheitskosten with the gate, adds a second one, and never counts one twice', async () => {
     const h = buildTestHarness([], false)
     const first = await h.parseService.parseReceipt('user-med', { taxYear: 2025, fileName: 'zahnarzt.pdf', rawText: dentist('2025-0815', '1.700,00') })
     expect(first.parsed.vendorCategory).toBe('krankheitskosten')
-    expect(first.stagedAction).toMatchObject({ screen: 'interview', field: 'gesundheit-betrag', newValue: '1700', sourceId: 'estg-33' })
+    expect(first.stagedAction).toMatchObject({ screen: 'interview', field: 'gesundheit-betrag', newValue: 170000, sourceId: 'estg-33' })
     await h.advisorService.applyAction('user-med', 2025, first.stagedAction!.actionId)
     const answers = await h.interviewRepo.findAllForUserAndYear('user-med', 2025)
-    expect(Object.fromEntries(answers.map((a) => [a.questionId, a.value]))).toMatchObject({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': '1700' })
+    expect(Object.fromEntries(answers.map((a) => [a.questionId, a.value]))).toMatchObject({ 'gesundheit-gate': 'Ja', 'gesundheit-betrag': 170000 })
 
     const again = await h.parseService.parseReceipt('user-med', { taxYear: 2025, fileName: 'zahnarzt-kopie.pdf', rawText: dentist('2025-0815', '1.700,00') })
     expect(again.stagedAction).toBeNull()
     expect(again.parsed.summary).toContain('schon bei den Krankheitskosten gezählt')
 
     const second = await h.parseService.parseReceipt('user-med', { taxYear: 2025, fileName: 'zahnarzt-2.pdf', rawText: dentist('2025-0901', '240,00') })
-    expect(second.stagedAction).toMatchObject({ field: 'gesundheit-betrag', previousValue: '1700', newValue: '1940' })
+    expect(second.stagedAction).toMatchObject({ field: 'gesundheit-betrag', previousValue: 170000, newValue: 194000 })
   })
 
   it('marks a dentist’s invoice read from a photo as „prüfen“ (ADR-0060, escalation case)', async () => {
@@ -416,7 +636,7 @@ describe('ReceiptParseService — medical invoices (escalation case, § 33 EStG)
       textSource: 'ocr',
       rawText: dentist('2025-0815', '1.700,00'),
     })
-    expect(res.stagedAction).toMatchObject({ field: 'gesundheit-betrag', newValue: '1700', confidenceStatus: 'pruefen' })
+    expect(res.stagedAction).toMatchObject({ field: 'gesundheit-betrag', newValue: 170000, confidenceStatus: 'pruefen' })
   })
 
   it('records nothing for a cosmetic operation and says why', async () => {
@@ -499,10 +719,10 @@ describe('ReceiptParseService — Two-Stage LStB Cascade (#444)', () => {
     expect(res.lstb?.stage).toBe('deterministic')
     expect(res.lstb?.taxYearOnDocument).toBe(2025)
     expect(res.lstb?.yearConflict).toBeNull()
-    expect(res.lstb?.fields.bruttoarbeitslohn).toMatchObject({ value: 54320, status: 'ok', sourceLines: ['3'] })
-    expect(res.lstb?.fields.lohnsteuer).toMatchObject({ value: 9840, status: 'ok', sourceLines: ['4'] })
-    // 5051.76 + 4100 + 1050 + 710 = 10911.76 -> 10912 (never adding employer line 22a!)
-    expect(res.lstb?.fields.sozialversicherung.value).toBe(10912)
+    expect(res.lstb?.fields.bruttoarbeitslohn).toMatchObject({ value: 5432000, status: 'ok', sourceLines: ['3'] })
+    expect(res.lstb?.fields.lohnsteuer).toMatchObject({ value: 984000, status: 'ok', sourceLines: ['4'] })
+    // 5051.76 + 4100 + 1050 + 710 = 10911.76 (never adding employer line 22a!)
+    expect(res.lstb?.fields.sozialversicherung.value).toBe(1091176)
     expect(res.lstb?.fields.sozialversicherung.status).toBe('ok')
     expect(res.lstb?.stagedActionIds).toHaveLength(3 + 6) // and the lines 22a, 23a, 25, 26, 27 and 24 (empty: 0)
 
@@ -519,8 +739,8 @@ describe('ReceiptParseService — Two-Stage LStB Cascade (#444)', () => {
       '23. a) Arbeitnehmeranteil zur gesetzlichen Rentenversicherung 5.051,76',
     ].join('\n')
     const res = await h.parseService.parseReceipt('user-lstb-auto', { taxYear: 2025, kind: 'auto', fileName: 'scan.pdf', rawText, textSource: 'pdf_text' })
-    expect(res.lstb?.fields.bruttoarbeitslohn).toMatchObject({ value: 54320, status: 'ok' })
-    expect(res.lstb?.fields.lohnsteuer.value).toBe(9840)
+    expect(res.lstb?.fields.bruttoarbeitslohn).toMatchObject({ value: 5432000, status: 'ok' })
+    expect(res.lstb?.fields.lohnsteuer.value).toBe(984000)
     expect(res.lstb?.stagedActionIds).toHaveLength(3 + 1) // and line 23a
   })
 
@@ -580,11 +800,11 @@ describe('ReceiptParseService — Two-Stage LStB Cascade (#444)', () => {
     expect(res.lstb?.stage).toBe('llm_text_fallback')
     // The model's 99.000 never overrides the deterministic value; from a photo (OCR) it is
     // still only `pruefen` (ADR-0060).
-    expect(res.lstb?.fields.bruttoarbeitslohn).toMatchObject({ value: 48000, status: 'pruefen', reason: 'ocr_source' })
+    expect(res.lstb?.fields.bruttoarbeitslohn).toMatchObject({ value: 4800000, status: 'pruefen', reason: 'ocr_source' })
     // 7.600 is not printed anywhere in the text the model saw -> dropped, stays open.
     expect(res.lstb?.fields.lohnsteuer).toMatchObject({ value: null, status: 'pruefen' })
     // SV was read deterministically (partial) and stays yellow — never upgraded to green.
-    expect(res.lstb?.fields.sozialversicherung).toMatchObject({ value: 4464, status: 'pruefen' })
+    expect(res.lstb?.fields.sozialversicherung).toMatchObject({ value: 446400, status: 'pruefen' })
     expect(Object.values(res.lstb?.fields ?? {}).filter((f) => f.status === 'ok')).toHaveLength(0)
   })
 
@@ -621,7 +841,7 @@ describe('ReceiptParseService — Two-Stage LStB Cascade (#444)', () => {
       textSource: 'pdf_text',
     })
 
-    expect(res.lstb?.fields.lohnsteuer).toMatchObject({ value: 7600, status: 'pruefen', reason: 'llm_suggested' })
+    expect(res.lstb?.fields.lohnsteuer).toMatchObject({ value: 760000, status: 'pruefen', reason: 'llm_suggested' })
     expect(res.lstb?.fields.bruttoarbeitslohn.status).toBe('ok')
   })
 
@@ -697,11 +917,41 @@ describe('craftsmen’s invoices (§ 35a, ADR-0078)', () => {
     'Gesamtbetrag inkl. Steuer EUR 981,75',
   ].join('\n')
 
+  it('offers the course amount for review with an explicit reimbursement check', async () => {
+    const h = buildTestHarness([], false)
+    const result = await h.parseService.parseReceipt('user-course', {
+      taxYear: 2025, fileName: 'Kurs.pdf', rawText: 'Rechnung vom 12.06.2025\nFortbildung Kurs für meinen Beruf\nGesamtbetrag 595,00 EUR',
+    })
+    expect(result.stagedAction?.field).toBe('fortbildung-kosten')
+    expect(result.stagedAction?.reason).toMatch(/Erstattung/)
+  })
+
+  const wallbox = 'Hardware für Wallbox\nArbeitslohn inkl. MwSt. 300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR\nMaterial inkl. MwSt. 250,00 EUR\nEndsumme 600,00 EUR'
+
+  it('shows the gross components and excludes materials from the suggested value', async () => {
+    const h = buildTestHarness([], false)
+    const result = await h.parseService.parseReceipt('user-h4', { taxYear: 2025, fileName: '03.pdf', rawText: 'Rechnung vom 12.06.2025\n' + wallbox })
+    expect(result.stagedAction).toMatchObject({ field: 'haushalt-handwerker-betrag', newValue: 35000 })
+    expect(result.assistantMessage?.content).toMatch(/300.*50.*250.*600/)
+  })
+
+  it('leaves advances and an unreconciled final invoice open instead of stacking their labour shares', async () => {
+    const h = buildTestHarness([], false)
+    for (const kind of ['Abschlagsrechnung', 'Schlussrechnung abzüglich Abschlag', 'Endrechnung mit Anzahlung']) {
+      const result = await h.parseService.parseReceipt('user-h5', { taxYear: 2025, fileName: kind + '.pdf', rawText: kind + ' vom 12.06.2025\n' + wallbox })
+      expect(result.stagedAction).toBeNull()
+      expect(result.parsed).toMatchObject({ vendorCategory: 'handwerker', suggestedValue: null })
+      expect(result.noValuesReason).toBe('abschlag_pruefen')
+      expect(result.parsed.summary).toMatch(/Abschlag.*\?/)
+    }
+  })
+
   it('drafts the labour share with the invoice total and the gate', async () => {
     const h = buildTestHarness([], false)
     const res = await h.parseService.parseReceipt('user-h1', { taxYear: 2025, fileName: 'zimmerei.pdf', rawText: stated })
-    expect(res.stagedAction).toMatchObject({ screen: 'interview', field: 'haushalt-handwerker-betrag', newValue: '207', sourceId: 'estg-35a' })
-    expect(res.stagedAction?.companionFields).toEqual({ 'haushalt-gate': 'Ja', 'haushalt-handwerker-rechnungsbetrag': '231' })
+    expect(res.parsed.amountEur).toBe(23086)
+    expect(res.stagedAction).toMatchObject({ screen: 'interview', field: 'haushalt-handwerker-betrag', newValue: 20800, sourceId: 'estg-35a' })
+    expect(res.stagedAction?.companionFields).toEqual({ 'haushalt-gate': 'Ja', 'haushalt-handwerker-rechnungsbetrag': 23100 })
   })
 
   it('asks under the invoice for what it cannot say: paid by transfer, the own household, a subsidy', async () => {
@@ -718,8 +968,8 @@ describe('craftsmen’s invoices (§ 35a, ADR-0078)', () => {
     const h = buildTestHarness([], false)
     await h.parseService.parseReceipt('user-h2', { taxYear: 2025, fileName: 'zimmerei.pdf', rawText: stated })
     const second = await h.parseService.parseReceipt('user-h2', { taxYear: 2025, fileName: 'elektro.pdf', rawText: hours })
-    expect(second.stagedAction).toMatchObject({ newValue: String(207 + 875) })
-    expect(second.stagedAction?.companionFields?.['haushalt-handwerker-rechnungsbetrag']).toBe(String(231 + 982))
+    expect(second.stagedAction).toMatchObject({ newValue: 20800 + 87500 })
+    expect(second.stagedAction?.companionFields?.['haushalt-handwerker-rechnungsbetrag']).toBe(23100 + 98200)
   })
 
   it('stages nothing for an order confirmation and says so', async () => {
@@ -750,7 +1000,7 @@ describe('donation receipts add up, never twice (§ 10b, ADR-0080)', () => {
     const h = buildTestHarness([], false)
     const res = await h.parseService.parseReceipt('user-d1', { taxYear: 2025, fileName: 'spenden.pdf', rawText: joint })
     expect(res.parsed.taxYear).toBe(2024)
-    expect(res.stagedAction).toMatchObject({ field: 'spenden-betrag', newValue: '1380', sourceId: 'estg-10b' })
+    expect(res.stagedAction).toMatchObject({ field: 'spenden-betrag', newValue: 138000, sourceId: 'estg-10b' })
     expect(res.stagedAction).not.toHaveProperty('countedItems')
   })
 
@@ -783,13 +1033,13 @@ describe('donation receipts add up, never twice (§ 10b, ADR-0080)', () => {
     const h = buildTestHarness([], false)
     await h.parseService.parseReceipt('user-d2', { taxYear: 2024, fileName: 'a.pdf', rawText: copy })
     const second = await h.parseService.parseReceipt('user-d2', { taxYear: 2024, fileName: 'b.pdf', rawText: joint })
-    expect(second.stagedAction).toMatchObject({ newValue: '1380' })
+    expect(second.stagedAction).toMatchObject({ newValue: 138000 })
     expect(second.parsed.summary).toContain('dazu kommen nur 1.260\u00A0€')
     const third = await h.parseService.parseReceipt('user-d2', { taxYear: 2024, fileName: 'c.pdf', rawText: own })
     expect(third.stagedAction).toBeNull()
     expect(third.parsed.summary).toContain('schon über eine andere Bestätigung gezählt')
     const fourth = await h.parseService.parseReceipt('user-d2', { taxYear: 2024, fileName: 'd.pdf', rawText: other })
-    expect(fourth.stagedAction).toMatchObject({ newValue: '1430' })
+    expect(fourth.stagedAction).toMatchObject({ newValue: 143000 })
   })
 })
 
@@ -830,6 +1080,18 @@ describe('childcare notices (ADR-0086)', () => {
     ])
   })
 
+  it.each([2024, 2025])('names only the applicable limit on the %i childcare card', async (taxYear) => {
+    const h = buildTestHarness([], false)
+    await h.childRepo.create('user-c5', taxYear, { firstName: 'Ida', lastName: 'Muster', geburtsdatum: '2021-08-21' })
+    const rawText = ['Kita Sonnenschein', 'Jahresbescheinigung Elternbeiträge', 'Betreuung für das Kind Ida Muster',
+      'Der Elternbeitrag beträgt ab 01.01.' + taxYear + ' monatlich 300,00 EUR.', 'Gesamt ' + taxYear + ': 3.600,00 EUR'].join('\n')
+    const result = await h.parseService.parseReceipt('user-c5', { taxYear, fileName: 'kita.pdf', rawText })
+    const text = result.assistantMessage?.content.replace(/\s/g, ' ')
+    expect(text).toContain(taxYear === 2024 ? 'zwei Drittel' : '80 %')
+    expect(text).toContain(taxYear === 2024 ? '4.000 €' : '4.800 €')
+    expect(text).not.toContain(taxYear === 2024 ? '4.800 €' : '4.000 €')
+  })
+
   it('drafts the paid amount too when a Kita’s annual statement prints it, to be checked (escalation case)', async () => {
     const h = buildTestHarness([], false)
     await h.childRepo.create('user-c4', 2025, { firstName: 'Lio', lastName: 'Muster', geburtsdatum: '2019-04-03' })
@@ -841,7 +1103,7 @@ describe('childcare notices (ADR-0086)', () => {
     expect(drafts.map((d) => [d.instance, d.field, d.newValue, d.confidenceStatus])).toEqual([
       [ida.id, 'childcareFrom', '01.01.2025', 'ok'],
       [ida.id, 'childcareTo', '31.12.2025', 'pruefen'],
-      [ida.id, 'childcareEur', '3600', 'pruefen'],
+      [ida.id, 'childcareEur', 360000, 'pruefen'],
     ])
     expect(res.parsed.vendorCategory).toBe('kinderbetreuung')
   })
@@ -901,7 +1163,7 @@ describe('ReceiptParseService — the recognised kind goes back to the stored Be
     expect(receiptKindOfDocument('chPensionskasse')).toBe('Pensionskasse')
     expect(receiptKindOfDocument('chKrankenkasse')).toBe('Krankenkasse')
     expect(receiptKindOfDocument('chLohnausweis')).toBe('Lohnausweis')
-    expect(receiptKindOfDocument('lstb')).toBeNull()
+    expect(receiptKindOfDocument('lstb')).toBe('Lohnsteuerbescheinigung')
     expect(receiptKindOfDocument('chPraemien')).toBeNull()
     expect(receiptKindOfDocument('auto')).toBeNull()
   })
@@ -928,27 +1190,27 @@ describe('ReceiptParseService — every line of the LStB mask', () => {
     const h = buildTestHarness(['SHOULD_NOT_BE_CALLED'], true)
     const res = await h.parseService.parseReceipt('user-lines', { taxYear: 2025, kind: 'lstb', fileName: 'lstb.pdf', rawText: FULL_LSTB, textSource: 'pdf_text' })
 
-    expect(res.lstb?.lines.solidaritaetszuschlag).toMatchObject({ value: 12.34, status: 'ok', sourceLines: ['5'] })
-    expect(res.lstb?.lines.kirchensteuer).toMatchObject({ value: 576, status: 'ok' })
+    expect(res.lstb?.lines.solidaritaetszuschlag).toMatchObject({ value: 1234, status: 'ok', sourceLines: ['5'] })
+    expect(res.lstb?.lines.kirchensteuer).toMatchObject({ value: 57640, status: 'ok' })
     expect(res.lstb?.lines.kirchensteuerEhegatte).toMatchObject({ value: null, reason: 'missing' })
-    expect(res.lstb?.lines.rvArbeitgeber.value).toBe(4464)
-    expect(res.lstb?.lines.kvArbeitnehmer.value).toBe(3651)
+    expect(res.lstb?.lines.rvArbeitgeber.value).toBe(446400)
+    expect(res.lstb?.lines.kvArbeitnehmer.value).toBe(365050)
     expect(res.lstb?.employer).toEqual({ value: 'Beispielwerke GmbH', status: 'ok', reason: null })
 
     const staged = (res.assistantMessage?.meta?.actions ?? []).filter((a) => a.screen === 'lstb')
     expect(Object.fromEntries(staged.map((a) => [a.field, a.newValue]))).toEqual({
-      bruttoarbeitslohn: '48000',
-      lohnsteuer: '7200',
-      sozialversicherung: String(4464 + 3651 + 816 + 624),
-      solidaritaetszuschlag: '12.34',
-      kirchensteuer: '576',
-      rvArbeitgeber: '4464',
-      rvArbeitnehmer: '4464',
-      kvArbeitnehmer: '3651',
-      pvArbeitnehmer: '816',
-      avArbeitnehmer: '624',
+      bruttoarbeitslohn: 4800000,
+      lohnsteuer: 720000,
+      sozialversicherung: 955470,
+      solidaritaetszuschlag: 1234,
+      kirchensteuer: 57640,
+      rvArbeitgeber: 446400,
+      rvArbeitnehmer: 446400,
+      kvArbeitnehmer: 365050,
+      pvArbeitnehmer: 81620,
+      avArbeitnehmer: 62400,
       // Line 24 is not printed beside 25 and 26: 0, to be confirmed (ADR-0093).
-      zuschuesseKvPv: '0',
+      zuschuesseKvPv: 0,
     })
     expect(res.lstb?.lines.zuschuesseKvPv).toMatchObject({ value: 0, status: 'pruefen', reason: 'empty_line' })
     expect(res.lstb?.stagedActionIds).toHaveLength(11)
@@ -982,7 +1244,7 @@ describe('ReceiptParseService — every line of the LStB mask', () => {
   it('marks every line of a photo „bitte prüfen“ and the employer too', async () => {
     const h = buildTestHarness([], false)
     const res = await h.parseService.parseReceipt('user-lines-ocr', { taxYear: 2025, kind: 'lstb', fileName: 'foto.jpg', rawText: FULL_LSTB, textSource: 'ocr' })
-    expect(res.lstb?.lines.kirchensteuer).toMatchObject({ value: 576, status: 'pruefen', reason: 'ocr_source' })
+    expect(res.lstb?.lines.kirchensteuer).toMatchObject({ value: 57640, status: 'pruefen', reason: 'ocr_source' })
     expect(res.lstb?.employer).toMatchObject({ value: 'Beispielwerke GmbH', status: 'pruefen', reason: 'ocr_source' })
   })
 })

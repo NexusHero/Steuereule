@@ -21,18 +21,20 @@ describe('formLineForField', () => {
     ['commute', 'otherWorkExpensesEur', 'Anlage N', 'Zeilen 46–48'],
     ['commute', 'otherWorkExpensesNote', 'Anlage N', 'Zeilen 46–48'],
     ['commute', 'oneWayKm', 'Anlage N', 'Zeilen 31–39'],
-    ['chLohnausweis', 'withholdingTaxChf', 'Anlage N-Gre', 'Zeile 24 (Kz 169)'],
-    ['chLohnausweis', 'ahvContributionsChf', 'Anlage N-Gre', 'Zeilen 81–93'],
-    ['chLohnausweis', 'pkArbeitnehmerChf', 'Anlage N-Gre', 'Zeilen 81–93'],
-    ['chLohnausweis', 'pkArbeitgeberChf', 'Anlage N-Gre', 'Zeilen 81–93'],
-    ['chLohnausweis', 'pkArbeitnehmerGesamtChf', 'Anlage N-Gre', 'Zeilen 81–93'],
-    ['chLohnausweis', 'pkArbeitgeberGesamtChf', 'Anlage N-Gre', 'Zeilen 81–93'],
-    ['chLohnausweis', 'krankentaggeldChf', 'Anlage N-Gre', 'Zeilen 94–98'],
-    ['chLohnausweis', 'nbuvChf', 'Anlage N-Gre', 'Zeilen 94–98'],
-    ['chLohnausweis', 'steuerfreiesKrankentaggeldChf', 'Anlage N-Gre', 'Zeilen 94–98'],
-    ['chLohnausweis', 'steuerfreiesUnfalltaggeldChf', 'Anlage N-Gre', 'Zeile 10'],
-    ['chLohnausweis', 'familienzulagenChf', 'Anlage N-Gre', 'Zeile 8'],
-    ['chLohnausweis', 'grossWageChf', 'Anlage N-Gre', 'Zeilen 6–24'],
+    ['chLohnausweis', 'withholdingTaxChf', 'Anlage N-Gre', 'Kz 135'],
+    ['chLohnausweis', 'quellensteuer', 'Anlage N-Gre', 'Kz 135'],
+    ['chLohnausweis', 'krankenkasseChf', 'Anlage Vorsorgeaufwand', 'Kz 333/334 oder 433/434'],
+    ['chLohnausweis', 'ahvContributionsChf', 'Anlage N-Gre', 'Vorsorge CH'],
+    ['chLohnausweis', 'pkArbeitnehmerChf', 'Anlage N-Gre', 'Vorsorge CH'],
+    ['chLohnausweis', 'pkArbeitgeberChf', 'Anlage N-Gre', 'Vorsorge CH'],
+    ['chLohnausweis', 'pkArbeitnehmerGesamtChf', 'Anlage N-Gre', 'Vorsorge CH'],
+    ['chLohnausweis', 'pkArbeitgeberGesamtChf', 'Anlage N-Gre', 'Vorsorge CH'],
+    ['chLohnausweis', 'krankentaggeldChf', 'Anlage N-Gre', 'Versicherungsprämien'],
+    ['chLohnausweis', 'nbuvChf', 'Anlage N-Gre', 'Versicherungsprämien'],
+    ['chLohnausweis', 'steuerfreiesKrankentaggeldChf', 'Anlage N-Gre', 'Steuerfreies Krankentaggeld'],
+    ['chLohnausweis', 'steuerfreiesUnfalltaggeldChf', 'Anlage N-Gre', 'SUVA-Geld'],
+    ['chLohnausweis', 'familienzulagenChf', 'Anlage N-Gre', 'Familienzulagen'],
+    ['chLohnausweis', 'grossWageChf', 'Anlage N-Gre', 'Bruttoarbeitslohn'],
     ['interview', 'spenden', 'Anlage Sonderausgaben', 'Zeile 5'],
     ['interview', 'spenden-betrag', 'Anlage Sonderausgaben', 'Zeile 5'],
     ['interview', 'kv-beitrag', 'Anlage Vorsorgeaufwand', 'Zeilen 16–28'],
@@ -49,7 +51,7 @@ describe('formLineForField', () => {
     ['interview', 'lohnersatz', 'ESt 1 A', 'Zeile 43 (Kz 120)'],
     ['interview', 'lohnersatz-betrag', 'ESt 1 A', 'Zeile 43 (Kz 120)'],
     ['interview', 'haushalt-handwerker', 'Anlage Haushaltsnahe Aufwendungen', 'Zeilen 4–6'],
-    ['interview', 'gesundheit-betrag', 'Anlage Außerg. Belastungen', 'Zeile 13'],
+    ['interview', 'gesundheit-betrag', 'Anlage Außergewöhnliche Belastungen', 'Zeile 13'],
     ['interview', 'ae-weitere-person', 'Anlage Kind', 'Zeilen 44–49'],
     ['interview', 'vorauszahlungen-q1', 'ESt 1 A', 'Anrechnung (§ 36 EStG)'],
     ['interview', 'ch-wohnsitz', 'Anlage N-Gre', 'Zeile 5'],
@@ -110,11 +112,17 @@ describe('maskTargetForAcroField', () => {
     ['est1a.name', 'profil', 'name', 'A'],
     ['est1a.vorname', 'profil', 'vorname', 'A'],
     ['est1a.strasse', 'stammdaten', 'strasse', 'A'],
+    ['anlN.kz168', 'lstb', 'wageColumns', undefined],
     ['anlN.kz110', 'lstb', 'bruttoarbeitslohn', undefined],
+    ['anlN.kz111Brutto', 'lstb', 'wageColumns', undefined],
     ['anlN.kz140', 'lstb', 'lohnsteuer', undefined],
+    ['anlN.kz141', 'lstb', 'wageColumns', undefined],
     ['anlN.kz150', 'lstb', 'solidaritaetszuschlag', undefined],
+    ['anlN.kz151', 'lstb', 'wageColumns', undefined],
     ['anlN.kz142', 'lstb', 'kirchensteuer', undefined],
-    ['anlN.kz143', 'lstb', 'kirchensteuer', undefined],
+    ['anlN.kz143', 'lstb', 'wageColumns', undefined],
+    ['anlN.kz144', 'lstb', 'kirchensteuerEhegatte', undefined],
+    ['anlN.kz145', 'lstb', 'wageColumns', undefined],
     ['anlN.kz335', 'commute', 'homeOfficeDays', undefined],
     ['anlN.myHomeoffice', 'commute', 'homeOfficeDays', undefined],
     ['anlN.kz310', 'commute', 'professionalBodiesEur', undefined],
@@ -137,7 +145,7 @@ describe('maskTargetForAcroField', () => {
     ['anlNGre.z94', 'chLohnausweis', 'krankentaggeldChf', undefined],
     ['anlNGre.z82', 'chLohnausweis', 'ahvContributionsChf', undefined],
     ['anlNGre.z93', 'chLohnausweis', 'ahvContributionsChf', undefined],
-    ['anlNGre.z20', 'chLohnausweis', 'ahvContributionsChf', undefined],
+    ['anlNGre.z20', 'chLohnausweis', 'pkArbeitgeberGesamtChf', undefined],
     ['anlNGre.z1', 'chLohnausweis', 'grossWageChf', undefined],
     ['anlKind.z67', 'kind', 'childcareEur', undefined],
     ['anlKind.kz51', 'kind', 'childcareEur', undefined],
@@ -187,4 +195,18 @@ describe('maskTargetForAcroField', () => {
   it('keeps the field key readable in the label of a generic ESt 1 A field', () => {
     expect(maskTargetForAcroField('est1a.strasse').label).toContain('strasse')
   })
+})
+
+it.each([
+  ['anlN.kz335', 2022, 45], ['anlNGre.kz335', 2022, 41],
+  ['anlN.kz336', 2023, 62], ['anlNGre.kz335', 2024, 53],
+  ['anlN.kz335', 2025, 58], ['anlNGre.kz336', 2025, 54],
+] as const)('maps %s in %i to its printed line', (key, year, line) => {
+  expect(maskTargetForAcroField(key, year).label).toContain('Zeile ' + line)
+  expect(maskTargetForAcroField(key, 2026).label).not.toContain('Zeile')
+})
+
+it('keeps form identifiers and localises the accessible route labels', () => {
+  expect(maskTargetForAcroField('anlN.kz111', 2025, 'en-GB').label).toBe('Anlage N · Line 30 · One-way distance in km (Kz 111)')
+  expect(maskTargetForAcroField('anlNGre.kz336', 2025, 'en').label).toBe('Anlage N-Gre · Line 54 · Days working from home (Kz 336)')
 })

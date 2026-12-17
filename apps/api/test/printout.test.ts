@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0050 — the Formular-Ausdruck: field values from stored facts, and the renderer
 // against the real checked-in templates. Positions come from felder-2025.json, measured
 // by scripts/vordrucke/vermessen.mjs — never typed by hand.
@@ -209,12 +210,12 @@ describe('ausdruckWerte', () => {
     })
 
     const WORK_EXPENSES = {
-      professionalBodiesEur: 120,
+      professionalBodiesEur: centsFromEuro(120),
       professionalBodiesNote: 'Gewerkschaft',
-      workEquipmentEur: 110,
+      workEquipmentEur: centsFromEuro(110),
       workEquipmentNote: 'Berufskleidung',
-      accountFeesEur: 16,
-      otherWorkExpensesEur: 40,
+      accountFeesEur: centsFromEuro(16),
+      otherWorkExpensesEur: centsFromEuro(40),
       otherWorkExpensesNote: 'Bewerbungen',
     }
 
@@ -232,6 +233,19 @@ describe('ausdruckWerte', () => {
         'anlN.z63Eur': '40',
         'anlN.kz380': '56',
       })
+    })
+
+    it('rounds each completed expense line up once and prints the sum of those lines', () => {
+      const workExpenses = {
+        ...WORK_EXPENSES, workEquipmentEur: centsFromEuro(1230.20), professionalBodiesEur: centsFromEuro(120.01),
+        accountFeesEur: centsFromEuro(16.01), otherWorkExpensesEur: centsFromEuro(40.20),
+      }
+      const { values } = printoutValues({ ...FACTS, commute: { ...COMMUTE, workExpenses } })
+      expect(values).toMatchObject({
+        'anlN.kz310': '121', 'anlN.kz320': '1231', 'anlN.z54Eur': '1231',
+        'anlN.z62Eur': '17', 'anlN.z63Eur': '41', 'anlN.kz380': '58',
+      })
+      expect(workExpenses.workEquipmentEur).toBe(123020)
     })
 
     it('prints the further Werbungskosten also while the distance is unknown', () => {
@@ -290,6 +304,29 @@ describe('ausdruckWerte', () => {
       kirchensteuer: '0',
     }
     const kap = (capital: Record<string, string | null>) => printoutValues({ ...FACTS, capital: capital as never })
+
+    it('prints all withheld cents in the actual KAP fields for both years and conserves each odd cent when split', async () => {
+      const capital = { ...GERMAN, kapitalertragsteuer: '308.64', solidaritaetszuschlag: '16.97', kirchensteuer: '27.77' }
+      const printed = kap(capital)
+      expect(printed.missing).toEqual([])
+      for (const year of [2024, 2025] as const) {
+        const templatesDirectory = new URL(`../assets/vordrucke/${year}/`, import.meta.url)
+        const pdf = await renderForms(FIELD_SETS[year]!, forYear(year, printed.values), { templatesDirectory, editable: true })
+        const form = (await PDFDocument.load(pdf)).getForm()
+        expect(form.getTextField('anlKap.kz280').getText()).toBe('308,64')
+        expect(form.getTextField('anlKap.kz281').getText()).toBe('16,97')
+        expect(form.getTextField('anlKap.kz282').getText()).toBe('27,77')
+      }
+      const joint = printoutValues({
+        ...FACTS, link: MARRIED_COUPLE,
+        capital: { ...capital, depot: 'deutscher-broker', kapitalertragsteuer: '308.65', inhaber: 'gemeinsam' },
+      })
+      expect(joint.missing).toEqual([])
+      expect(joint.instances?.['anlage-kap']).toMatchObject([
+        { 'anlKap.kz280': '154,33', 'anlKap.kz281': '8,49', 'anlKap.kz282': '13,89' },
+        { 'anlKap.kz280': '154,32', 'anlKap.kz281': '8,48', 'anlKap.kz282': '13,88' },
+      ])
+    })
 
     it('a German broker: Zeile 7, the used allowance and the withheld taxes to be credited (Zeilen 37–39)', () => {
       const { values, missing } = kap(GERMAN)
@@ -375,6 +412,31 @@ describe('ausdruckWerte', () => {
     }
     const ngre = (ch: Partial<ChSalaryCertificateFacts>) => printoutValues({ ...FACTS, chSalaryCertificate: { ...CH, ...ch } })
 
+    it('prints a fractional certificate, with rappen in Kz 135 and rounded whole boxes elsewhere', async () => {
+      const printed = ngre({
+        grossWageChf: '100000.01', withholdingTaxChf: '3501.01', familienzulagenChf: '2400.01',
+        krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100', krankentaggeldArbeitgeberChf: '412.35',
+        pkArbeitgeberGesamtChf: '6000.55',
+      })
+      expect(printed.values).toMatchObject({
+        'anlNGre.z6Chf': '100000', 'anlNGre.z8Chf': '2400',
+        'anlNGre.z18Chf': '412', 'anlNGre.z20Chf': '1',
+        'anlNGre.z25Chf': '3501,01', 'anlNGre.z25Eur': '3728,58',
+        'anlNGre.z96Arbeitgeber': '412',
+      })
+      for (const year of [2024, 2025] as const) {
+        const templatesDirectory = new URL(`../assets/vordrucke/${year}/`, import.meta.url)
+        const pdf = await renderForms(FIELD_SETS[year]!, forYear(year, printed.values), { templatesDirectory, editable: true })
+        const form = (await PDFDocument.load(pdf)).getForm()
+        expect(form.getTextField('anlNGre.z25Chf').getText()).toBe('3501,01')
+        expect(form.getTextField('anlNGre.z25Eur').getText()).toBe('3728,58')
+      }
+    })
+
+    it('prints Kz 135 with both cents even when the tax estimate rounds to a full euro', () => {
+      expect(ngre({ withholdingTaxChf: '3501' }).values['anlNGre.z25Eur']).toBe('3728,57')
+    })
+
     it('puts a cross-border commuter’s training into the Anlage N-Gre (ADR-0090)', () => {
       const life = { trainingEur: 800, relocationEur: null, wageReplacementEur: null, severance: false, secondHousehold: false }
       const { values } = printoutValues({ ...FACTS, bruttoarbeitslohn: null, chSalaryCertificate: CH, lifeSituations: life })
@@ -395,7 +457,8 @@ describe('ausdruckWerte', () => {
         'anlNGre.z15Chf': '97600',
         'anlNGre.z23Chf': '97600',
         'anlNGre.z23Eur': String(106500 - 2556),
-        'anlNGre.z25Chf': '4500',
+        'anlNGre.z25Chf': '4500,00',
+        'anlNGre.z25Eur': '4792,50',
         'anlNGre.arbeitgeberName': 'Muster AG',
         'anlNGre.arbeitgeberPlzOrt': '4051 Basel',
       })
@@ -424,7 +487,7 @@ describe('ausdruckWerte', () => {
       for (const noAddress of [{ arbeitgeberName: null }, { arbeitgeberStrasse: null }, { arbeitgeberPlzOrt: null }]) {
         const { values, missing } = ngre(noAddress)
         expect(missing).toEqual(['grenzgaenger'])
-        expect(values).toMatchObject({ 'anlNGre.z6Chf': '100000', 'anlNGre.z25Chf': '4500', 'anlNGre.z77Chf': '97600' })
+        expect(values).toMatchObject({ 'anlNGre.z6Chf': '100000', 'anlNGre.z25Chf': '4500,00', 'anlNGre.z77Chf': '97600' })
       }
     })
 
@@ -499,7 +562,7 @@ describe('ausdruckWerte', () => {
       expect(ngre({ krankentaggeldArbeitgeberProzent: null }).missing).toEqual(['grenzgaenger'])
       expect(ngre({ nbuvArbeitgeberProzent: null }).missing).toEqual(['grenzgaenger'])
       expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: null }).missing).toEqual([])
-      expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100' }).missing).toEqual(['grenzgaenger'])
+      expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100' }).missing).toEqual(['beitragFehlt'])
       expect(ngre({ krankentaggeldChf: '0', krankentaggeldArbeitgeberProzent: '100', krankentaggeldArbeitgeberChf: '1200' }).missing).toEqual([])
     })
 
@@ -535,7 +598,7 @@ describe('ausdruckWerte', () => {
         pkArbeitnehmerChf: '2892',
         pkArbeitgeberGesamtChf: '7186',
         pkArbeitgeberChf: '2892',
-        steuerfreiesKrankentaggeldChf: '3853',
+        taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '3853',
         nbuvArbeitgeberProzent: '100',
         nbuvArbeitgeberChf: '540',
       })
@@ -591,7 +654,8 @@ describe('ausdruckWerte', () => {
       expect(values['est1a.kz136']).toBe('2130')
       expect(values['est1a.kz137']).toBeUndefined()
       // A sickness benefit of a collective insurance is not under the progression clause: nothing there.
-      expect(ngre({ steuerfreiesKrankentaggeldChf: '2000' }).values['est1a.kz136']).toBeUndefined()
+      expect(ngre({ taggeldQuelle: 'ungeklaert', steuerfreiesKrankentaggeldChf: '2000' }).missing).toContain('taggeldAnspruch')
+      expect(ngre({ taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '2000' }).values['est1a.kz136']).toBeUndefined()
       // Domestic benefits stay on their own line.
       const life = { trainingEur: null, relocationEur: null, wageReplacementEur: 3000, severance: false, secondHousehold: false }
       const both = printoutValues({ ...FACTS, chSalaryCertificate: { ...CH, steuerfreiesUnfalltaggeldChf: '2000' }, lifeSituations: life }).values
@@ -599,7 +663,7 @@ describe('ausdruckWerte', () => {
     })
 
     it('prints both daily benefits side by side', () => {
-      const { values } = ngre({ steuerfreiesKrankentaggeldChf: '1000', steuerfreiesUnfalltaggeldChf: '2000' })
+      const { values } = ngre({ taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '1000', steuerfreiesUnfalltaggeldChf: '2000' })
       expect(values).toMatchObject({ 'anlNGre.z9Chf': '1000', 'anlNGre.z10Chf': '2000', 'anlNGre.z15Chf': '94600', 'anlNGre.z76Chf': '5400' })
     })
 
@@ -658,13 +722,14 @@ describe('ausdruckWerte', () => {
         bruttoarbeitslohn: '40000',
         chSalaryCertificate: CH,
         commute: {
-          workdaysPerWeek: 5, daysOff: 30, commuteDays: 180, oneWayKm: 12, withCar: true, workplace: '78000 Musterstadt',
+          workdaysPerWeek: 5, daysOff: 25, commuteDays: 180, oneWayKm: 12, withCar: true, workplace: '78000 Musterstadt',
           from: '01.01.2025', to: '31.10.2025',
-          second: { commuteDays: 36, oneWayKm: 80, withCar: true, workplace: '4058 Basel', from: '01.11.2025', to: '31.12.2025' },
-          workExpenses: { professionalBodiesEur: null, professionalBodiesNote: null, workEquipmentEur: null, workEquipmentNote: null, accountFeesEur: 16, otherWorkExpensesEur: null, otherWorkExpensesNote: null },
+          second: { daysOff: 5, commuteDays: 36, oneWayKm: 80, withCar: true, workplace: '4058 Basel', from: '01.11.2025', to: '31.12.2025' },
+          workExpenses: { professionalBodiesEur: null, professionalBodiesNote: null, workEquipmentEur: null, workEquipmentNote: null, accountFeesEur: centsFromEuro(16), otherWorkExpensesEur: null, otherWorkExpensesNote: null },
         },
       })
       expect(values).toMatchObject({
+        'anlN.wegFreieTage': '25', 'anlNGre.wegFreieTage': '5',
         'anlN.kz110Tage': '180', 'anlN.kz111': '12', 'anlN.wegVon': '01.01.', 'anlN.wegBis': '31.10.', 'anlN.kz380': '16',
         'anlNGre.kz110Tage': '36', 'anlNGre.kz111': '80', 'anlNGre.wegOrt': '4058 Basel', 'anlNGre.wegVon': '01.11.', 'anlNGre.wegBis': '31.12.',
       })
@@ -679,10 +744,11 @@ describe('ausdruckWerte', () => {
       const { values } = printoutValues({
         ...FACTS,
         commute: {
-          workdaysPerWeek: 5, daysOff: 30, commuteDays: 150, oneWayKm: 12, withCar: true, workplace: '78000 Musterstadt', from: null, to: '31.07.2025',
-          second: { commuteDays: 66, oneWayKm: 30, withCar: false, workplace: '79000 Beispielort', from: '01.08.2025', to: null },
+          workdaysPerWeek: 5, daysOff: 17, commuteDays: 150, oneWayKm: 12, withCar: true, workplace: '78000 Musterstadt', from: null, to: '31.07.2025',
+          second: { daysOff: 13, commuteDays: 66, oneWayKm: 30, withCar: false, workplace: '79000 Beispielort', from: '01.08.2025', to: null },
         },
       })
+      expect(values).toMatchObject({ 'anlN.wegFreieTage': '17', 'anlN.weg2FreieTage': '13' })
       expect(values).toMatchObject({ 'anlN.kz110Tage': '150', 'anlN.wegBis': '31.07.', 'anlN.weg2Art': '1', 'anlN.kz130Tage': '66', 'anlN.kz131': '30', 'anlN.weg2Von': '01.08.' })
       expect(values['anlN.kz132']).toBeUndefined()
     })
@@ -694,7 +760,7 @@ describe('ausdruckWerte', () => {
         chSalaryCertificate: CH,
         commute: {
           workdaysPerWeek: 5, daysOff: 35, commuteDays: 226, oneWayKm: 80, withCar: true, workplace: '4058 Basel',
-          workExpenses: { professionalBodiesEur: null, professionalBodiesNote: null, workEquipmentEur: 110, workEquipmentNote: null, accountFeesEur: 16, otherWorkExpensesEur: null, otherWorkExpensesNote: null },
+          workExpenses: { professionalBodiesEur: null, professionalBodiesNote: null, workEquipmentEur: centsFromEuro(110), workEquipmentNote: null, accountFeesEur: centsFromEuro(16), otherWorkExpensesEur: null, otherWorkExpensesNote: null },
         },
       })
       expect(values).toMatchObject({ 'anlNGre.z49Text': 'Arbeitsmittel', 'anlNGre.z49Eur': '110', 'anlNGre.kz320': '110', 'anlNGre.z57Text': 'Kontoführungsgebühren', 'anlNGre.z58Text': '50 % der Beiträge zur Nichtberufsunfallversicherung', 'anlNGre.z58Eur': '187', 'anlNGre.kz380': String(16 + 187) })
@@ -808,6 +874,15 @@ describe('ausdruckWerte', () => {
         ],
       })
       expect(values).toMatchObject({ 'anlVor.kz333': '3500', 'anlVor.kz334': '3500' })
+    })
+
+    it('sums cents across foreign policies before rounding the completed expense box up', () => {
+      const policy = { kind: 'ausland', withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 } as const
+      const { values } = printoutValues({
+        ...FACTS,
+        healthInsurance: [{ ...policy, basicHealthAmount: 3000.01 }, { ...policy, basicHealthAmount: 500.1 }],
+      })
+      expect(values).toMatchObject({ 'anlVor.kz333': '3501', 'anlVor.kz334': '3501' })
     })
 
     it('prints no Anlage Vorsorgeaufwand without self-paid insurance', () => {
@@ -1146,7 +1221,22 @@ describe('ausdruckWerte', () => {
       expect(res.instances!['anlage-v']![0]!['anlV.werbungskostenSumme']).toBe('1200')
     })
 
-    it('missing or unreadable facts block as "vermietung"; a changed AfA is named as not printable yet', () => {
+    it('matches the statement to the purchase month before emitting line 33 code 2 and the same amount in Kz 30', () => {
+      const changed = { depreciationAsLastYear: false, acquisitionDate: '2025-04-15', depreciationStatement: '2250' }
+      const result = v(changed)
+      expect(result.missing).toEqual([])
+      expect(result.instances!['anlage-v']![0]).toMatchObject({
+        'anlV.z33Linear': '1', 'anlV.z33Satz': '2', 'anlV.z33WieVorjahr': '2',
+        'anlV.z33Afa': '2250', 'anlV.kz30': '2250', 'anlV.ueberschuss': '6150',
+      })
+      for (const invalid of [{ depreciationStatement: '3000' }, { acquisitionDate: null }, { acquisitionDate: '2026-01-01' }, { depreciationAsLastYear: true }]) {
+        const rejected = v({ ...changed, ...invalid })
+        expect(rejected.missing).toContain('anlageVAfaNeu')
+        expect(rejected.instances!['anlage-v']![0]).not.toHaveProperty(['anlV.z33WieVorjahr'])
+      }
+    })
+
+    it('requires complete rental facts and separate evidence when depreciation changed', () => {
       expect(v({ mieteinnahmen: null as never }).missing).toEqual(['vermietung'])
       expect(v({ werbungskosten: null as never }).missing).toEqual(['vermietung'])
       expect(v({ baujahr: 'unklar' }).missing).toEqual(['vermietung'])
@@ -1270,7 +1360,7 @@ describe('rendereVordrucke (real templates)', () => {
       status: 'echter-grenzgaenger', rate: 1.065, grossWageChf: '50000', ahvContributionsChf: '3300', withholdingTaxChf: '2250',
       arbeitgeberName: 'Muster AG', arbeitgeberStrasse: 'Bahnhofstrasse 1', arbeitgeberPlzOrt: '4051 Basel',
       familienzulagenChf: '0', krankentaggeldChf: '150', pkArbeitnehmerChf: '2500', pkArbeitgeberChf: '3000', specialCases: false,
-      pkArbeitnehmerGesamtChf: null, pkArbeitgeberGesamtChf: null, steuerfreiesKrankentaggeldChf: '600', steuerfreiesUnfalltaggeldChf: '900',
+      pkArbeitnehmerGesamtChf: null, pkArbeitgeberGesamtChf: null, taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '600', steuerfreiesUnfalltaggeldChf: '900',
       krankentaggeldArbeitgeberProzent: '0', krankentaggeldArbeitgeberChf: null, nbuvArbeitgeberProzent: '0', nbuvArbeitgeberChf: null,
     },
     specialExpenses: { donations: '200' },

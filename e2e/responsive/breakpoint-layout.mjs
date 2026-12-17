@@ -343,7 +343,7 @@ async function measureCockpitEmpty(browser, width, label) {
     // WITHOUT answering (the tab bar stays visible) — that is the genuinely fresh, empty state.
     await page.getByText(COPY.guest).click()
     await page.getByText(COPY.job, { exact: true }).waitFor({ state: 'visible', timeout: 10_000 })
-    await page.getByText('Cockpit').click()
+    await page.getByText('Cockpit', { exact: true }).click()
     // A fresh guest genuinely has no tax year yet — confirm the Empty state (not
     // Loaded, which would coincidentally pass the same width assertion for an
     // unrelated, already-correct call site and mask a real regression here).

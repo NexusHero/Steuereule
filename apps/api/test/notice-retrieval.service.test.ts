@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0128: the electronic retrieval of the Steuerbescheid. The port, the switch and the placeholder source; no ERiC.
 // The values go through the real confirmation path, so the rule that the user wins (ADR-0111) is the one tested.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -90,8 +91,8 @@ describe('NoticeRetrievalService (ADR-0128)', () => {
       proposed: [],
     })
     const record = await assessment.findForUserAndYear('u1', 2025)
-    expect(record?.positions).toMatchObject({ bruttoarbeitslohnA: '42000' })
-    expect(record?.fields).toMatchObject({ festgesetzteSteuer: '6100', erstattung: '-120' })
+    expect(record?.positions).toMatchObject({ bruttoarbeitslohnA: 4200000 })
+    expect(record?.fields).toMatchObject({ festgesetzteSteuer: 610000, erstattung: -12000 })
     expect(record?.assessmentDate).toBe('2026-09-14')
     expect(record?.explanations).toBe(NOTICE.explanations)
     expect(markings.all().find((m) => m.key === 'assessment.festgesetzteSteuer')).toMatchObject({ provenance: FROM_TAX_OFFICE, confirmed: false })
@@ -100,15 +101,15 @@ describe('NoticeRetrievalService (ADR-0128)', () => {
 
   it('the user wins: an entered value stays and the retrieved one is offered beside it', async () => {
     const { service, assessment, markings } = build()
-    await assessment.setField('u1', 2025, 'festgesetzteSteuer', '6000')
-    await assessment.setField('u1', 2025, 'bruttoarbeitslohnA', '42000')
+    await assessment.setField('u1', 2025, 'festgesetzteSteuer', centsFromEuro(6000))
+    await assessment.setField('u1', 2025, 'bruttoarbeitslohnA', centsFromEuro(42000))
     await assessment.setDate('u1', 2025, '2026-09-01')
     const result = await service.retrieve('u1', 2025)
     expect(result).toEqual({ status: 'abgeholt', filled: ['erstattung', 'erlaeuterungen'], proposed: ['festgesetzteSteuer', 'assessmentDate'] })
     const record = await assessment.findForUserAndYear('u1', 2025)
-    expect(record?.fields.festgesetzteSteuer).toBe('6000')
+    expect(record?.fields.festgesetzteSteuer).toBe(600000)
     expect(record?.assessmentDate).toBe('2026-09-01')
-    expect(markings.all().find((m) => m.key === 'assessment.festgesetzteSteuer')?.proposal).toEqual({ value: '6100', provenance: FROM_TAX_OFFICE })
+    expect(markings.all().find((m) => m.key === 'assessment.festgesetzteSteuer')?.proposal).toEqual({ value: 610000, provenance: FROM_TAX_OFFICE })
   })
 
   it('leaves out an amount the Bescheid cannot hold instead of rounding it, and a date that is none', async () => {

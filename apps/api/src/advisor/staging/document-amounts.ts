@@ -1,4 +1,4 @@
-import { addAmounts, formatEur, type AdvisorActionProposal, type AdvisorCountedItem, type ExistingValueSource, type ReceiptMark } from '@steuereule/core'
+import { isIsoDate, addAmounts, formatEur, type AdvisorActionProposal, type AdvisorCountedItem, type ExistingValueSource, type ReceiptMark } from '@steuereule/core'
 
 /** Commute-mask and interview fields that are a year's total of several receipts. */
 export const ACCUMULATING_KEYS: ReadonlySet<string> = new Set([
@@ -65,14 +65,20 @@ export function combinationDrafts(
 /** „01.01.2025 - 30.06.2025“ as two ISO dates, or null. */
 function periodRange(period: string | undefined): readonly [string, string] | null {
   const m = /(\d{2})\.(\d{2})\.(\d{4})\s*-\s*(\d{2})\.(\d{2})\.(\d{4})/.exec(period ?? '')
-  return m ? [`${m[3]}-${m[2]}-${m[1]}`, `${m[6]}-${m[5]}-${m[4]}`] : null
+  if (!m) return null
+  const from = `${m[3]}-${m[2]}-${m[1]}`
+  const to = `${m[6]}-${m[5]}-${m[4]}`
+  if (!isIsoDate(from) || !isIsoDate(to) || from > to || m[3] !== m[6]) return null
+  return [from, to]
 }
 
 /** Whether a document covers another part of the year than the one already counted: both periods known, none overlapping. */
-export function periodsApart(counted: readonly AdvisorCountedItem[], incoming: readonly AdvisorCountedItem[] | undefined): boolean {
+export function periodsApart(counted: readonly AdvisorCountedItem[], incoming: readonly AdvisorCountedItem[] | undefined, taxYear?: number): boolean {
   const ranges = (items: readonly AdvisorCountedItem[]) => items.map((item) => periodRange(item.period)).filter((range): range is readonly [string, string] => range !== null)
   const before = ranges(counted)
   const now = ranges(incoming ?? [])
   if (before.length === 0 || before.length !== counted.length || now.length === 0 || now.length !== (incoming ?? []).length) return false
+  const year = taxYear ?? Number(before[0]![0].slice(0, 4))
+  if ([...before, ...now].some(([from]) => Number(from.slice(0, 4)) !== year)) return false
   return !before.some(([from, to]) => now.some(([nowFrom, nowTo]) => nowFrom <= to && from <= nowTo))
 }

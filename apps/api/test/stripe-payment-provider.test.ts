@@ -148,6 +148,13 @@ describe('lookupCheckout, priceOf and the checkout request', () => {
     await expect(p.priceOf('selbststaendig')).resolves.toBeNull()
   })
 
+  it.each([34.99, Number.MAX_SAFE_INTEGER + 1, -1])('does not present or cache an invalid minor amount %s', async amount => {
+    const price = vi.fn().mockResolvedValueOnce({ unit_amount: amount, currency: 'eur' }).mockResolvedValue({ unit_amount: 3499, currency: 'eur' })
+    const p = new StripePaymentProvider(config, stubbed({ price }))
+    await expect(p.priceOf('standard')).resolves.toBeNull()
+    await expect(p.priceOf('standard')).resolves.toEqual({ amountCents: 3499, currency: 'eur' })
+  })
+
   it('an unreadable price is null, not an error', async () => {
     const p = new StripePaymentProvider(config, stubbed({ price: vi.fn().mockRejectedValue(new Error('down')) }))
     await expect(p.priceOf('standard')).resolves.toBeNull()

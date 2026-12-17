@@ -1,3 +1,4 @@
+import { workExpensesAllowance } from '../src/tax-estimate/estimate-work-expenses.js'
 import { describe, expect, it } from 'vitest'
 import type { CommuteInputs, CommuteRepository } from '../src/commute/commute.repository.js'
 import { CommuteService } from '../src/commute/commute.service.js'
@@ -40,7 +41,7 @@ describe('ArbeitswegService', () => {
 
     expect(status.inputs).toEqual(INPUTS)
     expect(status.workdays).toEqual({ weekdays: 261, workdays: 226, commuteDays: 206 })
-    expect(status.commuterAllowance).toBe(2019)
+    expect(status.commuterAllowance).toBe(201900)
   })
 
   it('subtracts the confirmed public holidays from the commute days (F4)', async () => {
@@ -64,7 +65,7 @@ describe('ArbeitswegService', () => {
     })
 
     // 206 commute days by weekdays (218 until October, 43 after, of 261): 172 on 30 km, 34 on 80 km. Each way rounds up (ADR-0094).
-    expect(status.commuterAllowance).toBe(Math.ceil(172 * (20 * 0.3 + 10 * 0.38)) + Math.ceil(34 * (20 * 0.3 + 60 * 0.38)))
+    expect(status.commuterAllowance).toBe(100 * (Math.ceil(172 * (20 * 0.3 + 10 * 0.38)) + Math.ceil(34 * (20 * 0.3 + 60 * 0.38))))
   })
 
   it('leaves the Pauschale open until distance and means of travel are known', async () => {
@@ -89,7 +90,7 @@ describe('ArbeitswegService', () => {
     const status = await service.save('user-1', 2025, { ...INPUTS, oneWayKm: 70, vacationDays: 30, sickDays: 4, homeOfficeDays: 0, publicHolidays: null, publicHolidayRegion: 'BW' })
     expect(status.workdays?.commuteDays).toBe(216)
     // 216 × (20 × 0,30 € + 50 × 0,38 €) = 5.400 €, as the acceptance fixture computes by hand.
-    expect(status.commuterAllowance).toBe(5400)
+    expect(status.commuterAllowance).toBe(540000)
   })
 
   it('refuses an Arbeitsort longer than its form line, with a German message, and stores nothing', async () => {
@@ -102,4 +103,46 @@ describe('ArbeitswegService', () => {
     expect(repository.saved.size).toBe(0)
     await expect(service.save('user-1', 2025, { ...INPUTS, workplace: 'Musterfirma AG, 12345 Beispielstadt' })).resolves.toBeDefined()
   })
+})
+
+describe('calendar facts and the requested allowance', () => {
+  const attendance = { ...INPUTS, vacationDays: 61, sickDays: 0, homeOfficeDays: 60, claimHomeOffice: false }
+  it('allows the commute but no remote allowance for 140 out of 200 workdays', async () => {
+    const result = await new CommuteService(fakeRepository()).save('a', 2025, attendance)
+    expect(result.workdays).toMatchObject({ commuteDays: 140, workdays: 200 })
+    expect(workExpensesAllowance(2025, attendance)).toBe(result.commuterAllowance!)
+    expect(workExpensesAllowance(2025, { ...attendance, claimHomeOffice: true })).toBeGreaterThan(result.commuterAllowance!)
+  })
+
+  it('keeps an unknown count open until the user expressly states zero journeys', async () => {
+    const open = { ...attendance, sickDaysKnown: false }
+    const service = new CommuteService(fakeRepository())
+    expect(await service.save('a', 2025, open)).toMatchObject({ workdays: null, commuterAllowance: null })
+    expect(workExpensesAllowance(2025, open)).toBeNull()
+    expect(await service.save('a', 2025, { ...open, travelDays: 0 })).toMatchObject({ workdays: { commuteDays: 0 }, commuterAllowance: 0 })
+  })
+
+  it.each([{ travelDays: 141 }, { periodTo: '31.02.2025' }, { periodTo: '31.10.2025', secondFrom: '30.10.2025' }])('refuses inconsistent dates or days %o', async (extra) => {
+    await expect(new CommuteService(fakeRepository()).save('a', 2025, { ...attendance, ...extra })).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
+  })
+})
+
+it.each([
+  [null, null], [null, '01.07.2025'], ['30.06.2025', null], ['01.07.2025', '01.07.2025'],
+] as const)('rejects overlapping open routes %s and %s without losing historical data', async (periodTo, secondFrom) => {
+  const repo = fakeRepository()
+  const data = { ...INPUTS, periodTo, secondFrom, secondOneWayKm: 30, secondTransport: 'pkw' as const }
+  const service = new CommuteService(repo)
+  await expect(service.save('a', 2025, data)).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
+  expect(repo.saved.size).toBe(0)
+  await repo.save('a', 2025, data)
+  expect(await service.getState('a', 2025)).toEqual({ inputs: data, workdays: null, commuterAllowance: null })
+  expect(workExpensesAllowance(2025, data)).toBeNull()
+})
+
+it('allows stated travel alongside home work with no other workplace from 2023', async () => {
+  const input = { ...INPUTS, vacationDays: 60, sickDays: 0, publicHolidays: 10, homeOfficeDays: 100, travelDays: 180 }
+  const service = new CommuteService(fakeRepository())
+  await expect(service.save('a', 2025, { ...input, otherWorkplaceAvailable: true })).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
+  expect(await service.save('a', 2025, { ...input, otherWorkplaceAvailable: false })).toMatchObject({ workdays: { commuteDays: 180 } })
 })

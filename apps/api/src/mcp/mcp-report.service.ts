@@ -1,6 +1,10 @@
+import { filingBases } from '../tax-estimate/filing-bases.js'
+import { personalIncome } from '../tax-estimate/personal-income.js'
+import { recordedProgressionClause } from '../interview/answers.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparison, progressionClauseFrom, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type Answers, type EntryStepId, type Screen } from '@steuereule/core'
-import { estimateReadingFrom } from '../advisor/advisor-case-digest.js'
+import { reportAmounts } from './money.js'
+import { asCents, type Cents, type MarkedValue, previewMidpointCents, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparisonInCents, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type EntryStepId, type Screen } from '@steuereule/core'
+import { estimateReadingCents } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
 import { AssessmentService } from '../assessment/assessment.service.js'
@@ -17,7 +21,7 @@ class SimulationRollback extends Error {}
 
 export interface AssistantReport {
   readonly taxYear: number
-  readonly estimate: AdvisorEstimateReading | { readonly kind: 'unavailable' }
+  readonly estimate: AdvisorEstimateReading<Cents> | { readonly kind: 'unavailable' }
   /** `checked: false` when the pre-check could not run: then nothing is known to be ready. */
   readonly printout: { readonly checked: boolean; readonly ready: boolean; readonly gaps: readonly string[] }
   readonly unconfirmed: readonly { readonly annex: string; readonly count: number }[]
@@ -35,13 +39,13 @@ export interface AssistantQuestion {
 export interface SimulationEntry {
   readonly screen: Screen
   readonly field: string
-  readonly value: string
+  readonly value: NonNullable<MarkedValue>
   readonly instance?: string | undefined
   readonly dataUserId?: string | undefined
 }
 
 export type SimulationResult =
-  | { readonly ok: true; readonly beforeRefundEur: number; readonly afterRefundEur: number; readonly deltaEur: number; readonly hinweis?: string }
+  | { readonly ok: true; readonly beforeRefundCent: Cents; readonly afterRefundCent: Cents; readonly deltaCent: Cents; readonly hinweis?: string }
   | { readonly ok: false; readonly reason: string }
 
 /**
@@ -64,12 +68,11 @@ const YEARLY_KEYS: readonly { readonly screen: Screen; readonly field: string; r
     .filter((spec) => !spec.perInstance)
     .map((spec) => ({ screen, field: spec.field, key: provenanceKey(screen, spec.field) })),
 )
-const isFilled = (value: string | null | undefined): boolean => value !== null && value !== undefined && value.trim() !== ''
+const isFilled = (value: MarkedValue | undefined): boolean => typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')
 
 /** The figures of the breakdown compared year to year, when both years have them. */
-const COMPARED_FIGURES = ['summeDerEinkuenfteEur', 'vorsorgeAbzugEur', 'sonderausgabenEur', 'zuVersteuerndesEinkommenEur', 'einkommensteuerEur', 'angerechnetEur', 'ergebnisEur'] as const
+const COMPARED_FIGURES = ['summeDerEinkuenfteCent', 'vorsorgeAbzugCent', 'sonderausgabenCent', 'zuVersteuerndesEinkommenCent', 'einkommensteuerCent', 'angerechnetCent', 'ergebnisCent'] as const
 
-const midpoint = (range: { readonly fromEur: number; readonly toEur: number }): number => Math.round((range.fromEur + range.toEur) / 2)
 
 /**
  * What the user's assistant needs to tell its user how the return stands (ADR-0052 amendment 2):
@@ -92,7 +95,7 @@ export class McpReportService {
 
   async report(userId: string, taxYear: number): Promise<AssistantReport> {
     const [estimate, gaps, overview, interview] = await Promise.all([
-      this.estimate.getState(userId, taxYear).then(estimateReadingFrom, () => ({ kind: 'unavailable' as const })),
+      this.estimate.getState(userId, taxYear).then(estimateReadingCents, () => ({ kind: 'unavailable' as const })),
       this.printout.check(userId, taxYear).then((check) => check.missing, () => null),
       this.confirmation.overview(userId, taxYear),
       this.openQuestions(userId, taxYear),
@@ -154,32 +157,36 @@ export class McpReportService {
     if (status.kind === 'offen') return { ok: false, grund: 'offen', fehlt: [...status.missing] }
     if (status.kind !== 'spanne') return { ok: false, grund: status.reason }
     // A range collapses to its figure where both ends agree, which is the rule once every line is known.
-    const figure = (range: { readonly from: number; readonly to: number }) => (range.from === range.to ? range.from : { vonEur: range.from, bisEur: range.to })
-    const steps = status.breakdown
+    const { breakdown: steps, ...amounts } = status
+    const { churchTax } = amounts
+    const bounds = (range: { from: Cents; to: Cents }) => ({ vonCent: range.from, bisCent: range.to })
+    const figure = (range: { from: Cents; to: Cents }) => range.from === range.to ? range.from : bounds(range)
     const child = steps?.childAllowance
     return {
       ok: true,
       taxYear,
       zusammenveranlagung: status.jointAssessment === true,
-      ...(steps?.persons ? { personen: steps.persons.map((p, i) => ({ person: i === 0 ? 'A' : 'B', einkuenfteEur: p.incomeEur, werbungskostenEur: p.workExpensesEur, angerechneteSteuerEur: p.creditedTaxEur })) } : {}),
-      ...(steps?.rentalSurplusEur !== undefined ? { vermietungEur: steps.rentalSurplusEur } : {}),
-      ...(steps ? { summeDerEinkuenfteEur: steps.totalIncomeEur } : {}),
-      vorsorgeAbzugEur: figure(status.provision),
-      ...(steps?.provision ? { vorsorgeZeilen: steps.provision } : {}),
-      sonderausgabenEur: status.specialExpenses,
-      ...(steps ? { aussergewoehnlicheBelastungenEur: steps.extraordinaryBurdenEur } : {}),
-      ...(child ? { kinder: { freibetragEur: child.allowanceEur, kindergeldEur: child.childBenefitEur, freibetragAngesetzt: child.used } } : {}),
-      zuVersteuerndesEinkommenEur: figure(status.taxableIncome),
-      ...(steps ? { tariflicheEinkommensteuerEur: figure(steps.tariffTax), steuerermaessigung35aEur: steps.householdReductionEur } : {}),
-      ...(child?.used ? { hinzugerechnetesKindergeldEur: child.childBenefitEur } : {}),
-      ...(steps?.capitalFlatTaxEur !== undefined ? { abgeltungsteuerEur: steps.capitalFlatTaxEur } : {}),
-      einkommensteuerEur: figure(status.incomeTax),
-      solidaritaetszuschlagEur: figure(status.solidaritaetszuschlag),
-      kirchensteuer: status.churchTaxOpen ? 'offen: Kirchensteuerpflicht oder Konfession fehlt' : (status.churchTax ?? 'keine'),
-      angerechnetEur: status.anrechnung,
-      vorauszahlungenEur: status.prepayments ?? 0,
-      ergebnisEur: figure(status.result),
-      lesehilfe: 'einkommensteuerEur = tarifliche Steuer − § 35a + hinzugerechnetes Kindergeld + Abgeltungsteuer. ergebnisEur: positiv = Erstattung, negativ = Nachzahlung, nach Anrechnung und Vorauszahlungen.',
+      ...(steps?.persons ? { personen: steps.persons.map((p, i) => ({ person: i === 0 ? 'A' : 'B', einkuenfteCent: personalIncome(p), werbungskostenCent: p.workExpensesEur, angerechneteSteuerCent: p.creditedTaxEur })) } : {}),
+      ...(steps?.rentalSurplusEur !== undefined ? { vermietungCent: steps.rentalSurplusEur } : {}),
+      ...(steps ? { summeDerEinkuenfteCent: steps.totalIncomeEur } : {}),
+      vorsorgeAbzugCent: figure(amounts.provision),
+      ...(steps?.provision ? { vorsorgeZeilen: reportAmounts(steps.provision) } : {}),
+      sonderausgabenCent: amounts.specialExpenses,
+      ...(steps ? { aussergewoehnlicheBelastungenCent: steps.extraordinaryBurdenEur } : {}),
+      ...(child ? { kinder: { freibetragCent: child.allowanceEur, kindergeldCent: child.childBenefitEur, freibetragAngesetzt: child.used } } : {}),
+      zuVersteuerndesEinkommenCent: figure(amounts.taxableIncome),
+      ...(steps ? { tariflicheEinkommensteuerCent: figure(steps.tariffTax), steuerermaessigung35aCent: steps.householdReductionEur } : {}),
+      ...(child?.used ? { hinzugerechnetesKindergeldCent: child.childBenefitEur } : {}),
+      ...(steps?.capitalFlatTaxEur !== undefined ? { abgeltungsteuerCent: steps.capitalFlatTaxEur } : {}),
+      einkommensteuerCent: figure(amounts.incomeTax),
+      solidaritaetszuschlagCent: figure(amounts.solidaritaetszuschlag),
+      kirchensteuer: status.churchTaxOpen ? 'offen: Kirchensteuerpflicht oder Konfession fehlt' : churchTax?.kind === 'spanne'
+        ? { kind: churchTax.kind, dueCent: bounds(churchTax.due), withheldCent: churchTax.withheld, capOnApplication: churchTax.capOnApplication }
+        : (churchTax ?? 'keine'),
+      angerechnetCent: amounts.anrechnung,
+      vorauszahlungenCent: amounts.prepayments ?? asCents(0),
+      ergebnisCent: figure(amounts.result),
+      lesehilfe: 'einkommensteuerCent = tarifliche Steuer − § 35a + hinzugerechnetes Kindergeld + Abgeltungsteuer. ergebnisCent: positiv = Erstattung, negativ = Nachzahlung, nach Anrechnung und Vorauszahlungen.',
     }
   }
 
@@ -195,15 +202,10 @@ export class McpReportService {
     const persons = status.breakdown?.persons ?? []
     if (persons.length !== 2) return { ok: false, grund: 'Es gibt keine Person B mit erfassten Angaben: Ein Vergleich der Veranlagungsarten setzt Ehe oder Lebenspartnerschaft und die Zahlen beider voraus.' }
     const [a, b] = persons as [(typeof persons)[number], (typeof persons)[number]]
-    const zve = Math.max(0, Math.round(status.taxableIncome.to))
-    const incomeA = Math.max(0, a.incomeEur)
-    const incomeB = Math.max(0, b.incomeEur)
-    const shareA = incomeA + incomeB === 0 ? 0.5 : incomeA / (incomeA + incomeB)
-    const zveA = Math.round(zve * shareA)
-    const zveB = zve - zveA
-    let comparison: ReturnType<typeof filingTypeComparison>
+    const { zveA, zveB, jointZve, loss } = filingBases(status, a, b, taxYear)
+    let comparison: ReturnType<typeof filingTypeComparisonInCents>
     try {
-      comparison = filingTypeComparison({ zveA, zveB, year: taxYear, progressionClause: progressionClauseFrom(interview.answers as Answers) })
+      comparison = filingTypeComparisonInCents({ zveA, zveB, jointZve, year: taxYear, progressionClause: recordedProgressionClause(interview.answers) })
     } catch {
       return { ok: false, grund: `Für ${taxYear} kennt die App den Tarif nicht.` }
     }
@@ -211,14 +213,18 @@ export class McpReportService {
       ok: true,
       taxYear,
       aktuell: status.jointAssessment === true ? 'zusammen' : 'einzeln',
-      zuVersteuerndesEinkommen: { personA: zveA, personB: zveB },
-      einzelveranlagungEur: comparison.single,
-      zusammenveranlagungEur: comparison.joint,
-      differenzEur: comparison.delta,
+      zuVersteuerndesEinkommen: { personACent: zveA, personBCent: zveB, zusammenCent: jointZve },
+      einzelveranlagungCent: comparison.single,
+      zusammenveranlagungCent: comparison.joint,
+      differenzCent: comparison.delta,
       aussage: comparison.statement,
       ...(comparison.statement === 'eindeutig' ? { empfehlung: comparison.recommendation } : {}),
       ...(comparison.uncertainty.kind === 'unbestimmt' ? { offen: 'Lohnersatzleistungen (Progressionsvorbehalt) sind im Interview nicht beantwortet; frage den Nutzer (Frage "lohnersatz").' } : {}),
-      lesehilfe: 'Beträge = Einkommensteuer + Solidaritätszuschlag, ohne Kirchensteuer. differenzEur = zusammen minus einzeln; negativ heißt, die Zusammenveranlagung spart. Näherung: Das zu versteuernde Einkommen der App ist im Verhältnis der Einkünfte auf beide aufgeteilt; Abzüge, die nur einer Person zustehen, verschieben das Ergebnis. „zu-knapp“: der Unterschied liegt innerhalb der Unsicherheit durch den Progressionsvorbehalt.',
+      lesehilfe: 'Beträge in Cent für Einkommensteuer und Solidaritätszuschlag ohne Kirchensteuer. Eine negative Differenz spricht in diesem Jahr für die Zusammenveranlagung. ' +
+        (loss
+          ? 'Näherung bei Verlusten. Bei Einzelveranlagung bleibt der Verlust bei der jeweiligen Person. Ein möglicher Rücktrag oder Vortrag nach § 10d EStG in andere Jahre ist hier nicht berücksichtigt. '
+          : 'Näherung nach Einkünften einschließlich Betriebsgewinn und Vermietungsanteil. Bei nur einer Person mit positiven Einkünften zählen deren eigene Vorsorge und Pauschbetrag, soweit bekannt. ') +
+        'Die Zuordnung persönlicher Abzüge kann das Ergebnis ändern. Bei „zu-knapp“ liegt der Unterschied innerhalb der Unsicherheit durch den Progressionsvorbehalt.',
     }
   }
 
@@ -233,8 +239,8 @@ export class McpReportService {
     const [now, before, valuesNow, valuesBefore] = await Promise.all([
       this.breakdown(userId, taxYear).catch(() => ({ ok: false })),
       this.breakdown(userId, prior).catch(() => ({ ok: false })),
-      this.confirmation.readRawValues(userId, taxYear, keys),
-      this.confirmation.readRawValues(userId, prior, keys),
+      this.confirmation.readMarkedValues(userId, taxYear, keys),
+      this.confirmation.readMarkedValues(userId, prior, keys),
     ])
     const filledBefore = YEARLY_KEYS.filter((entry) => isFilled(valuesBefore[entry.key]))
     if (before.ok !== true && filledBefore.length === 0) return { ok: false, grund: `Für ${prior} sind in diesem Konto keine Angaben erfasst; es gibt kein Vorjahr zum Vergleich.` }
@@ -247,7 +253,7 @@ export class McpReportService {
     for (const figure of COMPARED_FIGURES) {
       const a = (now as Record<string, unknown>)[figure]
       const b = (before as Record<string, unknown>)[figure]
-      if (typeof a === 'number' && typeof b === 'number') change[figure] = Math.round((a - b) * 100) / 100
+      if (typeof a === 'number' && typeof b === 'number') change[figure] = asCents(a - b)
     }
     return {
       ok: true,
@@ -278,7 +284,7 @@ export class McpReportService {
       records: { kind: kinder },
       // The user's own assistant may enter personal fields (ADR-0052 §8).
       personalDataConsent: true,
-      read: (dataUserId, year, keys) => this.confirmation.readRawValues(dataUserId, year, keys),
+      read: (dataUserId, year, keys) => this.confirmation.readMarkedValues(dataUserId, year, keys),
     })
     return {
       ok: true,
@@ -356,17 +362,19 @@ export class McpReportService {
     let result: SimulationResult = { ok: false, reason: NOT_COMPUTABLE }
     try {
       await transactions.run(async () => {
-        const before = estimateReadingFrom(await this.estimate.getState(userId, taxYear))
+        const before = await this.estimate.getState(userId, taxYear)
         for (const entry of entries) {
           // Whose field is written on trial: Person B's for a value of hers; the estimate is the couple's, read for the user.
           await this.confirmation.writeConfirmedByAdvisor(entry.dataUserId ?? userId, taxYear, provenanceKey(entry.screen, entry.field, entry.instance), entry.value, undefined, undefined, { personalDataConsent: true })
         }
-        const after = estimateReadingFrom(await this.estimate.getState(userId, taxYear))
-        if (before.kind === 'computed' && after.kind === 'computed') {
-          const beforeRefundEur = midpoint(before.result)
-          const afterRefundEur = midpoint(after.result)
-          result = { ok: true, beforeRefundEur, afterRefundEur, deltaEur: afterRefundEur - beforeRefundEur, ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
-        } else if (after.kind === 'computed') {
+        const after = await this.estimate.getState(userId, taxYear)
+        if (before.kind === 'spanne' && after.kind === 'spanne') {
+          const beforeRefundCent = previewMidpointCents(before.result)
+          const afterRefundCent = previewMidpointCents(after.result)
+          result = { ok: true, beforeRefundCent, afterRefundCent, deltaCent: asCents(afterRefundCent - beforeRefundCent), ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
+        } else if (after.kind === 'offen' && after.missing.includes('vorauszahlungen-doppelt')) {
+          result = { ok: false, reason: 'In beiden Konten steht dieselbe Vorauszahlung. Prüft, ob es derselbe Bescheid ist. Erfasst den tatsächlich gezahlten Gesamtbetrag nur einmal.' }
+        } else if (after.kind === 'spanne') {
           result = { ok: false, reason: 'Mit dieser Angabe wird die Schätzung erstmals möglich; einen Unterschied zu vorher gibt es noch nicht.' }
         } else {
           result = { ok: false, reason: 'Die Wirkung ist erst berechenbar, wenn die Angaben für die Schätzung vollständig sind (z. B. die Lohnsteuerbescheinigung).' }

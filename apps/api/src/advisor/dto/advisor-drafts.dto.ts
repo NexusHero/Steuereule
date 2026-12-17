@@ -1,3 +1,5 @@
+import type { Cents } from '@steuereule/core'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, ValidateNested, registerDecorator } from 'class-validator'
@@ -42,6 +44,12 @@ export class ApplyBatchActionItemDto {
   @MaxLength(100)
   actionId!: string
 
+  @ApiPropertyOptional({ type: String, description: 'Reviewed journal entry for a single pending booking only. The original book and source remain fixed.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  reviewedBooking?: string | undefined
+
   @ApiPropertyOptional({
     description:
       'Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set.',
@@ -77,11 +85,11 @@ export class BatchPreviewDto {
   @ApiProperty({ type: String })
   kind!: string
 
-  @ApiPropertyOptional({ type: Number })
-  from?: number
+  @ApiPropertyOptional({ ...moneyCount('cent') })
+  from?: Cents
 
-  @ApiPropertyOptional({ type: Number })
-  to?: number
+  @ApiPropertyOptional({ ...moneyCount('cent') })
+  to?: Cents
 
   @ApiPropertyOptional({ type: String })
   hint?: string

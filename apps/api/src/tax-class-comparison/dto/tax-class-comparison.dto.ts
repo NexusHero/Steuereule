@@ -1,3 +1,5 @@
+import type { Cents } from '@steuereule/core'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
 const COMBINATIONS = ['III/V', 'V/III', 'IV/IV', 'IV/IV-Faktor'] as const
@@ -10,23 +12,23 @@ export class PartnerMonthDto {
   @ApiProperty({ type: Number, nullable: true, example: null, description: 'The § 39f EStG factor in IV/IV with factor, else null.' })
   factor!: number | null
 
-  @ApiProperty({ type: Number, example: 5000, description: 'Monthly gross wage: the annual gross over twelve, cents dropped.' })
-  gross!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 5000, description: 'Monthly gross wage: the annual gross over twelve, cents dropped.' })
+  gross!: Cents
 
-  @ApiProperty({ type: Number, example: 527.25 })
-  wageTax!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 527.25 })
+  wageTax!: Cents
 
-  @ApiProperty({ type: Number, example: 0 })
-  solidaritySurcharge!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 0 })
+  solidaritySurcharge!: Cents
 
-  @ApiProperty({ type: Number, example: 0 })
-  churchTax!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 0 })
+  churchTax!: Cents
 
-  @ApiProperty({ type: Number, nullable: true, example: 1057.5, description: 'Employee social contributions; null in the Übergangsbereich (≤ 2.000 € a month), where they are not modelled.' })
-  socialContributions!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 1057.5, description: 'Employee social contributions; null in the Übergangsbereich (≤ 2.000 € a month), where they are not modelled.' })
+  socialContributions!: Cents | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 3415.25, description: 'Gross minus taxes minus contributions; null where the contributions are.' })
-  net!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 3415.25, description: 'Gross minus taxes minus contributions; null where the contributions are.' })
+  net!: Cents | null
 }
 
 export class TaxClassVariantDto {
@@ -42,36 +44,36 @@ export class TaxClassVariantDto {
   @ApiProperty({ type: PartnerMonthDto })
   partnerB!: PartnerMonthDto
 
-  @ApiProperty({ type: Number, example: 9800, description: 'Wage tax, Soli and church tax of both over twelve months.' })
-  withheldPerYear!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 9800, description: 'Wage tax, Soli and church tax of both over twelve months.' })
+  withheldPerYear!: Cents
 
-  @ApiProperty({ type: Number, example: 674, description: 'Annual tax minus withheld: above 0 a back payment, below 0 a refund.' })
-  settlement!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 674, description: 'Annual tax minus withheld: above 0 a back payment, below 0 a refund.' })
+  settlement!: Cents
 
   @ApiProperty({ type: Boolean, description: '§ 46 Abs. 2 Nr. 3a EStG: both earn wages and one is in class V, or the factor is entered.' })
   filingMandatory!: boolean
 }
 
 export class AnnualTaxDto {
-  @ApiProperty({ type: Number, example: 10474, description: 'Y of § 39f Abs. 1 Satz 3 EStG: the income tax of the joint assessment, whole euros.' })
-  incomeTax!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 10474, description: 'Y of § 39f Abs. 1 Satz 3 EStG: the income tax of the joint assessment, whole euros.' })
+  incomeTax!: Cents
 
-  @ApiProperty({ type: Number, example: 0 })
-  solidaritySurcharge!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 0 })
+  solidaritySurcharge!: Cents
 
-  @ApiProperty({ type: Number, example: 0 })
-  churchTax!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 0 })
+  churchTax!: Cents
 
-  @ApiProperty({ type: Number, example: 10474 })
-  total!: number
+  @ApiProperty({ ...moneyCount('cent'), example: 10474 })
+  total!: Cents
 }
 
 export class GrossPrefillDto {
-  @ApiProperty({ type: Number, nullable: true, example: 60000, description: 'The caller’s annual gross wage from the own Lohnsteuerbescheinigung (Zeile 3), when recorded.' })
-  grossA!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 60000, description: 'The caller’s annual gross wage from the own Lohnsteuerbescheinigung (Zeile 3), when recorded.' })
+  grossA!: Cents | null
 
-  @ApiProperty({ type: Number, nullable: true, example: 25000, description: 'The spouse’s annual gross wage through the coupling, only with the spouse’s consent for the year.' })
-  grossB!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, example: 25000, description: 'The spouse’s annual gross wage through the coupling, only with the spouse’s consent for the year.' })
+  grossB!: Cents | null
 }
 
 export class GrossSourceDto {

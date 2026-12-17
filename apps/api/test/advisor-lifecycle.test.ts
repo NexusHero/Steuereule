@@ -1,3 +1,4 @@
+import { readMeta } from '../src/common/draft-money.js'
 import type { AdvisorStreamEvent } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import type { SendAdvisorMessageResponseDto } from '../src/advisor/dto/advisor-message.dto.js'
@@ -170,13 +171,13 @@ describe('AdvisorService message lifecycle (#476)', () => {
       taxYear: YEAR,
       role: 'assistant',
       content: 'Entwurf vorbereitet.',
-      meta: {
+      meta: readMeta({
         action: {
           actionId: 'act-1', status: 'applied', screen: 'commute', field: 'oneWayKm', instance: null,
           label: 'Einfacher Arbeitsweg', previousValue: null, newValue: '38',
           beforeRefundEur: 0, afterRefundEur: 100, deltaEur: 100, reason: 'r', sourceId: 'estg-9-1',
         },
-      },
+      }),
     })
 
     await collect(service.streamMessage(USER, YEAR, { message: 'Und jetzt?' }))

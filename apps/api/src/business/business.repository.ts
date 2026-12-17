@@ -1,4 +1,4 @@
-import type { ChartOfAccounts, BookkeepingMode, JournalEntry, Ledger, LogRecord } from '@steuereule/core'
+import type { PayrollAmounts, ChartOfAccounts, BookkeepingMode, JournalEntry, Ledger, LogRecord } from '@steuereule/core'
 
 export type BusinessPerson = 'A' | 'B'
 
@@ -89,6 +89,7 @@ export interface FixedAssetRecord {
   readonly usefulLifeYears: number | null
   /** JSON `{ byYear: { [year]: cents }, costReduction: cents }`. */
   readonly specialDepreciation: string | null
+  readonly specialDepreciationNeedsReview?: boolean
   /** JSON `{ date, proceedsCents }`. */
   readonly disposal: string | null
   /** JSON `{ use, completed, applicationFiled?, constructionStarted?, contractSigned? }` (§ 7 Abs. 4, 5a EStG). */
@@ -97,12 +98,12 @@ export interface FixedAssetRecord {
   readonly vatCorrection: string | null
 }
 
-export type NewFixedAsset = Omit<FixedAssetRecord, 'id'>
+export type NewFixedAsset = Omit<FixedAssetRecord, 'id' | 'specialDepreciationNeedsReview'>
 
 export interface BankTransactionRecord {
   readonly id: string
   readonly fingerprint: string
-  /** Signed cents. */
+  /** Signed cents or rappen, as determined by the currency in details. */
   readonly amount: number
   /** JSON of the core BankTransaction without the amount. */
   readonly details: string
@@ -120,7 +121,7 @@ export interface BookingRuleRecord {
   readonly text: string | null
 }
 
-/** One payroll run (ADR-0101 §22); `amounts` is JSON of the core PayrollRunAmounts and the church kind. */
+/** One payroll run (ADR-0101 §22); the repository reads amounts in cents for both storage formats. */
 export interface PayrollRunRecord {
   readonly id: string
   readonly taxYear: number
@@ -129,7 +130,7 @@ export interface PayrollRunRecord {
   readonly month: number
   readonly kind: 'regulaer' | 'minijob'
   readonly employee: string
-  readonly amounts: string
+  readonly amounts: PayrollAmounts
   readonly entryNumber: number | null
 }
 
@@ -175,7 +176,7 @@ export interface BusinessRepository {
     frame: { readonly chart: ChartOfAccounts; readonly mode: BookkeepingMode },
     transactions: readonly { readonly fingerprint: string; readonly amount: number; readonly details: string }[],
   ): Promise<number>
-  setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null): Promise<void>
+  setBankTransactionStatus(userId: string, id: string, status: BankTransactionRecord['status'], entryNumber: number | null, details?: string): Promise<void>
 
   listPayrollRuns(userId: string, taxYear: number, ref: BusinessRef): Promise<PayrollRunRecord[]>
   addPayrollRun(userId: string, run: Omit<PayrollRunRecord, 'id'>): Promise<PayrollRunRecord>

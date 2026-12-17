@@ -99,6 +99,7 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
           />
         ) : null}
         {showsPensionStartYear && response.rentenbeginnJahr.kind === 'erfasst' && taxYear > (response.rentenbeginnJahr.value ?? taxYear) + 1 ? (
+          <View>
           <UnclearableNumberField
             label={tr('rente.felder.rentenfreibetrag')}
             state={response.rentenfreibetrag ?? { kind: 'offen' }}
@@ -107,6 +108,8 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
             onRecorded={(value) => send('rentenfreibetrag', { kind: 'erfasst', value })}
             onUnclear={() => send('rentenfreibetrag', { kind: 'unklar' })}
           />
+          <Text style={styles.help}>{tr('rente.freibetragHilfe')}</Text>
+          </View>
         ) : null}
       </>
     )
@@ -166,6 +169,7 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
         onRecorded={(value) => send('jahresbetrag', { kind: 'erfasst', value })}
         onUnclear={() => send('jahresbetrag', { kind: 'unklar' })}
       />
+      <Text style={styles.help} testID="rente-jahresbetrag-hilfe">{tr('rente.fundstelle')}</Text>
       {response.jahresbetrag.kind !== 'erfasst' ? (
         <MonthlyPensionHelper
           taxYear={taxYear}

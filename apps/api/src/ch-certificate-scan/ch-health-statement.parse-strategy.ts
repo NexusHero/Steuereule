@@ -95,10 +95,11 @@ export class ChHealthStatementParseStrategy implements DocumentParseStrategy, On
     const ctx: InsuredContext = { userId, dto, year, insurer: read.insurer, household, rates, drafts, childRateNoted: false }
     // Franchise and Selbstbehalt the household paid itself: Krankheitskosten (§ 33 EStG), in euros.
     const countedHealth = await this.staging.countedReceiptItems(userId, year, { screen: 'interview', field: 'gesundheit-betrag' })
-    const selfBorne = { chf: 0, items: [] as AdvisorCountedItem[] }
+    const selfBorne = { rappen: 0, items: [] as AdvisorCountedItem[] }
     // Read for one person of the household (ADR-0092 §5): only their lines; the others are offered apart.
     const only = dto.holder
     const spouse = spouseByElimination(read, household)
+    const seen = new Set<string>()
     if (spouse) drafts.notes.push('Eine versicherte Person habe ich Person B zugeordnet, weil für Person B noch kein Name eingetragen ist. Bitte prüfe das.')
     let unmatched = 0
     for (const person of read.insured) {
@@ -112,16 +113,19 @@ export class ChHealthStatementParseStrategy implements DocumentParseStrategy, On
         continue
       }
       if (only !== undefined && key !== only) continue
+      const ref = countedItemsOf(read.insurer, year, person)[0]!.ref
+      if (seen.has(key + ref)) continue
+      seen.add(key + ref)
       if (!(await this.draftPremium(ctx, person, key))) continue
       if (person.selfBorneCents > 0) {
         const item = selfBorneItemOf(read.insurer, year, person)
         if (!countedHealth.some((c) => c.ref === item.ref)) {
-          selfBorne.chf += person.selfBorneCents / 100
+          selfBorne.rappen += person.selfBorneCents
           selfBorne.items.push(item)
         }
       }
     }
-    if (selfBorne.chf > 0) drafts.forA.push(...selfBorneDrafts(Math.round(selfBorne.chf), selfBorne.items, rates, isFromOcr(dto), drafts.notes))
+    if (selfBorne.rappen > 0) drafts.forA.push(...selfBorneDrafts(selfBorne.rappen / 100, selfBorne.items, rates, isFromOcr(dto), drafts.notes))
     if (unmatched > 0) drafts.notes.push(`${unmatched === 1 ? 'Eine versicherte Person' : `${unmatched} versicherte Personen`} konnte ich niemandem im Haushalt zuordnen; trag die Prämie bitte selbst ein.`)
     return drafts
   }
@@ -133,7 +137,7 @@ export class ChHealthStatementParseStrategy implements DocumentParseStrategy, On
   private async draftPremium(ctx: InsuredContext, person: InsuredPremium, key: string): Promise<boolean> {
     const { userId, year, drafts, rates } = ctx
     const items = countedItemsOf(ctx.insurer, year, person)
-    const chf = Math.round(person.premiumCents / 100)
+    const chf = person.premiumCents / 100
     if (key === 'A' || key === 'B') {
       const counted = await this.staging.countedReceiptItems(userId, year, { screen: 'chLohnausweis', field: 'krankenkasseChf', person: key })
       if (counted.some((c) => c.ref === items[0]!.ref)) {
@@ -157,7 +161,7 @@ export class ChHealthStatementParseStrategy implements DocumentParseStrategy, On
       ctx.childRateNoted = true
       drafts.notes.push(`${ctx.household.children > 1 ? 'Die Prämien der Kinder' : 'Die Prämie des Kindes'} habe ich zum amtlichen Jahresdurchschnitt umgerechnet (100 CHF = ${(rates.rate * 100).toFixed(2).replace('.', ',')} €). Wählst du im Lohnausweis einen anderen Kurs, passe sie bitte an.`)
     }
-    const field = premiumField('healthBasicEur', Math.round(chfToEur(chf, rates.rate)), ctx.dto, items)
+    const field = premiumField('healthBasicEur', chfToEur(chf, rates.rate, 'whole'), ctx.dto, items)
     drafts.forA.push({ ...field, ...(rates.chosen === null ? { status: 'pruefen' as const } : {}), screen: 'kind', instance: childId })
     // A Swiss insurer is a foreign one: the child's premium belongs in Anlage Kind Kz 89 (ADR-0090).
     drafts.forA.push({ field: 'healthInsuranceAbroad', label: 'Kind: Kasse im Ausland (Anlage Kind Kz 89)', value: 'true', status: 'ok', reason: null, screen: 'kind', instance: childId })
@@ -248,7 +252,7 @@ export function selfBorneDrafts(chf: number, items: AdvisorCountedItem[], rates:
   const status = rates.chosen === null || fromOcr ? ('pruefen' as const) : ('ok' as const)
   return [
     { field: 'gesundheit-gate', label: 'Krankheitskosten', value: 'Ja', status: 'ok', reason: null, screen: 'interview' },
-    { field: 'gesundheit-betrag', label: 'Krankheitskosten (Summe im Jahr)', value: Math.round(chfToEur(chf, rates.rate)), status, reason: null, screen: 'interview', accumulate: true, countedItems: items },
+    { field: 'gesundheit-betrag', label: 'Krankheitskosten (Summe im Jahr)', value: chfToEur(chf, rates.rate, 'whole'), status, reason: null, screen: 'interview', accumulate: true, countedItems: items },
   ]
 }
 
@@ -259,14 +263,17 @@ function statementSummary(read: HealthStatement, filingYear: number | null, year
   return [
     filingYear === null
       ? `Der Auszug gehört zu ${read.taxYear}, für dieses Jahr führt die App keine Steuererklärung.`
-      : `Auszug der Krankenkasse gelesen: ${read.insured.length} versicherte ${read.insured.length === 1 ? 'Person' : 'Personen'}, Grundversicherung zusammen ${formatChf(Math.round(total / 100))}.${otherYear && staged ? ` Er gehört zum Steuerjahr ${year}; dort liegen die Entwürfe.` : ''}`,
+      : `Auszug der Krankenkasse gelesen: ${read.insured.length} versicherte ${read.insured.length === 1 ? 'Person' : 'Personen'}, Grundversicherung zusammen ${formatChf(total / 100)}.${otherYear && staged ? ` Er gehört zum Steuerjahr ${year}; dort liegen die Entwürfe.` : ''}`,
+    ...(read.ambiguousAmount ? ['Betrag und Monatsspalte sind nicht eindeutig getrennt. Bitte prüfe die Jahresprämie im Original. Für die betroffene Person wurde nichts vorgeschlagen.'] : []),
     ...(staged ? [] : notes),
   ].join(' ')
 }
 
 function premiumField(field: string, value: number, dto: ParseReceiptDto, items: AdvisorCountedItem[]): Field {
   const fromOcr = dto.textSource !== 'pdf_text'
-  return { field, label: field === 'healthBasicEur' ? 'Kind: Basis-Krankenversicherung (Anlage Kind Kz 89)' : 'Krankenkasse Grundversicherung (CHF)', value, status: fromOcr ? 'pruefen' : 'ok', reason: fromOcr ? 'ocr_source' : null, accumulate: true, countedItems: items }
+  const title = field === 'healthBasicEur' ? 'Kind: Basis-Krankenversicherung (Anlage Kind Kz 89)' : 'Krankenkasse Grundversicherung (CHF)'
+  const label = items[0]?.period ? `${title} · ${items[0].period}` : title
+  return { field, label, value, status: fromOcr ? 'pruefen' : 'ok', reason: fromOcr ? 'ocr_source' : null, accumulate: true, countedItems: items }
 }
 
 /** The self-borne costs of one person on one statement: counted into the Krankheitskosten once. */

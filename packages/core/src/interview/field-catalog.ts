@@ -1,9 +1,10 @@
+import { asCents, ceilToUnit, roundHalfUp, euroFromCents, exactCentsFromText, majorText, floorToUnit, WHOLE_EURO, type Cents, type MoneyUnit } from '../common/cents'
 // The field catalogue (ADR-0066): one description per field of the return — which screen it
 // belongs to, what a value has to look like, whether it hangs on a row (a child, a rental
 // property), and whether the owl may propose it. Everything that needs to know a field reads this
 // list: the value check on the owl's write path, the check when a draft is made, and the field
 // list in the model's prompt. A field without a line here cannot be proposed.
-import { CAPITAL_FIELDS } from '../domains/capital'
+import { CAPITAL_FIELDS, CAPITAL_TAX_FIELDS } from '../domains/capital'
 import { checkTaxId } from '../common/steuer-id'
 import { toIsoDate } from '../common/dates'
 import { MARITAL_STATUSES, RELIGION_KEYS, isValidIban, normalizeIban } from '../common/master-data'
@@ -12,11 +13,11 @@ import { SALARY_CERTIFICATE_AMOUNT_FIELDS, SALARY_CERTIFICATE_SIGNED_FIELD } fro
 import { DAILY_BENEFIT_SOURCES } from '../domains/daily-benefit'
 import { LSTB_OPTIONAL_LINES, LSTB_SOCIAL_LINES, LSTB_SOLI_LINE, WAGE_TAX_CERTIFICATE_FIELDS } from '../domains/lstb'
 import { PENSION_TYPES } from '../domains/pension'
-import { ASSESSMENT_FIELDS, ASSESSMENT_POSITIONS } from '../domains/assessment'
+import { ASSESSMENT_FIELDS, ASSESSMENT_POSITIONS, assessmentHasCents } from '../domains/assessment'
 import { PREPAYMENT_NOTICE_FIELDS } from '../domains/prepayment-notice'
 import { QUESTIONS, isValidAnswer } from './interview'
 import { AMOUNT_LATER, type EntryStepId } from '../domains/answers'
-import { SCREENS, type Screen } from './marking'
+import { decomposeProvenanceKey, SCREENS, type Screen } from './marking'
 import { parseBookingDraft, serializeBookingDraft } from './booking-draft'
 
 /** What a value has to look like. Stored values are strings; `kind` says which strings. */
@@ -25,7 +26,7 @@ export type FieldValueKind =
   | { readonly kind: 'amount'; readonly max: number; readonly signed?: boolean }
   | { readonly kind: 'integer'; readonly min: number; readonly max: number }
   /** `places`: decimal places allowed, two when not given. */
-  | { readonly kind: 'decimal'; readonly min: number; readonly max: number; readonly places?: number }
+  | { readonly kind: 'decimal'; readonly money?: boolean; readonly min: number; readonly max: number; readonly places?: number }
   /** Digits only, between `min` and `max` of them; spaces, dots and slashes in the input are left out (Steuer-ID, Steuernummer). */
   | { readonly kind: 'digits'; readonly min: number; readonly max: number; readonly shape: string; readonly steuerIdCheck?: boolean }
   /** An IBAN: two letters, two check digits, up to 30 letters or digits; spaces are left out. */
@@ -126,7 +127,12 @@ export function isAiWritableField(screen: string, field: string, personalDataCon
 }
 
 const amount: FieldValueKind = { kind: 'amount', max: MAX_AMOUNT }
-const signedAmount: FieldValueKind = { kind: 'amount', max: MAX_AMOUNT, signed: true }
+function assessmentAmount({ id, signed }: { id: string; signed: boolean }): FieldValueKind {
+  if (assessmentHasCents(id)) return { kind: 'decimal', money: true, min: signed ? -MAX_AMOUNT : 0, max: MAX_AMOUNT }
+  return signed ? integer(-MAX_AMOUNT, MAX_AMOUNT) : amount
+}
+const certificateAmount: FieldValueKind = { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT }
+const signedCertificateAmount: FieldValueKind = { ...certificateAmount, min: -MAX_AMOUNT }
 const text = (maxLength: number): FieldValueKind => ({ kind: 'text', maxLength })
 /** A day the masks keep as TT.MM.JJJJ (commute periods, childcare): checked here too, not only when the mask saves it. */
 const germanDate: FieldValueKind = { kind: 'pattern', pattern: /^\d{2}\.\d{2}\.\d{4}$/, shape: 'Datum TT.MM.JJJJ' }
@@ -145,7 +151,7 @@ type Declared = Readonly<Record<string, FieldValueKind>>
 const fromList = (fields: readonly string[], value: FieldValueKind): Declared => Object.fromEntries(fields.map((field) => [field, value]))
 
 /** Every screen with its fields. The order within a screen is the order the prompt lists them in. */
-const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonly fields: Declared }>> = {
+const DECLARED: Readonly<Record<Screen, { readonly routes?: readonly string[]; readonly perInstance: boolean; readonly fields: Declared }>> = {
   profil: {
     perInstance: false,
     fields: { firstName: text(100), lastName: text(100), steuerId: profileTaxId, steuernummer: taxNumber },
@@ -176,22 +182,20 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     fields: { filingType: oneOf(['einzel', 'zusammen']), invitationCode: text(64) },
   },
   interview: {
+    routes: ['interview'],
     perInstance: false,
     fields: fromList(Object.keys(QUESTIONS), { kind: 'interview' }),
   },
   lstb: {
+    routes: ['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse'],
     perInstance: false,
     fields: {
-      ...fromList(WAGE_TAX_CERTIFICATE_FIELDS, amount),
-      /** Zeilen 6 und 7 (ADR-0063) and Zeile 24 (ADR-0090): optional lines next to the three required ones. */
-      ...fromList(LSTB_OPTIONAL_LINES, amount),
-      /** Zeilen 22–27 line by line and Zeile 24c; the app adds them, the owl never does (ADR-0093). */
-      ...fromList(LSTB_SOCIAL_LINES, amount),
-      /** Zeile 5: withheld Solidaritätszuschlag, euros with cents. */
-      [LSTB_SOLI_LINE]: { kind: 'decimal', min: 0, max: MAX_AMOUNT },
+      // Keep every certificate line at its original precision, including gross wages.
+      ...fromList([...WAGE_TAX_CERTIFICATE_FIELDS, ...LSTB_OPTIONAL_LINES, ...LSTB_SOCIAL_LINES, LSTB_SOLI_LINE], certificateAmount),
     },
   },
   commute: {
+    routes: ['arbeitsweg'],
     perInstance: false,
     fields: {
       workdays: { kind: 'weekdays' },
@@ -202,12 +206,15 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
       transport: oneOf(['pkw', 'oepnv', 'andere']),
       publicHolidays: integer(0, 30),
       publicHolidayRegion: text(8),
-      professionalBodiesEur: amount,
+      secondPublicHolidayRegion: text(8),
+      otherWorkplaceAvailable: bool,
+      claimHomeOffice: bool,
+      professionalBodiesEur: { kind: 'decimal', money: true, min: 0, max: 1_000_000 },
       professionalBodiesNote: text(100),
-      workEquipmentEur: amount,
+      workEquipmentEur: { kind: 'decimal', money: true, min: 0, max: 1_000_000 },
       workEquipmentNote: text(100),
-      accountFeesEur: amount,
-      otherWorkExpensesEur: amount,
+      accountFeesEur: { kind: 'decimal', money: true, min: 0, max: 1_000_000 },
+      otherWorkExpensesEur: { kind: 'decimal', money: true, min: 0, max: 1_000_000 },
       otherWorkExpensesNote: text(100),
       periodFrom: germanDate,
       periodTo: germanDate,
@@ -227,36 +234,37 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   chLohnausweis: {
+    routes: ['ch-lohnausweis'],
     perInstance: false,
     fields: {
-      ...fromList(SALARY_CERTIFICATE_AMOUNT_FIELDS, amount),
+      ...fromList(SALARY_CERTIFICATE_AMOUNT_FIELDS, certificateAmount),
       /** Ziffer 7 can be a correction and therefore negative (ADR-0093). */
-      [SALARY_CERTIFICATE_SIGNED_FIELD]: signedAmount,
+      [SALARY_CERTIFICATE_SIGNED_FIELD]: signedCertificateAmount,
       bemerkungen: text(500),
-      saeule3aChf: amount,
-      krankenkasseChf: amount,
+      saeule3aChf: certificateAmount,
+      krankenkasseChf: certificateAmount,
       /** Supplementary insurance (VVG): other provision, never basic health insurance (ADR-0093). */
-      krankenkasseZusatzChf: amount,
+      krankenkasseZusatzChf: certificateAmount,
       /** Anlage Vorsorgeaufwand Zeile 49: entitled to tax-free subsidies or employer contributions to health insurance. */
       kvZuschussAnspruch: bool,
       arbeitgeberName: text(100),
       arbeitgeberStrasse: text(100),
       arbeitgeberPlzOrt: text(100),
-      familienzulagenChf: amount,
+      familienzulagenChf: certificateAmount,
       /** Whether the family allowance is part of the gross wage of Ziffer 8; only then it is deducted (ADR-0093). */
       familienzulagenImBruttolohn: bool,
-      krankentaggeldChf: amount,
-      pkArbeitnehmerChf: amount,
-      pkArbeitgeberChf: amount,
-      pkArbeitgeberGesamtChf: amount,
-      steuerfreiesKrankentaggeldChf: amount,
-      steuerfreiesUnfalltaggeldChf: amount,
+      krankentaggeldChf: certificateAmount,
+      pkArbeitnehmerChf: certificateAmount,
+      pkArbeitgeberChf: certificateAmount,
+      pkArbeitgeberGesamtChf: certificateAmount,
+      steuerfreiesKrankentaggeldChf: certificateAmount,
+      steuerfreiesUnfalltaggeldChf: certificateAmount,
       /** Where a daily benefit in Ziffer 8 came from: decides which amount field it goes to, if any (ADR-0072, Punkt 5). */
       taggeldQuelle: oneOf(DAILY_BENEFIT_SOURCES),
       krankentaggeldArbeitgeberProzent: percent,
-      krankentaggeldArbeitgeberChf: amount,
+      krankentaggeldArbeitgeberChf: certificateAmount,
       nbuvArbeitgeberProzent: percent,
-      nbuvArbeitgeberChf: amount,
+      nbuvArbeitgeberChf: certificateAmount,
       /** Wechselkurs CHF→EUR (C4): the rate and what it is for — a year for the annual average, a month for the BMF monthly rate. */
       wechselkurs: { kind: 'decimal', min: 0.5, max: 2, places: 4 },
       wechselkursMonat: { kind: 'pattern', pattern: /^\d{4}(-(0[1-9]|1[0-2]))?$/, shape: 'JJJJ für den Jahresdurchschnitt oder JJJJ-MM für den Monatskurs' },
@@ -265,6 +273,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   rente: {
+    routes: ['rente'],
     perInstance: false,
     fields: {
       rentenart: oneOf(PENSION_TYPES),
@@ -275,10 +284,12 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   kapital: {
+    routes: ['kapital'],
     perInstance: false,
-    fields: { ...fromList(CAPITAL_FIELDS, amount), inhaber: oneOf(['A', 'B', 'gemeinsam']) },
+    fields: { ...fromList(CAPITAL_FIELDS, amount), ...fromList(CAPITAL_TAX_FIELDS, certificateAmount), inhaber: oneOf(['A', 'B', 'gemeinsam']) },
   },
   vermietung: {
+    routes: ['vermietung'],
     perInstance: true,
     fields: {
       mieteinnahmen: amount,
@@ -292,12 +303,15 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
       livingArea: integer(1, 100_000),
       einheiten: integer(1, 999),
       depreciationAsLastYear: bool,
+      anschaffungsdatum: date,
+      depreciationStatement: integer(1, MAX_AMOUNT),
       umlagen: amount,
       schuldzinsen: amount,
       anteilA: percent,
     },
   },
   kind: {
+    routes: ['kinder'],
     perInstance: true,
     fields: {
       firstName: text(100),
@@ -329,11 +343,12 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   assessment: {
+    routes: ['bescheid'],
     perInstance: false,
     fields: {
-      ...Object.fromEntries(ASSESSMENT_FIELDS.map((f) => [f.id, f.signed ? integer(-MAX_AMOUNT, MAX_AMOUNT) : amount])),
+      ...Object.fromEntries(ASSESSMENT_FIELDS.map((f) => [f.id, assessmentAmount(f)])),
       // The Besteuerungsgrundlagen of the Bescheid (ADR-0098 §8) and its Erläuterungen, read from an upload.
-      ...Object.fromEntries(ASSESSMENT_POSITIONS.map((p) => [p.id, p.signed ? integer(-MAX_AMOUNT, MAX_AMOUNT) : amount])),
+      ...Object.fromEntries(ASSESSMENT_POSITIONS.map((p) => [p.id, assessmentAmount(p)])),
       assessmentDate: date,
       erlaeuterungen: text(4_000),
     },
@@ -341,7 +356,11 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
   /** One booking per draft; the instance is the draft's own reference, the book posts it on accept (ADR-0101 §18). */
   buchung: { perInstance: true, fields: { entry: { kind: 'bookingDraft' } } },
   /** The Vorauszahlungsbescheid of the year (§ 37 Abs. 3 EStG, ADR-0119): its date and the four income tax amounts. */
-  vorauszahlung: { perInstance: false, fields: { noticeDate: date, ...fromList(PREPAYMENT_NOTICE_FIELDS.filter((f) => f !== 'noticeDate'), amount) } },
+  vorauszahlung: {
+    routes: ['vorauszahlungen'],
+    perInstance: false,
+    fields: { noticeDate: date, ...fromList(PREPAYMENT_NOTICE_FIELDS.filter((f) => f !== 'noticeDate'), { kind: 'decimal', money: true, min: 0, max: 100_000_000 }) },
+  },
 }
 
 /**
@@ -354,7 +373,7 @@ const HINTS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>>
   interview: {
     einkuenfte: 'Pflichtfrage: Kapitalerträge (Zinsen, Dividenden, ein Depot; auch wenn ein Freistellungsauftrag sie abdeckt oder ohne deutschen Steuerabzug, z. B. ausländische Bank) = „Kapitalerträge“, dann nach der Höhe fragen; Mieteinnahmen = „Vermietung“; beides = „Beides“; „Nein“ nur, wenn der Nutzer sagt, dass es weder Kapitalerträge noch Mieten gab',
     'vorauszahlungen-gate': '„Ja“, wenn das Finanzamt für das Jahr Einkommensteuer-Vorauszahlungen festgesetzt hat',
-    'vorauszahlungen-betrag': 'Summe aller für das Jahr gezahlten Vorauszahlungen in ganzen Euro: Einkommensteuer plus Solidaritätszuschlag plus Kirchensteuer zusammen, es gibt kein eigenes Soli-Feld (z. B. „26.004 Euro Einkommensteuer und 747 Euro Soli“ → 26751); die App setzt vorauszahlungen-gate dazu selbst auf „Ja“',
+    'vorauszahlungen-betrag': 'Summe aller für das Jahr gezahlten Vorauszahlungen in Euro und Cent einschließlich Solidaritätszuschlag und Kirchensteuer. Die App setzt vorauszahlungen-gate dazu selbst auf „Ja“',
   },
   stammdaten: {
     kirchensteuerpflichtig: '„true“ = kirchensteuerpflichtig, „false“ = nicht; ohne die Konfession, die der Nutzer selbst einträgt. Eine eingetragene Konfession geht vor',
@@ -390,7 +409,7 @@ const HINTS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>>
     workEquipmentEur: 'Werbungskosten: Arbeitsmittel und typische Berufskleidung (Kz 320), Euro im Jahr; was es war, in workEquipmentNote',
     accountFeesEur: 'Werbungskosten: Kontoführungsgebühren (Kz 380); ohne Nachweis akzeptiert das Finanzamt 16 € im Jahr',
     otherWorkExpensesEur: 'Werbungskosten: Sonstiges wie Bewerbungen (Kz 380), Euro im Jahr; was es war, in otherWorkExpensesNote',
-    periodFrom: 'Arbeitsweg gilt erst ab diesem Tag, TT.MM.JJJJ; leer = ab Jahresbeginn. Bei einem Arbeitgeberwechsel je Arbeitgeber fragen, ob ein Weg angesetzt wird; für einen Zeitraum ohne Weg gibt es keine Pauschale',
+    periodFrom: 'Arbeitsweg gilt erst ab diesem Tag, TT.MM.JJJJ, leer = ab Jahresbeginn. Dieser Zeitraum begrenzt nur die Fahrten. Homeoffice-Tage für das gesamte Jahr erfassen. Bei einem Arbeitgeberwechsel je Arbeitgeber fragen, ob ein Weg angesetzt wird; für einen Zeitraum ohne Weg gibt es keine Pauschale',
     periodTo: 'Arbeitsweg gilt nur bis zu diesem Tag (z. B. Arbeitgeberwechsel), TT.MM.JJJJ; leer = bis Jahresende',
     secondOneWayKm: 'zweiter Arbeitsweg nach einem Arbeitgeberwechsel im Jahr: einfache Entfernung in km',
     secondTransport: 'Verkehrsmittel des zweiten Arbeitswegs',
@@ -403,8 +422,8 @@ const HINTS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>>
     pkArbeitgeberChf: 'nur der obligatorische BVG-Teil (Säule 2a) der Arbeitgeberbeiträge, N-Gre Zeile 87',
     pkArbeitgeberGesamtChf: 'alle Arbeitgeberbeiträge an die Pensionskasse, obligatorisch und überobligatorisch zusammen; den überobligatorischen Teil (Zeile 20) rechnet die App',
     krankentaggeldChf: 'Prämie des Arbeitnehmers zur Krankentaggeldversicherung, N-Gre Zeile 80, nicht das ausgezahlte Taggeld',
-    steuerfreiesKrankentaggeldChf: 'ausgezahltes steuerfreies Krankentaggeld einer Versicherung, NUR wenn es im Bruttolohn Ziffer 8 enthalten ist (N-Gre Zeile 9); erst taggeldQuelle fragen; bei „beides“ nur der Teil der Versicherung (die Aufstockung des Arbeitgebers bleibt Lohn); Lohnfortzahlung des Arbeitgebers ohne Versicherung: 0; der Lohnausweis sagt das nicht eindeutig: immer nachfragen und nur über `propose_two_paths` vorschlagen (ein Weg 0 = nicht abziehen, ein Weg der Betrag)',
-    taggeldQuelle: 'woher ein Taggeld im Bruttolohn Ziffer 8 kam, eine Antwort je Lohnausweis, vom Nutzer: „krankentaggeldversicherung“ (Kollektiv-Krankentaggeldversicherung, mit dem Lohn verrechnet) und „mutterschaftIv“ → Betrag in steuerfreiesKrankentaggeldChf; „beides“ → nur der Teil der Versicherung in steuerfreiesKrankentaggeldChf; „unfallversicherung“ (UVG/SUVA) → steuerfreiesUnfalltaggeldChf; „lohnfortzahlung“ (Lohnfortzahlung des Arbeitgebers ohne Versicherung, ist Lohn) und „kein“ → nichts abziehen, steuerfreiesKrankentaggeldChf = 0',
+    steuerfreiesKrankentaggeldChf: 'ausgezahltes steuerfreies Krankentaggeld einer Versicherung, NUR wenn es im Bruttolohn Ziffer 8 enthalten ist (N-Gre Zeile 9); erst persönlichen Anspruch und taggeldQuelle prüfen; bei „eigenerAnteil“ nur der Teil der Versicherung (die Aufstockung des Arbeitgebers bleibt Lohn); Lohnfortzahlung des Arbeitgebers ohne Versicherung: 0; der Lohnausweis sagt das nicht eindeutig: immer nachfragen und nur über `propose_two_paths` vorschlagen (ein Weg 0 = nicht abziehen, ein Weg der Betrag)',
+    taggeldQuelle: 'Nach Vertrag und Einbeziehung in Ziffer 8 fragen. eigenerAnspruch oder eigenerAnteil nur nach bestätigtem persönlichem Versicherungsanspruch. Bei alleiniger Forderung des Arbeitgebers arbeitgeberAnspruch, bei Unsicherheit ungeklaert. Verrechnungsnotiz und AHV-Abgleich genügen nicht. Lohnfortzahlung als lohnfortzahlung, Unfallversicherung als unfallversicherung mit steuerfreiesUnfalltaggeldChf, daneben mutterschaftIv und kein.',
     steuerfreiesUnfalltaggeldChf: 'NUR das ausgezahlte Taggeld der Unfallversicherung (UVG/SUVA), und nur, wenn es im Bruttolohn Ziffer 8 enthalten ist (N-Gre Zeile „SUVA – Geld“); Krankentaggeld gehört in steuerfreiesKrankentaggeldChf; es ist steuerfrei, erhöht aber den Steuersatz (Progressionsvorbehalt, § 32b EStG); der Lohnausweis sagt nicht eindeutig, ob es in Ziffer 8 steckt: immer nachfragen und nur über `propose_two_paths` vorschlagen (ein Weg 0 = nicht abziehen, ein Weg der Betrag)',
     'andere-leistungen': 'Lohnausweis Ziffer 7; kann negativ sein (z. B. -75)',
     krankenkasseChf: 'nur die Grundversicherung nach KVG (Basisabsicherung), ohne Zusatzversicherungen; zeigt der Beleg die Aufteilung nicht, frag nach',
@@ -429,6 +448,8 @@ const HINTS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>>
     city: 'Ort des Mietobjekts',
     livingArea: 'Wohnfläche in m², ganze Zahl (Anlage V Zeile 10)',
     einheiten: 'Zahl der vermieteten Wohnungen im Gebäude (Anlage V Zeile 13)',
+    anschaffungsdatum: 'Anschaffungsdatum des Mietobjekts laut Unterlagen, JJJJ-MM-TT, nicht später als das Steuerjahr',
+    depreciationStatement: 'Jahresbetrag der linearen Gebäude-AfA aus der gesonderten Aufstellung in ganzen Euro. Erst nach Kosten, Baujahr, Datum und der Antwort zur Vorjahres-AfA eintragen. Nie den errechneten Betrag als Beleg bestätigen.',
     depreciationAsLastYear: '„true“, wenn die AfA wie im Vorjahr weiterläuft (Anlage V Zeile 33)',
     umlagen: 'vereinnahmte Umlagen/Nebenkosten im Jahr, Euro (Anlage V Zeile 20)',
     schuldzinsen: 'Schuldzinsen für das Objekt im Jahr, Euro (Anlage V Zeile 46)',
@@ -452,10 +473,83 @@ export const FIELD_CATALOG: readonly FieldSpec[] = SCREENS.flatMap((screen) =>
   }),
 )
 
+/** A route inherits the field definitions of its own mask, including its non-monetary fields. */
+export const TAX_MASK_ROUTES: ReadonlyMap<string, Screen> = new Map(
+  SCREENS.flatMap(screen => (DECLARED[screen].routes ?? []).map(route => [route, screen] as const)),
+)
+
 const BY_KEY: ReadonlyMap<string, FieldSpec> = new Map(FIELD_CATALOG.map((spec) => [`${spec.screen}.${spec.field}`, spec]))
 
 export function fieldSpec(screen: string, field: string): FieldSpec | undefined {
   return BY_KEY.get(`${screen}.${field}`)
+}
+
+/** Prepare only the proposed mask value. The original amount is retained by the reader.
+ * ESt 1 A instructions, p. 5. KAP 16/17 represent amounts already used. */
+export function documentFieldCents(screen: Screen, field: string, value: Cents): Cents {
+  if (fieldUnit(screen, field) !== 'cent') throw new RangeError('Expected a euro field')
+  const cents = asCents(value)
+  const spec = fieldSpec(screen, field)?.value
+  if (spec?.kind === 'decimal' || (spec?.kind === 'interview' && QUESTIONS[field as EntryStepId].form.kind === 'decimal') || cents % WHOLE_EURO === 0) return cents
+  const round = proposalRounding(screen, field)
+  if (round) return round(cents, WHOLE_EURO)
+  throw new RangeError('Missing whole-euro policy for document field ' + screen + '.' + field)
+}
+
+/** Manual entry uses the same field policy as a receipt or a chat proposal.
+ * For other whole-euro interview lines keep the existing nearest-euro rule. */
+export function interviewEurosFromCents(id: EntryStepId, input: Cents): number {
+  const form = QUESTIONS[id].form
+  if (form.kind === 'decimal') return euroFromCents(input)
+  if (form.kind !== 'integer' || !form.money) throw new RangeError('Expected an interview amount')
+  const round = proposalRounding('interview', id) ?? roundHalfUp
+  return euroFromCents(round(input, WHOLE_EURO))
+}
+
+function proposalRounding(screen: Screen, field: string) {
+  if ((screen === 'rente' && field === 'rentenfreibetrag') ||
+      (screen === 'interview' && [
+        'kv-pv-betrag', 'pv-betrag', 'riester-betrag', 'spenden-betrag', 'fortbildung-kosten',
+        'umzug-kosten', 'gesundheit-betrag', 'dhf-miete', 'haushalt-dienstleistung-betrag',
+        'haushalt-handwerker-betrag', 'haushalt-handwerker-rechnungsbetrag', 'haushalt-minijob-betrag',
+      ].includes(field))) {
+    return ceilToUnit
+  }
+  if ((screen === 'rente' && field === 'jahresbetrag') ||
+      (screen === 'kapital' && (field === 'kapitalertraege' || field === 'sparerPauschbetrag'))) {
+    return floorToUnit
+  }
+  return null
+}
+
+/** Stored proposals and tax-office comparisons identify the field by its provenance key. */
+export function markedUnit(key: string) {
+  const { screen, field } = decomposeProvenanceKey(key)
+  return fieldUnit(screen, field)
+}
+
+/** One unit for each monetary field across storage, HTTP and MCP. A currency suffix alone proves nothing. */
+export function fieldUnit(screen: string, field: string): MoneyUnit | undefined {
+  const spec = fieldSpec(screen, field)
+  if (!spec) return undefined
+  const kind = spec.value
+  if (kind.kind === 'interview') {
+    const form = QUESTIONS[spec.field as EntryStepId].form
+    return form.kind !== 'enum' && form.money ? 'cent' : undefined
+  }
+  if (kind.kind === 'integer' && (screen === 'assessment' || field === 'depreciationStatement')) return 'cent'
+  if (kind.kind === 'amount' || (kind.kind === 'decimal' && kind.money)) return screen === 'chLohnausweis' ? 'rappen' : 'cent'
+  return undefined
+}
+
+/** Validate a monetary count against the same bounds and step as the form without parsing a display string. */
+export function acceptsFieldCount(screen: string, field: string, count: number): boolean {
+  if (!Number.isSafeInteger(count) || !fieldUnit(screen, field)) return false
+  const spec = fieldSpec(screen, field)!.value
+  const kind = spec.kind === 'interview' ? QUESTIONS[field as EntryStepId].form : spec
+  if (kind.kind !== 'decimal' && count % WHOLE_EURO !== 0) return false
+  if (kind.kind === 'amount') return (kind.signed || count >= 0) && Math.abs(count) <= kind.max * WHOLE_EURO
+  return (kind.kind === 'integer' || kind.kind === 'decimal') && count >= kind.min * WHOLE_EURO && count <= kind.max * WHOLE_EURO
 }
 
 /** The fields of a screen, in catalogue order. */
@@ -520,6 +614,18 @@ function canonical(values: readonly string[], raw: string): string | null {
 const TRUE_WORDS = new Set(['true', 'ja', 'yes', 'wahr'])
 const FALSE_WORDS = new Set(['false', 'nein', 'no', 'falsch'])
 
+function checkInterviewAnswer(step: EntryStepId, raw: string): FieldValueCheck {
+  const form = QUESTIONS[step].form
+  if (form.kind === 'decimal' && raw !== AMOUNT_LATER) return checkNumericField(form, raw)
+  const tidy = raw === AMOUNT_LATER ? raw : form.kind === 'enum' ? (canonical(form.values, raw) ?? raw) : (tidyAmount(raw) ?? raw)
+  if (isValidAnswer(step, tidy)) return valid(tidy)
+  return invalid(
+    form.kind === 'enum'
+      ? `Erlaubt ist genau einer dieser Werte: ${form.values.join(', ')}.`
+      : `Erlaubt ist eine ganze Zahl von ${form.min} bis ${form.max}.`,
+  )
+}
+
 function checkKind(kind: FieldValueKind, field: string, raw: string): FieldValueCheck {
   switch (kind.kind) {
     case 'amount':
@@ -545,17 +651,8 @@ function checkKind(kind: FieldValueKind, field: string, raw: string): FieldValue
     }
     case 'text':
       return raw.length <= kind.maxLength ? valid(raw) : invalid(`Höchstens ${kind.maxLength} Zeichen.`)
-    case 'interview': {
-      const step = field as EntryStepId
-      const form = QUESTIONS[step].form
-      const tidy = raw === AMOUNT_LATER ? raw : form.kind === 'enum' ? (canonical(form.values, raw) ?? raw) : (tidyAmount(raw) ?? raw)
-      if (isValidAnswer(step, tidy)) return valid(tidy)
-      return invalid(
-        form.kind === 'enum'
-          ? `Erlaubt ist genau einer dieser Werte: ${form.values.join(', ')}.`
-          : `Erlaubt ist eine ganze Zahl von ${form.min} bis ${form.max}.`,
-      )
-    }
+    case 'interview':
+      return checkInterviewAnswer(field as EntryStepId, raw)
     case 'bookingDraft': {
       const parsed = parseBookingDraft(raw)
       return parsed.ok ? valid(serializeBookingDraft(parsed.draft)) : invalid(parsed.reason)
@@ -574,6 +671,18 @@ export function validateFieldValue(screen: string, field: string, raw: string): 
   if (spec === undefined) return invalid(`Das Feld „${screen}.${field}“ gibt es nicht.`)
   const trimmed = raw.trim()
   if (trimmed.length === 0) return invalid('Der Wert ist leer.')
+  const unit = fieldUnit(screen, field)
+  if (unit && (unit === 'cent' ? /(?:chf|fr\.?)$/i : /(?:€|euro?)$/i).test(trimmed)) {
+    return invalid(unit === 'cent' ? 'Bitte in Euro eingeben.' : 'Bitte in Franken eingeben.')
+  }
+  // Model proposals can still include the source cents. Use the same rule as receipt proposals.
+  if (unit === 'cent' && proposalRounding(spec.screen, field)) {
+    const decimal = decimalMoney(trimmed)
+    if (decimal.includes('.')) {
+      if (decimal.length > 14) return invalid('Der Geldbetrag ist zu groß.')
+      return checkKind(spec.value, field, majorText(documentFieldCents(spec.screen, field, exactCentsFromText(decimal))))
+    }
+  }
   return checkKind(spec.value, field, trimmed)
 }
 
@@ -591,6 +700,8 @@ function describeShape(spec: FieldSpec): string {
     case 'integer':
       return `${spec.field} (ganze Zahl ${value.min}–${value.max})`
     case 'decimal':
+      if (spec.screen === 'chLohnausweis' && value.money) return `${spec.field} (Franken mit Rappen${value.min < 0 ? ', auch negativ' : ''})`
+      if (spec.screen === 'lstb') return `${spec.field} (Euro mit Cent)`
       return `${spec.field} (Zahl ${value.min}–${value.max})`
     case 'enum':
       return `${spec.field} (${value.values.map((v) => `„${v}“`).join(' | ')})`
@@ -611,11 +722,23 @@ function describeShape(spec: FieldSpec): string {
       return `${spec.field} (Buchungsentwurf als JSON)`
     case 'interview': {
       const form = QUESTIONS[spec.field as EntryStepId].form
+      if (form.kind === 'decimal') return `${spec.field} (Euro und Cent, ${form.min}–${form.max})`
       return form.kind === 'enum'
         ? `${spec.field} (${form.values.map((v) => `„${v}“`).join(' | ')})`
         : `${spec.field} (ganze Zahl ${form.min}–${form.max})`
     }
   }
+}
+
+// A single dot followed by three digits groups thousands. A final comma or
+// point followed by one or two digits holds the cents or rappen.
+function decimalMoney(raw: string): string {
+  const bare = withoutTrailingUnit(raw).trim()
+  const [, whole = bare, fraction] = /^(.*\d)[.,](\d{1,2})$/.exec(bare) ?? []
+  if (/^\d+$/.test(whole)) return fraction === undefined ? whole : whole + '.' + fraction
+  if (!/^\d{1,3}(?:[.\s'’]\d{3})+$/.test(whole)) return ''
+  const digits = whole.replace(/[.\s'’]/g, '')
+  return fraction === undefined ? digits : digits + '.' + fraction
 }
 
 function checkNumericField(kind: Extract<FieldValueKind, { kind: 'amount' | 'integer' | 'decimal' }>, raw: string): FieldValueCheck {
@@ -631,11 +754,14 @@ function checkNumericField(kind: Extract<FieldValueKind, { kind: 'amount' | 'int
       return n >= kind.min && n <= kind.max ? valid(String(n)) : invalid(`Erlaubt ist eine ganze Zahl von ${kind.min} bis ${kind.max}.`)
     }
     case 'decimal': {
-      const dotted = raw.replace(',', '.')
+      const negative = kind.money && kind.min < 0 && /^[-−–]/.test(raw)
+      const bare = negative ? raw.slice(1).trimStart() : raw
+      const dotted = kind.money ? decimalMoney(bare) : raw.replace(',', '.')
       const places = kind.places ?? 2
       if (!new RegExp(`^\\d+(\\.\\d{1,${places}})?$`).test(dotted)) return invalid(`„${raw}“ ist keine Zahl mit höchstens ${places} Nachkommastellen.`)
-      const n = Number(dotted)
-      return n >= kind.min && n <= kind.max ? valid(dotted) : invalid(`Erlaubt ist eine Zahl von ${kind.min} bis ${kind.max}.`)
+      const normalized = negative && Number(dotted) !== 0 ? '-' + dotted : dotted
+      const n = Number(normalized)
+      return n >= kind.min && n <= kind.max ? valid(normalized) : invalid(`Erlaubt ist eine Zahl von ${kind.min} bis ${kind.max}.`)
     }
   }
 }

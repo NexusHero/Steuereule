@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TFunction } from 'i18next'
 import { hapticSelection, type Breakpoint } from '@steuereule/ui'
-import type { Answers } from '@steuereule/core'
+import { isDeferredTopic, type Answers } from '@steuereule/core'
 import {
   useCockpitControllerGetCockpitSummary,
   useInterviewControllerGetInterview,
@@ -73,9 +73,9 @@ export function useCockpit(
   const query = useCockpitControllerGetCockpitSummary(year)
   const selfEmployment = useSelfEmploymentCapability()
   const [pulling, setPulling] = useState(false)
-  const facts = useFilingFacts(year)
+  const facts = useFilingFacts(year, isSignedIn)
   const { interviewQuery, masterDataValue, answers, path } = facts
-  const { isJointMarried, partnerName, tileFacts } = useHouseholdTiles(year, isSignedIn, facts, tr)
+  const { isJointMarried, partnerName, tileFacts, maritalConflict } = useHouseholdTiles(year, isSignedIn, facts, tr)
   const plausibility = usePlausibility(year, { enabled: isSignedIn })
   const findings: PlausibilityFindings =
     plausibility.status === 'ready'
@@ -133,16 +133,14 @@ export function useCockpit(
   const nextTask = (): Next | null => {
     const step = tileFacts !== null ? nextStep(tileFacts) : null
     const stromStep = tileFacts !== null && onOpenStrom !== undefined ? nextOpenStep(answers, tileFacts, selfEmployment.options) : null
-    const stromNext: Next | null =
-      tileFacts === null || onOpenStrom === undefined || stromStep === null
-        ? null
-        : stromStep.kind === 'fertig'
-          ? // The printout stays locked while the master data lacks details: pointing to the Abgabe then is a dead end.
-            masterData !== null && missingDetails > 0
-            ? { label: masterData.label, onPress: masterData.onPress }
-            : { label: tr('cockpit.abgabe.titel'), onPress: () => submissionHandler?.(year) }
-          : { label: stromStepTitle(stromStep, tr, partnerName), onPress: () => onOpenStrom(stromStep) }
-    return ( onOpenStrom !== undefined && tileFacts !== null ? stromNext :
+    if (onOpenStrom && tileFacts) {
+      if (!stromStep) return null
+      const details = masterData && missingDetails > 0 ? { label: masterData.label, onPress: masterData.onPress } : null
+      if (stromStep.kind === 'fertig') return details ?? { label: tr('cockpit.abgabe.titel'), onPress: () => submissionHandler?.(year) }
+      const task = { label: stromStepTitle(stromStep, tr, partnerName), onPress: () => onOpenStrom(stromStep) }
+      return details && stromStep.kind === 'thema' && isDeferredTopic(stromStep.id, answers) ? { ...details, deferred: task } : task
+    }
+    return (
       tileFacts !== null && step !== null
         ? step.kind === 'unknown'
           ? null
@@ -162,7 +160,7 @@ export function useCockpit(
   }
   const next = nextTask()
 
-  const progress = stromProgress(answers, tileFacts, selfEmployment.options)
+  const progress = maritalConflict ? null : stromProgress(answers, tileFacts, selfEmployment.options)
 
   const sharedCockpitProps = (): CockpitEmptyProps => {
     return {
@@ -177,6 +175,7 @@ export function useCockpit(
       tileFacts,
       isSignedIn,
       isJointMarried,
+      maritalConflict,
       partnerName,
       findings,
       filedViaElster,
@@ -192,6 +191,7 @@ export function useCockpit(
       onOpenRental,
       ...(onOpenKinder ? { onOpenKinder } : {}),
       ...(onOpenOfficialForm ? { onOpenOfficialForm: () => onOpenOfficialForm(year) } : {}),
+      lastQuestionId: interviewQuery.data?.data.lastQuestionId,
       answers: interviewQuery.isPending ? null : answers,
       bp,
     }
@@ -207,10 +207,11 @@ export function useCockpit(
   }
 }
 
-function useFilingFacts(year: number) {
+function useFilingFacts(year: number, isSignedIn: boolean) {
   const interviewQuery = useInterviewControllerGetInterview(year)
-  const masterDataQuery = useMasterDataControllerRead()
-  const masterDataValue = masterDataQuery.data?.data ?? null
+  const masterDataQuery = useMasterDataControllerRead({ query: { enabled: isSignedIn } })
+  // Disabled queries may still hold the previous account's cached result.
+  const masterDataValue = isSignedIn ? masterDataQuery.data?.data ?? null : null
   const interview = interviewQuery.data?.data ?? null
   const answers = (interview?.answers ?? {}) as Answers
   const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(interview.answers) : null
@@ -225,5 +226,12 @@ function useHouseholdTiles(year: number, isSignedIn: boolean, facts: ReturnType<
   const isJointMarried = personas.has('verheiratet') && linkData?.filingType === 'zusammen' && !linkData.personBHasOwnAccount
   const partnerName = linkData?.personB?.firstName?.trim() || tr('cockpit.bereich.partnerFallback')
   const tileFacts = useCockpitTileFacts(year, isSignedIn, path, answers, masterDataValue)
-  return { isJointMarried, partnerName, tileFacts }
+  // A joint filing choice belongs to one year. A household date is global and may be later.
+  const singleAndJoint = isSignedIn && answers.familienstand === 'Ledig' && linkData?.filingType === 'zusammen'
+  const marriedByYearEnd = masterDataValue?.familienstand === 'verheiratet' &&
+    (!masterDataValue.familienstandSeit || masterDataValue.familienstandSeit <= `${year}-12-31`)
+  const maritalConflict: CockpitEmptyProps['maritalConflict'] = singleAndJoint
+    ? (marriedByYearEnd ? 'confirm-married' : 'review')
+    : undefined
+  return { isJointMarried, partnerName, tileFacts, maritalConflict }
 }

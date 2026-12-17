@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Real-data run, finding 4: a child could not be created through the chat, so Kinderfreibetrag,
 // Kindergeld comparison and childcare were missing. End to end through the AdvisorService with the
 // real LangGraph engine and the scripted fake model (#450 D8): the consent card appears whatever the
@@ -97,23 +98,23 @@ describe('a child through the chat (ADR-0091, real-data run finding 4)', () => {
     expect(children[0]).toMatchObject({
       firstName: 'Mila',
       geburtsdatum: '2021-03-09',
-      childBenefitClaimEur: '660',
+      childBenefitClaimEur: centsFromEuro(660),
       kinship: '1',
       kinshipB: '1',
-      swissFamilyAllowanceEur: '2400',
+      swissFamilyAllowanceEur: centsFromEuro(2400),
       swissFamilyAllowancePayer: 'A',
-      childcareEur: '6000',
+      childcareEur: centsFromEuro(6000),
       childcareProvider: 'Kita, Gemeinde Musterdorf',
-      healthBasicEur: '1200',
+      healthBasicEur: centsFromEuro(1200),
     })
 
     const after = computed(await kit.taxEstimate.getState(USER, YEAR))
     // Childcare: 80 % of 6.000 € = 4.800 € Sonderausgaben (§ 10 Abs. 1 Nr. 5 EStG) instead of the 72 € lump sum.
-    expect(before.specialExpenses).toBe(72)
-    expect(after.specialExpenses).toBe(4800)
+    expect(before.specialExpenses).toBe(7_200)
+    expect(after.specialExpenses).toBe(480_000)
     // At this income the Kinderfreibetrag beats the Kindergeld (§ 31 EStG): the taxable income falls
     // by the allowance (9.600 €) on top of the childcare, and the claim to Kindergeld is added back.
-    expect(before.taxableIncome.from - after.taxableIncome.from).toBe(4800 - 72 + 9600)
+    expect(before.taxableIncome.from - after.taxableIncome.from).toBe(480_000 - 7_200 + 960_000)
     expect(after.result.from).toBeGreaterThan(before.result.from)
   })
 
@@ -130,16 +131,16 @@ describe('a child through the chat (ADR-0091, real-data run finding 4)', () => {
       firstName: 'Mila',
       lastName: 'Muster',
       geburtsdatum: '2021-03-09',
-      childBenefitClaimEur: '660',
+      childBenefitClaimEur: centsFromEuro(660),
       kinship: '1',
       kinshipB: '1',
-      swissFamilyAllowanceEur: '2400',
+      swissFamilyAllowanceEur: centsFromEuro(2400),
       swissFamilyAllowancePayer: 'A',
-      childcareEur: '6000',
+      childcareEur: centsFromEuro(6000),
       childcareProvider: 'Kita, Gemeinde Musterdorf',
       childcareFrom: '01.01.2025',
       childcareTo: '31.12.2025',
-      healthBasicEur: '1200',
+      healthBasicEur: centsFromEuro(1200),
     })
 
     const strip = ({ id: _id, ...rest }: Record<string, unknown>) => rest
@@ -150,7 +151,7 @@ describe('a child through the chat (ADR-0091, real-data run finding 4)', () => {
 
     // § 31 Satz 4 EStG: the comparison counts the claim to Kindergeld for the months, not what was
     // paid. Entering the full 3.060 € instead of the 660 € Differenzkindergeld changes nothing.
-    await mask.children.update(USER, YEAR, maskChild!.id, { childBenefitClaimEur: '3060' })
+    await mask.children.update(USER, YEAR, maskChild!.id, { childBenefitClaimEur: centsFromEuro(3060) })
     expect(await mask.taxEstimate.getState(USER, YEAR)).toEqual(await chat.taxEstimate.getState(USER, YEAR))
   })
 
@@ -161,6 +162,6 @@ describe('a child through the chat (ADR-0091, real-data run finding 4)', () => {
     const estimate = computed(await kit.taxEstimate.getState(USER, YEAR))
     const step = meta.thoughtSteps?.find((entry) => entry.kind === 'tool' && entry.tool === 'read_current_estimate')
     expect(step).toBeDefined()
-    expect(JSON.stringify(step)).toContain(new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(Math.abs(Math.round(estimate.result.from))))
+    expect(JSON.stringify(step)).toContain(new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(Math.abs(Math.round(estimate.result.from / 100))))
   })
 })

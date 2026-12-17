@@ -25,6 +25,11 @@ const YEAR = 2025
 const GENERIC_CANDIDATES = ['1200', '12', '2025-06-30', '30.06.2025', 'true', 'pkw', '1,2,3,4,5', 'BY', 'GesetzlicheRente', '1', 'Inland', '1995', '2019', 'A', 'zusammen', '1.065', '86095742719', 'DE89370400440532013000', 'VD', 'ledig']
 
 function candidatesFor(screen: Screen, field: string): string[] {
+  if (screen === 'commute') {
+    // All four dates are retained on one return. Exercise two disjoint ways with room for absences and trips.
+    const periods: Record<string, string> = { periodFrom: '01.01.2025', periodTo: '30.06.2025', secondFrom: '01.07.2025', secondTo: '31.12.2025' }
+    if (periods[field]) return [periods[field]]
+  }
   if (screen === 'interview') {
     const form = (QUESTIONS as Readonly<Record<string, { readonly form?: { readonly kind: string; readonly values?: readonly string[] } }>>)[field]?.form
     if (form?.kind === 'enum' && form.values) return [...form.values]

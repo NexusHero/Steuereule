@@ -1,5 +1,6 @@
+import type { StoredDraft } from '../common/draft-money.js'
 import type {
-  AdvisorActionProposal,
+  Cents,
   AdvisorActionStatus,
   AdvisorCountedItem,
   AdvisorEngineInfo,
@@ -47,12 +48,12 @@ export interface DocumentStaging {
 }
 
 export interface StagedDraft {
-  readonly action: AdvisorActionProposal
+  readonly action: StoredDraft
   readonly assistantMessage: AdvisorChatMessageDto
 }
 
 export interface StagedDrafts {
-  readonly actions: AdvisorActionProposal[]
+  readonly actions: StoredDraft[]
   readonly assistantMessage: AdvisorChatMessageDto
 }
 
@@ -76,6 +77,8 @@ export interface ReceiptDraftRecord {
 
 /** A field (of a person, of a child) whose receipts are counted so none counts twice. */
 export interface CountTarget {
+  /** When reading the same pending upload again, an outdated sum can be rebuilt. */
+  readonly retryReceiptId?: string | null | undefined
   readonly screen: Screen
   readonly field: string
   readonly person?: 'A' | 'B' | undefined
@@ -117,6 +120,7 @@ export interface BookingProposalInput {
   readonly engine: AdvisorEngineInfo
   readonly receiptId?: string | null | undefined
   readonly fromOcr?: boolean | undefined
+  readonly person?: 'A' | 'B' | undefined
   /** The business the draft books into (ADR-0101 §22); the first by default. */
   readonly business?: number | undefined
 }
@@ -136,7 +140,7 @@ export interface LstbScanBatchInput {
     /** One of the three fields, or a further line of the mask (`LstbScanLine`). */
     readonly field: WageTaxCertificateFieldId | LstbScanLine
     readonly label: string
-    readonly extracted: LstbExtractedField
+    readonly extracted: LstbExtractedField<Cents>
   }>
 }
 

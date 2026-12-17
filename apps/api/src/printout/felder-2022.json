@@ -449,12 +449,36 @@
       }
     },
     {
+      "id": "anlN.kz168",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "text",
+      "kasten": {
+        "x": 289.1,
+        "y": 618,
+        "breite": 11.4,
+        "hoehe": 15.7
+      }
+    },
+    {
       "id": "anlN.kz110",
       "formular": "anlage-n",
       "seite": 1,
       "art": "euro",
       "kasten": {
         "x": 212.6,
+        "y": 586.9,
+        "breite": 116.2,
+        "hoehe": 15.6
+      }
+    },
+    {
+      "id": "anlN.kz111Brutto",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euro",
+      "kasten": {
+        "x": 408,
         "y": 586.9,
         "breite": 116.2,
         "hoehe": 15.6
@@ -469,6 +493,90 @@
         "x": 212.6,
         "y": 567,
         "breite": 144.1,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz141",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 408,
+        "y": 567,
+        "breite": 144.7,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz150",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 212.6,
+        "y": 547.2,
+        "breite": 144.1,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz151",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 408,
+        "y": 547.2,
+        "breite": 144.7,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz142",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 212.6,
+        "y": 527.3,
+        "breite": 144.1,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz143",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 408,
+        "y": 527.3,
+        "breite": 144.7,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz144",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 212.6,
+        "y": 506.1,
+        "breite": 144.1,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz145",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 408,
+        "y": 506.1,
+        "breite": 144.7,
         "hoehe": 15.7
       }
     },
@@ -1220,7 +1328,7 @@
       "id": "anlNGre.z25Chf",
       "formular": "anlage-n-gre",
       "seite": 1,
-      "art": "euro",
+      "art": "euroCent",
       "kasten": {
         "x": 257.6,
         "y": 237.1,
@@ -1232,7 +1340,7 @@
       "id": "anlNGre.z25Eur",
       "formular": "anlage-n-gre",
       "seite": 1,
-      "art": "euro",
+      "art": "euroCent",
       "kasten": {
         "x": 419.3,
         "y": 237.1,
@@ -2365,6 +2473,18 @@
         "x": 433.5,
         "y": 252,
         "breite": 70.7,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlNGre.kz335",
+      "formular": "anlage-n-gre",
+      "seite": 2,
+      "art": "text",
+      "kasten": {
+        "x": 425,
+        "y": 455.9,
+        "breite": 39.8,
         "hoehe": 15.7
       }
     },

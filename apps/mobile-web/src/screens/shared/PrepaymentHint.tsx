@@ -14,9 +14,13 @@ export interface PrepaymentHintProps {
 }
 
 /** What the hint has to say: a proposal to adjust, the invitation to enter the notice, or nothing. */
-export function usePrepaymentHint(taxYear: number, invite: boolean, enabled = true): PrepaymentProposalDto | null {
-  const proposal = usePrepaymentControllerGet(taxYear, { query: { enabled } }).data?.data.proposal
-  if (!enabled || proposal === undefined) return null
+export function usePrepaymentHint(taxYear: number, invite: boolean, enabled = true): PrepaymentProposalDto | { kind: 'mismatch'; paid: number; total: number } | null {
+  const state = usePrepaymentControllerGet(taxYear, { query: { enabled } }).data?.data
+  if (!enabled || state === undefined) return null
+  if (state.paidInInterviewEur !== undefined && state.noticeTotalEur !== undefined) {
+    return { kind: 'mismatch', paid: state.paidInInterviewEur, total: state.noticeTotalEur }
+  }
+  const proposal = state.proposal
   if (proposal.kind === 'reduce' || proposal.kind === 'increase') return proposal
   return invite && proposal.kind === 'open' && proposal.reason === 'no-notice' ? proposal : null
 }
@@ -31,6 +35,16 @@ export function PrepaymentHint({ taxYear, invite, onOpen, testID = 'vorauszahlun
   const { t: tr } = useTranslation(APP_NS)
   const proposal = usePrepaymentHint(taxYear, invite)
   if (proposal === null) return null
+  if (proposal.kind === 'mismatch') {
+    return (
+      <Card testID={testID}>
+        <Text style={{ ...t.type.body, color: t.color.tinte }}>
+          {tr('vorauszahlungen.hinweis.abweichung', { jahr: taxYear, bezahlt: formatEuro(proposal.paid), summe: formatEuro(proposal.total) })}
+        </Text>
+        <Button variant="ghost" onPress={onOpen} testID={`${testID}-oeffnen`}>{tr('vorauszahlungen.hinweis.pruefen')}</Button>
+      </Card>
+    )
+  }
   if (proposal.kind === 'reduce' || proposal.kind === 'increase') {
     const text: TextStyle = { ...t.type.bodyStrong, color: t.color.tinte }
     return (

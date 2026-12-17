@@ -41,7 +41,7 @@ function serveFullReturn() {
         answers:
           person(request) === 'B'
             ? { 'lohnersatz-betrag': '1200' }
-            : { 'lohnersatz-betrag': '2000', 'vorauszahlungen-betrag': '800', 'fortbildung-kosten': '300', 'umzug-kosten': '900', 'dhf-miete': '650', 'kv-pv-betrag': '1500', 'spenden-betrag': '350', 'riester-betrag': '2100', 'haushalt-handwerker-betrag': '1200', 'haushalt-dienstleistung-betrag': '400', 'haushalt-minijob-betrag': '300', 'gesundheit-betrag': '800' },
+            : { 'lohnersatz-betrag': '2000', 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '800', 'fortbildung-kosten': '300', 'umzug-kosten': '900', 'dhf-miete': '650', 'kv-pv-betrag': '1500', 'spenden-betrag': '350', 'riester-betrag': '2100', 'haushalt-handwerker-betrag': '1200', 'haushalt-dienstleistung-betrag': '400', 'haushalt-minijob-betrag': '300', 'gesundheit-betrag': '800' },
         nextStep: { kind: 'done' },
         openItems: 0,
       }),
@@ -142,6 +142,10 @@ describe('Glas-Erklärung — a full joint return', () => {
     expect((await row('ngre-brutto-a')).textContent).toContain('Kurs 0.94')
     expect((await row('ngre-brutto-a')).textContent).toContain('84.000 CHF')
     expect((await row('ngre-qst-a')).textContent).toContain('3.780 CHF')
+    for (const who of ['a','b']) {
+      expect((await row('ngre-qst-' + who)).textContent).toContain('Zeile 25 (Kz 135)')
+      expect((await row('ngre-brutto-' + who)).textContent).toContain('Zeile 6')
+    }
     expect((await row('ngre-ahv-a')).textContent).toContain('5.000 CHF')
     expect((await row('ngre-brutto-b')).textContent).toContain('70.000 CHF')
     expect((await row('ngre-qst-b')).textContent).toContain('2.800 CHF')
@@ -187,7 +191,7 @@ describe('Glas-Erklärung — a full joint return', () => {
     renderPreview()
     expect((await row('kap-ertraege')).textContent).toMatch(/900\s*€/)
     expect((await row('kap-pauschbetrag')).textContent).toMatch(/1\.000\s*€/)
-    expect((await row('kap-kest')).textContent).toMatch(/200\s*€/)
+    expect((await row('kap-kest')).textContent).toMatch(/200,00\s*€/)
     expect((await row('v-o1-miete')).textContent).toContain('Hauptstraße 12 Köln')
     expect((await row('v-o1-wk')).textContent).toMatch(/1\.500\s*€/)
     expect((await row('v-o1-anteil')).textContent).toContain('60 % / 40 %')

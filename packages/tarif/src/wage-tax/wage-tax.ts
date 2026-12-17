@@ -107,7 +107,7 @@ function checkInput(input: WageTaxInput): void {
 }
 
 /** The PAP of the year with the inputs set, run. */
-function runPap(input: WageTaxInput): Pap {
+function runPap(input: WageTaxInput, unit: 'cent' | 'euro'): Pap {
   checkInput(input)
   const { taxClass, factor, gross, period = 'month', childAllowances = 0, care = {} } = input
   const pap = PAPS[input.year]()
@@ -115,7 +115,8 @@ function runPap(input: WageTaxInput): Pap {
   pap.STKL = taxClass
   // af stays at the PAP's default 1 (Faktorverfahren on); f = 1 is the tax without a factor.
   pap.f = factor ?? 1
-  pap.RE4 = cents(gross)
+  if (unit === 'cent' && !Number.isSafeInteger(gross)) throw new RangeError('grossCent must be a whole number of cents')
+  pap.RE4 = unit === 'cent' ? BigDecimal.valueOf(gross) : cents(gross)
   pap.ZKF = BigDecimal.valueOf(childAllowances)
   pap.R = (input.churchTaxRate ?? 0) > 0 ? 1 : 0
   pap.KVZ = BigDecimal.valueOf(input.healthAdditionalRate)
@@ -148,14 +149,29 @@ function euros(amount: BigDecimal): number {
  *   amount, an amount with more than two decimals, child allowances in class V or VI, or another church tax rate.
  */
 export function calculateWageTax(input: WageTaxInput): WageTaxResult {
-  const pap = runPap(input)
+  return payroll(input, 'euro', euros)
+}
+
+function payroll(input: WageTaxInput, unit: 'cent' | 'euro', output: (amount: BigDecimal) => number): WageTaxResult {
+  const pap = runPap(input, unit)
   // Without a church (R = 0) the PAP leaves BK at 0, so the product is 0 too.
   const rate = input.churchTaxRate ?? 0
   return {
-    wageTax: euros(pap.LSTLZZ),
-    solidaritySurcharge: euros(pap.SOLZLZZ),
-    churchTaxBase: euros(pap.BK),
-    churchTax: euros(pap.BK.multiply(BigDecimal.valueOf(rate)).setScale(0, BigDecimal.ROUND_DOWN)),
+    wageTax: output(pap.LSTLZZ),
+    solidaritySurcharge: output(pap.SOLZLZZ),
+    churchTaxBase: output(pap.BK),
+    churchTax: output(pap.BK.multiply(BigDecimal.valueOf(rate)).setScale(0, BigDecimal.ROUND_DOWN)),
+  }
+}
+
+/** Monthly or annual payroll via the PAP's native integer-cent input and output fields. */
+export function calculateWageTaxInCents({ grossCent, ...options }: Omit<WageTaxInput, 'gross'> & { readonly grossCent: number }) {
+  const result = payroll({ ...options, gross: grossCent }, 'cent', (value) => value.toNumber())
+  return {
+    wageTaxCent: result.wageTax,
+    solidaritySurchargeCent: result.solidaritySurcharge,
+    churchTaxBaseCent: result.churchTaxBase,
+    churchTaxCent: result.churchTax,
   }
 }
 
@@ -191,7 +207,19 @@ export interface FactorResult {
  * (the Abzugsbeträge of § 39b Abs. 2 EStG), X from the PAP in class IV for the year. Without Freibeträge (Satz 6).
  */
 export function calculateFactor({ year, partnerA, partnerB }: FactorInput): FactorResult {
-  const annual = (p: FactorPartner) => runPap({ year, taxClass: 4, gross: p.annualGross, period: 'year', healthAdditionalRate: p.healthAdditionalRate, ...(p.care ? { care: p.care } : {}) })
+  return factorFor({ year, partnerA, partnerB }, 'euro')
+}
+
+/** Annual gross pay in cents. The § 39f factor still compares X and Y in whole euros. */
+export function calculateFactorFromCents(input: { year: WageTaxYear; partnerA: FactorPartnerCents; partnerB: FactorPartnerCents }): FactorResult {
+  const partner = ({ annualGrossCent, ...options }: FactorPartnerCents) => ({ ...options, annualGross: annualGrossCent })
+  return factorFor({ year: input.year, partnerA: partner(input.partnerA), partnerB: partner(input.partnerB) }, 'cent')
+}
+
+type FactorPartnerCents = Omit<FactorPartner, 'annualGross'> & { readonly annualGrossCent: number }
+
+function factorFor({ year, partnerA, partnerB }: FactorInput, unit: 'cent' | 'euro'): FactorResult {
+  const annual = (p: FactorPartner) => runPap({ year, taxClass: 4, gross: p.annualGross, period: 'year', healthAdditionalRate: p.healthAdditionalRate, ...(p.care ? { care: p.care } : {}) }, unit)
   const a = annual(partnerA)
   const b = annual(partnerB)
   // The PAP's zvE carries cents; the Splittingtarif drops them from the joint amount, as UPTAB does.

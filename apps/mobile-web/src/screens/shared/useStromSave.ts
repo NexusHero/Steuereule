@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { StromPost } from '@steuereule/core'
 import {
+  getPrintoutControllerLiveValuesQueryKey,
+  getPrintoutControllerCheckQueryKey,
   useInterviewControllerPostAnswer,
   getCapitalControllerGetQueryKey,
   getCockpitControllerGetCockpitSummaryQueryKey,
@@ -8,7 +10,7 @@ import {
   getTaxEstimateControllerGetQueryKey,
   getYearHistoryControllerGetQueryKey,
 } from '@steuereule/api-client'
-import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
+import { triggerSaveErrorHaptic } from './saveFeedback'
 import { classifyApiFailure } from '../../net/apiFailure'
 
 /** `failed` carries the error of a 401, 429, 500 … so the page names it (NM-07), not „conflict“. */
@@ -45,6 +47,8 @@ export function useStromSave(taxYear: number): { readonly save: (posts: readonly
         queryClient.invalidateQueries({ queryKey: getInterviewControllerGetInterviewQueryKey(taxYear) }),
         queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(taxYear) }),
         queryClient.invalidateQueries({ queryKey: getYearHistoryControllerGetQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getPrintoutControllerLiveValuesQueryKey(taxYear), refetchType: 'active' }),
+        queryClient.invalidateQueries({ queryKey: getPrintoutControllerCheckQueryKey(taxYear) }),
         queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(taxYear) }),
       ])
     }

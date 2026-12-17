@@ -1,6 +1,6 @@
 import { fromBasisPoints as hundredths, toBasisPoints } from '../../common/percent'
 import { isSupportedIncomeTaxYear } from '../../math/tarif'
-import { tariffFor } from '../../math/tariff-for'
+import { tariffForCents } from '../../common/tariff-charge'
 
 /** One Bescheid year as the split needs it: whole euros, the tax as the Bescheid fixed it. */
 export interface TaxRateYear {
@@ -48,7 +48,7 @@ export function taxRateSplit(previous: TaxRateYear | null, current: TaxRateYear)
   if (!isSupportedIncomeTaxYear(previous.year) || !isSupportedIncomeTaxYear(current.year)) return { kind: 'none', reason: 'kein-tarif' }
   if (previous.income <= 0 || current.income <= 0) return { kind: 'none', reason: 'kein-einkommen' }
 
-  const tariff = (taxableIncome: number, year: number) => tariffFor(current.filingType, year)(taxableIncome)
+  const tariff = (taxableIncome: number, year: number) => tariffForCents(current.filingType, year)(taxableIncome)
   const deductionsBefore = previous.income - previous.taxableIncome
   const start = toBasisPoints(tariff(previous.taxableIncome, previous.year) / previous.income)
   const afterTariff = toBasisPoints(tariff(previous.taxableIncome, current.year) / previous.income)

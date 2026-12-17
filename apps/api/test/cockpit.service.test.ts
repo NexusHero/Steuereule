@@ -1,3 +1,6 @@
+import { asCents } from '@steuereule/core'
+import { centsFromEuro } from '@steuereule/core'
+import { exactRappenFromText } from '@steuereule/core'
 // REQ-001 + ticket 15 (Cockpit-Echtdaten) — pure service logic: userId+steuerjahr scoping and
 // the honest fold → wire mapping, against the fake repositories (no HTTP, no DB). The
 // Schätz-Platzhalter is gone: the stand now derives from @steuereule/core's cockpitSpanneAusEingaben
@@ -53,7 +56,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary).toEqual({ taxYear: 2026, status: { kind: 'bestimmt', value: 50000 }, openItems: 0, submission: null, capabilities: { selbststaendig: false }, filingPath: 'papier' })
+    expect(summary).toEqual({ taxYear: 2026, status: { kind: 'bestimmt', value: centsFromEuro(50000) }, openItems: 0, submission: null, capabilities: { selbststaendig: false }, filingPath: 'papier' })
   })
 
   it('widens into a spanne when LStB fields are still open, around the settled partial sum', async () => {
@@ -66,7 +69,7 @@ describe('CockpitService', () => {
 
     expect(summary?.status.kind).toBe('spanne')
     // 2 open LStB fields × 60 = 120 uncertainty around the settled 50000.
-    expect(summary?.status).toEqual({ kind: 'spanne', from: 49880, to: 50120, openItems: 2, conflicts: 0, unconfirmedItems: 0, unconfirmedSum: 0 })
+    expect(summary?.status).toEqual({ kind: 'spanne', from: centsFromEuro(49880), to: centsFromEuro(50120), openItems: 2, conflicts: 0, unconfirmedItems: 0, unconfirmedSum: 0 })
   })
 
   it('ADR-021: eine unbestätigte Übernahme zählt in die Spanne — ruhig benannt, kein Konflikt', async () => {
@@ -81,11 +84,11 @@ describe('CockpitService', () => {
     expect(summary?.status).toEqual({
       kind: 'spanne',
       from: 0,
-      to: 100000,
+      to: centsFromEuro(100000),
       openItems: 0,
       conflicts: 0,
       unconfirmedItems: 1,
-      unconfirmedSum: 50000,
+      unconfirmedSum: centsFromEuro(50000),
     })
   })
 
@@ -97,7 +100,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toMatchObject({ kind: 'spanne', unconfirmedItems: 1, unconfirmedSum: 50000 })
+    expect(summary?.status).toMatchObject({ kind: 'spanne', unconfirmedItems: 1, unconfirmedSum: centsFromEuro(50000) })
   })
 
   it('ADR-021: eine BESTÄTIGTE Übernahme ergibt wieder den Punktwert', async () => {
@@ -108,7 +111,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'bestimmt', value: 50000 })
+    expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(50000) })
   })
 
   it('ADR-021 M2: unbestätigte Rente/Kapital/Vermietung zählen MIT — jede erfasste Summe weitet die Spanne', async () => {
@@ -119,9 +122,9 @@ describe('CockpitService', () => {
     void takeover.save('user-a', 2026, { key: 'rente.jahresbetrag', provenance: { kind: 'uebernahme', lastYear: 2025 }, confirmed: false, proposal: null })
     void takeover.save('user-a', 2026, { key: 'kapital.kapitalertraege', provenance: { kind: 'uebernahme', lastYear: 2025 }, confirmed: false, proposal: null })
     void takeover.save('user-a', 2026, { key: 'vermietung:obj-1.mieteinnahmen', provenance: { kind: 'uebernahme', lastYear: 2025 }, confirmed: false, proposal: null })
-    pension.seed({ userId: 'user-a', taxYear: 2026, rentenart: 'GesetzlicheRente', jahresbetrag: '12000', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
-    capital.seed({ userId: 'user-a', taxYear: 2026, kapitalertraege: '3000' })
-    rental.seed({ id: 'obj-1', userId: 'user-a', taxYear: 2026, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200' })
+    pension.seed({ userId: 'user-a', taxYear: 2026, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+    capital.seed({ userId: 'user-a', taxYear: 2026, kapitalertraege: centsFromEuro(3000) })
+    rental.seed({ id: 'obj-1', userId: 'user-a', taxYear: 2026, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(10000000), baujahr: '1995', werbungskosten: asCents(120000) })
 
     const summary = await service.getSummary('user-a', 2026)
 
@@ -129,11 +132,11 @@ describe('CockpitService', () => {
     expect(summary?.status).toEqual({
       kind: 'spanne',
       from: 0,
-      to: 50000 + 74600,
+      to: centsFromEuro(50000 + 74600),
       openItems: 0,
       conflicts: 0,
       unconfirmedItems: 4,
-      unconfirmedSum: 74600,
+      unconfirmedSum: centsFromEuro(74600),
     })
   })
 
@@ -147,7 +150,7 @@ describe('CockpitService', () => {
     const summary = await service.getSummary('user-a', 2026)
 
     // Der offene kopierte Fakt zählt NICHT in die Spanne — die LStB (nicht übernommen) bleibt bestimmt.
-    expect(summary?.status).toEqual({ kind: 'bestimmt', value: 50000 })
+    expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(50000) })
   })
 
   it('names the LStB widerspruch as a conflict, widening more than an item (ADR-008)', async () => {
@@ -158,7 +161,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'spanne', from: 50000 - 100, to: 50000 + 100, openItems: 0, conflicts: 1, unconfirmedItems: 0, unconfirmedSum: 0 })
+    expect(summary?.status).toEqual({ kind: 'spanne', from: centsFromEuro(50000 - 100), to: centsFromEuro(50000 + 100), openItems: 0, conflicts: 1, unconfirmedItems: 0, unconfirmedSum: 0 })
   })
 
   it('reports a gated Einkunftsart honestly, naming it rather than widening into a fake range (ADR-032)', async () => {
@@ -169,7 +172,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'gated', sum: 50000, gated: ['Gewerbe'] })
+    expect(summary?.status).toEqual({ kind: 'gated', sum: centsFromEuro(50000), gated: ['Gewerbe'] })
   })
 
   it('does not count LStB fields as open for a non-Angestellte person (Rente has no LStB)', async () => {
@@ -185,11 +188,11 @@ describe('CockpitService', () => {
   it('counts a pensioner\'s recorded pension as the income, so the hero never reads 0 € (UX review K3)', async () => {
     taxYear.seed('user-a', { taxYear: 2026, openItems: 0 })
     interview.seed('user-a', 2026, { job: 'Rente' })
-    pension.seed({ userId: 'user-a', taxYear: 2026, rentenart: 'GesetzlicheRente', jahresbetrag: '18000', rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
+    pension.seed({ userId: 'user-a', taxYear: 2026, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(18000), rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'bestimmt', value: 18000 })
+    expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(18000) })
   })
 
   it('adds the declared Nebenjob Brutto to the settled income sum', async () => {
@@ -199,7 +202,7 @@ describe('CockpitService', () => {
 
     const summary = await service.getSummary('user-a', 2026)
 
-    expect(summary?.status).toEqual({ kind: 'bestimmt', value: 54000 })
+    expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(54000) })
   })
 
   it('REQ-001 strictly scopes per userId: user-b never sees user-a’s tax year', async () => {
@@ -238,17 +241,17 @@ describe('CockpitService', () => {
     it('shows the converted Lohnausweis Bruttolohn as a point value once everything is there', async () => {
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, CROSS_BORDER)
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
 
       const summary = await service.getSummary('user-a', 2025)
 
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300) })
     })
 
     it('counts the missing rate and the missing Lohnausweis figures as open, never the LStB', async () => {
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, CROSS_BORDER)
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500' }, null))
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500') }, null))
 
       const summary = await service.getSummary('user-a', 2025)
 
@@ -258,12 +261,12 @@ describe('CockpitService', () => {
     it('adds the German LStB of a commuter who also worked in Germany (Echtdatentest 18.11.2026)', async () => {
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, { ...CROSS_BORDER, 'de-job': 'Auch in Deutschland' })
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
       lstb.seed({ userId: 'user-a', taxYear: 2025, bruttoarbeitslohn: '78565', lohnsteuer: '18669', sozialversicherung: '18147' })
 
       const summary = await service.getSummary('user-a', 2025)
 
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 + 78565 })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300 + 78565) })
       expect(summary?.byPerson).toBeUndefined()
     })
 
@@ -276,13 +279,13 @@ describe('CockpitService', () => {
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, { ...CROSS_BORDER, familienstand: 'Verheiratet', 'partner-job': 'Angestellt', 'partner-ausland': 'Ja, in die Schweiz', 'partner-de-job': 'Nur in der Schweiz' })
       interview.seed(b, 2025, { 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
-      ch.seed({ ...salaryCertificate({ 'bruttolohn-total': '100000', 'berufliche-vorsorge': '4000', quellensteuer: '4600' }, 1.07), userId: b })
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
+      ch.seed({ ...salaryCertificate({ 'bruttolohn-total': exactRappenFromText('100000'), 'berufliche-vorsorge': exactRappenFromText('4000'), quellensteuer: exactRappenFromText('4600') }, 1.07), userId: b })
 
       const summary = await service.getSummary('user-a', 2025)
 
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 + 107000 })
-      expect(summary?.byPerson).toEqual({ a: 96300, b: 107000 })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300 + 107000) })
+      expect(summary?.byPerson).toEqual({ a: centsFromEuro(96300), b: centsFromEuro(107000) })
     })
 
     it('counts Person B\'s recorded wages when the basis never asked about the partner (figures recorded in the chat)', async () => {
@@ -295,14 +298,14 @@ describe('CockpitService', () => {
       // No familienstand / partner-job / partner-ausland: the owl set up the joint return and B's records directly.
       interview.seed('user-a', 2025, CROSS_BORDER)
       interview.seed(b, 2025, { 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
-      ch.seed({ ...salaryCertificate({ 'bruttolohn-total': '100000', 'berufliche-vorsorge': '4000', quellensteuer: '4600' }, 1.07), userId: b })
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
+      ch.seed({ ...salaryCertificate({ 'bruttolohn-total': exactRappenFromText('100000'), 'berufliche-vorsorge': exactRappenFromText('4000'), quellensteuer: exactRappenFromText('4600') }, 1.07), userId: b })
       lstb.seed({ userId: b, taxYear: 2025, bruttoarbeitslohn: '12000', lohnsteuer: '1500', sozialversicherung: '2400' })
 
       const summary = await service.getSummary('user-a', 2025)
 
-      expect(summary?.byPerson).toEqual({ a: 96300, b: 107000 + 12000 })
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 + 107000 + 12000 })
+      expect(summary?.byPerson).toEqual({ a: centsFromEuro(96300), b: centsFromEuro(107000 + 12000) })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300 + 107000 + 12000) })
     })
 
     it('leaves a joint return without any recorded wage of Person B as the user\'s own income', async () => {
@@ -312,12 +315,12 @@ describe('CockpitService', () => {
       await link.set('user-a', 2025, { filingType: 'zusammen' })
       taxYear.seed('user-a', { taxYear: 2025, openItems: 0 })
       interview.seed('user-a', 2025, CROSS_BORDER)
-      ch.seed(salaryCertificate({ 'bruttolohn-total': '90000', 'berufliche-vorsorge': '4500', quellensteuer: '4050' }, 1.07))
+      ch.seed(salaryCertificate({ 'bruttolohn-total': exactRappenFromText('90000'), 'berufliche-vorsorge': exactRappenFromText('4500'), quellensteuer: exactRappenFromText('4050') }, 1.07))
 
       const summary = await service.getSummary('user-a', 2025)
 
       expect(summary?.byPerson).toBeUndefined()
-      expect(summary?.status).toEqual({ kind: 'bestimmt', value: 96300 })
+      expect(summary?.status).toEqual({ kind: 'bestimmt', value: centsFromEuro(96300) })
     })
   })
 })

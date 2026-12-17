@@ -81,12 +81,50 @@ describe('ArbeitstageScreen', () => {
     expect((screen.getByLabelText('Einfache Entfernung in km') as HTMLInputElement).value).toBe('30')
   })
 
-  it('previews the Entfernungspauschale once distance and means of travel are known', async () => {
+  it.each([['ja', true], ['nein', false]] as const)('records the workplace answer %s separately from 45 days', async (choice, available) => {
+    const bodies = recordCommutePuts()
+    renderWorkdays(() => {}, 2025)
+    fireEvent.change(await screen.findByTestId('arbeitstage-homeoffice'), { target: { value: '45' } })
+    expect(screen.getByText(/Für den Ausdruck fehlt noch/)).toBeTruthy()
+    fireEvent.click(screen.getByTestId('arbeitstage-platz-' + choice))
+    fireEvent.click(screen.getByTestId('arbeitstage-weiter'))
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ homeOfficeDays: 45, otherWorkplaceAvailable: available }))
+  })
+
+  it('keeps the actual remote days when the allowance is declined', async () => {
+    const bodies = recordCommutePuts()
+    renderWorkdays(() => {}, 2025)
+    fireEvent.change(await screen.findByTestId('arbeitstage-homeoffice'), { target: { value: '60' } })
+    fireEvent.click(screen.getByTestId('arbeitstage-homeoffice-abzug'))
+    fireEvent.click(screen.getByTestId('arbeitstage-weiter'))
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ homeOfficeDays: 60, homeOfficeDaysKnown: true, claimHomeOffice: false }))
+  })
+
+  it('asks just for the missing fields after a chat distance, distinguishing blank days from zero', async () => {
+    renderWorkdays(() => {}, 2025)
+    const distance = await screen.findByLabelText('Einfache Entfernung in km')
+    expect(distance.getAttribute('placeholder')).toBe('–')
+    fireEvent.change(distance, { target: { value: '24' } })
+    const hint = () => screen.getByTestId('arbeitstage-offen').textContent
+    expect(hint()).not.toContain('Entfernung')
+    expect(hint()).toContain('Verkehrsmittel')
+    expect(hint()).toContain('Fahrtage')
+    expect(screen.getByTestId('arbeitstage-urlaub').getAttribute('placeholder')).not.toBe('0')
+    fireEvent.change(screen.getByTestId('arbeitstage-fahrtage'), { target: { value: '100' } })
+    expect(hint()).not.toContain('Fahrtage')
+    expect(hint()).toContain('Verkehrsmittel')
+    fireEvent.click(screen.getByText('Eigenes Auto'))
+    expect(screen.queryByTestId('arbeitstage-offen')).toBeNull()
+  })
+
+  it('only previews derived travel days once absences are known', async () => {
     renderWorkdays(() => {}, 2025)
 
     fireEvent.change(await screen.findByLabelText('Einfache Entfernung in km'), { target: { value: '15' } })
     fireEvent.click(screen.getByText('Eigenes Auto'))
 
+    expect(screen.queryByText('1.175 €')).toBeNull()
+    for (const id of ['urlaub', 'krank', 'homeoffice']) fireEvent.change(screen.getByTestId('arbeitstage-' + id), { target: { value: '0' } })
     expect(await screen.findByText('1.175 €')).toBeTruthy()
   })
 
@@ -96,7 +134,7 @@ describe('ArbeitstageScreen', () => {
     renderWorkdays(onDone, 2025)
     fireEvent.change(await screen.findByLabelText('Einfache Entfernung in km'), { target: { value: '15' } })
     fireEvent.click(screen.getByText('Eigenes Auto'))
-    expect(await screen.findByText('1.175 €')).toBeTruthy()
+    expect(await screen.findByTestId('arbeitstage-offen')).toBeTruthy()
 
     fireEvent.change(screen.getByTestId('arbeitstage-fahrtage'), { target: { value: '100' } })
     // 100 days x 15 km x 0,30 € = 450 €, not the 1.175 € of the derived days.
@@ -194,6 +232,12 @@ describe('ArbeitstageScreen', () => {
     expect(bodies).toEqual([
       {
         workdays: [1, 2, 3, 4, 5],
+        vacationDaysKnown: true,
+        sickDaysKnown: false,
+        homeOfficeDaysKnown: false,
+        secondPublicHolidayRegion: null,
+        claimHomeOffice: true,
+        otherWorkplaceAvailable: null,
         vacationDays: 30,
         sickDays: 0,
         homeOfficeDays: 0,
@@ -240,6 +284,8 @@ describe('ArbeitstageScreen', () => {
     const onDone = vi.fn()
     renderWorkdays(onDone, 2025)
     fireEvent.click(await screen.findByTestId('werbungskosten-weitere'))
+    const fees = await screen.findByTestId('werbungskosten-kontofuehrung')
+    expect(fees.getAttribute('placeholder')).toBe('–')
     fireEvent.click(await screen.findByTestId('werbungskosten-kontofuehrung-pauschale'))
     expect((screen.getByTestId('werbungskosten-kontofuehrung') as HTMLInputElement).value).toBe('16')
     expect(screen.queryByTestId('werbungskosten-kontofuehrung-pauschale')).toBeNull()

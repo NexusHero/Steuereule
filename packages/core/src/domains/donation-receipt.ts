@@ -1,3 +1,5 @@
+import { asCents, type Cents } from '../common/cents'
+
 /**
  * Reads a German Zuwendungsbestätigung (§ 10b EStG, ADR-0080) so several receipts add up to the year's
  * donations without counting one donation twice. Real cases show three ways a donation comes back:
@@ -12,12 +14,12 @@ export interface DonationItem {
   readonly ref: string | null
   /** Issuer, amount in cents and year: how a copy without booking numbers is recognised. */
   readonly amountKey: string
-  readonly amountCents: number
+  readonly amountCents: Cents
 }
 
 export interface DonationReceiptRead {
-  /** The receipt's total in whole euros. */
-  readonly totalEur: number | null
+  /** The receipt's total in cents. */
+  readonly totalCents: Cents | null
   /** The year the donations were made (period of the Sammelbestätigung or date of donation). */
   readonly taxYear: number | null
   /** A copy of an earlier receipt („Doppel“, „Zweitschrift“). */
@@ -32,14 +34,14 @@ export function looksLikeDonationReceipt(text: string): boolean {
 }
 
 /** „1.380,00“, „120.00“, „1 234,56“: the last separator before two digits is the decimal point. */
-const AMOUNT = /\d{1,3}(?:[.\s']\d{3})+[,.]\d{2}(?!\d)|(?<!\d)\d+[,.]\d{2}(?!\d)/g
+const AMOUNT = /(?<![\d.,'’])(?:\d{1,3}(?:[.\s'’]\d{3}){1,3}|\d{1,12})[,.]\d{2}(?!\d)/g
 
-function cents(token: string): number {
+function cents(token: string): Cents {
   const digits = token.replace(/[^\d]/g, '')
-  return Number(digits)
+  return asCents(Number(digits))
 }
 
-function amountsIn(line: string): number[] {
+function amountsIn(line: string): Cents[] {
   return [...line.matchAll(AMOUNT)].map((m) => cents(m[0]))
 }
 
@@ -71,7 +73,7 @@ export function parseDonationReceipt(text: string): DonationReceiptRead {
     const near = at >= 0 ? lines.slice(at, at + 4).flatMap(amountsIn) : []
     totalCents = near[0] ?? null
   }
-  if (totalCents === null && bookings.length > 0) totalCents = bookings.reduce((s, b) => s + b.amountCents, 0)
+  if (totalCents === null && bookings.length > 0) totalCents = asCents(bookings.reduce((s, b) => s + b.amountCents, 0))
 
   const issuer = issuerOf(lines)
   const key = (c: number) => `${issuer}|${c}|${year ?? ''}`
@@ -84,7 +86,7 @@ export function parseDonationReceipt(text: string): DonationReceiptRead {
         : []
 
   return {
-    totalEur: totalCents === null ? null : Math.round(totalCents / 100),
+    totalCents,
     taxYear: year,
     isCopy: /\b(?:doppel|zweitschrift|duplikat|zweitausfertigung)\b/i.test(flat),
     items,

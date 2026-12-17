@@ -139,7 +139,7 @@ describe('personal data with the owl (ADR-0091)', () => {
     await kit.service.applyAction(USER, YEAR, 'k-2')
     const children = await kit.childRepo.listForUserAndYear(USER, YEAR)
     expect(children).toHaveLength(1)
-    expect(children[0]).toMatchObject({ firstName: 'Felix', lastName: 'Richter', geburtsdatum: '2019-05-12', childcareEur: '1200' })
+    expect(children[0]).toMatchObject({ firstName: 'Felix', lastName: 'Richter', geburtsdatum: '2019-05-12', childcareEur: 120000 })
   })
 
   it('creates the child once when both drafts are applied together', async () => {
@@ -154,7 +154,7 @@ describe('personal data with the owl (ADR-0091)', () => {
     await kit.service.applyBatch(USER, YEAR, { drafts: [{ actionId: 'k-2' }, { actionId: 'k-1' }] })
     const children = await kit.childRepo.listForUserAndYear(USER, YEAR)
     expect(children).toHaveLength(1)
-    expect(children[0]).toMatchObject({ firstName: 'Felix', childcareEur: '1200' })
+    expect(children[0]).toMatchObject({ firstName: 'Felix', childcareEur: 120000 })
   })
 
   it('removes the child it created when that draft is undone', async () => {
@@ -172,7 +172,7 @@ describe('personal data with the owl (ADR-0091)', () => {
     await kit.service.applyAction(USER, YEAR, 'v-1')
     const objects = await kit.rentalRepo.listForUserAndYear(USER, YEAR)
     expect(objects).toHaveLength(1)
-    expect(objects[0]).toMatchObject({ mieteinnahmen: '9600', livingArea: '85', einheiten: '1' })
+    expect(objects[0]).toMatchObject({ mieteinnahmen: 960000, livingArea: '85', einheiten: '1' })
   })
 
   it('sets up Person B through the joint return, so B\'s drafts have a place', async () => {
@@ -208,7 +208,7 @@ describe('two drafts of one answer on the commute (C3)', () => {
     await collect(kit.service.streamMessage(USER, YEAR, { message: '25 km, 3 Tage krank' }))
     await kit.service.applyAction(USER, YEAR, 'c-1')
     const stored = (await kit.commuteRepo.findForUserAndYear(USER, YEAR))!
-    await kit.commuteRepo.save(USER, YEAR, { ...stored, sickDays: 7 })
+    await kit.commuteRepo.save(USER, YEAR, { ...stored, sickDays: 7, sickDaysKnown: true })
     await expect(kit.service.applyAction(USER, YEAR, 'c-2')).rejects.toThrow(/manuell geändert/)
   })
 })

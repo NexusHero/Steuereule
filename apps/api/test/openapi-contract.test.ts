@@ -120,11 +120,12 @@ describe('OpenAPI contract for /v1/steuerjahre/{jahr}/interview (#318, REQ-015)'
     expect(post?.responses['409']).toBeDefined()
   })
 
-  it('exposes InterviewStateDto with answers/nextStep/openItems', () => {
+  it('exposes InterviewStateDto with answers, progress and an optional last question', () => {
     const schema = document.components?.schemas?.InterviewStateDto
     expect(schema).toBeDefined()
     const properties = (schema as { properties?: Record<string, unknown> }).properties ?? {}
-    expect(Object.keys(properties).sort()).toEqual(['answers', 'nextStep', 'openItems'].sort())
+    expect(Object.keys(properties).sort()).toEqual(['answers', 'lastQuestionId', 'nextStep', 'openItems'].sort())
+    expect(properties.lastQuestionId).toMatchObject({ type: 'string' })
   })
 
   it('exposes PostAnswerDto requiring questionId and value', () => {
@@ -513,7 +514,7 @@ describe('OpenAPI contract: typed results and declared errors of the selbststaen
   })
 
   it('documents the units the app relies on', () => {
-    expect(schemas.BankTransactionDataDto?.properties?.amount?.description).toMatch(/Signed integer cents/)
+    expect(schemas.BankTransactionDataDto?.properties?.amount?.description).toMatch(/Signed minor units.*EUR cents or CHF rappen/)
     expect(schemas.ElsterLineDto?.properties?.value?.description).toMatch(/Euros as a number/)
     expect(schemas.AssetRegisterRowDto?.properties?.id?.description).toMatch(/abgang/)
     expect(schemas.ProfessionAnswersDto?.properties?.catalogProfession).toBeDefined()

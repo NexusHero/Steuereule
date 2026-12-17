@@ -1,3 +1,4 @@
+import { asCents, centsFromEuro, euroFromCents, shareHalfUp, type Cents } from '../common/cents'
 import { amountFromAnswer, type Answers } from './answers'
 import { getTaxYearParameters, type UnsupportedTaxYear } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
@@ -34,11 +35,9 @@ function validateNonNegative(name: string, value: number): void {
   }
 }
 
-function capCents(amountEur: number, rate: number, maxEur: number): number {
-  const amountCents = Math.round(amountEur * 100)
-  const rawReductionCents = Math.round(amountCents * rate)
-  const maxCents = Math.round(maxEur * 100)
-  return Math.min(maxCents, rawReductionCents)
+/** § 35a EStG: apply the rate to the expense, then limit the reduction to the year's cap. */
+export function householdReductionCents(amount: Cents, rate: number, maxEur: number): Cents {
+  return asCents(Math.min(centsFromEuro(maxEur), shareHalfUp(amount, rate)))
 }
 
 /**
@@ -59,10 +58,10 @@ export function calculateHouseholdServicesReduction(input: HouseholdServicesInpu
   if (!isSupportedIncomeTaxYear(input.year)) return { kind: 'unsupported-year', year: input.year }
   const params = getTaxYearParameters(input.year).householdServices
 
-  const minijobReductionCents = capCents(minijobEur, params.minijobRate, params.minijobMaxEur)
-  const servicesReductionCents = capCents(servicesEur, params.servicesRate, params.servicesMaxEur)
-  const craftsmenReductionCents = capCents(craftsmenEur, params.craftsmenRate, params.craftsmenMaxEur)
-  const totalReductionCents = minijobReductionCents + servicesReductionCents + craftsmenReductionCents
+  const minijobReductionCents = householdReductionCents(centsFromEuro(minijobEur), params.minijobRate, params.minijobMaxEur)
+  const servicesReductionCents = householdReductionCents(centsFromEuro(servicesEur), params.servicesRate, params.servicesMaxEur)
+  const craftsmenReductionCents = householdReductionCents(centsFromEuro(craftsmenEur), params.craftsmenRate, params.craftsmenMaxEur)
+  const totalReductionCents = asCents(minijobReductionCents + servicesReductionCents + craftsmenReductionCents)
 
   return {
     kind: 'known',
@@ -70,10 +69,10 @@ export function calculateHouseholdServicesReduction(input: HouseholdServicesInpu
     servicesReductionCents,
     craftsmenReductionCents,
     totalReductionCents,
-    minijobReductionEur: minijobReductionCents / 100,
-    servicesReductionEur: servicesReductionCents / 100,
-    craftsmenReductionEur: craftsmenReductionCents / 100,
-    totalReductionEur: totalReductionCents / 100,
+    minijobReductionEur: euroFromCents(minijobReductionCents),
+    servicesReductionEur: euroFromCents(servicesReductionCents),
+    craftsmenReductionEur: euroFromCents(craftsmenReductionCents),
+    totalReductionEur: euroFromCents(totalReductionCents),
   }
 }
 

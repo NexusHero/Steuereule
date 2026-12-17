@@ -1,6 +1,6 @@
 import type { Annex, Marking } from '@steuereule/core'
 
-export type ProvenanceRecord = Omit<Marking, 'value' | 'value'> & {
+export type ProvenanceRecord = Omit<Marking, 'value'> & {
   readonly userId: string
   readonly taxYear: number
   /** When the marking last changed; tells a marking someone rewrote from one left as it was. */

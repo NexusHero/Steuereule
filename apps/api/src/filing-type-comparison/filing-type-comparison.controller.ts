@@ -1,7 +1,7 @@
 import { Controller, Get, Inject, Param, Query, UseGuards } from '@nestjs/common'
 import { InvalidInputError } from '../common/domain-error.js'
 import { ApiExtraModels, ApiOkResponse, ApiParam, ApiQuery, ApiTags, getSchemaPath } from '@nestjs/swagger'
-import type { ChurchTaxFactor } from '@steuereule/core'
+import { asCents, exactCentsFromText, type Cents, type ChurchTaxFactor } from '@steuereule/core'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
@@ -18,13 +18,17 @@ function parseMarried(raw: unknown): boolean {
   throw new InvalidInputError('QUERY_PARAMETER_INVALID', 'verheiratet must be "true" or "false"')
 }
 
-function parseZveB(raw: unknown): number | undefined {
+function parseZveB(raw: unknown): Cents | undefined {
   if (raw === undefined) return undefined
-  const parsed = Number(raw)
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    throw new InvalidInputError('QUERY_PARAMETER_INVALID', 'zveB must be a non-negative number (the partner zvE-basis, in whole euros)')
+  try {
+    if (typeof raw !== 'string' && typeof raw !== 'number') throw new RangeError()
+    // The negotiated query has already passed the whole-euro step check. Legacy queries carry euros.
+    const amount = typeof raw === 'number' ? asCents(raw) : exactCentsFromText(raw)
+    if (amount < 0) throw new RangeError()
+    return amount
+  } catch {
+    throw new InvalidInputError('QUERY_PARAMETER_INVALID', 'zveB must be a non-negative euro amount.')
   }
-  return parsed
 }
 
 function parseChurchTaxFactor(raw: unknown): ChurchTaxFactor {

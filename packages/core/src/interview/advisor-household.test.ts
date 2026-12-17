@@ -16,6 +16,15 @@ describe('which drafts may be made for Person B', () => {
     }
   })
 
+  it('never sends partner-labelled wages to A when no link exists or B has a separate account', () => {
+    for (const household of [undefined, ownAccount, { personB: null }]) {
+      for (const person of ['A', undefined] as const) {
+        expect(checkDraftPerson(household, person, 'lstb', 'brutto', 'Person B · Brutto')).toMatchObject({ ok: false, code: 'PERSON_MISMATCH' })
+      }
+    }
+    expect(checkDraftPerson(recordable, 'B', 'commute', 'oneWayKm', 'Person A · Fahrt')).toMatchObject({ ok: false, code: 'PERSON_MISMATCH' })
+  })
+
   it('refuses B without a joint return', () => {
     const check = checkDraftPerson({ personB: null }, 'B', 'commute')
     expect(check).toMatchObject({ ok: false, code: 'NO_PERSON_B' })
@@ -113,4 +122,25 @@ describe('whose value a draft is, in a joint return (no silent default to the us
     expect(describeHouseholdForPrompt(named)).not.toMatch(/Büsra/)
     expect(describeHouseholdForPrompt(named)).toMatch(/`person: "A"`/)
   })
+})
+
+it('distinguishes the holder from a deceased spouse or fellow passenger', () => {
+  for (const household of [undefined, { personB: null }, recordable]) {
+    expect(checkDraftPerson(household, 'A', 'rente', undefined, 'Hinterbliebenenrente nach Ehemann')).toEqual({ ok: true })
+    expect(checkDraftPerson(household, 'A', 'commute', undefined, 'Fahrgemeinschaft mit meiner Ehefrau')).toEqual({ ok: true })
+  }
+  expect(checkDraftPerson({ personB: null, married: true }, 'A', 'lstb', undefined, 'Lohnsteuerbescheinigung Ehefrau')).toMatchObject({ code: 'PERSON_MISMATCH' })
+})
+
+it('allows named passengers and the deceased while retaining explicit owners', () => {
+  const household = { personB: { handle: PERSON_B_HANDLE, recordable: true, figures: null, aliases: ['Maria', 'Maria Müller'] } }
+  for (const label of ['Fahrgemeinschaft mit Maria', 'Fahrgemeinschaft mit Ehefrau Maria Müller', 'Fahrgemeinschaft: Ehefrau fährt mit']) {
+    expect(checkDraftPerson(household, 'A', 'commute', undefined, label), label).toEqual({ ok: true })
+  }
+  for (const label of ['Hinterbliebenenrente nach Maria', 'Rente (Ehemann verstorben)', 'Witwenrente nach meinem verstorbenen Ehemann']) {
+    expect(checkDraftPerson(household, 'A', 'rente', undefined, label), label).toEqual({ ok: true })
+  }
+  for (const label of ['Person B mit Maria', 'Arbeitsweg Maria', 'Ehefrau mit Maria', 'Maria fährt mit der Bahn zur Arbeit', 'Arbeitsweg: Maria fährt mit dem Rad', 'Ehefrau fährt mit dem Auto zur Arbeit', 'Ehemann fährt mit dem Zug, 35 km']) {
+    expect(checkDraftPerson(household, 'A', 'commute', undefined, label)).toMatchObject({ code: 'PERSON_MISMATCH' })
+  }
 })

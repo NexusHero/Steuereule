@@ -29,7 +29,7 @@ import {
   type StepId,
   TRAINING_VALUES,
   YES_NO_VALUES,
-  bothSpousesEarnWages,
+  asksForGermanTaxClasses,
   paysOwnProvision,
 } from '../domains/answers'
 
@@ -38,6 +38,7 @@ export const QUESTION_ORDER: readonly MinimalGateQuestionId[] = ['job', 'ausland
 export const GATE_ACKNOWLEDGED = 'weiter'
 
 export const LATER_ALLOWED_STEPS = [
+  'fortbildung-kosten',
   'dhf-miete',
   'umzug-kosten',
   'spenden-betrag',
@@ -75,7 +76,8 @@ export function laterAmountSteps(answers: Answers): readonly EntryStepId[] {
 
 export type ValueForm =
   | { readonly kind: 'enum'; readonly values: readonly string[] }
-  | { readonly kind: 'integer'; readonly min: number; readonly max: number }
+  | { readonly kind: 'integer'; readonly money: boolean; readonly min: number; readonly max: number }
+  | { readonly kind: 'decimal'; readonly money: true; readonly min: number; readonly max: number }
 
 export type FollowUpTarget = EntryStepId | { readonly step: EntryStepId; readonly terminal: true }
 
@@ -140,7 +142,7 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
     id: 'partner-job',
     kind: 'question',
     form: { kind: 'enum', values: PARTNER_JOB_VALUES },
-    followUps: { Angestellt: ['partner-ausland'] },
+    followUps: { Angestellt: ['partner-ausland'], Beides: ['partner-ausland'] },
   },
   'partner-ausland': {
     id: 'partner-ausland',
@@ -155,11 +157,11 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
 
   partner: { id: 'partner', kind: 'question', form: { kind: 'enum', values: PARTNER_VALUES } },
   homeoffice: { id: 'homeoffice', kind: 'question', form: { kind: 'enum', values: HOME_OFFICE_VALUES } },
-  weg: { id: 'weg', kind: 'question', form: { kind: 'integer', min: 0, max: 999 } },
-  tage: { id: 'tage', kind: 'question', form: { kind: 'integer', min: 0, max: 366 } },
+  weg: { id: 'weg', kind: 'question', form: { kind: 'integer', money: false, min: 0, max: 999 } },
+  tage: { id: 'tage', kind: 'question', form: { kind: 'integer', money: false, min: 0, max: 366 } },
   fortbildung: { id: 'fortbildung', kind: 'question', form: { kind: 'enum', values: TRAINING_VALUES }, followUps: { Ja: ['fortbildung-kosten'] } },
   /** What the training cost in whole euros (fees, materials, travel): Werbungskosten, § 9 Abs. 1 EStG (#476). */
-  'fortbildung-kosten': { id: 'fortbildung-kosten', kind: 'question', form: { kind: 'integer', min: 0, max: 100000 } },
+  'fortbildung-kosten': { id: 'fortbildung-kosten', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 100000 } },
   einkuenfte: {
     id: 'einkuenfte',
     kind: 'question',
@@ -190,23 +192,23 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
   'vermietung-gate': { id: 'vermietung-gate', kind: 'gate', form: { kind: 'enum', values: [GATE_ACKNOWLEDGED] } },
 
   dhf: { id: 'dhf', kind: 'question', form: { kind: 'enum', values: YES_NO_VALUES }, followUps: { Ja: ['dhf-miete'] } },
-  'dhf-miete': { id: 'dhf-miete', kind: 'question', form: { kind: 'integer', min: 0, max: 10000 } },
+  'dhf-miete': { id: 'dhf-miete', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 10000 } },
   umzug: { id: 'umzug', kind: 'question', form: { kind: 'enum', values: YES_NO_VALUES }, followUps: { Ja: ['umzug-kosten'] } },
-  'umzug-kosten': { id: 'umzug-kosten', kind: 'question', form: { kind: 'integer', min: 0, max: 100000 } },
+  'umzug-kosten': { id: 'umzug-kosten', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 100000 } },
   abfindung: {
     id: 'abfindung',
     kind: 'question',
     form: { kind: 'enum', values: YES_NO_VALUES },
     followUps: { Ja: ['abfindung-betrag'] },
   },
-  'abfindung-betrag': { id: 'abfindung-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'abfindung-betrag': { id: 'abfindung-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   lohnersatz: {
     id: 'lohnersatz',
     kind: 'question',
     form: { kind: 'enum', values: YES_NO_VALUES },
     followUps: { Ja: ['lohnersatz-betrag'] },
   },
-  'lohnersatz-betrag': { id: 'lohnersatz-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'lohnersatz-betrag': { id: 'lohnersatz-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   nebenjob: {
     id: 'nebenjob',
     kind: 'question',
@@ -216,10 +218,10 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
       Nebenjob: ['nebenjob-brutto'],
     },
   },
-  'nebenjob-brutto': { id: 'nebenjob-brutto', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'nebenjob-brutto': { id: 'nebenjob-brutto', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
 
   spenden: { id: 'spenden', kind: 'question', form: { kind: 'enum', values: YES_NO_VALUES }, followUps: { Ja: ['spenden-betrag'] } },
-  'spenden-betrag': { id: 'spenden-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'spenden-betrag': { id: 'spenden-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   'kv-pv': {
     id: 'kv-pv',
     kind: 'question',
@@ -234,9 +236,9 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
     followUps: { 'Gesetzlich (freiwillig)': ['kv-krankengeld'], Ausländisch: ['kv-krankengeld'], Privat: [] },
   },
   'kv-krankengeld': { id: 'kv-krankengeld', kind: 'question', form: { kind: 'enum', values: YES_NO_VALUES } },
-  'kv-pv-betrag': { id: 'kv-pv-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
-  'pv-betrag': { id: 'pv-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
-  'kv-wahl-betrag': { id: 'kv-wahl-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'kv-pv-betrag': { id: 'kv-pv-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
+  'pv-betrag': { id: 'pv-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
+  'kv-wahl-betrag': { id: 'kv-wahl-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   // Provision paid outside a wage (ADR-0101 §22): the pension and the other insurance of someone
   // whose wage tax certificate does not carry them, the self-employed and the pensioner with a business.
   altersvorsorge: {
@@ -248,11 +250,11 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
     askedWhen: (answers) => paysOwnProvision(answers),
   },
   /** Own contributions to the statutory pension (voluntary, compulsory, the own half through the KSK). */
-  'av-rv-betrag': { id: 'av-rv-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'av-rv-betrag': { id: 'av-rv-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   /** Contributions to a berufsständisches Versorgungswerk (§ 10 Abs. 1 Nr. 2 Buchst. a EStG). */
-  'av-versorgungswerk-betrag': { id: 'av-versorgungswerk-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'av-versorgungswerk-betrag': { id: 'av-versorgungswerk-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   /** Contributions to a Basisrente (Rürup, § 10 Abs. 1 Nr. 2 Buchst. b EStG). */
-  'av-basisrente-betrag': { id: 'av-basisrente-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'av-basisrente-betrag': { id: 'av-basisrente-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   /** Member of the Künstlersozialkasse, which pays half of the KV: the cap of § 10 Abs. 4 Satz 2 EStG. */
   'av-ksk': { id: 'av-ksk', kind: 'question', form: { kind: 'enum', values: YES_NO_VALUES } },
   versicherungen: {
@@ -264,9 +266,9 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
     askedWhen: (answers) => paysOwnProvision(answers),
   },
   /** Haftpflicht, Unfall, Berufsunfähigkeit, Risikoleben, voluntary Arbeitslosenversicherung (§ 10 Abs. 1 Nr. 3a EStG). */
-  'versicherungen-betrag': { id: 'versicherungen-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'versicherungen-betrag': { id: 'versicherungen-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   riester: { id: 'riester', kind: 'question', form: { kind: 'enum', values: YES_NO_VALUES }, followUps: { Ja: ['riester-betrag', 'riester-art'] } },
-  'riester-betrag': { id: 'riester-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'riester-betrag': { id: 'riester-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   'riester-art': {
     id: 'riester-art',
     kind: 'question',
@@ -281,34 +283,34 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
     form: { kind: 'enum', values: YES_NO_VALUES },
     followUps: { Ja: ['haushalt-dienstleistung-betrag', 'haushalt-handwerker-betrag', 'haushalt-handwerker-rechnungsbetrag', 'haushalt-minijob-betrag'] },
   },
-  'haushalt-dienstleistung-betrag': { id: 'haushalt-dienstleistung-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
-  'haushalt-handwerker-betrag': { id: 'haushalt-handwerker-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'haushalt-dienstleistung-betrag': { id: 'haushalt-dienstleistung-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
+  'haushalt-handwerker-betrag': { id: 'haushalt-handwerker-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   /**
    * The invoices' totals behind the labour share (Anlage Haushaltsnahe Aufwendungen Z. 6), ADR-0078.
    * Asked after the labour share; the craftsmen's invoices fill it on their own.
    */
-  'haushalt-handwerker-rechnungsbetrag': { id: 'haushalt-handwerker-rechnungsbetrag', kind: 'question', form: { kind: 'integer', min: 0, max: 10000000 } },
-  'haushalt-minijob-betrag': { id: 'haushalt-minijob-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'haushalt-handwerker-rechnungsbetrag': { id: 'haushalt-handwerker-rechnungsbetrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 10000000 } },
+  'haushalt-minijob-betrag': { id: 'haushalt-minijob-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   'gesundheit-gate': {
     id: 'gesundheit-gate',
     kind: 'question',
     form: { kind: 'enum', values: YES_NO_VALUES },
     followUps: { Ja: ['gesundheit-betrag', 'gesundheit-erstattung'] },
   },
-  'gesundheit-betrag': { id: 'gesundheit-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'gesundheit-betrag': { id: 'gesundheit-betrag', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   /** What the health insurer, an insurance or Beihilfe paid back (Anlage Außergewöhnliche Belastungen Kz 303), ADR-0090. */
-  'gesundheit-erstattung': { id: 'gesundheit-erstattung', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'gesundheit-erstattung': { id: 'gesundheit-erstattung', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
   'vorauszahlungen-gate': {
     id: 'vorauszahlungen-gate',
     kind: 'question',
     form: { kind: 'enum', values: YES_NO_VALUES },
     followUps: { Ja: ['vorauszahlungen-betrag'] },
   },
-  'vorauszahlungen-betrag': { id: 'vorauszahlungen-betrag', kind: 'question', form: { kind: 'integer', min: 0, max: 10000000 } },
-  'riester-einnahmen-vorjahr': { id: 'riester-einnahmen-vorjahr', kind: 'question', form: { kind: 'integer', min: 0, max: 1000000 } },
+  'vorauszahlungen-betrag': { id: 'vorauszahlungen-betrag', kind: 'question', form: { kind: 'decimal', money: true, min: 0, max: 10000000 } },
+  'riester-einnahmen-vorjahr': { id: 'riester-einnahmen-vorjahr', kind: 'question', form: { kind: 'integer', money: true, min: 0, max: 1000000 } },
 
   'ch-wohnsitz': { id: 'ch-wohnsitz', kind: 'question', form: { kind: 'enum', values: CH_RESIDENCE_VALUES } },
-  'ch-nichtrueckkehrtage': { id: 'ch-nichtrueckkehrtage', kind: 'question', form: { kind: 'integer', min: 0, max: 365 } },
+  'ch-nichtrueckkehrtage': { id: 'ch-nichtrueckkehrtage', kind: 'question', form: { kind: 'integer', money: false, min: 0, max: 365 } },
   /**
    * The tax classes, only where both spouses earn wages: then III/V and the factor make the return mandatory
    * (§ 46 Abs. 2 Nr. 3a EStG) and the tax class calculator can mark the current combination (#651).
@@ -317,7 +319,7 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
     id: 'steuerklassen',
     kind: 'question',
     form: { kind: 'enum', values: TAX_CLASS_VALUES },
-    askedWhen: (answers) => bothSpousesEarnWages(answers),
+    askedWhen: (answers) => asksForGermanTaxClasses(answers),
   },
 }
 
@@ -579,7 +581,7 @@ export function isReachable(answers: Answers, target: StepId, options: Interview
 
 function isAccepted(form: ValueForm, value: string): boolean {
   if (form.kind === 'enum') return form.values.includes(value)
-  if (!/^(0|-?[1-9]\d*)$/.test(value)) return false
+  if (form.kind === 'decimal' ? !/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(value) : !/^(0|-?[1-9]\d*)$/.test(value)) return false
   const n = Number(value)
   return n >= form.min && n <= form.max
 }

@@ -8,7 +8,7 @@ import {
   capOcrSourcedExtraction,
   certificateHolderPerson,
   extractLstbEmployer,
-  parseLstbTextDeterministically,
+  readLstbBundle,
   receiptFilingYear,
   selectLstbRelevantLines,
   type LstbExtractionResult,
@@ -100,8 +100,11 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
 
   async parse(userId: string, dto: ParseReceiptDto): Promise<ParseReceiptResponseDto> {
     const rawText = dto.rawText ?? ''
-    const stage1 = readLstbDeterministically(dto)
-    const { extraction, stage, slot, securityBlocked } = await this.fillEmptyFieldsWithModel(userId, dto, stage1)
+    const bundle = readLstbBundle(rawText)
+    const stage1 = readLstbDeterministically(dto, bundle.extraction)
+    const { extraction, stage, slot, securityBlocked }: ModelFill = bundle.multiple
+      ? { extraction: stage1, stage: 'deterministic', slot: null, securityBlocked: false }
+      : await this.fillEmptyFieldsWithModel(userId, dto, stage1)
 
     // Security Firewall: guarantees zero Steuer-ID/IBAN/PII anywhere in structured extraction
     checkPiiFree(extraction)
@@ -112,13 +115,16 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
     const filingYear = receiptFilingYear(extraction.taxYear, dto.taxYear)
     const holder = await this.resolveHolder(userId, dto, rawText, filingYear ?? dto.taxYear)
     const existingLstbConflict = await this.lstbService.existingValues(holder.targetUserId, filingYear ?? dto.taxYear)
-    const employer = readEmployer(dto)
-    const parsedSummary = lstbSummary(extraction, dto.taxYear)
+    const employer = bundle.multiple ? NO_SINGLE_EMPLOYER : readEmployer(dto)
+    const summary = lstbSummary(extraction, dto.taxYear)
+    const parsedSummary = bundle.splitRequired
+      ? { ...summary, summary: 'Die Bescheinigungen bitte einzeln prüfen. Person, Jahr, Steuerklasse, Zeitraum oder Lohn sind nicht eindeutig zusammenführbar.' }
+      : summary
 
     // Another year no longer blocks: the drafts go to the document's year and the response says so
     // (`yearConflict`, `draftsTaxYear`). Only a year the app does not keep stages nothing.
     const staged =
-      (dto.stageDraft ?? true) && filingYear !== null && holder.person !== null && !holder.personNotRecordable
+      !bundle.splitRequired && (dto.stageDraft ?? true) && filingYear !== null && holder.person !== null && !holder.personNotRecordable
         ? await this.stageDrafts(userId, dto, filingYear, { extraction, stage, slot, holder, summary: parsedSummary.summary, employerRead: employer.value !== null })
         : NOTHING_STAGED
 
@@ -127,7 +133,14 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
       receiptId: dto.receiptId ?? null,
       taxYearOnDocument: extraction.taxYear,
       yearConflict: yearConflictOf(extraction.taxYear, dto.taxYear),
-      existingLstbConflict,
+      existingLstbConflict: {
+        ...existingLstbConflict,
+        existing: {
+          bruttoarbeitslohn: existingLstbConflict.existing.bruttoarbeitslohn,
+          lohnsteuer: existingLstbConflict.existing.lohnsteuer,
+          sozialversicherung: existingLstbConflict.existing.sozialversicherung,
+        },
+      },
       ...lstbFieldDtos(extraction),
       employer,
       stagedActionIds: staged.stagedActionIds,
@@ -236,8 +249,7 @@ interface LstbHolder {
 }
 
 /** Stage 1: the Core rule. Only a PDF text layer may produce green values; OCR text is capped to `pruefen` (ADR-0060). */
-export function readLstbDeterministically(dto: ParseReceiptDto): LstbExtractionResult {
-  const parsed = parseLstbTextDeterministically(dto.rawText ?? '')
+export function readLstbDeterministically(dto: ParseReceiptDto, parsed = readLstbBundle(dto.rawText ?? '').extraction): LstbExtractionResult {
   return isFromOcr(dto) ? capOcrSourcedExtraction(parsed) : parsed
 }
 
@@ -257,6 +269,8 @@ export function textFallbackOf(validated: z.infer<typeof LSTB_STAGE2_SCHEMA>): P
   }
 }
 
+const NO_SINGLE_EMPLOYER: ParsedLstbResponseDto['employer'] = { value: null, status: 'pruefen', reason: 'missing' }
+
 /** The employer is read on the server only, from the text the device sent; it never goes to a model. */
 function readEmployer(dto: ParseReceiptDto): ParsedLstbResponseDto['employer'] {
   const read = extractLstbEmployer(dto.rawText ?? '')
@@ -270,7 +284,7 @@ function toFieldDto(f: LstbField) {
     value: f.value,
     status: f.status,
     sourceLines: [...f.sourceLines],
-    calculation: f.calculation.map((term) => ({ line: term.line, amount: term.amount })),
+    calculation: [...f.calculation],
     reason: f.reason,
   }
 }
@@ -296,7 +310,7 @@ export function lstbSummary(extraction: LstbExtractionResult, activeYear: number
     amountEur: gross,
     suggestedScreen: 'lstb',
     suggestedField: 'bruttoarbeitslohn',
-    suggestedValue: gross !== null ? String(gross) : null,
+    suggestedValue: gross,
     summary: `Lohnsteuerbescheinigung (${extraction.taxYear ?? activeYear}) analysiert.`,
     taxYear: extraction.taxYear ?? activeYear,
   }
@@ -305,14 +319,14 @@ export function lstbSummary(extraction: LstbExtractionResult, activeYear: number
 /** The drafts of one certificate: the three mask fields, then each further line it prints. */
 export function lstbDraftFields(extraction: LstbExtractionResult) {
   return [
-    { field: 'bruttoarbeitslohn' as const, label: 'Bruttoarbeitslohn (Zeile 3)', extracted: extraction.fields.bruttoarbeitslohn },
-    { field: 'lohnsteuer' as const, label: 'Einbehaltene Lohnsteuer (Zeile 4)', extracted: extraction.fields.lohnsteuer },
-    { field: 'sozialversicherung' as const, label: 'SV-Arbeitnehmeranteil (Zeilen 23, 25, 26, 27)', extracted: extraction.fields.sozialversicherung },
+    { field: 'bruttoarbeitslohn' as const, label: 'Bruttoarbeitslohn (Zeile 3)', extracted: toFieldDto(extraction.fields.bruttoarbeitslohn) },
+    { field: 'lohnsteuer' as const, label: 'Einbehaltene Lohnsteuer (Zeile 4)', extracted: toFieldDto(extraction.fields.lohnsteuer) },
+    { field: 'sozialversicherung' as const, label: 'SV-Arbeitnehmeranteil (Zeilen 23, 25, 26, 27)', extracted: toFieldDto(extraction.fields.sozialversicherung) },
     // The further lines the certificate prints, each as its own draft of the mask's field.
     ...LSTB_SCAN_LINES.filter((line) => extraction.lines[line].value !== null).map((line) => ({
       field: line,
       label: LINE_LABELS[line],
-      extracted: extraction.lines[line],
+      extracted: toFieldDto(extraction.lines[line]),
     })),
   ]
 }

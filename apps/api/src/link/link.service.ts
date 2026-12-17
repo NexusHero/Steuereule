@@ -1,3 +1,4 @@
+import { emptyMasterData, interviewMaritalStatus } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { HouseholdAccessService, linkActiveIn } from '../household-core/household-access.service.js'
 import { ForbiddenError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
@@ -6,9 +7,7 @@ import { withSystemDatabaseAccess } from '../common/database-identity.js'
 import { AuditService } from '../audit/audit.service.js'
 import { PROFILE_REPOSITORY, type ProfileRepository } from '../profile/profile.repository.js'
 import {
-  MASTER_DATA_FIELDS,
   MASTER_DATA_REPOSITORY,
-  type MasterDataRecord,
   type MasterDataRepository,
 } from '../master-data/master-data.repository.js'
 import { PARTNER_COUPLING_REPOSITORY, type PartnerCouplingRepository, type PartnerCouplingRecord } from './link.repository.js'
@@ -38,18 +37,6 @@ function newInvitation(now: Date): { code: string; invitationCodeHash: string; i
 
 function invitationValid(row: PartnerCouplingRecord, now: Date): boolean {
   return row.invitationCodeHash !== null && row.invitationCodeValidUntil !== null && row.invitationCodeValidUntil > now
-}
-
-function emptyMasterData(): MasterDataRecord {
-  const values = Object.fromEntries(MASTER_DATA_FIELDS.map((field) => [field, null])) as Pick<MasterDataRecord, (typeof MASTER_DATA_FIELDS)[number]>
-  return { ...values, religionEinwilligungAm: null }
-}
-
-/** Interview Familienstand → master data value; „Geschieden oder getrennt“ is two values there, so it is left to the user. */
-const MARITAL_STATUS_FROM_INTERVIEW: Readonly<Record<string, 'ledig' | 'verheiratet' | 'verwitwet'>> = {
-  Ledig: 'ledig',
-  Verheiratet: 'verheiratet',
-  Verwitwet: 'verwitwet',
 }
 
 @Injectable()
@@ -229,7 +216,7 @@ export class LinkService {
    * sets up the joint return when none is chosen yet. Nothing the user entered elsewhere is overwritten.
    */
   async adoptInterviewHousehold(userId: string, taxYear: number, answers: { readonly familienstand?: string | undefined }): Promise<void> {
-    const status = MARITAL_STATUS_FROM_INTERVIEW[answers.familienstand ?? '']
+    const status = interviewMaritalStatus(answers.familienstand)
     if (status === undefined) return
     const masterData = await this.masterDataRepository.findByUserId(userId)
     if (!masterData?.familienstand) {

@@ -79,9 +79,8 @@ export function score(entry, outcome) {
       continue
     }
     result.total += 1
-    // The LStB mask stores whole euros (amounts are integers end to end), so the document's cents are
-    // compared after rounding to the euro; the manifest holds the sum of the rounded lines (ADR-0093).
-    const ok = got.value !== null && Math.round(got.value) === Math.round(want)
+    // The test compares two parsed amounts without arithmetic. A single missing cent is a miss.
+    const ok = got.value === want
     if (ok) result.correct += 1
     else if (got.sure) {
       result.wrongButSure += 1

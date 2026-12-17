@@ -1,22 +1,21 @@
+import { answersFrom } from '../interview/answers.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { InvalidInputError } from '../common/domain-error.js'
 import {
   SALARY_CERTIFICATE_FIELDS,
+  SALARY_CERTIFICATE_SIGNED_FIELD,
   officialMonthlyRate,
   annualAverageRate,
-  chItemsAsCoreItems,
-  deserializeSalaryCertificateField,
   gatedIncomeTypes,
-  crossBorderChItems,
-  crossBorderFold,
-  isValidSalaryCertificateAmount,
+  crossBorderInRappen,
+  asCents,
+  type Rappen,
   isDailyBenefitSource,
   type SalaryCertificateAmountFieldId,
-  serializeSalaryCertificateField,
   actualRate,
   type Answers,
   type CalculationStatus,
-  type ChItem,
+  type MinorChItem,
   type SalaryCertificateValues,
   type ExchangeRate,
 } from '@steuereule/core'
@@ -32,29 +31,29 @@ import {
   type CrossBorderSalaryStatementRepository,
   type NGreDetails,
   N_GRE_TEXT_FIELDS,
+  N_GRE_AMOUNTS,
+  type SalaryCell,
 } from './ch-salary-certificate.repository.js'
 import type { SalaryCertificateFieldDto, PutSalaryCertificateFieldDto } from './dto/salary-certificate-field.dto.js'
 import type { PutExchangeRateDto, ExchangeRateDto } from './dto/exchange-rate.dto.js'
 import type { PutCrossBorderFactsDto } from './dto/cross-border-facts.dto.js'
 import type { ChItemDto, NGreDetailsDto, PutRemarksDto, PutNGreDto, PutProvisionDto } from './dto/ch-item.dto.js'
 import type { CalculationStatusDto, ChSalaryCertificateResponseDto } from './dto/ch-salary-certificate-response.dto.js'
-import { crossBorderStatusFromAnswers, exchangeRateFromRecord } from './salary-certificate-data.js'
+import { salaryRappenFromRecord, crossBorderStatusFromAnswers, exchangeRateFromRecord } from './salary-certificate-data.js'
 import { interviewOptions } from '../config/self-employment.js'
 
-function fieldsFromRecord(record: CrossBorderSalaryStatementRecord | null): { fields: SalaryCertificateFieldDto[]; values: SalaryCertificateValues } {
+function fieldsFromRecord(record: CrossBorderSalaryStatementRecord | null): { fields: SalaryCertificateFieldDto[]; values: SalaryCertificateValues<Rappen> } {
   const fields: SalaryCertificateFieldDto[] = []
-  const values: SalaryCertificateValues = {}
+  const values = salaryRappenFromRecord(record)
   for (const field of SALARY_CERTIFICATE_FIELDS) {
     if (field.kind !== 'chf-betrag') continue
-    const stored = record === null ? null : record.fields[field.id as keyof CrossBorderSalaryStatementRecord['fields']]
-    const value = deserializeSalaryCertificateField(stored, field.id)
+    const value = record === null ? null : record.fields[field.id as keyof CrossBorderSalaryStatementRecord['fields']]
     if (value === null) {
       fields.push({ id: field.id, digit: field.digit, kind: 'offen' })
     } else if (value === 'unklar') {
       fields.push({ id: field.id, digit: field.digit, kind: 'unklar' })
     } else {
       fields.push({ id: field.id, digit: field.digit, kind: 'erfasst', value })
-      values[field.id] = value
     }
   }
   return { fields, values }
@@ -67,40 +66,39 @@ function exchangeRateToDto(rate: ExchangeRate): ExchangeRateDto {
 
 function statusToDto(status: CalculationStatus): CalculationStatusDto {
   if (status.kind === 'bestimmt') {
-    return { kind: 'bestimmt', einnahmen: status.einnahmen, vorsorgeaufwand: status.vorsorgeaufwand, anrechnung: status.anrechnung }
+    return { kind: 'bestimmt', einnahmen: asCents(status.einnahmen), vorsorgeaufwand: asCents(status.vorsorgeaufwand), anrechnung: asCents(status.anrechnung) }
   }
   return {
     kind: 'offen',
-    einnahmen: status.einnahmen,
-    vorsorgeaufwand: status.vorsorgeaufwand,
-    anrechnung: status.anrechnung,
+    einnahmen: asCents(status.einnahmen),
+    vorsorgeaufwand: asCents(status.vorsorgeaufwand),
+    anrechnung: asCents(status.anrechnung),
     openItems: status.openItems,
     conflicts: status.conflicts,
     gated: [...status.gated],
   }
 }
 
-function itemToDto(items: ChItem): ChItemDto {
-  const kern = chItemsAsCoreItems(items)
+function itemToDto(items: MinorChItem & { role: string }): ChItemDto {
   return {
     id: items.id,
     kind: items.kind,
     ...(items.digit !== undefined ? { digit: items.digit } : {}),
     amountChf: items.amountChf,
     amountEur: items.amountEur,
-    role: kern?.role ?? 'einnahme',
+    role: items.role,
     exchangeRate: exchangeRateToDto(items.exchangeRate),
   }
 }
 
-function valueFromDto(dto: PutSalaryCertificateFieldDto, field: SalaryCertificateAmountFieldId): string | null {
+function valueFromDto(dto: PutSalaryCertificateFieldDto, field: SalaryCertificateAmountFieldId): SalaryCell {
   if (dto.kind === 'offen') return null
   if (dto.kind === 'unklar') return 'unklar'
   // Only Ziffer 7 may be negative (ADR-0093).
-  if (dto.value === undefined || !isValidSalaryCertificateAmount(dto.value, field)) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', 'kind "erfasst" requires a non-negative whole-CHF `wert`.')
+  if (dto.value === undefined || !Number.isSafeInteger(dto.value) || (dto.value < 0 && field !== SALARY_CERTIFICATE_SIGNED_FIELD)) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', 'kind "erfasst" requires a non-negative amount in whole rappen (except Ziffer 7).')
   }
-  return serializeSalaryCertificateField(dto.value, field)
+  return dto.value
 }
 
 
@@ -113,20 +111,20 @@ function nGreToDto(n: NGreDetails): NGreDetailsDto {
     arbeitgeberName: n.arbeitgeberName,
     arbeitgeberStrasse: n.arbeitgeberStrasse,
     arbeitgeberPlzOrt: n.arbeitgeberPlzOrt,
-    familienzulagenChf: number(n.familienzulagenChf),
-    krankentaggeldChf: number(n.krankentaggeldChf),
-    pkArbeitnehmerChf: number(n.pkArbeitnehmerChf),
-    pkArbeitgeberChf: number(n.pkArbeitgeberChf),
-    pkArbeitgeberGesamtChf: number(n.pkArbeitgeberGesamtChf),
-    steuerfreiesKrankentaggeldChf: number(n.steuerfreiesKrankentaggeldChf),
-    steuerfreiesUnfalltaggeldChf: number(n.steuerfreiesUnfalltaggeldChf),
+    familienzulagenChf: n.familienzulagenChf,
+    krankentaggeldChf: n.krankentaggeldChf,
+    pkArbeitnehmerChf: n.pkArbeitnehmerChf,
+    pkArbeitgeberChf: n.pkArbeitgeberChf,
+    pkArbeitgeberGesamtChf: n.pkArbeitgeberGesamtChf,
+    steuerfreiesKrankentaggeldChf: n.steuerfreiesKrankentaggeldChf,
+    steuerfreiesUnfalltaggeldChf: n.steuerfreiesUnfalltaggeldChf,
     taggeldQuelle: isDailyBenefitSource(n.taggeldQuelle) ? n.taggeldQuelle : null,
     krankentaggeldArbeitgeberProzent: number(n.krankentaggeldArbeitgeberProzent),
-    krankentaggeldArbeitgeberChf: number(n.krankentaggeldArbeitgeberChf),
+    krankentaggeldArbeitgeberChf: n.krankentaggeldArbeitgeberChf,
     nbuvArbeitgeberProzent: number(n.nbuvArbeitgeberProzent),
-    nbuvArbeitgeberChf: number(n.nbuvArbeitgeberChf),
+    nbuvArbeitgeberChf: n.nbuvArbeitgeberChf,
     specialCases: n.nGreSonderfaelle,
-    krankenkasseZusatzChf: number(n.krankenkasseZusatzChf),
+    krankenkasseZusatzChf: n.krankenkasseZusatzChf,
     kvZuschussAnspruch: n.kvZuschussAnspruch,
     familienzulagenImBruttolohn: n.familienzulagenImBruttolohn,
   }
@@ -143,9 +141,7 @@ export class ChSalaryCertificateService {
 
   private async answers(userId: string, taxYear: number): Promise<Answers> {
     const rows = await this.interviewRepository.findAllForUserAndYear(userId, taxYear)
-    const answers: Record<string, string> = {}
-    for (const row of rows) answers[row.questionId] = row.value
-    return answers as Answers
+    return answersFrom(rows)
   }
 
   private async toResponse(userId: string, taxYear: number, record: CrossBorderSalaryStatementRecord | null): Promise<ChSalaryCertificateResponseDto> {
@@ -155,29 +151,19 @@ export class ChSalaryCertificateService {
     const status = crossBorderStatusFromAnswers(answers, taxYear, record)
     const gated = gatedIncomeTypes(answers, interviewOptions())
 
-    const saeule3aChf = record === null || record.saeule3aChf === null ? undefined : Number(record.saeule3aChf)
-    const krankenkasseChf = record === null || record.krankenkasseChf === null ? undefined : Number(record.krankenkasseChf)
+    const saeule3aChf = record?.saeule3aChf ?? undefined
+    const krankenkasseChf = record?.krankenkasseChf ?? undefined
 
+    const provision = {
+      ...(saeule3aChf !== undefined ? { saeule3aChf } : {}),
+      ...(krankenkasseChf !== undefined ? { krankenkasseChf } : {}),
+    }
     let items: ChItemDto[] = []
     let foldStatus: CalculationStatusDto | null = null
     if (exchangeRate !== null && status !== null) {
-      const chItems = crossBorderChItems({
-        salaryCertificate: values,
-        ...(saeule3aChf !== undefined ? { saeule3aChf } : {}),
-        ...(krankenkasseChf !== undefined ? { krankenkasseChf } : {}),
-        exchangeRate,
-      })
-      items = chItems.map(itemToDto)
-      foldStatus = statusToDto(
-        crossBorderFold({
-          salaryCertificate: values,
-          ...(saeule3aChf !== undefined ? { saeule3aChf } : {}),
-          ...(krankenkasseChf !== undefined ? { krankenkasseChf } : {}),
-          status,
-          exchangeRate,
-          gated,
-        }),
-      )
+      const folded = crossBorderInRappen({ salaryCertificate: values, ...provision, status, exchangeRate, gated })
+      items = folded.items.map(itemToDto)
+      foldStatus = statusToDto(folded.summary)
     }
 
     return {
@@ -186,6 +172,7 @@ export class ChSalaryCertificateService {
       exchangeRate: exchangeRate === null ? null : exchangeRateToDto(exchangeRate),
       status,
       ...(status === null && answers['ch-nichtrueckkehrtage'] !== undefined && answers['ch-wohnsitz'] !== undefined ? { needsReturnFacts: true } : {}),
+      ...provision,
       items,
       foldStatus,
       nGre: nGreToDto(record?.nGre ?? EMPTY_N_GRE),
@@ -218,8 +205,8 @@ export class ChSalaryCertificateService {
   /** A field the request leaves out keeps its stored value; only `null` clears it (the mask saves one field at a time). */
   async setProvision(userId: string, taxYear: number, dto: PutProvisionDto): Promise<ChSalaryCertificateResponseDto> {
     const record = await this.repository.setProvision(userId, taxYear, {
-      ...(dto.saeule3aChf === undefined ? {} : { saeule3aChf: this.serializeOptional(dto.saeule3aChf) }),
-      ...(dto.krankenkasseChf === undefined ? {} : { krankenkasseChf: this.serializeOptional(dto.krankenkasseChf) }),
+      ...(dto.saeule3aChf === undefined ? {} : { saeule3aChf: this.provisionAmount(dto.saeule3aChf) }),
+      ...(dto.krankenkasseChf === undefined ? {} : { krankenkasseChf: this.provisionAmount(dto.krankenkasseChf) }),
     })
     return this.toResponse(userId, taxYear, record)
   }
@@ -233,6 +220,10 @@ export class ChSalaryCertificateService {
       const value = Object.hasOwn(given, field) ? given[field] : undefined
       if (value === undefined) continue
       details[field] = value === null ? null : String(value)
+    }
+    for (const field of N_GRE_AMOUNTS) {
+      const value = rest[field]
+      if (value !== undefined) details[field] = this.provisionAmount(value)
     }
     if (specialCases !== undefined) details.nGreSonderfaelle = specialCases
     if (kvZuschussAnspruch !== undefined) details.kvZuschussAnspruch = kvZuschussAnspruch
@@ -276,11 +267,10 @@ export class ChSalaryCertificateService {
     return this.toResponse(userId, taxYear, record)
   }
 
-  private serializeOptional(value: number | null | undefined): string | null {
-    if (value === null || value === undefined) return null
-    if (!isValidSalaryCertificateAmount(value)) {
-      throw new InvalidInputError('FIELD_VALUE_INVALID', 'A whole-CHF amount must be a non-negative integer.')
+  private provisionAmount(value: Rappen | null): Rappen | null {
+    if (value !== null && (!Number.isSafeInteger(value) || value < 0 || value > 99_999_999_900)) {
+      throw new InvalidInputError('FIELD_VALUE_INVALID', 'Expected a non-negative amount in whole rappen.')
     }
-    return String(value)
+    return value
   }
 }

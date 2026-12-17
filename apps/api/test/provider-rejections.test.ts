@@ -37,6 +37,22 @@ describe('an unhandled rejection ends the instance, but lets requests in flight 
   })
   afterEach(() => vi.useRealTimers())
 
+  it('keeps failure classes and source locations without echoing provider text', () => {
+    const logger = { warn: vi.fn(), error: vi.fn() }
+    installProviderRejectionGuard({
+      target: { on: ((_event: string, listener: (reason: unknown) => void) => (handler = listener)) as never },
+      logger, exit: vi.fn(),
+    })
+    handler(sdkError('Error reading from the stream secret-prompt'))
+    handler(new TypeError('secret-prompt\n    at /fake/secret-prompt.js:1:2'))
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('GoogleGenerativeAIError'))
+    const log = JSON.stringify([logger.warn.mock.calls, logger.error.mock.calls])
+    expect(log).toContain('TypeError')
+    expect(log).toContain('MESSAGE_WITHHELD')
+    expect(log).toContain('provider-rejections.test.ts:')
+    expect(log).not.toContain('secret-prompt')
+  })
+
   it('lets the leftover Gemini rejection pass with a warning and does not drain', () => {
     const drain = vi.fn(() => Promise.resolve())
     const logger = install(drain)

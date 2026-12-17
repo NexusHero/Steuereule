@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 // #450 5D — file uploads with `setInputFiles` and synthetic documents only:
 //  * Tab Belege: upload, preview (`receipt-file-modal`), delete with confirmation;
 //  * LStB scan: a text-layer PDF is read on the device, every field is confirmed one by one, nothing
@@ -48,6 +49,43 @@ async function retryPartialAssignment(page, api) {
   }
 }
 
+async function checkPdfPreview(page) {
+  const size = page.viewportSize()
+  const file = await pdf('Arbeitsmittel-lange-Rechnungsbezeichnung-Dezember-2025.pdf', ['Rechnung Monitor', 'Gesamtbetrag 1.234,56 EUR'])
+  const parsed = page.waitForResponse(r => r.url().endsWith('/v1/belege/parse') && r.request().method() === 'POST')
+  await page.getByTestId('belege-file-input').setInputFiles(file)
+  const response = await parsed
+  const body = await response.json()
+  if (!response.ok() || body.parsed?.originalAmount?.cent !== 123456 || body.parsed?.suggestedValue?.cent !== 123456) {
+    fail('The PDF and the work equipment proposal must both retain 123456 cents')
+  }
+  await page.getByText(file.name, { exact: true }).first().waitFor({ state: 'visible' })
+  await page.locator('[data-testid^="receipt-preview-"]').first().click()
+  const card = page.getByTestId('receipt-file-modal')
+  const download = card.getByRole('link', { name: 'Herunterladen' })
+  const close = page.getByTestId('receipt-file-close')
+  const large = await page.addStyleTag({ content: '[dir="auto"],a{font-size:24px!important;line-height:1.35!important}' })
+  try {
+    await page.setViewportSize({ width: 320, height: 640 })
+    for (const control of [close, download]) {
+      await control.click({ trial: true })
+      const outer = await card.boundingBox()
+      const box = await control.boundingBox()
+      if (!outer || !box || box.height < 44 || box.x < outer.x || box.x + box.width > outer.x + outer.width) {
+        fail('Both receipt actions must remain inside the card and at least 44 px high')
+      }
+    }
+    const [saved] = await Promise.all([page.waitForEvent('download'), download.click()])
+    if (saved.suggestedFilename() !== file.name || !file.buffer.equals(await readFile(await saved.path()))) {
+      fail('The receipt download must preserve the filename and exact PDF bytes')
+    }
+    await close.click()
+  } finally {
+    await large.evaluate(el => el.remove())
+    if (size) await page.setViewportSize(size)
+  }
+}
+
 async function main() {
   const { apiOrigin, webOrigin, sql, stop } = await startStack()
   browser = await launchBrowser()
@@ -83,6 +121,7 @@ async function main() {
     console.log(`[${TAG}] ✅ delete — only after the confirmation`)
 
     await retryPartialAssignment(page, api)
+    await checkPdfPreview(page)
 
     // --- LStB scan ---------------------------------------------------------------------------------
     const lstb = async () => call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb`)
@@ -103,7 +142,7 @@ async function main() {
     const scan = async (file) => page.locator('[data-testid="lstb-scan-file-input"]').setInputFiles(await file)
 
     await openLstb()
-    await scan(pdf('lstb-2025.pdf', syntheticLstbLines({ year: YEAR })))
+    await scan(pdf('lstb-2025.pdf', syntheticLstbLines({ year: YEAR, gross: 52_000.50 })))
     await page.locator('[data-testid="lstb-scan-draft-banner"]').waitFor({ state: 'visible', timeout: 60_000 }).catch(async (e) => { console.log('CARD', await page.locator('[data-testid="lstb-scan-card"]').innerText()); throw e })
     if ((await lstb()).bruttoarbeitslohn?.value) fail('Zero-Write: nothing may be stored before "Werte übernehmen"')
     console.log(`[${TAG}] ✅ scan — the draft is staged, nothing is stored yet (Zero-Write)`)
@@ -111,11 +150,12 @@ async function main() {
     // Confirm every field that still asks for a check, then take the values over.
     await confirmAllFields()
     await page.locator('[data-testid="lstb-scan-apply"]').click()
-    await until(async () => (await lstb()).bruttoarbeitslohn?.value, 54_320, 'the applied scan must store the gross wage', 20_000)
-    console.log(`[${TAG}] ✅ apply — the confirmed values are stored (gross 54.320 €)`)
+    await until(async () => (await lstb()).bruttoarbeitslohn?.value, 52_000.50, 'the applied scan must store the gross wage', 20_000)
+    console.log(`[${TAG}] ✅ apply — the confirmed values are stored (gross 52.000,50 €)`)
 
     // Overwrite dialog: a second scan with other amounts meets stored values.
     await openLstb()
+    await until(async () => /^52\.?000,50?$/.test(await page.getByTestId('lstb-bruttoarbeitslohn').inputValue()), true, 'the gross wage must retain its cents after reopening', 10_000)
     await scan(pdf('lstb-2025-neu.pdf', syntheticLstbLines({ year: YEAR, gross: 60_000, wageTax: 11_000 })))
     await page.locator('[data-testid="lstb-scan-draft-banner"]').waitFor({ state: 'visible', timeout: 60_000 })
     await confirmAllFields()
@@ -123,8 +163,8 @@ async function main() {
     await page.locator('[data-testid="lstb-overwrite-conflict-modal"]').waitFor({ state: 'visible', timeout: 15_000 })
     await page.locator('[data-testid="lstb-overwrite-cancel"]').click()
     await page.locator('[data-testid="lstb-overwrite-conflict-modal"]').waitFor({ state: 'detached', timeout: 10_000 })
-    if ((await lstb()).bruttoarbeitslohn?.value !== 54_320) fail('cancelling the overwrite dialog must keep the stored values')
-    console.log(`[${TAG}] ✅ lstb-overwrite-conflict-modal — cancel keeps 54.320 €`)
+    if ((await lstb()).bruttoarbeitslohn?.value !== 52_000.50) fail('cancelling the overwrite dialog must keep the stored values')
+    console.log(`[${TAG}] ✅ lstb-overwrite-conflict-modal — cancel keeps 52.000,50 €`)
     await page.locator('[data-testid="lstb-scan-apply"]').click()
     await page.locator('[data-testid="lstb-overwrite-conflict-modal"]').waitFor({ state: 'visible', timeout: 15_000 })
     await page.locator('[data-testid="lstb-overwrite-confirm"]').click()

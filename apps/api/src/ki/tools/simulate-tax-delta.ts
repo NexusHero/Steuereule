@@ -22,5 +22,6 @@ export const simulateTaxDeltaTool = toolHandler(['simulate_tax_delta'], async (_
   const simEffect = simRecord.ok
     ? await ctx.effectOf({ screen: target.screen, instance: simRecord.id, values: [[field.trim(), simValue.value]] }, simulatedDraftEffect(sim))
     : ({ beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, effect: 'not-computable', effectHint: simRecord.reason } as const)
+  if (!simEffect) return
   ctx.answer({ ok: true, previousValue: sim.previousValue, ...simEffect })
 })

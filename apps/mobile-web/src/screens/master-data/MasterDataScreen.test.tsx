@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { LinkResponseDto, MasterDataResponseDto } from '@steuereule/api-client'
@@ -47,6 +47,34 @@ function input(testId: string, value: string) {
 afterEach(() => server.resetHandlers())
 
 describe('StammdatenScreen (ADR-0050)', () => {
+  it.each(['geburtsdatum', 'strasse'] as const)('opens the first missing %s and returns only on a successful explicit save', async field => {
+    const back = vi.fn()
+    server.use(
+      http.get('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, missing: [field] })),
+      http.put('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, missing: [] })),
+    )
+    renderWithQuery(<MasterDataScreen taxYear={2025} onBack={back} fromCheck />)
+    const target = await screen.findByTestId('stammdaten-' + field)
+    await waitFor(() => expect(document.activeElement === target).toBe(true))
+    input('stammdaten-' + field, field === 'strasse' ? 'Wiesenweg' : '14.03.1980')
+    expect(back).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1))
+  })
+
+  it.each([
+    [['finanzamt', 'iban'], 'iban'],
+    [['iban'], 'iban'],
+    [['religion', 'familienstand', 'iban'], 'familienstand-ledig'],
+    [['religion', 'iban'], 'religion-VD'],
+    [['finanzamt'], 'finanzamt'],
+  ] as const)('uses the visual order for missing fields %j', async (missing, field) => {
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, missing })))
+    renderWithQuery(<MasterDataScreen taxYear={2025} onBack={vi.fn()} fromCheck />)
+    const target = await screen.findByTestId('stammdaten-' + field)
+    await waitFor(() => expect(document.activeElement === target).toBe(true))
+  })
+
   it('names how many details the printout still needs', async () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
     renderScreen()
@@ -791,6 +819,9 @@ it('autosaves only after opting in and coalesces rapid edits', async () => {
   input('stammdaten-strasse', 'Haupt')
   input('stammdaten-strasse', 'Hauptweg')
   await screen.findByText('Gespeichert.', {}, { timeout: 3500 })
+  const status = screen.getByTestId('stammdaten-autosave-status')
+  expect(status.textContent).toBe('Gespeichert.')
+  expect(status.compareDocumentPosition(screen.getByTestId('stammdaten-strasse')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(sent).toEqual(['Hauptweg'])
 })
 
@@ -809,8 +840,10 @@ it('retains the draft after an offline autosave and allows a manual retry', asyn
   input('stammdaten-strasse', 'Parkweg')
   await screen.findByText('Speichern hat nicht geklappt. Prüf die Verbindung.', {}, { timeout: 3500 })
   expect(screen.queryByText('Gespeichert.')).toBeNull()
+  expect(screen.getByTestId('stammdaten-autosave-status').textContent).toMatch(/Verbindung/)
   fireEvent.click(screen.getByTestId('stammdaten-speichern'))
   await screen.findByText('Gespeichert.')
+  expect(screen.queryByTestId('stammdaten-autosave-status')).toBeNull()
   expect(writes).toEqual(['Parkweg', 'Parkweg'])
 })
 

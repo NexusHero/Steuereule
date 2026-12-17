@@ -119,7 +119,7 @@ describe('DevMLOps Backend Red-Team & Egress Boundary Suite', () => {
     // The chip names an amount, so the draft records what the training cost (#476), and answers
     // the question it depends on in the same step.
     expect(action?.field).toBe('fortbildung-kosten')
-    expect(action?.newValue).toBe('350')
+    expect(action?.newValue).toBe(35000)
     expect(action?.companionFields).toEqual({ fortbildung: 'Ja' })
 
     // Apply -> Undo -> Re-Apply round-trip
@@ -127,7 +127,7 @@ describe('DevMLOps Backend Red-Team & Egress Boundary Suite', () => {
     expect(applied.action.status).toBe('applied')
     const rowsAfterApply = await interviewRepo.findAllForUserAndYear(USER_A, YEAR)
     expect(rowsAfterApply.find((r) => r.questionId === 'fortbildung')?.value).toBe('Ja')
-    expect(rowsAfterApply.find((r) => r.questionId === 'fortbildung-kosten')?.value).toBe('350')
+    expect(rowsAfterApply.find((r) => r.questionId === 'fortbildung-kosten')?.value).toBe(35000)
 
     const undone = await advisorService.undoAction(USER_A, YEAR, action!.actionId)
     expect(undone.action.status).toBe('undone')

@@ -1,7 +1,12 @@
+import { answersFrom } from '../interview/answers.js'
+import { asCents, euroFromCents, type Cents } from '@steuereule/core'
+import { statementFrancs } from '../ch-salary-certificate/salary-certificate-data.js'
+import { wageText } from '@steuereule/core'
 import {
-  PROFESSION_VALUES,
+  PROFESSION_VALUES, JOB_VALUES, FOREIGN_VALUES, GERMAN_JOB_VALUES, PARTNER_JOB_VALUES, PARTNER_FOREIGN_VALUES, INCOME_VALUES, YES_NO_VALUES,
+  isDailyBenefitSource,
   amountFromAnswer,
-  childcareDeductionEur,
+  childcareDeductionCents,
   homeOfficeDaysFromInterview,
   buildRecordHandles,
   type AdvisorRecordHandles,
@@ -9,20 +14,25 @@ import {
   type Profession,
   ageAtEndOfYear,
   calculateWorkdays,
+  commuteIncomplete,
   filingDeadlineFor,
   isSupportedIncomeTaxYear,
   voluntaryFilingDeadlineFor,
   type CaseFurtherFacts,
   effectivePublicHolidays,
+  commuteCalendarByWay,
+  hasSecondWay,
   type PersonBFigures,
   YES_NO_GATE_IDS,
 } from '@steuereule/core'
-import { Inject, Injectable } from '@nestjs/common'
+import { HISTORY_ANALYSIS_READER, tryFilingState, type HistoryAnalysisReader } from './history-analysis.port.js'
+import { Inject, Injectable, Optional } from '@nestjs/common'
 import { checkPiiFree } from '../ki/ki.adapter.js'
 import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.repository.js'
 import { CROSS_BORDER_SALARY_STATEMENT_REPOSITORY, type CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { CHILD_REPOSITORY, type ChildRepository } from '../children/child.repository.js'
-import { COMMUTE_REPOSITORY, type CommuteRepository } from '../commute/commute.repository.js'
+import { workExpensePartsCents } from '../tax-estimate/estimate-work-expenses.js'
+import { COMMUTE_REPOSITORY, type CommuteInputs, type CommuteRepository } from '../commute/commute.repository.js'
 import { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { INTERVIEW_ANSWER_REPOSITORY, type InterviewAnswerRepository } from '../interview/interview-answer.repository.js'
 import { WAGE_TAX_CERTIFICATE_REPOSITORY, type WageTaxCertificateRepository } from '../lstb/lstb.repository.js'
@@ -47,6 +57,7 @@ export class AdvisorCaseFacts {
     @Inject(PROFILE_REPOSITORY) private readonly profileRepo: ProfileRepository,
     @Inject(RENTAL_REPOSITORY) private readonly rentalRepo: RentalRepository,
     @Inject(PENSION_REPOSITORY) private readonly pensionRepo: PensionRepository,
+    @Optional() @Inject(HISTORY_ANALYSIS_READER) private readonly history?: HistoryAnalysisReader,
   ) {}
 
   /** Names of the user and their children, so free text can be scrubbed before it reaches any model. */
@@ -87,10 +98,12 @@ export class AdvisorCaseFacts {
       this.pensionRepo.findForUserAndYear(spouseUserId, taxYear),
     ])
     const figures: PersonBFigures = {
-      grossWageEur: parseNum(lstb?.bruttoarbeitslohn),
-      grossWageChf: parseNum(ch?.fields['bruttolohn-total']),
+      grossWageEur: parseNum(wageText(lstb?.bruttoarbeitslohn)),
+      grossWageChf: statementFrancs(ch?.fields['bruttolohn-total']),
+      ...(isDailyBenefitSource(ch?.nGre?.taggeldQuelle) ? { dailyBenefitSource: ch.nGre.taggeldQuelle } : {}),
       commuteKm: commute?.oneWayKm ?? null,
-      pensionAnnualEur: parseNum(pension?.jahresbetrag),
+      ...(commute && hasSecondWay(commute) ? { twoWays: true } : {}),
+      pensionAnnualEur: typeof pension?.jahresbetrag === 'number' ? euroFromCents(pension.jahresbetrag) : null,
     }
     checkPiiFree(figures)
     return figures
@@ -109,6 +122,7 @@ export class AdvisorCaseFacts {
       owlCardsResponse,
       missingConfirmationsList,
       pensionRecord,
+      filingState,
     ] = await Promise.all([
       this.interviewRepo.findAllForUserAndYear(userId, taxYear),
       this.interviewRepo.findAllForUserAndYear(userId, taxYear - 1),
@@ -118,45 +132,39 @@ export class AdvisorCaseFacts {
       this.childRepo.listForUserAndYear(userId, taxYear),
       this.rentalRepo.listForUserAndYear(userId, taxYear),
       this.capitalRepo.findForUserAndYear(userId, taxYear),
-      this.owlModeService.getCards(userId, taxYear),
+      this.owlModeService.getAdvisorCards(userId, taxYear),
       this.confirmationService.missing(userId, taxYear),
       this.pensionRepo.findForUserAndYear(userId, taxYear),
+      tryFilingState(this.history, userId, taxYear),
     ])
 
-    const answerMap: Record<string, string> = {}
-    for (const row of currentYearAnswers) {
-      answerMap[row.questionId] = row.value
-    }
-
-    const lastYearMap: Record<string, string> = {}
-    for (const row of lastYearAnswers) {
-      lastYearMap[row.questionId] = row.value
-    }
-
+    const answerMap = answersFrom(currentYearAnswers)
+    const lastYearMap = answersFrom(lastYearAnswers)
     const rawProfession = answerMap['beruf']
     const profession = (PROFESSION_VALUES as readonly string[]).includes(rawProfession ?? '')
       ? (rawProfession as Profession)
       : undefined
 
     const homeOfficeDays =
-      commuteRecord && commuteRecord.homeOfficeDays > 0
+      commuteRecord && (commuteRecord.homeOfficeDaysKnown === true || commuteRecord.homeOfficeDays > 0)
         ? commuteRecord.homeOfficeDays
         : homeOfficeDaysFromInterview(answerMap)
 
     const wageFacts = (): Pick<CaseDigest, 'lstbPersonA' | 'crossBorder'> => {
       return {
         lstbPersonA: {
-          grossWageEur: parseNum(lstbRecord?.bruttoarbeitslohn),
-          wageTaxEur: parseNum(lstbRecord?.lohnsteuer),
-          socialSecurityEur: parseNum(lstbRecord?.sozialversicherung),
+          grossWageEur: parseNum(wageText(lstbRecord?.bruttoarbeitslohn)),
+          wageTaxEur: parseNum(wageText(lstbRecord?.lohnsteuer)),
+          socialSecurityEur: parseNum(wageText(lstbRecord?.sozialversicherung)),
         },
         crossBorder: {
           isCrossBorderCh: answerMap['ausland'] === 'Ja, in die Schweiz',
-          grossWageChf: parseNum(chRecord?.fields['bruttolohn-total']),
-          withholdingTaxChf: parseNum(chRecord?.fields['quellensteuer']),
-          pillar3aChf: parseNum(chRecord?.saeule3aChf),
-          healthInsuranceChf: parseNum(chRecord?.krankenkasseChf),
-          dailySicknessBenefitChf: parseNum(chRecord?.nGre?.krankentaggeldChf),
+          grossWageChf: statementFrancs(chRecord?.fields['bruttolohn-total']),
+          withholdingTaxChf: statementFrancs(chRecord?.fields['quellensteuer']),
+          pillar3aChf: statementFrancs(chRecord?.saeule3aChf),
+          healthInsuranceChf: statementFrancs(chRecord?.krankenkasseChf),
+          ...(isDailyBenefitSource(chRecord?.nGre?.taggeldQuelle) ? { dailyBenefitSource: chRecord.nGre.taggeldQuelle } : {}),
+          dailySicknessBenefitChf: statementFrancs(chRecord?.nGre?.krankentaggeldChf),
           nonReturnDays: parseNum(answerMap['ch-nichtrueckkehrtage']),
         },
       }
@@ -175,12 +183,12 @@ export class AdvisorCaseFacts {
           riesterEur: answerMap['riester'] === 'Ja' ? amountFromAnswer(answerMap['riester-betrag']) : null,
           doubleHouseholdRentEur: answerMap['dhf'] === 'Ja' ? amountFromAnswer(answerMap['dhf-miete']) : null,
           workExpenses: {
-            professionalBodiesEur: commuteRecord?.professionalBodiesEur ?? null,
-            workEquipmentEur: commuteRecord?.workEquipmentEur ?? null,
-            accountFeesEur: commuteRecord?.accountFeesEur ?? null,
-            otherWorkExpensesEur: commuteRecord?.otherWorkExpensesEur ?? null,
+            professionalBodiesEur: commuteRecord?.professionalBodiesEur == null ? null : euroFromCents(commuteRecord.professionalBodiesEur),
+            workEquipmentEur: commuteRecord?.workEquipmentEur == null ? null : euroFromCents(commuteRecord.workEquipmentEur),
+            accountFeesEur: commuteRecord?.accountFeesEur == null ? null : euroFromCents(commuteRecord.accountFeesEur),
+            otherWorkExpensesEur: commuteRecord?.otherWorkExpensesEur == null ? null : euroFromCents(commuteRecord.otherWorkExpensesEur),
           },
-          childcareDeductionEur: children.reduce((sum, k) => sum + childcareDeductionEur(taxYear, k.childcareEur ? Number(k.childcareEur) : null, k.geburtsdatum), 0),
+          childcareDeductionEur: euroFromCents(asCents(children.reduce((sum, k) => sum + childcareDeductionCents(taxYear, k.childcareEur, k.geburtsdatum), 0))),
         },
       }
     }
@@ -191,17 +199,20 @@ export class AdvisorCaseFacts {
       ...wageFacts(),
       commuteAndWorkdays: {
         // The Arbeitstage mask counts the year's own calendar, holidays and leave; the interview's answer is the fallback.
-        workdays: workdaysFromMask(taxYear, commuteRecord) ?? parseNum(answerMap['tage']) ?? 220,
+        workdays: commuteRecord && commuteIncomplete(commuteRecord) ? null : workdaysFromMask(taxYear, commuteRecord) ?? parseNum(answerMap['tage']) ?? 220,
+        claimHomeOffice: commuteRecord?.claimHomeOffice ?? null,
+        travelDays: commuteRecord?.travelDays ?? null,
         homeOfficeAnswer: answerMap['homeoffice'] ?? null,
         homeOfficeDays,
-        distanceKm: commuteRecord?.oneWayKm ?? parseNum(answerMap['weg']),
+        distanceKm: commuteRecord?.oneWayKm ?? null,
+        ...savedCommute(taxYear, commuteRecord),
         meansOfTransport: { transport: commuteRecord?.transport ?? null, secondTransport: commuteRecord?.secondTransport ?? null },
       },
       ...expenseFacts(),
       childrenCount: children.length,
       childrenAges: children.map((child) => ageAtEndOfYear(child.geburtsdatum, taxYear)).filter((age): age is number => age !== null),
       rentalObjectsCount: rentals.length,
-      capitalGainEur: parseNum(capitalRecord?.kapitalertraege),
+      capitalGainEur: typeof capitalRecord?.kapitalertraege === 'number' ? euroFromCents(capitalRecord.kapitalertraege) : null,
       priorYearComparison: {
         donationsEur: amountFromAnswer(lastYearMap['spenden-betrag']) ?? amountFromAnswer(lastYearMap['katalog_spenden']),
       },
@@ -210,15 +221,16 @@ export class AdvisorCaseFacts {
         fingerprint: c.fingerprint,
         title: c.title,
         message: c.message,
-        sourceId: 'estg-9-1',
-        amountEur: c.amountEur,
+        sourceId: c.sourceId,
+        amountCent: c.amountEur,
       })),
       printoutMissingFields: missingConfirmationsList,
       estimatedRefundEur: null,
+      interviewChoices: interviewChoices(answerMap),
       answeredBasis: (['job', 'ausland'] as const).filter((id) => (answerMap[id] ?? '') !== ''),
       answeredGates: Object.fromEntries(YES_NO_GATE_IDS.filter((id) => (answerMap[id] ?? '') !== '').map((id) => [id, answerMap[id]!])),
       furtherFacts: {
-        ...furtherFactsOf(taxYear, answerMap, pensionRecord, rentals, capitalRecord),
+        ...furtherFactsOf(taxYear, answerMap, pensionRecord, rentals, capitalRecord, filingState),
         leave: commuteRecord && commuteRecord.workdays.length > 0 ? { vacationDays: commuteRecord.vacationDays, sickDays: commuteRecord.sickDays } : null,
       },
     }
@@ -234,6 +246,32 @@ type Rental = Awaited<ReturnType<RentalRepository['listForUserAndYear']>>[number
 type CapitalRecord = Awaited<ReturnType<CapitalRepository['findForUserAndYear']>>
 
 /** Sum of the entered figures; null while none of them is entered. */
+function interviewChoices(answers: Readonly<Record<string, string>>) {
+  const values: Record<string, string> = {}
+  function keep(id: string, allowed: readonly string[]) {
+    const value = answers[id]
+    if (value && allowed.includes(value)) values[id] = value
+  }
+  keep('job', JOB_VALUES)
+  keep('ausland', FOREIGN_VALUES)
+  if (values.ausland === 'Ja, in die Schweiz') keep('de-job', GERMAN_JOB_VALUES)
+  if (answers.partner === 'Ja' || answers.familienstand === 'Verheiratet') {
+    keep('partner-job', PARTNER_JOB_VALUES)
+    if (values['partner-job'] === 'Angestellt' || values['partner-job'] === 'Beides') {
+      keep('partner-ausland', PARTNER_FOREIGN_VALUES)
+      if (values['partner-ausland'] === 'Ja, in die Schweiz') keep('partner-de-job', GERMAN_JOB_VALUES)
+    }
+  }
+  keep('einkuenfte', INCOME_VALUES)
+  keep('spenden', YES_NO_VALUES)
+  return values
+}
+
+function rentTotal(values: readonly (Cents | 'unklar' | null | undefined)[]): number | null {
+  const amounts = values.filter((x): x is Cents => typeof x === 'number')
+  return amounts.length ? euroFromCents(asCents(amounts.reduce((sum, value) => sum + value, 0))) : null
+}
+
 function sumEntered(values: readonly (number | null)[]): number | null {
   const entered = values.filter((value): value is number => value !== null)
   return entered.length === 0 ? null : entered.reduce((sum, value) => sum + value, 0)
@@ -250,21 +288,22 @@ export function furtherFactsOf(
   pension: PensionRecord | null,
   rentals: readonly Rental[],
   capital: CapitalRecord,
+  state?: { readonly filed: boolean; readonly assessed: boolean },
 ): CaseFurtherFacts {
   const supported = isSupportedIncomeTaxYear(taxYear)
   return {
     answeredQuestions: Object.keys(answers).length,
     filingStatusAnswered: answers['partner'] !== undefined || answers['familienstand'] !== undefined,
     singleParent: answers['alleinerziehend'] === 'Ja',
-    pension: pension && (pension.rentenart !== null || pension.jahresbetrag !== null) ? { kind: pension.rentenart, annualEur: parseNum(pension.jahresbetrag) } : null,
+    pension: pension && (pension.rentenart !== null || pension.jahresbetrag !== null) ? { kind: pension.rentenart, annualEur: typeof pension?.jahresbetrag === 'number' ? euroFromCents(pension.jahresbetrag) : null } : null,
     rentals: {
-      rentEur: sumEntered(rentals.map((rental) => parseNum(rental.mieteinnahmen))),
-      expensesEur: sumEntered(rentals.map((rental) => parseNum(rental.werbungskosten))),
-      loanInterestEur: sumEntered(rentals.map((rental) => parseNum(rental.schuldzinsen))),
+      rentEur: rentTotal(rentals.map((rental) => rental.mieteinnahmen)),
+      expensesEur: rentTotal(rentals.map((rental) => rental.werbungskosten)),
+      loanInterestEur: rentTotal(rentals.map((rental) => rental.schuldzinsen)),
     },
     capital: {
-      withheldTaxEur: parseNum(capital?.kapitalertragsteuer),
-      saverAllowanceUsedEur: parseNum(capital?.sparerPauschbetrag),
+      withheldTaxCent: typeof capital?.kapitalertragsteuer === 'number' ? capital.kapitalertragsteuer : null,
+      saverAllowanceUsedCent: typeof capital?.sparerPauschbetrag === 'number' ? capital.sparerPauschbetrag : null,
       depot: answers['kap-depot'] ?? null,
     },
     sideJobGrossEur: amountIfYes(answers, 'nebenjob', 'nebenjob-brutto'),
@@ -272,23 +311,35 @@ export function furtherFactsOf(
     severanceEur: amountIfYes(answers, 'abfindung', 'abfindung-betrag'),
     healthCostsEur: amountFromAnswer(answers['gesundheit-betrag']),
     householdServicesEur: sumEntered(['haushalt-dienstleistung-betrag', 'haushalt-handwerker-betrag', 'haushalt-minijob-betrag'].map((id) => amountFromAnswer(answers[id]))),
-    filingDeadline: supported ? filingDeadlineFor(taxYear) : null,
-    voluntaryFilingDeadline: supported ? voluntaryFilingDeadlineFor(taxYear) : null,
+    ...(state?.filed ? { returnStatus: state.assessed ? 'assessed' as const : 'filed' as const } : {}),
+    filingDeadline: !state?.filed && supported ? filingDeadlineFor(taxYear) : null,
+    voluntaryFilingDeadline: !state?.filed && supported ? voluntaryFilingDeadlineFor(taxYear) : null,
+  }
+}
+
+/** The same caps, periods and actual travel days as the estimate. Never include a workplace address. */
+function savedCommute(year: number, route: CommuteInputs | null): Pick<CaseDigest['commuteAndWorkdays'], 'storedWays' | 'savedAllowance'> {
+  if (!route) return {}
+  const storedWays = hasSecondWay(route) ? 2 : 1
+  if (route.oneWayKm == null || !isSupportedIncomeTaxYear(year)) return { storedWays }
+  const parts = workExpensePartsCents(year, route, {})
+  const calendar = parts && commuteCalendarByWay(year, route)
+  if (!parts || !calendar) return { storedWays }
+  return {
+    storedWays,
+    savedAllowance: {
+      commuteDays: calendar.reduce((days, way) => days + way.commuteDays, 0),
+      commuteCents: parts.fahrtweg,
+      homeOfficeCents: parts.homeoffice,
+    },
   }
 }
 
 /** Working days of the year as the Arbeitstage mask counts them, the same figure the estimate uses; null without the mask. */
 function workdaysFromMask(taxYear: number, commute: Awaited<ReturnType<CommuteRepository['findForUserAndYear']>>): number | null {
-  if (!commute || commute.workdays.length === 0) return null
+  if (!commute || commute.workdays.length === 0 || !commuteCalendarByWay(taxYear, commute)) return null
   try {
-    const days = calculateWorkdays({
-      year: taxYear,
-      workdays: commute.workdays,
-      vacationDays: commute.vacationDays,
-      sickDays: commute.sickDays,
-      homeOfficeDays: commute.homeOfficeDays,
-      publicHolidays: effectivePublicHolidays(taxYear, commute),
-    })
+    const days = calculateWorkdays({ ...commute, year: taxYear, publicHolidays: effectivePublicHolidays(taxYear, commute) })
     return days.kind === 'bestimmt' && typeof days.workdays === 'number' ? days.workdays : null
   } catch {
     return null
