@@ -113,12 +113,14 @@ function readBlock(block: readonly string[], name: string, insuredNo: string | n
   const rows = detail.length > 0 ? detail : premiumLines
   const premiumCents = rows.length > 0 ? rows.reduce((s, l) => s + lastAmount(l)!, 0) : total ? lastAmount(total)! : 0
   const selfLine = block.find((l) => /total\s+selbstgetragene|total\s+ihres\s+kostenanteils/i.test(l) && lastAmount(l) !== null)
-  // OCR can join a month count to a premium ("12 350.00"). Only accept a
-  // plain space as grouping when a separate, unambiguous total confirms it.
-  const ambiguous = (line: string) => lastToken(line)?.includes(' ') === true
-  if (rows.some(ambiguous) && (!total || ambiguous(total) || lastAmount(total) !== premiumCents)) return null
-  if (!rows.length && total && ambiguous(total)) return null
-  if (selfLine && ambiguous(selfLine)) return null
+  // OCR can join a month count to a premium ("12 350.00") using any of the
+  // spaces accepted by CHF. Check the detail sum against the annual total.
+  // The total itself can use a typographic thousands separator, not a column gap.
+  const plainGap = (line: string) => lastToken(line)?.includes(' ') === true
+  const spacedDetail = rows.some(line => /\s/u.test(lastToken(line) ?? ''))
+  if (spacedDetail && (!total || plainGap(total) || lastAmount(total) !== premiumCents)) return null
+  if (!rows.length && total && plainGap(total)) return null
+  if (selfLine && plainGap(selfLine)) return null
   const period = premiumLines.map((l) => /\d{2}\.\d{2}\.\d{4}\s*-\s*\d{2}\.\d{2}\.\d{4}/.exec(l)?.[0]).find(Boolean) ?? null
   return { name: name.trim(), insuredNo: insuredNo?.replace(/\s/g, '') || null, premiumCents, selfBorneCents: selfLine ? lastAmount(selfLine)! : 0, period }
 }

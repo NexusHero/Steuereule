@@ -36,13 +36,24 @@ const FAMILY = [
 ].join('\n')
 
 describe('parseChHealthStatement', () => {
-  it.each(['12 350.00', 'Monate 12 350.00', '4 250.00'])('refuses an ambiguous column %s that conflicts with the annual total', value => {
+  it.each(['12 350.00', 'Monate 12 350.00', '4 250.00', '12\u00a0350.00', '12\u202f350.00'])('refuses an ambiguous column %s that conflicts with the annual total', value => {
     const text = PER_PERSON.replace("2'001.00", value).replace("2'001.00", "4'200.00")
-    expect(parseChHealthStatement(text).insured).toEqual([])
+    expect(parseChHealthStatement(text)).toMatchObject({ insured: [], ambiguousAmount: true })
   })
 
-  it('accepts a space in a detail amount confirmed by the total', () => {
-    expect(parseChHealthStatement(PER_PERSON.replace("2'001.00", '2 001.00')).insured[0]?.premiumCents).toBe(200100)
+  it.each([' ', '\u00a0', '\u202f'])('accepts a detail grouping %j confirmed by the total', separator => {
+    expect(parseChHealthStatement(PER_PERSON.replace("2'001.00", `2${separator}001.00`)).insured[0]?.premiumCents).toBe(200100)
+  })
+
+  it.each([' ', '\u00a0', '\u202f'])('holds an unconfirmed month column %j for review', separator => {
+    const text = PER_PERSON.replace("2'001.00", `12${separator}350.00`).replace("Total Versicherungspramien 2'001.00", '')
+    expect(parseChHealthStatement(text)).toMatchObject({ insured: [], ambiguousAmount: true })
+  })
+
+  it('keeps the other family member when a non-breaking space joins the months to a premium', () => {
+    const read = parseChHealthStatement(FAMILY.replace("0.00         1'400.00", '0.00         12\u00a0350.00'))
+    expect(read.ambiguousAmount).toBe(true)
+    expect(read.insured.map(p => p.name)).toEqual(['LINA BEISPIEL'])
   })
 
   it.each(['2001.35', '2’001.35', '2\u202f001.35', '2001,35'])('reads the entire premium in %s without dropping thousands', (amount) => {

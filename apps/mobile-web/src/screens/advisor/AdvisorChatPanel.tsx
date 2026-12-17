@@ -12,7 +12,7 @@ import { Icon } from '../../icons/Icon'
 import { useStickToBottom } from './chat/useStickToBottom'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './AdvisorChatPanel.styles'
-import type { AdvisorChatPanelProps } from './AdvisorChat.types'
+import type { AdvisorChatLiveStream, AdvisorChatPanelProps } from './AdvisorChat.types'
 import { liveStream } from './AdvisorChatHelpers'
 import { useAdvisorChat } from './useAdvisorChat'
 import { AdvisorChatMessage } from './AdvisorChatMessage'
@@ -51,6 +51,12 @@ function useHouseholdPrompt(householdContext: AdvisorChatPanelProps['householdCo
   }
 }
 
+/** A provider failure already explains the local rules next to the affected answer. */
+function needsRulesNotice(stream: AdvisorChatLiveStream, messages: AdvisorChatPanelProps['messages']) {
+  const last = messages.at(-1)
+  return stream.basisMode && !stream.isSending && last?.role === 'assistant' && !last.meta?.modelFailure
+}
+
 export function AdvisorChatPanel({
   model = {},
   stream: streamProp,
@@ -79,7 +85,7 @@ export function AdvisorChatPanel({
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(theme)
   const stream = liveStream(streamProp)
-  const { isSending, chatError, basisMode } = stream
+  const { chatError } = stream
   const { onAttachReceipt, onAttachReceiptFile } = receipts
   const chat = useAdvisorChat({
     model,
@@ -149,8 +155,7 @@ export function AdvisorChatPanel({
       {preflight.below}
       {preflight.offer}
       {householdSetup}
-      {/* A provider failure already explains the rules next to the affected answer. */}
-      {basisMode && !isSending && !isEmpty && !messages.at(-1)?.meta?.modelFailure ? (
+      {needsRulesNotice(stream, messages) ? (
         <Text style={styles.streamStepText} testID="advisor-basis-mode">
           {tr('advisor.chat.basisMode')}
         </Text>

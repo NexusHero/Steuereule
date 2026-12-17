@@ -86,6 +86,9 @@ describe('payment terms and actual settlements', () => {
     'Zahlbar sofort ohne Abzug, Teilzahlung nach Absprache möglich.',
     'Für Vorauszahlungen gewähren wir 2 % Skonto.',
     'Eine Anzahlung wurde nicht geleistet.',
+    'Abschläge wurden keine geleistet.',
+    'Teilzahlungen wurden bisher keine verrechnet.',
+    'Eine Anzahlung wurde noch keine erhalten.',
     'Keine Abschlagszahlung von 200,00 EUR vereinbart',
     'Teilzahlung von 100,00 € nach Absprache möglich',
     'Ohne Anzahlung von 200,00 EUR',
@@ -106,6 +109,8 @@ describe('payment terms and actual settlements', () => {
     'Abzüglich Akontozahlung 200,00 EUR',
     'Abschlagszahlung 200,00       EUR bereits bezahlt',
     'Keine Anzahlung, abzüglich Teilzahlung 200,00 EUR',
+    'Abschläge wurden keine geleistet, Anzahlung 200,00 EUR erhalten.',
+    'Abschlagszahlung 200,00 EUR erhalten, Teilzahlungen wurden keine geleistet.',
     'Schlussrechnung', '1. Abschlagsrechnung', 'Abzüglich Abschlag 100,00 €', 'Anzahlung erhalten: 25,00 EUR', 'abzgl. Teilzahlung -30,00'])('holds %s for reconciliation', line => {
     expect(parseCraftsmanInvoice(line + '\n' + STATED).settlement).toBe(true)
   })
