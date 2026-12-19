@@ -1,3 +1,6 @@
+import { CapitalService } from '../src/capital/capital.service.js'
+import { FakeTaxYearRepository } from './fakes/fake-tax-year.repository.js'
+import { displayDraft } from '../src/common/draft-money.js'
 import { taxDocumentValue } from '../src/common/tax-document-value.js'
 // Reading three German tax documents through the one upload pipeline (ADR-0097): the bank's Steuerbescheinigung,
 // the Rentenbezugsmitteilung and the Vorauszahlungsbescheid. Each becomes owl drafts for its mask (Zero-Write).
@@ -7,7 +10,8 @@ import { DocumentParseRegistry } from '../src/receipt/parse/document-parse.regis
 import { CapitalCertificateParseStrategy } from '../src/tax-document-scan/capital-certificate.parse-strategy.js'
 import { PensionNoticeParseStrategy } from '../src/tax-document-scan/pension-notice.parse-strategy.js'
 import { PrepaymentNoticeParseStrategy } from '../src/tax-document-scan/prepayment-notice.parse-strategy.js'
-import { buildAdvisorTestKit } from './fakes/advisor-test-kit.js'
+import { asCents } from '@steuereule/core'
+import { buildAdvisorTestKit, collect, doneEvent, ScriptedAdvisorEngine } from './fakes/advisor-test-kit.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 
 const USER = 'user-a'
@@ -61,6 +65,77 @@ function setUp() {
 }
 
 describe('the bank’s Steuerbescheinigung (§ 45a EStG)', () => {
+  const amounts = { kapitalertraege: asCents(123400), sparerPauschbetrag: asCents(0), kapitalertragsteuer: asCents(0), solidaritaetszuschlag: asCents(0), kirchensteuer: asCents(0) }
+  const register = {
+    userId: USER, taxYear: YEAR, ...amounts, kapitalertraege: asCents(173400),
+    certificates: [
+      { ...amounts, name: 'West', inhaber: 'A' as const },
+      { ...amounts, name: 'Ost', inhaber: 'A' as const, kapitalertraege: asCents(50000) },
+    ],
+  }
+  it('keeps individual certificates after withdrawal and directs later uploads to the register', async () => {
+    const { kit, parse } = setUp()
+    const first = await parse('capital', CAPITAL.replace('3.412,57', '1.234,00'), { receiptId: 'old' })
+    await kit.service.applyAction(USER, YEAR, first.drafts[0]!.actionId)
+    expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toMatchObject({ kapitalertraege: 123400 })
+    await kit.capitalRepo.replaceCertificates(register)
+    expect(await kit.staging.takeBackDocumentValues(USER, YEAR, 'old')).toBe(0)
+    const { drafts, res } = await parse('capital', CAPITAL.replace('3.412,57', '99,00'), { receiptId: 'new', taxYear: 2024 })
+    expect(drafts).toEqual([])
+    expect(res).toMatchObject({ noValuesReason: 'bankliste', stagedAction: null, draftsTaxYear: null,
+      parsed: { suggestedField: null, suggestedValue: null }, taxDocument: { stagedActionIds: [] } })
+    expect(res.assistantMessage?.content).toContain('Bankbescheinigungen bearbeiten')
+    expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toEqual(register)
+    expect((await parse('capital', CAPITAL.replace('2025', '2024'))).drafts.length).toBeGreaterThan(0)
+    await kit.capitalRepo.replaceCertificates({ ...register, certificates: [] })
+    expect((await parse('capital', CAPITAL)).drafts.length).toBeGreaterThan(0)
+  })
+
+  it('retires old pending suggestions as soon as the user saves the register', async () => {
+    const { kit, parse } = setUp()
+    kit.interviewRepo.seed(USER, YEAR, { 'kap-depot': 'Deutscher Broker' })
+    const pending = await parse('capital', CAPITAL, { receiptId: 'earlier' })
+    const service = new CapitalService(kit.capitalRepo, kit.interviewRepo, new FakeTaxYearRepository(), kit.auditService,
+      kit.taxEstimate, kit.linkRepo, kit.drafts)
+    await service.replaceCertificates(USER, YEAR, register.certificates)
+    const history = await kit.advisorRepo.listForUserAndYear(USER, YEAR)
+    const actions = history.flatMap(record => record.meta?.actions ?? [])
+    expect(actions).toHaveLength(pending.drafts.length)
+    expect(actions.every(action => action.status === 'superseded')).toBe(true)
+  })
+
+  it('protects an equal total from a prior receipt and returns no invalid preview', async () => {
+    const { kit, parse } = setUp()
+    const first = await parse('capital', CAPITAL.replace('3.412,57', '1.734,00'), { receiptId: 'old' })
+    await kit.service.applyAction(USER, YEAR, first.drafts[0]!.actionId)
+    await kit.capitalRepo.replaceCertificates(register)
+    expect(await kit.staging.takeBackDocumentValues(USER, YEAR, 'old')).toBe(0)
+    expect((await parse('capital', CAPITAL, { stageDraft: false })).res).toMatchObject({
+      parsed: { suggestedField: null, suggestedValue: null }, assistantMessage: null, noValuesReason: 'bankliste',
+    })
+    expect(await kit.capitalRepo.findForUserAndYear(USER, YEAR)).toEqual(register)
+  })
+
+  it('suppresses holder proposals in streaming and saved chat while keeping unrelated actions', async () => {
+    const { kit } = setUp()
+    const staged = await kit.service.stageDocumentDrafts(USER, YEAR, {
+      screen: 'kapital', person: 'A', digestUserId: USER, receiptId: null, sourceId: 'estg-45a',
+      engine: { mode: 'deterministic_fallback', provider: 'deterministic' }, summaryText: 'Inhaber',
+      fields: [{ field: 'inhaber', label: 'Inhaber', value: 'A', status: 'ok', reason: null }],
+    })
+    const holder = displayDraft(staged.actions[0]!)
+    const commute = { ...holder, actionId: 'distance', screen: 'commute' as const, field: 'oneWayKm', newValue: '12', label: 'Entfernung' }
+    await kit.capitalRepo.replaceCertificates(register)
+    const chat = kit.rewire({ engine: new ScriptedAdvisorEngine([
+      { event: 'action', data: holder }, { event: 'action', data: commute },
+      doneEvent({ replyText: 'Geprüft.', meta: { actions: [holder, commute] } }),
+    ]) })
+    const events = await collect(chat.service.streamMessage(USER, YEAR, { message: 'Ändere den Inhaber und den Arbeitsweg auf 12 km.' }))
+    expect(events.flatMap(e => e.event === 'action' ? [e.data.field] : [])).toEqual(['oneWayKm'])
+    const end = events.find(e => e.event === 'done')
+    expect(end?.data).toMatchObject({ assistantMessage: { content: expect.stringContaining('Bankbescheinigungen bearbeiten'), meta: { actions: [{ field: 'oneWayKm' }] } } })
+  })
+
   it('drafts the rows it read for the capital mask and names the one it did not', async () => {
     const { kit, parse } = setUp()
     const { res, drafts } = await parse('capital', CAPITAL)

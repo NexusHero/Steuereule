@@ -38,19 +38,30 @@ function SourceRow({ year, docs, preview, expected, appliedAmount, label, amount
   const { t } = useTranslation(APP_NS)
   const theme = useTheme()
   const matching = docs.flatMap(doc => {
+    if (doc.duplicateOf) return []
     const taken = doc.filledFields.find(f => f.taxYear === year && f.screen === screen && f.field === field &&
       (person == null || f.person === person) && (f.instance ?? undefined) === instance)
     const assigned = kind && doc.kind === kind && doc.assignment.kind === 'zugeordnet' && doc.assignment.taxYear === year &&
       (!person || (doc.holderTaxYear === year && doc.holders.includes(person)))
     if (!taken && !assigned) return []
-    return [{ doc, status: t(statusLabel(taken?.value, amount, appliedAmount)) }]
+    return [{ doc, value: taken?.value, status: t(statusLabel(taken?.value, amount, appliedAmount)) }]
   })
-  if (expected === false && amount == null && !matching.length) return null
+  const priorCount = screen === 'rente' && person ? docs.filter(doc => doc.kind === kind && !doc.duplicateOf &&
+    doc.assignment.kind === 'zugeordnet' && doc.assignment.taxYear === year - 1 &&
+    doc.holderTaxYear === year - 1 && doc.holders.includes(person)).length : 0
+  if (expected === false && amount == null && !matching.length && !priorCount) return null
   const money = screen === 'chLohnausweis' ? formatChf : formatEuroCents
   return <View style={{ marginTop: theme.space.s2 }}>
     <Text style={{ ...theme.type.labelStrong, color: theme.color.tinte }}>{label} · {amount == null ? t('evidenceReview.blank') : money(amount)}</Text>
     {!matching.length && <Text style={{ ...theme.type.small, color: theme.color.tinte2 }}>{t('evidenceReview.missing')}</Text>}
-    {matching.map(({ doc, status }) => <View key={doc.id}>
+    {priorCount > matching.length && <Text style={{ ...theme.type.small, color: theme.color.tinte }}>
+      {t('evidenceReview.priorPensions', { previous: priorCount, current: matching.length })}
+    </Text>}
+    {matching.map(({ doc, status, value }, index) => <View key={doc.id}>
+      {screen === 'rente' && <Text style={{ ...theme.type.labelStrong, color: theme.color.tinte }}>
+        {t('evidenceReview.pensionSource', { number: index + 1 })}
+        {value?.trim() && Number.isFinite(Number(value)) ? ' · ' + money(Number(value)) : ''}
+      </Text>}
       <Text style={{ ...theme.type.small, color: theme.color.tinte2 }}>{doc.fileName} · {status}</Text>
       {doc.hasFile && <Button variant="leise" onPress={() => preview(doc)}>{t('evidenceReview.open')}</Button>}
     </View>)}
@@ -153,11 +164,18 @@ function YearReview(review: Review) {
     <PersonReview {...review} answers={answers} person="A" />
     {link.data?.data.filingType === 'zusammen' && <PersonReview {...review} answers={answers} person="B" />}
     {interview.data && <InterviewReview {...review} answers={answers} />}
-    {capital?.certificates?.length ? capital.certificates.map(bank =>
-      <View key={bank.name}>
+    {capital?.certificates?.length ? capital.certificates.map(bank => {
+      const doc = docs.find(d => d.id === bank.receiptId && !d.duplicateOf && d.kind === 'Steuerbescheinigung' &&
+        d.assignment.kind === 'zugeordnet' && d.assignment.taxYear === year)
+      return <View key={bank.name}>
         <Text>{bank.name} · {bank.inhaber === 'gemeinsam' ? t('evidenceReview.both') : bank.inhaber} · {formatEuroCents(bank.kapitalertraege)}</Text>
         <Text>{t('evidenceReview.register')}</Text>
-      </View>) : capital && <SourceRow {...review} expected={incomes.includes('Kapital')} kind="Steuerbescheinigung" label={t('evidenceReview.bank') + ' · ' + (capital.inhaber === 'gemeinsam' ? t('evidenceReview.both') : capital.inhaber ?? 'A')}
+        {doc ? <>
+          <Text>{doc.fileName} · {t('evidenceReview.check')}</Text>
+          {doc.hasFile && <Button variant="leise" onPress={() => review.preview(doc)}>{t('evidenceReview.open')}</Button>}
+        </> : <Text>{t('evidenceReview.missing')} · {t('banks.linkReceipt')}</Text>}
+      </View>
+    }) : capital && <SourceRow {...review} expected={incomes.includes('Kapital')} kind="Steuerbescheinigung" label={t('evidenceReview.bank') + ' · ' + (capital.inhaber === 'gemeinsam' ? t('evidenceReview.both') : capital.inhaber ?? 'A')}
       person={capital.inhaber === 'gemeinsam' ? undefined : capital.inhaber ?? 'A'} screen="kapital" field="kapitalertraege" amount={entered(capital.kapitalertraege)} />}
     {incomes.includes('Vermietung') && rentals.data?.data.properties.length === 0 &&
       <Text>{t('evidenceReview.rent')} · {t('evidenceReview.blank')}</Text>}

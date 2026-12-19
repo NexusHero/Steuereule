@@ -64,6 +64,10 @@ export class DocumentDraftDecisions {
           }
           if (action.status !== 'applied') return action
           const dataUserId = await this.drafts.dataUserFor(userId, taxYear, action)
+          if (action.screen === 'kapital' && await this.confirmationService.draftRestriction(dataUserId, taxYear, action.screen)) {
+            changed = true
+            return { ...action, status: 'superseded' }
+          }
           const key = provenanceKey(action.screen, action.field, action.instance ?? undefined)
           const snapshot = action.undoSnapshot ?? [{ key, previousValue: null, appliedValue: action.newValue, previousMarking: null }]
           recordReceiptBaseline(prior, snapshot, remaining)

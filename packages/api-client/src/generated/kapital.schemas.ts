@@ -39,6 +39,8 @@ export const CertificateDtoInhaber = {
 } as const;
 
 export interface CertificateDto {
+  /** Optional reference to an own receipt of the same year. */
+  receiptId?: string;
   /** Unique short bank or statement label within this tax year. */
   name: string;
   inhaber: CertificateDtoInhaber;
@@ -124,6 +126,8 @@ export interface CapitalStatusDto {
 }
 
 export interface CapitalResponseDto {
+  /** False during the reader rollout. */
+  bankRegisterEnabled?: boolean;
   certificates?: CertificateDto[];
   kapitalertraege: CapitalFieldDto;
   sparerPauschbetrag: CapitalFieldDto;

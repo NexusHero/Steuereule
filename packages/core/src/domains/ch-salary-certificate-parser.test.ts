@@ -450,6 +450,13 @@ it('keeps standalone insurance remarks out of a wage block without losing the AH
 
 // Real-data run: „Krankentaggeld 6.382,35 vom Arbeitgeber übernommen“ and „NBU 608,40 vom Arbeitgeber
 // übernommen“ were not read. The employer's premiums are wage to add back (N-Gre Zeilen 18/19).
+it('never takes a share or part of it as a contribution', () => {
+  for (const share of ['50%', '50 %', '12,5 %']) {
+    expect(employerPremiumsIn(['NBU ' + share + ' vom Arbeitgeber übernommen']).nbuvArbeitgeberRappen).toBeNull()
+  }
+  expect(employerPremiumsIn(['KTG 50% vom Arbeitgeber übernommen 800,00 CHF']).krankentaggeldArbeitgeberRappen).toBe(80000)
+})
+
 describe('employerPremiumsIn: premiums the employer paid for the employee, named in the remarks', () => {
   it('reads the daily sickness insurance and the NBU premium the employer took over', () => {
     expect(employerPremiumsIn(['15. Bemerkungen', 'Krankentaggeld 6.382,35 vom Arbeitgeber übernommen', 'NBU 608,40 vom Arbeitgeber übernommen'])).toEqual({ krankentaggeldArbeitgeberRappen: 638235, nbuvArbeitgeberRappen: 60840 })

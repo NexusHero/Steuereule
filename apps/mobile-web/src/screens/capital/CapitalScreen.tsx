@@ -80,6 +80,11 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   const response = query.data.data
 
   const registered = !!response.certificates?.length
+  if (joint && (link.data?.data.consentGivenByMe || link.data?.data.consentRequestedFromMe)) return <View style={styles.screen}>
+    <Text style={styles.heading}>{tr('kapital.heading')}</Text>
+    <Text style={styles.help}>{tr('banks.managedByA')}</Text>
+    <Button onPress={onBack ?? onDone}>{tr('kapital.back')}</Button>
+  </View>
   if (banksOpen) return <BankRegister key={taxYear} year={taxYear} response={response} joint={joint} cancel={() => setBanksOpen(false)}
     saved={value => {
       queryClient.setQueryData(getCapitalControllerGetQueryKey(taxYear), { ...query.data, data: value })
@@ -121,7 +126,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       <Text style={styles.heading}>{tr('kapital.heading')}</Text>
       <Text style={styles.help}>{tr('kapital.help')}</Text>
       {!registered && <TaxDocumentUpload document="kapitalbescheinigung" taxYear={taxYear} testID="kapital-dokument" />}
-      {(registered || response.depot.kind === 'deutscher-broker') && <Button testID="banks-edit" variant="ghost" onPress={() => flushThen(() => setBanksOpen(true))}>{tr('banks.edit')}</Button>}
+      {response.bankRegisterEnabled !== false && (registered || response.depot.kind === 'deutscher-broker') && <Button testID="banks-edit" variant="ghost" onPress={() => flushThen(() => setBanksOpen(true))}>{tr('banks.edit')}</Button>}
       {response.certificates?.map(row => <Text key={row.name} style={styles.help}>{row.name} · {tr(`kapital.inhaber.${row.inhaber}`)} · {formatEuro(row.kapitalertraege)}</Text>)}
 
       <DepotNotice kind={response.depot.kind} withheld={withheldTax(response)} />

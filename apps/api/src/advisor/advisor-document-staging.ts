@@ -36,6 +36,10 @@ export class AdvisorDocumentStaging implements DocumentStaging {
     @Inject(DocumentDraftDecisions) private readonly decisions: DocumentDraftDecisions,
   ) {}
 
+  bankListHint(userId: string, taxYear: number) {
+    return this.receipts.bankListHint(userId, taxYear)
+  }
+
   knownNamesForScrubbing(userId: string, taxYear: number): Promise<string[]> {
     return this.names.knownNamesForScrubbing(userId, taxYear)
   }

@@ -7,7 +7,7 @@ import { exactRappenFromText } from '@steuereule/core'
 // test/acceptance/req-025-kapital.test.ts.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
-import { CapitalService } from '../src/capital/capital.service.js'
+import { bankRegisterEnabled, CapitalService } from '../src/capital/capital.service.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeInterviewAnswerRepository } from './fakes/fake-interview-answer.repository.js'
 import { FakeCapitalRepository } from './fakes/fake-capital.repository.js'
@@ -74,6 +74,22 @@ describe('KapitalService', () => {
     // The Cockpit estimate over the same records: the mask compares on its figures.
     estimates = new TaxEstimateService(taxCaseReaderOver({ wageTaxCertificate: lstbRepository, interview: interviewRepository, salaryStatement: ch, masterData, commute: NO_COMMUTE, coupling: link, children: new FakeChildRepository(), rental: new FakeRentalRepository(), pension, capital: repository }))
     service = new CapitalService(repository, interviewRepository, taxYearRepository, new AuditService(auditRepository), estimates)
+  })
+
+  it('waits for the reader rollout in production', () => {
+    const env = { NODE_ENV: 'production', K_SERVICE: 'app' }
+    expect(bankRegisterEnabled(env)).toBe(false)
+    expect(bankRegisterEnabled({ ...env, BANK_CERTIFICATES_ENABLED: 'true' })).toBe(true)
+  })
+
+  it('does not silently save a joint household register under the second login', async () => {
+    await link.upsert('a', TAX_YEAR, { personBUserId: 'b', filingType: 'zusammen', personBConsentedAt: new Date() })
+    interviewRepository.seed('b', TAX_YEAR, { 'kap-depot': 'Deutscher Broker' })
+    const household = new CapitalService(repository, interviewRepository, taxYearRepository, new AuditService(auditRepository), estimates, link)
+    const row = { name: 'Süd', inhaber: 'B' as const, kapitalertraege: centsFromEuro(2100), sparerPauschbetrag: centsFromEuro(0),
+      kapitalertragsteuer: centsFromEuro(13.45), kirchensteuer: centsFromEuro(0), solidaritaetszuschlag: centsFromEuro(0) }
+    await expect(household.replaceCertificates('b', TAX_YEAR, [row])).rejects.toMatchObject({ code: 'FIELD_VALUE_INVALID' })
+    expect(await repository.findForUserAndYear('b', TAX_YEAR)).toBeNull()
   })
 
   it('replaces bank rows atomically and never adds a certificate twice on retry', async () => {

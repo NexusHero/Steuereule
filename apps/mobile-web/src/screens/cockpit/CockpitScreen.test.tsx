@@ -1075,7 +1075,7 @@ it('puts a filed year’s status before the estimate', async () => {
   server.use(
     http.get(`*/v1/steuerjahre/${year}/steuerschaetzung`, () => HttpResponse.json({ kind: 'offen', missing: [] })),
     http.get(`*/v1/steuerjahre/${year}/cockpit`, () => HttpResponse.json({
-      ...LOADED_SUMMARY, taxYear: year, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true },
+      ...LOADED_SUMMARY, taxYear: year, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' },
     })),
     http.get(`*/v1/steuerjahre/${year}/interview`, () => HttpResponse.json({ answers: { job: 'Angestellt' }, nextStep: { kind: 'done' }, openItems: 0 })),
   )

@@ -4,6 +4,7 @@ import type { FilingSnapshot } from '../common/filing-snapshot.js'
 export interface FilingVersionRecord extends FilingSnapshot {
   userId: string
   taxYear: number
+  versionId?: string
   number: number
   filingType: 'einzel' | 'zusammen'
   /** ISO yyyy-mm-dd. */

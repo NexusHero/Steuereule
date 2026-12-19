@@ -1,10 +1,17 @@
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsString, Matches, MaxLength, Min, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Matches, MaxLength, Min, ValidateNested } from 'class-validator'
 import { ApiProperty } from '@nestjs/swagger'
 import { CERTIFICATE_LIMIT, type Cents, type DepotOwner } from '@steuereule/core'
 import { moneyCount } from '../../common/money-unit.js'
 
 export class CertificateDto {
+  @ApiProperty({ type: String, required: false, description: 'Optional reference to an own receipt of the same year.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  @Matches(/^[a-zA-Z0-9_-]+$/)
+  receiptId?: string
+
   @ApiProperty({ type: String, description: 'Unique short bank or statement label within this tax year.' })
   @IsString()
   @MaxLength(80)

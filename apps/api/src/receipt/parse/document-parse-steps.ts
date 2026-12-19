@@ -94,6 +94,7 @@ export function noTaxYearReason(dto: ParseReceiptDto, filingYear: number | null)
 
 /** What a batch of drafts left for the response. */
 export interface StagedDrafts {
+  readonly noValuesReason?: 'bankliste'
   readonly stagedActionIds: string[]
   readonly stagedAction: ParseReceiptResponseDto['stagedAction']
   readonly assistantMessage: ParseReceiptResponseDto['assistantMessage']
@@ -102,8 +103,9 @@ export interface StagedDrafts {
 export const NOTHING_STAGED: StagedDrafts = { stagedActionIds: [], stagedAction: null, assistantMessage: null }
 
 export function stagedDraftsOf(staged: {
+  readonly noValuesReason?: 'bankliste'
   readonly actions: readonly NonNullable<ParseReceiptResponseDto['stagedAction']>[]
   readonly assistantMessage: ParseReceiptResponseDto['assistantMessage']
 }): StagedDrafts {
-  return { stagedActionIds: staged.actions.map((a) => a.actionId), stagedAction: staged.actions[0] ?? null, assistantMessage: staged.assistantMessage }
+  return { ...(staged.noValuesReason ? { noValuesReason: staged.noValuesReason } : {}), stagedActionIds: staged.actions.map((a) => a.actionId), stagedAction: staged.actions[0] ?? null, assistantMessage: staged.assistantMessage }
 }

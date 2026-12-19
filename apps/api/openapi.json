@@ -3379,6 +3379,15 @@
         "operationId": "SubmissionController_withdraw",
         "parameters": [
           {
+            "name": "versionId",
+            "required": true,
+            "in": "query",
+            "description": "The filing version displayed in the cockpit.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "jahr",
             "required": true,
             "in": "path",
@@ -3400,7 +3409,7 @@
         ],
         "responses": {
           "204": {
-            "description": "The submission is undone: the filed version is removed and the year is `entwurf` again.",
+            "description": "Withdraw this version and restore the preceding version, if present.",
             "headers": {
               "x-case-revision": {
                 "schema": {
@@ -3417,7 +3426,7 @@
             "description": "`SUBMISSION_NOT_FOUND`: the year has no submission to undo."
           },
           "409": {
-            "description": "`SUBMISSION_HAS_ASSESSMENT`: a Bescheid is recorded, the submission stays."
+            "description": "A notice exists or the filing version has changed. Reload the cockpit."
           },
           "428": {
             "description": "Update the app or reload the page to obtain a revision."
@@ -13496,6 +13505,10 @@
       "CockpitSubmissionDto": {
         "type": "object",
         "properties": {
+          "versionId": {
+            "type": "string",
+            "description": "Identifies this version even if two were filed on the same day."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -15582,6 +15595,10 @@
       "CertificateDto": {
         "type": "object",
         "properties": {
+          "receiptId": {
+            "type": "string",
+            "description": "Optional reference to an own receipt of the same year."
+          },
           "name": {
             "type": "string",
             "description": "Unique short bank or statement label within this tax year."
@@ -15745,6 +15762,10 @@
       "CapitalResponseDto": {
         "type": "object",
         "properties": {
+          "bankRegisterEnabled": {
+            "type": "boolean",
+            "description": "False during the reader rollout."
+          },
           "certificates": {
             "type": "array",
             "items": {
@@ -25369,6 +25390,7 @@
               "dublette",
               "blockiert",
               "kein_steuerjahr",
+              "bankliste",
               "anderes_konto",
               "lesefehler",
               "unlesbar",
@@ -27100,6 +27122,7 @@
               "dublette",
               "blockiert",
               "kein_steuerjahr",
+              "bankliste",
               "anderes_konto",
               "lesefehler",
               "unlesbar",
@@ -27263,6 +27286,7 @@
               "dublette",
               "blockiert",
               "kein_steuerjahr",
+              "bankliste",
               "anderes_konto",
               "lesefehler",
               "unlesbar",
@@ -28501,6 +28525,11 @@
       "YearDiffDto": {
         "type": "object",
         "properties": {
+          "declaredPrepayments": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Income tax prepayments frozen at submission, when known."
+          },
           "year": {
             "type": "number"
           },

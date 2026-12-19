@@ -2,7 +2,7 @@ import type { TaxYearStatus } from '@steuereule/core'
 import type { FilingVersionRecord } from '../assessment/filing-version.repository.js'
 
 /** A version about to be frozen; the repository numbers it. */
-export type NewFilingVersion = Omit<FilingVersionRecord, 'number'>
+export type NewFilingVersion = Omit<FilingVersionRecord, 'number' | 'versionId'>
 
 export const SUBMISSION_REPOSITORY = Symbol('SUBMISSION_REPOSITORY')
 
@@ -20,5 +20,5 @@ export interface SubmissionRepository {
    */
   record(version: NewFilingVersion): Promise<{ replacedPrevious: boolean }>
   /** Undo the last mark. Restore the preceding filing or the draft if none remains. */
-  withdraw(userId: string, taxYear: number): Promise<void>
+  withdraw(userId: string, taxYear: number, versionId: string): Promise<void>
 }

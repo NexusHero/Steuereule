@@ -1,5 +1,9 @@
 {
   "banks": {
+    "managedByA": "Person A manages the bank list for your joint return. Include person B’s statements there as well.",
+    "linkReceipt": "Link a receipt in the bank list",
+    "changeReceipt": "Change linked receipt",
+    "unlinkReceipt": "Remove link",
     "edit": "Edit bank statements",
     "add": "Add another bank",
     "name": "Bank and unique statement label",
@@ -22,6 +26,9 @@
     "cancel": "Cancel"
   },
   "evidenceReview": {
+    "priorPensions": "Last year had {{previous}} pension statements, this year has {{current}}. Check for missing statements.",
+    "pensionSource": "Pension statement {{number}}",
+    "parallelMonth": "Month {{month}} has {{days}} overlapping days. Enter the actual journeys for each route, counting each day once.",
     "active": "Topic active and amount included",
     "inactive": "Topic inactive. The amount is currently excluded.",
     "zero": "Zero amount. No effect on the total.",
@@ -65,6 +72,7 @@
     "limited": "Printing forms is unavailable for {{year}}.",
     "noEstimate": "There is no calculation for this year yet.",
     "estimate": "Your entries provide the basis for an estimate.",
+    "businessFiling": "For your business, we provide a guide to filling in your return. Submit it yourself through Mein ELSTER.",
     "business": "Business income is disabled here and excluded from the estimate.",
     "manual": "You file yourself, for example via Mein ELSTER. The app does not send anything.",
     "electronic": "The app checks your case before electronic filing. You confirm sending separately.",
@@ -73,6 +81,7 @@
     "guest": "You are browsing as a guest. Sign in for saved returns"
   },
   "paperComparison": {
+    "credits": "Total tax credits",
     "open": "Compare tax advisor printout",
     "close": "Close comparison",
     "info": "{{year}} · Choose matching printouts. Files stay on this device until you close the comparison. A dash means no value was found. Check the original documents.",
@@ -93,6 +102,7 @@
     "delta": "Difference",
     "missing": "Missing —",
     "advance": "Advance payments",
+    "wageTax": "Wage tax withheld",
     "signed": "A negative balance means tax payable. Missing figures are never treated as zero.",
     "balance": "Refund or balance due",
     "person": "Person {{person}}",
@@ -3253,6 +3263,7 @@
       "eingereichtMitBescheid": "Filed on {{datum}} · assessment recorded",
       "zuruecknehmen": "Withdraw filing",
       "zurueckgenommen": "Latest filing record withdrawn.",
+      "standGeaendert": "The filing changed. Check the current version before withdrawing it.",
       "zuruecknehmenBescheid": "An assessment is already recorded; the filing stays."
     },
     "elsterHinweis": "File via Mein ELSTER if self-employed. The filing guide shows entries and may need separate activation.",
@@ -3479,6 +3490,7 @@
       "schon_gezaehlt": "already counted",
       "dublette": "uploaded twice",
       "blockiert": "blocked",
+      "bankliste": "Bank list active",
       "kein_steuerjahr": "tax year not in the app",
       "anderes_konto": "belongs to another account",
       "lesefehler": "error while reading",
@@ -3496,6 +3508,7 @@
       "schon_gezaehlt": "What it lists is already counted through another document.",
       "dublette": "You uploaded this file before. Its values stay with the first document.",
       "blockiert": "The document tried to change a protected field. The suggestion was blocked.",
+      "bankliste": "Under investment income, edit the bank statements and check the amount and owner in the bank list.",
       "kein_steuerjahr": "The document belongs to a tax year the app does not keep.",
       "anderes_konto": "The document belongs to person B, who has an own account. Upload it there.",
       "lesefehler": "Something went wrong while reading it. Please try again.",

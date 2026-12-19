@@ -775,6 +775,8 @@ export interface AssessmentLessonDto {
 }
 
 export interface YearDiffDto {
+  /** Income tax prepayments frozen at submission, when known. */
+  declaredPrepayments?: number;
   year: number;
   /**
      * Whose single return; null for the joint one.

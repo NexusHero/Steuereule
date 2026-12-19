@@ -283,7 +283,10 @@ function WorkdaysForm({
           <Feld label={tr('arbeitstage.weg.wechsel.ab')}>
             <Input type="text" mono value={secondFrom} onChange={setSecondFrom} placeholder={tr('arbeitstage.weg.wechsel.datumPlaceholder')} accessibilityLabel={tr('arbeitstage.weg.wechsel.ab')} testID="arbeitsweg-zweiter-ab" onBlur={saveOnLeave} />
           </Feld>
-          {!datesValid ? (
+          {form.derived.parallelMonths.map(({ month, days }) => <Text style={styles.regionHint} key={month}>
+            {tr('evidenceReview.parallelMonth', { month, days })}
+          </Text>)}
+          {!datesValid && !form.derived.parallelMonths.length ? (
             <View>
               <Text style={styles.widerspruchBody}>{tr('arbeitstage.weg.wechsel.datumFehler')}</Text>
               <Text style={styles.widerspruchBody}>{tr('arbeitstage.weg.wechsel.reihenfolge')}</Text>

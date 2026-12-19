@@ -223,6 +223,8 @@ export async function waitForStromStep(page, slug) {
     await wanted.or(partner).first().waitFor({ state: 'visible', timeout: 15_000 })
     if (slug === 'fertig') await assertReviewControls(page)
     if (!slug.startsWith('partner') && !(await wanted.isVisible()) && (await partner.first().isVisible())) {
+      // The new route may render before the browser address has caught up with the partner mask.
+      await page.waitForURL(url => /\/strom\/partner(?:-[^/]+)?$/.test(url.pathname), { waitUntil: 'commit', timeout: 15_000 })
       const url = new URL(page.url())
       url.pathname = url.pathname.replace(/\/strom\/[^/]+$/, `/strom/${slug}`)
       await page.goto(url.toString(), { waitUntil: 'networkidle' })
@@ -230,7 +232,7 @@ export async function waitForStromStep(page, slug) {
     }
   } catch (err) {
     const text = (await page.locator('body').innerText().catch(() => '')).slice(0, 600)
-    throw new Error(`Strom step "${slug}" did not appear; at ${page.url()}:\n${text}`, { cause: err })
+    throw new Error(`Strom step "${slug}" did not appear; at ${page.url()}:\n${text}\n${err.message}`, { cause: err })
   }
 }
 

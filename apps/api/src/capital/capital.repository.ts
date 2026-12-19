@@ -1,8 +1,20 @@
 import { InvalidInputError } from '../common/domain-error.js'
 import type { BankCertificate, Cents, CapitalFieldId } from '@steuereule/core'
 
+export const CAPITAL_DRAFTS = Symbol('CAPITAL_DRAFTS')
+export interface CapitalDrafts {
+  supersedeAnnualDrafts(userId: string, taxYear: number): Promise<void>
+}
+
+export function annualEditRestriction(record: CapitalRecord | null | undefined) {
+  return record?.certificates?.length
+    ? 'Die Jahressummen ergeben sich aus deiner Bankliste. Öffne unter Kapitalerträge „Bankbescheinigungen bearbeiten“ und prüfe dort die einzelnen Beträge und den Inhaber.'
+    : null
+}
+
 export function guardAnnualEdit(record: CapitalRecord | null | undefined) {
-  if (record?.certificates?.length) throw new InvalidInputError('FIELD_VALUE_INVALID', 'Edit the individual bank statements instead of the annual totals.')
+  const hint = annualEditRestriction(record)
+  if (hint) throw new InvalidInputError('FIELD_VALUE_INVALID', hint)
 }
 
 export type CapitalCell = Cents | 'unklar' | null

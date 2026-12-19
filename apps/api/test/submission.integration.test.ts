@@ -69,9 +69,10 @@ describe('PrismaSubmissionRepository — real Postgres (ADR-0098 §8)', () => {
     expect(holds.find(h => h.resourceId === current!.id)).toMatchObject({ resource: 'filingVersion', resourceId: current!.id, reason: '§ 169, § 170 AO' })
     expect(holds[0]!.holdUntil.toISOString()).toBe('2031-01-01T00:00:00.000Z')
 
-    await submissions.withdraw(USER, YEAR)
+    await submissions.withdraw(USER, YEAR, current!.id)
+    await expect(submissions.withdraw(USER, YEAR, current!.id)).rejects.toMatchObject({ code: 'SUBMISSION_VERSION_CHANGED' })
     expect(await prisma.legalHold.findMany({ where: { userId: USER } })).toMatchObject([{ resourceId: first!.id }])
-    await submissions.withdraw(USER, YEAR)
+    await submissions.withdraw(USER, YEAR, (await versions.findLatest(USER, YEAR))!.versionId!)
     expect(await prisma.legalHold.count({ where: { userId: USER } })).toBe(0)
   })
 
@@ -90,10 +91,10 @@ describe('PrismaSubmissionRepository — real Postgres (ADR-0098 §8)', () => {
     expect(await prisma.filingVersion.count({ where: { userId: USER } })).toBe(2)
     expect(await versions.findLatest(USER, YEAR)).toMatchObject({ number: 2, submittedOn: '2026-04-02', positions: { erstattung: centsFromEuro(950) }, estimateAtSubmission: null })
 
-    await submissions.withdraw(USER, YEAR)
+    await submissions.withdraw(USER, YEAR, (await versions.findLatest(USER, YEAR))!.versionId!)
     expect(await versions.findLatest(USER, YEAR)).toMatchObject({ number: 1, positions: { erstattung: centsFromEuro(904) } })
     expect(await submissions.yearStatus(USER, YEAR)).toBe('eingereicht')
-    await submissions.withdraw(USER, YEAR)
+    await submissions.withdraw(USER, YEAR, (await versions.findLatest(USER, YEAR))!.versionId!)
     expect(await versions.findLatest(USER, YEAR)).toBeNull()
     expect(await submissions.yearStatus(USER, YEAR)).toBe('entwurf')
     expect(await prisma.taxDataAccessLog.count({ where: { userId: USER, action: 'WRITE', resource: 'abgabe' } })).toBe(4)

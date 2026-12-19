@@ -1,5 +1,9 @@
 {
   "banks": {
+    "managedByA": "Person A führt die Bankliste für eure gemeinsame Erklärung. Gebt dort auch die Bescheinigungen von Person B an.",
+    "linkReceipt": "Beleg in der Bankliste zuordnen",
+    "changeReceipt": "Zugeordneten Beleg ändern",
+    "unlinkReceipt": "Zuordnung aufheben",
     "edit": "Bankbescheinigungen bearbeiten",
     "add": "Weitere Bank hinzufügen",
     "name": "Bank und eindeutige Bezeichnung",
@@ -22,6 +26,9 @@
     "cancel": "Abbrechen"
   },
   "evidenceReview": {
+    "priorPensions": "Im Vorjahr waren {{previous}} Rentenbelege zugeordnet, jetzt {{current}}. Prüfe, ob noch ein Nachweis fehlt.",
+    "pensionSource": "Rentenbeleg {{number}}",
+    "parallelMonth": "Monat {{month}} mit {{days}} Tagen Überschneidung. Gib für beide Wege die tatsächlichen Fahrtage an und zähle jeden Tag nur einmal.",
     "active": "Thema aktiv und Betrag übernommen",
     "inactive": "Thema nicht aktiviert. Der Betrag zählt derzeit nicht mit.",
     "zero": "Betrag null. Keine Auswirkung auf die Summe.",
@@ -65,6 +72,7 @@
     "limited": "Für {{year}} ist kein Formulardruck verfügbar.",
     "noEstimate": "Für dieses Jahr fehlt die Berechnungsgrundlage.",
     "estimate": "Die Berechnung ist eine Schätzung auf Basis deiner Angaben.",
+    "businessFiling": "Für deinen Betrieb erhältst du eine Ausfüllhilfe. Du reichst die Erklärung selbst über Mein ELSTER ein.",
     "business": "Der Betrieb ist hier nicht freigeschaltet. Seine Einkünfte fehlen in der Schätzung.",
     "manual": "Du reichst selbst ein, zum Beispiel über Mein ELSTER. Die App sendet nichts.",
     "electronic": "Vor einer elektronischen Abgabe prüft die App deinen konkreten Fall. Du bestätigst den Versand gesondert.",
@@ -73,6 +81,7 @@
     "guest": "Du bist als Gast hier. Für gespeicherte Erklärungen anmelden"
   },
   "paperComparison": {
+    "credits": "Anrechenbare Steuern insgesamt",
     "open": "Ausdruck mit Steuerberatung vergleichen",
     "close": "Vergleich schließen",
     "info": "{{year}} · Wähle die passenden Ausdrucke. Die Dateien bleiben auf diesem Gerät und werden beim Schließen verworfen. Ein Strich bedeutet, dass der Wert fehlt. Prüfe die Zahlen am Original.",
@@ -93,6 +102,7 @@
     "delta": "Abweichung",
     "missing": "Offen —",
     "advance": "Vorauszahlungen",
+    "wageTax": "Einbehaltene Lohnsteuer",
     "signed": "Ein negativer Saldo bedeutet eine Nachzahlung. Fehlende Angaben zählen nicht als null.",
     "balance": "Erstattung oder Nachzahlung",
     "person": "Person {{person}}",
@@ -3253,6 +3263,7 @@
       "eingereichtMitBescheid": "Eingereicht am {{datum}} · Bescheid erfasst",
       "zuruecknehmen": "Abgabe zurücknehmen",
       "zurueckgenommen": "Letzten Abgabevermerk zurückgenommen.",
+      "standGeaendert": "Die Abgabe hat sich geändert. Prüfe die aktuelle Fassung vor der Rücknahme.",
       "zuruecknehmenBescheid": "Es ist schon ein Bescheid erfasst; die Abgabe bleibt bestehen."
     },
     "elsterHinweis": "Bei Selbstständigkeit über Mein ELSTER abgeben. Die Ausfüllhilfe zeigt die Einträge und kann eine separate Freischaltung erfordern.",
@@ -3479,6 +3490,7 @@
       "schon_gezaehlt": "schon gezählt",
       "dublette": "doppelt hochgeladen",
       "blockiert": "blockiert",
+      "bankliste": "Bankliste aktiv",
       "kein_steuerjahr": "Steuerjahr nicht in der App",
       "anderes_konto": "gehört in ein anderes Konto",
       "lesefehler": "Fehler beim Lesen",
@@ -3496,6 +3508,7 @@
       "schon_gezaehlt": "Was darauf steht, zählt schon über einen anderen Beleg.",
       "dublette": "Diese Datei hast du schon einmal hochgeladen. Ihre Werte bleiben beim ersten Beleg.",
       "blockiert": "Der Beleg wollte ein geschütztes Feld ändern. Der Vorschlag wurde blockiert.",
+      "bankliste": "Öffne unter Kapitalerträge „Bankbescheinigungen bearbeiten“ und prüfe den Betrag und Inhaber in der Bankliste.",
       "kein_steuerjahr": "Der Beleg gehört zu einem Steuerjahr, das die App nicht führt.",
       "anderes_konto": "Der Beleg gehört Person B, die ein eigenes Konto hat. Lade ihn dort hoch.",
       "lesefehler": "Beim Auswerten ging etwas schief. Versuch es noch mal.",

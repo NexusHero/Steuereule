@@ -12,6 +12,7 @@ interface Props {
   year: number
   filingType: 'einzel' | 'zusammen'
   person?: string | null
+  declaredPrepayments?: number | undefined
   diff?: AssessmentDiffDto
 }
 
@@ -25,7 +26,7 @@ function existing(diff: AssessmentDiffDto | undefined, source: 'declared' | 'ass
   for (const row of diff?.groups.flatMap(group => group.rows) ?? []) {
     const field = ASSESSMENT_POSITIONS.find(item => item.id === row.position)
     const value = row[source]
-    if (field && value != null) values[field.id] = { amount: centsFromEuro(value) }
+    if (field && value != null) values[field.id === 'anrechnung' ? 'lohnsteuer' : field.id] = { amount: centsFromEuro(value) }
   }
   return values
 }
@@ -41,17 +42,26 @@ export function PrintoutComparison(props: Props) {
   </>
 }
 
-function CompareDocuments({ year, filingType, diff, person }: Props) {
+function CompareDocuments({ year, filingType, diff, person, declaredPrepayments }: Props) {
   const { t: tr } = useTranslation(APP_NS)
   const theme = useTheme()
   const label = usePositionLabel()
+  function positionName(field: keyof ComparisonValues) {
+    if (field === 'anrechnung') return tr('paperComparison.credits')
+    if (field === 'lohnsteuer') return tr('paperComparison.wageTax')
+    if (field === 'vorauszahlungen') return tr('paperComparison.advance')
+    if (field === 'erstattung') return tr('paperComparison.balance')
+    return label(field, field)
+  }
   const [files, setFiles] = useState<Partial<Record<Column, Document>>>({})
   const [pending, setPending] = useState<Selection | null>(null)
   const [reading, setReading] = useState(false)
   const [error, setError] = useState('')
   const names = { eule: tr('paperComparison.eule'), advisor: tr('paperComparison.advisor'), office: tr('paperComparison.office') }
+  const filed = existing(diff, 'declared')
+  if (declaredPrepayments !== undefined) filed.vorauszahlungen = { amount: centsFromEuro(declaredPrepayments) }
   const sources = {
-    eule: files.eule?.values ?? existing(diff, 'declared'),
+    eule: files.eule?.values ?? filed,
     advisor: files.advisor?.values ?? {},
     office: files.office?.values ?? existing(diff, 'assessed'),
   }
@@ -103,7 +113,7 @@ function CompareDocuments({ year, filingType, diff, person }: Props) {
       {Object.keys(files).length > 0 ? <Button variant="leise" onPress={() => { setFiles({}); setError(''); setPending(null) }}>{tr('paperComparison.reset')}</Button> : null}
       {rows.length ? <Text style={text}>{tr('paperComparison.signed')}</Text> : null}
       {rows.map(({ field, changed }) => <View key={field} testID={`compare-${field}`} style={{ borderTopWidth: 1, borderColor: theme.color.tinte2, paddingTop: theme.space.s2 }}>
-        <Text style={heading}>{field === 'vorauszahlungen' ? tr('paperComparison.advance') : field === 'erstattung' ? tr('paperComparison.balance') : label(field, field)}{changed ? ' · ' + tr('paperComparison.delta') : ''}</Text>
+        <Text style={heading}>{positionName(field)}{changed ? ' · ' + tr('paperComparison.delta') : ''}</Text>
         {columns.map(column => {
           const value = sources[column][field]
           return <View key={column} style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' }}>

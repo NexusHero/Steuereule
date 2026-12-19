@@ -125,6 +125,14 @@ describe('the Swiss salary certificate from an upload', () => {
     expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.nGre.familienzulagenChf).toBe(258000)
   })
 
+  it('keeps an explicit partial share separate from its CHF amount', async () => {
+    const { strategy } = await setUp()
+    const res = await parse(strategy, certificate('Muster Kemal') + '\nNBU 50 % vom Arbeitgeber übernommen (CHF 600)')
+    const actions = res.assistantMessage?.meta?.actions ?? []
+    expect(actions.find(d => d.field === 'nbuvArbeitgeberProzent')?.newValue).toBe('50')
+    expect(actions.find(d => d.field === 'nbuvArbeitgeberChf')?.newValue).toBe(60000)
+  })
+
   // Real-data run: the employer's premiums in the remarks were not read; they are wage (N-Gre Zeilen 18/19).
   it('drafts the premiums the employer took over, as the remarks name them', async () => {
     const { strategy } = await setUp()

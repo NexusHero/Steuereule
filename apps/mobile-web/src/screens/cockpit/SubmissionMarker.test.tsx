@@ -69,12 +69,12 @@ describe('SubmissionMarker', () => {
   it('shows a filed year as waiting for its Bescheid and withdraws it', async () => {
     let deleted = false
     server.use(
-      http.delete(URL, () => {
-        deleted = true
+      http.delete(URL, ({ request }) => {
+        deleted = new globalThis.URL(request.url).searchParams.get('versionId') === 'test-1'
         return new HttpResponse(null, { status: 204 })
       }),
     )
-    const view = renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true } })
+    const view = renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' } })
     expect(screen.getByTestId('cockpit-abgabe-marke-stand').textContent).toBe('Eingereicht am 10.03.2026 · wartet auf Bescheid')
     fireEvent.click(screen.getByTestId('cockpit-abgabe-zuruecknehmen'))
     confirmAction('submissionWithdraw')
@@ -92,7 +92,7 @@ describe('SubmissionMarker', () => {
       count++
       return HttpResponse.json({ status: 'eingereicht', submittedOn: todayIso(), replacedPrevious: true })
     }))
-    renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true } })
+    renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' } })
     fireEvent.click(screen.getByTestId('cockpit-correction'))
     expect(count).toBe(0)
     fireEvent.click(screen.getByTestId('cockpit-abgabe-abgegeben'))
@@ -102,7 +102,7 @@ describe('SubmissionMarker', () => {
 
   it('keeps the filing once a Bescheid exists, and offers no withdrawal then', async () => {
     server.use(http.delete(URL, () => HttpResponse.json({ code: 'SUBMISSION_HAS_ASSESSMENT' }, { status: 409 })))
-    const { unmount } = renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true } })
+    const { unmount } = renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' } })
     fireEvent.click(screen.getByTestId('cockpit-abgabe-zuruecknehmen'))
     confirmAction('submissionWithdraw')
     expect((await screen.findByTestId('cockpit-abgabe-marke-status')).textContent).toBe('Es ist schon ein Bescheid erfasst; die Abgabe bleibt bestehen.')

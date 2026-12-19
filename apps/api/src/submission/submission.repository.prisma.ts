@@ -1,3 +1,4 @@
+import { ConflictError } from '../common/domain-error.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { TaxYearStatus } from '@steuereule/core'
 import { encodeFilingPositions } from '../assessment/filing-version.repository.prisma.js'
@@ -52,12 +53,12 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
     return joinTransaction(tx, () => withSystemDatabaseAccess('legal-hold', () => write(this.prisma)))
   }
 
-  async withdraw(userId: string, taxYear: number): Promise<void> {
+  async withdraw(userId: string, taxYear: number, versionId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const [withdrawn, previous] = await tx.filingVersion.findMany({
         where: { userId, taxYear }, select: { id: true }, orderBy: { number: 'desc' }, take: 2,
       })
-      if (!withdrawn) return
+      if (!withdrawn || withdrawn.id !== versionId) throw new ConflictError('SUBMISSION_VERSION_CHANGED', 'Die angezeigte Fassung ist nicht mehr aktuell.')
       await tx.filingVersion.delete({ where: { id: withdrawn.id, userId, taxYear } })
       await this.asHoldWriter(tx, (client) => releaseFilingVersionHolds(client, [withdrawn.id]))
       await tx.taxYear.update({ where: { userId_taxYear: { userId, taxYear } }, data: { status: previous ? 'eingereicht' : 'entwurf' } })

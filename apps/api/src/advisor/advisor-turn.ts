@@ -259,7 +259,8 @@ export class AdvisorTurn {
     })
 
     // The rules' drafts name the effect the real estimate computes, or none (K3).
-    const fallback = await previewRuleTurn(rules, this.caseDigest.previewEffectFor(userId, taxYear))
+    const allowed = await this.drafts.editableTargets(userId, taxYear, rules.meta)
+    const fallback = await previewRuleTurn({ ...rules, meta: allowed.meta }, this.caseDigest.previewEffectFor(userId, taxYear))
     const enrichedMeta = await this.drafts.enrichDraftsWithRawBaseline(userId, taxYear, fallback.meta)
     await this.drafts.supersedePendingDraftsForSameTargets(userId, taxYear, this.drafts.collectPendingTargetKeys(enrichedMeta))
 
@@ -278,7 +279,7 @@ export class AdvisorTurn {
           previous: turn.previousAnswer,
           subjectLabels: await this.context.childLabels(userId, taxYear, turn.personalDataConsent === true),
         })
-    const replyText = fallback.replyText + rulesFollowUp.text
+    const replyText = fallback.replyText + allowed.hint + rulesFollowUp.text
     yield { event: 'token', data: { text: replyText } }
     if (enrichedMeta.choices && enrichedMeta.choices.length > 0) {
       yield { event: 'choices', data: { choices: enrichedMeta.choices } }
@@ -320,6 +321,7 @@ export class AdvisorTurn {
       }
 
       if (ev.event === 'action') {
+        if ((await this.drafts.editableTargets(userId, taxYear, { action: ev.data })).hint) continue
         const enriched = await this.drafts.enrichSingleDraft(userId, taxYear, ev.data)
         // A recorded value the user did not ask to change is not shown as a draft (ADR-0082).
         if (holdUnaskedOverwrites([enriched], turn.scrubbedUserText).kept.length === 0) continue
@@ -328,6 +330,7 @@ export class AdvisorTurn {
       }
 
       if (ev.event === 'twoPaths') {
+        if ((await this.drafts.editableTargets(userId, taxYear, { twoPaths: ev.data })).hint) continue
         const [safePath, maxPath] = await Promise.all([
           this.drafts.enrichSingleDraft(userId, taxYear, ev.data.safePath),
           this.drafts.enrichSingleDraft(userId, taxYear, ev.data.maxPath),
@@ -384,8 +387,9 @@ export class AdvisorTurn {
     // What the model did this turn is the best news about the connection there is.
     if (turnResult.mode === 'langgraph' || turnResult.meta.modelFailure) this.modelConnection.recordTurn(turnResult.primaryFailure ?? turnResult.meta.modelFailure ?? null)
     // The workbench shows the model's draft labels, reasons and plan steps as written: cleaned like the reply.
+    const allowed = await this.drafts.editableTargets(userId, taxYear, turnResult.meta)
     const { meta: enrichedMeta, reply: guardedReply, note: heldNote } = guardModelDrafts(
-      metaWithoutInternalNames(await this.drafts.enrichDraftsWithRawBaseline(userId, taxYear, turnResult.meta)),
+      metaWithoutInternalNames(await this.drafts.enrichDraftsWithRawBaseline(userId, taxYear, allowed.meta)),
       scrubbedUserText,
       turnResult.replyText,
     )
@@ -421,7 +425,7 @@ export class AdvisorTurn {
     const planMeta: AdvisorPlanMeta = plan ? { plan } : {}
     const planNote = turnResult.mode === 'langgraph' && !turn.opening ? openPlanNote(plan, turnResult.replyText) : ''
     // Field ids and tool names never reach the user, whatever the model wrote.
-    const answerText = (withoutInternalNames(guardedReply) + heldNote + gapFollowUp.text).trim()
+    const answerText = (withoutInternalNames(guardedReply) + heldNote + allowed.hint + gapFollowUp.text).trim()
     // The open-steps line is the app's, not an answer: with nothing else to show, the turn failed (like any empty reply).
     if (answerText.length === 0 && !turn.opening && !showsSomething(metaWithoutConsent, gapFollowUp.meta, offerConsent, noteChanges.length)) {
       this.modelConnection.recordTurn(EMPTY_ANSWER_FAILURE)

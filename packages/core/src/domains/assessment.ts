@@ -415,7 +415,7 @@ export interface AssessmentExplanation {
 export interface FiledReturn<Amount extends number = number> {
   readonly year: number
   readonly filingType: 'einzel' | 'zusammen'
-  readonly positions: Partial<Record<AssessmentPositionId, Amount>>
+  readonly positions: Partial<Record<AssessmentPositionId | 'vorauszahlungen', Amount>>
 }
 
 /** The right side: what the Bescheid shows; a position missing or `not_read` was not readable. */

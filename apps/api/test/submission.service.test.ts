@@ -143,8 +143,8 @@ describe('SubmissionService.submit', () => {
     expect(version.number).toBe(2)
     expect(version.positions.arbeitsmittelA).toBe(centsFromEuro(1_900))
     expect(await versions.listLatestForUser(USER)).toHaveLength(1)
-    await service.withdraw(USER, YEAR)
-    expect(await service.state(USER, YEAR)).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', withdrawable: true })
+    await service.withdraw(USER, YEAR, (await service.state(USER, YEAR))?.versionId ?? '')
+    expect(await service.state(USER, YEAR)).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', versionId: expect.any(String), withdrawable: true })
     expect((await versions.findLatest(USER, YEAR))?.number).toBe(1)
   })
 
@@ -203,7 +203,7 @@ describe('SubmissionService.withdraw', () => {
     const { service, versions, submissions } = setup()
     await service.submit(USER, YEAR, { submittedOn: '2026-03-14' }, TODAY)
 
-    await service.withdraw(USER, YEAR)
+    await service.withdraw(USER, YEAR, (await service.state(USER, YEAR))?.versionId ?? '')
 
     expect(await versions.findLatest(USER, YEAR)).toBeNull()
     expect(await submissions.yearStatus(USER, YEAR)).toBe('entwurf')
@@ -214,7 +214,7 @@ describe('SubmissionService.withdraw', () => {
     const { service, assessments, versions } = setup()
     await service.submit(USER, YEAR, { submittedOn: '2026-03-14' }, TODAY)
     await bescheid(assessments, { festgesetzteSteuer: 6_000 })
-    const error = await service.withdraw(USER, YEAR).catch((e: unknown) => e)
+    const error = await service.withdraw(USER, YEAR, (await service.state(USER, YEAR))?.versionId ?? '').catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ConflictError)
     expect(error).toMatchObject({ code: 'SUBMISSION_HAS_ASSESSMENT' })
     expect(await versions.findLatest(USER, YEAR)).not.toBeNull()
@@ -222,9 +222,9 @@ describe('SubmissionService.withdraw', () => {
 
   it('has nothing to undo before a submission, and never another account’s', async () => {
     const { service } = setup()
-    await expect(service.withdraw(USER, YEAR)).rejects.toMatchObject({ code: 'SUBMISSION_NOT_FOUND' })
+    await expect(service.withdraw(USER, YEAR, (await service.state(USER, YEAR))?.versionId ?? '')).rejects.toMatchObject({ code: 'SUBMISSION_NOT_FOUND' })
     await service.submit(USER, YEAR, { submittedOn: '2026-03-14' }, TODAY)
-    await expect(service.withdraw(OTHER, YEAR)).rejects.toMatchObject({ code: 'SUBMISSION_NOT_FOUND' })
+    await expect(service.withdraw(OTHER, YEAR, 'v1')).rejects.toMatchObject({ code: 'SUBMISSION_NOT_FOUND' })
     expect(await service.state(OTHER, YEAR)).toBeNull()
   })
 })
@@ -234,9 +234,9 @@ describe('SubmissionService.state (the cockpit)', () => {
     const { service, assessments } = setup()
     expect(await service.state(USER, YEAR)).toBeNull()
     await service.submit(USER, YEAR, { submittedOn: '2026-03-14' }, TODAY)
-    expect(await service.state(USER, YEAR)).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', withdrawable: true })
+    expect(await service.state(USER, YEAR)).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', versionId: expect.any(String), withdrawable: true })
     await bescheid(assessments, { erstattung: 400 })
-    expect(await service.state(USER, YEAR)).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', withdrawable: false })
+    expect(await service.state(USER, YEAR)).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', versionId: expect.any(String), withdrawable: false })
   })
 })
 

@@ -104,6 +104,11 @@ it('reviews consecutive workplaces, partner overlaps, family allowances and assi
   const current: ReceiptResponseDto = { ...ASSIGNED, assignment: { kind: 'zugeordnet', taxYear: 2025 }, holders: ['A'], holderTaxYear: 2025 }
   mockReceipts([
     current,
+    { ...current, id: 'pension1', fileName: 'rente1.pdf', kind: 'Rentenbezugsmitteilung' },
+    { ...current, id: 'pension2', fileName: 'rente2.pdf', kind: 'Rentenbezugsmitteilung' },
+    ...[1, 2, 3].map(n => ({ ...current, id: 'prior' + n, fileName: 'alt' + n + '.pdf', holderTaxYear: 2024,
+      kind: 'Rentenbezugsmitteilung' as const, assignment: { kind: 'zugeordnet' as const, taxYear: 2024 } })),
+    { ...current, id: 'south', fileName: 'sued.pdf', kind: 'Steuerbescheinigung' },
     { ...current, id: 'gifts', fileName: 'spenden.pdf', kind: 'Sonstiges', filledFields: [
       { ...field, screen: 'interview', field: 'spenden-betrag', label: 'Spenden', value: '170' },
       { ...field, screen: 'interview', field: 'fortbildung-kosten', label: 'Fortbildung', value: '200' },
@@ -129,7 +134,7 @@ it('reviews consecutive workplaces, partner overlaps, family allowances and assi
       spenden: 'Ja', 'spenden-betrag': '170', fortbildung: 'Nein', 'fortbildung-kosten': '200', umzug: 'Ja', 'umzug-kosten': '450',
     } })),
     http.get('*/v1/steuerjahre/:year/kapital', () => HttpResponse.json({ kapitalertraege: { kind: 'erfasst', value: 250 }, certificates: [
-      { name: 'Süd', inhaber: 'A', kapitalertraege: 120 }, { name: 'Nord', inhaber: 'B', kapitalertraege: 130 },
+      { name: 'Süd', inhaber: 'A', kapitalertraege: 120, receiptId: 'south' }, { name: 'Nord', inhaber: 'B', kapitalertraege: 130 },
     ] })),
     http.get('*/v1/steuerjahre/:year/rente', () => HttpResponse.json({ jahresbetrag: { kind: 'offen' } })),
     http.get('*/v1/steuerjahre/:year/vermietung', () => HttpResponse.json({ properties: [] })),
@@ -142,7 +147,12 @@ it('reviews consecutive workplaces, partner overlaps, family allowances and assi
   expect(screen.getAllByText(/parallel.*1/)).toHaveLength(1)
   expect(await screen.findByText(/Süd · A · 120,00/)).toBeTruthy()
   expect(screen.getByText(/Nord · B · 130,00/)).toBeTruthy()
-  expect(screen.queryByText(/Jahresrente/)).toBeNull()
+  expect(screen.getByText(/sued.pdf · Zuordnung prüfen/)).toBeTruthy()
+  expect(screen.getAllByText(/Kein passender Nachweis · Beleg in der Bankliste/)).toHaveLength(1)
+  expect(screen.getAllByText(/Jahresrente/)).toHaveLength(1)
+  expect(screen.getByText('Rentenbeleg 1')).toBeTruthy()
+  expect(screen.getByText('Rentenbeleg 2')).toBeTruthy()
+  expect(screen.getByText(/Im Vorjahr waren 3 Rentenbelege zugeordnet, jetzt 2/)).toBeTruthy()
   expect(screen.getByText(/erst.pdf · Übernahme stimmt/)).toBeTruthy()
   expect(screen.getByText(/korrigiert.pdf · Feld nach Übernahme geändert/)).toBeTruthy()
   expect(screen.getByText(/Vorjahr prüfen.*alt.pdf/)).toBeTruthy()

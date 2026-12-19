@@ -6,6 +6,7 @@ import { Button, Card, DateInput, Feld, germanDateToIso, isoDateToGerman, useThe
 import {
   getCockpitControllerGetCockpitSummaryQueryKey,
   getYearHistoryControllerGetQueryKey,
+  isApiError,
   useSubmissionControllerSubmit,
   useSubmissionControllerWithdraw,
   type CockpitSubmissionDto,
@@ -74,8 +75,16 @@ export function SubmissionMarker({ year, submission, filedInHistory }: Submissio
   async function undo() {
     setFeedback(null)
     try {
-      await withdraw.mutateAsync({ jahr: year })
+      if (!submission?.versionId) {
+        await refresh()
+        return fail(tr('cockpit.abgabeMarke.standGeaendert'))
+      }
+      await withdraw.mutateAsync({ jahr: year, params: { versionId: submission.versionId } })
     } catch (error) {
+      if (isApiError(error) && error.code === 'SUBMISSION_VERSION_CHANGED') {
+        await refresh()
+        return fail(tr('cockpit.abgabeMarke.standGeaendert'))
+      }
       return fail(failureMessage(error, { conflict: tr('cockpit.abgabeMarke.zuruecknehmenBescheid'), unknown: tr('cockpit.abgabeMarke.fehler') }))
     }
     await refresh()

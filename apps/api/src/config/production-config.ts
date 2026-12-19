@@ -269,6 +269,7 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
     },
   },
   { name: 'PORT', source: 'cloud-run', need: 'optional', format: 'TCP port', check: (value) => (/^\d{1,5}$/.test(value) && Number(value) > 0 && Number(value) < 65536 ? undefined : 'not a TCP port') },
+  { name: 'BANK_CERTIFICATES_ENABLED', source: 'operator', need: 'optional', format: 'true after every reader and writer supports the bank register', check: oneOf('true') },
   { name: 'TAX_MONEY_STORAGE', source: 'operator', need: 'optional', format: 'unset for dual readers, minor-v1 after the reader rollout', check: oneOf('minor-v1') },
   { name: 'COOKIE_SAME_SITE', source: 'operator', need: 'optional', format: '"lax" or "none" (default derived from whether API and web app share an origin)', check: (value) => (value === 'lax' || value === 'none' ? undefined : 'must be "lax" or "none"') },
   {

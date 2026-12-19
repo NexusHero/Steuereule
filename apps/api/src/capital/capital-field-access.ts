@@ -1,7 +1,7 @@
 import { CAPITAL_FIELDS, type CapitalFieldId } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import { fieldCents, fieldText, type ScreenAccess } from '../common/screen-access.js'
-import type { CapitalRepository } from './capital.repository.js'
+import { annualEditRestriction, type CapitalRepository } from './capital.repository.js'
 
 export const CAPITAL_ACCESS_FIELDS = [...CAPITAL_FIELDS, 'inhaber'] as const
 const CAPITAL_OWNERS = ['A', 'B', 'gemeinsam'] as const
@@ -11,6 +11,9 @@ export function capitalFieldAccess(capital: CapitalRepository): ScreenAccess {
   return {
     fields: CAPITAL_ACCESS_FIELDS,
     withInstance: false,
+    async draftRestriction(userId, taxYear) {
+      return annualEditRestriction(await capital.findForUserAndYear(userId, taxYear))
+    },
     async read(userId, taxYear) {
       const r = await capital.findForUserAndYear(userId, taxYear)
       return { ...Object.fromEntries(CAPITAL_FIELDS.map((f) => [f, r?.[f] ?? null])), inhaber: r?.inhaber ?? r?.owner ?? null }

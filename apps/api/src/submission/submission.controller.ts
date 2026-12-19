@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, HttpCode, Inject, Param, Post, UseGuards } from '@nestjs/common'
+import { Body, Controller, Delete, HttpCode, Inject, Param, Post, Query, UseGuards } from '@nestjs/common'
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -7,6 +7,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
@@ -49,11 +50,12 @@ export class SubmissionController {
   @HttpCode(204)
   @RequiresAccount()
   @ApiParam({ name: 'jahr', type: Number, example: 2025, description: 'The tax year (Steuerjahr).' })
-  @ApiNoContentResponse({ description: 'The submission is undone: the filed version is removed and the year is `entwurf` again.' })
+  @ApiQuery({ name: 'versionId', type: String, description: 'The filing version displayed in the cockpit.' })
+  @ApiNoContentResponse({ description: 'Withdraw this version and restore the preceding version, if present.' })
   @ApiNotFoundResponse({ description: '`SUBMISSION_NOT_FOUND`: the year has no submission to undo.' })
-  @ApiConflictResponse({ description: '`SUBMISSION_HAS_ASSESSMENT`: a Bescheid is recorded, the submission stays.' })
+  @ApiConflictResponse({ description: 'A notice exists or the filing version has changed. Reload the cockpit.' })
   @ApiUnauthorizedResponse({ description: 'Guest session — this endpoint requires a signed-in account.' })
-  async withdraw(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number): Promise<void> {
-    await this.service.withdraw(userId, year)
+  async withdraw(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number, @Query('versionId') versionId: string): Promise<void> {
+    await this.service.withdraw(userId, year, versionId)
   }
 }

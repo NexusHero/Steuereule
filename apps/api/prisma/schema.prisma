@@ -801,7 +801,7 @@ model Capital {
   solidaritaetszuschlag String? /// @encrypted?mode=strict @money=cent
   kirchensteuer         String? /// @encrypted?mode=strict @money=cent
   /// Encrypted source register. All five amount fields in its versioned JSON are integer euro cents.
-  certificates          String? /// @encrypted?mode=strict
+  certificates          String? /// @encrypted?mode=strict @money=certificates
   /// Whose capital income (ADR-0054): A, B or gemeinsam (a joint account, split half and half). Clear —
   /// it carries no amount. null = A.
   inhaber               String?

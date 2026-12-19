@@ -25,11 +25,13 @@ export async function reviewAfterPrint(browser, page, origin) {
     ['advisor', 'Steuerberechnung 2025', '4.100,45'],
     ['office', 'Bescheid für 2025', '4.200,45'],
   ]) {
-    const buffer = await renderTextPdf(browser, [heading, 'Einkommensteuer 12.000,00', 'Vorauszahlungen ' + amount, 'Nachzahlung 0,00'])
+    const buffer = await renderTextPdf(browser, [heading, 'Einkommensteuer 12.000,00', 'Lohnsteuer 8.000', 'Anrechenbare Steuern 8.640', 'Vorauszahlungen ' + amount, 'Nachzahlung 0,00'])
     await id('compare-' + source + '-input').setInputFiles({ name: source + '.pdf', mimeType: 'application/pdf', buffer })
     await page.getByText(/Ich habe Jahr und Personen geprüft/).click()
     await id('compare-vorauszahlungen').filter({ hasText: amount }).waitFor()
   }
+  assert.match(await id('compare-lohnsteuer').innerText(), /8\.000/)
+  assert.match(await id('compare-anrechnung').innerText(), /8\.640/)
   const lines = await id('compare-vorauszahlungen').innerText()
   for (const amount of ['4.000,45', '4.100,45', '4.200,45']) assert.ok(lines.includes(amount))
   await id('compare-open').click()

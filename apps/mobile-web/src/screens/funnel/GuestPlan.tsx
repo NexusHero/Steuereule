@@ -18,7 +18,7 @@ export function GuestPlan({ year, business, steps }: { year: number; business: b
     isSupportedIncomeTaxYear(year) ? t('guestPlan.estimate') : t('guestPlan.noEstimate'),
     business && flags?.selbststaendig === false ? t('guestPlan.business') : '',
     open ? t('guestPlan.current', { year }) : print ? t('guestPlan.printable', { year }) : t('guestPlan.limited', { year }),
-    !flags ? t('guestPlan.unknown') : open ? '' : flags.elsterAbgabe && print ? t('guestPlan.electronic') : t('guestPlan.manual'),
+    !flags ? t('guestPlan.unknown') : open ? '' : business ? t(flags.selbststaendig ? 'guestPlan.businessFiling' : 'guestPlan.manual') : flags.elsterAbgabe && print ? t('guestPlan.electronic') : t('guestPlan.manual'),
   ].filter(Boolean)
   const save = () => {
     const content = [title, ...info, t('funnel.kontoWand.honest'), '', ...steps.map(step => '☐ ' + step)].join('\n')

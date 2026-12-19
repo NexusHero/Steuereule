@@ -18,6 +18,7 @@ export function fieldText(value: MarkedValue) {
 export interface ScreenAccess {
   readonly fields: readonly string[]
   readonly withInstance: boolean
+  draftRestriction?(userId: string, taxYear: number): Promise<string | null>
   read(userId: string, taxYear: number, instance: string | null): Promise<Readonly<Record<string, MarkedValue>> | null>
   write(userId: string, taxYear: number, instance: string | null, field: string, value: MarkedValue): Promise<boolean>
 }

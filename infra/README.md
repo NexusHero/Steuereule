@@ -262,6 +262,9 @@ and the API refuses to start with a value it would otherwise ignore.
   installed apps off from updates until the store version built with the new certificate replaces them, so the wizard
   keeps an existing pair.
 - Device list: `GEOIP_DATABASE_PATH` (OPS-15, above).
+- Leave `BANK_CERTIFICATES_ENABLED` unset for the first production rollout. Set it to `true` only after
+  every writer, print worker and rollback revision reads the bank register. Once a register exists, never
+  roll back to an annual-only writer. Turning off this flag blocks new edits and retains the stored list.
 - Leave `TAX_MONEY_STORAGE` unset for the first release. Enable `minor-v1` only once all readers and rollback
   versions accept both formats. Follow [the tax money rollout](../apps/api/TAX-MONEY.md) before migrating existing records.
 - Cookies and field keys: `COOKIE_SAME_SITE` (`lax` or `none`; unset: `lax` when API and web app share an

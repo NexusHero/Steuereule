@@ -118,7 +118,7 @@ function YearLoaded({ data, year, onBack, onOpenYear, onPrepareAppeal, onOpenRec
         ) : null}
       </View>
       {data.diffs.some(entry => entry.year === year)
-        ? data.diffs.filter(entry => entry.year === year).map(entry => <PrintoutComparison key={year + '-' + entry.person} year={year} person={entry.person} diff={entry.diff} filingType={entry.diff.filingType} />)
+        ? data.diffs.filter(entry => entry.year === year).map(entry => <PrintoutComparison key={year + '-' + entry.person} year={year} person={entry.person} declaredPrepayments={entry.declaredPrepayments} diff={entry.diff} filingType={entry.diff.filingType} />)
         : <PrintoutComparison key={year} year={year} filingType={item.filingType} />}
       {asksFiledElsewhere(item) ? (
         <View style={s.items}>

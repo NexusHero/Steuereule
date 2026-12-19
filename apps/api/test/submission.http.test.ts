@@ -45,8 +45,22 @@ describe('/v1/steuerjahre/:jahr/abgabe', () => {
     expect(response.statusCode).toBe(200)
     expect(response.json()).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', replacedPrevious: false })
     expect((await built.filingVersionRepository.findLatest(USER, YEAR))?.positions.bruttoarbeitslohnA).toBe(4_820_000)
-    expect((await cockpit()).submission).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', withdrawable: true })
+    expect((await cockpit()).submission).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', withdrawable: true, versionId: expect.any(String) })
     expect(built.auditRepository.all()).toContainEqual(expect.objectContaining({ userId: USER, action: 'WRITE', resource: 'abgabe' }))
+  })
+
+  it('binds a repeated withdrawal to that exact filing, including same-day corrections', async () => {
+    await submit('2026-03-14')
+    const original = (await cockpit()).submission.versionId
+    await submit('2026-03-14')
+    const correction = (await cockpit()).submission.versionId
+    const undo = (id: string) => app.inject({ method: 'DELETE', url: `/v1/steuerjahre/${YEAR}/abgabe?versionId=${id}`, headers: COOKIE })
+    expect((await undo(correction)).statusCode).toBe(204)
+    expect((await undo(correction)).statusCode).toBe(409)
+    expect((await cockpit()).submission.versionId).toBe(original)
+    await submit('2026-03-14')
+    expect((await undo(correction)).statusCode).toBe(409)
+    expect((await cockpit()).submission.versionId).not.toBe(correction)
   })
 
   it('a second submission replaces the first and says so', async () => {
@@ -76,7 +90,8 @@ describe('/v1/steuerjahre/:jahr/abgabe', () => {
   it('undoes the submission until a Bescheid is recorded', async () => {
     await submit('2026-03-14')
 
-    const response = await app.inject({ method: 'DELETE', url: `/v1/steuerjahre/${YEAR}/abgabe`, headers: COOKIE })
+    const versionId = (await cockpit()).submission.versionId
+    const response = await app.inject({ method: 'DELETE', url: `/v1/steuerjahre/${YEAR}/abgabe?versionId=${versionId}`, headers: COOKIE })
 
     expect(response.statusCode).toBe(204)
     expect((await cockpit()).submission).toBeNull()

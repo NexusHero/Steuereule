@@ -20,6 +20,14 @@ import { PartnerYearConsent } from './shared/PartnerYearConsent'
 import { clearPendingVerification, readPendingVerification, rememberPendingVerification } from '../auth/pendingVerification'
 import { renderWithQuery } from '../../test/test-render'
 
+it('directs a business to the ELSTER guide even with electronic filing enabled', async () => {
+  server.use(http.get('*/v1/capabilities', () => HttpResponse.json({ runningTaxYear: 2026, selbststaendig: true, elsterAbgabe: true })))
+  renderWithQuery(wrap(<AccountWallScreen path="ch" job="Beides" taxYear={2025}
+    onRegister={() => {}} onLogin={() => {}} onLater={() => {}} />))
+  expect(await screen.findByText(/Ausfüllhilfe.*Mein ELSTER/)).toBeTruthy()
+  expect(screen.queryByText(/Vor einer elektronischen Abgabe/)).toBeNull()
+})
+
 it('limits the plan to the selected year and offers a copy before creating an account', async () => {
   server.use(http.get('*/v1/capabilities', () => HttpResponse.json({ runningTaxYear: 2026, selbststaendig: false, elsterAbgabe: false })))
   const plan = (taxYear: number) => wrap(<AccountWallScreen path="ch" job="Beides" taxYear={taxYear}

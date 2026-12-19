@@ -254,6 +254,7 @@ export class OpenItemDto {
 
 /** The Bescheid-Abgleich of one filing of a year, with its Einspruchsfrist and „Fürs nächste Mal“. */
 export class YearDiffDto {
+  @ApiPropertyOptional({ ...moneyCount('cent'), description: 'Income tax prepayments frozen at submission, when known.' }) declaredPrepayments?: number
   @ApiProperty({ type: Number }) year!: number
   @ApiProperty({ type: String, enum: ['A', 'B'], nullable: true, description: 'Whose single return; null for the joint one.' }) person!: 'A' | 'B' | null
   @ApiProperty({ type: String, example: '2026-09-21' }) submittedOn!: string

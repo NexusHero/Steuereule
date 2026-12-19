@@ -40,6 +40,10 @@ export class ReceiptDraftStaging {
     @Inject(ConfirmationService) private readonly confirmationService: ConfirmationService,
   ) {}
 
+  bankListHint(userId: string, taxYear: number) {
+    return this.confirmationService.draftRestriction(userId, taxYear, 'kapital')
+  }
+
   async stageReceiptProposal(userId: string, taxYear: number, input: ReceiptProposalInput): Promise<StagedDraft> {
     assertAiWritable(input.screen, input.field)
     for (const companionField of Object.keys(input.companionFields ?? {})) assertAiWritable(input.screen, companionField)
@@ -140,11 +144,14 @@ export class ReceiptDraftStaging {
     for (const item of input.fields) assertAiWritable(item.screen ?? input.screen, item.field)
     await this.writer.ensureOwlModeOn(userId)
 
+    const allowed = await this.editableFields(userId, taxYear, input)
+    if (allowed.assistantMessage) return allowed
+    const { hint, fields } = allowed
     const digest = await this.caseDigest.buildCaseDigest(input.digestUserId, taxYear)
     // An amount the field already holds from another source is never added to or overwritten silently
     // (ADR-0092 §6, finding N2): the user gets both ways as alternatives, „zusätzlich“ or „ersetzen“.
     const rawActions: AdvisorActionProposal[] = []
-    for (const item of input.fields) {
+    for (const item of fields) {
       const screen = item.screen ?? input.screen
       const incoming = String(item.value)
       const draft = (value: string, extra: Partial<AdvisorActionProposal> = {}): AdvisorActionProposal => {
@@ -214,9 +221,21 @@ export class ReceiptDraftStaging {
       actions: rawActions,
       ...(benefit !== null ? { twoPaths: dailyBenefitPaths(benefit.kind, benefit.amountChf, input, dailyBenefitRecommendation(input.dailyBenefit, dailyBenefitContext(taxYear, input)) !== null) } : {}),
     }
-    const content = question === null ? input.summaryText : `${input.summaryText}\n\n${question}`
+    const content = [input.summaryText, question, hint].filter(Boolean).join('\n\n')
     const { meta, message } = await this.writer.publish(userId, taxYear, initialMeta, { content, engine: input.engine, estimateEffects: true, checkPii: true })
     return { actions: (meta.actions ?? []).map((a) => toPublicAction(a)), assistantMessage: message }
+  }
+
+  private async editableFields(userId: string, taxYear: number, input: DocumentDraftsInput) {
+    const hint = input.fields.some(item => (item.screen ?? input.screen) === 'kapital')
+      ? await this.bankListHint(input.digestUserId, taxYear) : null
+    const fields = hint ? input.fields.filter(item => (item.screen ?? input.screen) !== 'kapital') : input.fields
+    if (!fields.length && hint) {
+      const { message } = await this.writer.publish(userId, taxYear, { sources: [input.sourceId], actions: [] },
+        { content: hint, engine: input.engine, estimateEffects: false, checkPii: true })
+      return { actions: [], assistantMessage: message, noValuesReason: 'bankliste' as const }
+    }
+    return { fields, hint }
   }
 
   /**

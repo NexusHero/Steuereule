@@ -1,3 +1,4 @@
+import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -7,16 +8,20 @@ import { aggregateCertificates, asCents, CAPITAL_FIELDS, CERTIFICATE_LIMIT, euro
 import { APP_NS } from '../../i18n/resources'
 import { parseGermanCents, wageInputText } from '../shared/germanNumber'
 
-type Draft = Record<CapitalFieldId, string> & { name: string; inhaber: DepotOwner }
+type Draft = Record<CapitalFieldId, string> & { name: string; inhaber: DepotOwner; receiptId: string | undefined }
 type Statement = NonNullable<KapitalResponseDto['certificates']>[number]
-function draft(row?: Partial<Statement>): Draft {
-  const values = Object.fromEntries(CAPITAL_FIELDS.map(k => [k, wageInputText(row?.[k])])) as Record<CapitalFieldId, string>
-  return { ...values, name: row?.name ?? '', inhaber: row?.inhaber ?? 'A' }
+function amounts<T>(convert: (key: CapitalFieldId) => T) {
+  return Object.fromEntries(CAPITAL_FIELDS.map(k => [k, convert(k)])) as Record<CapitalFieldId, T>
+}
+
+function draft(row?: { [K in keyof Statement]?: Statement[K] | undefined }): Draft {
+  const values = amounts(k => wageInputText(row?.[k]))
+  return { ...values, receiptId: row?.receiptId, name: row?.name ?? '', inhaber: row?.inhaber ?? 'A' }
 }
 
 function initial(response: KapitalResponseDto) {
   if (response.certificates?.length) return response.certificates.map(draft)
-  const prior = Object.fromEntries(CAPITAL_FIELDS.map(k => [k, response[k].value]))
+  const prior = amounts(k => response[k].value ?? undefined)
   return [draft({ ...prior, inhaber: response.inhaber ?? 'A' })]
 }
 
@@ -27,12 +32,12 @@ function parse(row: Draft): BankCertificate | null {
     if (count === null || !Number.isSafeInteger(count)) return null
     values[field] = asCents(count)
   }
-  return { ...values, name: row.name.trim(), inhaber: row.inhaber }
+  return { ...values, ...(row.receiptId ? { receiptId: row.receiptId } : {}), name: row.name.trim(), inhaber: row.inhaber }
 }
 
 function toClient(row: BankCertificate): Statement {
-  const values = Object.fromEntries(CAPITAL_FIELDS.map(k => [k, euroFromCents(row[k])])) as Record<CapitalFieldId, number>
-  return { ...values, inhaber: row.inhaber, name: row.name }
+  const values = amounts(k => euroFromCents(row[k]))
+  return { ...values, ...(row.receiptId ? { receiptId: row.receiptId } : {}), inhaber: row.inhaber, name: row.name }
 }
 
 export function BankRegister({ response, year, joint, cancel, saved }: {
@@ -41,6 +46,10 @@ export function BankRegister({ response, year, joint, cancel, saved }: {
   const { t } = useTranslation(APP_NS)
   const theme = useTheme()
   const [rows, setRows] = useState(() => initial(response))
+  const [selecting, setSelecting] = useState<number | null>(null)
+  const inbox = useReceiptInbox({ enabled: selecting !== null })
+  const documents = inbox.data?.pages.flatMap(page => page.items).filter(doc => doc.kind === 'Steuerbescheinigung' &&
+    !doc.duplicateOf && doc.assignment.kind === 'zugeordnet' && doc.assignment.taxYear === year)
   const [attempted, setAttempted] = useState(false)
   const replace = useCapitalControllerReplaceCertificates()
   const entries = rows.map(parse).filter((row): row is BankCertificate => row !== null)
@@ -66,7 +75,20 @@ export function BankRegister({ response, year, joint, cancel, saved }: {
         <Input type={isWithheldCapitalTax(field) ? 'decimal' : 'numeric'} value={row[field]} accessibilityLabel={label(field)}
           onChange={value => update(index, { [field]: value })} testID={`bank-${index}-${field}`} />
       </Feld>)}
-      <Button variant="leise" testID={`bank-${index}-remove`} onPress={() => setRows(rows.filter((_, i) => i !== index))}>{t('banks.remove')}</Button>
+      <Button variant="leise" onPress={() => setSelecting(selecting === index ? null : index)}>
+        {t(row.receiptId ? 'banks.changeReceipt' : 'banks.linkReceipt')}
+      </Button>
+      {selecting === index && <>
+        {inbox.isError && <Text>{t('evidenceReview.partial')}</Text>}
+        {inbox.isFetching && <Text>{t('evidenceReview.loading')}</Text>}
+        {documents?.length === 0 && !inbox.hasNextPage && <Text>{t('evidenceReview.missing')}</Text>}
+        {documents?.map(doc => <Button variant="ghost" key={doc.id}
+          disabled={rows.some((other, i) => i !== index && other.receiptId === doc.id)}
+          onPress={() => { update(index, { receiptId: doc.id }); setSelecting(null) }}>{doc.fileName}</Button>)}
+        {inbox.hasNextPage && <Button onPress={() => void inbox.fetchNextPage()}>{t('evidenceReview.more')}</Button>}
+        {row.receiptId && <Button variant="leise" onPress={() => { update(index, { receiptId: undefined }); setSelecting(null) }}>{t('banks.unlinkReceipt')}</Button>}
+      </>}
+      <Button variant="leise" testID={`bank-${index}-remove`} onPress={() => { setSelecting(null); setRows(rows.filter((_, i) => i !== index)) }}>{t('banks.remove')}</Button>
     </Card>)}
     {rows.length < CERTIFICATE_LIMIT && <Button variant="ghost" testID="banks-add" onPress={() => setRows([...rows, draft()])}>{t('banks.add')}</Button>}
     {sums && rows.length > 0 && <Card>

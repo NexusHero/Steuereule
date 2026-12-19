@@ -16,6 +16,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  SubmissionControllerWithdrawParams,
   SubmissionResultDto,
   SubmitTaxReturnDto
 } from './abgabe.schemas';
@@ -185,17 +186,26 @@ export type submissionControllerWithdrawResponseError = (submissionControllerWit
   headers: Headers;
 };
 
-export const getSubmissionControllerWithdrawUrl = (jahr: number,) => {
+export const getSubmissionControllerWithdrawUrl = (jahr: number,
+    params: SubmissionControllerWithdrawParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/v1/steuerjahre/${jahr}/abgabe`
+  return stringifiedParams.length > 0 ? `/v1/steuerjahre/${jahr}/abgabe?${stringifiedParams}` : `/v1/steuerjahre/${jahr}/abgabe`
 }
 
-export const submissionControllerWithdraw = async (jahr: number, options?: Parameters<typeof httpClient>[1]): Promise<submissionControllerWithdrawResponseSuccess> => {
+export const submissionControllerWithdraw = async (jahr: number,
+    params: SubmissionControllerWithdrawParams, options?: Parameters<typeof httpClient>[1]): Promise<submissionControllerWithdrawResponseSuccess> => {
 
-  return httpClient<submissionControllerWithdrawResponseSuccess>(getSubmissionControllerWithdrawUrl(jahr),
+  return httpClient<submissionControllerWithdrawResponseSuccess>(getSubmissionControllerWithdrawUrl(jahr,params),
   {
     ...options,
     method: 'DELETE'
@@ -225,9 +235,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof submissionControllerWithdraw>>, SubmissionControllerWithdrawMutationVariables> = (props) => {
-          const {jahr} = props ?? {};
+          const {jahr,params} = props ?? {};
 
-          return  submissionControllerWithdraw(jahr,requestOptions)
+          return  submissionControllerWithdraw(jahr,params,requestOptions)
         }
 
 
@@ -240,7 +250,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SubmissionControllerWithdrawMutationResult = NonNullable<Awaited<ReturnType<typeof submissionControllerWithdraw>>>
 
     export type SubmissionControllerWithdrawMutationError = void
-    export type SubmissionControllerWithdrawMutationVariables = {jahr: number}
+    export type SubmissionControllerWithdrawMutationVariables = {jahr: number;params: SubmissionControllerWithdrawParams}
 
     export const useSubmissionControllerWithdraw = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submissionControllerWithdraw>>, TError,SubmissionControllerWithdrawMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}

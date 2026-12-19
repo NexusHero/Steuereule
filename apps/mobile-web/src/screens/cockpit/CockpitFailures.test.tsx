@@ -9,7 +9,7 @@ import { CockpitScreen } from './CockpitScreen'
 import { renderWithQuery } from '../../../test/test-render'
 
 const TAX_YEAR = 2026
-const SUMMARY = { taxYear: TAX_YEAR, openItems: 0, status: { kind: 'bestimmt' as const, value: 48000 }, submission: { status: 'eingereicht', submittedOn: '2027-03-10', withdrawable: true } }
+const SUMMARY = { taxYear: TAX_YEAR, openItems: 0, status: { kind: 'bestimmt' as const, value: 48000 }, submission: { status: 'eingereicht', submittedOn: '2027-03-10', withdrawable: true, versionId: 'test-1' } }
 const fail = () => HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 })
 
 function renderCockpit() {

@@ -15,5 +15,12 @@ it('prints the two actual certificate shares including a single odd withholding 
     { 'anlKap.personA': true, 'anlKap.kz210': '152', 'anlKap.kz280': '2,33' },
     { 'anlKap.personB': true, 'anlKap.kz210': '50', 'anlKap.kz280': '0,77' },
   ])
+  const odd = ['West', 'Mitte', 'Nord'].map(name => ({ ...bank, name, inhaber: 'gemeinsam' as const,
+    kapitalertraege: asCents(100), kapitalertragsteuer: asCents(1) }))
+  const capital = { ...input.capital!, kapitalertraege: '3', kapitalertragsteuer: '0.03', certificates: odd }
+  expect(capitalSection({ ...input, capital }).instances?.['anlage-kap']).toMatchObject([
+    { 'anlKap.personA': true, 'anlKap.kz210': '2', 'anlKap.kz280': '0,02' },
+    { 'anlKap.personB': true, 'anlKap.kz210': '1', 'anlKap.kz280': '0,01' },
+  ])
   expect(capitalSection({ ...input, link: null }).missing).toEqual(['kapital'])
 })

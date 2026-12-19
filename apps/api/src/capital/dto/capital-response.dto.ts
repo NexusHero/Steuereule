@@ -57,6 +57,9 @@ export class CapitalStatusDto {
 
 /** The response shape for `GET /v1/steuerjahre/{jahr}/kapital` and `PUT .../kapital/kapitalertraege`. */
 export class CapitalResponseDto {
+  @ApiPropertyOptional({ type: Boolean, description: 'False during the reader rollout.' })
+  bankRegisterEnabled?: boolean
+
   @ApiPropertyOptional({ type: [CertificateDto] })
   certificates?: CertificateDto[]
 

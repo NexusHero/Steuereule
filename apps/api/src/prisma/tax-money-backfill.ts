@@ -57,7 +57,7 @@ async function convertRow(plan: Plan, row: Row, keys: Keys, options: Options) {
     const unit = storageUnit(target.model, field, { questionId: label, itemKey: label })
     if (!unit) continue
     const { value, seal } = await open(from, row[target.ownerColumn] ?? null, keys, options.userKeyRing)
-    const next = encodeStored(unit, unit === 'payroll' || unit === 'asset' || unit === 'business' ? value : decodeStored(unit, value))
+    const next = encodeStored(unit, unit === 'certificates' || unit === 'payroll' || unit === 'asset' || unit === 'business' ? value : decodeStored(unit, value))
     if (next !== value) changes[column] = { from, to: options.apply ? seal(next) : from }
   }
   return changes

@@ -30,6 +30,43 @@ describe('third-party comparison', () => {
     }
   })
 
+  it('separates withheld wage tax from total tax credits, including the official label on another page', () => {
+    const first = 'Einkommensteuerbescheid für 2025\nZusammenveranlagung\nEinkommensteuer 12.345'
+    for (const label of ['Lohnsteuer', 'Steuerabzug vom Lohn']) {
+      const source = readComparison([first + '\n' + label + ' 8.000', 'Anrechenbare Steuern 8.640'], 2025, 'zusammen')
+      expect(source).toMatchObject({ kind: 'ready', values: {
+        festgesetzteSteuer: { amount: 1234500, page: 1 },
+        lohnsteuer: { amount: 800000, page: 1 },
+        anrechnung: { amount: 864000, page: 2 },
+      } })
+      if (source.kind === 'ready') expect(compareReturns([source.values, {}, {}]).map(r => r.field)).toContain('lohnsteuer')
+    }
+    expect(readComparison([first + '\nAnrechenbare Steuern 8.640\nLohnsteuer 8.000'], 2025, 'zusammen')).toMatchObject({
+      kind: 'ready', values: { lohnsteuer: { amount: 800000 }, anrechnung: { amount: 864000 } },
+    })
+    expect(readComparison([first, 'Anrechenbare Steuern 8.640\nAnrechenbare Steuern 8.641'], 2025, 'zusammen').kind).toBe('ambiguous')
+  })
+
+  it('distinguishes headings, non-euro amounts and contradictory rows on the same page', () => {
+    const read = (text: string) => readComparison(['Einkommensteuer 2025\n' + text], 2025, 'einzel')
+    for (const text of ['', 'Erstattung 123,45 USD', 'Erstattung $123,45', 'Erstattung 100 GBP', 'Erstattung 123,45 CHF']) {
+      expect(read(text).kind).toBe('empty')
+    }
+    expect(read('Erstattung 120\nErstattung 150').kind).toBe('ambiguous')
+    expect(read('Erstattung 120\nErstattung 120').kind).toBe('ready')
+    expect(read('Einkommensteuer 2.025,00 EUR')).toMatchObject({ kind: 'ready', values: { festgesetzteSteuer: { amount: 202500 } } })
+  })
+
+  it('keeps person headings across pages and rejects contradictory columns', () => {
+    const first = 'Steuerjahr 2025\nPerson B\nBruttoarbeitslohn 40.000'
+    const result = readComparison([first, 'Arbeitsmittel 200\nPerson A\nBruttoarbeitslohn 35.000'], 2025, 'zusammen')
+    expect(result).toEqual({ kind: 'ready', values: {
+      bruttoarbeitslohnB: { amount: 4000000, page: 1 }, arbeitsmittelB: { amount: 20000, page: 2 },
+      bruttoarbeitslohnA: { amount: 3500000, page: 2 },
+    } })
+    expect(readComparison([first + ' 30.000'], 2025, 'zusammen').kind).toBe('ambiguous')
+  })
+
   it('keeps years, separate returns and ambiguous rows apart', () => {
     expect(readComparison(['Bescheid für 2024'], 2025, 'einzel').kind).toBe('year')
     expect(readComparison(['Steuerberechnung 2025\nZusammenveranlagung'], 2025, 'einzel').kind).toBe('people')

@@ -169,7 +169,7 @@ export const EXPORT_SECTIONS: { readonly [S in ExportSection]: SectionSpec } = {
     models: ['Session'],
     part: 'accountData',
     read: async ({ db, ids }) =>
-      (await db.session.findMany({ where: { userId: { in: ids } }, select: { createdAt: true, updatedAt: true, expiresAt: true, ipAddress: true, userAgent: true } })).map((row) => accountEntry('Sitzung', row)),
+      (await db.session.findMany({ where: { userId: { in: ids } }, select: { createdAt: true, updatedAt: true, expiresAt: true, loginRegion: true, ipAddress: true, userAgent: true } })).map((row) => accountEntry('Sitzung', row)),
   },
   devices: {
     models: ['DeviceCode'],

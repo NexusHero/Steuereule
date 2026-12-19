@@ -102,6 +102,10 @@ export class ConfirmationService {
     @Optional() @Inject(TRANSACTION_RUNNER) private readonly transactions?: TransactionRunner,
   ) {}
 
+  async draftRestriction(userId: string, taxYear: number, screen: Screen) {
+    return this.access[screen]?.draftRestriction?.(userId, taxYear) ?? null
+  }
+
   private inTransaction<T>(work: () => Promise<T>): Promise<T> {
     return this.transactions === undefined ? work() : this.transactions.run(work)
   }
