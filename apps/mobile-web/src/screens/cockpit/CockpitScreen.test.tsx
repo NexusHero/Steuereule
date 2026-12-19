@@ -110,6 +110,14 @@ function renderCockpit(opts: {
 }
 
 describe('CockpitScreen', () => {
+  it('does not tell someone with saved interview progress that the year is empty', async () => {
+    mockCockpit(null)
+    mockInterview({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
+    renderCockpit({ isSignedIn: true, onOpenTile: vi.fn() })
+    await screen.findByTestId('cockpit-fortschritt-text')
+    expect(screen.queryByText('Noch keine Angaben.')).toBeNull()
+  })
+
   it('keeps the year menu open while the first figures replace the empty cockpit', async () => {
     mockCockpit(null)
     renderCockpit()

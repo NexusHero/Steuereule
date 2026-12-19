@@ -54,15 +54,18 @@ describe('direct income entry before the basis interview', () => {
     expect(screen.queryByTestId('cockpit-einkommen')).toBeNull()
   })
 
-  it('never starts protected master data or asset reads for a guest', async () => {
+  it('keeps the guest preview local and never requests protected income, estimate or confirmation data', async () => {
     serve(zero)
     const read = vi.fn()
     server.use(
       http.get('*/v1/stammdaten', () => { read('master'); return HttpResponse.json({}, { status: 401 }) }),
+      http.get(ESTIMATE_URL, () => { read('estimate'); return HttpResponse.json({}, { status: 401 }) }),
+      http.get(`*/v1/steuerjahre/${YEAR}/bestaetigung`, () => { read('confirmation'); return HttpResponse.json({}, { status: 401 }) }),
       http.get(`*/v1/steuerjahre/${YEAR}/kapital`, () => { read('capital'); return HttpResponse.json(capital) }),
     )
     renderCockpit({ isSignedIn: false })
     await screen.findByTestId('cockpit-einkommen')
+    await screen.findByTestId('cockpit-erstattung-mit-konto')
     expect(read).not.toHaveBeenCalled()
   })
 })

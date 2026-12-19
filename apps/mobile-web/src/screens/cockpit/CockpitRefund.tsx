@@ -3,7 +3,7 @@ import { Pressable, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useBreakpoint, useTheme } from '@steuereule/ui'
 import { formatEuro } from '@steuereule/core'
-import { useTaxEstimateControllerGet, type TaxEstimateDto } from '@steuereule/api-client'
+import type { TaxEstimateDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { classifyApiFailure } from '../../net/apiFailure'
 import type { TileFacts } from '../shared/tiles'
@@ -17,7 +17,8 @@ import { Bullet, DisclosureLabel } from '../shared/Glyphs'
 import { Icon } from '../../icons/Icon'
 
 interface RefundProps {
-  readonly year: number
+  readonly estimate: TaxEstimateDto | null
+  readonly query: { isFetching: boolean; data: unknown; isError: boolean; error: unknown } | null
   readonly tileFacts?: TileFacts | null
   readonly hideRange?: boolean
   readonly partnerName: string
@@ -25,12 +26,10 @@ interface RefundProps {
   readonly onOpenMissing?: ((target: MissingTarget) => void) | undefined
 }
 
-export function Refund({ year, tileFacts, hideRange = false, partnerName, onOpenMissing }: RefundProps) {
+export function Refund({ estimate, query, tileFacts, hideRange = false, partnerName, onOpenMissing }: RefundProps) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr, i18n } = useTranslation(APP_NS)
-  const query = useTaxEstimateControllerGet(year)
-  const estimate: TaxEstimateDto | null = query.isFetching || query.isError ? null : query.data?.data ?? null
 
   function missingRow(item: MissingItem) {
     const target = item.target
@@ -58,9 +57,9 @@ export function Refund({ year, tileFacts, hideRange = false, partnerName, onOpen
   return (
     <>
       {/* C-05: a failed estimate says so, not „kommt später“. A guest is not a failure: the estimate needs an account. */}
-      {hideRange ? null : query.isFetching && query.data ? (
+      {hideRange ? null : query?.isFetching && query.data ? (
         <Text style={styles.refundLater} accessibilityLiveRegion="polite">{tr('verlauf.aktualisierung')}</Text>
-      ) : query.isError && classifyApiFailure(query.error).kind === 'account-required' ? (
+      ) : !query || (query.isError && classifyApiFailure(query.error).kind === 'account-required') ? (
         <Text style={styles.refundLater} testID="cockpit-erstattung-mit-konto">
           {tr('cockpit.erstattung.mitKonto')}
         </Text>

@@ -27,15 +27,15 @@ export interface CockpitLoadedProps extends CockpitEmptyProps {
 
 export function CockpitLoaded(props: CockpitLoadedProps) {
   const { summary, year, onOpenConfirmation, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, progress, bp } = props
-  const confirmation = useConfirmation(year, summary.status, onOpenConfirmation)
+  const confirmation = useConfirmation(year, summary.status, onOpenConfirmation, props.isSignedIn)
   const { deadlineAnswers, deadlineFacts, assessed, filed: filedInHistory, wageTaxAllowance } = useYearNotices(year, props.isSignedIn, props.answers)
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t, bp)
   const { openItems, status } = summary
   const hasOpenItems = openItems > 0
-  const estimateQuery = useTaxEstimateControllerGet(year)
-  const estimate: TaxEstimateDto | null = estimateQuery.isError || estimateQuery.isFetching ? null : estimateQuery.data?.data ?? null
+  const estimateQuery = useTaxEstimateControllerGet(year, { query: { enabled: props.isSignedIn } })
+  const estimate: TaxEstimateDto | null = !props.isSignedIn || estimateQuery.isError || estimateQuery.isFetching ? null : estimateQuery.data?.data ?? null
   // UX review H1: as soon as there is a range, the refund is the headline and the income the detail.
   const refundFirst = estimate?.kind === 'spanne'
 
@@ -107,7 +107,8 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
           <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-veranlagungsart">{tr('verlauf.wahlOffen')}</Button>
         ) : null}
         <Refund
-          year={year}
+          estimate={estimate}
+          query={props.isSignedIn ? estimateQuery : null}
           hideRange={refundFirst}
           tileFacts={tileFacts}
           partnerName={props.partnerName}
@@ -161,7 +162,8 @@ function submissionMarker({ isSignedIn, onOpenPrintout, year, summary }: Cockpit
   return <SubmissionMarker key={year} filedInHistory={filedInHistory} year={year} submission={summary.submission ?? null} />
 }
 
-function useConfirmation(year: number, status: CockpitSummaryDto['status'], onOpenConfirmation: CockpitLoadedProps['onOpenConfirmation']) {
-  const confirmation = useConfirmationControllerGet(year).data?.data
+function useConfirmation(year: number, status: CockpitSummaryDto['status'], onOpenConfirmation: CockpitLoadedProps['onOpenConfirmation'], enabled: boolean) {
+  const query = useConfirmationControllerGet(year, { query: { enabled } })
+  const confirmation = enabled ? query.data?.data : undefined
   return { annexes: confirmation?.annexes ?? null, taskCount: confirmation?.tasks?.length ?? 0, status, ...(onOpenConfirmation ? { onOpen: onOpenConfirmation } : {}) }
 }
