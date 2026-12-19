@@ -22,7 +22,7 @@ import {
   saveMasterData,
 } from './helpers/scenario-harness.mjs'
 
-export async function runScenario01(browser, webOrigin, sql) {
+export async function runScenario01(browser, webOrigin, sql, { onFirstPrint } = {}) {
   console.log('\n--- Scenario 01: Lena Hoffmann (single, DE employee, commute, donations) ---')
   const ctx = await newContextAtBreakpoint(browser, 'l', { acceptDownloads: true })
   const page = await ctx.newPage()
@@ -132,6 +132,7 @@ export async function runScenario01(browser, webOrigin, sql) {
 
   await confirmAnnexesIfPresent(page)
   await downloadAndVerifyPdf(page, s1.expectedPdfFields)
+  onFirstPrint?.()
   await reviewAfterPrint(browser, page, webOrigin)
   console.log('[Scenario 01] PASS: Registration, interview, LStB, commute, estimate and PDF printout verified.')
 

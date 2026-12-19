@@ -240,7 +240,7 @@ function ReceiptRoute({ route }: BottomTabScreenProps<AppTabParamList, 'Receipts
   return <ReceiptsScreen filterRequest={route.params} />
 }
 
-export function AppTabs() {
+export function AppTabs({ guestNotice }: { readonly guestNotice?: ReactNode }) {
   const t = useTheme()
   const insets = useSafeAreaInsets()
   const bp = useBreakpoint()
@@ -265,7 +265,9 @@ export function AppTabs() {
         const tabState = navigation.getState() as TabNavigationState<AppTabParamList>
         const showsTabBar = isTabBarVisible(tabState, form)
         return {
-          headerShown: false,
+          // A guest can sign in from any tab. Keep the notice in the scene beside the full-height rail.
+          headerShown: guestNotice != null && navigation.isFocused(),
+          header: () => guestNotice,
           sceneStyle: {
             flex: 1,
             backgroundColor: t.color.grund,

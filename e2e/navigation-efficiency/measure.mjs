@@ -129,11 +129,17 @@ async function measurePersona(browser, stack, persona) {
   const meter = createMeter()
   if (persona.fixed) stack.sql(`DELETE FROM "User" WHERE ${whereEmail(persona.fixed)}`)
 
-  // 1 — the scenario script of this commit, metered as a whole.
+  // Keep the first return comparable to the original task ending at the verified PDF.
+  // When the scenario continues into a correction and comparison, measure that work too.
   const scenario = await import(pathToFileURL(join(ROOT, 'e2e/scenarios', persona.scenario)).href)
   meter.reset()
-  await scenario[persona.fn](meter.wrapBrowser(browser), stack.webOrigin, stack.sql)
-  results['erster-durchlauf'] = meter.read()
+  await scenario[persona.fn](meter.wrapBrowser(browser), stack.webOrigin, stack.sql, {
+    onFirstPrint() {
+      results['erster-durchlauf'] = meter.read()
+      meter.reset()
+    },
+  })
+  results[results['erster-durchlauf'] ? 'nach-abgabe' : 'erster-durchlauf'] = meter.read()
   const email = persona.fixed ?? meter.lastEmail()
   if (!email) throw new Error(`${persona.key}: could not tell which account the scenario created`)
   stack.sql(verifyEmailSql(email))
@@ -241,7 +247,7 @@ async function main() {
     for (const persona of PERSONAS.filter((p) => !only || p.key === only)) {
       console.log(`[navigation] ${VARIANT} — ${persona.label}`)
       report.personas[persona.key] = await measurePersona(browser, stack, persona)
-      for (const task of TASKS) {
+      for (const task of Object.keys(report.personas[persona.key])) {
         const s = report.personas[persona.key][task]
         console.log(`[navigation]   ${task.padEnd(17)} ${String(s.interactions).padStart(4)} interactions (${s.clicks} clicks, ${s.keys} keys), ${s.screens} screens, ${(s.ms / 1000).toFixed(1)} s${s.maskOpenMs ? `, mask open ${s.maskOpenMs} ms` : ''}`)
       }

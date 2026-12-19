@@ -55,9 +55,8 @@ function TabbedShell() {
     >
       <RN.View style={{ flex: 1 }} onTouchStartCapture={RN.Platform.OS === 'web' ? undefined : onActivity}>
         {/* API-16 (ADR-0030): a never-verified account is told on every screen when it will be deleted. */}
-        {sessionState.status === 'signed-out' ? <GuestNotice onLogin={onLogin} /> : null}
         <UnverifiedAccountBanner onOpenExport={() => linkTo('/app/profil/datenschutz')} />
-        <AppTabs />
+        <AppTabs guestNotice={sessionState.status === 'signed-out' ? <GuestNotice onLogin={onLogin} /> : null} />
       </RN.View>
     </CopilotBridgeProvider>
   )

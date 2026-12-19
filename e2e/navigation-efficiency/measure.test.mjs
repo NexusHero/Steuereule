@@ -9,6 +9,16 @@ const { budgetsFrom, checkBudgets } = await import('./measure.mjs')
 
 const report = { personas: { lena: { korrektur: { interactions: 7, screens: 2, ms: 1000, slowestInteractionMs: 40 }, 'erster-durchlauf': { interactions: 261, screens: 30, ms: 16000, slowestInteractionMs: 80 } } } }
 
+test('a later correction and PDF comparison have their own budget after the first verified return', () => {
+  const first = { interactions: 261 }
+  const recorded = { personas: { lena: { 'erster-durchlauf': first, 'nach-abgabe': { interactions: 33 } } } }
+  const budgets = budgetsFrom(recorded)
+  assert.deepEqual(budgets.lena, { 'erster-durchlauf': 288, 'nach-abgabe': 37 })
+  assert.deepEqual(checkBudgets(recorded, budgets), [])
+  assert.equal(checkBudgets(report, budgets).length, 1)
+  assert.match(compareTable(report, recorded), /Nach Abgabe korrigieren und vergleichen/)
+})
+
 test('budgets are the measurement plus 10 %, rounded up (D5)', () => {
   assert.deepEqual(budgetsFrom(report), { lena: { korrektur: 8, 'erster-durchlauf': 288 } })
 })

@@ -2,7 +2,7 @@
 //   node e2e/navigation-efficiency/compare.mjs /tmp/navigation-efficiency/baseline.json /tmp/navigation-efficiency/neu.json > table.md
 import { readFileSync } from 'node:fs'
 
-const TASK_LABELS = { 'erster-durchlauf': 'Erster Durchlauf', korrektur: 'Korrektur', unterbrechung: 'Unterbrechung', wiedereinstieg: 'Wiedereinstieg' }
+const TASK_LABELS = { 'erster-durchlauf': 'Erster Durchlauf', 'nach-abgabe': 'Nach Abgabe korrigieren und vergleichen', korrektur: 'Korrektur', unterbrechung: 'Unterbrechung', wiedereinstieg: 'Wiedereinstieg' }
 const PERSONA_LABELS = { lena: 'Lena (#01)', brenner: 'Brenner CH (#02)', weber: 'Weber Ehepaar (#04)', meyer: 'Meyer Rentner (#05)', richter: 'Richter alleinerziehend (#07)' }
 
 export function compareTable(before, after) {
