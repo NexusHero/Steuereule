@@ -1,6 +1,7 @@
 import {
   ENTRIES,
   GERMAN_JOB_TOO,
+  hasSecondWay,
   commuteIncomplete,
   sicknessClaimOpen,
   swissContributionConflict,
@@ -123,7 +124,7 @@ export interface TileFacts {
  */
 export function hasGermanJobToo(commute: CommuteResponseDto | null | undefined, lstb: LstbResponseDto | null | undefined): boolean {
   const inputs = commute?.inputs
-  const changed = inputs != null && (inputs.secondFrom != null || inputs.secondOneWayKm != null || inputs.periodTo != null)
+  const changed = inputs != null && hasSecondWay(inputs)
   const entered = lstb != null && [lstb.bruttoarbeitslohn, lstb.lohnsteuer, lstb.sozialversicherung].some((field) => field.kind === 'erfasst')
   return changed || entered
 }

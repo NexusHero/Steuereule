@@ -158,6 +158,10 @@ describe('Cockpit Screen — Slice 5 Persona Boosters & Dual Cockpit', () => {
     expect(screen.queryByTestId('partner-schweiz')).toBeNull()
     first.unmount()
 
+    // An end date on a single Swiss route is not a switch to or from a German job.
+    server.use(http.get(`*/v1/steuerjahre/${TAX_YEAR}/arbeitsweg`, () => HttpResponse.json({
+      inputs: { periodFrom: '01.11.2025', periodTo: '31.12.2025' }, workdays: null, commuterAllowance: null,
+    })))
     mockDoneInterview({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Verheiratet', 'partner-job': 'Angestellt', 'partner-ausland': 'Ja, in die Schweiz' })
     renderCockpit({ onOpenPartner })
     expect(await screen.findByTestId('partner-schweiz')).toBeTruthy()

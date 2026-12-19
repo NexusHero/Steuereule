@@ -2846,6 +2846,13 @@
       "arbeitsort": "Arbeitsort (PLZ, Ort, Straße)",
       "arbeitsortPlaceholder": "79539 Lörrach, Hauptstraße 1",
       "pauschale": "Entfernungspauschale",
+      "zeitraum": {
+        "oeffnen": "Nur einen Teil des Jahres gefahren? Zeitraum angeben",
+        "hilfe": "Ohne Startdatum gilt der 1. Januar {{year}}, ohne Enddatum der 31. Dezember {{year}}. Bei einem Wechsel gilt der Zeitraum für beide Wege zusammen.",
+        "von": "Beginn des ersten Arbeitswegs",
+        "bis": "Ende des letzten Arbeitswegs",
+        "fehler": "Prüfe die Reihenfolge und gib die Daten im Jahr {{year}} als TT.MM.JJJJ ein."
+      },
       "wechsel": {
         "frage": "Arbeitsstelle im Jahr gewechselt?",
         "ja": "Ja, im Jahr gewechselt",

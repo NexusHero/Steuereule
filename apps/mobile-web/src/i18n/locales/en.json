@@ -2846,6 +2846,13 @@
       "arbeitsort": "Workplace (postcode, town, street)",
       "arbeitsortPlaceholder": "79539 Lörrach, Hauptstraße 1",
       "pauschale": "Commuting allowance",
+      "zeitraum": {
+        "oeffnen": "Commuted for part of the year? Enter dates",
+        "hilfe": "An empty start means 1 January {{year}} and an empty end means 31 December {{year}}. If you changed routes, the period covers both routes.",
+        "von": "Start of the first commute",
+        "bis": "End of the last commute",
+        "fehler": "Check the order and enter dates in {{year}} as DD.MM.YYYY."
+      },
       "wechsel": {
         "frage": "Changed jobs during the year?",
         "ja": "Yes, changed during the year",

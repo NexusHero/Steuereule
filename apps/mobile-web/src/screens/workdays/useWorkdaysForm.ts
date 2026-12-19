@@ -114,12 +114,13 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     setTakenOver(true)
   }
 
-  const singleEnd = saved && !hasSecondWay(saved) ? saved.periodTo ?? null : null
+  const [firstFrom, setFirstFrom] = useState(saved?.periodFrom ?? '')
+  const [lastUntil, setLastUntil] = useState(() => (saved && hasSecondWay(saved) ? saved.secondTo : saved?.periodTo) ?? '')
   function routePeriods() {
     return {
       publicHolidayRegion: region, secondPublicHolidayRegion: changed ? secondRegion : null,
-      periodFrom: saved?.periodFrom, periodTo: changed ? dateOrNull(firstUntil) : singleEnd,
-      secondFrom: changed ? dateOrNull(secondFrom) : null, secondTo: changed ? saved?.secondTo : null,
+      periodFrom: dateOrNull(firstFrom), periodTo: dateOrNull(changed ? firstUntil : lastUntil),
+      secondFrom: changed ? dateOrNull(secondFrom) : null, secondTo: changed ? dateOrNull(lastUntil) : null,
     }
   }
   const periods = routePeriods()
@@ -160,7 +161,8 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const oneWayKm = integerFrom(km)
   const secondOneWayKm = changed ? integerFrom(secondKm) : null
   function routeDatesValid() {
-    return (!changed || (validDate(firstUntil) && validDate(secondFrom) && !!firstUntil.trim() && !!secondFrom.trim())) &&
+    return validDate(firstFrom) && validDate(lastUntil) &&
+      (!changed || (periods.periodTo !== null && periods.secondFrom !== null)) &&
       validCommutePeriods(taxYear, periods)
   }
   const datesValid = routeDatesValid()
@@ -208,12 +210,13 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     accountFeesEur: parseGermanAmount(accountFees),
     otherWorkExpensesEur: parseGermanAmount(other),
     otherWorkExpensesNote: note(otherNote),
-    periodTo: changed ? dateOrNull(firstUntil) : singleEnd,
-    ...(saved?.secondTo && !changed ? { secondTo: null } : {}),
+    periodFrom: periods.periodFrom,
+    periodTo: periods.periodTo,
+    secondTo: periods.secondTo,
     secondOneWayKm,
     secondTransport: changed ? secondTransport : null,
     secondWorkplace: changed ? note(secondWorkplace) : null,
-    secondFrom: changed ? dateOrNull(secondFrom) : null,
+    secondFrom: periods.secondFrom,
     travelDays: firstTravel,
     secondTravelDays: secondTravel,
     shortestRouteConfirmed: shortest && oneWayKm !== null ? true : null,
@@ -306,6 +309,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
 
   return {
     fields: {
+      firstFrom, setFirstFrom, lastUntil, setLastUntil,
       workdays, vacation, setVacation, sick, setSick, homeOffice, setHomeOffice, km, setKm,
       travelDays, setTravelDays, shortest, setShortest, secondTravelDays, setSecondTravelDays, secondShortest, setSecondShortest,
       transport, setTransport, workplace, setWorkplace, changed, setChanged, firstUntil, setFirstUntil,
@@ -396,7 +400,7 @@ function useCommuteRoutes(saved: WorkdaysFormInput['saved']) {
   const [workplace, setWorkplace] = useState(saved?.workplace ?? '')
   // A change of job during the year (ADR-0079): the first way ends, a second one starts.
   const [changed, setChanged] = useState(() => !!saved && hasSecondWay(saved))
-  const [firstUntil, setFirstUntil] = useState(saved?.periodTo ?? '')
+  const [firstUntil, setFirstUntil] = useState(() => saved && hasSecondWay(saved) ? saved.periodTo ?? '' : '')
   const [secondKm, setSecondKmText] = useState(textFrom(saved?.secondOneWayKm))
   function setSecondKm(value: string) {
     setSecondKmText(value)
