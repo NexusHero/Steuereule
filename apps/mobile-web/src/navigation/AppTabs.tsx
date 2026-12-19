@@ -18,7 +18,6 @@ import { TabIcon } from '../icons/TabIcon'
 import { OwlMark } from '../marks/OwlMark'
 import { useAccountSession } from '../auth/useAccountSession'
 import { ErrorState, LoadingState } from '../screens/shared/ScreenState'
-import { OwlModeScreen } from '../screens/advisor/OwlModeScreen'
 import { setOwlVisible, useOwlUnread, useOwlVisible } from '../screens/advisor/owlUnread'
 import { useOwlUnreadOnServer } from '../screens/advisor/owlUnreadOnServer'
 import { deferredScreen } from './deferredScreen'
@@ -47,6 +46,7 @@ const TAB_ID_FOR_ROUTE: Readonly<Record<TabRouteName, TabId>> = {
   Profile: 'profil',
 }
 
+const OwlModeScreen = deferredScreen('OwlModeScreen', async () => (await import('../screens/advisor/OwlModeScreen')).OwlModeScreen)
 const ReceiptsScreen = deferredScreen<{ filterRequest: AppTabParamList['Receipts'] }>('ReceiptsScreen', async () => (await import('../screens/receipts/ReceiptsScreen')).ReceiptsScreen)
 
 const Tab = createBottomTabNavigator<AppTabParamList>()
