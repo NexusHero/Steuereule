@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   geoIpRegionResolverProvider,
   resolveGeoIpDatabasePaths,
-} from '../src/device/region/region-resolver.provider.js'
-import { UNKNOWN_REGION } from '../src/device/region/region-resolver.js'
+} from '../src/common/region/region-resolver.provider.js'
+import { UNKNOWN_REGION } from '../src/common/region/region-resolver.js'
 
 describe('resolveGeoIpDatabasePaths', () => {
   it('returns undefined when GEOIP_DATABASE_PATH is unset — the honest "never fetched" default', () => {

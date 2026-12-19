@@ -77,6 +77,8 @@ export interface NGreAmounts<Franc extends number = number, Euro extends number 
    * the CHF total times the rate, the wage rounded down, the Swiss tax credit rounded up, and the
    * provision lines with their cents (the notice rounds their sum).
    */
+  /** True when the credit estimate excludes part of the withholding, before EUR rounding. */
+  readonly creditCapped: boolean
   readonly assessed: {
     readonly wageEur: Euro
     readonly withholdingTaxEur: Euro
@@ -165,12 +167,19 @@ export function annexNGreMinor(e: NGreInput<Rappen>): NGreAmounts<Rappen, Cents>
   const wholeEur = (amount: number) => convertRappen(asRappen(amount), e.rate, WHOLE_EURO)
   // Only Kz 135 has hundredths. The other boxes retain the form's additive
   // columns, not the income and credit used for assessment below.
-  const credit = convertRappen(asRappen(parts.z25), e.rate)
-  const inEur = Object.fromEntries(Object.entries(parts).map(([row, amount]) => [row, row === 'z25' ? credit : wholeEur(amount)])) as Record<keyof typeof parts, Cents>
+  // Kz 135 reports the tax withheld (form ceiling on gross). ELSTER's instructions
+  // restrict the estimated German credit to the receipts included in the assessment.
+  // Never apply it to a domestic-only pension add-back or an exempt benefit.
+  const creditBase = asRappen(Math.max(0, basis))
+  const eligible = asRappen(Math.min(parts.z25, cappedRappenShare(creditBase, SWISS_WAGE_RATES.maxWithholdingBp, BASIS_POINTS_PER_UNIT)))
+  const credit = convertRappen(eligible, e.rate)
+  const reported = convertRappen(asRappen(parts.z25), e.rate)
+  const inEur = Object.fromEntries(Object.entries(parts).map(([row, amount]) => [row, row === 'z25' ? reported : wholeEur(amount)])) as Record<keyof typeof parts, Cents>
   const expenses = asRappen(nbuvTotal - parts.z81)
   const totals = mapRows(sums(parts), asRappen)
   const cents = (row: NGreRow) => convertRappen(totals[row], e.rate)
   return {
+    creditCapped: eligible < e.withholdingTaxChf,
     chf: totals,
     eur: mapRows(sums(inEur), asCents),
     assessed: {
@@ -202,6 +211,7 @@ export function nGreInMajorUnits(result: NGreAmounts<Rappen, Cents>): NGreAmount
   })
   const { assessed, nbuvWorkExpenses, split: shares, pension: contributions } = result
   return {
+    creditCapped: result.creditCapped,
     chf: mapRows(result.chf, chfFromRappen), eur: mapRows(result.eur, euroFromCents),
     assessed: {
       wageEur: euroFromCents(assessed.wageEur), withholdingTaxEur: euroFromCents(assessed.withholdingTaxEur),

@@ -7,7 +7,7 @@ import { useTaxEstimateControllerGet, type TaxEstimateDto, useConfirmationContro
 import { APP_NS } from '../../i18n/resources'
 import { SubmissionMarker } from './SubmissionMarker'
 import { isRunningTaxYear } from '../../config/taxYear'
-import { tileById } from './tiles'
+import { tileById } from '../shared/tiles'
 import { makeStyles } from './CockpitScreen.styles'
 import { CockpitTask } from './CockpitTask'
 import { ProgressLine, YearNotices } from './CockpitHeader'

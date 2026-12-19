@@ -114,6 +114,7 @@ export const CREDENTIAL_PATH_RATE_LIMIT = { window: 10, max: 5 } as const
 export const OAUTH_REGISTRATION_RATE_LIMIT = { window: 10 * 60, max: 100 } as const
 
 export interface CreateBetterAuthOptions {
+  regionResolver?: { resolve(ip: string | null): Promise<string> }
   prisma: PrismaClient
   secret: string
   baseUrl: string
@@ -365,6 +366,7 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
     session: {
       // freshAge stays 0 — the device list depends on it (ADR-0027). expiresIn/updateAge are the sliding
       // idle window; the absolute cap from creation is enforced in UserContextGuard (ADR-0103).
+      additionalFields: { loginRegion: { type: 'string', required: false, input: false, returned: false } },
       freshAge: 0,
       expiresIn: SESSION_IDLE_EXPIRES_IN_SECONDS,
       updateAge: SESSION_UPDATE_AGE_SECONDS,
@@ -421,6 +423,9 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
                 await providerRetired(ctx.context.internalAdapter, session.userId)) {
               throw new APIError('FORBIDDEN', { code: 'PASSKEY_REQUIRED', message: 'Bitte mit Passkey anmelden.' })
             }
+            // Only better-auth's CLIENT_IP_HEADER is read. An older session is never relabelled on refresh.
+            const loginRegion = await options.regionResolver?.resolve(session.ipAddress ?? null).catch(() => 'unknown') ?? 'unknown'
+            return { data: { ...session, loginRegion } }
           },
         },
         update: {

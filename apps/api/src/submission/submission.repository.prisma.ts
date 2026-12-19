@@ -23,11 +23,7 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
     const { userId, taxYear } = version
     return this.prisma.$transaction(async (tx) => {
       const previous = await tx.filingVersion.findFirst({ where: { userId, taxYear }, orderBy: { number: 'desc' }, select: { number: true } })
-      const replaced = await tx.filingVersion.findMany({ where: { userId, taxYear }, select: { id: true } })
-      // One version per year: a corrected return replaces the earlier one, its number counts the filings.
-      await tx.filingVersion.deleteMany({ where: { userId, taxYear } })
-      // The legal hold (§ 169, § 170 AO) moves to the version in force (P7, personal-data/legal-hold.prisma.ts).
-      await this.asHoldWriter(tx, (client) => releaseFilingVersionHolds(client, replaced.map((row) => row.id)))
+      // The newest entry drives the comparison. Earlier filings keep their own frozen data and holds.
       const created = await tx.filingVersion.create({
         data: {
           userId,
@@ -58,11 +54,13 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
 
   async withdraw(userId: string, taxYear: number): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const withdrawn = await tx.filingVersion.findMany({ where: { userId, taxYear }, select: { id: true } })
-      await tx.filingVersion.deleteMany({ where: { userId, taxYear } })
-      // Not submitted after all: nothing to keep as proof of a submission.
-      await this.asHoldWriter(tx, (client) => releaseFilingVersionHolds(client, withdrawn.map((row) => row.id)))
-      await tx.taxYear.update({ where: { userId_taxYear: { userId, taxYear } }, data: { status: 'entwurf' } })
+      const [withdrawn, previous] = await tx.filingVersion.findMany({
+        where: { userId, taxYear }, select: { id: true }, orderBy: { number: 'desc' }, take: 2,
+      })
+      if (!withdrawn) return
+      await tx.filingVersion.delete({ where: { id: withdrawn.id, userId, taxYear } })
+      await this.asHoldWriter(tx, (client) => releaseFilingVersionHolds(client, [withdrawn.id]))
+      await tx.taxYear.update({ where: { userId_taxYear: { userId, taxYear } }, data: { status: previous ? 'eingereicht' : 'entwurf' } })
       await tx.taxDataAccessLog.create({ data: { userId, ...AUDIT } })
     })
   }

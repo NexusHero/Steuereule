@@ -332,7 +332,7 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
   { name: 'APPLE_SIGN_IN_PRIVATE_KEY', source: 'secret-manager', need: 'optional', format: 'PEM of the Sign in with Apple key (.p8)', secret: true },
   // Native apps (ADR-0122). Each channel is off while its values are unset; the secrets are optional secrets.
   { name: 'APPLE_BUNDLE_ID', source: 'operator', need: 'optional', format: 'bundle id of the iOS app (also the audience of native Sign in with Apple, the APNs topic and the App Store check of purchases)' },
-  { name: 'MIN_APP_VERSION', source: 'operator', need: 'optional', format: 'oldest native app version still served, major.minor.patch; older apps get 426 APP_UPDATE_REQUIRED; unset = no check', check: (value) => (/^\d+\.\d+\.\d+$/.test(value) ? undefined : 'not major.minor.patch') },
+  { name: 'MIN_APP_VERSION', source: 'operator', need: 'optional', format: 'oldest native app version still served, major.minor.patch (production floor 2.0.1); older apps get 426 APP_UPDATE_REQUIRED; unset = no check', check: (value) => (/^\d+\.\d+\.\d+$/.test(value) ? undefined : 'not major.minor.patch') },
   { name: 'APNS_KEY_ID', source: 'operator', need: 'optional', format: 'key id of the APNs auth key (.p8)' },
   { name: 'APNS_TEAM_ID', source: 'operator', need: 'optional', format: 'Apple developer team id' },
   { name: 'APNS_PRIVATE_KEY', source: 'secret-manager', need: 'optional', format: 'PEM of the APNs auth key (.p8); iOS push is off while APNS_KEY_ID, APNS_TEAM_ID, APPLE_BUNDLE_ID and this are not all set', secret: true },
@@ -482,6 +482,7 @@ export const NON_PRODUCTION_VARIABLES: readonly NonProductionVariable[] = [
   { name: 'K_SERVICE', production: 'ignored', reason: 'set by Cloud Run to the service name; tells a deployment from the local stack and names the service in error reports' },
   { name: 'PATH', production: 'ignored', reason: 'of the operating system; handed to the ERiC sidecar process, which gets nothing else of the environment' },
   { name: 'VITEST', production: 'ignored', reason: 'set by the test runner; keeps main.ts from starting a server and guards the test-fixture database identity' },
+  { name: 'ERIC_TEST_SIDECAR', production: 'refused', refusedWhen: 'set', reason: 'internal adapter against test data only, pending licensed ELSTER acceptance' },
   { name: 'AI_FAKE_KI', production: 'refused', reason: 'the scripted chat model of CI and tests; it must never answer a real user (#450 D8)' },
   { name: 'PAYMENT_FAKE_PROVIDER', production: 'refused', reason: 'the payment provider of CI and tests; it would unlock the printout without payment (#450 D7)' },
   { name: 'STORE_FAKE_VERIFIER', production: 'refused', reason: 'the fake app stores of development and CI; it would unlock the printout without a purchase (ADR-0122)' },

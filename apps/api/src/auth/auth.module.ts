@@ -8,6 +8,8 @@ import { PrismaModule } from '../prisma/prisma.module.js'
 import { PrismaService } from '../prisma/prisma.service.js'
 import { resolveCorsOrigins } from '../cors/resolve-cors-origins.js'
 import { BETTER_AUTH_BUNDLE } from './auth.tokens.js'
+import { RegionModule } from '../common/region/region.module.js'
+import { REGION_RESOLVER, type RegionResolver } from '../common/region/region-resolver.js'
 import { createBetterAuth } from './better-auth.js'
 import { resolveAppleClientId, resolveAppleBundleId, resolveAppleClientSecret, resolveAppleSignInEnabled, resolveBetterAuthSecret, resolveBetterAuthUrl, resolveGoogleClientId, resolveGoogleClientSecret, resolveWebAppUrl } from './better-auth-env.js'
 import { EMAIL_SENDER, type EmailSender } from './email-sender.js'
@@ -29,7 +31,7 @@ import { PrismaStepUpGrantRepository } from './step-up-grant.repository.prisma.j
 /** The auth wiring seam: builds the one shared better-auth instance off the existing PrismaService connection. */
 @Global()
 @Module({
-  imports: [PrismaModule, StorageModule],
+  imports: [PrismaModule, StorageModule, RegionModule],
   controllers: [AuthCapabilitiesController, OAuthDiscoveryController],
   providers: [
     {
@@ -42,8 +44,8 @@ import { PrismaStepUpGrantRepository } from './step-up-grant.repository.prisma.j
     {
       provide: BETTER_AUTH_BUNDLE,
       // The encrypted client: name, e-mail and session address are ciphertext at rest (ADR-0109).
-      inject: [ENCRYPTED_PRISMA, EMAIL_SENDER, GUEST_ACTIVITY_RECORDER, STORAGE_PORT],
-      useFactory: (prisma: EncryptedPrismaClient, emailSender: EmailSender, recorder: GuestActivityNotes, receiptFiles: StoragePort) =>
+      inject: [ENCRYPTED_PRISMA, EMAIL_SENDER, GUEST_ACTIVITY_RECORDER, STORAGE_PORT, REGION_RESOLVER],
+      useFactory: (prisma: EncryptedPrismaClient, emailSender: EmailSender, recorder: GuestActivityNotes, receiptFiles: StoragePort, regionResolver: RegionResolver) =>
         createBetterAuth({
           // better-auth's adapter and hooks look rows up across accounts (e-mail hash, session token): a system path (P11).
           prisma: systemDatabaseClient(prisma, 'better-auth'),
@@ -56,6 +58,7 @@ import { PrismaStepUpGrantRepository } from './step-up-grant.repository.prisma.j
           onSweepOpportunity: () => recorder.seen(),
           // A guest's receipt files are re-encrypted for the account at the first sign-in (API-20).
           receiptFiles,
+          regionResolver,
           googleClientId: resolveGoogleClientId(),
           googleClientSecret: resolveGoogleClientSecret(),
           appleSignInEnabled: resolveAppleSignInEnabled(),

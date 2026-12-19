@@ -25,7 +25,6 @@ export class FakeSubmissionRepository implements SubmissionRepository {
 
   async record(version: NewFilingVersion): Promise<{ replacedPrevious: boolean }> {
     const previous = await this.versions.findLatest(version.userId, version.taxYear)
-    this.versions.removeYear(version.userId, version.taxYear)
     this.versions.seed({ ...version, number: (previous?.number ?? 0) + 1 })
     this.statuses.set(key(version.userId, version.taxYear), 'eingereicht')
     await this.audit?.append({ userId: version.userId, action: 'WRITE', resource: 'abgabe' })
@@ -33,8 +32,9 @@ export class FakeSubmissionRepository implements SubmissionRepository {
   }
 
   async withdraw(userId: string, taxYear: number): Promise<void> {
-    this.versions.removeYear(userId, taxYear)
-    this.statuses.set(key(userId, taxYear), 'entwurf')
+    await this.versions.removeLatest(userId, taxYear)
+    const previous = await this.versions.findLatest(userId, taxYear)
+    this.statuses.set(key(userId, taxYear), previous ? 'eingereicht' : 'entwurf')
     await this.audit?.append({ userId, action: 'WRITE', resource: 'abgabe' })
   }
 }

@@ -52,6 +52,26 @@ function renderCapital(onDone: () => void = () => {}, queryClient = makeTestQuer
 }
 
 describe('KapitalScreen', () => {
+  it('edits bank statements in euros and commits the complete list only on confirmation', async () => {
+    const row = { name: 'West', inhaber: 'A', kapitalertraege: 1200, sparerPauschbetrag: 0, kapitalertragsteuer: 55.33, kirchensteuer: 0, solidaritaetszuschlag: 2.67 }
+    let body: unknown
+    server.use(
+      http.get(CAPITAL_URL, () => HttpResponse.json({ ...GERMAN_BROKER, certificates: [row] })),
+      http.put(CAPITAL_URL + '/bescheinigungen', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ ...GERMAN_BROKER, ...body as object })
+      }),
+    )
+    renderCapital()
+    fireEvent.click(await screen.findByTestId('banks-edit'))
+    fireEvent.change(screen.getByTestId('bank-0-kapitalertragsteuer'), { target: { value: '12,07' } })
+    fireEvent.click(screen.getByTestId('banks-add'))
+    expect(body).toBeUndefined()
+    fireEvent.click(screen.getByTestId('bank-1-remove'))
+    fireEvent.click(screen.getByTestId('banks-save'))
+    await waitFor(() => expect(body).toEqual({ certificates: [{ ...row, kapitalertragsteuer: 12.07 }] }))
+  })
+
   it('renders the depot-Einordnung and the Kapitalerträge field from the GET response', async () => {
     renderCapital()
 
@@ -72,6 +92,10 @@ describe('KapitalScreen', () => {
     )
     renderCapital()
     const input = await screen.findByTestId('kapital-' + field)
+    expect(input.getAttribute('placeholder')).toContain('123,45')
+    expect(input.getAttribute('aria-label')).toMatch(/in Euro/)
+    expect(input.getAttribute('aria-label')).not.toMatch(/volle Euro|Cent|Ganzzahliger Wert/)
+    expect(screen.getByTestId('kapital-kapitalertraege').getAttribute('placeholder')).toBe('Ganzzahliger Wert')
     fireEvent.change(input, { target: { value: '308,64' } })
     fireEvent.blur(input)
     await waitFor(() => expect(saved).toEqual([{ kind: 'erfasst', value: 308.64 }]))

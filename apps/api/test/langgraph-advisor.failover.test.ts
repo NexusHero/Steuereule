@@ -82,6 +82,20 @@ describe('model failover (#493)', () => {
     expect((await separate.resolveSlot('advisor_chat')).apiKey).toBe('test-primary')
   })
 
+  it('records both attempts for operations without logging the question, exception or key', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {})
+    try {
+      const first = new OneShotModel(new Error('[429 Too Many Requests] private-value'))
+      const second = new OneShotModel(new AIMessage('Spenden sind abziehbar.'))
+      await run(new LangGraphAdvisorEngine(runtime({}), config => config.provider === 'google-genai' ? first : second))
+      const results = log.mock.calls.map(args => String(args[0])).filter(line => line.startsWith('advisor-model-v1 '))
+      expect(results).toHaveLength(2)
+      expect(results[0]).toContain('google-genai gemini-test quota')
+      expect(results[1]).toContain('anthropic claude-test ok')
+      expect(results.join(' ')).not.toMatch(/Spenden|private-value|primary-key|second-key/)
+    } finally { log.mockRestore() }
+  })
+
   it('keeps the original timeout and the sanitized Claude 401 when both providers fail', async () => {
     const primary = new OneShotModel(new Error('timeout'))
     const second = new OneShotModel(Object.assign(new Error('invalid x-api-key: private-value'), { status: 401 }))

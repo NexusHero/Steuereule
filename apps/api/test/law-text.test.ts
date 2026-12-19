@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearLawCache, fetchLawText, lawExcerpt, lawUrl, parseLawPage, readLawForOwl } from '../src/ki/law-text.js'
-import { compareNorms, citedNorms, lawWatchReport, readLawWatch, sourceUnreachable, UNREACHABLE_IN_A_ROW, watchedNorms } from '../scripts/check-law-changes.js'
+import { compareNorms, citedNorms, lawWatchReport, readLawWatch, sourceUnreachable, UNREACHABLE_IN_A_ROW, watchedNorms, readWatchedNorm } from '../scripts/check-law-changes.js'
 
 // A norm page as gesetze-im-internet.de serves it, cut down to its parts.
 const PAGE = [
@@ -94,6 +94,22 @@ describe('the law watcher when the source does not answer', () => {
   const watch = { checkedOn: '2026-11-28', norms: Object.fromEntries(NORMS.map((n) => [n, `fp:${n}`])) }
   const noWait = () => Promise.resolve()
   const timeout = () => Promise.reject(new Error('The operation was aborted due to timeout'))
+
+  it('retries one transient timeout in the scheduled check and never masks a change', async () => {
+    const read = vi.fn().mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError')).mockResolvedValue('new')
+    const result = await compareNorms(['EStG § 2'], watch, url => readWatchedNorm(url, read, noWait), noWait)
+    expect(result.changed).toEqual(['EStG § 2 (https://www.gesetze-im-internet.de/estg/__2.html)'])
+    expect(result.unreachable).toEqual([])
+  })
+
+  it('does not retry a rejected page or suppress a persistent timeout', async () => {
+    const reject = vi.fn().mockRejectedValue(new Error('invalid page'))
+    await expect(readWatchedNorm('invalid', reject, noWait)).rejects.toThrow('invalid page')
+    expect(reject).toHaveBeenCalledOnce()
+    const fail = vi.fn().mockRejectedValue(new DOMException('timeout', 'TimeoutError'))
+    await expect(readWatchedNorm('down', fail, noWait)).rejects.toThrow('timeout')
+    expect(fail).toHaveBeenCalledTimes(2)
+  })
 
   it('stops after three norms in a row could not be read, and names the rest as not checked', async () => {
     const read = vi.fn(timeout)

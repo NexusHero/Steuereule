@@ -18,6 +18,11 @@ export class FakeFilingVersionRepository implements FilingVersionRepository {
     })
   }
 
+  async removeLatest(userId: string, taxYear: number): Promise<void> {
+    const latest = await this.findLatest(userId, taxYear)
+    if (latest) this.rows.splice(this.rows.indexOf(latest), 1)
+  }
+
   removeYear(userId: string, taxYear: number): void {
     for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.userId === userId && this.rows[i]!.taxYear === taxYear) this.rows.splice(i, 1)
   }

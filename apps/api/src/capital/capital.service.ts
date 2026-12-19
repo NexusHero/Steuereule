@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { InvalidInputError } from '../common/domain-error.js'
 import {
+  aggregateCertificates, type BankCertificate,
   EMPTY_CAPITAL,
   asCents, type Cents, WHOLE_EURO,
   gatedIncomeTypes,
@@ -20,6 +21,8 @@ import {
   type ChurchTaxFactor,
   type Item,
 } from '@steuereule/core'
+import { couplingVisibleTo } from '../link/partner-consent.js'
+import { PARTNER_COUPLING_REPOSITORY, type PartnerCouplingRepository } from '../link/link.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import {
   INTERVIEW_ANSWER_REPOSITORY,
@@ -152,6 +155,7 @@ export class CapitalService {
     @Inject(TAX_YEAR_REPOSITORY) private readonly taxYearRepository: TaxYearRepository,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(HOUSEHOLD_ESTIMATE) private readonly estimates: HouseholdEstimate,
+    @Inject(PARTNER_COUPLING_REPOSITORY) private readonly coupling?: PartnerCouplingRepository,
   ) {}
 
   private async answers(userId: string, taxYear: number): Promise<Answers> {
@@ -180,6 +184,7 @@ export class CapitalService {
       items,
       status: statusToDto(status),
       inhaber: record?.inhaber ?? null,
+      ...(record?.certificates?.length ? { certificates: record.certificates } : {}),
     }
   }
 
@@ -189,6 +194,28 @@ export class CapitalService {
       await this.auditService.append({ userId, action: 'READ', resource: 'kapital' })
     }
     return this.toResponse(userId, taxYear, record)
+  }
+
+  async replaceCertificates(userId: string, taxYear: number, rows: BankCertificate[]): Promise<CapitalResponseDto> {
+    const amounts = aggregateCertificates(rows)
+    if (!amounts) throw new InvalidInputError('FIELD_VALUE_INVALID', 'Check statement names, amounts and units.')
+    const joint = rows.some(row => row.inhaber !== 'A')
+    const visible = joint && this.coupling ? couplingVisibleTo(await this.coupling.findByUserAndYear(userId, taxYear), userId) : null
+    if (joint && (visible?.filingType !== 'zusammen' || visible.personBWithheld)) {
+      throw new InvalidInputError('FIELD_VALUE_INVALID', 'A partner requires joint filing.')
+    }
+    const current = await this.repository.findForUserAndYear(userId, taxYear)
+    if (!rows.length && !current?.certificates?.length) return this.toResponse(userId, taxYear, current)
+    const depot = classifyCapitalDepot((await this.answers(userId, taxYear))['kap-depot'])
+    if (rows.length && depot.kind !== 'deutscher-broker') throw new InvalidInputError('FIELD_VALUE_INVALID', 'Select a domestic broker first.')
+    const amountsOrEmpty = rows.length ? amounts.total : {
+      kapitalertraege: null, sparerPauschbetrag: null, kapitalertragsteuer: null, solidaritaetszuschlag: null, kirchensteuer: null,
+    }
+    const first = rows[0]?.inhaber ?? null
+    const saved = await this.repository.replaceCertificates({
+      userId, taxYear, certificates: rows, inhaber: rows.every(row => row.inhaber === first) ? first : null, ...amountsOrEmpty,
+    })
+    return this.toResponse(userId, taxYear, saved)
   }
 
   async setField(userId: string, taxYear: number, field: CapitalFieldId, dto: PutCapitalFieldDto): Promise<CapitalResponseDto> {

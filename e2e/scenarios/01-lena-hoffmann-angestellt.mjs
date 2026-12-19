@@ -1,5 +1,6 @@
 // Scenario 01: Lena Hoffmann (Single DE Employee, Commute, Donations, PDF Printout)
 import path from 'node:path'
+import { reviewAfterPrint } from './helpers/review-steps.mjs'
 import { fileURLToPath } from 'node:url'
 import { SCENARIO_1_LENA } from '../fixtures/scenarios-2025.fixture.mjs'
 import {
@@ -131,6 +132,7 @@ export async function runScenario01(browser, webOrigin, sql) {
 
   await confirmAnnexesIfPresent(page)
   await downloadAndVerifyPdf(page, s1.expectedPdfFields)
+  await reviewAfterPrint(browser, page, webOrigin)
   console.log('[Scenario 01] PASS: Registration, interview, LStB, commute, estimate and PDF printout verified.')
 
   await ctx.close()

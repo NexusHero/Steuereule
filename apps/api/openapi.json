@@ -2593,6 +2593,70 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/kapital/bescheinigungen": {
+      "put": {
+        "operationId": "CapitalController_replaceCertificates",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceCertificatesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated annual totals and their source statements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalResponseDto"
+                }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
+          }
+        },
+        "tags": [
+          "kapital"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/kapital/{feld}": {
       "put": {
         "operationId": "CapitalController_setField",
@@ -11405,6 +11469,30 @@
         ]
       }
     },
+    "/v1/device/sessions": {
+      "get": {
+        "operationId": "DeviceSessionsController_sessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceSessionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "device"
+        ]
+      }
+    },
     "/v1/health/live": {
       "get": {
         "operationId": "HealthController_live",
@@ -15491,6 +15579,52 @@
           "kind"
         ]
       },
+      "CertificateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Unique short bank or statement label within this tax year."
+          },
+          "inhaber": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "gemeinsam"
+            ]
+          },
+          "kapitalertraege": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "sparerPauschbetrag": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "kapitalertragsteuer": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "solidaritaetszuschlag": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "kirchensteuer": {
+            "type": "number",
+            "x-money-unit": "cent"
+          }
+        },
+        "required": [
+          "name",
+          "inhaber",
+          "kapitalertraege",
+          "sparerPauschbetrag",
+          "kapitalertragsteuer",
+          "solidaritaetszuschlag",
+          "kirchensteuer"
+        ]
+      },
       "CapitalFieldDto": {
         "type": "object",
         "properties": {
@@ -15611,6 +15745,12 @@
       "CapitalResponseDto": {
         "type": "object",
         "properties": {
+          "certificates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateDto"
+            }
+          },
           "kapitalertraege": {
             "$ref": "#/components/schemas/CapitalFieldDto"
           },
@@ -15692,6 +15832,21 @@
         },
         "required": [
           "inhaber"
+        ]
+      },
+      "ReplaceCertificatesDto": {
+        "type": "object",
+        "properties": {
+          "certificates": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateDto"
+            }
+          }
+        },
+        "required": [
+          "certificates"
         ]
       },
       "PutCapitalFieldDto": {
@@ -31663,6 +31818,33 @@
         },
         "required": [
           "deviceCode"
+        ]
+      },
+      "DeviceSessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true
+          },
+          "region": {
+            "type": "string",
+            "nullable": true,
+            "description": "Login country, unknown after a failed lookup or null for a legacy session."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "userAgent",
+          "region",
+          "updatedAt"
         ]
       },
       "HealthStatusDto": {

@@ -106,9 +106,9 @@ const isLawSite = (url: string): boolean => URL.canParse(url) && new URL(url).or
  * Fetches and reads a norm. The site serves ISO-8859-1. Only pages of gesetze-im-internet.de are read,
  * also after a redirect: the owl quotes them and the law watch records them (CodeQL #138).
  */
-export async function fetchLawText(url: string, fetchImpl: typeof fetch = fetch): Promise<LawText> {
+export async function fetchLawText(url: string, fetchImpl: typeof fetch = fetch, timeout = LAW_FETCH_TIMEOUT_MS): Promise<LawText> {
   if (!isLawSite(url)) throw new Error(`${url} is not a page of gesetze-im-internet.de`)
-  const response = await fetchImpl(url, { headers: { 'User-Agent': 'SteuerEule-Rechtsquellen/1.0' }, signal: AbortSignal.timeout(LAW_FETCH_TIMEOUT_MS) })
+  const response = await fetchImpl(url, { headers: { 'User-Agent': 'SteuerEule-Rechtsquellen/1.0' }, signal: AbortSignal.timeout(timeout) })
   if (response.url && !isLawSite(response.url)) throw new Error(`${url} led to ${response.url}, not a page of gesetze-im-internet.de`)
   if (!response.ok) throw new Error(`gesetze-im-internet.de answered ${response.status}`)
   return parseLawPage(new TextDecoder('iso-8859-1').decode(await response.arrayBuffer()))

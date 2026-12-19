@@ -46,7 +46,7 @@ export const taxUnits = {
     catalog: 'value',
   },
   'kapital': {
-    cent: 'delta flatRateTax items.amount kapitalertraege.value kapitalertragsteuer.value kirchensteuer.value personal provenance.kapitalertraege provenance.remainingZvE provenance.remainingZvEFrom provenance.saversAllowance solidaritaetszuschlag.value sparerPauschbetrag.value status.anrechnung status.einnahmen status.vorsorgeaufwand uncertainty.upperLimit value',
+    cent: 'certificates.kapitalertraege certificates.kapitalertragsteuer certificates.kirchensteuer certificates.solidaritaetszuschlag certificates.sparerPauschbetrag delta flatRateTax items.amount kapitalertraege.value kapitalertragsteuer.value kirchensteuer.value personal provenance.kapitalertraege provenance.remainingZvE provenance.remainingZvEFrom provenance.saversAllowance solidaritaetszuschlag.value sparerPauschbetrag.value status.anrechnung status.einnahmen status.vorsorgeaufwand uncertainty.upperLimit value',
   },
   'kinder': {
     cent: 'childBenefitSum differentialChildBenefitSum swissFamilyAllowanceSum totalAllowance',

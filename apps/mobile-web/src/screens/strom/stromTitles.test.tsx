@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
 import type { APP_NS } from '../../i18n/resources'
-import { stromStepTitle } from './stromTitles'
-import type { StromStep } from './stromPlan'
+import { stromStepTitle } from '../shared/stromTitles'
+import type { StromStep } from '../shared/stromPlan'
 
 // Echoes the key and the name it was given, so the test pins which text each step asks for.
 const tr = ((key: string, opts?: { name?: string }) => (opts?.name ? `${key}|${opts.name}` : key)) as unknown as TFunction<typeof APP_NS>

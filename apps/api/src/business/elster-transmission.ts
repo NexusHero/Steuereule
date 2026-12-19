@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process'
+import { runEric } from '../common/eric-sidecar.js'
 import { access } from 'node:fs/promises'
 import { constants } from 'node:fs'
 
@@ -80,20 +80,16 @@ export async function transmitEBilanz(xbrl: string, mode: TransmissionMode, conf
   } catch {
     return { status: 'nicht_eingerichtet', missing: ['ELSTER_ERIC_CLI (nicht ausführbar)'] }
   }
-  const output = await new Promise<{ stdout: string; failed: string | null }>((resolve) => {
-    const child = execFile(
-      config.cli!,
-      [mode, '--verfahren', 'ElsterBilanz', '--hersteller-id', config.herstellerId!],
-      { timeout: TIMEOUT_MS, maxBuffer: MAX_OUTPUT, env: { PATH: process.env.PATH ?? '', ERIC_CERT_PATH: config.certPath!, ERIC_CERT_PIN: config.certPin! } },
-      // Only a clean exit counts: `{ ok: true }` after a non-zero exit is no transmission.
-      (error, stdout) => resolve({ stdout: String(stdout), failed: error ? failureOf(error) : null }),
-    )
-    child.stdin?.end(xbrl)
-  })
-  if (output.failed !== null) return { status: 'abgelehnt', messages: [`Die ERiC-Anbindung antwortete nicht (${output.failed}).`] }
+  let output: string
+  try {
+    output = await runEric(config.cli!, [mode, '--verfahren', 'ElsterBilanz', '--hersteller-id', config.herstellerId!], xbrl,
+      { timeout: TIMEOUT_MS, maxBuffer: MAX_OUTPUT, certificate: { path: config.certPath!, pin: config.certPin! } })
+  } catch (error) {
+    return { status: 'abgelehnt', messages: [`Die ERiC-Anbindung antwortete nicht (${failureOf(error as Parameters<typeof failureOf>[0])}).`] }
+  }
   let parsed: unknown
   try {
-    parsed = JSON.parse(output.stdout)
+    parsed = JSON.parse(output)
   } catch {
     return { status: 'abgelehnt', messages: ['Die ERiC-Anbindung gab keine lesbare Antwort.'] }
   }

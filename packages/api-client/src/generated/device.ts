@@ -30,6 +30,7 @@ import type {
   DeviceCodeResponseDto,
   DeviceControllerGetPendingParams,
   DevicePendingResponseDto,
+  DeviceSessionDto,
   DeviceTokenRequestDto
 } from './device.schemas';
 
@@ -419,4 +420,108 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getDeviceControllerExchangeTokenMutationOptions(options), queryClient);
     }
+
+export type deviceSessionsControllerSessionsResponse200 = {
+  data: DeviceSessionDto[]
+  status: 200
+}
+
+export type deviceSessionsControllerSessionsResponseSuccess = (deviceSessionsControllerSessionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export const getDeviceSessionsControllerSessionsUrl = () => {
+
+
+
+
+  return `/v1/device/sessions`
+}
+
+export const deviceSessionsControllerSessions = async ( options?: Parameters<typeof httpClient>[1]): Promise<deviceSessionsControllerSessionsResponseSuccess> => {
+
+  return httpClient<deviceSessionsControllerSessionsResponseSuccess>(getDeviceSessionsControllerSessionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeviceSessionsControllerSessionsQueryKey = () => {
+    return [
+    `/v1/device/sessions`
+    ] as const;
+    }
+
+
+export const getDeviceSessionsControllerSessionsQueryOptions = <TData = Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDeviceSessionsControllerSessionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof deviceSessionsControllerSessions>>> = ({ signal }) => deviceSessionsControllerSessions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DeviceSessionsControllerSessionsQueryResult = NonNullable<Awaited<ReturnType<typeof deviceSessionsControllerSessions>>>
+export type DeviceSessionsControllerSessionsQueryError = unknown
+
+
+export function useDeviceSessionsControllerSessions<TData = Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof deviceSessionsControllerSessions>>,
+          TError,
+          Awaited<ReturnType<typeof deviceSessionsControllerSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDeviceSessionsControllerSessions<TData = Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof deviceSessionsControllerSessions>>,
+          TError,
+          Awaited<ReturnType<typeof deviceSessionsControllerSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDeviceSessionsControllerSessions<TData = Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDeviceSessionsControllerSessions<TData = Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deviceSessionsControllerSessions>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDeviceSessionsControllerSessionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 

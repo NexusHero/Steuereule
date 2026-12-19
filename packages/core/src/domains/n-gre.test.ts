@@ -15,14 +15,22 @@ const INPUT: NGreInput = {
 
 describe('Anlage N-Gre — Arbeitslohn and the Swiss social contributions (Zeilen 6–25, 75–88)', () => {
   it('limits the credit in rappen and converts Kz 135 once before rounding the assessment', () => {
-    const below = annexNGreAmounts({ ...INPUT, grossWageChf: 100010, withholdingTaxChf: 4500.44 })
+    const below = annexNGreAmounts({ ...INPUT, familienzulagenChf: 0, grossWageChf: 100010, withholdingTaxChf: 4500.44 })
     expect(below.chf.z25).toBe(4500.44)
     expect(below.eur.z25).toBe(4792.97)
     expect(below.assessed.withholdingTaxEur).toBe(4793)
-    const above = annexNGreAmounts({ ...INPUT, grossWageChf: 100019.99, withholdingTaxChf: 4501 })
+    const above = annexNGreAmounts({ ...INPUT, familienzulagenChf: 0, grossWageChf: 100019.99, withholdingTaxChf: 4501 })
     expect(above.chf.z25).toBe(4500.89)
     expect(above.eur.z25).toBe(4793.45)
     expect(above.assessed.withholdingTaxEur).toBe(4794)
+  })
+
+  it('retains the reported withholding on the form and estimates the credit only on assessed Swiss receipts', () => {
+    const result = annexNGreAmounts(INPUT)
+    expect(result.chf.z25).toBe(4500)
+    expect(result.assessed.withholdingTaxEur).toBe(4678)
+    expect(annexNGreAmounts({ ...INPUT, withholdingTaxChf: 100 }).assessed.withholdingTaxEur).toBe(107)
+    expect(annexNGreAmounts({ ...INPUT, familienzulagenChf: 100000 }).assessed.withholdingTaxEur).toBe(0)
   })
 
   it('derives the wage lines: Familienzulagen are tax-free, the Abzugssteuer is capped at 4,5 %', () => {
@@ -234,8 +242,9 @@ describe('annexNGreAmounts: as the tax office converts (ADR-0094)', () => {
     })
     expect(amounts.chf.z23).toBe(123210)
     expect(amounts.assessed.wageEur).toBe(131218)
-    // 5.202 CHF = 5.540,13 € → 5.541 € credited.
-    expect(amounts.assessed.withholdingTaxEur).toBe(5541)
+    // Exempt sickness benefit stays out of the estimate even when the certificate shows 5,202 CHF.
+    expect(amounts.chf.z25).toBe(5202)
+    expect(amounts.assessed.withholdingTaxEur).toBe(5356)
     expect(amounts.assessed.pensionEmployeeEur).toBe(9089.78)
     expect(amounts.assessed.pensionEmployerEur).toBe(9089.78)
   })

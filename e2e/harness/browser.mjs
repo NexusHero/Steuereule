@@ -51,7 +51,7 @@ export const BREAKPOINTS = [
 /** Launches a single headless Chromium instance — every gate script's one browser process. */
 export async function launchBrowser(options = {}) {
   // Every page is recorded from its first request on, so a failed step can say what the network was doing.
-  return recordTrafficOfBrowser(await chromium.launch({ headless: true, ...options }))
+  return recordTrafficOfBrowser(await chromium.launch({ headless: process.env.E2E_HEADED !== '1', ...options }))
 }
 
 export async function closeBrowser(browser) {

@@ -12,7 +12,8 @@ import {
 import type {
   AckResponseDto,
   DeviceCodeResponseDto,
-  DevicePendingResponseDto
+  DevicePendingResponseDto,
+  DeviceSessionDto
 } from './device.schemas';
 
 
@@ -23,4 +24,6 @@ export const getDeviceControllerGetPendingResponseMock = (overrideResponse: Part
 export const getDeviceControllerApproveResponseMock = (overrideResponse: Partial<Extract<AckResponseDto, object>> = {}): AckResponseDto => ({success: faker.datatype.boolean(), ...overrideResponse})
 
 export const getDeviceControllerExchangeTokenResponseMock = (overrideResponse: Partial<Extract<AckResponseDto, object>> = {}): AckResponseDto => ({success: faker.datatype.boolean(), ...overrideResponse})
+
+export const getDeviceSessionsControllerSessionsResponseMock = (overrideResponse?: DeviceSessionDto[]): DeviceSessionDto[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), userAgent: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), region: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), updatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z'})))
 

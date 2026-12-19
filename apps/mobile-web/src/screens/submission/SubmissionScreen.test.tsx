@@ -6,7 +6,7 @@ import { server } from '../../../test/test-msw-server'
 import { ShellStateProvider } from '../../navigation/ShellState'
 import { SubmissionGateProvider } from '../../navigation/SubmissionGateContext'
 import { SubmissionScreen } from './SubmissionScreen'
-import type { TileId } from '../cockpit/tiles'
+import type { TileId } from '../shared/tiles'
 import { makeTestQueryClient, renderWithQuery } from '../../../test/test-render'
 
 const TAX_YEAR = 2025

@@ -4,15 +4,18 @@ import { DeviceController } from './device.controller.js'
 import { PrismaDeviceCodeRepository } from './device-code.repository.prisma.js'
 import { DEVICE_CODE_REPOSITORY } from './device-code.repository.js'
 import { DeviceService } from './device.service.js'
-import { geoIpRegionResolverProvider } from './region/region-resolver.provider.js'
+import { RegionModule } from '../common/region/region.module.js'
+import { DEVICE_SESSIONS } from './device-sessions.repository.js'
+import { PrismaDeviceSessions } from './device-sessions.repository.prisma.js'
+import { DeviceSessionsController } from './device-sessions.controller.js'
 
 @Module({
-  imports: [PrismaModule],
-  controllers: [DeviceController],
+  imports: [PrismaModule, RegionModule],
+  controllers: [DeviceController, DeviceSessionsController],
   providers: [
     DeviceService,
+    { provide: DEVICE_SESSIONS, useClass: PrismaDeviceSessions },
     { provide: DEVICE_CODE_REPOSITORY, useClass: PrismaDeviceCodeRepository },
-    geoIpRegionResolverProvider,
   ],
 })
 export class DeviceModule {}

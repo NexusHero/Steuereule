@@ -1,4 +1,9 @@
-import type { Cents, CapitalFieldId } from '@steuereule/core'
+import { InvalidInputError } from '../common/domain-error.js'
+import type { BankCertificate, Cents, CapitalFieldId } from '@steuereule/core'
+
+export function guardAnnualEdit(record: CapitalRecord | null | undefined) {
+  if (record?.certificates?.length) throw new InvalidInputError('FIELD_VALUE_INVALID', 'Edit the individual bank statements instead of the annual totals.')
+}
 
 export type CapitalCell = Cents | 'unklar' | null
 
@@ -10,6 +15,7 @@ export interface CapitalRecord {
   kapitalertragsteuer: CapitalCell
   solidaritaetszuschlag: CapitalCell
   kirchensteuer: CapitalCell
+  certificates?: BankCertificate[]
   owner?: CapitalOwner | null
   inhaber?: CapitalOwner | null
 }
@@ -23,6 +29,7 @@ export interface CapitalRepository {
   findForUserAndYear(userId: string, taxYear: number): Promise<CapitalRecord | null>
   /** The records of several years in one query; a year without a record is simply absent. */
   listForUserAndYears(userId: string, taxYears: readonly number[]): Promise<CapitalRecord[]>
+  replaceCertificates(record: CapitalRecord): Promise<CapitalRecord>
   setField(userId: string, taxYear: number, field: CapitalFieldId, value: CapitalCell): Promise<CapitalRecord>
   setOwner(userId: string, taxYear: number, inhaber: CapitalOwner): Promise<CapitalRecord>
 }

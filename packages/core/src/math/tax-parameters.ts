@@ -646,6 +646,9 @@ export const RETAINED_PROFIT_RATE_STEPS: YearSteps<number> = [
 /** The tax years the Eule talks about today: a bare number among them in a chat message is a year, not an amount. */
 export const CHAT_TAX_YEARS: readonly number[] = [2024, 2025, 2026]
 
+/** Years with a checked AcroForm template. Tested against the renderer's actual form sets. */
+export const PRINTABLE_YEARS: readonly number[] = [2024, 2025]
+
 // ---------------------------------------------------------------------------------------------
 // Social insurance: the employee's contributions for the net wage of the tax class calculator (#651).
 // ---------------------------------------------------------------------------------------------

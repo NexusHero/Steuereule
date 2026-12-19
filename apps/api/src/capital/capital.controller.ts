@@ -18,6 +18,7 @@ import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { ParseCapitalFieldPipe } from './parse-capital-field.pipe.js'
 import { CapitalService } from './capital.service.js'
 import { PutCapitalFieldDto, PutCapitalOwnerDto } from './dto/capital-field.dto.js'
+import { ReplaceCertificatesDto } from './dto/certificates.dto.js'
 import { CapitalResponseDto } from './dto/capital-response.dto.js'
 import { MostFavourableCheckDto, MostFavourableCheckSourceDto } from './dto/most-favourable-check-response.dto.js'
 import { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
@@ -68,6 +69,21 @@ export class CapitalController {
     @Body() dto: PutCapitalOwnerDto,
   ): Promise<CapitalResponseDto> {
     return this.capitalService.setOwner(userId, year, dto.inhaber)
+  }
+
+  @Put(':jahr/kapital/bescheinigungen')
+  @UserWrite('kapital')
+  @HttpCode(200)
+  @RequiresAccount()
+  @ApiParam({ name: 'jahr', type: Number, example: 2025 })
+  @ApiBody({ type: ReplaceCertificatesDto })
+  @ApiOkResponse({ type: CapitalResponseDto, description: 'Updated annual totals and their source statements.' })
+  replaceCertificates(
+    @CurrentUser() userId: string,
+    @Param('jahr', ParseTaxYearPipe) year: number,
+    @Body() dto: ReplaceCertificatesDto,
+  ): Promise<CapitalResponseDto> {
+    return this.capitalService.replaceCertificates(userId, year, dto.certificates)
   }
 
   @Put(':jahr/kapital/:feld')

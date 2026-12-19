@@ -31,14 +31,6 @@ export interface Correction {
   readonly certainty: 'hoch' | 'mittel'
 }
 
-/** Where the app is known to compute differently from the target: its effect on the zvE and on the result. */
-export interface AppDeviation {
-  readonly id: string
-  readonly what: string
-  readonly taxableIncomeEur: number
-  readonly resultEur: number
-}
-
 export interface CaseYear {
   readonly year: number
   readonly documents: readonly Document[]
@@ -48,7 +40,8 @@ export interface CaseYear {
   readonly corrections: readonly Correction[]
   /** The notice with the corrections, computed in the core (README of the research). */
   readonly target: { readonly taxableIncome: number; readonly resultAfterPrepayments: number }
-  readonly appDeviations: readonly AppDeviation[]
+  /** Independent check of the scenario with *both* confirmed exemptions. All amounts in cents. */
+  readonly assessment: { readonly taxableIncome: number; readonly credit: number; readonly balanceBeforeCredit: number }
 }
 
 const A_NAME = { firstName: 'Deniz', lastName: 'Aydin' }
@@ -173,12 +166,9 @@ const year2024: CaseYear = {
     { id: 'anrechnung', what: 'Quellensteuer auf die steuerfreien Teile nicht angerechnet', source: 'Anleitung Anlage N-Gre Z. 25', certainty: 'mittel' },
   ],
   target: { taxableIncome: 153276, resultAfterPrepayments: 5082.72 },
-  appDeviations: [
-    // The target stays fixed. Capping 4.5% of CHF 19,900 at CHF 895.50 gives EUR 935.80
-    // (EUR 936 credited), not CHF 896 and EUR 937 credited after rounding the cap to francs.
-    { id: 'anrechnung', what: 'Die App begrenzt die Quellensteuer auf 4,5 % des gesamten Bruttolohns einschließlich der steuerfreien Teile', taxableIncomeEur: 0, resultEur: 999 },
-    { id: 'entfernung-rundung', what: 'Offene Differenz von 1 € im zu versteuernden Einkommen. Die Entfernungspauschale wird bereits auf 1.905 € aufgerundet.', taxableIncomeEur: 1, resultEur: 0 },
-  ],
+  // Rounded Swiss credits A 917 and B 3,852 plus German wage tax 19,125 and solidarity surcharge 190.46.
+  // The historical comparison has a one-euro lower taxable income, with identical tax.
+  assessment: { taxableIncome: 15_327_700, credit: 91_700 + 385_200 + 1_912_500 + 19_046, balanceBeforeCredit: -1_900_174 },
 }
 
 const year2025: CaseYear = {
@@ -222,7 +212,9 @@ const year2025: CaseYear = {
     { id: 'anrechnung', what: 'Quellensteuer auf die steuerfreie Kinderzulage nicht angerechnet', source: 'Anleitung Anlage N-Gre Z. 25', certainty: 'mittel' },
   ],
   target: { taxableIncome: 214556, resultAfterPrepayments: -1405 },
-  appDeviations: [{ id: 'anrechnung', what: 'Die App rechnet die Quellensteuer auf den ganzen Bruttolohn an (4,5 %), auch auf die steuerfreie Kinderzulage', taxableIncomeEur: 0, resultEur: 124 }],
+  // Historical comparison reduced only the child benefit credit. With both
+  // exemptions A credits 5,677 and B credits 5,356. See the reconciliation in the research note.
+  assessment: { taxableIncome: 21_455_600, credit: 567_700 + 535_600, balanceBeforeCredit: -1_262_200 },
 }
 
 export const GRENZGAENGER_PAAR = { personA: A_NAME, personB: B_NAME, years: [year2024, year2025] } as const

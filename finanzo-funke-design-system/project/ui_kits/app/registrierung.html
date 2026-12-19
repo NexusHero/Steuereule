@@ -1,4 +1,4 @@
-<!-- @dsCard group="App" viewport="420x680" name="Registrierung" subtitle="Konto anlegen → ehrlicher Verifizierungs-Hinweis (kein Code-Gate) → Onboarding" -->
+<!-- @dsCard group="App" viewport="420x680" name="Registrierung" subtitle="Konto anlegen → E-Mail per Link bestätigen → Anmelden" -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -12,10 +12,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
 <script src="../../_ds_bundle.js"></script>
 <style>
-  .app-shell { max-width: 420px; margin: 0 auto; padding: 12px 20px 60px; }
+  .app-shell { box-sizing: border-box; max-width: 460px; margin: 0 auto; padding: 24px 20px; }
   /* responsiv */
-  @media (min-width: 700px) { .app-shell { max-width: 560px; padding-top: 36px; } }
-  @media (min-width: 1100px) { .app-shell { max-width: 640px; } }
+  @media (min-width: 700px) { .app-shell { max-width: 560px; } }
+
   .fx-mark { font-style: normal; display: inline-block; transform: rotate(-1.5deg); background: var(--funke); border: var(--kontur) solid var(--tinte); border-radius: 10px; padding: 0 10px; }
   @media (prefers-reduced-motion: no-preference) { .fx-schritt { animation: funke-auftritt var(--t-auftritt) var(--feder) both; } }
 </style>
@@ -26,7 +26,7 @@
 <script type="text/babel">
 ReactDOM.createRoot(document.getElementById('root')).render(
   <div className="app-shell">
-    <FunkeRegistrierung onFertig={() => { window.location.href = 'onboarding.html'; }} />
+    <FunkeRegistrierung bestaetigt={new URLSearchParams(location.search).get("zustand") === "bestaetigt"} onFertig={() => { window.location.href = 'onboarding.html'; }} />
   </div>
 );
 </script>

@@ -29,7 +29,8 @@ import type {
   CapitalResponseDto,
   MostFavourableCheckDto,
   PutCapitalFieldDto,
-  PutCapitalOwnerDto
+  PutCapitalOwnerDto,
+  ReplaceCertificatesDto
 } from './kapital.schemas';
 
 import { httpClient } from '../http-client';
@@ -279,6 +280,97 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getCapitalControllerSetOwnerMutationOptions(options), queryClient);
+    }
+
+export type capitalControllerReplaceCertificatesResponse200 = {
+  data: CapitalResponseDto
+  status: 200
+}
+
+export type capitalControllerReplaceCertificatesResponse409 = {
+  data: void
+  status: 409
+}
+
+export type capitalControllerReplaceCertificatesResponse428 = {
+  data: void
+  status: 428
+}
+
+export type capitalControllerReplaceCertificatesResponseSuccess = (capitalControllerReplaceCertificatesResponse200) & {
+  headers: Headers;
+};
+export type capitalControllerReplaceCertificatesResponseError = (capitalControllerReplaceCertificatesResponse409 | capitalControllerReplaceCertificatesResponse428) & {
+  headers: Headers;
+};
+
+export const getCapitalControllerReplaceCertificatesUrl = (jahr: number,) => {
+
+
+
+
+  return `/v1/steuerjahre/${jahr}/kapital/bescheinigungen`
+}
+
+export const capitalControllerReplaceCertificates = async (jahr: number,
+    replaceCertificatesDto: ReplaceCertificatesDto, options?: Parameters<typeof httpClient>[1]): Promise<capitalControllerReplaceCertificatesResponseSuccess> => {
+
+  return httpClient<capitalControllerReplaceCertificatesResponseSuccess>(getCapitalControllerReplaceCertificatesUrl(jahr),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(replaceCertificatesDto)
+  }
+);}
+
+
+
+
+
+export const getCapitalControllerReplaceCertificatesMutationKey = () => ['capitalControllerReplaceCertificates'] as const;
+
+export const getCapitalControllerReplaceCertificatesMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof capitalControllerReplaceCertificates>>, TError,CapitalControllerReplaceCertificatesMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof capitalControllerReplaceCertificates>>, TError,CapitalControllerReplaceCertificatesMutationVariables, TContext> => {
+
+const mutationKey = getCapitalControllerReplaceCertificatesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof capitalControllerReplaceCertificates>>, CapitalControllerReplaceCertificatesMutationVariables> = (props) => {
+          const {jahr,data} = props ?? {};
+
+          return  capitalControllerReplaceCertificates(jahr,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CapitalControllerReplaceCertificatesMutationResult = NonNullable<Awaited<ReturnType<typeof capitalControllerReplaceCertificates>>>
+    export type CapitalControllerReplaceCertificatesMutationBody = ReplaceCertificatesDto
+    export type CapitalControllerReplaceCertificatesMutationError = void
+    export type CapitalControllerReplaceCertificatesMutationVariables = {jahr: number;data: ReplaceCertificatesDto}
+
+    export const useCapitalControllerReplaceCertificates = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof capitalControllerReplaceCertificates>>, TError,CapitalControllerReplaceCertificatesMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof capitalControllerReplaceCertificates>>,
+        TError,
+        CapitalControllerReplaceCertificatesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCapitalControllerReplaceCertificatesMutationOptions(options), queryClient);
     }
 
 export type capitalControllerSetFieldResponse200 = {

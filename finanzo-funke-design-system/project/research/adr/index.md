@@ -2,6 +2,8 @@
 
 Architecture/Design Decision Records. Format: Kontext → Entscheidung → Konsequenzen. Status: Akzeptiert / Vorgeschlagen / Verworfen.
 
+[Kurzfassungen 001 bis 005](001-005-grundlagen.md)
+
 | # | Titel | Status |
 |---|---|---|
 | 001 | Eingereichte Fassungen sind unveränderlich | Akzeptiert |

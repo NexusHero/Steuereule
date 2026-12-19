@@ -8,7 +8,7 @@
  *   pnpm --filter @steuereule/api run laws:check            # compare, exit 1 on a change, 3 when the source answers nothing
  *   pnpm --filter @steuereule/api run laws:check --update   # take today's wording as checked
  */
-import { readFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ADVISOR_LEGAL_SOURCES } from '@steuereule/core'
@@ -94,11 +94,26 @@ export interface NormComparison {
   readonly notChecked: readonly string[]
 }
 
-/** Reads every norm once, one at a time, and compares it with the fingerprint last taken as checked. */
+/** A slow public server gets one more chance on the nightly scan only. */
+export async function readWatchedNorm(
+  url: string,
+  read = async (target: string, timeout: number) => lawFingerprint(await fetchLawText(target, fetch, timeout)),
+  wait: (ms: number) => Promise<unknown> = pause,
+) {
+  try {
+    return await read(url, 5000)
+  } catch (error) {
+    if (!(error instanceof Error) || error.name !== 'TimeoutError') throw error
+    await wait(1000)
+    return read(url, 15000)
+  }
+}
+
+/** Reads the norms, one at a time, and compares it with the fingerprint last taken as checked. */
 export async function compareNorms(
   norms: readonly string[],
   watch: LawWatch,
-  read: (url: string) => Promise<string> = async (url) => lawFingerprint(await fetchLawText(url)),
+  read: (url: string) => Promise<string> = readWatchedNorm,
   wait: (ms: number) => Promise<unknown> = pause,
 ): Promise<NormComparison> {
   const fresh: Record<string, string> = {}
@@ -154,6 +169,9 @@ async function main(update: boolean): Promise<number> {
   const result = await compareNorms([...watchedNorms()], watch)
   const report = lawWatchReport(watch, result, new Date().toISOString().slice(0, 10))
   console.log(report)
+  if (process.env.GITHUB_OUTPUT && process.env.LAW_WATCH_REPORT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `complete=${result.unreachable.length === 0 && result.notChecked.length === 0}\n`)
+  }
   // The report holds fingerprints and our own messages; only pages of gesetze-im-internet.de were read (fetchLawText).
   if (process.env.LAW_WATCH_REPORT) writeFileAtomic(process.env.LAW_WATCH_REPORT, report)
   if (update) {

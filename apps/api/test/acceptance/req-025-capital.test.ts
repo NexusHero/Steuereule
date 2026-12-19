@@ -112,6 +112,30 @@ describe('REQ-025 — the Kapital vertical (Anlage KAP), against the real server
     },
   )
 
+  it('stores the source register encrypted and reads the same cents via both API formats', async () => {
+    const { cookie, userId } = await signUp('bank-sources@example.com')
+    await seedAnswer(userId, 'kap-depot', 'Deutscher Broker')
+    const row = { name: 'West', inhaber: 'A', kapitalertraege: 1200, sparerPauschbetrag: 300, kapitalertragsteuer: 55.33, kirchensteuer: 0, solidaritaetszuschlag: 2.67 }
+    const save = (certificates: typeof row[]) => fetch(`${baseUrl}/v1/steuerjahre/${TAX_YEAR}/kapital/bescheinigungen`, {
+      method: 'PUT', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ certificates }),
+    })
+    expect((await save([row, { ...row, name: 'Nord' }])).status).toBe(200)
+    expect(await (await get(cookie)).json()).toMatchObject({ kapitalertragsteuer: { value: 110.66 }, certificates: [row, { ...row, name: 'Nord' }] })
+    const { taxWire } = await import('@steuereule/core')
+    const read = await fetch(`${baseUrl}/v1/steuerjahre/${TAX_YEAR}/kapital`, { headers: { cookie, [taxWire.header]: taxWire.version } })
+    const minor = await read.json() as { certificates: unknown[] }
+    expect(minor.certificates[0]).toMatchObject({ kapitalertragsteuer: { cent: 5533 } })
+    const [raw] = await prisma.$queryRaw<{ certificates: string }[]>`SELECT "certificates" FROM "Kapital" WHERE "userId" = ${userId}`
+    expect(raw?.certificates).toBeTruthy()
+    expect(raw?.certificates).not.toContain('West')
+    expect((await save([row, row])).ok).toBe(false)
+    expect((await putField(cookie, { kind: 'erfasst', value: 100 })).ok).toBe(false)
+    expect((await save([{ ...row, kapitalertragsteuer: 51.01 }])).ok).toBe(true)
+    expect(await (await get(cookie)).json()).toMatchObject({ kapitalertragsteuer: { value: 51.01 } })
+    expect((await save([])).ok).toBe(true)
+    expect(await (await get(cookie)).json()).toMatchObject({ kapitalertraege: { kind: 'offen' } })
+  })
+
   it('an open field stays open — never a fabricated zero (ADR-032)', async () => {
     const { cookie } = await signUp('offen@example.com')
 

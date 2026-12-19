@@ -38,7 +38,7 @@
 // Load failures follow `errors/deadlines-and-faults.mjs`: one read answers 503 through `page.route`, the error
 // state and its wording are asserted, the route is removed and the retry must show the real data.
 import { createHash, createHmac, randomBytes } from 'node:crypto'
-import { request as playwrightRequest } from 'playwright-core'
+import { request as playwrightRequest, webkit } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429, authoredText } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
@@ -458,7 +458,7 @@ async function signedInAccount(browser, { apiOrigin, webOrigin, sql }) {
 
     // Row F — the profile lists fail to load and come back; the approved assistant shows rights and destination.
     const assistants = /\/v1\/assistenten(\?.*)?$/
-    const sessions = /\/api\/auth\/list-sessions(\?.*)?$/
+    const sessions = /\/v1\/device\/sessions(\?.*)?$/
     await page.route(assistants, failReads(webOrigin))
     await page.route(sessions, failReads(webOrigin))
     await page.goto(`${webOrigin}/app/profil`, { waitUntil: 'networkidle' })
@@ -590,10 +590,41 @@ async function signedInAccount(browser, { apiOrigin, webOrigin, sql }) {
   await ctx.close()
 }
 
+// Browser proxy for #224. A second mobile WebKit tab stands in for opening a link from Mail.
+// This cannot certify iOS universal links, the password manager or a physical device.
+async function mobileMail(browser, { apiOrigin, webOrigin, sql }) {
+  const ctx = await newContextAtBreakpoint(browser, 's', { isMobile: true, hasTouch: true })
+  const registration = await ctx.newPage()
+  const email = `mobile-link-${Date.now()}@beispiel.de`
+  await skipSplash(registration, webOrigin)
+  await registration.goto(webOrigin + '/registrierung', { waitUntil: 'networkidle' })
+  await byId(registration, 'registrierung-email').fill(email)
+  await registration.getByText('Passwort + Authenticator-App', { exact: true }).click()
+  await byId(registration, 'registrierung-passwort').fill(PASSWORD)
+  await byId(registration, 'registrierung-submit').click()
+  await registration.getByText(COPY.registrationSent, { exact: true }).waitFor()
+  const opened = await ctx.newPage()
+  await opened.goto(verificationLink(apiOrigin, webOrigin, verificationToken(email)), { waitUntil: 'networkidle' })
+  await seeText(opened, 'email-bestaetigt', COPY.verifiedHeading, 'Mobile WebKit')
+  if (emailVerifiedOf(sql, email) !== 't') fail('The verification link did not confirm the address')
+  const session = await ctx.request.get(apiOrigin + '/api/auth/get-session', { headers: { origin: webOrigin } })
+  if (!session.ok() || (await session.json())?.session) fail('Unexpected session after verification')
+  await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
+  await submitLoginWithSecondFactor(opened, email, PASSWORD, TAG)
+  await opened.waitForURL(u => u.pathname === '/app', { timeout: 20_000 })
+  await registration.bringToFront()
+  await registration.reload({ waitUntil: 'networkidle' })
+  if (await registration.evaluate(() => localStorage.getItem('steuereule.pendingVerification')) !== null) fail('Pending registration survived sign-in')
+  console.log('PASS mobile WebKit registration, link in second tab and explicit sign-in with second factor')
+  await ctx.close()
+}
+
 async function main() {
   const stack = await startStack()
-  const browser = await launchBrowser()
+  const mobile = process.argv.includes('--mail-webkit')
+  const browser = mobile ? await webkit.launch({ headless: process.env.E2E_HEADED !== '1' }) : await launchBrowser()
   try {
+    if (mobile) return await mobileMail(browser, stack)
     await guestAndMailLinks(browser, stack)
     await signedInAccount(browser, stack)
     console.log(`[${TAG}] PASS — guest, mail links, unconfirmed account, Sicherheit, OAuth consent, load failures, device step-up and password change verified.`)

@@ -74,9 +74,9 @@
 </tr>
 <tr>
 <td align="left"><code>Session</code></td>
-<td align="left">DB-backed, server-revocable session (ADR-0012 §3).</td>
+<td align="left">DB-backed, server-revocable session with optional encrypted sign-in country (ADR-0012 §3).</td>
 <td align="left">yes</td>
-<td align="left">2 of 8</td>
+<td align="left">3 of 9</td>
 <td align="left">yes</td>
 <td align="left"><code>OauthAccessToken</code>, <code>OauthRefreshToken</code>, <code>PushDevice</code>, <code>User</code>, <code>WebPushSubscription</code></td>
 </tr>
@@ -324,9 +324,9 @@
 </tr>
 <tr>
 <td align="left"><code>Capital</code><br>table <code>Kapital</code></td>
-<td align="left">One row per (userId, steuerjahr) — the Kapital guided-mask data (ticket 10.5, product ADR-032, Anlage KAP).</td>
+<td align="left">One row per (userId, steuerjahr) — annual KAP totals and optional encrypted bank certificates with integer cents (product ADR-032).</td>
 <td align="left">yes</td>
-<td align="left">5 of 11</td>
+<td align="left">6 of 12</td>
 <td align="left">yes</td>
 <td align="left">—</td>
 </tr>

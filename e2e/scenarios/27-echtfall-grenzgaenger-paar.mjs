@@ -3,7 +3,7 @@
 // and are not copied: every answer of the case is typed or tapped where a user meets it, every document is
 // uploaded as a PDF with a text layer (rendered from the case by echtfall-grenzgaenger/generate.mjs), and the
 // app's own estimate must hit the same target as the API test, to the cent: the notice with the researched
-// corrections (docs/research/grenzgaenger-switzerland/README.html), plus the app's known deviations.
+// corrections (docs/research/grenzgaenger-switzerland/README.html), with both confirmed exemptions.
 //
 // A case field that no mask asks is named in NOT_ASKED with its reason; any other field the gate cannot
 // find in its mask fails the gate, so a removed field is noticed.
@@ -429,12 +429,14 @@ async function runYear(browser, webOrigin, c) {
     page.goto(summaryUrl, { waitUntil: 'networkidle' }),
   ])
   console.log(`[${TAG}] ${y} estimate: ${JSON.stringify({ kind: estimate.kind, taxableIncome: estimate.taxableIncome, result: estimate.result, anrechnung: estimate.anrechnung })}`)
-  const zvE = c.target.taxableIncome + c.appDeviations.reduce((sum, d) => sum + d.taxableIncomeEur, 0)
-  const expected = Math.round((c.target.resultAfterPrepayments + c.appDeviations.reduce((sum, d) => sum + d.resultEur, 0)) * 100) / 100
+  const zvE = c.assessment.taxableIncome / 100
+  const expectedCent = c.assessment.balanceBeforeCredit + c.assessment.credit
+  const expected = expectedCent / 100
+  if (estimate.anrechnung?.cent !== c.assessment.credit) fail(`[${TAG}] ${y}: incorrect tax credit`)
   if (estimate.kind !== 'spanne') fail(`[${TAG}] ${y}: expected a computed estimate, got ${estimate.kind}`)
   if (estimate.taxableIncome?.from?.cent !== zvE * 100 || estimate.taxableIncome?.to?.cent !== zvE * 100) fail(`[${TAG}] ${y}: zvE should be ${zvE}, got ${JSON.stringify(estimate.taxableIncome)}`)
   const result = estimate.result.from?.cent
-  if (result !== Math.round(expected * 100) || estimate.result.to?.cent !== result) fail(`[${TAG}] ${y}: the result should be ${expected} €, got ${JSON.stringify(estimate.result)}`)
+  if (result !== expectedCent || estimate.result.to?.cent !== result) fail(`[${TAG}] ${y}: the result should be ${expected} €, got ${JSON.stringify(estimate.result)}`)
   // And the summary says it to the cent, in the right direction.
   await visible(page, 'strom-fertig-erstattung')
   const shown = await page.locator(tid('strom-fertig-erstattung')).innerText()
@@ -442,7 +444,7 @@ async function runYear(browser, webOrigin, c) {
   const cents = Number.isInteger(expected) ? 0 : 2
   const euros = Math.abs(expected).toLocaleString('de-DE', { minimumFractionDigits: cents, maximumFractionDigits: cents })
   if (!shown.includes(euros) || !shown.includes(expected >= 0 ? 'Erstattung' : 'Nachzahlung')) fail(`[${TAG}] ${y}: the summary should show ${euros} € ${expected >= 0 ? 'Erstattung' : 'Nachzahlung'}, shows "${shown}"`)
-  console.log(`[${TAG}] ✅ ${y}: zvE ${zvE} €, result ${expected} € — the target ${c.target.resultAfterPrepayments} € plus the known deviations (${c.appDeviations.map((d) => d.id).join(', ')})`)
+  console.log(`[${TAG}] ✅ ${y}: zvE ${zvE} €, result ${expected} € — historical comparison ${c.target.resultAfterPrepayments} €, zvE ${c.target.taxableIncome} €`)
   await ctx.close()
 }
 

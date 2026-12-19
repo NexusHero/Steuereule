@@ -28,7 +28,7 @@ import type {
 } from '@steuereule/api-client'
 import { HOUSEHOLD_AND_HEALTH_BOOSTERS } from '../../config/features'
 import type { CatalogEntryParam } from '../../navigation/routes'
-import type { FunnelPath } from '../funnel/KontoWandScreen'
+import type { FunnelPath } from './funnelPath'
 import { derivePersonas, type Persona } from './personas'
 
 export type TileId =

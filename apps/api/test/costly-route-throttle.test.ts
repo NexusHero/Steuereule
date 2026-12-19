@@ -71,6 +71,7 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
   AssessmentController: 'Bescheid fields from the database.',
   AuthCapabilitiesController: 'Static.',
   CapabilitiesController: 'Static.',
+  DeviceSessionsController: 'Session-only read of own device metadata, with no tokens or account changes.',
   CapitalController: 'Mask rows.',
   PrepaymentController: 'One notice row and the estimate the cockpit computes too.',
   ChSalaryCertificateController: 'Mask rows.',

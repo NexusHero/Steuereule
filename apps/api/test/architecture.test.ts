@@ -106,7 +106,7 @@ const BOUNDARIES: readonly Boundary[] = [
     allowedIn: [],
     instead: 'Inject a port: a token and an interface owned by the consuming module, bound by the module that provides it.',
   },
-  { name: 'child processes', packages: ['node:child_process'], allowedIn: ['business/elster-transmission.ts'], instead: 'An external process is an adapter of its own.' },
+  { name: 'child processes', packages: ['node:child_process'], allowedIn: ['common/eric-sidecar.ts'], instead: 'An external process is an adapter of its own.' },
 ]
 
 interface SourceImport {

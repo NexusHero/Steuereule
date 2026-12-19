@@ -58,17 +58,19 @@ describe('PrismaSubmissionRepository — real Postgres (ADR-0098 §8)', () => {
     }
   })
 
-  it('API-24: the submitted version in force carries the legal hold; the withdrawal takes it away', async () => {
+  it('API-24: each recorded submission retains its hold until that specific entry is undone', async () => {
     await prisma.taxYear.create({ data: { userId: USER, taxYear: YEAR, baseEstimate: 0, openItems: 0 } })
     const version = { userId: USER, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-03-14', positions: { bruttoarbeitslohnA: centsFromEuro(48_200) }, estimateAtSubmission: null } as const
     await submissions.record(version)
     await submissions.record({ ...version, submittedOn: '2026-04-02' })
-    const [current] = await prisma.filingVersion.findMany({ where: { userId: USER } })
+    const [first, current] = await prisma.filingVersion.findMany({ where: { userId: USER }, orderBy: { number: 'asc' } })
     const holds = await prisma.legalHold.findMany({ where: { userId: USER } })
-    expect(holds).toHaveLength(1)
-    expect(holds[0]).toMatchObject({ resource: 'filingVersion', resourceId: current!.id, reason: '§ 169, § 170 AO' })
+    expect(holds).toHaveLength(2)
+    expect(holds.find(h => h.resourceId === current!.id)).toMatchObject({ resource: 'filingVersion', resourceId: current!.id, reason: '§ 169, § 170 AO' })
     expect(holds[0]!.holdUntil.toISOString()).toBe('2031-01-01T00:00:00.000Z')
 
+    await submissions.withdraw(USER, YEAR)
+    expect(await prisma.legalHold.findMany({ where: { userId: USER } })).toMatchObject([{ resourceId: first!.id }])
     await submissions.withdraw(USER, YEAR)
     expect(await prisma.legalHold.count({ where: { userId: USER } })).toBe(0)
   })
@@ -85,12 +87,15 @@ describe('PrismaSubmissionRepository — real Postgres (ADR-0098 §8)', () => {
 
     const second = await submissions.record({ userId: USER, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-04-02', positions: { bruttoarbeitslohnA: centsFromEuro(48_200), erstattung: centsFromEuro(950) }, estimateAtSubmission: null })
     expect(second).toEqual({ replacedPrevious: true })
-    expect(await prisma.filingVersion.count({ where: { userId: USER } })).toBe(1)
+    expect(await prisma.filingVersion.count({ where: { userId: USER } })).toBe(2)
     expect(await versions.findLatest(USER, YEAR)).toMatchObject({ number: 2, submittedOn: '2026-04-02', positions: { erstattung: centsFromEuro(950) }, estimateAtSubmission: null })
 
     await submissions.withdraw(USER, YEAR)
+    expect(await versions.findLatest(USER, YEAR)).toMatchObject({ number: 1, positions: { erstattung: centsFromEuro(904) } })
+    expect(await submissions.yearStatus(USER, YEAR)).toBe('eingereicht')
+    await submissions.withdraw(USER, YEAR)
     expect(await versions.findLatest(USER, YEAR)).toBeNull()
     expect(await submissions.yearStatus(USER, YEAR)).toBe('entwurf')
-    expect(await prisma.taxDataAccessLog.count({ where: { userId: USER, action: 'WRITE', resource: 'abgabe' } })).toBe(3)
+    expect(await prisma.taxDataAccessLog.count({ where: { userId: USER, action: 'WRITE', resource: 'abgabe' } })).toBe(4)
   })
 })

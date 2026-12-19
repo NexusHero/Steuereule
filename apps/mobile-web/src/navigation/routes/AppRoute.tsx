@@ -7,7 +7,7 @@ import { useActiveTimeCounter } from '../../lib/activeTime/useActiveTimeCounter'
 import { isWorkTab } from '../../lib/activeTime/workTabs'
 import { rememberReturnTo } from '../../screens/funnel/sessionMemory'
 import { CopilotBridgeProvider } from '../../screens/advisor/CopilotBridgeProvider'
-import { UnverifiedAccountBanner } from '../../screens/shared/UnverifiedAccountBanner'
+import { GuestNotice, UnverifiedAccountBanner } from '../../screens/shared/UnverifiedAccountBanner'
 import { AppTabs } from '../AppTabs'
 import { ShellStateProvider, useShellState } from '../ShellState'
 import { useSubmissionGate } from '../SubmissionGateContext'
@@ -40,7 +40,7 @@ function TabbedShell() {
   useShellRedirects()
   const { state: sessionState } = useAccountSession()
   const linkTo = useLinkTo()
-  const { taxYear, setTaxYear, focusedTab, switchToTab } = useShellState()
+  const { taxYear, setTaxYear, focusedTab, switchToTab, onLogin } = useShellState()
   // ADR-0126 §6: the active minutes per tax year, for „Ersparnis pro Stunde“ in the Verlauf. Only work on the
   // return counts: reading the Verlauf or changing the profile saves no tax.
   const { onActivity } = useActiveTimeCounter(taxYear, sessionState.status === 'signed-in' && isWorkTab(focusedTab))
@@ -55,6 +55,7 @@ function TabbedShell() {
     >
       <RN.View style={{ flex: 1 }} onTouchStartCapture={RN.Platform.OS === 'web' ? undefined : onActivity}>
         {/* API-16 (ADR-0030): a never-verified account is told on every screen when it will be deleted. */}
+        {sessionState.status === 'signed-out' ? <GuestNotice onLogin={onLogin} /> : null}
         <UnverifiedAccountBanner onOpenExport={() => linkTo('/app/profil/datenschutz')} />
         <AppTabs />
       </RN.View>

@@ -2,9 +2,12 @@ import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-na
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
 import { GERMAN_JOB_TOO, JOB_VALUES, KINDER_VALUES, RETENTION, hasWageJob, partnerDeclaresBusiness, type Answers } from '@steuereule/core'
+import { defaultTaxYear } from '../../config/taxYear'
+import { GuestPlan } from './GuestPlan'
 import { APP_NS } from '../../i18n/resources'
 
-export type FunnelPath = 'angestellte' | 'rente' | 'ch'
+import type { FunnelPath } from '../shared/funnelPath'
+export type { FunnelPath } from '../shared/funnelPath'
 
 export function pathFromAnswers(answers: Readonly<Record<string, string | undefined>>): FunnelPath {
   if (answers.job === 'Rente') return 'rente'
@@ -15,6 +18,7 @@ export function pathFromAnswers(answers: Readonly<Record<string, string | undefi
 export type GuestTopic = 'kapital' | 'vermietung'
 
 export interface AccountWallScreenProps {
+  readonly taxYear?: number
   readonly topics?: readonly GuestTopic[] | undefined
   readonly germanJob?: string | undefined
   readonly household?: Answers | undefined
@@ -52,7 +56,7 @@ function householdSteps(answers: Answers): string[] {
   return steps
 }
 
-export function AccountWallScreen({ topics = [], household = {}, germanJob, job, path, onRegister, onLogin, onEdit, onLater, pendingVerificationEmail = null }: AccountWallScreenProps) {
+export function AccountWallScreen({ taxYear = defaultTaxYear(), topics = [], household = {}, germanJob, job, path, onRegister, onLogin, onEdit, onLater, pendingVerificationEmail = null }: AccountWallScreenProps) {
   const t = useTheme()
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
@@ -84,6 +88,8 @@ export function AccountWallScreen({ topics = [], household = {}, germanJob, job,
         ))}
       </Card>
 
+      <GuestPlan year={taxYear} business={solo || mixed || steps.includes('partnerBetrieb')}
+        steps={steps.map(step => tr(`funnel.kontoWand.schritte.${step}`))} />
       <Text style={styles.honest}>{tr('funnel.kontoWand.honest')}</Text>
 
       {pendingVerificationEmail !== null ? (

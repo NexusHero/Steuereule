@@ -76,6 +76,20 @@ describe('KapitalService', () => {
     service = new CapitalService(repository, interviewRepository, taxYearRepository, new AuditService(auditRepository), estimates)
   })
 
+  it('replaces bank rows atomically and never adds a certificate twice on retry', async () => {
+    interviewRepository.seed(USER_ID, TAX_YEAR, { 'kap-depot': 'Deutscher Broker' })
+    const row = { name: 'Nord', inhaber: 'A' as const, kapitalertraege: centsFromEuro(2100), sparerPauschbetrag: centsFromEuro(0),
+      kapitalertragsteuer: centsFromEuro(13.45), kirchensteuer: centsFromEuro(0), solidaritaetszuschlag: centsFromEuro(0) }
+    const rows = [row, { ...row, name: 'West' }]
+    for (let i = 0; i < 2; i++) expect((await service.replaceCertificates(USER_ID, TAX_YEAR, rows)).kapitalertragsteuer.value).toBe(2690)
+    await expect(service.replaceCertificates(USER_ID, TAX_YEAR, [row, row])).rejects.toMatchObject({ code: 'FIELD_VALUE_INVALID' })
+    expect((await service.getState(USER_ID, TAX_YEAR)).certificates).toEqual(rows)
+    expect((await service.getState(USER_ID, TAX_YEAR - 1)).certificates ?? []).toEqual([])
+    await expect(service.setField(USER_ID, TAX_YEAR, 'kirchensteuer', { kind: 'erfasst', value: centsFromEuro(1) })).rejects.toMatchObject({ code: 'FIELD_VALUE_INVALID' })
+    expect((await service.replaceCertificates(USER_ID, TAX_YEAR, [row])).kapitalertraege.value).toBe(210000)
+    expect((await service.replaceCertificates(USER_ID, TAX_YEAR, [])).kapitalertraege.kind).toBe('offen')
+  })
+
   describe('getState — the honest empty mask and the depot-Einordnung', () => {
     it('a fresh tax year returns the field offen, depot unbekannt, no READ audit entry', async () => {
       const state = await service.getState(USER_ID, TAX_YEAR)

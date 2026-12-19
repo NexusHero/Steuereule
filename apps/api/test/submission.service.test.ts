@@ -143,6 +143,9 @@ describe('SubmissionService.submit', () => {
     expect(version.number).toBe(2)
     expect(version.positions.arbeitsmittelA).toBe(centsFromEuro(1_900))
     expect(await versions.listLatestForUser(USER)).toHaveLength(1)
+    await service.withdraw(USER, YEAR)
+    expect(await service.state(USER, YEAR)).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', withdrawable: true })
+    expect((await versions.findLatest(USER, YEAR))?.number).toBe(1)
   })
 
   it('freezes Person B’s columns in a joint return this account keeps', async () => {

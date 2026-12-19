@@ -110,6 +110,17 @@ describe('REQ-014 — device list session freshness (list-sessions must not requ
     const sessions = (await listSessions.json()) as unknown[]
     expect(Array.isArray(sessions)).toBe(true)
     expect(sessions.length).toBeGreaterThan(0)
+    const listed = await fetch(`${baseUrl}/v1/device/sessions`, { headers: { cookie, ...TRUSTED_ORIGIN_HEADERS } })
+    expect(listed.status).toBe(200)
+    const devices = await listed.json() as { id: string; region: string | null }[]
+    expect(devices.length).toBeGreaterThan(0)
+    for (const device of devices) {
+      expect(Object.keys(device).sort()).toEqual(['id', 'region', 'updatedAt', 'userAgent'])
+      expect(device.region).toBe('unknown')
+      expect(sessions).toContainEqual(expect.objectContaining({ id: device.id }))
+    }
+    const guest = await fetch(`${baseUrl}/v1/device/sessions`)
+    expect(guest.status).toBe(401)
   })
 
   it('[control, not a regression guard — passes identically before and after this PR] revoke-session was never gated by freshness — a device could already be revoked on a stale session; only viewing the list was broken', async () => {

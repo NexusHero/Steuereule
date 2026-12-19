@@ -494,6 +494,7 @@ export class PrintoutService {
               solidaritaetszuschlag: wageText(capital.solidaritaetszuschlag),
               kirchensteuer: wageText(capital.kirchensteuer),
               inhaber: capital.inhaber ?? null,
+              certificates: capital.certificates,
             }
           : null,
         chSalaryCertificate: chSalaryCertificateFacts(ch, answers),

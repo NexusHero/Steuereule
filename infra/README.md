@@ -224,8 +224,15 @@ and the API refuses to start with a value it would otherwise ignore.
   STARTTLS; the mails carry login links, so the API sends none without TLS and a verified server certificate, on
   every run), `SMTP_CA_CERT` (path to the PEM of a private CA that signed the SMTP server certificate; not needed
   for a provider with a publicly trusted certificate; when set, only this CA is trusted), `EMAIL_FROM_NAME`.
-- Production requires a revision by default (ADR-0131). Publish compatible web and native
-  builds before rolling out the API. Remove any override that sets `REQUIRE_WRITE_REVISION` to `false`.
+- Production requires a revision by default (ADR-0131). Reserve 2.0.1 as the first revision-capable
+  native release. Previously built 2.0.0 versions cannot be distinguished by build number.
+  Publish compatible web and native builds first. Verify both stores serve 2.0.1 or later and that
+  a signed-in save includes `X-Case-Revision`. Check Apple sign-in on an installed build and the
+  return from Mail to the original Safari tab. Record the platform and build with the release.
+  Set `MIN_APP_VERSION=2.0.1` (or the higher first available compatible version) before deploying
+  the API. The production floor also applies if the setting is absent or too low. Confirm 426 for
+  2.0.0 before input, 428 for writes missing the revision on a supported build and normal web access.
+  Keep the minimum version on rollback, including a temporary revision override. Remove any override that sets `REQUIRE_WRITE_REVISION` to `false`.
   Clients must send the observed `X-Case-Revision` or the master data revision in the body.
   On HTTP 428, copy unsaved input, update the app or reload the page and review before saving.
   Watch `legacy_master_put` and `unversioned_case_write` across replicas. An emergency rollback

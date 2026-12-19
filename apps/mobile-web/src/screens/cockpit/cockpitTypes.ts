@@ -2,8 +2,8 @@ import type { Answers, Conflict, Notice } from '@steuereule/core'
 import type { Breakpoint } from '@steuereule/ui'
 import type { PartnerAreaParam } from '../../navigation/routes'
 import type { FunnelPath } from '../funnel/KontoWandScreen'
-import type { StromStep } from '../strom/stromPlan'
-import type { TileDefinition, TileFacts } from './tiles'
+import type { StromStep } from '../shared/stromPlan'
+import type { TileDefinition, TileFacts } from '../shared/tiles'
 
 export interface CockpitScreenProps {
   readonly previewActive?: boolean

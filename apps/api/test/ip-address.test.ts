@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPrivateOrUnroutableIPv4, isPrivateOrUnroutableIPv6, parseIPv4 } from '../src/device/region/ip-address.js'
+import { isPrivateOrUnroutableIPv4, isPrivateOrUnroutableIPv6, parseIPv4 } from '../src/common/region/ip-address.js'
 
 describe('parseIPv4', () => {
   it('parses a plain dotted-quad address', () => {

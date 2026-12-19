@@ -1250,7 +1250,7 @@ describe('App', () => {
       }
       server.use(
         http.get(`${API_BASE_URL}/api/auth/get-session`, () => HttpResponse.json(signedIn ? session : null)),
-        http.get(`${API_BASE_URL}/api/auth/list-sessions`, () =>
+        http.get(`${API_BASE_URL}/v1/device/sessions`, () =>
           HttpResponse.json([
             {
               id: 's1',

@@ -1,6 +1,6 @@
 import { Controller, Get, Inject } from '@nestjs/common'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
-import { prefillFakeEnabled } from '../config/prefill.js'
+import { configuredPrefill } from '../prefill/eric-prefill.js'
 import { selfEmploymentEnabled } from '../config/self-employment.js'
 import { AppCapabilitiesDto } from './dto/app-capabilities.dto.js'
 import { runningTaxYear } from '../common/tax-year.js'
@@ -26,7 +26,7 @@ export class CapabilitiesController {
       selbststaendig: selfEmploymentEnabled(),
       runningTaxYear: runningTaxYear(),
       eulenStimme: this.speech.available,
-      belegabruf: prefillFakeEnabled(),
+      belegabruf: configuredPrefill().available,
       elsterAbgabe: this.transmission.availability().available,
     }
   }

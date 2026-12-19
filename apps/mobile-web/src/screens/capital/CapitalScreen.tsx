@@ -1,3 +1,4 @@
+import { BankRegister } from './BankRegister'
 import { CapitalEstimateNotice } from '../shared/CapitalEstimateNotice'
 import { CertificateEdits, commitAll, patchQueue } from '../shared/certificateEdits'
 import { useState } from 'react'
@@ -68,6 +69,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   const joint = link.data?.data.filingType === 'zusammen'
 
   // The depot / the kind of letting is a catalogue answer; the mask can ask it right here.
+  const [banksOpen, setBanksOpen] = useState(false)
   const [questionOpen, setQuestionOpen] = useState(false)
 
   if (query.isPending) {
@@ -76,6 +78,14 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   if (query.isError) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
 
   const response = query.data.data
+
+  const registered = !!response.certificates?.length
+  if (banksOpen) return <BankRegister key={taxYear} year={taxYear} response={response} joint={joint} cancel={() => setBanksOpen(false)}
+    saved={value => {
+      queryClient.setQueryData(getCapitalControllerGetQueryKey(taxYear), { ...query.data, data: value })
+      setBanksOpen(false)
+      invalidate()
+    }} />
 
   if (questionOpen) {
     const back = () => {
@@ -110,7 +120,9 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       </View>
       <Text style={styles.heading}>{tr('kapital.heading')}</Text>
       <Text style={styles.help}>{tr('kapital.help')}</Text>
-      <TaxDocumentUpload document="kapitalbescheinigung" taxYear={taxYear} testID="kapital-dokument" />
+      {!registered && <TaxDocumentUpload document="kapitalbescheinigung" taxYear={taxYear} testID="kapital-dokument" />}
+      {(registered || response.depot.kind === 'deutscher-broker') && <Button testID="banks-edit" variant="ghost" onPress={() => flushThen(() => setBanksOpen(true))}>{tr('banks.edit')}</Button>}
+      {response.certificates?.map(row => <Text key={row.name} style={styles.help}>{row.name} · {tr(`kapital.inhaber.${row.inhaber}`)} · {formatEuro(row.kapitalertraege)}</Text>)}
 
       <DepotNotice kind={response.depot.kind} withheld={withheldTax(response)} />
       {response.depot.kind === 'unbekannt' && !query.isFetching ? (
@@ -123,6 +135,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
         // NM-15: without the link the owner question would vanish silently and the depot count as A's.
         <InlineLoadFailure what={tr('kapital.inhaberLadefehler')} error={link.error} onRetry={() => void link.refetch()} testID="kapital-inhaber-ladefehler" />
       ) : null}
+      {!registered && <>
       {joint ? (
         <Feld label={tr('kapital.inhaber.frage')}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
@@ -147,7 +160,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
           cents={isWithheldCapitalTax(field)}
           label={field === 'kapitalertraege' ? tr('kapital.feld.label') : tr(`kapital.felder.${field}`)}
           state={response[field]}
-          placeholder={tr('kapital.feld.placeholder')}
+          placeholder={isWithheldCapitalTax(field) ? tr('kapital.feld.placeholderCent') : tr('kapital.feld.placeholder')}
           unclearLabel={tr('kapital.feld.unklar')}
           testID={`kapital-${field}`}
           onRecorded={(value) => send(field, { kind: 'erfasst', value })}
@@ -158,6 +171,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       </CertificateEdits.Provider>
       <WithholdingSuggestions response={response} taxYear={taxYear} joint={joint} send={send} />
 
+      </>}
       <SaveFailedNotice visible={saveFailed || saveError !== null} error={saveError} />
       <Button onPress={() => flushThen(onDone)} style={styles.cta} testID="kapital-weiter">
         {tr('kapital.weiter')}

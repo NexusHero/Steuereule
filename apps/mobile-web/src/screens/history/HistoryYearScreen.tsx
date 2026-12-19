@@ -6,6 +6,7 @@ import type { YearHistoryResponseDto, YearListItemDto } from '@steuereule/api-cl
 import { APP_NS } from '../../i18n/resources'
 import { selectableTaxYears } from '../../config/taxYear'
 import { BackButton } from '../shared/BackButton'
+import { PrintoutComparison } from './PrintoutComparison'
 import { AssessmentDiffView } from './AssessmentDiffView'
 import { HistoryGate, historyScreenStyles } from './HistoryGate'
 import { historyStyles } from './historyStyles'
@@ -116,6 +117,9 @@ function YearLoaded({ data, year, onBack, onOpenYear, onPrepareAppeal, onOpenRec
           </Text>
         ) : null}
       </View>
+      {data.diffs.some(entry => entry.year === year)
+        ? data.diffs.filter(entry => entry.year === year).map(entry => <PrintoutComparison key={year + '-' + entry.person} year={year} person={entry.person} diff={entry.diff} filingType={entry.diff.filingType} />)
+        : <PrintoutComparison key={year} year={year} filingType={item.filingType} />}
       {asksFiledElsewhere(item) ? (
         <View style={s.items}>
           <Text style={s.strong}>{tr('verlauf.frage.gruppe', { jahr: year })}</Text>

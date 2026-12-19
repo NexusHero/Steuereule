@@ -65,7 +65,7 @@ describe('lock: who may follow the stored coupling to Person B', () => {
     // Hands the repository on to the link module's own field access (filing type only); reads no row itself.
     const passesItOn = ['confirmation/field-access.ts']
     const outside = holders.filter((file) => !file.startsWith('link/') && !passesItOn.includes(file)).sort()
-    expect(outside).toEqual(['children/children.service.ts', 'household/household.service.ts', 'tax-case/repository-tax-case.reader.ts'])
+    expect(outside).toEqual(['capital/capital.service.ts', 'children/children.service.ts', 'household/household.service.ts', 'tax-case/repository-tax-case.reader.ts'])
     for (const file of outside) expect(readFileSync(`${src}${file}`, 'utf8'), file).toContain('couplingVisibleTo(')
   })
 })

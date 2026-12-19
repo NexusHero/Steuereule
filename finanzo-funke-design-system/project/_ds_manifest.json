@@ -175,7 +175,7 @@
       "path": "ui_kits/app/registrierung.html",
       "group": "App",
       "viewport": "420x680",
-      "subtitle": "Konto anlegen → Code-Verifizierung (Demo 123456) → Onboarding",
+      "subtitle": "Konto anlegen → E-Mail per Link bestätigen → Anmelden",
       "name": "Registrierung"
     },
     {

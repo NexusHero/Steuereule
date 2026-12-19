@@ -508,7 +508,7 @@ describe('DatenschutzScreen', () => {
     it('names the geo-IP processing: country-only, self-hosted on our own EU infrastructure, never a third-party lookup, with the "Region unbekannt" fallback', async () => {
       await openAccountScreen()
       const geoIpCopy = screen.getByText(
-        'Für die QR-Code-Anmeldung lösen wir die IP-Adresse des anfragenden Geräts zusätzlich auf Länderebene auf (z. B. "Deutschland"), nie genauer — das hilft dir, eine fremde Anfrage von deiner eigenen zu unterscheiden. Diese Auflösung läuft vollständig auf unseren eigenen EU-Servern, mit einer selbst gehosteten, regelmäßig aktualisierten Datenbank; deine IP-Adresse verlässt dafür nie unsere Infrastruktur und geht an keinen externen Anbieter. Ist die Datenbank veraltet oder eine Adresse nicht zuordenbar, zeigen wir ehrlich "Region unbekannt" statt zu raten.',
+        'Bei der Anmeldung ermitteln wir für die Geräteliste und die QR-Code-Freigabe das Land anhand der IP-Adresse. Das Land wird für die Dauer der Sitzung gespeichert. So erkennst du fremde Anmeldungen. Diese Auflösung läuft vollständig auf unseren eigenen EU-Servern, mit einer selbst gehosteten, regelmäßig aktualisierten Datenbank; deine IP-Adresse verlässt dafür nie unsere Infrastruktur und geht an keinen externen Anbieter. Ist die Datenbank veraltet oder eine Adresse nicht zuordenbar, zeigen wir ehrlich "Region unbekannt" statt zu raten.',
       )
       expect(geoIpCopy).toBeTruthy()
       expect(geoIpCopy.textContent).toMatch(/eigenen EU-Servern/)

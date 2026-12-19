@@ -15,10 +15,10 @@ export interface SubmissionRepository {
   /** The state of the year's TaxYear row; null when the year has no row (nothing entered yet). */
   yearStatus(userId: string, taxYear: number): Promise<TaxYearStatus | null>
   /**
-   * Freezes `version` as the year's one version and marks the year `eingereicht`. A corrected return
-   * replaces the earlier version (its number counts on); `replacedPrevious` says whether there was one.
+   * Freezes `version` as the year's latest version and marks the year `eingereicht`. A corrected return
+   * supersedes the earlier version without erasing it; `replacedPrevious` says whether there was one.
    */
   record(version: NewFilingVersion): Promise<{ replacedPrevious: boolean }>
-  /** Removes the year's versions and puts the year back to `entwurf`. */
+  /** Undo the last mark. Restore the preceding filing or the draft if none remains. */
   withdraw(userId: string, taxYear: number): Promise<void>
 }

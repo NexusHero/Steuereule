@@ -1,3 +1,4 @@
+import { deviceSessionsControllerSessions, isApiError, isNetworkError } from '@steuereule/api-client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthClient } from '../../auth/AuthClientProvider'
 import { useAccountSession } from '../../auth/useAccountSession'
@@ -11,6 +12,7 @@ export interface DeviceSessionRow {
   readonly id: string
   readonly userAgent: string | null
   readonly updatedAt: string
+  readonly region?: string | null
   readonly isCurrent: boolean
 }
 
@@ -23,20 +25,17 @@ export function useDeviceSessions() {
   const currentId = sessionState.status === 'signed-in' ? sessionState.session.session.id : undefined
 
   const sessionsQuery = useQuery({
-    queryKey: DEVICE_SESSIONS_QUERY_KEY,
+    queryKey: [...DEVICE_SESSIONS_QUERY_KEY, currentId],
     queryFn: async (): Promise<Omit<DeviceSessionRow, 'isCurrent'>[]> => {
-      const result = await authClient.listSessions().catch((thrown: unknown) => {
-        throw new RequestFailedError('listSessions did not complete', classifyThrown(thrown))
+      const { data } = await deviceSessionsControllerSessions().catch((thrown: unknown) => {
+        throw new RequestFailedError('Session list unavailable', isApiError(thrown) ? classifyByStatus(thrown.status) : isNetworkError(thrown) ? 'unreachable' : classifyThrown(thrown))
       })
-      const { data, error } = result
-      if (error) {
-        throw new RequestFailedError('listSessions failed', classifyByStatus(error.status))
-      }
       if (!Array.isArray(data)) {
         throw new RequestFailedError('listSessions returned an unusable body', 'unknown')
       }
       return data.map((session) => ({
         id: session.id,
+        region: session.region ?? null,
         userAgent: session.userAgent ?? null,
         updatedAt: typeof session.updatedAt === 'string' ? session.updatedAt : new Date(session.updatedAt).toISOString(),
       }))

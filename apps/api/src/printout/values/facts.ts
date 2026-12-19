@@ -87,7 +87,7 @@ export interface RentalFacts {
   erhaltungsaufwand?: number
 }
 
-export type CapitalFacts = { depot: CapitalDepotClassification['kind']; inhaber?: 'A' | 'B' | 'gemeinsam' | null } & Partial<Record<CapitalFieldId, string | null>>
+export type CapitalFacts = { certificates?: readonly import('@steuereule/core').BankCertificate[] | undefined; depot: CapitalDepotClassification['kind']; inhaber?: 'A' | 'B' | 'gemeinsam' | null } & Partial<Record<CapitalFieldId, string | null>>
 
 /** The Lohnausweis Ziffern and the N-Gre facts as stored, plus status and Kurs. */
 export interface ChSalaryCertificateFacts {

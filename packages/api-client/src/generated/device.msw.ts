@@ -19,7 +19,8 @@ import {
   getDeviceControllerApproveResponseMock,
   getDeviceControllerExchangeTokenResponseMock,
   getDeviceControllerGetPendingResponseMock,
-  getDeviceControllerRequestCodeResponseMock
+  getDeviceControllerRequestCodeResponseMock,
+  getDeviceSessionsControllerSessionsResponseMock
 } from './device.faker';
 
 import type {
@@ -27,10 +28,11 @@ import type {
   ApproveDeviceRequestDto,
   DeviceCodeResponseDto,
   DevicePendingResponseDto,
+  DeviceSessionDto,
   DeviceTokenRequestDto
 } from './device.schemas';
 
-export { getDeviceControllerRequestCodeResponseMock, getDeviceControllerGetPendingResponseMock, getDeviceControllerApproveResponseMock, getDeviceControllerExchangeTokenResponseMock } from './device.faker';
+export { getDeviceControllerRequestCodeResponseMock, getDeviceControllerGetPendingResponseMock, getDeviceControllerApproveResponseMock, getDeviceControllerExchangeTokenResponseMock, getDeviceSessionsControllerSessionsResponseMock } from './device.faker';
 
 
 export const getDeviceControllerRequestCodeMockHandler = (overrideResponse?: DeviceCodeResponseDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DeviceCodeResponseDto> | DeviceCodeResponseDto), options?: RequestHandlerOptions) => {
@@ -80,9 +82,22 @@ export const getDeviceControllerExchangeTokenMockHandler = (overrideResponse?: A
       })
   }, options)
 }
+
+export const getDeviceSessionsControllerSessionsMockHandler = (overrideResponse?: DeviceSessionDto[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DeviceSessionDto[]> | DeviceSessionDto[]), options?: RequestHandlerOptions) => {
+  return http.get('*/v1/device/sessions', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeviceSessionsControllerSessionsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getSteuerEuleAPIMock = () => [
   getDeviceControllerRequestCodeMockHandler(),
   getDeviceControllerGetPendingMockHandler(),
   getDeviceControllerApproveMockHandler(),
-  getDeviceControllerExchangeTokenMockHandler()
+  getDeviceControllerExchangeTokenMockHandler(),
+  getDeviceSessionsControllerSessionsMockHandler()
 ]

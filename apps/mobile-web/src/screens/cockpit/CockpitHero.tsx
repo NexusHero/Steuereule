@@ -1,4 +1,4 @@
-import type { TileFacts } from './tiles'
+import type { TileFacts } from '../shared/tiles'
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'

@@ -251,7 +251,7 @@ country answers. City-level would be more personal data for no added verificatio
 minimisation, Art. 5(1)(c).</p>
 <p><strong><code>unknown</code> → &quot;Region unbekannt&quot; is a designed state, not a leftover.</strong> Private ranges, CI, local dev,
 an unlisted block, a stale database: the resolver returns <code>unknown</code>, never a guess, never a throw
-(<code>apps/api/src/device/region/region-resolver.ts</code>). A screen that <em>claims</em> a region because a database
+(<code>apps/api/src/common/region/region-resolver.ts</code>). A screen that <em>claims</em> a region because a database
 guessed one is worse than a screen that admits it cannot tell — on a surface whose entire purpose is
 helping someone spot a request that is not theirs. A missing geo-IP database must never be the reason
 <code>/v1/device/code</code> fails.</p>
@@ -280,22 +280,15 @@ means editing logic to fix a string.</li>
 <p>The attribution carried in the Datenschutzerklärung inherits this open item. Whoever closes it
 updates this row, the Datenschutz copy, and the script header together.</p>
 <h3 id="region-on-the-device-list"><a class="anchor" href="#region-on-the-device-list" aria-hidden="true" tabindex="-1">#</a>Region on the device list</h3>
-<p>The device list&#39;s region is a <strong><code>Session.region</code> column</strong>, stamped at session creation in
-<code>databaseHooks.session.create.after</code> and surfaced through <code>session.additionalFields</code> — mirroring how
-<code>DeviceCode.requestRegion</code> is stamped in <code>device.service.ts:67-74</code>. <code>listSessions</code>&#39; return type
-widens with <code>additionalFields</code> (<code>session.d.mts:253-259</code>), so this is typed end to end with no
-wrapper endpoint and no second source of truth.</p>
+<p><code>databaseHooks.session.create.before</code> stores the resolver result in the encrypted <code>Session.loginRegion</code> column. The field accepts no client input and is excluded from better-auth responses. The app reads <code>GET /v1/device/sessions</code> with a signed-in account session. The response includes only the session id, user agent, updated time and country for active sessions belonging to that account, subject to the absolute lifetime cap. Signing in by QR remains available without exposing a device list at the login screen.</p>
 <p><strong>Not resolved per display.</strong> Resolving on each read would recompute a <em>historical</em> fact through a
 database that is refreshed on a schedule — the same session could render <code>DE</code> today and <code>unknown</code>
 after the next refresh with nothing about that session having changed. On a surface whose job is
 &quot;does this look like you?&quot;, an answer that silently moves is worse than no answer.</p>
-<p><strong>Sessions that predate the column render &quot;Region unbekannt&quot;, and are not backfilled.</strong> A backfill
+<p><strong>Older sessions omit the country and are never backfilled. A failed lookup at login displays &quot;Region unbekannt&quot;.</strong> A backfill
 would re-derive a past fact through the current database, which is precisely the guess
 <code>RegionResolver</code> refuses.</p>
-<p><strong>The hook slot is shared.</strong> <code>databaseHooks.session.create.after</code> already carries
-<code>createGuestAccountUpgradeHook</code> (REQ-006). The region stamp <strong>composes</strong> with it; replacing it would
-delete the guest→account upgrade silently, which is why the proving test asserts <em>both</em> effects on
-one session creation.</p>
+<p>The country lookup runs after the provider retirement guard in the creation hook. The guest account upgrade still runs in its separate after hook. Both flows are covered by database acceptance tests.</p>
 <h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
 <p><strong>Positive</strong></p>
 <ul>

@@ -1,5 +1,5 @@
 // Anlage KAP: capital income, split across the spouses by who holds the account (ADR-0054).
-import { exactCentsFromText, isWithheldCapitalTax, mandatoryCapitalFields, WHOLE_EURO } from '@steuereule/core'
+import { aggregateCertificates, CAPITAL_FIELDS, majorText, type CertificateAmounts, exactCentsFromText, isWithheldCapitalTax, mandatoryCapitalFields, WHOLE_EURO } from '@steuereule/core'
 import type { CapitalFacts, PrintoutFacts } from './facts.js'
 import { integer, isJoint, jointPersonB, type Fields, type Section } from './section.js'
 
@@ -62,6 +62,18 @@ export function capitalSection(facts: PrintoutFacts): Section {
   const inhaber = isJoint(facts) ? (capital.inhaber ?? 'A') : 'A'
   const headerA = { name: profile.lastName, firstName: profile.firstName }
   const headerB = { name: b?.lastName ?? null, firstName: b?.firstName ?? null }
+  if (capital.certificates?.length) {
+    const sums = aggregateCertificates(capital.certificates)
+    if (!sums || capital.depot !== 'deutscher-broker' || (sums.B && !isJoint(facts))) return { missing: ['kapital'] }
+    const print = (amounts: CertificateAmounts, role: 'A' | 'B') => {
+      const fields = Object.fromEntries(CAPITAL_FIELDS.map(key => [key, majorText(amounts[key])]))
+      return kapValues({ depot: capital.depot, ...fields }, role, -1, role === 'A' ? headerA : headerB, profile.steuernummer)
+    }
+    const a = sums.A && print(sums.A, 'A')
+    if (!sums.B) return a ? { values: a } : { missing: ['kapital'] }
+    const second = print(sums.B, 'B')
+    return { instances: { 'anlage-kap': a ? [a, second] : [second] } }
+  }
   const parts: ['A' | 'B', number][] = inhaber === 'gemeinsam' ? [['A', 0], ['B', 1]] : inhaber === 'B' ? [['B', -1]] : [['A', -1]]
   const kapInstances = parts.map(([role, half]) => kapValues(capital, role, half, role === 'A' ? headerA : headerB, profile.steuernummer))
   if (kapInstances.length === 1 && parts[0]![0] === 'A') return { values: kapInstances[0]! }

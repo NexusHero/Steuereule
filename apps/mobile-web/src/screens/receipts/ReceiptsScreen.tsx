@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Chip, Pill, useTheme, useBreakpoint } from '@steuereule/ui'
 import { CreateReceiptDtoKind, useReceiptControllerDelete, getReceiptControllerListQueryKey, type ReceiptResponseDto, invalidateTaxYear } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
+import { EvidenceReview } from './EvidenceReview'
 import { ReceiptPickerButton } from '../shared/ReceiptPickerButton'
 import { BusinessReceiptUpload } from '../business/BusinessReceiptUpload'
 import { detectDocumentMimeType } from '../../lib/documentOcr'
@@ -27,6 +28,34 @@ import { BescheidPicker } from './BescheidPicker'
 import { FOLDER_LABEL_KEYS, type ReceiptFolderCategory } from './receiptFolders'
 export type { ReceiptFolderCategory } from './receiptFolders'
 
+function useVisibleReceipts(openYear: number, filterRequest?: { unassigned?: boolean }) {
+  const [activeFolder, setActiveFolder] = useState<ReceiptFolderCategory>('alle')
+  const [focused, setFocused] = useState<string | null>(null)
+  useEffect(() => setFocused(null), [openYear])
+  const [unassigned, setUnassigned] = useState(filterRequest?.unassigned === true)
+  useEffect(() => {
+    if (filterRequest) {
+      setFocused(null)
+      setActiveFolder('alle')
+      setUnassigned(filterRequest.unassigned === true)
+    }
+  }, [filterRequest])
+  // The server filters by folder and counts over every Beleg; the screen only shows the pages it loaded.
+  const query = useReceiptInbox({ folder: activeFolder === 'alle' ? undefined : activeFolder })
+
+  const loaded = useMemo(() => query.data?.pages.flatMap(page => page.items) ?? [], [query.data])
+  const selected = focused && loaded.find(doc => doc.id === focused)
+  const receipts = selected ? [selected] : unassigned ? loaded.filter((receipt) => receipt.assignment.kind !== 'zugeordnet') : loaded
+  const looking = shouldFetchUnassigned()
+  function shouldFetchUnassigned() {
+    return unassigned && !receipts.length && query.hasNextPage && !query.isError && !query.isPlaceholderData
+  }
+  useEffect(() => {
+    if (looking && !query.isFetching) void query.fetchNextPage()
+  }, [looking, query.isFetching, query.fetchNextPage, loaded.length])
+  return { activeFolder, setActiveFolder, setFocused, unassigned, setUnassigned, query, selected, receipts, looking }
+}
+
 export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { unassigned?: boolean } | undefined } = {}) {
   const bp = useBreakpoint()
   const t = useTheme()
@@ -44,26 +73,7 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [deleteErrorId, setDeleteErrorId] = useState<string | null>(null)
   const [deleteResult, setDeleteResult] = useState<string | null>(null)
-  const [activeFolder, setActiveFolder] = useState<ReceiptFolderCategory>('alle')
-  const [unassigned, setUnassigned] = useState(filterRequest?.unassigned === true)
-  useEffect(() => {
-    if (filterRequest) {
-      setActiveFolder('alle')
-      setUnassigned(filterRequest.unassigned === true)
-    }
-  }, [filterRequest])
-  // The server filters by folder and counts over every Beleg; the screen only shows the pages it loaded.
-  const query = useReceiptInbox({ folder: activeFolder === 'alle' ? undefined : activeFolder })
-
-  const loaded = useMemo(() => query.data?.pages.flatMap(page => page.items) ?? [], [query.data])
-  const receipts = unassigned ? loaded.filter((receipt) => receipt.assignment.kind !== 'zugeordnet') : loaded
-  const looking = shouldFetchUnassigned()
-  function shouldFetchUnassigned() {
-    return unassigned && !receipts.length && query.hasNextPage && !query.isError && !query.isPlaceholderData
-  }
-  useEffect(() => {
-    if (looking && !query.isFetching) void query.fetchNextPage()
-  }, [looking, query.isFetching, query.fetchNextPage, loaded.length])
+  const { activeFolder, setActiveFolder, setFocused, unassigned, setUnassigned, query, selected, receipts, looking } = useVisibleReceipts(openYear, filterRequest)
 
   if (query.isPending) {
     return <LoadingState bp={bp} label={tr('belege.loading')} />
@@ -118,20 +128,27 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
       <Appbar open={open} />
       {counts.unassigned > 0 || unassigned ? (
         <Button variant="ghost" testID="belege-ohne-jahr" style={{ marginBottom: t.space.s3 }} onPress={() => {
+          setFocused(null)
           setActiveFolder('alle')
           setUnassigned(!unassigned)
         }}>
           {unassigned ? tr('belege.alleAnzeigen') : tr('cockpit.eingang.belege', { count: counts.unassigned })}
         </Button>
       ) : null}
-      <UploadCard key={openYear} reader={reader} />
+      <EvidenceReview key={'review-' + openYear} year={openYear} focus={r => {
+        setActiveFolder('alle')
+        setUnassigned(false)
+        setFocused(r.id)
+      }} preview={r => setPreviewReceipt({ id: r.id, fileName: r.fileName })} />
+      {selected ? <Button testID="evidence-reset" onPress={() => setFocused(null)}>{tr('evidenceReview.reset')}</Button> :
+        <UploadCard key={openYear} reader={reader} />}
       <AssignmentActions state={assignments} proposals={counts.proposals} refreshing={query.isFetching} placeholder={query.isPlaceholderData} />
       {deleteResult !== null ? (
         <Text style={styles.deleteResultText} accessibilityLiveRegion="polite" testID="belege-delete-ergebnis">
           {deleteResult}
         </Text>
       ) : null}
-      {unassigned ? <Text style={styles.deleteResultText}>{tr('cockpit.eingang.belege', { count: counts.unassigned })}</Text> : <FolderFilter counts={counts} activeFolder={activeFolder} setActiveFolder={setActiveFolder} />}
+      {selected ? null : unassigned ? <Text style={styles.deleteResultText}>{tr('cockpit.eingang.belege', { count: counts.unassigned })}</Text> : <FolderFilter counts={counts} activeFolder={activeFolder} setActiveFolder={setActiveFolder} />}
       <ReceiptFileModal
         receiptId={previewReceipt?.id ?? null}
         {...(previewReceipt?.fileName ? { fileName: previewReceipt.fileName } : {})}
@@ -182,7 +199,7 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
           onConfirmDelete={(takeBackValues) => void handleDelete(receipt, takeBackValues)}
         />
       )}
-      ListFooterComponent={!query.isPlaceholderData && query.hasNextPage ? (
+      ListFooterComponent={!selected && !query.isPlaceholderData && query.hasNextPage ? (
         <Button onPress={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage} style={styles.compactButton} testID="belege-mehr-laden">
           {tr(query.isFetchingNextPage ? 'belege.mehrLaden.laedt' : 'belege.mehrLaden.cta')}
         </Button>

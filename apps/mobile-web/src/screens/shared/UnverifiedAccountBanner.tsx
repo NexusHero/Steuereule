@@ -6,6 +6,14 @@ import { APP_NS } from '../../i18n/resources'
 import { useAccountSession } from '../../auth/useAccountSession'
 import { formatDateIn } from '../../i18n/localeFormat'
 
+export function GuestNotice({ onLogin }: { onLogin: () => void }) {
+  const { t } = useTranslation(APP_NS)
+  const theme = useTheme()
+  return <Pressable onPress={onLogin} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: theme.space.s3 }}>
+    <Text style={{ ...theme.type.small, color: theme.color.tinte, textDecorationLine: 'underline' }}>{t('guestPlan.guest')}</Text>
+  </Pressable>
+}
+
 /** The deletion floor as a German calendar date (the sweep counts in UTC instants; the user reads Berlin days). */
 export function deletionDateText(iso: string, language: string): string {
   return formatDateIn(language, new Date(iso), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' })

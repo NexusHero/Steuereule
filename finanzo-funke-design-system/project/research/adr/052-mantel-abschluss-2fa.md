@@ -21,9 +21,7 @@ Primärfaktor; Entfernen eines Faktors nur nach Re-Authentifizierung. 2FA bleibt
 opt-in, nie Pflicht.
 
 Damit ist ADR-027(b) auf genau diesem einen Punkt **superseded** — „keine 2FA in
-1.0" gilt nicht mehr. Die andere Hälfte von ADR-027(b) — **Multi-Device ohne
-Geräteverwaltung** — bleibt unberührt (und ist durch REQ-014 ohnehin schon
-präzisiert worden, nicht durch dieses Amendment).
+1.0" gilt nicht mehr. Für die Geräteverwaltung ersetzt REQ-014 die ursprüngliche Aussage in ADR-027(b). Die aktive Geräteliste erlaubt das Abmelden einzelner Sitzungen.
 
 ## Konsequenzen
 

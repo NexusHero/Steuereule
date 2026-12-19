@@ -1,7 +1,7 @@
 import type { TextStyle } from 'react-native'
 import { useTheme } from '@steuereule/ui'
 import { StrokeIcon } from '../../icons/StrokeIcon'
-import type { TileStatus } from './tiles'
+import type { TileStatus } from '../shared/tiles'
 
 /** Tiles side by side: two on a tablet, three on a wide screen; the last row keeps the others' width. */
 export const TILE_COLUMNS = { s: 1, m: 2, l: 3 } as const

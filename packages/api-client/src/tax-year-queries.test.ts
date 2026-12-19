@@ -21,6 +21,7 @@ const UNAFFECTED_PATHS = [
   '/v1/belegabruf',
   '/v1/capabilities',
   '/v1/device/pending',
+  '/v1/device/sessions',
   '/v1/erinnerungen',
   '/v1/eulen-modus/einstellung',
   '/v1/eulen-modus/personendaten-einwilligung',

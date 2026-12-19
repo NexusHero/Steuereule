@@ -41,7 +41,7 @@ export interface CrossBorderYear {
   /** The change of the rate to the year before in %: what the euro figure moved by the rate alone. */
   readonly rateChangePercent: number | null
   readonly withholdingTaxChf: number
-  /** The Quellensteuer credited in Germany (N-Gre Zeile 25): at most 4,5 % of the gross wage (DBA Art. 15a). */
+  /** The Quellensteuer credited in Germany (N-Gre Zeile 25): at most 4,5 % of the assessed Swiss gross wage (DBA Art. 15a). */
   readonly creditedEur: number
   /** More was withheld than can be credited. */
   readonly creditCapped: boolean
@@ -78,7 +78,7 @@ export function crossBorderGroup(years: readonly CrossBorderYearFacts[]): CrossB
         rateChangePercent: previous === undefined ? null : round1((s.nGre.rate / previous.rate - 1) * 100),
         withholdingTaxChf: s.nGre.withholdingTaxChf,
         creditedEur: amounts.assessed.withholdingTaxEur,
-        creditCapped: s.nGre.withholdingTaxChf > amounts.chf.z25,
+        creditCapped: amounts.creditCapped,
       })
     }
     const total = swissEur + y.germanGross
