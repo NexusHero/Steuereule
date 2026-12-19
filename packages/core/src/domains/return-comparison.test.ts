@@ -20,6 +20,16 @@ describe('third-party comparison', () => {
     expect(readComparison([report, 'Steuerjahr\t–\t2024'], 2025, 'einzel').kind).toBe('year')
   })
 
+  it('keeps spaced labels and EUR suffixes, rejecting stray punctuation and other currencies', () => {
+    const line = (text: string) => readComparison(['Steuerberechnung 2025\n' + text], 2025, 'einzel')
+    for (const text of [' Vorauszahlungen\t :   1.230,45 EUR  ', 'Vorauszahlungen:1230,45€', 'Vorauszahlungen 1230,45']) {
+      expect(line(text)).toMatchObject({ kind: 'ready', values: { vorauszahlungen: { amount: 123045 } } })
+    }
+    for (const text of ['Vorauszahlungen::1230,45', 'Vorauszahlungen 1230,45 CHF', 'Vorauszahlungen 1230,45 EUR!']) {
+      expect(line(text).kind).toBe('empty')
+    }
+  })
+
   it('keeps years, separate returns and ambiguous rows apart', () => {
     expect(readComparison(['Bescheid für 2024'], 2025, 'einzel').kind).toBe('year')
     expect(readComparison(['Steuerberechnung 2025\nZusammenveranlagung'], 2025, 'einzel').kind).toBe('people')

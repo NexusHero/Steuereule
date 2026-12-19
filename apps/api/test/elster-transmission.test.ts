@@ -1,6 +1,7 @@
 // ADR-0101 §17, §22: the E-Bilanz goes to ELSTER through the operator's ERiC sidecar, or the app says what is missing.
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { runEric } from '../src/common/eric-sidecar.js'
 import { elsterTransmissionConfig, missingForTransmission, transmitEBilanz } from '../src/business/elster-transmission.js'
 
 const CLI = fileURLToPath(new URL('./fixtures/fake-eric-cli.mjs', import.meta.url))
@@ -33,6 +34,14 @@ describe('E-Bilanz transmission', () => {
     expect(result).toEqual({ status: 'abgelehnt', messages: ['Die ERiC-Anbindung antwortete nicht (Fehlercode 1).'] })
     const said = JSON.stringify(result)
     for (const internal of [CLI, 'fake-eric-cli', '74931', '/exit-1', 'cannot open certificate', '--hersteller-id']) expect(said, internal).not.toContain(internal)
+  })
+
+  it('keeps the exit code on a real Error but discards the command, arguments and stderr', async () => {
+    const task = runEric(CLI, ['pruefen', '--verfahren', 'ElsterBilanz', '--hersteller-id', '74931'], XBRL, {
+      timeout: 10_000, maxBuffer: 4096, certificate: { path: '/exit-1', pin: '123456' },
+    })
+    await expect(task).rejects.toBeInstanceOf(Error)
+    await expect(task).rejects.toMatchObject({ code: 1, message: 'ERiC adapter failed' })
   })
 
   it('passes the refusal through', async () => {

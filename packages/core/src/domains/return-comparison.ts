@@ -7,7 +7,7 @@ export type ComparisonValues = Partial<Record<Field, { amount: Cents; page?: num
 type Result = { kind: 'ready'; values: ComparisonValues } | { kind: 'year' | 'people' | 'empty' | 'ambiguous' }
 
 const heading = /(?:bescheid|steuerberechnung|einkommensteuer(?:erklärung)?|veranlagungszeitraum|steuerjahr)(?: für(?: das jahr)?)? (20\d\d)\b(?![,.]\d)/giu
-const extra = /^\s*(vorauszahlungen|einkommensteuer|anrechenbare steuern|lohnsteuer)\s*:?\s*(\d{1,3}(?:\.\d{3})+|\d{1,9})(,\d{2})?\s*(?:€|eur)?\s*$/i
+const extra = /^(vorauszahlungen|einkommensteuer|anrechenbare steuern|lohnsteuer) ?(?:: ?)?(\d{1,3}(?:\.\d{3})+|\d{1,9})(,\d{2})?(?: ?(?:€|eur))?$/i
 
 /** @pure-helper — Filed summaries and advisor extracts are only compared. They never become a notice or change an answer. */
 export function readComparison(pages: readonly string[], year: number, type: 'einzel' | 'zusammen'): Result {
@@ -34,7 +34,7 @@ export function readComparison(pages: readonly string[], year: number, type: 'ei
     }
     for (const line of clean) {
       if (line.length > 96) continue
-      const match = extra.exec(line)
+      const match = extra.exec(line.trim().replace(/\s+/gu, ' '))
       if (!match || match[2]!.length > 12) continue
       const kind = match[1]!.toLowerCase()
       const key = kind === 'vorauszahlungen' ? 'vorauszahlungen' : kind === 'einkommensteuer' ? 'festgesetzteSteuer' : 'anrechnung'
