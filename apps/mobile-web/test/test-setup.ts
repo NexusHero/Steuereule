@@ -137,8 +137,19 @@ Object.defineProperty(globalThis, 'localStorage', {
   enumerable: true,
 })
 
+// A query may handle a rejected fetch as a normal offline state. The missing fixture
+// must still fail the test, even when the component handled the rejection.
+const unmatched = new Set<string>()
+function checkRequests() {
+  const missing = [...unmatched]
+  unmatched.clear()
+  if (missing.length) throw new Error('Missing MSW fixtures for ' + missing.join(', '))
+}
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: 'error' })
+  server.listen({ onUnhandledRequest(request, print) {
+    unmatched.add(request.method + ' ' + new URL(request.url).pathname)
+    print.error()
+  } })
 
   // Node-version-specific test-harness workaround, not a product bug (see the commit that
   // introduced this for the full root-cause writeup): vitest's jsdom environment shadows the
@@ -174,6 +185,7 @@ afterEach(() => {
   cleanup()
   cleanStores(...pendingSessionStores)
   pendingSessionStores.length = 0
+  checkRequests()
 })
 // React must have nothing queued when this file's `window` goes away. A commit outside `act` (a query answering,
 // a timer) leaves its passive effects to the scheduler; the last test of a file can end before that task runs.
@@ -184,6 +196,7 @@ afterEach(() => {
 afterAll(async () => {
   await reactSchedulerIdle()
   server.close()
+  checkRequests()
 })
 
 // The chosen tax year, funnel path (sessionStorage), and UI preferences (localStorage) must never leak between tests.

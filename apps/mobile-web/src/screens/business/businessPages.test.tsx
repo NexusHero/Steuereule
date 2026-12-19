@@ -4,7 +4,7 @@ import { screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { BookDto, ElsterHelpDto, JournalEntryDto } from '@steuereule/api-client'
 import { server } from '../../../test/test-msw-server'
-import { BASE_PROFILE, BASE_URL, EMPTY_BOOK, renderBusiness, useBusinessDefaults, useElsterForms, YEAR } from './businessTestKit'
+import { BASE_PROFILE, BASE_URL, EMPTY_BOOK, renderBusiness, useBusinessDefaults, useCatalogues, useElsterForms, YEAR } from './businessTestKit'
 import { confirmAction } from '../../../test/test-confirm'
 
 const SMALL_OK = { eligible: true, priorYearLimitEur: 25_000, currentYearLimitEur: 100_000, crossed: null, foundingYear: false, priorYearKnown: true, turnoverEur: 0, matchesProfile: true }
@@ -297,6 +297,7 @@ describe('the bank', () => {
 
 describe('the assets and the closing', () => {
   it('lists the register with its book values', async () => {
+    useCatalogues()
     server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json({ register: { rows: [{ id: 'a1', label: 'Laptop', acquisitionCost: 120000, closingBookValue: 80000 }], totals: {} }, records: [] })))
     renderBusiness('anlagen')
     expect(await screen.findByTestId('anlage-a1')).toBeTruthy()

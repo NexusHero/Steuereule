@@ -6,11 +6,10 @@ import { Platform } from 'react-native'
 import { http, HttpResponse, delay } from 'msw'
 import { server } from '../../../test/test-msw-server'
 import { CheckoutPage } from './CheckoutPage'
-import { BASE_PROFILE, BASE_URL, CATALOGUES, renderBusiness, useBusinessDefaults, useCatalogues, YEAR } from './businessTestKit'
+import { SMALL_OK, VAT, BASE_PROFILE, BASE_URL, CATALOGUES, renderBusiness, useBusinessDefaults, useCatalogues, YEAR } from './businessTestKit'
 import { confirmAction } from '../../../test/test-confirm'
 import { renderWithQuery } from '../../../test/test-render'
 
-const SMALL_OK = { eligible: true, priorYearLimitEur: 25_000, currentYearLimitEur: 100_000, crossed: null, foundingYear: false, priorYearKnown: true, turnoverEur: 0, matchesProfile: true }
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -209,13 +208,6 @@ describe('the profile', () => {
 })
 
 describe('Umsatzsteuer', () => {
-  const VAT = (balanceEur: number) => ({
-    figures: {},
-    result: { outputVat: { standard: 0, reduced: 0, zero: 0 }, inputVatDeductibleEur: 0, inputVatCorrectionEur: 0, vatOfYearEur: 0, prepaymentsEur: 0, balanceEur },
-    cashAccountingAllowed: true,
-    smallBusiness: SMALL_OK,
-    inputVatCorrections: [],
-  })
   const useVat = (balanceEur = 100) => server.use(http.get(`${BASE_URL}/umsatzsteuer`, () => HttpResponse.json(VAT(balanceEur))))
 
   it('retries a failed first read', async () => {
@@ -651,6 +643,7 @@ describe('the partnership shares', () => {
 
 describe('the trade-tax inputs', () => {
   it('retries a failed first read', async () => {
+    useBusinessDefaults()
     failOnce(BASE_URL, BASE_PROFILE)
     renderBusiness('gewerbedaten')
     await retryThenFind('gewerbedaten-seite')

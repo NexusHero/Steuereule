@@ -1,13 +1,13 @@
 // Home, book, bank, assets and closing of the self-employed area: the error and refusal paths, the retry of
 // a failed first read, and the corners of the forms (ADR-0101).
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { Platform } from 'react-native'
 import { http, HttpResponse } from 'msw'
 import { findAccount } from '@steuereule/core'
 import type { BookDto, JournalEntryDto } from '@steuereule/api-client'
 import { server } from '../../../test/test-msw-server'
-import { BASE_PROFILE, BASE_URL, CATALOGUES, EMPTY_BOOK, renderBusiness, useBusinessDefaults, useCatalogues, YEAR } from './businessTestKit'
+import { BASE_PROFILE, BASE_URL, CATALOGUES, EMPTY_BOOK, renderBusiness, useBusinessDefaults, useCatalogues, VAT, YEAR } from './businessTestKit'
 import { confirmAction, confirmDialogOf } from '../../../test/test-confirm'
 
 afterEach(() => vi.restoreAllMocks())
@@ -43,6 +43,10 @@ function failOnce(url: string, body: unknown, status = 500) {
 }
 
 describe('the overview', () => {
+  beforeEach(() => {
+    server.use(http.get(`${BASE_URL}/umsatzsteuer`, () => HttpResponse.json(VAT(0))))
+  })
+
   it('retries the first read from the error state, and the page appears', async () => {
     failOnce(BASE_URL, BASE_PROFILE)
     server.use(http.get(`${BASE_URL}/buch`, () => HttpResponse.json(EMPTY_BOOK)), http.get(`${BASE_URL}/bank`, () => HttpResponse.json([])), http.get(`${BASE_URL}/abschluss`, () => problem(409, 'x')))
@@ -387,6 +391,8 @@ describe('the bank', () => {
 })
 
 describe('the assets', () => {
+  beforeEach(() => useCatalogues())
+
   it('keeps valid assets visible and blocks booking until the marked special depreciation is corrected', async () => {
     let patch: unknown
     server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json({ ...REGISTER, records: patch ? [] : [
@@ -447,7 +453,6 @@ describe('the assets', () => {
 
   it('adds an asset with its own useful life, and offers no table category for a GWG', async () => {
     server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json(REGISTER)))
-    useCatalogues()
     let body: unknown = null
     server.use(http.post(`${BASE_URL}/anlagen`, async ({ request }) => { body = await request.json(); return HttpResponse.json({}, { status: 201 }) }))
     renderBusiness('anlagen')
@@ -465,7 +470,6 @@ describe('the assets', () => {
 
   it('adds a building with its use and dates, and a machine with the § 7g Sonder-AfA and last year’s profit', async () => {
     server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json(REGISTER)))
-    useCatalogues()
     const bodies: unknown[] = []
     server.use(http.post(`${BASE_URL}/anlagen`, async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json({}, { status: 201 }) }))
     renderBusiness('anlagen')
@@ -492,7 +496,6 @@ describe('the assets', () => {
 
   it('refuses a building without a completion date', async () => {
     server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json(REGISTER)))
-    useCatalogues()
     renderBusiness('anlagen')
     fireEvent.click(await screen.findByTestId('anlage-neu'))
     fireEvent.click(screen.getByTestId('anlage-methode-building'))
@@ -503,7 +506,6 @@ describe('the assets', () => {
 
   it('saves the § 15a correction of an asset, keeping the shares of earlier years', async () => {
     server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json({ ...REGISTER, records: [{ id: 'a1', vatCorrection: JSON.stringify({ inputVatCents: 570_000, originalShare: 1, shareByYear: { '2024': 1 } }) }] })))
-    useCatalogues()
     let body: unknown = null
     server.use(http.put(`${BASE_URL}/anlagen/a1/angaben`, async ({ request }) => { body = await request.json(); return HttpResponse.json({}) }))
     renderBusiness('anlagen')
@@ -516,7 +518,6 @@ describe('the assets', () => {
 
   it('offers the 75 % AfA of an electric vehicle without a useful life (§ 7 Abs. 2a EStG)', async () => {
     server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json(REGISTER)))
-    useCatalogues()
     let body: unknown = null
     server.use(http.post(`${BASE_URL}/anlagen`, async ({ request }) => { body = await request.json(); return HttpResponse.json({}, { status: 201 }) }))
     renderBusiness('anlagen')
@@ -530,7 +531,6 @@ describe('the assets', () => {
 
   it('refuses a form that is incomplete or has a fractional life, and the API\'s refusal of a valid one', async () => {
     server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json(REGISTER)), http.post(`${BASE_URL}/anlagen`, () => problem(400, 'Konto gibt es nicht.')))
-    useCatalogues()
     renderBusiness('anlagen')
     fireEvent.click(await screen.findByTestId('anlage-neu'))
     fireEvent.click(screen.getByTestId('anlage-speichern'))
@@ -547,7 +547,6 @@ describe('the assets', () => {
 
   it('takes the category from the table by choosing it', async () => {
     server.use(http.get(`${BASE_URL}/anlagen`, () => HttpResponse.json(REGISTER)))
-    useCatalogues()
     renderBusiness('anlagen')
     fireEvent.click(await screen.findByTestId('anlage-neu'))
     await screen.findByText(`${CATALOGUES.assetCategories[0]!.label} (1 Jahr)`)

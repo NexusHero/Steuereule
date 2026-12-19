@@ -511,8 +511,9 @@ describe('Verlauf', () => {
     await at('CockpitHome')
     expect(propsOf('cockpit').taxYear).toBe(2024)
     fireEvent.click(screen.getByRole('tab', { name: 'Verlauf' }))
-    press('history', 'onOpenDrafts')
+    press('history', 'onOpenDrafts', 2024)
     expect(await screen.findByTestId('stub-owl')).toBeTruthy()
+    expect(propsOf('owl').taxYear).toBe(2024)
   })
 
   it('opens a year in the cockpit, prepares an appeal there, and goes to the receipts of that year', async () => {
@@ -529,8 +530,9 @@ describe('Verlauf', () => {
 
   it('opens the drafts from the development page', async () => {
     await open('/app/verlauf/entwicklung')
-    press('historydev', 'onOpenDrafts')
+    press('historydev', 'onOpenDrafts', 2023)
     expect(await screen.findByTestId('stub-owl')).toBeTruthy()
+    expect(propsOf('owl').taxYear).toBe(2023)
   })
 
   it('tells the pages a guest is one', async () => {

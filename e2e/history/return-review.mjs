@@ -4,6 +4,26 @@ import { SCENARIO_1_LENA as employee } from '../fixtures/scenarios-2025.fixture.
 import { answerBasis, chooseTopics, fillTopic, leaveStrom, runStandaloneScenario, selectTaxYear2025, waitForStromStep } from '../scenarios/helpers/scenario-harness.mjs'
 import { startPersona, completeCommute, completeLstbSettled } from '../scenarios/helpers/persona-steps.mjs'
 
+async function saveAndCheckCents(page, expected) {
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === 'PUT' && new URL(r.url()).pathname === '/v1/steuerjahre/2025/kapital/bescheinigungen'),
+    page.getByTestId('banks-save').click(),
+  ])
+  assert.ok(response.ok())
+  const request = response.request()
+  assert.equal(request.headers()['x-tax-money'], 'minor-v1')
+  assert.equal(response.headers()['x-tax-money'], 'minor-v1')
+  for (const body of [request.postDataJSON(), await response.json()]) {
+    assert.deepEqual(body.certificates.map(row => [row.kapitalertraege, row.kapitalertragsteuer]),
+      expected.map(([gross, tax]) => [{ cent: gross }, { cent: tax }]))
+    for (const row of body.certificates) {
+      for (const field of ['sparerPauschbetrag', 'solidaritaetszuschlag', 'kirchensteuer']) {
+        assert.deepEqual(row[field], { cent: 0 })
+      }
+    }
+  }
+}
+
 async function review(browser, origin) {
   const { ctx, page } = await startPersona(browser, origin, 'return-review', {
     ...employee.profile, password: employee.password, email: `du+review-${Date.now()}@beispiel.de`,
@@ -27,7 +47,7 @@ async function review(browser, origin) {
   await click('banks-add')
   await bank(1, 'Süd', '130', '30,02')
   await page.getByText(/55,03/).waitFor()
-  await click('banks-save')
+  await saveAndCheckCents(page, [[12000, 2501], [13000, 3002]])
   await id('banks-edit').waitFor()
   await page.reload({ waitUntil: 'networkidle' })
   await click('banks-edit')
@@ -35,7 +55,7 @@ async function review(browser, origin) {
   await id('bank-1-kapitalertragsteuer').fill('30,09')
   await page.getByText(/55,10/).waitFor()
   await click('bank-0-remove')
-  await click('banks-save')
+  await saveAndCheckCents(page, [[13000, 3009]])
   await id('banks-edit').waitFor()
   await click('banks-edit')
   assert.equal(await id('bank-0-name').inputValue(), 'Süd')
