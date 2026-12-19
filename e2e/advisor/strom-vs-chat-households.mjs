@@ -4,6 +4,7 @@
 // and what the fixture expects in the flattened read-back. Every name, number and document is invented.
 // Facts the fixture does not carry but the printout needs (master data of 07, 17, 26) are invented here
 // for both paths alike and marked „ergänzt“.
+import { selectAnnualRate } from '../harness/annual-rate.mjs'
 import { SCENARIO_1_LENA, SCENARIO_4_WEBER } from '../fixtures/scenarios-2025.fixture.mjs'
 import * as D from '../fixtures/escalation-documents.mjs'
 import { answerBasis, chooseTopics, fillTopic, leaveStrom, waitForStromStep } from '../scenarios/helpers/scenario-harness.mjs'
@@ -72,13 +73,7 @@ async function swissMask(page, s) {
   await click(page, 'ch-tage-weiter')
   await page.locator(tid('ch-feld-lohn')).waitFor({ state: 'visible', timeout: 10_000 })
   for (const [field, value] of Object.entries(s.fields)) await fill(page, `ch-feld-${field}`, value)
-  if (s.annualRate) {
-    await click(page, 'ch-wechselkurs-jahresdurchschnitt')
-    await page.locator(tid('ch-wechselkurs-kurs')).fill(s.rate)
-    const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/wechselkurs'), { timeout: 10_000 }).catch(() => null)
-    await click(page, 'ch-wechselkurs-speichern')
-    await saved
-  }
+  if (s.annualRate) await selectAnnualRate(page, 2025, 'A', Number(s.rate.replace(',', '.')))
   for (const [field, value] of Object.entries(s.provision ?? {})) await fill(page, `ch-vorsorge-${field}`, value)
   for (const [field, value] of Object.entries(s.nGre ?? {})) {
     await fill(page, `ch-ngre-${field}`, value)

@@ -12,6 +12,7 @@
 //   Row D — the masks without documents: rates, N-Gre facts, both commutes with a change of job, the children.
 //   Row E — the joint estimate counts both mixed years, the printout misses nothing, and every amount sits
 //           where it belongs (Krankheitskosten 1.700 € + self-borne, never the 3.800 € operation).
+import { selectAnnualRate } from '../harness/annual-rate.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { newContextAtBreakpoint, guardAgainst429, fail, runStandaloneScenario } from './helpers/scenario-harness.mjs'
@@ -176,10 +177,7 @@ export async function runScenario25(browser, webOrigin, sql) {
   await page.locator(tid('ch-tage-weiter')).click()
   if (!(await savedFacts).ok()) fail('Row C: B’s Grenzgänger answers should be saved')
   await visible(page, 'ch-wechselkurs-jahresdurchschnitt', 'Row C')
-  await page.locator(tid('ch-wechselkurs-jahresdurchschnitt')).click()
-  const savedRate = page.waitForResponse((r) => r.url().includes('/ch-lohnausweis/wechselkurs') && r.url().includes('person=B') && r.request().method() === 'PUT', { timeout: 15_000 })
-  await page.locator(tid('ch-wechselkurs-speichern')).click()
-  if (!(await savedRate).ok()) fail('Row C: B’s exchange rate should be saved for B')
+  await selectAnnualRate(page, Y, 'B', 1.065)
   const swissB = await call(api, 'GET', `/v1/steuerjahre/${Y}/ch-lohnausweis?person=B`)
   if (swissB.status !== 'echter-grenzgaenger' || swissB.exchangeRate?.mode !== 'jahresdurchschnitt') {
     fail(`Row C: B should be a Grenzgänger with the annual average rate, got ${JSON.stringify({ status: swissB.status, rate: swissB.exchangeRate })}`)

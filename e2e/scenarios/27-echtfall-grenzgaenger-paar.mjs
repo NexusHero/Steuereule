@@ -7,6 +7,7 @@
 //
 // A case field that no mask asks is named in NOT_ASKED with its reason; any other field the gate cannot
 // find in its mask fails the gate, so a removed field is noticed.
+import { selectAnnualRate } from '../harness/annual-rate.mjs'
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -185,14 +186,7 @@ async function swissMask(page, webOrigin, c, book, person) {
     await type(page, vorsorge.has(field) ? `ch-vorsorge-${field}` : `ch-ngre-${field}`, book.take('chLohnausweis', field, person))
     await waitForNetworkQuiet(page)
   }
-  // The annual average rate of the case: the chip prefills it, the user checks it and saves.
-  await page.locator(tid('ch-wechselkurs-jahresdurchschnitt')).click()
-  await page.locator(tid('ch-wechselkurs-kurs')).fill(rate.replace('.', ','))
-  const [saved] = await Promise.all([
-    page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/wechselkurs'), { timeout: 10_000 }).catch(() => null),
-    page.locator(tid('ch-wechselkurs-speichern')).click(),
-  ])
-  if (!saved?.ok()) fail(`[${TAG}] the exchange rate of ${person} was not saved`)
+  await selectAnnualRate(page, y, person, Number(rate))
   await waitForNetworkQuiet(page)
   await page.locator(tid('ch-lohnausweis-weiter')).click()
 }
