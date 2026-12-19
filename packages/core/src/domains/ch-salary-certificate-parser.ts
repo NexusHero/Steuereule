@@ -175,7 +175,7 @@ function zifferBlocks(lines: readonly string[]): Block[] {
     if (digit !== undefined) {
       blocks.push({ digit, lines: [line] })
       last = digit
-    } else if (blocks.length > 0) {
+    } else if (blocks.length > 0 && !standalonePremium(line, blocks.at(-1)!)) {
       blocks.at(-1)!.lines.push(line)
     }
   }
@@ -396,6 +396,15 @@ export interface ChEmployerPremiums {
 
 const BY_EMPLOYER = /(?:arbeitgeber|\bag\b)[^.]*?(?:übernommen|uebernommen|bezahlt|getragen)|(?:übernommen|uebernommen|bezahlt|getragen)[^.]*?(?:arbeitgeber|\bag\b)|vom arbeitgeber/i
 const NBU = /\bnbuv?\b|nichtberufsunfall/i
+// If the heading for remarks is missing, a separate premium can otherwise replace the
+// preceding wage. The combined AHV/IV/EO/ALV/NBUV deduction on line 9 remains intact.
+function standalonePremium(line: string, previous: Block): boolean {
+  const text = line.trimStart()
+  if (/^(?:nichtberufsunfall|ktg\b|krankentaggeldversicherung)/i.test(text)) return true
+  if (!/^nbuv?\b/i.test(text)) return false
+  return previous.digit !== 9 || !previous.lines.at(-1)?.trimEnd().endsWith('/')
+}
+
 const SICKNESS_PREMIUM = /kranken(?:tagg?eld)?|\bktg\b|tagg?eld/i
 /** An amount in CHF: Swiss or plain digits, never a percentage. Starts only where a run of digits starts (CodeQL #106): a failed try is not repeated at every digit of the run. */
 export const CHF_AMOUNT = /(?<!\d)(\d{1,3}(?:['’.\s]\d{3})+|\d+)(?:[.,](\d{2}))?(?!\s*%)/
