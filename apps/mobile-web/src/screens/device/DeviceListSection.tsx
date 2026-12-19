@@ -72,8 +72,7 @@ export function DeviceListSection({ onCurrentSessionRevoked }: DeviceListSection
       ) : null}
       {sessionsQuery.data.map((session) => {
         const { browser, os } = parseUserAgent(session.userAgent)
-        const region = session.region == null ? null :
-          resolveRegionName(session.region, i18n.language) ?? tr('device.approval.context.unknownRegion')
+        const region = resolveRegionName(session.region ?? null, i18n.language) ?? tr('device.approval.context.unknownRegion')
         const lastActive = formatRequestedAt(session.updatedAt, i18n.language)
         const isRevoking = revokingId === session.id && revokeMutation.isPending
         return (
@@ -82,7 +81,7 @@ export function DeviceListSection({ onCurrentSessionRevoked }: DeviceListSection
               <Text style={styles.deviceValue}>
                 {`${browser ?? tr('profil.devices.unknownBrowser')} · ${os ?? tr('profil.devices.unknownOs')}`}
               </Text>
-              {region && <Text style={styles.deviceActivity}>{region}</Text>}
+              <Text style={styles.deviceActivity}>{region}</Text>
               <Text style={styles.deviceActivity}>{`${tr('profil.devices.lastActive')}: ${lastActive ?? tr('profil.devices.unknownTime')}`}</Text>
               {session.isCurrent ? <Text style={styles.currentBadge}>{tr('profil.devices.currentDevice')}</Text> : null}
             </View>

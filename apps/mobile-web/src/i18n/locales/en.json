@@ -22,6 +22,9 @@
     "cancel": "Cancel"
   },
   "evidenceReview": {
+    "active": "Topic active and amount included",
+    "inactive": "Topic inactive. The amount is currently excluded.",
+    "zero": "Zero amount. No effect on the total.",
     "register": "Recorded in the bank list. Compare it with the document.",
     "focus": "Review this receipt",
     "reset": "Show all receipts",
@@ -473,6 +476,7 @@
       "approveError": "That didn't work. Please try again.",
       "approved": {
         "heading": "Done",
+        "profile": "View my devices",
         "body": "The other screen is signing in now."
       }
     }

@@ -22,6 +22,9 @@
     "cancel": "Abbrechen"
   },
   "evidenceReview": {
+    "active": "Thema aktiv und Betrag übernommen",
+    "inactive": "Thema nicht aktiviert. Der Betrag zählt derzeit nicht mit.",
+    "zero": "Betrag null. Keine Auswirkung auf die Summe.",
     "register": "Einzeln in der Bankliste erfasst. Nachweis bitte abgleichen.",
     "focus": "Diesen Beleg bearbeiten",
     "reset": "Alle Belege anzeigen",
@@ -473,6 +476,7 @@
       "approveError": "Das hat nicht geklappt. Versuch es noch einmal.",
       "approved": {
         "heading": "Erledigt",
+        "profile": "Meine Geräte ansehen",
         "body": "Der andere Bildschirm meldet sich jetzt an."
       }
     }

@@ -60,20 +60,20 @@ describe('DeviceListSection (#238, Decision 6)', () => {
     expect(screen.getByLabelText('Geräte werden geladen …')).toBeTruthy()
   })
 
-  it('shows only a known country, an explicit unknown, or nothing on pre-stamp sessions', async () => {
+  it('shows a country or the same unknown label for a failed lookup and a pre-stamp session', async () => {
     mockSessions(['CH', 'unknown', null].map((region, index) => ({ token: 'device' + index, userAgent: null, updatedAt: '2026-08-01T14:32:00.000Z', region })))
     renderDeviceList()
     expect(await screen.findByText(/Schweiz/)).toBeTruthy()
-    expect(screen.getAllByText(/Region unbekannt/)).toHaveLength(1)
+    expect(screen.getAllByText(/Region unbekannt/)).toHaveLength(2)
   })
 
-  it('renders a legacy session without a region', async () => {
+  it('shows unknown for a legacy response that omits the region', async () => {
     mockSessions([{ token: 'current-token', userAgent: CHROME_WINDOWS_UA, updatedAt: '2026-08-01T14:32:00.000Z' }])
     renderDeviceList()
     expect(await screen.findByText('Chrome · Windows')).toBeTruthy()
     expect(screen.getByText(/2026/)).toBeTruthy()
     expect(screen.queryByText('Region')).toBeNull()
-    expect(screen.queryByText('Region unbekannt')).toBeNull()
+    expect(screen.getByText('Region unbekannt')).toBeTruthy()
   })
 
   it('marks the current session distinctly from others', async () => {

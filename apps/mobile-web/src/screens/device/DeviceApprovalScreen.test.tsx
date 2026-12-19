@@ -167,6 +167,14 @@ describe('GeraetefreigabeScreen (#238)', () => {
     await expectFailsClosed(failing)
   })
 
+  it('opens the profile from the approval confirmation without relying on browser history', async () => {
+    mockPending({ status: 'approved' })
+    let opens = 0
+    renderWithQuery(<DeviceApprovalScreen userCode="K7QX-9F2M" onProfile={() => opens++} />)
+    fireEvent.click(await screen.findByText('Meine Geräte ansehen'))
+    expect(opens).toBe(1)
+  })
+
   it('shows the approved confirmation directly when the request was already approved elsewhere', async () => {
     mockPending({ status: 'approved' })
     renderApproval()

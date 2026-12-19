@@ -31,7 +31,7 @@ export function useDeviceSessions() {
         throw new RequestFailedError('Session list unavailable', isApiError(thrown) ? classifyByStatus(thrown.status) : isNetworkError(thrown) ? 'unreachable' : classifyThrown(thrown))
       })
       if (!Array.isArray(data)) {
-        throw new RequestFailedError('listSessions returned an unusable body', 'unknown')
+        throw new RequestFailedError('Device session query returned an unusable body', 'unknown')
       }
       return data.map((session) => ({
         id: session.id,

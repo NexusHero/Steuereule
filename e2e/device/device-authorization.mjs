@@ -449,11 +449,12 @@ async function main() {
     // the token, and a lookup by the raw token finds nothing.
     const storedToken = `sha256:${createHash('sha256').update(sessionToken).digest('hex')}`
     if (sql(`SELECT count(*) FROM "Session" WHERE token = '${sessionToken.replace(/'/g, "''")}'`) !== '0') fail('Post-poll: the Session table holds the raw session token.')
-    const sessionRow = sql(`SELECT "id", "ipAddress", "userAgent" FROM "Session" WHERE token = '${storedToken}'`)
+    const sessionRow = sql(`SELECT "id", "ipAddress", "userAgent", "loginRegion" FROM "Session" WHERE token = '${storedToken}'`)
     if (!sessionRow) fail(`Post-poll: no Session row found for the hash of A's own token.`)
     // Address and user agent are ciphertext at rest (ADR-0109), so the row proves only that both are stored
     // encrypted; what they say is read the way the app reads it, from A's own session list.
-    const [sessionId, storedIp, storedUserAgent] = sessionRow.split('|')
+    const [sessionId, storedIp, storedUserAgent, storedCountry] = sessionRow.split('|')
+    if (!/^v\d+\.aesgcm256\./.test(storedCountry)) fail('Missing encrypted sign-in country on the QR session')
     for (const [column, value] of [['ipAddress', storedIp], ['userAgent', storedUserAgent]]) {
       if (value && !/^v\d+\.aesgcm256\./.test(value)) fail(`Post-poll: Session.${column} is stored in plain text (${JSON.stringify(value)}).`)
     }
@@ -477,28 +478,14 @@ async function main() {
     }
     console.log(`[device-authorization] Post-poll: Session row for A carries ipAddress=${sessionIp}, a real Chromium userAgent.`)
 
-    // --- NEW FINDING (2026-08-04 T1 re-run, not the polling gap — that one is now CLOSED): the
-    // approved confirmation screen (`GeraetefreigabeScreen`'s `approved` branch, above) is a real
-    // dead end. `DeviceScreen`'s `/device` route is NOT wrapped in `TabbedShell` (see App.tsx:
-    // only `AppRoute` mounts `TabbedShell`/the tab bar) — after B approves, B sees "Erledigt" with
-    // no button, link, or tab bar back into the app. B's browser back button has nothing useful to
-    // go to either (this script's own `pageB.goto(deviceCode.verificationUriComplete)` is a fresh
-    // navigation, exactly what tapping a real QR/link on a phone does — there is no prior in-app
-    // history to go back to). Manually confirmed: a signed-in user who types/bookmarks `/app`
-    // directly DOES land in Cockpit with the tab bar (session cookie alone gates nothing on that
-    // route) — so the session and the tab bar both work, there is just no AFFORDANCE from this
-    // screen to reach them. REQ-014's own acceptance text requires sessions to be "individually
-    // listed and revocable from Profil" — reachable in principle, but only by a user who thinks to
-    // hand-edit the URL, which is not a real affordance. Routed around below (`pageB.goto(webOrigin
-    // + '/app')`) so the revocation mechanism itself can still be proven; the missing affordance is
-    // reported to Musti/Kaan as its own, separate finding — see this run's PR comment.
-    await pageB.goto(`${webOrigin}/app`)
-    await pageB.getByRole('tab', { name: COPY.profilTab }).waitFor({ state: 'visible', timeout: 5_000 })
-
-    // --- AC-5 (the revocation half): from B's own device list, revoke A's session; A's next
-    // request is rejected while B's own keeps succeeding. ---
-    await pageB.getByRole('tab', { name: COPY.profilTab }).click()
+    // AC-5: leave the confirmation via the app even on a fresh /device deep link.
+    const response = pageB.waitForResponse(r => r.url().endsWith('/v1/device/sessions') && r.ok())
+    await pageB.getByText('Meine Geräte ansehen', { exact: true }).click()
+    const active = await (await response).json()
+    if (!active.some(row => row.id === sessionId && row.region === 'unknown')) fail('Missing local device or sign-in country lookup')
+    if (active.some(row => 'token' in row || 'ipAddress' in row)) fail('Private session details in device list')
     await pageB.locator('[data-testid^="geraet-zeile"]').first().waitFor({ state: 'visible', timeout: 5_000 })
+    await pageB.getByText(COPY.unknownRegion, { exact: true }).first().waitFor({ state: 'visible', timeout: 5_000 })
     // Rows by their own testID: the profile has a separate "Abmelden" button now (WEB-8), so the copy no
     // longer identifies a device row.
     const rows = pageB.locator('[data-testid^="geraet-zeile"]')

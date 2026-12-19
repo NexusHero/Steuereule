@@ -104,6 +104,11 @@ it('reviews consecutive workplaces, partner overlaps, family allowances and assi
   const current: ReceiptResponseDto = { ...ASSIGNED, assignment: { kind: 'zugeordnet', taxYear: 2025 }, holders: ['A'], holderTaxYear: 2025 }
   mockReceipts([
     current,
+    { ...current, id: 'gifts', fileName: 'spenden.pdf', kind: 'Sonstiges', filledFields: [
+      { ...field, screen: 'interview', field: 'spenden-betrag', label: 'Spenden', value: '170' },
+      { ...field, screen: 'interview', field: 'fortbildung-kosten', label: 'Fortbildung', value: '200' },
+      { ...field, screen: 'interview', field: 'umzug-kosten', label: 'Umzug', value: '300' },
+    ] },
     { ...current, id: 'a', fileName: 'erst.pdf', kind: 'Lohnsteuerbescheinigung', filledFields: [field] },
     { ...current, id: 'b', fileName: 'korrigiert.pdf', kind: 'Lohnsteuerbescheinigung', filledFields: [{ ...field, actionId: 'other', value: '38000' }] },
     { ...ASSIGNED, id: 'prev', fileName: 'alt.pdf', assignment: { kind: 'zugeordnet', taxYear: 2024 } },
@@ -119,7 +124,10 @@ it('reviews consecutive workplaces, partner overlaps, family allowances and assi
       items: [{ kind: 'Bruttolohn', amountChf: 9221, amountEur: 9500, exchangeRate: { rate: 1.03 } }],
       nGre: { familienzulagenChf: 222.25, familienzulagenImBruttolohn: true },
     })),
-    http.get('*/v1/steuerjahre/:year/interview', () => HttpResponse.json({ answers: { job: 'Angestellt', 'partner-job': 'Angestellt' } })),
+    http.get('*/v1/steuerjahre/:year/interview', () => HttpResponse.json({ answers: {
+      job: 'Angestellt', 'partner-job': 'Angestellt',
+      spenden: 'Ja', 'spenden-betrag': '170', fortbildung: 'Nein', 'fortbildung-kosten': '200', umzug: 'Ja', 'umzug-kosten': '450',
+    } })),
     http.get('*/v1/steuerjahre/:year/kapital', () => HttpResponse.json({ kapitalertraege: { kind: 'erfasst', value: 250 }, certificates: [
       { name: 'Süd', inhaber: 'A', kapitalertraege: 120 }, { name: 'Nord', inhaber: 'B', kapitalertraege: 130 },
     ] })),
@@ -138,6 +146,9 @@ it('reviews consecutive workplaces, partner overlaps, family allowances and assi
   expect(screen.getByText(/erst.pdf · Übernahme stimmt/)).toBeTruthy()
   expect(screen.getByText(/korrigiert.pdf · Feld nach Übernahme geändert/)).toBeTruthy()
   expect(screen.getByText(/Vorjahr prüfen.*alt.pdf/)).toBeTruthy()
+  expect(screen.getByText(/spenden.pdf · Thema aktiv und Betrag übernommen/)).toBeTruthy()
+  expect(screen.getByText(/spenden.pdf · Thema nicht aktiviert/)).toBeTruthy()
+  expect(screen.getByText(/spenden.pdf · Feld nach Übernahme geändert/)).toBeTruthy()
   fireEvent.click(screen.getByTestId('evidence-focus-a'))
   expect(await screen.findByText('erst.pdf')).toBeTruthy()
   expect(screen.queryByText('korrigiert.pdf')).toBeNull()

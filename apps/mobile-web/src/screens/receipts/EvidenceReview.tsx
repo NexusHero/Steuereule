@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme } from '@steuereule/ui'
-import { type Answers, GERMAN_JOB_TOO, hasWageJob, incomeTypesFromAnswers, employmentCoverage, formatChf, formatEuroCents, GERMAN_STATES, SWISS_CANTONS } from '@steuereule/core'
+import { type Answers, amountFromAnswer, employeeFromAnswers, GERMAN_JOB_TOO, hasWageJob, incomeTypesFromAnswers, employmentCoverage, formatChf, formatEuroCents, GERMAN_STATES, SWISS_CANTONS } from '@steuereule/core'
 import {
   useCapitalControllerGet, useChSalaryCertificateControllerGet, useCommuteControllerGet, useLinkControllerGet,
   useInterviewControllerGetInterview, useLstbControllerGetLstb, usePensionControllerGet, useRentalControllerGet,
@@ -21,11 +21,20 @@ interface Source extends Review {
   amount: number | undefined
   person?: 'A' | 'B' | undefined
   instance?: string
+  appliedAmount?: number
   expected?: boolean
   kind?: string
 }
 
-function SourceRow({ year, docs, preview, expected, label, amount, screen, field, person, instance, kind }: Source) {
+function statusLabel(value: string | undefined, amount: number | undefined, applied: number | undefined) {
+  if (value == null) return 'evidenceReview.assigned'
+  if (amount == null || !value.trim() || Number(value) !== amount) return 'evidenceReview.different'
+  if (applied == null) return 'evidenceReview.effective'
+  if (amount === 0) return 'evidenceReview.zero'
+  return applied === amount ? 'evidenceReview.active' : 'evidenceReview.inactive'
+}
+
+function SourceRow({ year, docs, preview, expected, appliedAmount, label, amount, screen, field, person, instance, kind }: Source) {
   const { t } = useTranslation(APP_NS)
   const theme = useTheme()
   const matching = docs.flatMap(doc => {
@@ -34,9 +43,7 @@ function SourceRow({ year, docs, preview, expected, label, amount, screen, field
     const assigned = kind && doc.kind === kind && doc.assignment.kind === 'zugeordnet' && doc.assignment.taxYear === year &&
       (!person || (doc.holderTaxYear === year && doc.holders.includes(person)))
     if (!taken && !assigned) return []
-    const status = !taken ? t('evidenceReview.assigned') :
-      amount != null && taken.value.trim() && Number(taken.value) === amount ? t('evidenceReview.effective') : t('evidenceReview.different')
-    return [{ doc, status }]
+    return [{ doc, status: t(statusLabel(taken?.value, amount, appliedAmount)) }]
   })
   if (expected === false && amount == null && !matching.length) return null
   const money = screen === 'chLohnausweis' ? formatChf : formatEuroCents
@@ -113,11 +120,24 @@ function PersonReview({ person, answers, ...review }: Review & { answers: Answer
   </View>
 }
 
+function InterviewReview({ answers, ...review }: Review & { answers: Answers }) {
+  const { t } = useTranslation(APP_NS)
+  const figures = employeeFromAnswers(answers)
+  const rows = [
+    ['spenden-betrag', 'spenden', figures.donations],
+    ['fortbildung-kosten', 'fortbildung', figures.trainingCosts],
+    ['umzug-kosten', 'umzug', figures.relocationCosts],
+  ] as const
+  return <>{rows.map(([field, gate, appliedAmount]) =>
+    <SourceRow key={field} {...review} screen="interview" field={field} expected={answers[gate] === 'Ja'}
+      label={t(`katalog.questions.${field}`)} appliedAmount={appliedAmount} amount={amountFromAnswer(answers[field]) ?? undefined} />)}</>
+}
+
 function YearReview(review: Review) {
   const { t } = useTranslation(APP_NS)
   const { year, docs } = review
   const interview = useInterviewControllerGetInterview(year)
-  const answers = (interview.data?.data.answers ?? {}) as Answers
+  const answers: Answers = Object.fromEntries(Object.entries(interview.data?.data.answers ?? {}).map(([key, value]) => [key, String(value)]))
   const incomes = incomeTypesFromAnswers(answers)
   const link = useLinkControllerGet(year)
   const investments = useCapitalControllerGet(year)
@@ -132,6 +152,7 @@ function YearReview(review: Review) {
     {queries.some(q => q.isError) && <Text>{t('evidenceReview.partial')}</Text>}
     <PersonReview {...review} answers={answers} person="A" />
     {link.data?.data.filingType === 'zusammen' && <PersonReview {...review} answers={answers} person="B" />}
+    {interview.data && <InterviewReview {...review} answers={answers} />}
     {capital?.certificates?.length ? capital.certificates.map(bank =>
       <View key={bank.name}>
         <Text>{bank.name} · {bank.inhaber === 'gemeinsam' ? t('evidenceReview.both') : bank.inhaber} · {formatEuroCents(bank.kapitalertraege)}</Text>

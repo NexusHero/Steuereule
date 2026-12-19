@@ -285,7 +285,7 @@ updates this row, the Datenschutz copy, and the script header together.</p>
 database that is refreshed on a schedule — the same session could render <code>DE</code> today and <code>unknown</code>
 after the next refresh with nothing about that session having changed. On a surface whose job is
 &quot;does this look like you?&quot;, an answer that silently moves is worse than no answer.</p>
-<p><strong>Older sessions omit the country and are never backfilled. A failed lookup at login displays &quot;Region unbekannt&quot;.</strong> A backfill
+<p><strong>Legacy sessions keep a null country and are never backfilled. A failed login lookup records <code>unknown</code>. Both display &quot;Region unbekannt&quot;.</strong> A backfill
 would re-derive a past fact through the current database, which is precisely the guess
 <code>RegionResolver</code> refuses.</p>
 <p>The country lookup runs after the provider retirement guard in the creation hook. The guest account upgrade still runs in its separate after hook. Both flows are covered by database acceptance tests.</p>
