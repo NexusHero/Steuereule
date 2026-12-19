@@ -14,6 +14,12 @@ describe('third-party comparison', () => {
     expect(source.values.festgesetzteSteuer?.amount).toBe(1200000)
     expect(source.values.erstattung?.amount).toBe(0)
   })
+  it('reads a wrapped heading and refuses mixed years even with OCR spacing', () => {
+    const report = 'Bescheid\nfür das Jahr: 2025\nVorauszahlungen 456,20'
+    expect(readComparison([report], 2025, 'einzel')).toMatchObject({ kind: 'ready', values: { vorauszahlungen: { amount: 45620 } } })
+    expect(readComparison([report, 'Steuerjahr\t–\t2024'], 2025, 'einzel').kind).toBe('year')
+  })
+
   it('keeps years, separate returns and ambiguous rows apart', () => {
     expect(readComparison(['Bescheid für 2024'], 2025, 'einzel').kind).toBe('year')
     expect(readComparison(['Steuerberechnung 2025\nZusammenveranlagung'], 2025, 'einzel').kind).toBe('people')

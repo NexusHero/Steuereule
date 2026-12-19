@@ -6,13 +6,16 @@ type Field = AssessmentPositionId | 'vorauszahlungen'
 export type ComparisonValues = Partial<Record<Field, { amount: Cents; page?: number }>>
 type Result = { kind: 'ready'; values: ComparisonValues } | { kind: 'year' | 'people' | 'empty' | 'ambiguous' }
 
-const heading = /(?:bescheid|steuerberechnung|einkommensteuer(?:erklärung)?|veranlagungszeitraum|steuerjahr)\s*(?:für\s+(?:das\s+jahr\s+)?)?[: -]*\b(20\d\d)\b/giu
+const heading = /(?:bescheid|steuerberechnung|einkommensteuer(?:erklärung)?|veranlagungszeitraum|steuerjahr)(?: für(?: das jahr)?)? (20\d\d)\b(?![,.]\d)/giu
 const extra = /^\s*(vorauszahlungen|einkommensteuer|anrechenbare steuern|lohnsteuer)\s*:?\s*(\d{1,3}(?:\.\d{3})+|\d{1,9})(,\d{2})?\s*(?:€|eur)?\s*$/i
 
 /** @pure-helper — Filed summaries and advisor extracts are only compared. They never become a notice or change an answer. */
 export function readComparison(pages: readonly string[], year: number, type: 'einzel' | 'zusammen'): Result {
   const full = pages.join('\n').normalize('NFC')
-  const years = new Set([...full.matchAll(heading)].map(match => Number(match[1])))
+  // A single linear pass absorbs separators and OCR line wrapping. Keep the
+  // original text for the position parser and its page references.
+  const headings = full.replace(/[\s:–—-]+/gu, ' ')
+  const years = new Set([...headings.matchAll(heading)].map(match => Number(match[1])))
   if (years.size !== 1 || !years.has(year)) return { kind: 'year' }
   if ((type === 'einzel' ? /zusammenveranlagung/i : /einzelveranlagung/i).test(full)) return { kind: 'people' }
   const values: ComparisonValues = {}
