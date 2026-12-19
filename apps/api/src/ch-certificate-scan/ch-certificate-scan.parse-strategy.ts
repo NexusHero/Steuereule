@@ -1,4 +1,4 @@
-import { employerPremiumReview } from '../common/employer-premiums.js'
+import { employerPremiumReview } from '../receipt/parse/employer-premiums.js'
 import { holderWithoutPartner } from './document-holder.js'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { z } from 'zod'

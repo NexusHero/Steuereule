@@ -1,4 +1,4 @@
-import { employerPremiumReview } from '../../common/employer-premiums.js'
+import { employerPremiumReview } from '../../receipt/parse/employer-premiums.js'
 import { paymentFields, taxDocumentValue } from '../../common/tax-document-value.js'
 import { outputValue } from '../money.js'
 import {
