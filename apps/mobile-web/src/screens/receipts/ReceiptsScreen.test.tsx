@@ -99,6 +99,18 @@ function mockReceipts(data: ReceiptResponseDto[], status = 200) {
   server.use(status === 200 ? receiptInboxHandler(data) : http.get(RECEIPTS_URL, () => HttpResponse.json(data, { status })))
 }
 
+it('explains why the bank list owns the amount and holder without calling the receipt unusable', async () => {
+  mockReceipts([{ ...ASSIGNED, id: 'taxbank', fileName: 'bank.pdf', kind: 'Steuerbescheinigung',
+    assignment: { kind: 'zugeordnet', taxYear: 2025 },
+    processing: { ...ASSIGNED.processing, state: 'nichts_verwertbar', reason: 'bankliste', open: false },
+  }])
+  renderReceipts()
+  expect((await screen.findByTestId('receipt-taxbank-stand')).textContent).toBe('Steuerbescheinigung für die Bankliste erkannt')
+  expect(screen.getByTestId('receipt-taxbank-grund').textContent).toContain('Bankbescheinigungen bearbeiten')
+  expect(screen.getByText('Zugeordnet: 2025')).toBeTruthy()
+  expect(screen.queryByTestId('beleg-inhaber-taxbank')).toBeNull()
+})
+
 it('reviews consecutive workplaces, partner overlaps, family allowances and assignments without duplicating annual wages', async () => {
   const field = { actionId: 'wage', screen: 'lstb', field: 'bruttoarbeitslohn', person: 'A', taxYear: 2025, value: '37654.23', instance: null, label: 'Bruttolohn' } as const
   const current: ReceiptResponseDto = { ...ASSIGNED, assignment: { kind: 'zugeordnet', taxYear: 2025 }, holders: ['A'], holderTaxYear: 2025 }

@@ -100,6 +100,14 @@ function ReceiptHeader({ receipt, failed }: { receipt: ReceiptResponseDto; faile
   )
 }
 
+function ReceiptOwner({ receipt }: { receipt: ReceiptResponseDto }) {
+  const shellYear = useOptionalShellTaxYear()
+  // The bank register handles A, B and joint ownership in one place.
+  if (receipt.processing.reason === 'bankliste') return null
+  const year = receipt.holderTaxYear ?? shellYear ?? (receipt.assignment.kind === 'zugeordnet' ? receipt.assignment.taxYear : null) ?? defaultTaxYear()
+  return <ReceiptHolderSection receipt={receipt} taxYear={year} />
+}
+
 export function ReceiptCard({
   receipt,
   reader,
@@ -118,10 +126,8 @@ export function ReceiptCard({
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const s = makeStyles(t)
-  const shellYear = useOptionalShellTaxYear()
-  const holderYear = receipt.holderTaxYear ?? shellYear ?? (receipt.assignment.kind === 'zugeordnet' ? receipt.assignment.taxYear : null) ?? defaultTaxYear()
   // A Beleg with nothing for the return needs no year (ADR-0097): the assignment line would only add noise.
-  const needsYear = receipt.processing.state !== 'nichts_verwertbar' && receipt.processing.state !== 'verworfen'
+  const needsYear = receipt.processing.reason === 'bankliste' || (receipt.processing.state !== 'nichts_verwertbar' && receipt.processing.state !== 'verworfen')
   const switchToTab = useOptionalSwitchToTab()
   const setTaxYear = useOptionalSetTaxYear()
   const filledText = useFilledText()
@@ -192,7 +198,7 @@ export function ReceiptCard({
         </Text>
       ) : null}
       {needsYear ? <AssignmentSection busy={assigning} receipt={receipt} onAssign={onAssign} /> : null}
-      <ReceiptHolderSection receipt={receipt} taxYear={holderYear} />
+      <ReceiptOwner receipt={receipt} />
 
       <View style={s.cardFooter}>
         {receipt.hasFile && (

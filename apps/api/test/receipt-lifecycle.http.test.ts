@@ -1,3 +1,5 @@
+import { asCents } from '@steuereule/core'
+import { CAPITAL_REPOSITORY, type CapitalRepository } from '../src/capital/capital.repository.js'
 import { HISTORY_ANALYSIS_READER, type HistoryAnalysisReader } from '../src/advisor/history-analysis.port.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
@@ -63,6 +65,20 @@ describe('Beleg lifecycle contract (ADR-0097)', () => {
     expect(res.statusCode).toBe(200)
     return new Map((res.json() as { items: Receipt[] }).items.map((r) => [r.id, r]))
   }
+
+  it('files bank evidence by the printed year even when the bank list prevents annual drafts', async () => {
+    const bank = {
+      name: 'West', inhaber: 'A' as const, kapitalertraege: asCents(13000), sparerPauschbetrag: asCents(0),
+      kapitalertragsteuer: asCents(3009), solidaritaetszuschlag: asCents(0), kirchensteuer: asCents(0),
+    }
+    await app.get<CapitalRepository>(CAPITAL_REPOSITORY).replaceCertificates({ userId: 'user-lifecycle', taxYear: 2024, ...bank, certificates: [bank] })
+    const receipt = await upload('bank.pdf', pdf('bank'))
+    const input = { receiptId: receipt.id, rawText: 'Steuerbescheinigung für Privatkunden für 2024\nHöhe der Kapitalerträge 130,00 EUR\nKapitalertragsteuer 30,09 EUR' }
+    await parse({ ...input, stageDraft: false })
+    expect((await inbox()).get(receipt.id)).toMatchObject({ processing: { state: 'neu' } })
+    expect(await parse(input)).toMatchObject({ draftsTaxYear: null, filedInTaxYear: 2024, processing: { reason: 'bankliste', pending: 0 } })
+    expect((await inbox()).get(receipt.id)).toMatchObject({ assignment: { kind: 'zugeordnet', taxYear: 2024 } })
+  })
 
   it('takes category hints only from the actual upload, independent of the supplied name', async () => {
     const bill = await upload('rechnung.pdf', pdf('named'))

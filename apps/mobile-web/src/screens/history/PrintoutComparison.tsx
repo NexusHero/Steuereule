@@ -78,7 +78,7 @@ function CompareDocuments({ year, filingType, diff, person, declaredPrepayments 
       let total = 0
       const result = await extractDocumentTextOnDevice(file, { onPages: (read, length) => { pages = read; total = length } })
       if (result.kind === 'xml' || result.einvoice) return setError(tr('paperComparison.failure'))
-      if (total > pages.length) return setError(tr('paperComparison.truncated', { count: pages.length }))
+      if (total > pages.length) return setError(tr('paperComparison.truncated', { count: pages.length, total }))
       const read = readComparison(pages.length ? pages : [result.text], year, filingType)
       if (read.kind !== 'ready') return setError({
         year: tr('paperComparison.year', { year }), people: tr('paperComparison.people'),

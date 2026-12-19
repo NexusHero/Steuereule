@@ -52,6 +52,101 @@ function renderCapital(onDone: () => void = () => {}, queryClient = makeTestQuer
 }
 
 describe('KapitalScreen', () => {
+  const west = { name: 'West', inhaber: 'A', kapitalertraege: 1200, sparerPauschbetrag: 0, kapitalertragsteuer: 55.33, kirchensteuer: 0, solidaritaetszuschlag: 2.67 }
+  const linkUrl = `*/v1/steuerjahre/${TAX_YEAR}/kopplung`
+  const edit = async () => fireEvent.click(await screen.findByTestId('banks-edit'))
+  const click = (label: string) => fireEvent.click(screen.getByText(label))
+
+  it('links evidence from a later page once, in the correct year, and lets the user release that link', async () => {
+    const doc = { kind: 'Steuerbescheinigung', id: 'tax', fileName: 'west.pdf', assignment: { kind: 'zugeordnet', taxYear: TAX_YEAR } }
+    const east = { ...west, name: 'Ost' }
+    let body: unknown
+    server.use(
+      http.get(CAPITAL_URL, () => HttpResponse.json({ ...GERMAN_BROKER, certificates: [west, east] })),
+      http.get(linkUrl, () => HttpResponse.json({ filingType: 'zusammen' })),
+      http.get('*/v1/belege', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.has('cursor')
+        ? { items: [doc], nextCursor: null }
+        : { items: [
+          { ...doc, id: 'other', kind: 'Lohnausweis' }, { ...doc, id: 'duplicate', duplicateOf: { id: 'tax' } },
+          { ...doc, id: 'open', assignment: { kind: 'ungebunden' } },
+          { ...doc, id: 'prior', assignment: { kind: 'zugeordnet', taxYear: TAX_YEAR - 1 } },
+        ], nextCursor: 'page2' })),
+      http.put(CAPITAL_URL + '/bescheinigungen', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ ...GERMAN_BROKER, ...body as object })
+      }),
+    )
+    renderCapital()
+    await edit()
+    expect(await screen.findAllByText(/Gemeinschaftsdepot/)).toHaveLength(2)
+    fireEvent.click(screen.getAllByText(/Gemeinschaftsdepot/)[0]!)
+    const select = () => fireEvent.click(screen.getAllByText('Beleg in der Bankliste zuordnen')[0]!)
+    select()
+    fireEvent.click(await screen.findByText('Alle Seiten für die Prüfung laden'))
+    fireEvent.click(await screen.findByText('west.pdf'))
+    select()
+    expect(screen.getByText('west.pdf').closest('[role="button"]')?.getAttribute('aria-disabled')).toBe('true')
+    select()
+    click('Zugeordneten Beleg ändern')
+    click('Zuordnung aufheben')
+    expect(screen.getAllByText('Beleg in der Bankliste zuordnen')).toHaveLength(2)
+    select()
+    click('west.pdf')
+    fireEvent.click(screen.getByTestId('banks-save'))
+    await waitFor(() => expect(body).toEqual({ certificates: [{ ...west, receiptId: 'tax', inhaber: 'gemeinsam' }, east] }))
+  })
+
+  it('preserves the annual entry until all bank details are valid and saved or discarded', async () => {
+    server.use(
+      http.get(CAPITAL_URL, () => HttpResponse.json(GERMAN_BROKER)),
+      http.get('*/v1/belege', () => HttpResponse.json({ items: [], nextCursor: null })),
+    )
+    renderCapital()
+    await edit()
+    expect(screen.getByText(/Prüfe die bisherigen Jahreswerte/)).toBeTruthy()
+    click('Beleg in der Bankliste zuordnen')
+    expect(await screen.findByText('Kein passender Nachweis')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('banks-save'))
+    expect(screen.getByText(/Bitte eindeutige Namen/)).toBeTruthy()
+    fireEvent.change(screen.getByTestId('bank-0-name'), { target: { value: 'Probe' } })
+    click('Änderungen verwerfen')
+    await edit()
+    expect(screen.getByTestId('bank-0-name')).toHaveProperty('value', '')
+    expect(screen.getByTestId('bank-0-kapitalertraege')).toHaveProperty('value', '20000')
+  })
+
+  it('explains unreadable evidence and keeps a failed list clear available to retry', async () => {
+    let body: unknown
+    server.use(
+      http.get(CAPITAL_URL, () => HttpResponse.json({ ...GERMAN_BROKER, certificates: [west] })),
+      http.get('*/v1/belege', () => HttpResponse.json({}, { status: 503 })),
+      http.put(CAPITAL_URL + '/bescheinigungen', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({}, { status: 409 })
+      }),
+    )
+    renderCapital()
+    await edit()
+    click('Beleg in der Bankliste zuordnen')
+    expect(await screen.findByText(/Einige Angaben fehlen/)).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bank-0-remove'))
+    expect(screen.getByText(/Beim Speichern entfernst du alle/)).toBeTruthy()
+    fireEvent.click(screen.getByTestId('banks-save'))
+    expect(await screen.findByText(/Speichern fehlgeschlagen.*Depottyp/)).toBeTruthy()
+    expect(body).toEqual({ certificates: [] })
+    expect(screen.getByTestId('banks-save')).toBeTruthy()
+  })
+
+  it.each(['consentGivenByMe', 'consentRequestedFromMe'])('leaves the shared bank list with the primary account (%s)', async flag => {
+    server.use(
+      http.get(CAPITAL_URL, () => HttpResponse.json({ ...GERMAN_BROKER, certificates: [west] })),
+      http.get(linkUrl, () => HttpResponse.json({ filingType: 'zusammen', [flag]: true })),
+    )
+    renderCapital()
+    expect(await screen.findByText(/Person A führt die Bankliste/)).toBeTruthy()
+    expect(screen.queryByTestId('banks-edit')).toBeNull()
+  })
+
   it('edits bank statements in euros and commits the complete list only on confirmation', async () => {
     const row = { name: 'West', inhaber: 'A', kapitalertraege: 1200, sparerPauschbetrag: 0, kapitalertragsteuer: 55.33, kirchensteuer: 0, solidaritaetszuschlag: 2.67 }
     let body: unknown
