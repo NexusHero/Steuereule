@@ -69,16 +69,16 @@ describe('SubmissionMarker', () => {
   it('shows a filed year as waiting for its Bescheid and withdraws it', async () => {
     let deleted = false
     server.use(
-      http.delete(URL, () => {
-        deleted = true
+      http.delete(URL, ({ request }) => {
+        deleted = new globalThis.URL(request.url).searchParams.get('versionId') === 'test-1'
         return new HttpResponse(null, { status: 204 })
       }),
     )
-    const view = renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true } })
+    const view = renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' } })
     expect(screen.getByTestId('cockpit-abgabe-marke-stand').textContent).toBe('Eingereicht am 10.03.2026 · wartet auf Bescheid')
     fireEvent.click(screen.getByTestId('cockpit-abgabe-zuruecknehmen'))
     confirmAction('submissionWithdraw')
-    expect((await screen.findByTestId('cockpit-abgabe-marke-status')).textContent).toBe('Die Abgabe ist zurückgenommen; das Jahr ist wieder offen.')
+    expect((await screen.findByTestId('cockpit-abgabe-marke-status')).textContent).toBe('Letzten Abgabevermerk zurückgenommen.')
     expect(deleted).toBe(true)
     // once the cockpit knows the year as open again, the date and the button stand there, not folded away
     view.rerender(<SubmissionMarker year={2025} submission={null} />)
@@ -86,9 +86,23 @@ describe('SubmissionMarker', () => {
     expect(screen.getByTestId('cockpit-abgabe-marke-toggle').getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('offers an explicit correction without withdrawing or sending the filed version', async () => {
+    let count = 0
+    server.use(http.post(URL, () => {
+      count++
+      return HttpResponse.json({ status: 'eingereicht', submittedOn: todayIso(), replacedPrevious: true })
+    }))
+    renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' } })
+    fireEvent.click(screen.getByTestId('cockpit-correction'))
+    expect(count).toBe(0)
+    fireEvent.click(screen.getByTestId('cockpit-abgabe-abgegeben'))
+    expect(await screen.findByText(/vorherige Fassung bleibt/)).toBeTruthy()
+    expect(count).toBe(1)
+  })
+
   it('keeps the filing once a Bescheid exists, and offers no withdrawal then', async () => {
     server.use(http.delete(URL, () => HttpResponse.json({ code: 'SUBMISSION_HAS_ASSESSMENT' }, { status: 409 })))
-    const { unmount } = renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true } })
+    const { unmount } = renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' } })
     fireEvent.click(screen.getByTestId('cockpit-abgabe-zuruecknehmen'))
     confirmAction('submissionWithdraw')
     expect((await screen.findByTestId('cockpit-abgabe-marke-status')).textContent).toBe('Es ist schon ein Bescheid erfasst; die Abgabe bleibt bestehen.')
@@ -96,5 +110,7 @@ describe('SubmissionMarker', () => {
     renderMarker({ year: 2025, submission: { status: 'bescheid', submittedOn: '2026-03-10', withdrawable: false } })
     expect(screen.getByTestId('cockpit-abgabe-marke-stand').textContent).toBe('Eingereicht am 10.03.2026 · Bescheid erfasst')
     expect(screen.queryByTestId('cockpit-abgabe-zuruecknehmen')).toBeNull()
+    expect(screen.queryByTestId('cockpit-correction')).toBeNull()
+    expect(screen.getByText(/Änderungsentwurf.*Bescheid/)).toBeTruthy()
   })
 })

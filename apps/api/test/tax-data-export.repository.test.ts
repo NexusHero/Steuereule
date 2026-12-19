@@ -6,6 +6,13 @@ import { shadowIdOf } from '../src/common/person-ids.js'
 import { EXPORT_SECTIONS, PrismaTaxDataExportRepository, toExportEntry } from '../src/account/tax-data-export.repository.prisma.js'
 
 describe('PrismaTaxDataExportRepository', () => {
+  it('exports the bank list and annual amounts in the same currency', () => {
+    const row = { name: 'West', inhaber: 'A', kapitalertraege: 120000, sparerPauschbetrag: 0,
+      kapitalertragsteuer: 5533, kirchensteuer: 0, solidaritaetszuschlag: 267 }
+    const result = toExportEntry('Kapital', 'Capital', { certificates: JSON.stringify({ unit: 'cent', rows: [row] }), kapitalertragsteuer: 'ct1:5533' })
+    expect(JSON.parse(String(result.fields.certificates))).toMatchObject({ unit: 'EUR', rows: [{ kapitalertragsteuer: '55.33', solidaritaetszuschlag: '2.67' }] })
+    expect(result.fields.kapitalertragsteuer).toBe('55.33')
+  })
   it('reads every table the registry exports as rows, over the own id and every Person B shadow id (API-2)', async () => {
     const read = new Map<string, unknown>()
     const prisma = new Proxy(

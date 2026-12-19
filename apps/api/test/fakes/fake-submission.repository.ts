@@ -8,6 +8,7 @@ import type { FakeFilingVersionRepository } from './fake-filing-version.reposito
 const key = (userId: string, taxYear: number) => `${userId}::${taxYear}`
 
 export class FakeSubmissionRepository implements SubmissionRepository {
+  private nextId = 0
   private readonly statuses = new Map<string, TaxYearStatus>()
 
   constructor(
@@ -25,16 +26,16 @@ export class FakeSubmissionRepository implements SubmissionRepository {
 
   async record(version: NewFilingVersion): Promise<{ replacedPrevious: boolean }> {
     const previous = await this.versions.findLatest(version.userId, version.taxYear)
-    this.versions.removeYear(version.userId, version.taxYear)
-    this.versions.seed({ ...version, number: (previous?.number ?? 0) + 1 })
+    this.versions.seed({ ...version, versionId: 'v' + ++this.nextId, number: (previous?.number ?? 0) + 1 })
     this.statuses.set(key(version.userId, version.taxYear), 'eingereicht')
     await this.audit?.append({ userId: version.userId, action: 'WRITE', resource: 'abgabe' })
     return { replacedPrevious: previous !== null }
   }
 
   async withdraw(userId: string, taxYear: number): Promise<void> {
-    this.versions.removeYear(userId, taxYear)
-    this.statuses.set(key(userId, taxYear), 'entwurf')
+    await this.versions.removeLatest(userId, taxYear)
+    const previous = await this.versions.findLatest(userId, taxYear)
+    this.statuses.set(key(userId, taxYear), previous ? 'eingereicht' : 'entwurf')
     await this.audit?.append({ userId, action: 'WRITE', resource: 'abgabe' })
   }
 }

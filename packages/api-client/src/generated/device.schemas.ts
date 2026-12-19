@@ -59,6 +59,18 @@ export interface DeviceTokenRequestDto {
   deviceCode: string;
 }
 
+export interface DeviceSessionDto {
+  id: string;
+  /** @nullable */
+  userAgent: string | null;
+  /**
+     * Login country, unknown after a failed lookup or null for a legacy session.
+     * @nullable
+     */
+  region: string | null;
+  updatedAt: string;
+}
+
 export type DeviceControllerGetPendingParams = {
   userCode: string;
 };

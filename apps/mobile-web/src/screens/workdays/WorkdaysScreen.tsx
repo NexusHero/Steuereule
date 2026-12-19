@@ -262,6 +262,7 @@ function WorkdaysForm({
         <Input type="text" value={workplace} onChange={setWorkplace} placeholder={tr('arbeitstage.weg.arbeitsortPlaceholder')} accessibilityLabel={tr('arbeitstage.weg.arbeitsort')} testID="arbeitstage-arbeitsort" onBlur={saveOnLeave} />
       </Feld>
 
+      <CommutePeriod fields={form.fields} year={taxYear} valid={datesValid} save={saveOnLeave} />
       <Feld label={tr('arbeitstage.weg.wechsel.frage')}>
         <View style={styles.weekdayRow}>
           <Chip active={changed} onPress={() => setChanged(!changed)} testID="arbeitsweg-wechsel">
@@ -282,7 +283,10 @@ function WorkdaysForm({
           <Feld label={tr('arbeitstage.weg.wechsel.ab')}>
             <Input type="text" mono value={secondFrom} onChange={setSecondFrom} placeholder={tr('arbeitstage.weg.wechsel.datumPlaceholder')} accessibilityLabel={tr('arbeitstage.weg.wechsel.ab')} testID="arbeitsweg-zweiter-ab" onBlur={saveOnLeave} />
           </Feld>
-          {!datesValid ? (
+          {form.derived.parallelMonths.map(({ month, days }) => <Text style={styles.regionHint} key={month}>
+            {tr('evidenceReview.parallelMonth', { month, days })}
+          </Text>)}
+          {!datesValid && !form.derived.parallelMonths.length ? (
             <View>
               <Text style={styles.widerspruchBody}>{tr('arbeitstage.weg.wechsel.datumFehler')}</Text>
               <Text style={styles.widerspruchBody}>{tr('arbeitstage.weg.wechsel.reihenfolge')}</Text>
@@ -377,6 +381,34 @@ function WorkdaysForm({
       </Button>
     </ScrollView>
   )
+}
+
+function CommutePeriod({ fields, year, valid, save }: {
+  fields: ReturnType<typeof useWorkdaysForm>['fields']
+  year: number
+  valid: boolean
+  save: () => void
+}) {
+  const { t: tr } = useTranslation(APP_NS)
+  const styles = makeStyles(useTheme())
+  const { firstFrom, setFirstFrom, lastUntil, setLastUntil } = fields
+  const [editing, setEditing] = useState(Boolean(firstFrom || lastUntil))
+  if (!editing) return (
+    <Button variant="leise" onPress={() => setEditing(true)} testID="arbeitsweg-zeitraum">
+      {tr('arbeitstage.weg.zeitraum.oeffnen')}
+    </Button>
+  )
+  const placeholder = tr('arbeitstage.weg.wechsel.datumPlaceholder')
+  return <>
+    <Text style={styles.regionHint}>{tr('arbeitstage.weg.zeitraum.hilfe', { year })}</Text>
+    <Feld label={tr('arbeitstage.weg.zeitraum.von')}>
+      <Input type="text" mono value={firstFrom} onChange={setFirstFrom} placeholder={placeholder} accessibilityLabel={tr('arbeitstage.weg.zeitraum.von')} testID="arbeitsweg-von" onBlur={save} />
+    </Feld>
+    <Feld label={tr('arbeitstage.weg.zeitraum.bis')}>
+      <Input type="text" mono value={lastUntil} onChange={setLastUntil} placeholder={placeholder} accessibilityLabel={tr('arbeitstage.weg.zeitraum.bis')} testID="arbeitsweg-ende" onBlur={save} />
+    </Feld>
+    {!valid && <Text testID="arbeitsweg-zeitraum-fehler" style={styles.widerspruchBody}>{tr('arbeitstage.weg.zeitraum.fehler', { year })}</Text>}
+  </>
 }
 
 function ShortestRoute({ active, onToggle, testID }: { readonly active: boolean; readonly onToggle: () => void; readonly testID: string }) {

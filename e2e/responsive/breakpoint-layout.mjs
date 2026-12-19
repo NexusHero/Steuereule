@@ -367,6 +367,10 @@ async function measureNavigationForm(page, contentElement, width, label) {
   const rail = page.locator('[data-testid="app-seitennavigation"]')
   const tabs = await page.getByRole('tab').count()
   if (tabs !== 5) fail(`Navigation (bp=${label}): expected 5 tabs, found ${tabs}`)
+  const notice = await page.getByRole('button', { name: /Du bist als Gast hier/ }).boundingBox({ timeout: 10_000 })
+  if (!notice || notice.height < 44 || notice.x < (RAIL_WIDTH[label] ?? 0) || notice.x + notice.width > width + 1) {
+    fail(`Navigation (bp=${label}): the guest sign-in must fit inside the content area, got ${JSON.stringify(notice)}`)
+  }
   if (label === 's') {
     if ((await rail.count()) !== 0) fail(`Navigation (bp=s): the side rail must not exist on a phone`)
     console.log(`[breakpoint-layout] ✅ Navigation (bp=s) — floating bar, no rail`)

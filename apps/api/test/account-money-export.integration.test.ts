@@ -40,6 +40,14 @@ function registryDocument(): ExportDocument {
       const unit = storageUnit(model.name, field.name, row)
       expect(unit, model.name + '.' + field.name).toBeDefined()
       let value = unit === 'rappen' ? '1234.01' : '52000.5'
+      if (unit === 'certificates') {
+        const bank = { name: 'West', inhaber: 'A', kapitalertraege: 120000, sparerPauschbetrag: 0,
+          kapitalertragsteuer: 5533, kirchensteuer: 0, solidaritaetszuschlag: 267 }
+        row[field.name] = encodeStored(unit, JSON.stringify({ unit: 'cent', rows: [bank] }))
+        expected[field.dbName ?? field.name] = JSON.stringify({ unit: 'EUR', rows: [{ ...bank, kapitalertraege: '1200',
+          sparerPauschbetrag: '0', kapitalertragsteuer: '55.33', kirchensteuer: '0', solidaritaetszuschlag: '2.67' }] })
+        continue
+      }
       if (unit === 'repairs') value = '[{"betrag":10,"datum":"2024-01-02"}]'
       if (unit === 'business') value = '{"financing":{"debtChargesEur":101.13},"roomEur":[12.01,0]}'
       if (unit === 'asset') value = '{"byYear":{"2025":1},"costReduction":7,"priorYearProfitEur":1234.01}'

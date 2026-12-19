@@ -54,21 +54,11 @@ export async function stageTaxDocument(staging: DocumentStaging, userId: string,
           }),
         )
       : NOTHING_STAGED
-  const first = found[0]
-  const suggestion = first ? taxDocumentValue(target.screen, first.field, first.value) : null
+  const hint = await bankListHint(staging, userId, dto, target, filingYear, staged)
   return {
     mode: 'deterministic_fallback',
     securityBlocked: false,
-    parsed: {
-      vendorCategory: 'sonstiges',
-      receiptDate: null,
-      amountEur: null,
-      suggestedScreen: target.screen,
-      suggestedField: first?.field ?? null,
-      suggestedValue: typeof suggestion === 'string' ? suggestion : suggestion?.cent ?? null,
-      summary: [`${target.title.charAt(0).toUpperCase()}${target.title.slice(1)} gelesen.`, ...notes].join(' '),
-      taxYear: read.taxYear ?? dto.taxYear,
-    },
+    parsed: preview(target, read.taxYear ?? dto.taxYear, found[0], notes, hint),
     stagedAction: staged.stagedAction,
     assistantMessage: staged.assistantMessage,
     taxDocument: {
@@ -81,6 +71,27 @@ export async function stageTaxDocument(staging: DocumentStaging, userId: string,
       stagedActionIds: staged.stagedActionIds,
     },
     draftsTaxYear: staged.stagedActionIds.length > 0 ? filingYear : null,
-    noValuesReason: noTaxYearReason(dto, filingYear) ?? (found.length === 0 ? 'nichts_erkannt' : null),
+    noValuesReason: hint ? 'bankliste' : noTaxYearReason(dto, filingYear) ?? (found.length === 0 ? 'nichts_erkannt' : null),
+  }
+}
+
+async function bankListHint(staging: DocumentStaging, userId: string, dto: ParseReceiptDto, target: TaxDocumentTarget, year: number | null, staged: typeof NOTHING_STAGED) {
+  if (staged.noValuesReason === 'bankliste') return staged.assistantMessage?.content
+  if (dto.stageDraft === false && target.screen === 'kapital' && year !== null) return staging.bankListHint?.(userId, year)
+  return null
+}
+
+function preview(target: TaxDocumentTarget, taxYear: number, found: { field: string; value: string | number } | undefined, notes: string[], hint?: string | null): ParseReceiptResponseDto['parsed'] {
+  const first = hint ? undefined : found
+  const suggestion = first ? taxDocumentValue(target.screen, first.field, first.value) : null
+  return {
+    vendorCategory: 'sonstiges',
+    receiptDate: null,
+    amountEur: null,
+    suggestedScreen: hint ? null : target.screen,
+    suggestedField: first?.field ?? null,
+    suggestedValue: typeof suggestion === 'string' ? suggestion : suggestion?.cent ?? null,
+    summary: hint ?? [`${target.title.charAt(0).toUpperCase()}${target.title.slice(1)} gelesen.`, ...notes].join(' '),
+    taxYear,
   }
 }

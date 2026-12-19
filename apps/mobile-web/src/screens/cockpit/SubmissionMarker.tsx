@@ -6,6 +6,7 @@ import { Button, Card, DateInput, Feld, germanDateToIso, isoDateToGerman, useThe
 import {
   getCockpitControllerGetCockpitSummaryQueryKey,
   getYearHistoryControllerGetQueryKey,
+  isApiError,
   useSubmissionControllerSubmit,
   useSubmissionControllerWithdraw,
   type CockpitSubmissionDto,
@@ -66,6 +67,7 @@ export function SubmissionMarker({ year, submission, filedInHistory }: Submissio
     } catch (error) {
       return fail(failureMessage(error, { validation: tr('cockpit.abgabeMarke.datumAusserhalb', { jahr: year }), conflict: tr('cockpit.abgabeMarke.schonBescheid', { jahr: year }), unknown: tr('cockpit.abgabeMarke.fehler') }))
     }
+    setOpen(false)
     await refresh()
     setFeedback({ kind: 'ok', text: res.data.replacedPrevious ? tr('cockpit.abgabeMarke.ersetzt') : tr('cockpit.abgabeMarke.gespeichert') })
   }
@@ -73,8 +75,16 @@ export function SubmissionMarker({ year, submission, filedInHistory }: Submissio
   async function undo() {
     setFeedback(null)
     try {
-      await withdraw.mutateAsync({ jahr: year })
+      if (!submission?.versionId) {
+        await refresh()
+        return fail(tr('cockpit.abgabeMarke.standGeaendert'))
+      }
+      await withdraw.mutateAsync({ jahr: year, params: { versionId: submission.versionId } })
     } catch (error) {
+      if (isApiError(error) && error.code === 'SUBMISSION_VERSION_CHANGED') {
+        await refresh()
+        return fail(tr('cockpit.abgabeMarke.standGeaendert'))
+      }
       return fail(failureMessage(error, { conflict: tr('cockpit.abgabeMarke.zuruecknehmenBescheid'), unknown: tr('cockpit.abgabeMarke.fehler') }))
     }
     await refresh()
@@ -93,6 +103,24 @@ export function SubmissionMarker({ year, submission, filedInHistory }: Submissio
       </Text>
     )
 
+  const entry = <>
+    <Feld label={tr('cockpit.abgabeMarke.datum')}>
+      <DateInput
+        showFormatHint={false}
+        value={dateText}
+        onChange={setDateText}
+        calendarLabel={tr('datum.kalender')}
+        min={`${year + 1}-01-01`}
+        max={todayIso()}
+        accessibilityLabel={tr('cockpit.abgabeMarke.datum')}
+        testID="cockpit-abgabe-datum"
+      />
+    </Feld>
+    <Button onPress={() => void markSubmitted()} disabled={submit.isPending || withdraw.isPending} testID="cockpit-abgabe-abgegeben">
+      {submission ? tr('correction.confirm') : tr('cockpit.abgabeMarke.cta')}
+    </Button>
+  </>
+
   if (submission !== null) {
     const assessed = submission.status === 'bescheid' || submission.status === 'abgeschlossen'
     return (
@@ -102,7 +130,14 @@ export function SubmissionMarker({ year, submission, filedInHistory }: Submissio
           <Text style={s.body} testID="cockpit-abgabe-marke-stand">
             {tr(assessed ? 'cockpit.abgabeMarke.eingereichtMitBescheid' : 'cockpit.abgabeMarke.eingereicht', { datum: isoDateToGerman(submission.submittedOn) })}
           </Text>
-          {submission.withdrawable ? (
+          <Text style={s.body}>{assessed || !submission.withdrawable ? tr('correction.after') : tr('correction.before')}</Text>
+          {submission.withdrawable && <>
+            <Button variant="leise" testID="cockpit-correction" disabled={submit.isPending || withdraw.isPending} onPress={() => setOpen(!open)}>
+              {open ? tr('correction.cancel') : tr('correction.action')}
+            </Button>
+            {open && <><Text style={s.body}>{tr('correction.note')}</Text>{entry}</>}
+          </>}
+          {submission.withdrawable && !open ? (
             <Button variant="ghost" onPress={() => confirmWithdraw.ask(() => void undo(), { jahr: year })} disabled={withdraw.isPending} testID="cockpit-abgabe-zuruecknehmen">
               {tr('cockpit.abgabeMarke.zuruecknehmen')}
             </Button>
@@ -124,21 +159,7 @@ export function SubmissionMarker({ year, submission, filedInHistory }: Submissio
         {open ? (
           <>
             <Text style={s.body}>{tr('cockpit.abgabeMarke.text', { jahr: year })}</Text>
-            <Feld label={tr('cockpit.abgabeMarke.datum')}>
-              <DateInput
-                showFormatHint={false}
-                value={dateText}
-                onChange={setDateText}
-                calendarLabel={tr('datum.kalender')}
-                min={`${year + 1}-01-01`}
-                max={todayIso()}
-                accessibilityLabel={tr('cockpit.abgabeMarke.datum')}
-                testID="cockpit-abgabe-datum"
-              />
-            </Feld>
-            <Button onPress={() => void markSubmitted()} disabled={submit.isPending} testID="cockpit-abgabe-abgegeben">
-              {tr('cockpit.abgabeMarke.cta')}
-            </Button>
+            {entry}
           </>
         ) : null}
         {status}

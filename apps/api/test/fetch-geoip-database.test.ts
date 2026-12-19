@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchGeoIpDatabase, fetchPinnedCsv } from '../scripts/fetch-geoip-database.js'
-import type { GeoIpManifest } from '../src/device/region/geoip-database.js'
+import type { GeoIpManifest } from '../src/common/region/geoip-database.js'
 
 const CSV = '203.0.113.0,203.0.113.255,DE\n'
 

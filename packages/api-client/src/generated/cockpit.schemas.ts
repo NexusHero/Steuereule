@@ -71,6 +71,8 @@ export const CockpitSubmissionDtoStatus = {
 } as const;
 
 export interface CockpitSubmissionDto {
+  /** Identifies this version even if two were filed on the same day. */
+  versionId?: string;
   /** The ADR-0039 state of the year. */
   status: CockpitSubmissionDtoStatus;
   /** ISO yyyy-mm-dd, the day the user filed. */

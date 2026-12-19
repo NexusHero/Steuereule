@@ -1,9 +1,11 @@
 import { APP_UPDATE_REQUIRED_CODE, APP_VERSION_HEADER, isAppVersionBelow } from '@steuereule/core'
 import type { FastifyInstance } from 'fastify'
 
-/** The oldest native app version the API still answers (MIN_APP_VERSION, `major.minor.patch`); unset means no check. */
+/** Earlier 2.0.0 binaries include builds without revision headers. A write rollback cannot make them safe. */
+const FIRST_REVISION_BUILD = '2.0.1'
 export function resolveMinimumAppVersion(env: NodeJS.ProcessEnv = process.env): string | undefined {
   const value = env.MIN_APP_VERSION?.trim()
+  if (env.NODE_ENV === 'production' && (!value || isAppVersionBelow(value, FIRST_REVISION_BUILD))) return FIRST_REVISION_BUILD
   return value === undefined || value === '' ? undefined : value
 }
 

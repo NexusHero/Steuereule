@@ -1,3 +1,4 @@
+import { exportCertificates, readCertificates } from './certificate-money.js'
 import { readBusinessFacts, storeBusinessFacts } from './business-money.js'
 import { exportAssetFacts, readAssetFacts, storeAssetFacts } from './asset-money.js'
 import { readPayroll, storePayroll } from './payroll-money.js'
@@ -42,7 +43,7 @@ export function loadCents(value: string | null | undefined): Cents | null {
   return asCents(count)
 }
 
-type StoredUnit = MoneyUnit | 'advisor' | 'repairs' | 'prefill' | 'payroll' | 'asset' | 'business' | undefined
+type StoredUnit = MoneyUnit | 'certificates' | 'advisor' | 'repairs' | 'prefill' | 'payroll' | 'asset' | 'business' | undefined
 type Column = Exclude<StoredUnit, undefined> | 'questionId' | 'itemKey'
 
 function storageColumns() {
@@ -53,7 +54,7 @@ function storageColumns() {
       if (!match) continue
       const unit = match[1]
       if (!field.documentation?.includes('@encrypted') ||
-          !(unit === 'cent' || unit === 'rappen' || unit === 'advisor' || unit === 'prefill' || unit === 'payroll' || unit === 'asset' || unit === 'business' || unit === 'repairs' || unit === 'questionId' || unit === 'itemKey')) {
+          !(unit === 'certificates' || unit === 'cent' || unit === 'rappen' || unit === 'advisor' || unit === 'prefill' || unit === 'payroll' || unit === 'asset' || unit === 'business' || unit === 'repairs' || unit === 'questionId' || unit === 'itemKey')) {
         throw new Error('Invalid encrypted money annotation on ' + model.name + '.' + field.name)
       }
       columns.set(model.name + '.' + field.name, unit)
@@ -86,6 +87,7 @@ export function encodeStored(unit: StoredUnit, value: string | Cents | Rappen): 
     throw new RangeError('Missing monetary unit')
   }
   if (!unit || value === 'unklar' || value === 'spaeter') return value
+  if (unit === 'certificates') return JSON.stringify({ unit: 'cent', rows: readCertificates(value) })
   if (unit === 'payroll') return storePayroll(readPayroll(value), true)
   if (unit === 'asset') return storeAssetFacts(readAssetFacts(value), true)!
   if (unit === 'business') return storeBusinessFacts(readBusinessFacts(value), true)!
@@ -109,6 +111,7 @@ export function storedText(unit: StoredUnit, value: string): string {
 /** Decode once on the encrypted storage boundary. Legacy untagged digits always mean major units. */
 export function decodeStored(unit: StoredUnit, value: string): string | Cents | Rappen {
   if (!unit || value === 'unklar' || value === 'spaeter') return value
+  if (unit === 'certificates') return exportCertificates(value)
   if (unit === 'payroll') return storePayroll(readPayroll(value), false)
   if (unit === 'asset') return exportAssetFacts(value)
   if (unit === 'business') return storeBusinessFacts(readBusinessFacts(value), false)!

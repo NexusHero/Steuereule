@@ -256,6 +256,16 @@ export function noYearPreview(year: number): YearPreviewDto {
 }
 
 export const server = setupServer(
+  // Background reads on otherwise unrelated screens. Only match the real year shape,
+  // so a missing route parameter still fails the test instead of returning an empty list.
+  http.get(/\/v1\/steuerjahre\/\d{4}\/advisor\/conversations$/, () => HttpResponse.json([])),
+  http.get(/\/v1\/steuerjahre\/\d{4}\/advisor\/opening$/, () => HttpResponse.json({ shouldOpen: false, stage: 'start', lastOpening: null })),
+  http.get(/\/v1\/steuerjahre\/\d{4}\/steuerschaetzung$/, () => HttpResponse.json({ kind: 'offen', missing: [] })),
+  http.get(/\/v1\/steuerjahre\/\d{4}\/haushalt$/, () => HttpResponse.json({ householdUserId: 'u', persons: [], candidates: [], partnerLink: null })),
+  http.get('*/v1/arbeitgeber', () => HttpResponse.json([])),
+  http.get('*/v1/web-push-subscriptions/public-key', () => HttpResponse.json({ publicKey: null })),
+  http.get('*/api/auth/list-accounts', () => HttpResponse.json([{ providerId: 'credential' }])),
+  http.post('*/api/auth/enrol/key/status', () => HttpResponse.json({ expiresAt: null, providerRetired: false })),
   getProfileControllerGetProfileMockHandler(EMPTY_PROFILE_RESPONSE),
   getProfileControllerPutProfileMockHandler(),
   getAuthCapabilitiesControllerGetCapabilitiesMockHandler(CAPABILITIES_WITH_GOOGLE),
@@ -412,7 +422,7 @@ export const server = setupServer(
   // simplest answer that keeps every existing ProfilScreen-rendering test undisturbed by a
   // section it isn't testing; DeviceListSection's own suite overrides with real session rows
   // (and with an error response, for its own honest-failure test) via `server.use(...)`.
-  http.get('*/api/auth/list-sessions', () => HttpResponse.json([])),
+  http.get('*/v1/device/sessions', () => HttpResponse.json([])),
   // REQ-007 passkey half (ticket 14) — the security screen's `list-user-passkeys` read. Defaults
   // to an empty list (a fresh account genuinely has no passkeys) so every SicherheitScreen test
   // stays undisturbed by the passkey section; the passkey suite overrides with real rows (and

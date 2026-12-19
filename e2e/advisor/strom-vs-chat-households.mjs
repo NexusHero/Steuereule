@@ -4,6 +4,7 @@
 // and what the fixture expects in the flattened read-back. Every name, number and document is invented.
 // Facts the fixture does not carry but the printout needs (master data of 07, 17, 26) are invented here
 // for both paths alike and marked „ergänzt“.
+import { selectAnnualRate } from '../harness/annual-rate.mjs'
 import { SCENARIO_1_LENA, SCENARIO_4_WEBER } from '../fixtures/scenarios-2025.fixture.mjs'
 import * as D from '../fixtures/escalation-documents.mjs'
 import { answerBasis, chooseTopics, fillTopic, leaveStrom, waitForStromStep } from '../scenarios/helpers/scenario-harness.mjs'
@@ -72,13 +73,7 @@ async function swissMask(page, s) {
   await click(page, 'ch-tage-weiter')
   await page.locator(tid('ch-feld-lohn')).waitFor({ state: 'visible', timeout: 10_000 })
   for (const [field, value] of Object.entries(s.fields)) await fill(page, `ch-feld-${field}`, value)
-  if (s.annualRate) {
-    await click(page, 'ch-wechselkurs-jahresdurchschnitt')
-    await page.locator(tid('ch-wechselkurs-kurs')).fill(s.rate)
-    const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/wechselkurs'), { timeout: 10_000 }).catch(() => null)
-    await click(page, 'ch-wechselkurs-speichern')
-    await saved
-  }
+  if (s.annualRate) await selectAnnualRate(page, 2025, s.person, Number(s.rate.replace(',', '.')))
   for (const [field, value] of Object.entries(s.provision ?? {})) await fill(page, `ch-vorsorge-${field}`, value)
   for (const [field, value] of Object.entries(s.nGre ?? {})) {
     await fill(page, `ch-ngre-${field}`, value)
@@ -507,7 +502,7 @@ const sommer = {
     await swissMask(page, {
       nonReturnDays: 0,
       fields: { lohn: 54000, 'bruttolohn-total': 54000, 'ahv-beitraege': 3456, 'berufliche-vorsorge': 2700, nettolohn: 47844, quellensteuer: 2430 },
-      annualRate: true, rate: '1,065',
+      person: 'A', annualRate: true, rate: '1,065',
       provision: { krankenkasseChf: 2100 },
       nGre: { arbeitgeberName: 'Rheinbrücke AG', arbeitgeberStrasse: 'Rheinweg 2', arbeitgeberPlzOrt: '4058 Basel', familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 2100, pkArbeitgeberGesamtChf: 2700, pkArbeitgeberChf: 2100, krankentaggeldArbeitgeberProzent: 100, krankentaggeldArbeitgeberChf: 182, nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: 215 },
     })
@@ -529,7 +524,7 @@ const sommer = {
     await swissMask(page, {
       nonReturnDays: 0,
       fields: { lohn: 31200, 'bruttolohn-total': 31200, 'ahv-beitraege': 1997, 'berufliche-vorsorge': 1450, nettolohn: 27753, quellensteuer: 1404 },
-      annualRate: true, rate: '1,065',
+      person: 'B', annualRate: true, rate: '1,065',
       provision: { krankenkasseChf: 1950 },
       nGre: { arbeitgeberName: 'Klinik Basel AG', arbeitgeberStrasse: 'Spitalstrasse 9', arbeitgeberPlzOrt: '4056 Basel', familienzulagenChf: 0, krankentaggeldChf: 0, pkArbeitnehmerChf: 1100, pkArbeitgeberGesamtChf: 1450, pkArbeitgeberChf: 1100, krankentaggeldArbeitgeberProzent: 100, krankentaggeldArbeitgeberChf: 104, nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: 122 },
     })
@@ -606,7 +601,7 @@ const brandt = {
     await swissMask(page, {
       nonReturnDays: 0,
       fields: BRANDT_SWISS,
-      annualRate: true, rate: '1,065',
+      person: 'A', annualRate: true, rate: '1,065',
       nGre: { arbeitgeberName: 'Beispiel AG', arbeitgeberStrasse: 'Rheinweg 2', arbeitgeberPlzOrt: '4058 Basel', familienzulagenChf: 5160, krankentaggeldChf: 0, pkArbeitnehmerChf: 4800, pkArbeitgeberChf: 4800, krankentaggeldArbeitgeberProzent: 100, nbuvArbeitgeberProzent: 100 },
     })
     await waitForStromStep(page, 'arbeitsweg')

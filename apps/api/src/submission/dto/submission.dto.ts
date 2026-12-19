@@ -29,6 +29,9 @@ export class SubmissionResultDto {
 
 /** The Abgabe as the cockpit shows it (ADR-0098 §8). */
 export class CockpitSubmissionDto {
+  @ApiProperty({ type: String, required: false, description: 'Identifies this version even if two were filed on the same day.' })
+  versionId?: string
+
   @ApiProperty({ type: String, enum: TAX_YEAR_STATUSES, example: 'eingereicht', description: 'The ADR-0039 state of the year.' })
   status!: (typeof TAX_YEAR_STATUSES)[number]
 

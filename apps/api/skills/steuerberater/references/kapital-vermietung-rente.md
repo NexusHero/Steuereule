@@ -15,7 +15,12 @@
   Pauschbetrag nicht ausgeschöpft, Günstigerprüfung (persönlicher Grenzsteuersatz < 25 %),
   Verlustverrechnung zwischen Banken (Verlustbescheinigung bis 15.12. beantragen),
   ausländische Quellensteuer anrechnen, KiSt nicht einbehalten.
-- **Verlusttöpfe**: Aktienveräußerungsverluste nur mit Aktiengewinnen (§ 20 Abs. 6 S. 4).
+- **Verlusttöpfe**. Aktienveräußerungsverluste bleiben für die hier betrachteten Jahre auf
+  Gewinne aus Aktienveräußerungen beschränkt (§ 20 Abs. 6 Satz 4 EStG). Das BVerfG hat die
+  Beschränkung für unvereinbar mit dem Grundgesetz erklärt und die Fortgeltung bis zur
+  Neuregelung angeordnet, längstens für bis zum 31.12.2027 zufließende Kapitalerträge.
+  Vor einer Auskunft zu späteren Jahren die Neuregelung prüfen. Kein automatischer Ausgleich
+  mit Dividenden oder Zinsen. [BVerfG vom 17.11.2026, 2 BvL 3/21, Tenor 1–4 und Rn. 115](https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/11/ls20261117_2bvl000321.html).
   Die Verlustbeschränkung für Termingeschäfte und Forderungsausfälle (20.000 €) ist mit dem
   JStG 2024 entfallen, und zwar für alle noch offenen Fälle (nicht belegt) — alte Jahre prüfen.
 - **Investmentfonds**: Teilfreistellung (Aktienfonds ≥ 51 % Aktien: 30 %, Mischfonds 15 %,

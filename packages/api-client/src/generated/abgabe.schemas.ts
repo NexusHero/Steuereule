@@ -27,3 +27,8 @@ export interface SubmissionResultDto {
   replacedPrevious: boolean;
 }
 
+export type SubmissionControllerWithdrawParams = {
+  /** The filing version displayed in the cockpit. */
+  versionId: string;
+};
+

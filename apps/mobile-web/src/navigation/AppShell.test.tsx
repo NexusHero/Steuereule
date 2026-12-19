@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
 import { defaultTaxYear } from '../config/taxYear'
 import { rememberedReturnTo } from '../screens/funnel/sessionMemory'
-import { TILES } from '../screens/cockpit/tiles'
+import { TILES } from '../screens/shared/tiles'
 import { currentRoute, renderShell, signedIn } from './navigationTestKit'
 import { stubArgs } from './stubScreen'
 import { http, HttpResponse } from 'msw'
@@ -511,8 +511,9 @@ describe('Verlauf', () => {
     await at('CockpitHome')
     expect(propsOf('cockpit').taxYear).toBe(2024)
     fireEvent.click(screen.getByRole('tab', { name: 'Verlauf' }))
-    press('history', 'onOpenDrafts')
+    press('history', 'onOpenDrafts', 2024)
     expect(await screen.findByTestId('stub-owl')).toBeTruthy()
+    expect(propsOf('owl').taxYear).toBe(2024)
   })
 
   it('opens a year in the cockpit, prepares an appeal there, and goes to the receipts of that year', async () => {
@@ -529,8 +530,9 @@ describe('Verlauf', () => {
 
   it('opens the drafts from the development page', async () => {
     await open('/app/verlauf/entwicklung')
-    press('historydev', 'onOpenDrafts')
+    press('historydev', 'onOpenDrafts', 2023)
     expect(await screen.findByTestId('stub-owl')).toBeTruthy()
+    expect(propsOf('owl').taxYear).toBe(2023)
   })
 
   it('tells the pages a guest is one', async () => {

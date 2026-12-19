@@ -29,6 +29,16 @@ beforeEach(() => {
 })
 
 describe('HistoryYearScreen', () => {
+  it('lets a person compare the frozen and assessed figures with an advisor printout without writing either', async () => {
+    renderYear(2024)
+    fireEvent.click(await screen.findByTestId('compare-open'))
+    expect(text('compare-festgesetzteSteuer')).toContain('12.078,00')
+    expect(text('compare-festgesetzteSteuer')).toContain('12.170,00')
+    expect(text('compare-festgesetzteSteuer')).toContain('Offen')
+    expect(screen.getByTestId('compare-advisor-input')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('compare-open'))
+    expect(screen.queryByTestId('compare-festgesetzteSteuer')).toBeNull()
+  })
   it('shows a Bescheid year with its sentence and the receipt (own changes first, form view collapsed, lessons inside the rows)', async () => {
     const { onBack, onOpenYear, onPrepareAppeal } = renderYear(2024)
     expect(await found('verlauf-jahr-titel')).toBe('2024')

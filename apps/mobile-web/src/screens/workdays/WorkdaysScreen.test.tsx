@@ -253,7 +253,9 @@ describe('ArbeitstageScreen', () => {
         accountFeesEur: null,
         otherWorkExpensesEur: null,
         otherWorkExpensesNote: null,
+        periodFrom: null,
         periodTo: null,
+        secondTo: null,
         secondOneWayKm: null,
         secondTransport: null,
         secondWorkplace: null,
@@ -294,10 +296,63 @@ describe('ArbeitstageScreen', () => {
     expect(bodies.at(-1)).toMatchObject({ accountFeesEur: 16 })
   })
 
+  it('saves a November start on a single commute without inventing a change of job', async () => {
+    const bodies = recordCommutePuts()
+    const done = vi.fn()
+    renderWorkdays(done, 2025)
+    fireEvent.click(await screen.findByTestId('arbeitsweg-zeitraum'))
+    fireEvent.change(screen.getByTestId('arbeitsweg-von'), { target: { value: '01.11.2025' } })
+    fireEvent.change(screen.getByTestId('arbeitsweg-ende'), { target: { value: '31.12.2025' } })
+    fireEvent.click(screen.getByText('Weiter'))
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(bodies.at(-1)).toMatchObject({ periodFrom: '01.11.2025', periodTo: '31.12.2025', secondFrom: null, secondTo: null })
+  })
+
+  it('keeps a partial or reversed outer period local until it is corrected', async () => {
+    const bodies = recordCommutePuts()
+    const done = vi.fn()
+    renderWorkdays(done, 2025)
+    fireEvent.click(await screen.findByTestId('arbeitsweg-zeitraum'))
+    fireEvent.change(screen.getByTestId('arbeitsweg-ende'), { target: { value: '30.09.2025' } })
+    for (const date of ['31.10.', '01.11.2025', '12.02.2024']) {
+      fireEvent.change(screen.getByTestId('arbeitsweg-von'), { target: { value: date } })
+      expect(screen.getByTestId('arbeitsweg-zeitraum-fehler')).toBeTruthy()
+      fireEvent.click(screen.getByText('Weiter'))
+    }
+    expect(done).not.toHaveBeenCalled()
+    expect(bodies).toEqual([])
+    fireEvent.change(screen.getByTestId('arbeitsweg-von'), { target: { value: '01.02.2025' } })
+    fireEvent.click(screen.getByText('Weiter'))
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(bodies.at(-1)).toMatchObject({ periodFrom: '01.02.2025', periodTo: '30.09.2025' })
+  })
+
+  it('shows a saved partial year immediately and can clear both bounds', async () => {
+    const bodies = recordCommutePuts()
+    const done = vi.fn()
+    server.use(http.get('*/v1/steuerjahre/2025/arbeitsweg', () => HttpResponse.json({
+      inputs: { workdays: [1, 2, 3, 4, 5], periodFrom: '01.02.2025', periodTo: '31.03.2025' },
+      workdays: null, commuterAllowance: null,
+    })))
+    renderWorkdays(done, 2025)
+    const first = await screen.findByTestId('arbeitsweg-von')
+    const last = screen.getByTestId('arbeitsweg-ende')
+    expect((first as HTMLInputElement).value).toBe('01.02.2025')
+    expect((last as HTMLInputElement).value).toBe('31.03.2025')
+    expect(screen.queryByTestId('arbeitsweg-zweiter-ab')).toBeNull()
+    for (const input of [first, last]) fireEvent.change(input, { target: { value: '' } })
+    fireEvent.click(screen.getByText('Weiter'))
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(bodies.at(-1)).toMatchObject({ periodFrom: null, periodTo: null, secondFrom: null, secondTo: null })
+  })
+
   it('saves a change of job during the year as a second way with its dates (ADR-0079)', async () => {
     const bodies = recordCommutePuts()
     const onDone = vi.fn()
     renderWorkdays(onDone, 2025)
+    fireEvent.click(await screen.findByTestId('arbeitsweg-zeitraum'))
+    fireEvent.change(screen.getByTestId('arbeitsweg-von'), { target: { value: '01.03.2025' } })
+    fireEvent.change(screen.getByTestId('arbeitsweg-ende'), { target: { value: '16.12.2025' } })
     fireEvent.change(await screen.findByTestId('arbeitstage-km'), { target: { value: '12' } })
     fireEvent.click(screen.getByTestId('arbeitstage-transport-pkw'))
     fireEvent.click(screen.getByTestId('arbeitsweg-wechsel'))
@@ -307,7 +362,7 @@ describe('ArbeitstageScreen', () => {
     fireEvent.click(screen.getByTestId('arbeitsweg-zweiter-transport-pkw'))
     fireEvent.click(screen.getByText('Weiter'))
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
-    expect(bodies.at(-1)).toMatchObject({ oneWayKm: 12, periodTo: '31.10.2025', secondOneWayKm: 80, secondTransport: 'pkw', secondFrom: '01.11.2025' })
+    expect(bodies.at(-1)).toMatchObject({ oneWayKm: 12, periodFrom: '01.03.2025', secondTo: '16.12.2025', periodTo: '31.10.2025', secondOneWayKm: 80, secondTransport: 'pkw', secondFrom: '01.11.2025' })
   })
 
   it('does not send a stale secondTransport=null when blurring arbeitsweg-zweiter-km onto the transport chip', async () => {

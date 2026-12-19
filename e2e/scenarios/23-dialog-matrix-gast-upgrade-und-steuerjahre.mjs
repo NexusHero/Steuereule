@@ -2,6 +2,7 @@
 // Tests starting as a Guest -> Strom basis page -> Konto-Wand -> Registering directly from Konto-Wand -> Onboarding ->
 // Automatic resumption of the exact funnel path ('ch'), plus switching between 2025 and 2026 on Cockpit.
 import path from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import {
   AUTH_BUCKET,
@@ -45,6 +46,10 @@ export async function runScenario23(browser, webOrigin) {
   // The wall names the path in its heading. The cockpit underneath names it too („Mit Konto weitermachen · …“)
   // once the guest session has loaded, so the heading is addressed, not any text on the page.
   await page.getByRole('heading', { name: /Grenzgänger CH/ }).waitFor({ state: 'visible', timeout: 10_000 })
+  const downloaded = page.waitForEvent('download')
+  await page.getByText('Plan speichern', { exact: true }).click()
+  const plan = await readFile(await (await downloaded).path(), 'utf8')
+  if (!/Dein Plan für 20\d\d/.test(plan) || !plan.includes('☐') || !plan.includes('Lohnausweis')) fail('Missing Swiss guest checklist')
   const registerFromWallBtn = page.locator('text=Konto anlegen und weitermachen')
   await registerFromWallBtn.waitFor({ state: 'visible', timeout: 10_000 })
   await registerFromWallBtn.click()

@@ -6,7 +6,7 @@ import { CockpitScreen } from '../screens/cockpit/CockpitScreen'
 import { useAccountSession } from '../auth/useAccountSession'
 import { InterviewScreen } from '../screens/interview/InterviewScreen'
 import { StromScreen } from '../screens/strom/StromScreen'
-import { slugOf } from '../screens/strom/stromPlan'
+import { slugOf } from '../screens/shared/stromPlan'
 import { AccountWallScreen, pathFromAnswers } from '../screens/funnel/KontoWandScreen'
 import { rememberReturnTo } from '../screens/funnel/sessionMemory'
 import { readPendingVerification } from '../auth/pendingVerification'
@@ -171,6 +171,7 @@ function AccountWallRoute({ navigation, route }: Props<'AccountWall'>) {
   const answers = useInterviewControllerGetInterview(taxYear).data?.data.answers as Record<string, string> | undefined
   return (
     <AccountWallScreen
+      taxYear={taxYear}
       path={answers?.job ? pathFromAnswers(answers) : direct ? 'angestellte' : funnelPath}
       job={answers?.job}
       household={answers}

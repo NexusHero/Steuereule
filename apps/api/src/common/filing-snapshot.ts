@@ -26,8 +26,9 @@ export function decodeFilingPositions(json: string): FilingSnapshot {
   }
   const positions: FilingSnapshot['positions'] = {}
   for (const [id, value] of Object.entries(raw.positions ?? {})) {
-    if (!isAssessmentPositionId(id)) continue
     const amount = read(value)
+    if (id === 'vorauszahlungen' && amount !== null && amount >= 0) positions.vorauszahlungen = amount
+    if (!isAssessmentPositionId(id)) continue
     if (amount !== null && isValidAssessmentPositionAmount(id, amount)) positions[id] = amount
   }
   const from = read(raw.estimateAtSubmission?.from)

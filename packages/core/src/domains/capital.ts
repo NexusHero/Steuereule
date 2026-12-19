@@ -135,6 +135,7 @@ export interface CoupleCapitalInput<Amount extends number = number> {
   readonly churchTaxWithheldEur: Amount
   /** null = not recorded: counted as A's, as the depot is held in A's account. */
   readonly owner: DepotOwner | null
+  readonly grossOfB?: Amount | undefined
 }
 
 export interface CoupleCapital<Amount extends number = number> {
@@ -193,7 +194,8 @@ export function capitalInCents(year: IncomeTaxYear, input: CoupleCapitalInput<Ce
   const sums = getTaxYearParameters(year).lumpSums
   const allowance = centsFromEuro(joint ? sums.saverJoint : sums.saverSingle)
   const incomeEur = asCents(Math.max(0, (input?.incomeEur ?? 0) - allowance))
-  const share = input?.owner === 'B' ? incomeEur : input?.owner === 'gemeinsam' ? scaleCents(incomeEur, 1, 2) : asCents(0)
+  const share = input?.grossOfB != null ? asCents(Math.max(0, Math.min(incomeEur, input.grossOfB - allowance / 2))) :
+    input?.owner === 'B' ? incomeEur : input?.owner === 'gemeinsam' ? scaleCents(incomeEur, 1, 2) : asCents(0)
   return {
     incomeEur, incomeOfBEur: joint ? share : asCents(0),
     withheldEur: asCents((input?.capitalGainsTaxWithheldEur ?? 0) + (input?.soliWithheldEur ?? 0)),

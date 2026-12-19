@@ -6,7 +6,7 @@ import { renderWithQuery } from '../../../test/test-render'
 import { APP_NS } from '../../i18n/resources'
 import { renderAssetIncome, NumericHero } from './CockpitHero'
 import { makeStyles } from './CockpitScreen.styles'
-import type { TileFacts } from './tiles'
+import type { TileFacts } from '../shared/tiles'
 
 function Income({ facts }: { facts: Partial<TileFacts> }) {
   return renderAssetIncome(facts as TileFacts, useTranslation(APP_NS).t, makeStyles(useTheme()))

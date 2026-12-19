@@ -37,6 +37,7 @@ export const RECEIPT_READ_REASONS = [
   'blockiert',
   /** The document is for a year the app does not keep. */
   'kein_steuerjahr',
+  'bankliste',
   /** It is Person B's document, and B keeps an own account: B uploads it there. */
   'anderes_konto',
   /** The server failed while reading the text. */

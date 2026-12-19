@@ -28,7 +28,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
       <EuleBannerNotice />
       <View style={styles.emptyBlock}>
         {!filed ? <>
-        <Text style={styles.heading}>{tr(guided ? 'enrol.begin' : 'cockpit.empty.heading')}</Text>
+        {!progress?.total && <Text style={styles.heading}>{tr(guided ? 'enrol.begin' : 'cockpit.empty.heading')}</Text>}
         {props.masterData ? <MasterDataBadge masterData={props.masterData} /> : null}
         <ProgressLine progress={progress} />
         {guided && props.onOpenOwl ? (

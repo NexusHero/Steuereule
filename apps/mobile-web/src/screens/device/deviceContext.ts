@@ -32,7 +32,7 @@ export function parseUserAgent(userAgent: string | null): DeviceLabel {
 const UNKNOWN_REGION = 'unknown'
 
 export function resolveRegionName(region: string | null, locale: string): string | null {
-  if (!region || region === UNKNOWN_REGION) return null
+  if (!region || region === UNKNOWN_REGION || !/^[a-z]{2}$/i.test(region)) return null
   let displayNames: Intl.DisplayNames
   try {
     displayNames = new Intl.DisplayNames([locale], { type: 'region' })

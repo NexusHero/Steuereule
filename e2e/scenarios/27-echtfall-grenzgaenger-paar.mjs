@@ -3,10 +3,11 @@
 // and are not copied: every answer of the case is typed or tapped where a user meets it, every document is
 // uploaded as a PDF with a text layer (rendered from the case by echtfall-grenzgaenger/generate.mjs), and the
 // app's own estimate must hit the same target as the API test, to the cent: the notice with the researched
-// corrections (docs/research/grenzgaenger-switzerland/README.html), plus the app's known deviations.
+// corrections (docs/research/grenzgaenger-switzerland/README.html), with both confirmed exemptions.
 //
 // A case field that no mask asks is named in NOT_ASKED with its reason; any other field the gate cannot
 // find in its mask fails the gate, so a removed field is noticed.
+import { selectAnnualRate } from '../harness/annual-rate.mjs'
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -19,8 +20,6 @@ const tid = (id) => `[data-testid="${id}"]`
 
 /** Case fields no mask asks, with the reason. They stay out of the walk; the target holds without them. */
 const NOT_ASKED = {
-  'commute.periodFrom': 'the way-to-work mask has no start date for the first way (only the job-change switch has dates)',
-  'commute.periodTo': 'the way-to-work mask has no end date for the first way',
   'interview.partner': 'the Lebenslagen question „Partner“ has no Strom step and no mask',
   'interview.homeoffice': 'the Lebenslagen question „Homeoffice“ has no Strom step; the days are asked in the way-to-work mask',
   'kind.registeredWithMeAllYear': 'not asked of a married couple (by design)',
@@ -187,14 +186,7 @@ async function swissMask(page, webOrigin, c, book, person) {
     await type(page, vorsorge.has(field) ? `ch-vorsorge-${field}` : `ch-ngre-${field}`, book.take('chLohnausweis', field, person))
     await waitForNetworkQuiet(page)
   }
-  // The annual average rate of the case: the chip prefills it, the user checks it and saves.
-  await page.locator(tid('ch-wechselkurs-jahresdurchschnitt')).click()
-  await page.locator(tid('ch-wechselkurs-kurs')).fill(rate.replace('.', ','))
-  const [saved] = await Promise.all([
-    page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/wechselkurs'), { timeout: 10_000 }).catch(() => null),
-    page.locator(tid('ch-wechselkurs-speichern')).click(),
-  ])
-  if (!saved?.ok()) fail(`[${TAG}] the exchange rate of ${person} was not saved`)
+  await selectAnnualRate(page, y, person, Number(rate))
   await waitForNetworkQuiet(page)
   await page.locator(tid('ch-lohnausweis-weiter')).click()
 }
@@ -203,6 +195,13 @@ async function swissMask(page, webOrigin, c, book, person) {
 async function commuteMask(page, webOrigin, c, book, person) {
   await goStrom(page, webOrigin, c.year, person === 'B' ? 'partner-arbeitsweg' : 'arbeitsweg')
   await visible(page, 'arbeitstage-km')
+  const start = book.take('commute', 'periodFrom', person)
+  const end = book.take('commute', 'periodTo', person)
+  if (start || end) {
+    await page.locator(tid('arbeitsweg-zeitraum')).click()
+    if (start) await type(page, 'arbeitsweg-von', start)
+    if (end) await type(page, 'arbeitsweg-ende', end)
+  }
   // The distance first: changing it clears the shortest-route confirmation.
   await type(page, 'arbeitstage-km', book.take('commute', 'oneWayKm', person))
   await page.locator(tid(`arbeitstage-transport-${book.take('commute', 'transport', person)}`)).click()
@@ -220,6 +219,12 @@ async function commuteMask(page, webOrigin, c, book, person) {
   await page.locator(tid('arbeitstage-weiter')).click()
   const res = await saved
   if (!res?.ok()) fail(`[${TAG}] the way to work of ${person} was not saved`)
+  if (start || end) {
+    const { inputs } = await res.json()
+    if (inputs?.periodFrom !== start || inputs?.periodTo !== end || inputs?.secondFrom != null) {
+      fail(`[${TAG}] the period of the single commute must stay with ${person}`)
+    }
+  }
 }
 
 /** The German LStB of A (2024): uploaded in the mask, every yellow field confirmed, taken over. */
@@ -364,14 +369,22 @@ async function occupation(page, webOrigin, book) {
   if (!(await saved)?.ok()) fail(`[${TAG}] the occupation was not saved`)
 }
 
-async function correctTravelDays(page, webOrigin, year, book, distances) {
+async function correctTravelDays(page, webOrigin, year, book, expected) {
   await goStrom(page, webOrigin, year, 'fertig')
   for (const person of ['A', 'B']) {
     await page.getByTestId(`strom-fahrten-${person}`).click()
     const input = page.locator('[data-testid="arbeitstage-fahrtage"]:focus')
     await input.waitFor({ state: 'visible', timeout: 10_000 })
     const distance = await page.getByTestId('arbeitstage-km').inputValue()
-    if (distance !== distances[person]) fail(`[${TAG}] wrong commute for person ${person}: ${distance} km`)
+    const route = expected[person]
+    if (distance !== route.km) fail(`[${TAG}] wrong commute for person ${person}: ${distance} km`)
+    if (route.from || route.to) {
+      const start = await page.getByTestId('arbeitsweg-von').inputValue()
+      const end = await page.getByTestId('arbeitsweg-ende').inputValue()
+      if (start !== route.from || end !== route.to) fail(`[${TAG}] the stored commute dates were lost on return`)
+    } else {
+      await visible(page, 'arbeitsweg-zeitraum')
+    }
     await input.fill(book.take('commute', 'travelDays', person))
     await page.getByTestId('arbeitstage-weiter').click()
     await waitForStromStep(page, 'fertig')
@@ -383,10 +396,11 @@ async function correctTravelDays(page, webOrigin, year, book, distances) {
 async function runYear(browser, webOrigin, c) {
   const y = c.year
   const book = ledger(c.answers)
-  const distances = { A: book.peek('commute', 'oneWayKm', 'A'), B: book.peek('commute', 'oneWayKm', 'B') }
+  const route = p => ({ km: book.peek('commute', 'oneWayKm', p), from: book.peek('commute', 'periodFrom', p), to: book.peek('commute', 'periodTo', p) })
   const ctx = await newContextAtBreakpoint(browser, 'l')
   const page = await ctx.newPage()
   guardAgainst429(page, fail)
+  const expectedRoutes = { A: route('A'), B: route('B') }
   const { personA, personB } = GRENZGAENGER_PAAR
   await registerAndOnboard(page, { email: `du+echtfall-${y}-${Date.now()}@beispiel.de`, firstName: personA.firstName, lastName: personA.lastName, taxId: '04452397686' }, webOrigin, TAG)
 
@@ -411,7 +425,7 @@ async function runYear(browser, webOrigin, c) {
   await selectionAndTopics(page, webOrigin, c, book)
   await occupation(page, webOrigin, book)
 
-  if (y === 2024) await correctTravelDays(page, webOrigin, y, book, distances)
+  if (y === 2024) await correctTravelDays(page, webOrigin, y, book, expectedRoutes)
   const left = book.rest()
   if (left.length > 0) fail(`[${TAG}] ${y}: case fields not entered through a mask: ${left.join(', ')}`)
 
@@ -429,12 +443,14 @@ async function runYear(browser, webOrigin, c) {
     page.goto(summaryUrl, { waitUntil: 'networkidle' }),
   ])
   console.log(`[${TAG}] ${y} estimate: ${JSON.stringify({ kind: estimate.kind, taxableIncome: estimate.taxableIncome, result: estimate.result, anrechnung: estimate.anrechnung })}`)
-  const zvE = c.target.taxableIncome + c.appDeviations.reduce((sum, d) => sum + d.taxableIncomeEur, 0)
-  const expected = Math.round((c.target.resultAfterPrepayments + c.appDeviations.reduce((sum, d) => sum + d.resultEur, 0)) * 100) / 100
+  const zvE = c.assessment.taxableIncome / 100
+  const expectedCent = c.assessment.balanceBeforeCredit + c.assessment.credit
+  const expected = expectedCent / 100
+  if (estimate.anrechnung?.cent !== c.assessment.credit) fail(`[${TAG}] ${y}: incorrect tax credit`)
   if (estimate.kind !== 'spanne') fail(`[${TAG}] ${y}: expected a computed estimate, got ${estimate.kind}`)
   if (estimate.taxableIncome?.from?.cent !== zvE * 100 || estimate.taxableIncome?.to?.cent !== zvE * 100) fail(`[${TAG}] ${y}: zvE should be ${zvE}, got ${JSON.stringify(estimate.taxableIncome)}`)
   const result = estimate.result.from?.cent
-  if (result !== Math.round(expected * 100) || estimate.result.to?.cent !== result) fail(`[${TAG}] ${y}: the result should be ${expected} €, got ${JSON.stringify(estimate.result)}`)
+  if (result !== expectedCent || estimate.result.to?.cent !== result) fail(`[${TAG}] ${y}: the result should be ${expected} €, got ${JSON.stringify(estimate.result)}`)
   // And the summary says it to the cent, in the right direction.
   await visible(page, 'strom-fertig-erstattung')
   const shown = await page.locator(tid('strom-fertig-erstattung')).innerText()
@@ -442,7 +458,7 @@ async function runYear(browser, webOrigin, c) {
   const cents = Number.isInteger(expected) ? 0 : 2
   const euros = Math.abs(expected).toLocaleString('de-DE', { minimumFractionDigits: cents, maximumFractionDigits: cents })
   if (!shown.includes(euros) || !shown.includes(expected >= 0 ? 'Erstattung' : 'Nachzahlung')) fail(`[${TAG}] ${y}: the summary should show ${euros} € ${expected >= 0 ? 'Erstattung' : 'Nachzahlung'}, shows "${shown}"`)
-  console.log(`[${TAG}] ✅ ${y}: zvE ${zvE} €, result ${expected} € — the target ${c.target.resultAfterPrepayments} € plus the known deviations (${c.appDeviations.map((d) => d.id).join(', ')})`)
+  console.log(`[${TAG}] ✅ ${y}: zvE ${zvE} €, result ${expected} € — historical comparison ${c.target.resultAfterPrepayments} €, zvE ${c.target.taxableIncome} €`)
   await ctx.close()
 }
 

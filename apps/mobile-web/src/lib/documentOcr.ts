@@ -106,6 +106,7 @@ export interface OcrDependencies {
 }
 
 export interface ExtractDocumentTextOptions {
+  readonly onPages?: (pages: readonly string[], total: number) => void
   readonly mimeType?: string
   readonly fileName?: string
   readonly onProgress?: (progress: OcrProgress) => void
@@ -295,11 +296,12 @@ export async function extractDocumentTextOnDevice(
           const page = await pdfDoc.getPage(pageNo)
           const content = await page.getTextContent()
           const line = joinPdfTextItems(content.items)
-          if (line) pageTexts.push(line)
+          pageTexts.push(line)
         }
 
-        const combinedText = pageTexts.join('\n').trim()
+        const combinedText = pageTexts.filter(Boolean).join('\n').trim()
         if (countNonWhitespaceChars(combinedText) >= MIN_MEANINGFUL_TEXT_CHARS) {
+          options.onPages?.(pageTexts, totalPages)
           options.onProgress?.({ stage: 'done', progress: 1 })
           return {
             kind: 'pdf',
@@ -344,17 +346,18 @@ export async function extractDocumentTextOnDevice(
             const text = (
               pixels === null ? await recognizePage(worker, canvas) : await recognizePhoto(pixels, (prepared) => recognizePage(worker, grayToCanvas(prepared, createCanvas)))
             ).trim()
-            if (text) ocrChunks.push(text)
+            ocrChunks.push(text)
           }
         } finally {
           await worker.terminate().catch(() => {})
         }
 
         options.onProgress?.({ stage: 'done', progress: 1 })
+        options.onPages?.(ocrChunks.some(Boolean) ? ocrChunks : pageTexts, totalPages)
         return {
           kind: 'pdf',
           mimeType,
-          text: ocrChunks.join('\n').trim() || combinedText,
+          text: ocrChunks.filter(Boolean).join('\n').trim() || combinedText,
           usedOcrFallback: true,
           pagesProcessed: ocrLimit,
         }

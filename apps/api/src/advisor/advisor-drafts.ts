@@ -76,6 +76,27 @@ export class AdvisorDrafts {
     return this.link.dataUser(userId, taxYear, action.person ?? 'A')
   }
 
+  async editableTargets(userId: string, taxYear: number, meta: AdvisorMessageMeta) {
+    const paths = meta.twoPaths
+    const blockedPath = paths?.safePath.screen === 'kapital' || paths?.maxPath.screen === 'kapital'
+    const hasCapital = blockedPath || meta.action?.screen === 'kapital' || meta.actions?.some(a => a.screen === 'kapital')
+    const hint = hasCapital ? await this.confirmationService.draftRestriction(userId, taxYear, 'kapital') : null
+    if (!hint) return { meta, hint: '' }
+    const filtered: AdvisorMessageMeta = {
+      ...meta,
+      action: meta.action?.screen === 'kapital' ? undefined : meta.action,
+      actions: meta.actions?.filter(a => a.screen !== 'kapital'),
+      twoPaths: blockedPath ? undefined : paths,
+    }
+    return { meta: filtered, hint: '\n\n' + hint }
+  }
+
+  async supersedeAnnualDrafts(userId: string, taxYear: number) {
+    await this.updateAlternatives(userId, taxYear, draft =>
+      draft.screen === 'kapital' && (draft.status === 'pending' || draft.status === 'undone' || draft.status === 'applied')
+        ? { ...draft, status: 'superseded' } : draft)
+  }
+
   collectPendingTargetKeys(meta: AdvisorMessageMeta | null): Map<string, Set<string>> {
     const targets = new Map<string, Set<string>>()
     for (const action of [meta?.action, ...(meta?.actions ?? []), meta?.twoPaths?.safePath, meta?.twoPaths?.maxPath]) {

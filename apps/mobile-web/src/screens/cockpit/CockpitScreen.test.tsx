@@ -10,8 +10,8 @@ import { http, HttpResponse } from 'msw'
 import { CockpitScreen } from './CockpitScreen'
 import { CockpitTask } from './CockpitTask'
 import { CockpitYear } from './CockpitYear'
-import type { TileDefinition } from './tiles'
-import type { StromStep } from '../strom/stromPlan'
+import type { TileDefinition } from '../shared/tiles'
+import type { StromStep } from '../shared/stromPlan'
 import { STROM_TOPICS } from '@steuereule/core'
 import { server } from '../../../test/test-msw-server'
 import type { CockpitSummaryDto, InterviewStateDto } from '@steuereule/api-client'
@@ -110,6 +110,14 @@ function renderCockpit(opts: {
 }
 
 describe('CockpitScreen', () => {
+  it('does not tell someone with saved interview progress that the year is empty', async () => {
+    mockCockpit(null)
+    mockInterview({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
+    renderCockpit({ isSignedIn: true, onOpenTile: vi.fn() })
+    await screen.findByTestId('cockpit-fortschritt-text')
+    expect(screen.queryByText('Noch keine Angaben.')).toBeNull()
+  })
+
   it('keeps the year menu open while the first figures replace the empty cockpit', async () => {
     mockCockpit(null)
     renderCockpit()
@@ -1067,7 +1075,7 @@ it('puts a filed year’s status before the estimate', async () => {
   server.use(
     http.get(`*/v1/steuerjahre/${year}/steuerschaetzung`, () => HttpResponse.json({ kind: 'offen', missing: [] })),
     http.get(`*/v1/steuerjahre/${year}/cockpit`, () => HttpResponse.json({
-      ...LOADED_SUMMARY, taxYear: year, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true },
+      ...LOADED_SUMMARY, taxYear: year, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' },
     })),
     http.get(`*/v1/steuerjahre/${year}/interview`, () => HttpResponse.json({ answers: { job: 'Angestellt' }, nextStep: { kind: 'done' }, openItems: 0 })),
   )

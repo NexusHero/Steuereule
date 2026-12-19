@@ -34,10 +34,10 @@ const CURRENT_SESSION = {
   session: { id: 's-current', token: 'current-token', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
 }
 
-function mockSessions(sessions: ReadonlyArray<{ token: string; userAgent: string | null; updatedAt: string }>) {
+function mockSessions(sessions: ReadonlyArray<{ token: string; userAgent: string | null; updatedAt: string; region?: string | null }>) {
   server.use(
     http.get(`${BASE_URL}/api/auth/get-session`, () => HttpResponse.json(CURRENT_SESSION)),
-    http.get(`${BASE_URL}/api/auth/list-sessions`, () =>
+    http.get(`${BASE_URL}/v1/device/sessions`, () =>
       HttpResponse.json(
         // WEB-22: the server answers without tokens; a row is named by its session id. The fixture's `token` names
         // the row: 'current-token' is this session (id 's-current'), any other value becomes that row's id.
@@ -55,20 +55,25 @@ function mockSessions(sessions: ReadonlyArray<{ token: string; userAgent: string
 
 describe('DeviceListSection (#238, Decision 6)', () => {
   it('shows an honest loading state before the sessions arrive', () => {
-    server.use(http.get(`${BASE_URL}/api/auth/list-sessions`, () => new Promise(() => {})))
+    server.use(http.get(`${BASE_URL}/v1/device/sessions`, () => new Promise(() => {})))
     renderDeviceList()
     expect(screen.getByLabelText('Geräte werden geladen …')).toBeTruthy()
   })
 
-  it('renders browser, OS and last-active per session — no region field at all', async () => {
+  it('shows a country or the same unknown label for a failed lookup and a pre-stamp session', async () => {
+    mockSessions(['CH', 'unknown', null].map((region, index) => ({ token: 'device' + index, userAgent: null, updatedAt: '2026-08-01T14:32:00.000Z', region })))
+    renderDeviceList()
+    expect(await screen.findByText(/Schweiz/)).toBeTruthy()
+    expect(screen.getAllByText(/Region unbekannt/)).toHaveLength(2)
+  })
+
+  it('shows unknown for a legacy response that omits the region', async () => {
     mockSessions([{ token: 'current-token', userAgent: CHROME_WINDOWS_UA, updatedAt: '2026-08-01T14:32:00.000Z' }])
     renderDeviceList()
     expect(await screen.findByText('Chrome · Windows')).toBeTruthy()
     expect(screen.getByText(/2026/)).toBeTruthy()
-    // The deliberate omission (Musti's ADR-0021 fail-closed ruling) — never a region label,
-    // never a placeholder "Region unbekannt" either, because there is no column to be unknown.
     expect(screen.queryByText('Region')).toBeNull()
-    expect(screen.queryByText('Region unbekannt')).toBeNull()
+    expect(screen.getByText('Region unbekannt')).toBeTruthy()
   })
 
   it('marks the current session distinctly from others', async () => {
@@ -93,7 +98,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
   // stakeholder hit the same class for real on a 403, with his name and Steuer-ID rendered
   // three lines above the message blaming his network.
   it('names the server, not the connection, when the server answered (#306)', async () => {
-    server.use(http.get(`${BASE_URL}/api/auth/list-sessions`, () => HttpResponse.json({}, { status: 500 })))
+    server.use(http.get(`${BASE_URL}/v1/device/sessions`, () => HttpResponse.json({}, { status: 500 })))
     renderDeviceList()
     expect(
       await screen.findByText('Deine Geräte konnten nicht geladen werden. An deiner Verbindung liegt es nicht.'),
@@ -106,7 +111,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
   it('offers a retry after a failed load (WEB-8, R-34)', async () => {
     let calls = 0
     server.use(
-      http.get(`${BASE_URL}/api/auth/list-sessions`, () => {
+      http.get(`${BASE_URL}/v1/device/sessions`, () => {
         calls += 1
         return calls === 1 ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json([])
       }),
@@ -117,7 +122,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
   })
 
   it('names the server, not the connection, on the 403 the stakeholder actually hit (#306)', async () => {
-    server.use(http.get(`${BASE_URL}/api/auth/list-sessions`, () => HttpResponse.json({ code: 'SESSION_NOT_FRESH' }, { status: 403 })))
+    server.use(http.get(`${BASE_URL}/v1/device/sessions`, () => HttpResponse.json({ code: 'SESSION_NOT_FRESH' }, { status: 403 })))
     renderDeviceList()
     expect(
       await screen.findByText('Deine Geräte konnten nicht geladen werden. An deiner Verbindung liegt es nicht.'),
@@ -135,7 +140,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
   // decision; this test is what stops it reverting to luck.
   it('names no cause when something answered but we cannot read it (#306)', async () => {
     server.use(
-      http.get(`${BASE_URL}/api/auth/list-sessions`, () =>
+      http.get(`${BASE_URL}/v1/device/sessions`, () =>
         HttpResponse.text('<html>Login to the hotel wifi</html>', { status: 200, headers: { 'content-type': 'text/html' } }),
       ),
     )
@@ -152,14 +157,14 @@ describe('DeviceListSection (#238, Decision 6)', () => {
   // `classifyByStatus(undefined)` and came out as 'unreachable': the server answered, and the
   // screen blamed the connection. The defect this ticket exists to delete, inside its own fix.
   it('names no cause when the server answered 200 with nothing usable in it (#306)', async () => {
-    server.use(http.get(`${BASE_URL}/api/auth/list-sessions`, () => HttpResponse.json(null, { status: 200 })))
+    server.use(http.get(`${BASE_URL}/v1/device/sessions`, () => HttpResponse.json(null, { status: 200 })))
     renderDeviceList()
     expect(await screen.findByText('Deine Geräte konnten nicht geladen werden. Versuch es noch mal.')).toBeTruthy()
     expect(screen.queryByText('Deine Geräte konnten nicht geladen werden. Prüf die Verbindung und versuch es noch mal.')).toBeNull()
   })
 
   it('blames the connection only when nothing answered (#306)', async () => {
-    server.use(http.get(`${BASE_URL}/api/auth/list-sessions`, () => HttpResponse.error()))
+    server.use(http.get(`${BASE_URL}/v1/device/sessions`, () => HttpResponse.error()))
     renderDeviceList()
     // The mirror defect this guards: asserting a server-side cause when the request never
     // completed would be the same over-claim pointed the other way.
@@ -205,7 +210,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
     // After revoking, the list's own refetch answers with only the current session left —
     // proving the row disappearing is a real refetch, not a client-side guess at what changed.
     server.use(
-      http.get(`${BASE_URL}/api/auth/list-sessions`, () =>
+      http.get(`${BASE_URL}/v1/device/sessions`, () =>
         HttpResponse.json([
           {
             id: 's-current',

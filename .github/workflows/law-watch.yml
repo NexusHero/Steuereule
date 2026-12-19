@@ -65,7 +65,7 @@ jobs:
       # A source the runner cannot reach is no failure of this repository: the night stays green, and the gap is kept
       # visible in one issue, commented each night it lasts and closed the first night the source answers again.
       - name: Record that the source was not reachable
-        if: steps.check.outputs.code == '3'
+        if: steps.check.outputs.complete == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -77,7 +77,7 @@ jobs:
             gh issue create --title "$title" --body-file "$LAW_WATCH_REPORT"
           fi
       - name: Close the unreachable issue once the source answers
-        if: steps.check.outputs.code == '0' || steps.check.outputs.code == '1' || steps.check.outputs.code == '2'
+        if: steps.check.outputs.complete == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

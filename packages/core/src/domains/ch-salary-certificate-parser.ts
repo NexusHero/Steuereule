@@ -1,4 +1,4 @@
-import { asRappen, exactRappenFromText, RAPPEN_PER_CHF, type Rappen } from '../common/cents'
+import { FULL_PERCENT, asRappen, exactRappenFromText, RAPPEN_PER_CHF, type Rappen } from '../common/cents'
 import { SALARY_CERTIFICATE_SIGNED_FIELD, type SalaryCertificateAmountFieldId } from './cross-border'
 
 /**
@@ -175,7 +175,7 @@ function zifferBlocks(lines: readonly string[]): Block[] {
     if (digit !== undefined) {
       blocks.push({ digit, lines: [line] })
       last = digit
-    } else if (blocks.length > 0) {
+    } else if (blocks.length > 0 && !standalonePremium(line, blocks.at(-1)!)) {
       blocks.at(-1)!.lines.push(line)
     }
   }
@@ -392,10 +392,21 @@ export function familyAllowancesIn(lines: readonly string[]): Rappen | null {
 export interface ChEmployerPremiums {
   readonly krankentaggeldArbeitgeberRappen: Rappen | null
   readonly nbuvArbeitgeberRappen: Rappen | null
+  readonly krankentaggeldArbeitgeberProzent?: number
+  readonly nbuvArbeitgeberProzent?: number
 }
 
 const BY_EMPLOYER = /(?:arbeitgeber|\bag\b)[^.]*?(?:übernommen|uebernommen|bezahlt|getragen)|(?:übernommen|uebernommen|bezahlt|getragen)[^.]*?(?:arbeitgeber|\bag\b)|vom arbeitgeber/i
 const NBU = /\bnbuv?\b|nichtberufsunfall/i
+// If the heading for remarks is missing, a separate premium can otherwise replace the
+// preceding wage. The combined AHV/IV/EO/ALV/NBUV deduction on line 9 remains intact.
+function standalonePremium(line: string, previous: Block): boolean {
+  const text = line.trimStart()
+  if (/^(?:nichtberufsunfall|ktg\b|krankentaggeldversicherung)/i.test(text)) return true
+  if (!/^nbuv?\b/i.test(text)) return false
+  return previous.digit !== 9 || !previous.lines.at(-1)?.trimEnd().endsWith('/')
+}
+
 const SICKNESS_PREMIUM = /kranken(?:tagg?eld)?|\bktg\b|tagg?eld/i
 /** An amount in CHF: Swiss or plain digits, never a percentage. Starts only where a run of digits starts (CodeQL #106): a failed try is not repeated at every digit of the run. */
 export const CHF_AMOUNT = /(?<!\d)(\d{1,3}(?:['’.\s]\d{3})+|\d+)(?:[.,](\d{2}))?(?!\s*%)/
@@ -413,6 +424,7 @@ function rappenIn(line: string): Rappen | null {
  * paid counts; a bare „NBU 608,40“ may be the employee's own premium.
  */
 export function employerPremiumsIn(lines: readonly string[]): ChEmployerPremiums {
+  const shares: { krankentaggeldArbeitgeberProzent?: number; nbuvArbeitgeberProzent?: number } = {}
   let sickness: Rappen | null = null
   let nbu: Rappen | null = null
   for (const line of lines) {
@@ -422,12 +434,19 @@ export function employerPremiumsIn(lines: readonly string[]): ChEmployerPremiums
     const sicknessAt = nbuAt ? null : SICKNESS_PREMIUM.exec(line)
     const at = nbuAt ?? sicknessAt
     if (!at) continue
-    const amount = rappenIn(line.slice(at.index + at[0].length))
-    if (amount === null) continue
-    if (nbuAt) nbu ??= amount
-    else sickness ??= amount
+    const sharePattern = /(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)\s*%/g
+    const sharesOnLine = [...line.matchAll(sharePattern)]
+    if (sharesOnLine.length > 1 || /nicht (?:vom|übernommen)|anteilig|teilweise|hälftig/i.test(line)) continue
+    const share = sharesOnLine[0] ? Number(sharesOnLine[0][1]!.replace(',', '.')) : undefined
+    const rest = line.slice(at.index + at[0].length).replace(sharePattern, '')
+    if ((share !== undefined && (share <= 0 || share > FULL_PERCENT)) || rest.includes('%')) continue
+    const amount = rappenIn(rest)
+    if (amount === null || (nbuAt ? nbu : sickness) !== null) continue
+    if (nbuAt) nbu = amount
+    else sickness = amount
+    if (share !== undefined) shares[nbuAt ? 'nbuvArbeitgeberProzent' : 'krankentaggeldArbeitgeberProzent'] = share
   }
-  return { krankentaggeldArbeitgeberRappen: sickness, nbuvArbeitgeberRappen: nbu }
+  return { krankentaggeldArbeitgeberRappen: sickness, nbuvArbeitgeberRappen: nbu, ...shares }
 }
 
 const DAILY_BENEFIT = /tagg?eld(?:er|es)?/i

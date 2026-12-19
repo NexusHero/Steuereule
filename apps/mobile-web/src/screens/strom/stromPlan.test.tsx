@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { selectionChanges, type Answers } from '@steuereule/core'
 import { EMPTY_CH_SALARY_CERTIFICATE_RESPONSE } from '../../../test/test-msw-server'
-import { visibleTiles, type TileFacts } from '../cockpit/tiles'
-import { nextOpenStep, slugOf, stepAfter, stepBefore, stepFromSlug, stepPosition, stromProgress, stromSteps, type StromStep } from './stromPlan'
+import { visibleTiles, type TileFacts } from '../shared/tiles'
+import { nextOpenStep, slugOf, stepAfter, stepBefore, stepFromSlug, stepPosition, stromProgress, stromSteps, type StromStep } from '../shared/stromPlan'
 
 const BASIS: Answers = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' }
 const LSTB_DONE = {

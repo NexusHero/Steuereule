@@ -42,7 +42,6 @@ checks the exact edges and cycles.
 - cockpit/CockpitScreen.styles → makeStyles
 - cockpit/CockpitTiles → tileRevisitFlag, useCockpitTileFacts
 - cockpit/estimateMissing → missingItems
-- cockpit/tiles → crossBorderWithGermanJob, hasGermanJobToo, tileById, tilesForFinding, PartnerFacts, TileFacts, TileId, visibleTiles
 - cross-border/CrossBorderScreen → CrossBorderScreen
 - deadlines/DeadlinesBanner → DeadlinesBanner
 - device/DeviceListSection → DeviceListSection
@@ -67,7 +66,5 @@ checks the exact edges and cycles.
 - printout/GlassFormPreview → GlassFormPreview
 - printout/OfficialFormLink → OfficialFormLink
 - privacy/styles → makePrivacyStyles
-- strom/stromPlan → nextOpenStep, stromProgress, StromStep
-- strom/stromTitles → stromStepTitle
 - workdays/WorkdaysScreen → WorkdaysScreen
 - LoginScreen → LoginScreen

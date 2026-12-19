@@ -4,7 +4,7 @@ import { decodeFilingPositions, filingInEuros, type FilingSnapshot } from '../co
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type { FilingVersionRecord, FilingVersionRepository } from './filing-version.repository.js'
 
-type Row = { userId: string; taxYear: number; number: number; filingType: string; submittedOn: string; positions: string }
+type Row = { id: string; userId: string; taxYear: number; number: number; filingType: string; submittedOn: string; positions: string }
 
 export function encodeFilingPositions(positions: FilingSnapshot['positions'], estimateAtSubmission: FilingSnapshot['estimateAtSubmission']): string {
   const snapshot = { positions, estimateAtSubmission }
@@ -13,6 +13,7 @@ export function encodeFilingPositions(positions: FilingSnapshot['positions'], es
 
 function toRecord(row: Row): FilingVersionRecord {
   return {
+    versionId: row.id,
     userId: row.userId,
     taxYear: row.taxYear,
     number: row.number,

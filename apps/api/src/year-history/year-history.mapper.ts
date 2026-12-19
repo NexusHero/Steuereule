@@ -108,6 +108,7 @@ export function toYearHistoryDto(h: YearHistory): YearHistoryResponseDto {
       submittedOn: d.submittedOn,
       assessmentDate: d.assessmentDate,
       deadline: d.deadline === null ? null : { ...d.deadline },
+      ...(d.declaredPrepayments === undefined ? {} : { declaredPrepayments: d.declaredPrepayments }),
       diff: toDiffDto(d.diff),
       lessons: d.lessons.map(toLessonDto),
     })),

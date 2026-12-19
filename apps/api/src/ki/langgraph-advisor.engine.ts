@@ -144,6 +144,12 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
   private readonly topicGate: AdvisorTopicGate
   private readonly logger = new Logger('AdvisorEngine')
 
+  private reportAttempt(slot: ResolvedAiSlotConfig, result: AdvisorModelFailure['reason'] | 'ok' | 'empty') {
+    // Whitelist the model id. No provider payload, URL, key, prompt, user or correlation id.
+    const model = /^[a-z0-9][a-z0-9._:-]{0,95}$/i.test(slot.model) ? slot.model : 'other'
+    this.logger.log(`advisor-model-v1 ${new Date().toISOString()} ${slot.provider} ${model} ${result}`)
+  }
+
   constructor(
     @Inject(AI_RUNTIME_CONFIG_SERVICE) private readonly runtimeConfig: AiRuntimeConfigService,
     @Optional() @Inject(CHAT_MODEL_FACTORY) modelFactory?: ChatModelFactory,
@@ -327,6 +333,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
     }
     const nothingAtAll = hasNoResponse()
     if (nothingAtAll) {
+      this.reportAttempt(slotConfig, 'empty')
       this.logger.warn(`advisor turn came back empty (${slotConfig.provider}/${slotConfig.model}), ${emptyRetries > 0 ? 'asking again' : 'giving up'}`)
       if (emptyRetries > 0) {
         yield { event: 'status', data: { text: 'Die Eule fragt noch einmal nach …' } }
@@ -337,6 +344,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       return
     }
 
+    this.reportAttempt(slotConfig, 'ok')
     if (replyText.length === 0) {
       // One sentence for the drafts, in the core: the service writes it again when it leaves a draft out.
       replyText = pendingActions.length > 0
@@ -407,6 +415,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       const aborted = budget.abortReason()
       if (aborted === 'client') return
       const failure = classifyModelFailure(error, aborted === 'timeout' ? 'timeout' : 'error', slotConfig.provider)
+      this.reportAttempt(slotConfig, failure.reason)
       // A provider exception may echo the full prompt. Only allow classified values into diagnostics.
       this.logger.warn(`advisor turn failed (${failure.detail}, ${failure.reason})`)
       if (progress.streamedTokenCount === 0 && canFailOver && failure.reason !== 'blocked') {

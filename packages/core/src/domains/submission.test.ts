@@ -178,6 +178,7 @@ describe('filedPositions', () => {
         estimate: { ...ESTIMATE, anrechnung, prepayments: 500, breakdown },
       })
       expect(positions.anrechnung).toBe(7_457)
+      expect(positions.vorauszahlungen).toBe(500)
     }
   })
 

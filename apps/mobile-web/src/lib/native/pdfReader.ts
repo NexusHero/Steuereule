@@ -35,7 +35,7 @@ export interface PdfReaderDeps {
  * PDF embeds beats everything; else the text layer, in reading order; and a page without one (a scan) is drawn by the
  * PDF engine and read by the system's text recognition. All on the device. The values found stay unconfirmed.
  */
-export async function readPdfOnDevice(uri: string, onProgress: ((progress: OcrProgress) => void) | undefined, deps: PdfReaderDeps): Promise<DocumentOcrResult> {
+export async function readPdfOnDevice(uri: string, onProgress: ((progress: OcrProgress) => void) | undefined, deps: PdfReaderDeps, onPages?: (pages: readonly string[], total: number) => void): Promise<DocumentOcrResult> {
   const mimeType = 'application/pdf'
   const bytes = await deps.readBytes(uri)
   const { docId, numPages } = await deps.engine.open(bytes)
@@ -53,12 +53,13 @@ export async function readPdfOnDevice(uri: string, onProgress: ((progress: OcrPr
       }
     }
 
-    const combined = layer.pages
-      .map((items) => joinPdfTextItems(items))
+    const pages = layer.pages.map(items => joinPdfTextItems(items))
+    const combined = pages
       .filter((line) => line !== '')
       .join('\n')
       .trim()
     if (countNonWhitespaceChars(combined) >= MIN_MEANINGFUL_TEXT_CHARS) {
+      onPages?.(pages, numPages)
       onProgress?.({ stage: 'done', progress: 1 })
       return { kind: 'pdf', mimeType, text: combined, usedOcrFallback: false, pagesProcessed: textLimit }
     }
@@ -76,10 +77,11 @@ export async function readPdfOnDevice(uri: string, onProgress: ((progress: OcrPr
       const image = await deps.engine.render(docId, page, ocrScaleOf(info.width, info.height))
       const lines = await deps.withPageImage(image, (imageUri) => deps.textRecognition.recognizeLines(imageUri))
       const text = lines.join('\n').trim()
-      if (text !== '') chunks.push(text)
+      chunks.push(text)
     }
     onProgress?.({ stage: 'done', progress: 1 })
-    return { kind: 'pdf', mimeType, text: chunks.join('\n').trim() || combined, usedOcrFallback: true, pagesProcessed: ocrLimit }
+    onPages?.(chunks.some(Boolean) ? chunks : pages, numPages)
+    return { kind: 'pdf', mimeType, text: chunks.filter(Boolean).join('\n').trim() || combined, usedOcrFallback: true, pagesProcessed: ocrLimit }
   } finally {
     await deps.engine.close(docId)
   }

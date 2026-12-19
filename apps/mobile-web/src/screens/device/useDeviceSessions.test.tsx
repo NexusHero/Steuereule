@@ -35,7 +35,7 @@ function wrapper({ children }: { children: ReactNode }) {
 describe('useDeviceSessions — the failure is classified, not merely survived', () => {
   it('rejects a non-JSON 200 with a decided unknown, not a stray TypeError', async () => {
     server.use(
-      http.get(`${BASE_URL}/api/auth/list-sessions`, () =>
+      http.get(`${BASE_URL}/v1/device/sessions`, () =>
         HttpResponse.text('<html>Login to the hotel wifi</html>', { status: 200, headers: { 'content-type': 'text/html' } }),
       ),
     )
@@ -51,7 +51,7 @@ describe('useDeviceSessions — the failure is classified, not merely survived',
   })
 
   it('rejects a server answer with a decided refused, carrying the status through', async () => {
-    server.use(http.get(`${BASE_URL}/api/auth/list-sessions`, () => HttpResponse.json({ code: 'SESSION_NOT_FRESH' }, { status: 403 })))
+    server.use(http.get(`${BASE_URL}/v1/device/sessions`, () => HttpResponse.json({ code: 'SESSION_NOT_FRESH' }, { status: 403 })))
 
     const { result } = renderHook(() => useDeviceSessions(), { wrapper })
     await waitFor(() => expect(result.current.sessionsQuery.isError).toBe(true))

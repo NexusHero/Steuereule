@@ -1,6 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { isLocalProductionStack } from '../common/run-locality.js'
+import { Inject, Injectable, Optional } from '@nestjs/common'
 import { InvalidInputError } from '../common/domain-error.js'
 import {
+  aggregateCertificates, type BankCertificate,
   EMPTY_CAPITAL,
   asCents, type Cents, WHOLE_EURO,
   gatedIncomeTypes,
@@ -20,6 +22,8 @@ import {
   type ChurchTaxFactor,
   type Item,
 } from '@steuereule/core'
+import { couplingVisibleTo } from '../link/partner-consent.js'
+import { PARTNER_COUPLING_REPOSITORY, type PartnerCouplingRepository } from '../link/link.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import {
   INTERVIEW_ANSWER_REPOSITORY,
@@ -27,7 +31,7 @@ import {
 } from '../interview/interview-answer.repository.js'
 import { HOUSEHOLD_ESTIMATE, type HouseholdEstimate } from './household-estimate.port.js'
 import { TAX_YEAR_REPOSITORY, type TaxYearRepository } from '../tax-year/tax-year.repository.js'
-import { CAPITAL_REPOSITORY, type CapitalRecord, type CapitalRepository } from './capital.repository.js'
+import { CAPITAL_DRAFTS, type CapitalDrafts, CAPITAL_REPOSITORY, type CapitalRecord, type CapitalRepository } from './capital.repository.js'
 import type { PutCapitalFieldDto, CapitalFieldDto } from './dto/capital-field.dto.js'
 import type { DepotClassificationDto, CapitalItemDto, CapitalResponseDto, CapitalStatusDto } from './dto/capital-response.dto.js'
 import type { MostFavourableCheckDto, MostFavourableCheckSourceDto } from './dto/most-favourable-check-response.dto.js'
@@ -143,6 +147,10 @@ function mostFavourableCheckToDto(result: GuenstigerpruefungKern<Cents>, estimat
   }
 }
 
+export function bankRegisterEnabled(env: NodeJS.ProcessEnv = process.env) {
+  return env.BANK_CERTIFICATES_ENABLED === 'true' || env.NODE_ENV !== 'production' || isLocalProductionStack(env)
+}
+
 /** Application logic for the Kapital guided mask + depot-Einordnung + the § 32d Abs. 6 Günstigerprüfung. */
 @Injectable()
 export class CapitalService {
@@ -152,6 +160,8 @@ export class CapitalService {
     @Inject(TAX_YEAR_REPOSITORY) private readonly taxYearRepository: TaxYearRepository,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(HOUSEHOLD_ESTIMATE) private readonly estimates: HouseholdEstimate,
+    @Inject(PARTNER_COUPLING_REPOSITORY) private readonly coupling?: PartnerCouplingRepository,
+    @Optional() @Inject(CAPITAL_DRAFTS) private readonly drafts?: CapitalDrafts,
   ) {}
 
   private async answers(userId: string, taxYear: number): Promise<Answers> {
@@ -180,6 +190,8 @@ export class CapitalService {
       items,
       status: statusToDto(status),
       inhaber: record?.inhaber ?? null,
+      ...(!bankRegisterEnabled() ? { bankRegisterEnabled: false } : {}),
+      ...(record?.certificates?.length ? { certificates: record.certificates } : {}),
     }
   }
 
@@ -189,6 +201,33 @@ export class CapitalService {
       await this.auditService.append({ userId, action: 'READ', resource: 'kapital' })
     }
     return this.toResponse(userId, taxYear, record)
+  }
+
+  async replaceCertificates(userId: string, taxYear: number, rows: BankCertificate[]): Promise<CapitalResponseDto> {
+    if (!bankRegisterEnabled()) throw new InvalidInputError('FIELD_VALUE_INVALID', 'Die Bankliste ist noch nicht freigeschaltet.')
+    const amounts = aggregateCertificates(rows)
+    if (!amounts) throw new InvalidInputError('FIELD_VALUE_INVALID', 'Prüfe die Namen der Banken und die Beträge.')
+    const joint = rows.some(row => row.inhaber !== 'A')
+    const visible = this.coupling ? couplingVisibleTo(await this.coupling.findByUserAndYear(userId, taxYear), userId) : null
+    if (visible?.filingType === 'zusammen' && visible.personAUserId !== userId) {
+      throw new InvalidInputError('FIELD_VALUE_INVALID', 'Die gemeinsame Bankliste wird im Konto von Person A geführt.')
+    }
+    if (joint && (visible?.filingType !== 'zusammen' || visible.personBWithheld)) {
+      throw new InvalidInputError('FIELD_VALUE_INVALID', 'Wähle für Person B zuerst die gemeinsame Veranlagung und prüfe die Zustimmung.')
+    }
+    const current = await this.repository.findForUserAndYear(userId, taxYear)
+    if (!rows.length && !current?.certificates?.length) return this.toResponse(userId, taxYear, current)
+    const depot = classifyCapitalDepot((await this.answers(userId, taxYear))['kap-depot'])
+    if (rows.length && depot.kind !== 'deutscher-broker') throw new InvalidInputError('FIELD_VALUE_INVALID', 'Wähle zuerst einen deutschen Broker aus.')
+    const amountsOrEmpty = rows.length ? amounts.total : {
+      kapitalertraege: null, sparerPauschbetrag: null, kapitalertragsteuer: null, solidaritaetszuschlag: null, kirchensteuer: null,
+    }
+    const first = rows[0]?.inhaber ?? null
+    const saved = await this.repository.replaceCertificates({
+      userId, taxYear, certificates: rows, inhaber: rows.every(row => row.inhaber === first) ? first : null, ...amountsOrEmpty,
+    })
+    if (rows.length) await this.drafts?.supersedeAnnualDrafts(userId, taxYear)
+    return this.toResponse(userId, taxYear, saved)
   }
 
   async setField(userId: string, taxYear: number, field: CapitalFieldId, dto: PutCapitalFieldDto): Promise<CapitalResponseDto> {

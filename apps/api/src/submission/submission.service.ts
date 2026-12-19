@@ -32,6 +32,7 @@ export interface SubmissionState {
   readonly submittedOn: string
   /** Undoable until a Bescheid is recorded. */
   readonly withdrawable: boolean
+  readonly versionId?: string
 }
 
 /**
@@ -69,7 +70,7 @@ export class SubmissionService {
     return { status: 'eingereicht', submittedOn: dto.submittedOn, replacedPrevious }
   }
 
-  async withdraw(userId: string, taxYear: number): Promise<void> {
+  async withdraw(userId: string, taxYear: number, versionId: string): Promise<void> {
     const [status, version] = await Promise.all([this.submissions.yearStatus(userId, taxYear), this.versions.findLatest(userId, taxYear)])
     if (version === null || status === null || !canWithdrawSubmission(status)) {
       throw new NotFoundError('SUBMISSION_NOT_FOUND', `Tax year ${taxYear} has no submission to undo.`)
@@ -77,7 +78,8 @@ export class SubmissionService {
     if (await this.hasAssessment(userId, taxYear)) {
       throw new ConflictError('SUBMISSION_HAS_ASSESSMENT', 'A Bescheid is recorded for this year; the submission can no longer be undone.')
     }
-    await this.submissions.withdraw(userId, taxYear)
+    if (!versionId || versionId !== version.versionId) throw new ConflictError('SUBMISSION_VERSION_CHANGED', 'Bitte lade die aktuelle Abgabe erneut.')
+    await this.submissions.withdraw(userId, taxYear, versionId)
   }
 
   /** Null until the user has recorded a submission in the app. */
@@ -85,7 +87,7 @@ export class SubmissionService {
     const [status, version] = await Promise.all([this.submissions.yearStatus(userId, taxYear), this.versions.findLatest(userId, taxYear)])
     if (version === null || status === null) return null
     const withdrawable = canWithdrawSubmission(status) && !(await this.hasAssessment(userId, taxYear))
-    return { status, submittedOn: version.submittedOn, withdrawable }
+    return { status, submittedOn: version.submittedOn, withdrawable, ...(version.versionId ? { versionId: version.versionId } : {}) }
   }
 
   /** A Bescheid counts once anything of it is read or its date is set; an empty row is none. */

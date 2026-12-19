@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw'
 import type { Answers } from '@steuereule/core'
 import { server } from '../../../test/test-msw-server'
 import { StromScreen } from './StromScreen'
-import type { StromStep } from './stromPlan'
+import type { StromStep } from '../shared/stromPlan'
 import { renderWithQuery } from '../../../test/test-render'
 
 const YEAR = 2025

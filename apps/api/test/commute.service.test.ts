@@ -140,6 +140,17 @@ it.each([
   expect(workExpensesAllowance(2025, data)).toBeNull()
 })
 
+it('requires explicit journeys and counts each weekday only once during concurrent jobs', async () => {
+  const service = new CommuteService(fakeRepository())
+  const overlap = { ...INPUTS, periodTo: '30.06.2025', secondFrom: '01.06.2025', secondOneWayKm: 30,
+    secondTransport: 'pkw' as const, publicHolidays: 0, vacationDays: 0, sickDays: 0, homeOfficeDays: 0 }
+  await expect(service.save('a', 2025, overlap)).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
+  const saved = await service.save('a', 2025, { ...overlap, travelDays: 100, secondTravelDays: 143 })
+  expect(saved.workdays).toMatchObject({ weekdays: 261, commuteDays: 243 })
+  await expect(service.save('a', 2025, { ...overlap, travelDays: 125, secondTravelDays: 140 }))
+    .rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
+})
+
 it('allows stated travel alongside home work with no other workplace from 2023', async () => {
   const input = { ...INPUTS, vacationDays: 60, sickDays: 0, publicHolidays: 10, homeOfficeDays: 100, travelDays: 180 }
   const service = new CommuteService(fakeRepository())

@@ -24,7 +24,7 @@ import {
   visibleTiles,
   type TileFacts,
   type TileId,
-} from './tiles'
+} from '../shared/tiles'
 
 function emptyLstb(): LstbResponseDto {
   return {

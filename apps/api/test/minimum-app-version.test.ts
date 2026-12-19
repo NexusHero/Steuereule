@@ -22,6 +22,16 @@ afterEach(async () => {
 })
 
 describe('the minimum app version (ADR-0122 rule 12)', () => {
+  it('blocks native builds before the revision rollout even during an emergency write rollback', async () => {
+    for (const env of [{}, { REQUIRE_WRITE_REVISION: 'false', MIN_APP_VERSION: '2.0.0' }]) {
+      expect(resolveMinimumAppVersion({ NODE_ENV: 'production', ...env })).toBe('2.0.1')
+    }
+    expect(resolveMinimumAppVersion({ NODE_ENV: 'production', MIN_APP_VERSION: '2.3.0' })).toBe('2.3.0')
+    app = await server(resolveMinimumAppVersion({ NODE_ENV: 'production' }))
+    const request = (version: string) => app!.inject({ method: 'GET', url: '/v1/profile', headers: { [APP_VERSION_HEADER]: version } })
+    expect((await request('2.0.0')).statusCode).toBe(426)
+    expect((await request('2.0.1')).statusCode).toBe(200)
+  })
   it('refuses an older app with 426 and the code, the minimum and a German request to update', async () => {
     app = await server('2.0.0')
     const response = await app.inject({ method: 'GET', url: '/v1/profile', headers: { [APP_VERSION_HEADER]: '1.9.9', [APP_PLATFORM_HEADER]: 'ios' } })

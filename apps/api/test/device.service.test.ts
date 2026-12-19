@@ -18,7 +18,7 @@ import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../src/auth/session-lifetime.js'
 import { isFreshSession } from '../src/auth/step-up-policy.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
 import { DEVICE_AUTHORIZATION_CLIENT_ID, DeviceService } from '../src/device/device.service.js'
-import type { RegionResolver } from '../src/device/region/region-resolver.js'
+import type { RegionResolver } from '../src/common/region/region-resolver.js'
 import { FakeDeviceCodeRepository } from './fakes/fake-device-code.repository.js'
 import { APIError } from 'better-auth'
 

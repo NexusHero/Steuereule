@@ -79,6 +79,7 @@ export interface GatheredYear {
 }
 
 export interface YearDiff {
+  readonly declaredPrepayments?: Cents
   readonly year: number
   readonly person: 'A' | 'B' | null
   readonly submittedOn: string
@@ -315,6 +316,7 @@ export class YearHistoryService {
         {
           year: g.year,
           person: f.person,
+          ...(f.version.positions.vorauszahlungen === undefined ? {} : { declaredPrepayments: f.version.positions.vorauszahlungen }),
           submittedOn: f.version.submittedOn,
           assessmentDate: date,
           deadline: date === null ? null : appealDeadline(date, today),

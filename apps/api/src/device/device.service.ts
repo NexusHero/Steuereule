@@ -5,7 +5,7 @@ import { translateDeviceApiError } from './device-api-error.js'
 import { DEVICE_CODE_REPOSITORY, type DeviceCodeRepository } from './device-code.repository.js'
 import type { DeviceCodeResponseDto } from './dto/device-code-response.dto.js'
 import type { DevicePendingResponseDto } from './dto/device-pending-response.dto.js'
-import { REGION_RESOLVER, type RegionResolver } from './region/region-resolver.js'
+import { REGION_RESOLVER, type RegionResolver } from '../common/region/region-resolver.js'
 import { deviceSessionAnchor } from './device-session-anchor.js'
 
 export const DEVICE_AUTHORIZATION_CLIENT_ID = 'steuereule-web'

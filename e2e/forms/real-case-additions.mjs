@@ -23,6 +23,7 @@
 //   Row L — a stranger's LStB in a single person's chat: Person B created from the document.
 //   Row M — the place of the upload: B's mask, a name that contradicts it is asked about.
 //   Row N — a user without a name: „Bist du …?“, the name goes into the profile (N1).
+import { selectAnnualRate } from '../harness/annual-rate.mjs'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail } from '../harness/rate-limit.mjs'
@@ -184,10 +185,7 @@ async function main() {
     await answer(api, YEAR, [['ch-wohnsitz', 'Deutschland'], ['ch-nichtrueckkehrtage', '0']])
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/schweiz`, { waitUntil: 'networkidle' })
     await visible(page, 'ch-wechselkurs-jahresdurchschnitt', 'Row C')
-    await page.locator(tid('ch-wechselkurs-jahresdurchschnitt')).click()
-    const savedRate = page.waitForResponse((r) => r.url().includes('/ch-lohnausweis/wechselkurs') && r.request().method() === 'PUT', { timeout: 15_000 })
-    await page.locator(tid('ch-wechselkurs-speichern')).click()
-    if (!(await savedRate).ok()) fail('Row C: saving the annual average rate should succeed')
+    await selectAnnualRate(page, YEAR, 'A', 1.065)
     const ch = await call(api, 'GET', `/v1/steuerjahre/${YEAR}/ch-lohnausweis`)
     if (!JSON.stringify(ch).includes('"2025"')) fail(`Row C: the annual average (month "2025") should be stored, got ${JSON.stringify(ch).slice(0, 300)}`)
     console.log(`[${TAG}] ✅ Row C — the annual average rate is offered and saved`)

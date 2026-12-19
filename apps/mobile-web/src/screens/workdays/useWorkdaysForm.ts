@@ -6,6 +6,7 @@ import {
   commuteIncomplete,
   hasSecondWay,
   validCommutePeriods,
+  employmentCoverage,
   effectivePublicHolidays,
   holidaysOnWorkdays,
   commuteCalendarByWay,
@@ -77,7 +78,12 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const [otherWorkplaceAvailable, setOtherWorkplaceAvailable] = useState<boolean | null>(saved?.otherWorkplaceAvailable ?? null)
   const [claimHomeOffice, setClaimHomeOffice] = useState(saved?.claimHomeOffice ?? true)
   const [secondRegion, setSecondRegion] = useState<HolidayRegion | null>((saved?.secondPublicHolidayRegion as HolidayRegion | null) ?? null)
-  const [manualHolidays, setManualHolidays] = useState(saved?.publicHolidays != null)
+  const [manualHolidays, setManualHolidays] = useState(() => {
+    if (saved?.publicHolidays == null) return false
+    if (!saved.publicHolidayRegion && !saved.secondPublicHolidayRegion) return true
+    // Older builds stored the displayed suggestion too. Only a different count indicates an override.
+    return saved.publicHolidays !== effectivePublicHolidays(taxYear, { ...saved, publicHolidays: null, workdays })
+  })
   const [takenOver, setTakenOver] = useState(false)
 
   // F4: suggest the holidays that fall on the chosen working days; the user confirms or corrects them.
@@ -111,15 +117,17 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
       // The holidays fall on other days this year: recount them for the new year.
       setPublicHolidays(String(holidaysOnWorkdays(taxYear, priorRegion, days)))
     }
+    setManualHolidays(false)
     setTakenOver(true)
   }
 
-  const singleEnd = saved && !hasSecondWay(saved) ? saved.periodTo ?? null : null
+  const [firstFrom, setFirstFrom] = useState(saved?.periodFrom ?? '')
+  const [lastUntil, setLastUntil] = useState(() => (saved && hasSecondWay(saved) ? saved.secondTo : saved?.periodTo) ?? '')
   function routePeriods() {
     return {
       publicHolidayRegion: region, secondPublicHolidayRegion: changed ? secondRegion : null,
-      periodFrom: saved?.periodFrom, periodTo: changed ? dateOrNull(firstUntil) : singleEnd,
-      secondFrom: changed ? dateOrNull(secondFrom) : null, secondTo: changed ? saved?.secondTo : null,
+      periodFrom: dateOrNull(firstFrom), periodTo: dateOrNull(changed ? firstUntil : lastUntil),
+      secondFrom: changed ? dateOrNull(secondFrom) : null, secondTo: changed ? dateOrNull(lastUntil) : null,
     }
   }
   const periods = routePeriods()
@@ -159,13 +167,20 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const anyUnreadable = Object.values(unreadable).some(Boolean)
   const oneWayKm = integerFrom(km)
   const secondOneWayKm = changed ? integerFrom(secondKm) : null
-  function routeDatesValid() {
-    return (!changed || (validDate(firstUntil) && validDate(secondFrom) && !!firstUntil.trim() && !!secondFrom.trim())) &&
-      validCommutePeriods(taxYear, periods)
-  }
-  const datesValid = routeDatesValid()
   const firstTravel = travelDaysOf(travelDays)
   const secondTravel = changed ? travelDaysOf(secondTravelDays) : null
+  function simultaneousMonths() {
+    return changed && periods.periodTo && periods.secondFrom ? employmentCoverage(taxYear, [
+    { from: periods.periodFrom, to: periods.periodTo }, { from: periods.secondFrom, to: periods.secondTo },
+  ])?.flatMap((month, index) => month.parallel ? [{ month: index + 1, days: month.parallel }] : []) ?? [] : []
+  }
+  const parallelMonths = simultaneousMonths()
+  function routeDatesValid() {
+    return validDate(firstFrom) && validDate(lastUntil) &&
+      (!changed || (periods.periodTo !== null && periods.secondFrom !== null)) &&
+      validCommutePeriods(taxYear, { ...periods, travelDays: firstTravel, secondTravelDays: secondTravel })
+  }
+  const datesValid = routeDatesValid()
   const secondFromDate = dateOrNull(secondFrom)
   const open = commuteIncomplete({
     ...attendance, ...periods, oneWayKm, transport, travelDays: firstTravel, secondOneWayKm,
@@ -199,7 +214,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     oneWayKm,
     transport,
     workplace: workplace.trim() === '' ? null : workplace.trim(),
-    publicHolidays: holidayCount.trim() === '' ? null : int(holidayCount),
+    publicHolidays: !manualHolidays || holidayCount.trim() === '' ? null : int(holidayCount),
     publicHolidayRegion: region,
     professionalBodiesEur: parseGermanAmount(bodies),
     professionalBodiesNote: note(bodiesNote),
@@ -208,12 +223,13 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     accountFeesEur: parseGermanAmount(accountFees),
     otherWorkExpensesEur: parseGermanAmount(other),
     otherWorkExpensesNote: note(otherNote),
-    periodTo: changed ? dateOrNull(firstUntil) : singleEnd,
-    ...(saved?.secondTo && !changed ? { secondTo: null } : {}),
+    periodFrom: periods.periodFrom,
+    periodTo: periods.periodTo,
+    secondTo: periods.secondTo,
     secondOneWayKm,
     secondTransport: changed ? secondTransport : null,
     secondWorkplace: changed ? note(secondWorkplace) : null,
-    secondFrom: changed ? dateOrNull(secondFrom) : null,
+    secondFrom: periods.secondFrom,
     travelDays: firstTravel,
     secondTravelDays: secondTravel,
     shortestRouteConfirmed: shortest && oneWayKm !== null ? true : null,
@@ -306,6 +322,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
 
   return {
     fields: {
+      firstFrom, setFirstFrom, lastUntil, setLastUntil,
       workdays, vacation, setVacation, sick, setSick, homeOffice, setHomeOffice, km, setKm,
       travelDays, setTravelDays, shortest, setShortest, secondTravelDays, setSecondTravelDays, secondShortest, setSecondShortest,
       transport, setTransport, workplace, setWorkplace, changed, setChanged, firstUntil, setFirstUntil,
@@ -317,7 +334,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
       claimHomeOffice, setClaimHomeOffice, otherWorkplaceAvailable, setOtherWorkplaceAvailable, secondRegion,
       selectSecondRegion: (value: HolidayRegion) => { setManualHolidays(false); setSecondRegion(value) },
     },
-    derived: { calendar, open, oneWayKm, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance },
+    derived: { calendar, parallelMonths, open, oneWayKm, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance },
     takenOver,
     moving,
     saveError,
@@ -396,7 +413,7 @@ function useCommuteRoutes(saved: WorkdaysFormInput['saved']) {
   const [workplace, setWorkplace] = useState(saved?.workplace ?? '')
   // A change of job during the year (ADR-0079): the first way ends, a second one starts.
   const [changed, setChanged] = useState(() => !!saved && hasSecondWay(saved))
-  const [firstUntil, setFirstUntil] = useState(saved?.periodTo ?? '')
+  const [firstUntil, setFirstUntil] = useState(() => saved && hasSecondWay(saved) ? saved.periodTo ?? '' : '')
   const [secondKm, setSecondKmText] = useState(textFrom(saved?.secondOneWayKm))
   function setSecondKm(value: string) {
     setSecondKmText(value)

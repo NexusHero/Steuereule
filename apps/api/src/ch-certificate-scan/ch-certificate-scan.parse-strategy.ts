@@ -1,10 +1,10 @@
+import { employerPremiumReview } from '../receipt/parse/employer-premiums.js'
 import { holderWithoutPartner } from './document-holder.js'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { z } from 'zod'
 import {
   applyChCertificateTextFallback,
   chfFromRappen,
-  type Rappen,
   type ChDailyBenefitRemark,
   certificateHolderPerson,
   parseChSalaryCertificateText,
@@ -285,16 +285,9 @@ function summaryOf(read: ChCertificateRead, person: 'A' | 'B', fields: readonly 
   return lines.join('\n')
 }
 
-/** The employer's premiums of a remark as drafts: the share (100 %, „übernommen“) and the amount, both to be checked. */
 function employerPremiumDrafts(premiums: ChCertificateRead['employerPremiums']) {
-  const drafts: { field: string; label: string; value: number; status: 'pruefen'; reason: null }[] = []
-  const add = (percent: string, chf: string, amount: Rappen | null, what: string) => {
-    if (amount === null) return
-    drafts.push({ field: percent, label: `${what}: Anteil des Arbeitgebers (%)`, value: 100, status: 'pruefen', reason: null })
-    drafts.push({ field: chf, label: `${what}: Beitrag des Arbeitgebers (CHF)`, value: chfFromRappen(amount), status: 'pruefen', reason: null })
-  }
-  add('krankentaggeldArbeitgeberProzent', 'krankentaggeldArbeitgeberChf', premiums.krankentaggeldArbeitgeberRappen, 'Krankentaggeldversicherung')
-  add('nbuvArbeitgeberProzent', 'nbuvArbeitgeberChf', premiums.nbuvArbeitgeberRappen, 'Nichtberufsunfallversicherung')
-  return drafts
+  return employerPremiumReview(premiums).map(({ field, label, value }) => ({
+    field, label, value: typeof value === 'string' ? Number(value) : chfFromRappen(value.rappen),
+    status: 'pruefen' as const, reason: null,
+  }))
 }
-

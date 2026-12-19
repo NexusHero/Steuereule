@@ -134,10 +134,9 @@ const CROSS_AREA_BASELINE = JSON.parse(fs.readFileSync(path.join(SRC, 'architect
 
 /**
  * The areas that still import each other round in a circle. Shrink-only like the baseline above: an area that
- * leaves the circle is struck from here, and no area may join it. Only the strom plan and
- * the cockpit tiles still read each other.
+ * leaves the circle is struck from here, and no area may join it.
  */
-const AREAS_ON_A_CYCLE: readonly string[] = ['cockpit', 'strom']
+const AREAS_ON_A_CYCLE: readonly string[] = []
 
 function baselineDiff(actual: readonly string[], baseline: readonly string[]): { added: string[]; removed: string[] } {
   return { added: actual.filter((entry) => !baseline.includes(entry)), removed: baseline.filter((entry) => !actual.includes(entry)) }

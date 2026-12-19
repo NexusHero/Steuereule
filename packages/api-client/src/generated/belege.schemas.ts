@@ -80,6 +80,7 @@ export const ReceiptProcessingDtoReason = {
   dublette: 'dublette',
   blockiert: 'blockiert',
   kein_steuerjahr: 'kein_steuerjahr',
+  bankliste: 'bankliste',
   anderes_konto: 'anderes_konto',
   lesefehler: 'lesefehler',
   unlesbar: 'unlesbar',

@@ -1,3 +1,4 @@
+import { employerPremiumReview } from '../../receipt/parse/employer-premiums.js'
 import { paymentFields, taxDocumentValue } from '../../common/tax-document-value.js'
 import { outputValue } from '../money.js'
 import {
@@ -76,9 +77,13 @@ export function readDocument(rawText: string, taxYear: number) {
     case 'chLohnausweis': {
       const read = parseChSalaryCertificateText(rawText)
       const entries = Object.entries(read.fields)
-      const pruefen = entries.flatMap(([feld, item]) =>
+      const signed = entries.flatMap(([feld, item]) =>
         item.status === 'pruefen' ? [{ feld, wert: { rappen: item.value }, grund: item.reason }] : [],
       )
+      const premiums = employerPremiumReview(read.employerPremiums).map(({ field, value }) => ({
+        feld: field, wert: value, grund: 'Arbeitgeberanteil und Beitrag anhand der Bemerkung prüfen.',
+      }))
+      const pruefen = [...signed, ...premiums]
       const safe = result('chLohnausweis', read.taxYear, {
         ...Object.fromEntries(entries.filter(([, item]) => item.status === 'ok').map(([field, item]) => [field, { rappen: item.value }])),
         familienzulagenChf: read.familyAllowancesRappen === null ? null : { rappen: read.familyAllowancesRappen },

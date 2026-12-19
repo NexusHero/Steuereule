@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MasterDataResponseDto } from '@steuereule/api-client'
-import { derivePersonas } from './personas'
+import { derivePersonas } from '../shared/personas'
 
 function md(familienstand: MasterDataResponseDto['familienstand']): MasterDataResponseDto {
   return {

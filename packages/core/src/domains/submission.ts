@@ -165,6 +165,7 @@ export function filedPositions(input: FiledPositionsInput<Cents>): FiledReturn<C
       anrechnung: credited,
       erstattung: estimateMidpointCents(e.result),
     })
+    if (e.prepayments !== undefined) out.vorauszahlungen = e.prepayments
     if (reduction35a > 0) out.steuerermaessigung35a = reduction35a
     // Church tax is frozen only once the estimate knows it; an open church tax is not declared as 0.
     if (e.churchTax?.kind === 'spanne') out.kirchensteuer = estimateMidpointCents(e.churchTax.due)

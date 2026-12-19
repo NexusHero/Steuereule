@@ -13,6 +13,7 @@ import { textRecognition, type TextRecognition } from './native/textRecognition'
 export { detectDocumentMimeType, type DocumentOcrResult, type OcrProgress, type OcrStage }
 
 export interface ExtractDocumentTextOptions {
+  readonly onPages?: (pages: readonly string[], total: number) => void
   readonly mimeType?: string
   readonly fileName?: string
   readonly onProgress?: (progress: OcrProgress) => void
@@ -44,7 +45,7 @@ export async function extractDocumentTextOnDevice(file: Blob, options: ExtractDo
     return { kind: 'xml', mimeType, text, usedOcrFallback: false, pagesProcessed: 0, einvoice: true }
   }
 
-  if (mimeType === 'application/pdf') return readPdfOnDevice(uri, options.onProgress, options.deps?.pdfReader ?? (await import('./native/pdfReaderDevice.native')).devicePdfReaderDeps)
+  if (mimeType === 'application/pdf') return readPdfOnDevice(uri, options.onProgress, options.deps?.pdfReader ?? (await import('./native/pdfReaderDevice.native')).devicePdfReaderDeps, options.onPages)
 
   const recognition = options.deps?.textRecognition ?? textRecognition
   if (!recognition.isSupported) throw new Error('This device has no text recognition.')

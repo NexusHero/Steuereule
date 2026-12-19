@@ -22,4 +22,4 @@
 
 **Entscheidung:** (a) E-Mail/Google/Apple-Login reicht für 1.0; Identitätsprüfung (IdNr-Abgleich, Zertifikat) kommt erst mit der echten ELSTER-Abgabe (2.0). (b) Multi-Device ohne Geräteverwaltung — wer eingeloggt ist, ist drin; keine Session-Liste, kein Remote-Logout, keine 2FA in 1.0.
 
-**Konsequenzen:** Keine neuen Screens. 2.0-Readme: Identitäts-Flow + Geräteverwaltung als Voraussetzung der Abgabe notieren.
+**Aktualisierung vom 19.12.2026** · REQ-014 ersetzt die Aussage zur Geräteverwaltung in Absatz b. Das Profil zeigt aktive Geräte und ermöglicht die Abmeldung einzelner Sitzungen. Neue Geräte können nach Prüfung des Codes freigegeben werden. Für die Anmeldung mit Passwort gilt die Pflicht zum zweiten Faktor gemäß ADR-0117. Der oben beschriebene ursprüngliche Umfang ist historisch.

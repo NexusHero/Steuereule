@@ -99,6 +99,85 @@ function mockReceipts(data: ReceiptResponseDto[], status = 200) {
   server.use(status === 200 ? receiptInboxHandler(data) : http.get(RECEIPTS_URL, () => HttpResponse.json(data, { status })))
 }
 
+it('explains why the bank list owns the amount and holder without calling the receipt unusable', async () => {
+  mockReceipts([{ ...ASSIGNED, id: 'taxbank', fileName: 'bank.pdf', kind: 'Steuerbescheinigung',
+    assignment: { kind: 'zugeordnet', taxYear: 2025 },
+    processing: { ...ASSIGNED.processing, state: 'nichts_verwertbar', reason: 'bankliste', open: false },
+  }])
+  renderReceipts()
+  expect((await screen.findByTestId('receipt-taxbank-stand')).textContent).toBe('Steuerbescheinigung für die Bankliste erkannt')
+  expect(screen.getByTestId('receipt-taxbank-grund').textContent).toContain('Bankbescheinigungen bearbeiten')
+  expect(screen.getByText('Zugeordnet: 2025')).toBeTruthy()
+  expect(screen.queryByTestId('beleg-inhaber-taxbank')).toBeNull()
+})
+
+it('reviews consecutive workplaces, partner overlaps, family allowances and assignments without duplicating annual wages', async () => {
+  const field = { actionId: 'wage', screen: 'lstb', field: 'bruttoarbeitslohn', person: 'A', taxYear: 2025, value: '37654.23', instance: null, label: 'Bruttolohn' } as const
+  const current: ReceiptResponseDto = { ...ASSIGNED, assignment: { kind: 'zugeordnet', taxYear: 2025 }, holders: ['A'], holderTaxYear: 2025 }
+  mockReceipts([
+    current,
+    { ...current, id: 'pension1', fileName: 'rente1.pdf', kind: 'Rentenbezugsmitteilung' },
+    { ...current, id: 'pension2', fileName: 'rente2.pdf', kind: 'Rentenbezugsmitteilung' },
+    ...[1, 2, 3].map(n => ({ ...current, id: 'prior' + n, fileName: 'alt' + n + '.pdf', holderTaxYear: 2024,
+      kind: 'Rentenbezugsmitteilung' as const, assignment: { kind: 'zugeordnet' as const, taxYear: 2024 } })),
+    { ...current, id: 'south', fileName: 'sued.pdf', kind: 'Steuerbescheinigung' },
+    { ...current, id: 'gifts', fileName: 'spenden.pdf', kind: 'Sonstiges', filledFields: [
+      { ...field, screen: 'interview', field: 'spenden-betrag', label: 'Spenden', value: '170' },
+      { ...field, screen: 'interview', field: 'fortbildung-kosten', label: 'Fortbildung', value: '200' },
+      { ...field, screen: 'interview', field: 'umzug-kosten', label: 'Umzug', value: '300' },
+    ] },
+    { ...current, id: 'a', fileName: 'erst.pdf', kind: 'Lohnsteuerbescheinigung', filledFields: [field] },
+    { ...current, id: 'b', fileName: 'korrigiert.pdf', kind: 'Lohnsteuerbescheinigung', filledFields: [{ ...field, actionId: 'other', value: '38000' }] },
+    { ...ASSIGNED, id: 'prev', fileName: 'alt.pdf', assignment: { kind: 'zugeordnet', taxYear: 2024 } },
+  ])
+  server.use(
+    http.get('*/v1/steuerjahre/:year/kopplung', () => HttpResponse.json({ filingType: 'zusammen' })),
+    http.get('*/v1/steuerjahre/:year/arbeitsweg', ({ request, params }) => HttpResponse.json({ inputs: {
+      publicHolidayRegion: 'BW', periodTo: '31.10.' + params.year,
+      secondFrom: (request.url.includes('person=B') ? '31.10.' : '01.11.') + params.year, secondPublicHolidayRegion: 'ZH',
+    } })),
+    http.get('*/v1/steuerjahre/:year/lstb', () => HttpResponse.json({ bruttoarbeitslohn: { kind: 'erfasst', value: 37654.23 } })),
+    http.get('*/v1/steuerjahre/:year/ch-lohnausweis', () => HttpResponse.json({
+      items: [{ kind: 'Bruttolohn', amountChf: 9221, amountEur: 9500, exchangeRate: { rate: 1.03 } }],
+      nGre: { familienzulagenChf: 222.25, familienzulagenImBruttolohn: true },
+    })),
+    http.get('*/v1/steuerjahre/:year/interview', () => HttpResponse.json({ answers: {
+      job: 'Angestellt', 'partner-job': 'Angestellt',
+      spenden: 'Ja', 'spenden-betrag': '170', fortbildung: 'Nein', 'fortbildung-kosten': '200', umzug: 'Ja', 'umzug-kosten': '450',
+    } })),
+    http.get('*/v1/steuerjahre/:year/kapital', () => HttpResponse.json({ kapitalertraege: { kind: 'erfasst', value: 250 }, certificates: [
+      { name: 'Süd', inhaber: 'A', kapitalertraege: 120, receiptId: 'south' }, { name: 'Nord', inhaber: 'B', kapitalertraege: 130 },
+    ] })),
+    http.get('*/v1/steuerjahre/:year/rente', () => HttpResponse.json({ jahresbetrag: { kind: 'offen' } })),
+    http.get('*/v1/steuerjahre/:year/vermietung', () => HttpResponse.json({ properties: [] })),
+  )
+  renderReceipts()
+  fireEvent.click(await screen.findByTestId('review-evidence'))
+  expect(await screen.findAllByText(/11 .*CH ZH/)).toHaveLength(2)
+  expect(screen.getAllByText(/DE · Bruttolohn · 37\.654,23/)).toHaveLength(2)
+  expect(screen.getAllByText(/222,25.*enthalten/)).toHaveLength(2)
+  expect(screen.getAllByText(/parallel.*1/)).toHaveLength(1)
+  expect(await screen.findByText(/Süd · A · 120,00/)).toBeTruthy()
+  expect(screen.getByText(/Nord · B · 130,00/)).toBeTruthy()
+  expect(screen.getByText(/sued.pdf · Zuordnung prüfen/)).toBeTruthy()
+  expect(screen.getAllByText(/Kein passender Nachweis · Beleg in der Bankliste/)).toHaveLength(1)
+  expect(screen.getAllByText(/Jahresrente/)).toHaveLength(1)
+  expect(screen.getByText('Rentenbeleg 1')).toBeTruthy()
+  expect(screen.getByText('Rentenbeleg 2')).toBeTruthy()
+  expect(screen.getByText(/Im Vorjahr waren 3 Rentenbelege zugeordnet, jetzt 2/)).toBeTruthy()
+  expect(screen.getByText(/erst.pdf · Übernahme stimmt/)).toBeTruthy()
+  expect(screen.getByText(/korrigiert.pdf · Feld nach Übernahme geändert/)).toBeTruthy()
+  expect(screen.getByText(/Vorjahr prüfen.*alt.pdf/)).toBeTruthy()
+  expect(screen.getByText(/spenden.pdf · Thema aktiv und Betrag übernommen/)).toBeTruthy()
+  expect(screen.getByText(/spenden.pdf · Thema nicht aktiviert/)).toBeTruthy()
+  expect(screen.getByText(/spenden.pdf · Feld nach Übernahme geändert/)).toBeTruthy()
+  fireEvent.click(screen.getByTestId('evidence-focus-a'))
+  expect(await screen.findByText('erst.pdf')).toBeTruthy()
+  expect(screen.queryByText('korrigiert.pdf')).toBeNull()
+  fireEvent.click(screen.getByTestId('evidence-reset'))
+  expect(await screen.findByText('korrigiert.pdf')).toBeTruthy()
+})
+
 function mockReceiptsError() {
   server.use(http.get(RECEIPTS_URL, () => HttpResponse.error()))
 }

@@ -1,5 +1,5 @@
 import { revealLogin } from '../harness/disclosures.mjs'
-// #450 Teil 2A — navigation efficiency, before (#443) and after: 5 personas × 4 tasks.
+// #450 Teil 2A — navigation efficiency, before (#443) and after: 5 personas × 4 shared tasks.
 //
 //   node e2e/navigation-efficiency/measure.mjs                     # this checkout ("neu"); gate against budgets.json
 //   NAV_VARIANT=baseline NAV_ROOT=<worktree at baseline/pre-443> \
@@ -8,7 +8,8 @@ import { revealLogin } from '../harness/disclosures.mjs'
 //
 // Tasks (the same for both variants, see docs/testing/navigation-before-after.html):
 //   1 Erster Durchlauf — the persona's own scenario script of that commit, from registration to the
-//     printout screen (both commits ship 01, 02, 04, 05, 07). Counted is everything the script does.
+//     first verified printout (both commits ship 01, 02, 04, 05, 07). Scenario 01 now continues
+//     with a separate task, nach-abgabe, for the later correction and PDF comparison.
 //   2 Korrektur        — from the cockpit, change the primary amount (gross wage, Lohnausweis or capital
 //                        income) and get back to the cockpit.
 //   3 Unterbrechung    — inside the second mask, type a value, go to Belege and back, finish the mask.
@@ -43,7 +44,6 @@ export const PERSONAS = [
   { key: 'meyer', label: 'Meyer Rentner (#05)', scenario: '05-hans-meyer-rentner-kapital.mjs', fn: 'runScenario05', fixed: null, amount: { field: 'kapital-kapitalertraege', tile: 'kapital', old: 'cockpit-kapital' }, mask: { field: 'kapital-sparerPauschbetrag', tile: 'kapital', old: 'cockpit-kapital' } },
   { key: 'richter', label: 'Richter alleinerziehend (#07)', scenario: '07-david-richter-alleinerziehend.mjs', fn: 'runScenario07', fixed: null, amount: { field: 'lstb-bruttoarbeitslohn', tile: 'lstb', old: 'tunnel' }, mask: { field: 'arbeitstage-km', tile: 'arbeitsweg', old: 'tunnel' } },
 ]
-export const TASKS = ['erster-durchlauf', 'korrektur', 'unterbrechung', 'wiedereinstieg']
 
 /** The old tunnel's "next" buttons, in the order the tunnel shows them. */
 const OLD_FORWARD = ['lstb-weiter', 'ch-lohnausweis-weiter', 'arbeitstage-weiter', 'kinder-weiter', 'plausibilitaet-weiter', 'veranlagungsartenvergleich-weiter', 'kapital-weiter', 'rente-weiter']
@@ -129,11 +129,17 @@ async function measurePersona(browser, stack, persona) {
   const meter = createMeter()
   if (persona.fixed) stack.sql(`DELETE FROM "User" WHERE ${whereEmail(persona.fixed)}`)
 
-  // 1 — the scenario script of this commit, metered as a whole.
+  // Keep the first return comparable to the original task ending at the verified PDF.
+  // When the scenario continues into a correction and comparison, measure that work too.
   const scenario = await import(pathToFileURL(join(ROOT, 'e2e/scenarios', persona.scenario)).href)
   meter.reset()
-  await scenario[persona.fn](meter.wrapBrowser(browser), stack.webOrigin, stack.sql)
-  results['erster-durchlauf'] = meter.read()
+  await scenario[persona.fn](meter.wrapBrowser(browser), stack.webOrigin, stack.sql, {
+    onFirstPrint() {
+      results['erster-durchlauf'] = meter.read()
+      meter.reset()
+    },
+  })
+  results[results['erster-durchlauf'] ? 'nach-abgabe' : 'erster-durchlauf'] = meter.read()
   const email = persona.fixed ?? meter.lastEmail()
   if (!email) throw new Error(`${persona.key}: could not tell which account the scenario created`)
   stack.sql(verifyEmailSql(email))
@@ -241,7 +247,7 @@ async function main() {
     for (const persona of PERSONAS.filter((p) => !only || p.key === only)) {
       console.log(`[navigation] ${VARIANT} — ${persona.label}`)
       report.personas[persona.key] = await measurePersona(browser, stack, persona)
-      for (const task of TASKS) {
+      for (const task of Object.keys(report.personas[persona.key])) {
         const s = report.personas[persona.key][task]
         console.log(`[navigation]   ${task.padEnd(17)} ${String(s.interactions).padStart(4)} interactions (${s.clicks} clicks, ${s.keys} keys), ${s.screens} screens, ${(s.ms / 1000).toFixed(1)} s${s.maskOpenMs ? `, mask open ${s.maskOpenMs} ms` : ''}`)
       }

@@ -126,6 +126,19 @@ it('flags negative line 7 for review in signed rappen without proposing it as an
   expect(report).toMatchObject({ pruefen: expect.arrayContaining([{ feld: 'andere-leistungen', wert: { rappen: -11840 }, grund: 'negative' }]) })
 })
 
+it('keeps employer premiums and the share inferred from Swiss remarks separate for review', () => {
+  const certificate = "Lohnausweis - Certificat de salaire - Certificato di salario\n1. Lohn 85 000.01 CHF\n8 Bruttolohn total = 85 000.01\n"
+  const report = reader.readDocument(certificate + '15. Bemerkungen Krankentaggeld 1.234,56 vom Arbeitgeber übernommen\nNBU 608,40 vom Arbeitgeber übernommen', 2025)
+  expect(report).toMatchObject({ pruefen: [
+    { feld: 'krankentaggeldArbeitgeberProzent', wert: '100' },
+    { feld: 'krankentaggeldArbeitgeberChf', wert: { rappen: 123456 } },
+    { feld: 'nbuvArbeitgeberProzent', wert: '100' },
+    { feld: 'nbuvArbeitgeberChf', wert: { rappen: 60840 } },
+  ] })
+  expect(report.felder.some(item => item.feld.includes('Arbeitgeber'))).toBe(false)
+  expect(reader.readDocument(certificate + 'NBU 608,40', 2025)).toMatchObject({ pruefen: [] })
+})
+
 it('reports grouped Swiss amounts and family allowances directly in Rappen', () => {
   const report = reader.readDocument("Lohnausweis - Certificat de salaire - Certificato di salario\n1. Lohn 85 000.01 CHF\n8 Bruttolohn total = 85 000.01\n15. Bemerkungen Kinderzulagen 200,01", 2025)
   expect(report.felder).toEqual(expect.arrayContaining([

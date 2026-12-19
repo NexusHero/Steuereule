@@ -10,12 +10,13 @@ import { LoadingState, ErrorState, LoadFailedState, SuccessState } from '../shar
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 
 export interface DeviceApprovalScreenProps {
+  readonly onProfile?: (() => void) | undefined
   readonly userCode: string
 }
 
 type ApproveState = 'idle' | 'approving' | 'approved' | 'error' | 'step-up'
 
-export function DeviceApprovalScreen({ userCode }: DeviceApprovalScreenProps) {
+export function DeviceApprovalScreen({ userCode, onProfile }: DeviceApprovalScreenProps) {
   const t = useTheme()
   const bp = useBreakpoint()
   const { t: tr, i18n } = useTranslation(APP_NS)
@@ -60,7 +61,8 @@ export function DeviceApprovalScreen({ userCode }: DeviceApprovalScreenProps) {
   }
 
   if (approveState === 'approved' || pending.status === 'approved') {
-    return <SuccessState bp={bp} heading={tr('device.approval.approved.heading')} message={tr('device.approval.approved.body')} />
+    return <SuccessState bp={bp} heading={tr('device.approval.approved.heading')} message={tr('device.approval.approved.body')}
+      action={onProfile ? { label: tr('device.approval.approved.profile'), onPress: onProfile } : undefined} />
   }
 
   if (pending.status !== 'pending') {

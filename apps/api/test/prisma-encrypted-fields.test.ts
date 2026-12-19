@@ -192,6 +192,7 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   { model: 'Capital', field: 'kapitalertragsteuer', encrypt: true, strictDecryption: true },
   { model: 'Capital', field: 'solidaritaetszuschlag', encrypt: true, strictDecryption: true },
   { model: 'Capital', field: 'kirchensteuer', encrypt: true, strictDecryption: true },
+  { model: 'Capital', field: 'certificates', encrypt: true, strictDecryption: true },
   { model: 'Commute', field: 'workplace', encrypt: true, strictDecryption: true },
   { model: 'Commute', field: 'secondWorkplace', encrypt: true, strictDecryption: true },
   { model: 'Commute', field: 'professionalBodiesEur', encrypt: true, strictDecryption: true },
@@ -281,6 +282,7 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   // ADR-0109: who the customers are. A database leak alone must not say.
   { model: 'User', field: 'name', encrypt: true, strictDecryption: true },
   { model: 'User', field: 'email', encrypt: true, strictDecryption: true },
+  { model: 'Session', field: 'loginRegion', encrypt: true, strictDecryption: true },
   { model: 'Session', field: 'ipAddress', encrypt: true, strictDecryption: true },
   { model: 'Session', field: 'userAgent', encrypt: true, strictDecryption: true },
   // API-19: the desktop's address and browser of a device sign-in, like the session's own.

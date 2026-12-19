@@ -13,7 +13,7 @@ describe('PrismaSubmissionRepository and the legal hold', () => {
       filingVersion: {
         findFirst: async () => (note('version.findFirst'), null),
         findMany: async () => (note('version.findMany'), [{ id: 'v-old' }]),
-        deleteMany: async () => (note('version.deleteMany'), { count: 1 }),
+        delete: async () => note('version.delete'),
         create: async () => (note('version.create'), { id: 'v-new', userId: 'u1', submittedOn: '2026-03-14' }),
       },
       taxYear: { update: async () => note('taxYear.update') },
@@ -31,6 +31,9 @@ describe('PrismaSubmissionRepository and the legal hold', () => {
     await runAsDatabaseUser('u1', () =>
       repository.record({ userId: 'u1', taxYear: 2025, filingType: 'einzel', submittedOn: '2026-03-14', positions: {}, estimateAtSubmission: null }),
     )
+    expect(seen.some(s => s.query === 'hold.deleteMany')).toBe(false)
+    await runAsDatabaseUser('u1', () => repository.withdraw('u1', 2025, 'v-old'))
+    expect(seen.filter(s => s.query === 'hold.deleteMany')).toHaveLength(1)
     const user = { kind: 'user', userId: 'u1' }
     const hold = { kind: 'system', reason: 'legal-hold' }
     expect(seen.filter((s) => s.query.startsWith('hold.')).map((s) => s.identity)).toEqual([hold, hold, hold])

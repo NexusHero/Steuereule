@@ -103,14 +103,16 @@ function* settlementRows(lines: string[]) {
   }
 }
 
-export function parseAssessmentNotice(text: string): AssessmentNoticeRead {
+export function parseAssessmentNotice(text: string, observe?: (id: AssessmentPositionId, amount: Cents) => void): AssessmentNoticeRead {
   const lines = (text ?? '').normalize('NFC').split(/\r?\n/)
   const head = lines.findIndex((l) => EXPLANATIONS_HEAD.test(l))
   const body = head === -1 ? lines : lines.slice(0, head)
   const positions: Partial<Record<AssessmentPositionId, Cents>> = {}
   const review = new Map<AssessmentPositionId, Cents>()
   const take = (id: AssessmentPositionId, value: Cents | undefined) => {
-    if (value === undefined || positions[id] !== undefined || review.has(id)) return
+    if (value === undefined) return
+    if (matchesAssessmentStep(id, value)) observe?.(id, value)
+    if (positions[id] !== undefined || review.has(id)) return
     if (matchesAssessmentStep(id, value)) positions[id] = value
     else review.set(id, value)
   }

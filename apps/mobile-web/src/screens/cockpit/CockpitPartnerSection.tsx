@@ -6,7 +6,7 @@ import { Card, hapticSuccess, useBreakpoint, useTheme, type UiTheme } from '@ste
 import { useChSalaryCertificateControllerGet, useCommuteControllerGet, useLstbControllerGetLstb, usePensionControllerGet } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import type { PartnerAreaParam } from '../../navigation/routes'
-import { hasGermanJobToo, tileById, type TileStatus } from './tiles'
+import { hasGermanJobToo, tileById, type TileStatus } from '../shared/tiles'
 import { tileStyles } from './tileStyles'
 import { StatusMark, TILE_COLUMNS } from './CockpitStatusMark'
 import { EvenGrid } from '../shared/EvenGrid'

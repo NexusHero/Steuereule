@@ -16,6 +16,7 @@ const YEAR = 2025
 const ANSWERS = { job: 'Selbstständig', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' }
 
 function mockYear(selbststaendig: boolean, filingPath: 'papier' | 'elster-ausfuellhilfe', answers: Record<string, string> = ANSWERS) {
+  useBusinessDefaults()
   server.use(
     http.get(`*/v1/steuerjahre/${YEAR}/cockpit`, () => HttpResponse.json({ taxYear: YEAR, status: { kind: 'spanne', from: 0, to: 0, openItems: 0, conflicts: 0 }, openItems: 0, submission: null, capabilities: { selbststaendig }, filingPath })),
     http.get('*/v1/capabilities', () => HttpResponse.json({ selbststaendig })),

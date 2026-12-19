@@ -15,7 +15,7 @@
     "string: künstlerisch",
     "string: Ärztin/Arzt"
   ],
-  "screens/cockpit/personas.ts": [
+  "screens/shared/personas.ts": [
     "string: Kapitalerträge"
   ],
   "screens/interview/QuestionScreen.tsx": [

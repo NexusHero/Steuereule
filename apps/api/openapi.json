@@ -2593,6 +2593,70 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/kapital/bescheinigungen": {
+      "put": {
+        "operationId": "CapitalController_replaceCertificates",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceCertificatesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated annual totals and their source statements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalResponseDto"
+                }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
+          }
+        },
+        "tags": [
+          "kapital"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/kapital/{feld}": {
       "put": {
         "operationId": "CapitalController_setField",
@@ -3315,6 +3379,15 @@
         "operationId": "SubmissionController_withdraw",
         "parameters": [
           {
+            "name": "versionId",
+            "required": true,
+            "in": "query",
+            "description": "The filing version displayed in the cockpit.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "jahr",
             "required": true,
             "in": "path",
@@ -3336,7 +3409,7 @@
         ],
         "responses": {
           "204": {
-            "description": "The submission is undone: the filed version is removed and the year is `entwurf` again.",
+            "description": "Withdraw this version and restore the preceding version, if present.",
             "headers": {
               "x-case-revision": {
                 "schema": {
@@ -3353,7 +3426,7 @@
             "description": "`SUBMISSION_NOT_FOUND`: the year has no submission to undo."
           },
           "409": {
-            "description": "`SUBMISSION_HAS_ASSESSMENT`: a Bescheid is recorded, the submission stays."
+            "description": "A notice exists or the filing version has changed. Reload the cockpit."
           },
           "428": {
             "description": "Update the app or reload the page to obtain a revision."
@@ -11405,6 +11478,30 @@
         ]
       }
     },
+    "/v1/device/sessions": {
+      "get": {
+        "operationId": "DeviceSessionsController_sessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceSessionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "device"
+        ]
+      }
+    },
     "/v1/health/live": {
       "get": {
         "operationId": "HealthController_live",
@@ -13408,6 +13505,10 @@
       "CockpitSubmissionDto": {
         "type": "object",
         "properties": {
+          "versionId": {
+            "type": "string",
+            "description": "Identifies this version even if two were filed on the same day."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -15491,6 +15592,56 @@
           "kind"
         ]
       },
+      "CertificateDto": {
+        "type": "object",
+        "properties": {
+          "receiptId": {
+            "type": "string",
+            "description": "Optional reference to an own receipt of the same year."
+          },
+          "name": {
+            "type": "string",
+            "description": "Unique short bank or statement label within this tax year."
+          },
+          "inhaber": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "gemeinsam"
+            ]
+          },
+          "kapitalertraege": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "sparerPauschbetrag": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "kapitalertragsteuer": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "solidaritaetszuschlag": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "kirchensteuer": {
+            "type": "number",
+            "x-money-unit": "cent"
+          }
+        },
+        "required": [
+          "name",
+          "inhaber",
+          "kapitalertraege",
+          "sparerPauschbetrag",
+          "kapitalertragsteuer",
+          "solidaritaetszuschlag",
+          "kirchensteuer"
+        ]
+      },
       "CapitalFieldDto": {
         "type": "object",
         "properties": {
@@ -15611,6 +15762,16 @@
       "CapitalResponseDto": {
         "type": "object",
         "properties": {
+          "bankRegisterEnabled": {
+            "type": "boolean",
+            "description": "False during the reader rollout."
+          },
+          "certificates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateDto"
+            }
+          },
           "kapitalertraege": {
             "$ref": "#/components/schemas/CapitalFieldDto"
           },
@@ -15692,6 +15853,21 @@
         },
         "required": [
           "inhaber"
+        ]
+      },
+      "ReplaceCertificatesDto": {
+        "type": "object",
+        "properties": {
+          "certificates": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateDto"
+            }
+          }
+        },
+        "required": [
+          "certificates"
         ]
       },
       "PutCapitalFieldDto": {
@@ -25214,6 +25390,7 @@
               "dublette",
               "blockiert",
               "kein_steuerjahr",
+              "bankliste",
               "anderes_konto",
               "lesefehler",
               "unlesbar",
@@ -26945,6 +27122,7 @@
               "dublette",
               "blockiert",
               "kein_steuerjahr",
+              "bankliste",
               "anderes_konto",
               "lesefehler",
               "unlesbar",
@@ -27108,6 +27286,7 @@
               "dublette",
               "blockiert",
               "kein_steuerjahr",
+              "bankliste",
               "anderes_konto",
               "lesefehler",
               "unlesbar",
@@ -28346,6 +28525,11 @@
       "YearDiffDto": {
         "type": "object",
         "properties": {
+          "declaredPrepayments": {
+            "type": "number",
+            "x-money-unit": "cent",
+            "description": "Income tax prepayments frozen at submission, when known."
+          },
           "year": {
             "type": "number"
           },
@@ -31663,6 +31847,33 @@
         },
         "required": [
           "deviceCode"
+        ]
+      },
+      "DeviceSessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true
+          },
+          "region": {
+            "type": "string",
+            "nullable": true,
+            "description": "Login country, unknown after a failed lookup or null for a legacy session."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "userAgent",
+          "region",
+          "updatedAt"
         ]
       },
       "HealthStatusDto": {

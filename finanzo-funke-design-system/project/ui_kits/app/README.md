@@ -104,3 +104,9 @@ Arbeitstage-Assistent (Interview), Frist-Warnmodus ab 60 Tagen (Cockpit), VaSt-A
 
 Interaktionen: Hinweis übernehmen/verwerfen (Erstattung springt + Delta-Sticker),
 Lücken-Sheet, Chat senden, Zeilen kopieren/abhaken, Prüf-Report, Export-Sheets.
+
+## Leere Ansicht, Ladefehler und E-Mail
+
+[Zustände ansehen](status.html) · [Bestätigte E-Mail](registrierung.html?zustand=bestaetigt)
+
+Anmeldung, Registrierung und einzelne Aufgaben verwenden die schmale Spalte (bis 460 px am Telefon, 560 px ab Tablet). Profil, Cockpit und Belegliste dürfen in der Übersicht bis 960 px nutzen. Der äußere Abstand beträgt 20 px horizontal und 24 px vertikal. Zusammengehörige Texte und Aktionen stehen mit 12 px Abstand. Ein leerer Stand bietet den ersten Schritt. Nach einem Ladefehler bleibt die aktuelle Aufgabe erhalten und lässt sich erneut laden.

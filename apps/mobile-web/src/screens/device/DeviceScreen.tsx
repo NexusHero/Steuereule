@@ -7,10 +7,11 @@ import { DeviceApprovalScreen } from './DeviceApprovalScreen'
 import { LoadingState, ErrorState } from '../shared/ScreenState'
 
 export interface DeviceScreenProps {
+  readonly onProfile?: () => void
   readonly userCode: string | undefined
 }
 
-export function DeviceScreen({ userCode }: DeviceScreenProps) {
+export function DeviceScreen({ userCode, onProfile }: DeviceScreenProps) {
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
   const { state: sessionState, retry: retrySession } = useAccountSession()
@@ -39,5 +40,5 @@ export function DeviceScreen({ userCode }: DeviceScreenProps) {
     return <ErrorState bp={bp} heading={tr('device.missingCode.heading')} message={tr('device.missingCode.body')} testID="geraet-code-fehlt" />
   }
 
-  return <DeviceApprovalScreen userCode={userCode} />
+  return <DeviceApprovalScreen userCode={userCode} onProfile={onProfile} />
 }

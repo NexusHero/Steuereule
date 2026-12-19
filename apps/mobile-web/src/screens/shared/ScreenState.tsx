@@ -83,13 +83,18 @@ export function LoadFailedState({
   )
 }
 
-export function SuccessState({ bp, heading, message }: ScreenStateProps & { readonly heading: string; readonly message: string }) {
+export function SuccessState({ bp, heading, message, action }: ScreenStateProps & {
+  readonly heading: string
+  readonly message: string
+  readonly action?: { label: string; onPress: () => void } | undefined
+}) {
   const t = useTheme()
   const styles = useScreenStateStyles(t)
   return (
     <View style={bp === 's' ? styles.centerScreen : styles.wideCenterScreen} testID="screen-container">
       <Text style={styles.heading}>{heading}</Text>
       <Text style={styles.help}>{message}</Text>
+      {action && <Button onPress={action.onPress}>{action.label}</Button>}
     </View>
   )
 }

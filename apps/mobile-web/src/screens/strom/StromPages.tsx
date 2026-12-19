@@ -31,7 +31,7 @@ import { QUESTION_COPY } from '../interview/QuestionScreen'
 import { StromFields, type FieldCopy } from './StromFields'
 import { useStromSave, type SaveResult } from '../shared/useStromSave'
 import { estimateMidpoint, beginEffect } from './stromEffects'
-import { applicableTopics } from './stromPlan'
+import { applicableTopics } from '../shared/stromPlan'
 import { useStromOptions } from './stromOptions'
 
 const LATER_ALLOWED: ReadonlySet<EntryStepId> = new Set<EntryStepId>(LATER_ALLOWED_STEPS)

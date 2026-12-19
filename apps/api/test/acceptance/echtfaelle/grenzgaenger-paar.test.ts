@@ -12,6 +12,7 @@ import { runAsDatabaseUser } from '../../../src/common/database-identity.js'
 const ALLOWED_ORIGIN = 'https://allowed.example.com'
 
 interface Estimate {
+  readonly anrechnung: number
   readonly kind: string
   readonly taxableIncome: { readonly from: number; readonly to: number }
   readonly result: { readonly from: number; readonly to: number }
@@ -101,15 +102,16 @@ describe('Echtfall: Grenzgänger-Ehepaar mit Kind, 2024 und 2025 (ADR-0094)', ()
   }
 
   for (const c of GRENZGAENGER_PAAR.years) {
-    it(`${c.year}: the estimate is the target (notice ${c.notice.resultAfterPrepayments} € with ${c.corrections.length} corrections) plus the app’s known deviations`, async () => {
+    it(`${c.year}: checks the credit and balance with both confirmed exemptions`, async () => {
       const estimate = await runYear(c)
-      const expected = Math.round((c.target.resultAfterPrepayments + c.appDeviations.reduce((sum, d) => sum + d.resultEur, 0)) * 100) / 100
+      const expected = c.assessment.balanceBeforeCredit + c.assessment.credit
+      expect(Math.round(estimate.anrechnung * 100)).toBe(c.assessment.credit)
       // Printed on purpose: a miss is read line by line against the notice.
       console.log(`[echtfall ${c.year}]`, JSON.stringify(estimate))
       expect(estimate.kind).toBe('spanne')
-      const zvE = c.target.taxableIncome + c.appDeviations.reduce((sum, d) => sum + d.taxableIncomeEur, 0)
+      const zvE = c.assessment.taxableIncome / 100
       expect(estimate.taxableIncome).toEqual({ from: zvE, to: zvE })
-      expect(Math.round(estimate.result.from * 100) / 100).toBe(expected)
+      expect(Math.round(estimate.result.from * 100)).toBe(expected)
       expect(estimate.result.to).toBe(estimate.result.from)
     })
   }

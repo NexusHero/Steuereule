@@ -84,7 +84,7 @@ export function calculateWorkdays(input: WorkdaysInput): WorkdaysResult & {
   const { year, vacationDays: vacation, sickDays: sick, homeOfficeDays: homeOffice } = input
   const holidays = input.publicHolidays ?? 0
 
-  const weekdays = weekdaysByWay(year, input).reduce((sum, count) => sum + count, 0)
+  const weekdays = weekdaysByWay(year, input).reduce((sum, count) => sum + count, 0) - sharedWeekdays(year, input)
   const workdays = weekdays - holidays - vacation - sick
   if (workdays < 0) {
     return {
@@ -264,6 +264,7 @@ export function missingHomeOfficeWorkplace(year: number, inputs: {
 }
 
 interface CommutePeriods {
+  readonly travelDays?: number | null | undefined
   readonly otherWorkplaceAvailable?: boolean | null | undefined
   readonly periodFrom?: string | null | undefined
   readonly periodTo?: string | null | undefined
@@ -285,8 +286,18 @@ export function hasSecondWay(input: CommutePeriods): boolean {
 export function validCommutePeriods(year: number, input: CommutePeriods): boolean {
   if (!validCommutePeriod(year, input.periodFrom, input.periodTo)) return false
   if (!hasSecondWay(input)) return true
-  return validCommutePeriod(year, input.secondFrom, input.secondTo) &&
-    dayIndex(year, input.periodTo ?? null, calendarDaysInYear(year) - 1) < dayIndex(year, input.secondFrom ?? null, 0)
+  if (!validCommutePeriod(year, input.secondFrom, input.secondTo) || !input.periodTo || !input.secondFrom) return false
+  const end = dayIndex(year, input.periodTo, 0)
+  const start = dayIndex(year, input.secondFrom, 0)
+  if (end < start) return true
+  // Concurrent routes require actual journey counts on both routes. Never allocate a day twice.
+  return input.travelDays != null && input.secondTravelDays != null &&
+    dayIndex(year, input.periodFrom ?? null, 0) <= start &&
+    dayIndex(year, input.secondTo ?? null, calendarDaysInYear(year) - 1) >= end
+}
+
+function sharedWeekdays(year: number, input: CommutePeriods & { readonly workdays: readonly IsoWeekday[] }) {
+  return input.periodTo && input.secondFrom ? weekdaysInPeriod(year, input.workdays, input.secondFrom, input.periodTo) : 0
 }
 
 interface CommuteCalendarInput extends CommutePeriods {
@@ -342,6 +353,12 @@ export function commuteCalendarByWay(year: number, input: CommuteCalendarInput):
   if (!validCommutePeriods(year, input)) return null
   const weekdays = weekdaysByWay(year, input)
   const stated = [input.travelDays, input.secondTravelDays]
+  const shared = sharedWeekdays(year, input)
+  if (shared) {
+    const available = weekdays[0]! + weekdays[1]! - shared - effectivePublicHolidays(year, input) - input.vacationDays - input.sickDays
+    const journeys = (input.travelDays ?? 0) + (input.secondTravelDays ?? 0)
+    if (journeys + (journeysMayOverlap(year, input) ? 0 : input.homeOfficeDays) > available) return null
+  }
   const free = weekdays.map((n, i) => n - (stated[i] ?? 0))
   const region = input.publicHolidayRegion
   const count = (publicHolidayRegion?: string | null, periodFrom?: string | null, periodTo?: string | null) =>

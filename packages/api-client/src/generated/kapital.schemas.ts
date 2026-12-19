@@ -29,6 +29,28 @@ export const CapitalResponseDtoInhaber = {
   gemeinsam: 'gemeinsam',
 } as const;
 
+export type CertificateDtoInhaber = typeof CertificateDtoInhaber[keyof typeof CertificateDtoInhaber];
+
+
+export const CertificateDtoInhaber = {
+  A: 'A',
+  B: 'B',
+  gemeinsam: 'gemeinsam',
+} as const;
+
+export interface CertificateDto {
+  /** Optional reference to an own receipt of the same year. */
+  receiptId?: string;
+  /** Unique short bank or statement label within this tax year. */
+  name: string;
+  inhaber: CertificateDtoInhaber;
+  kapitalertraege: number;
+  sparerPauschbetrag: number;
+  kapitalertragsteuer: number;
+  solidaritaetszuschlag: number;
+  kirchensteuer: number;
+}
+
 /**
  * The field’s capture state.
  */
@@ -104,6 +126,9 @@ export interface CapitalStatusDto {
 }
 
 export interface CapitalResponseDto {
+  /** False during the reader rollout. */
+  bankRegisterEnabled?: boolean;
+  certificates?: CertificateDto[];
   kapitalertraege: CapitalFieldDto;
   sparerPauschbetrag: CapitalFieldDto;
   kapitalertragsteuer: CapitalFieldDto;
@@ -137,6 +162,11 @@ export const PutCapitalOwnerDtoInhaber = {
 export interface PutCapitalOwnerDto {
   /** Person A, Person B, or a joint account split half and half. */
   inhaber: PutCapitalOwnerDtoInhaber;
+}
+
+export interface ReplaceCertificatesDto {
+  /** @maxItems 50 */
+  certificates: CertificateDto[];
 }
 
 /**

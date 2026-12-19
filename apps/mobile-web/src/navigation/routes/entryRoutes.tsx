@@ -101,8 +101,8 @@ export function LegalRoute({ navigation, route }: NativeStackScreenProps<RootSta
   )
 }
 
-export function DeviceRoute({ route }: NativeStackScreenProps<RootStackParamList, 'Device'>) {
-  return <DeviceScreen userCode={route.params?.user_code} />
+export function DeviceRoute({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'Device'>) {
+  return <DeviceScreen userCode={route.params?.user_code} onProfile={() => navigation.replace('App', { screen: 'Profile', params: { screen: 'ProfileHome' } })} />
 }
 
 export function PasswordResetRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'PasswordReset'>) {

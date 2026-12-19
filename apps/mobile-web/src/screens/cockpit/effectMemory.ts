@@ -1,7 +1,7 @@
 // UX review H1 — „Wirkungszeile“: after a save the cockpit says what the change did to the refund.
 // The cockpit remounts after a mask closes, so what it saw last lives here, per tax year, for the
 // lifetime of the page: the last estimate midpoint and the area the user opened from the cockpit.
-import type { TileId } from './tiles'
+import type { TileId } from '../shared/tiles'
 
 export interface Effect {
   /** Change of the estimate midpoint in euros; positive = more refund / less back payment. */

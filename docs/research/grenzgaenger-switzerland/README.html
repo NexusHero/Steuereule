@@ -133,7 +133,7 @@
 <td>+2.121,84</td>
 </tr>
 <tr>
-<td>the same with full credit (as the app does today)</td>
+<td>earlier comparison with full credit (whole-franc cap)</td>
 <td>153.276</td>
 <td>+6.082,72</td>
 </tr>
@@ -157,13 +157,16 @@
 <td><strong>−1.405,00</strong></td>
 </tr>
 <tr>
-<td>the same with full credit (as the app does today)</td>
+<td>earlier comparison with full credit</td>
 <td>214.556</td>
 <td>−1.281,00</td>
 </tr>
 </tbody></table></div>
 <p>The 2025 daily allowance is already deducted in the Bescheid; point 5 changes nothing. Open and not included: a second donation receipt over 230 € in 2024 (duplicate or separate donation, question for the taxpayers), the awning in 2025 (around 200 €) and the exchange rate (BMF annual average 2025 recomputed as 1,0671 instead of 1,065; under 20 € effect on health insurance).</p>
 <h2 id="what-this-means-for-the-acceptance-tests"><a class="anchor" href="#what-this-means-for-the-acceptance-tests" aria-hidden="true" tabindex="-1">#</a>What this means for the acceptance tests</h2>
+<p>December 2026 reconciliation for case 27. The tables above preserve the original comparison. The app displays withholding on the form under its gross ceiling. For its estimate it also caps the credit on Swiss pay after the confirmed exemptions. The instructions for <a href="https://www.elster.de/eportal/helpGlobal?themaGlobal=help_est_ufa_10_2024">2024</a> and <a href="https://www.elster.de/eportal/helpGlobal?themaGlobal=help_est_ufa_10_2025">2025</a> restrict the credit to income included in the assessment. Applying the ceiling this way is a modelling assumption. Verify the actual allocation against the withholding statement. A sickness payment requires a separate finding of exemption.</p>
+<p>In 2024 the eligible bases are CHF 19,500 and CHF 81,893. With the 4.5% ceiling rounded down to rappen, a rate of 1.045 and credit rounded up per person, the credits are EUR 917 and EUR 3,852. The balance is EUR +5,082.72. Taxable income of EUR 153,277 is still EUR 1 above the historical comparison with no effect on the balance.</p>
+<p>In 2025 the original comparison reduced the credit for the family allowance alone. With the confirmed sickness exemption as well, the bases are CHF 118,442 and CHF 111,749.90. At 1.065 the two credits are EUR 5,677 and EUR 5,356. The balance before credits is EUR −12,622, giving EUR −1,589. The EUR 184 difference from the table comprises EUR −185 for the second exemption and EUR +1 from rounding the first credit separately. This variant does not replace the assessment notice.</p>
 <p>The target of a real case is not the Bescheid, but the Bescheid with the documented corrections from this list. The case is an acceptance test in <code>apps/api/test/acceptance/echtfaelle/</code>. A point with medium certainty (1a, 2a) is kept in the test as a separate variant, not silently chosen. The calculation above is an estimate by the calculation core and not tax advice.</p>
 
       </article>

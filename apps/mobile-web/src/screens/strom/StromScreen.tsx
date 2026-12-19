@@ -23,7 +23,7 @@ import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { useCockpitTileFacts } from '../cockpit/CockpitTiles'
-import type { TileFacts } from '../cockpit/tiles'
+import type { TileFacts } from '../shared/tiles'
 import { PaymentBalance } from '../shared/PaymentBalance'
 import { resultFigure, type ResultSide } from '../shared/resultFigure'
 import { pathFromAnswers, type GuestTopic, type FunnelPath } from '../funnel/KontoWandScreen'
@@ -37,7 +37,7 @@ import { AuswahlPage, BasisPage, TopicPage } from './StromPages'
 import { useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 import { StromOptionsContext, useStromOptions } from './stromOptions'
 import { PartnerPage } from './PartnerPage'
-import { stromStepTitle } from './stromTitles'
+import { stromStepTitle } from '../shared/stromTitles'
 import { useQueryClient } from '@tanstack/react-query'
 import { effectOf } from './stromEffects'
 import {
@@ -52,7 +52,7 @@ import {
   stromSteps,
   type StromMaskId,
   type StromStep,
-} from './stromPlan'
+} from '../shared/stromPlan'
 
 export interface StromScreenProps {
   readonly taxYear: number

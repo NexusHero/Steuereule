@@ -20,6 +20,28 @@ import { PartnerYearConsent } from './shared/PartnerYearConsent'
 import { clearPendingVerification, readPendingVerification, rememberPendingVerification } from '../auth/pendingVerification'
 import { renderWithQuery } from '../../test/test-render'
 
+it('directs a business to the ELSTER guide even with electronic filing enabled', async () => {
+  server.use(http.get('*/v1/capabilities', () => HttpResponse.json({ runningTaxYear: 2026, selbststaendig: true, elsterAbgabe: true })))
+  renderWithQuery(wrap(<AccountWallScreen path="ch" job="Beides" taxYear={2025}
+    onRegister={() => {}} onLogin={() => {}} onLater={() => {}} />))
+  expect(await screen.findByText(/Ausfüllhilfe.*Mein ELSTER/)).toBeTruthy()
+  expect(screen.queryByText(/Vor einer elektronischen Abgabe/)).toBeNull()
+})
+
+it('limits the plan to the selected year and offers a copy before creating an account', async () => {
+  server.use(http.get('*/v1/capabilities', () => HttpResponse.json({ runningTaxYear: 2026, selbststaendig: false, elsterAbgabe: false })))
+  const plan = (taxYear: number) => wrap(<AccountWallScreen path="ch" job="Beides" taxYear={taxYear}
+    onRegister={() => {}} onLogin={() => {}} onLater={() => {}} />)
+  const { rerender } = renderWithQuery(plan(2026))
+  expect(await screen.findByText(/2026.*vorbereiten/)).toBeTruthy()
+  expect(await screen.findByText(/Betrieb.*nicht freigeschaltet/)).toBeTruthy()
+  rerender(plan(2025))
+  expect(screen.getByText(/2025.*amtliche Formulare/)).toBeTruthy()
+  expect(screen.getByText(/Plan speichern/)).toBeTruthy()
+  rerender(plan(2023))
+  expect(screen.getByText(/2023.*kein Formulardruck/)).toBeTruthy()
+})
+
 it('updates the plan when only children or the second occupation changes', () => {
   const plan = (kinder: string, partnerJob: string) => wrap(
     <AccountWallScreen path="angestellte" job="Beides"

@@ -38,10 +38,21 @@ export const BASE_PROFILE: BusinessProfileDto = {
 
 export const EMPTY_BOOK: BookDto = { chart: 'SKR03', mode: 'euer', lockedThrough: null, integrity: { ok: true }, entries: [] }
 
+export const SMALL_OK = { eligible: true, priorYearLimitEur: 25_000, currentYearLimitEur: 100_000, crossed: null, foundingYear: false, priorYearKnown: true, turnoverEur: 0, matchesProfile: true }
+export const VAT = (balanceEur: number) => ({
+  figures: {},
+  result: { outputVat: { standard: 0, reduced: 0, zero: 0 }, inputVatDeductibleEur: 0, inputVatCorrectionEur: 0, vatOfYearEur: 0, prepaymentsEur: 0, balanceEur },
+  cashAccountingAllowed: true,
+  smallBusiness: SMALL_OK,
+  inputVatCorrections: [],
+})
+
 /** The routes the overview reads, with honest defaults; a test overrides what it is about. */
 export function useBusinessDefaults(profile: BusinessProfileDto = BASE_PROFILE, book: BookDto = EMPTY_BOOK) {
   server.use(
     http.get(BASE_URL, () => HttpResponse.json(profile)),
+    http.get(`${BASE_URL}/kataloge`, () => HttpResponse.json(CATALOGUES)),
+    http.get(`${BASE_URL}/umsatzsteuer`, () => HttpResponse.json(VAT(0))),
     http.get(`${BASE_URL}/buch`, () => HttpResponse.json(book)),
     http.get(`${BASE_URL}/bank`, () => HttpResponse.json([])),
     http.get(`${BASE_URL}/abschluss`, () => HttpResponse.json({ mode: 'euer', integrity: { ok: true }, euer: { totals: { einnahmen: 0, ausgaben: 0 }, profit: { profitEur: 0 } }, bilanz: null })),

@@ -166,6 +166,8 @@ model Session {
   token              String              @unique
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
+  /// Login country from the server-stamped IP. Null predates the lookup. "unknown" is a failed lookup.
+  loginRegion        String?             /// @encrypted?mode=strict
   ipAddress          String?             /// @encrypted?mode=strict
   userAgent          String?             /// @encrypted?mode=strict
   userId             String
@@ -798,6 +800,8 @@ model Capital {
   kapitalertragsteuer   String? /// @encrypted?mode=strict @money=cent
   solidaritaetszuschlag String? /// @encrypted?mode=strict @money=cent
   kirchensteuer         String? /// @encrypted?mode=strict @money=cent
+  /// Encrypted source register. All five amount fields in its versioned JSON are integer euro cents.
+  certificates          String? /// @encrypted?mode=strict @money=certificates
   /// Whose capital income (ADR-0054): A, B or gemeinsam (a joint account, split half and half). Clear —
   /// it carries no amount. null = A.
   inhaber               String?

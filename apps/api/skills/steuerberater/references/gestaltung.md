@@ -52,7 +52,7 @@ nenne nur, was wirklich etwas bringt. Ein Hebel, der 0 € bringt, wird ehrlich 
 - **Selbstständige:** Kleinunternehmerregelung gegen Regelbesteuerung rechnen,
   Investitionsabzugsbetrag (§ 7g), Arbeitszimmer oder Tagespauschale, Fahrtenbuch gegen
   1-%-Regel, Vorauszahlungen bei sinkendem Gewinn herabsetzen lassen.
-- **Grenzgänger Schweiz:** volle Anrechnung der Quellensteuer (höchstens 4,5 %), AHV und
+- **Grenzgänger Schweiz:** Anrechnung der Quellensteuer auf veranlagte Einkünfte (höchstens 4,5 %), AHV und
   obligatorische Pensionskasse als Vorsorge, Krankenversicherung, Entfernungspauschale bis zum
   Arbeitsort.
 

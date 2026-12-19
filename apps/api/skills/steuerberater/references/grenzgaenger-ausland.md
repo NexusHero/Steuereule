@@ -24,6 +24,13 @@
   vom 08.02.2018, BStBl I 2018, 270). Sie ist also keine ausländische Steuer im
   Festsetzungsverfahren, und eine Kappung auf die anteilige deutsche Steuer wie bei § 34c gibt es
   nicht (nicht belegt: aus dem Wortlaut gefolgert). Erklärt wird in der **Anlage N-Gre**.
+  Die in Kz 135 ausgewiesene Abzugssteuer und ihre voraussichtliche Anrechnung unterscheiden.
+  Nach der [Anleitung 2024](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_est_ufa_10_2024)
+  und der [Anleitung 2025](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_est_ufa_10_2025)
+  zur Anlage N-Gre zählen für die Anrechnung nur veranlagte Einkünfte. Die Schätzung
+  begrenzt sie zusätzlich auf 4,5 % des Lohns ohne enthaltene steuerfreie Zulagen
+  und nachgewiesene steuerfreie Taggelder. Die Zuordnung im Einzelfall anhand von
+  Lohnausweis und Steuerabrechnung prüfen. Eine Lohnfortzahlung bleibt Lohn.
   Voraussetzung für die 4,5 %: Ansässigkeitsbescheinigung Gre-1; ohne sie behält die Schweiz
   mehr ein.
 - **Kein Lohnsteuerabzug in DE** → **Pflichtveranlagung**, Vorauszahlungen werden festgesetzt.

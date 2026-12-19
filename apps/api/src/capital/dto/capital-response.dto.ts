@@ -1,6 +1,7 @@
 import type { Cents } from '@steuereule/core'
 import { moneyCount } from '../../common/money-unit.js'
-import { ApiProperty } from '@nestjs/swagger'
+import { CertificateDto } from './certificates.dto.js'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { CAPITAL_FIELDS, type CapitalFieldId } from '@steuereule/core'
 import { CapitalFieldDto } from './capital-field.dto.js'
 
@@ -56,6 +57,12 @@ export class CapitalStatusDto {
 
 /** The response shape for `GET /v1/steuerjahre/{jahr}/kapital` and `PUT .../kapital/kapitalertraege`. */
 export class CapitalResponseDto {
+  @ApiPropertyOptional({ type: Boolean, description: 'False during the reader rollout.' })
+  bankRegisterEnabled?: boolean
+
+  @ApiPropertyOptional({ type: [CertificateDto] })
+  certificates?: CertificateDto[]
+
   @ApiProperty({ type: CapitalFieldDto })
   kapitalertraege!: CapitalFieldDto
 

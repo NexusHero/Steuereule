@@ -23,6 +23,7 @@ import type { AdvisorChatMessageDto } from '../common/dto/advisor-chat-message.d
 export const DOCUMENT_STAGING = Symbol('DOCUMENT_STAGING')
 
 export interface DocumentStaging {
+  bankListHint?(userId: string, taxYear: number): Promise<string | null>
   /** Every name that must not reach a model, for scrubbing a document's text before it is read. */
   knownNamesForScrubbing(userId: string, taxYear: number): Promise<string[]>
   /** The drafts of every tax year that came from a Beleg, metadata only (ADR-0097): for its processing state. */
@@ -53,6 +54,7 @@ export interface StagedDraft {
 }
 
 export interface StagedDrafts {
+  readonly noValuesReason?: 'bankliste'
   readonly actions: StoredDraft[]
   readonly assistantMessage: AdvisorChatMessageDto
 }

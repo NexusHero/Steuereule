@@ -17,6 +17,7 @@ import type {
 import {
   getCapitalControllerGetMostFavourableCheckResponseMock,
   getCapitalControllerGetResponseMock,
+  getCapitalControllerReplaceCertificatesResponseMock,
   getCapitalControllerSetFieldResponseMock,
   getCapitalControllerSetOwnerResponseMock
 } from './kapital.faker';
@@ -25,10 +26,11 @@ import type {
   CapitalResponseDto,
   MostFavourableCheckDto,
   PutCapitalFieldDto,
-  PutCapitalOwnerDto
+  PutCapitalOwnerDto,
+  ReplaceCertificatesDto
 } from './kapital.schemas';
 
-export { getCapitalControllerGetResponseMock, getCapitalControllerSetOwnerResponseMock, getCapitalControllerSetFieldResponseMock, getCapitalControllerGetMostFavourableCheckResponseMock } from './kapital.faker';
+export { getCapitalControllerGetResponseMock, getCapitalControllerSetOwnerResponseMock, getCapitalControllerReplaceCertificatesResponseMock, getCapitalControllerSetFieldResponseMock, getCapitalControllerGetMostFavourableCheckResponseMock } from './kapital.faker';
 
 
 export const getCapitalControllerGetMockHandler = (overrideResponse?: CapitalResponseDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<CapitalResponseDto> | CapitalResponseDto), options?: RequestHandlerOptions) => {
@@ -50,6 +52,18 @@ export const getCapitalControllerSetOwnerMockHandler = (overrideResponse?: Capit
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCapitalControllerSetOwnerResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCapitalControllerReplaceCertificatesMockHandler = (overrideResponse?: CapitalResponseDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }, ReplaceCertificatesDto>>[0]) => Promise<CapitalResponseDto> | CapitalResponseDto), options?: RequestHandlerOptions) => {
+  return http.put<{ jahr: string }, ReplaceCertificatesDto>('*/v1/steuerjahre/:jahr/kapital/bescheinigungen', async (info: Parameters<HttpResponseResolver<{ jahr: string }, ReplaceCertificatesDto>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCapitalControllerReplaceCertificatesResponseMock(),
       { status: 200
       })
   }, options)
@@ -81,6 +95,7 @@ export const getCapitalControllerGetMostFavourableCheckMockHandler = (overrideRe
 export const getSteuerEuleAPIMock = () => [
   getCapitalControllerGetMockHandler(),
   getCapitalControllerSetOwnerMockHandler(),
+  getCapitalControllerReplaceCertificatesMockHandler(),
   getCapitalControllerSetFieldMockHandler(),
   getCapitalControllerGetMostFavourableCheckMockHandler()
 ]

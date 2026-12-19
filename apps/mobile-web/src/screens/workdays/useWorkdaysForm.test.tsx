@@ -16,6 +16,24 @@ function form(saved: CommuteInputsDto | null, prior: CommuteInputsDto | null) {
 }
 
 describe('unconfirmed days are not answers of zero', () => {
+  it('recomputes a restored BW suggestion for a shorter period and keeps a different correction', () => {
+    for (const [saved, expected] of [[11, '3'], [8, '8']] as const) {
+      const result = form({ ...unknown, workdays: [1, 2, 3, 4, 5], publicHolidays: saved, publicHolidayRegion: 'BW' }, null)
+      act(() => result.current.fields.setFirstFrom('01.07.2025'))
+      expect(result.current.fields.publicHolidays).toBe(expected)
+    }
+  })
+
+  it('shows the parallel month before saving and requires actual journeys on each route', () => {
+    const result = form({ ...unknown, workdays: [1, 2, 3, 4, 5], periodTo: '30.06.2025', secondFrom: '01.06.2025',
+      secondOneWayKm: 20, secondTransport: 'pkw' }, null)
+    expect(result.current.derived.parallelMonths).toEqual([{ month: 6, days: 30 }])
+    expect(result.current.derived.datesValid).toBe(false)
+    act(() => { result.current.fields.setTravelDays('80'); result.current.fields.setSecondTravelDays('110') })
+    expect(result.current.derived.datesValid).toBe(true)
+    expect(result.current.derived.travelInvalid).toBe(false)
+  })
+
   it('leaves all three inputs empty on reload and uses actual journeys if known', () => {
     const result = form(unknown, null)
     act(() => result.current.takeOverPriorYear())

@@ -7,6 +7,7 @@ import {
   isHolderRef,
   otherNamedMembers,
   printedPersonNames,
+  receiptFilingYear,
   type AssignmentDecision,
   type AssignmentMember,
   type DetectedDocumentKind,
@@ -109,7 +110,7 @@ export class ReceiptParseService implements OnModuleInit {
     let recorded = facts === null ? owned : ((await this.receiptRepository.recordRead(userId, owned.id, facts)) ?? owned)
     // Nothing was read yet („Für wen?“): the read is not recorded, the year is.
     if (facts === null && chatYear !== null) recorded = (await this.receiptRepository.setAssignment(userId, owned.id, { taxYear: chatYear, proposalDismissed: false })) ?? recorded
-    return { ...done, processing: await this.processingNow(userId, recorded) }
+    return { ...done, filedInTaxYear: reportedFilingYear(filedInTaxYear, facts, recorded, dto.taxYear), processing: await this.processingNow(userId, recorded) }
   }
 
   /** The device could not produce text: nothing to read, and the Beleg says so instead of staying „neu“. */
@@ -261,6 +262,12 @@ function chatYearOf(owned: ReceiptRecord, dto: ParseReceiptDto, response: ParseR
   return named === null || named === dto.taxYear ? dto.taxYear : null
 }
 
+/** A bank certificate can be filed in another year without producing any drafts. */
+function reportedFilingYear(draftYear: number | null, facts: RecordReadData | null, recorded: ReceiptRecord, openYear: number) {
+  if (facts?.reason === 'bankliste' && recorded.taxYear != null && recorded.taxYear !== openYear) return recorded.taxYear
+  return draftYear
+}
+
 /** Whether the read staged any draft (the drafts of a document come as one owl message). */
 function stagedAnything(response: ParseReceiptResponseDto): boolean {
   return response.stagedAction != null || (response.assistantMessage?.meta?.actions?.length ?? 0) > 0 || response.assistantMessage?.meta?.action != null
@@ -290,6 +297,11 @@ function readFactsOf(owned: ReceiptRecord, dto: ParseReceiptDto, response: Parse
   if (duplicate) return { outcome: 'nichts', reason: 'dublette', draftsTaxYear: null }
   if (dto.stageDraft === false) return null
   const reason: ReceiptReadReason = otherAccount(response) ? 'anderes_konto' : (response.noValuesReason ?? (response.securityBlocked ? 'blockiert' : 'nichts_erkannt'))
+  // A certificate remains selectable in its year's bank list even when that list owns the totals.
+  if (reason === 'bankliste' && owned.taxYear == null) {
+    const taxYear = receiptFilingYear(response.taxDocument?.taxYearOnDocument ?? response.parsed.taxYear, dto.taxYear)
+    if (taxYear !== null) return { outcome: 'nichts', reason, draftsTaxYear: null, taxYear }
+  }
   return { outcome: 'nichts', reason, draftsTaxYear: null }
 }
 

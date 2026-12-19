@@ -1,6 +1,7 @@
 import {
   ENTRIES,
   GERMAN_JOB_TOO,
+  hasSecondWay,
   commuteIncomplete,
   sicknessClaimOpen,
   swissContributionConflict,
@@ -28,7 +29,7 @@ import type {
 } from '@steuereule/api-client'
 import { HOUSEHOLD_AND_HEALTH_BOOSTERS } from '../../config/features'
 import type { CatalogEntryParam } from '../../navigation/routes'
-import type { FunnelPath } from '../funnel/KontoWandScreen'
+import type { FunnelPath } from './funnelPath'
 import { derivePersonas, type Persona } from './personas'
 
 export type TileId =
@@ -123,7 +124,7 @@ export interface TileFacts {
  */
 export function hasGermanJobToo(commute: CommuteResponseDto | null | undefined, lstb: LstbResponseDto | null | undefined): boolean {
   const inputs = commute?.inputs
-  const changed = inputs != null && (inputs.secondFrom != null || inputs.secondOneWayKm != null || inputs.periodTo != null)
+  const changed = inputs != null && hasSecondWay(inputs)
   const entered = lstb != null && [lstb.bruttoarbeitslohn, lstb.lohnsteuer, lstb.sozialversicherung].some((field) => field.kind === 'erfasst')
   return changed || entered
 }

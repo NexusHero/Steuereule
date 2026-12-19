@@ -278,6 +278,13 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     const mode = reading.slot ? 'vision_ocr' : 'deterministic_fallback'
     // One year rule (ADR-0097 §5): the drafts go to the document's own year; a year the app does not keep gets none.
     const targetTaxYear = receiptFilingYear(parsed.taxYear, dto.taxYear)
+    if (!securityBlocked && parsed.suggestedScreen === 'kapital' && targetTaxYear !== null) {
+      const summary = await this.staging.bankListHint?.(userId, targetTaxYear)
+      if (summary) return {
+        mode, securityBlocked, parsed: { ...parsed, suggestedScreen: null, suggestedField: null, suggestedValue: null, summary },
+        stagedAction: null, assistantMessage: null, draftsTaxYear: null, noValuesReason: 'bankliste',
+      }
+    }
     if (securityBlocked || !(dto.stageDraft ?? true) || targetTaxYear === null || parsed.suggestedScreen === null || parsed.suggestedField === null || parsed.suggestedValue === null) {
       const noValuesReason = targetTaxYear === null && parsed.suggestedValue !== null ? 'kein_steuerjahr' : reading.noValuesReason
       return { mode, securityBlocked, parsed, stagedAction: null, assistantMessage: null, draftsTaxYear: null, noValuesReason }

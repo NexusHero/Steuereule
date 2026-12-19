@@ -1,4 +1,5 @@
 // ADR-0127 §2: the filled return is the one state the printout and the electronic transmission both read.
+import { PRINTABLE_YEARS } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
 import type { CommuteRepository } from '../src/commute/commute.repository.js'
@@ -50,6 +51,10 @@ async function service(options: { iban?: string | null; paid?: boolean } = {}) {
   )
   return { printout, resources }
 }
+
+it('advertises exactly the available form sets to guests', () => {
+  expect(Object.keys(FIELD_SETS).map(Number)).toEqual(PRINTABLE_YEARS)
+})
 
 describe('PrintoutService.filledReturn (ADR-0127 §2)', () => {
   it('hands out the copies the printout prints, without the payment', async () => {

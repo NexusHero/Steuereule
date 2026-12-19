@@ -9,7 +9,7 @@ import { useTaxEstimateControllerGet } from '@steuereule/api-client'
 import { server } from '../../../test/test-msw-server'
 import { StromScreen } from './StromScreen'
 import { beginEffect, effectOf } from './stromEffects'
-import type { StromStep } from './stromPlan'
+import type { StromStep } from '../shared/stromPlan'
 import { makeTestQueryClient, renderWithQuery } from '../../../test/test-render'
 
 const YEAR = 2025

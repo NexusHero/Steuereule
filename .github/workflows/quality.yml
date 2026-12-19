@@ -85,7 +85,7 @@ jobs:
         run: pnpm lint
       - name: Check function complexity and verify acceptance rules
         run: |
-          node --test scripts/ci/engineering.test.mjs scripts/ci/usability.test.mjs scripts/loadtest/performance-budget.test.mjs
+          node --test apps/admin/status.test.mjs scripts/ci/engineering.test.mjs scripts/ci/usability.test.mjs scripts/loadtest/performance-budget.test.mjs
           node scripts/ci/engineering.mjs check
 
   # Real gate: typecheck and test every workspace package in the monorepo (no-DB

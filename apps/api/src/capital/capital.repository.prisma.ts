@@ -1,12 +1,15 @@
 import { loadOptionalCents, storeCents } from '../prisma/tax-money.js'
 import type { Capital } from '@prisma/client'
 import { Inject, Injectable } from '@nestjs/common'
-import type { CapitalFieldId } from '@steuereule/core'
+import { aggregateCertificates, CAPITAL_FIELDS, type CapitalFieldId } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
+import { guardAnnualEdit } from './capital.repository.js'
 import type { CapitalCell, CapitalRecord, CapitalRepository, CapitalOwner } from './capital.repository.js'
 
+import { readCertificates } from '../prisma/certificate-money.js'
+
 function toRecord(row: Capital): CapitalRecord {
-  return {
+  const record: CapitalRecord = {
     userId: row.userId,
     taxYear: row.taxYear,
     kapitalertraege: loadOptionalCents(row.kapitalertraege),
@@ -16,6 +19,16 @@ function toRecord(row: Capital): CapitalRecord {
     kirchensteuer: loadOptionalCents(row.kirchensteuer),
     inhaber: (row.inhaber ?? null) as CapitalOwner | null,
   }
+  if (row.certificates) {
+    const rows = readCertificates(row.certificates)
+    const totals = aggregateCertificates(rows)!
+    const owner = rows.every(r => r.inhaber === rows[0]?.inhaber) ? rows[0]?.inhaber : null
+    if (!rows.length || record.inhaber !== owner || CAPITAL_FIELDS.some(field => totals.total[field] !== record[field])) {
+      throw new Error('Capital register diverges from annual totals')
+    }
+    record.certificates = rows
+  }
+  return record
 }
 
 @Injectable()
@@ -33,10 +46,32 @@ export class PrismaCapitalRepository implements CapitalRepository {
     return rows.map(toRecord)
   }
 
-  async setField(userId: string, taxYear: number, field: CapitalFieldId, value: CapitalCell): Promise<CapitalRecord> {
+  async replaceCertificates(record: CapitalRecord): Promise<CapitalRecord> {
+    const { userId, taxYear, certificates } = record
+    const values = {
+      certificates: certificates?.length ? JSON.stringify({ unit: 'cent', rows: certificates }) : null,
+      inhaber: record.inhaber ?? null,
+      kapitalertraege: storeCents(record.kapitalertraege),
+      sparerPauschbetrag: storeCents(record.sparerPauschbetrag),
+      kapitalertragsteuer: storeCents(record.kapitalertragsteuer),
+      solidaritaetszuschlag: storeCents(record.solidaritaetszuschlag),
+      kirchensteuer: storeCents(record.kirchensteuer),
+    }
     const [row] = await this.prisma.$transaction([
       this.prisma.capital.upsert({
         where: { userId_taxYear: { userId, taxYear } },
+        create: { userId, taxYear, ...values }, update: values,
+      }),
+      this.prisma.taxDataAccessLog.create({ data: { userId, action: 'WRITE', resource: 'kapital' } }),
+    ])
+    return toRecord(row)
+  }
+
+  async setField(userId: string, taxYear: number, field: CapitalFieldId, value: CapitalCell): Promise<CapitalRecord> {
+    guardAnnualEdit(await this.findForUserAndYear(userId, taxYear))
+    const [row] = await this.prisma.$transaction([
+      this.prisma.capital.upsert({
+        where: { userId_taxYear: { userId, taxYear }, certificates: null },
         create: { userId, taxYear, ...fieldData(field, storeCents(value)) },
         update: fieldData(field, storeCents(value)),
       }),
@@ -48,8 +83,9 @@ export class PrismaCapitalRepository implements CapitalRepository {
   }
 
   async setOwner(userId: string, taxYear: number, inhaber: CapitalOwner): Promise<CapitalRecord> {
+    guardAnnualEdit(await this.findForUserAndYear(userId, taxYear))
     const row = await this.prisma.capital.upsert({
-      where: { userId_taxYear: { userId, taxYear } },
+      where: { userId_taxYear: { userId, taxYear }, certificates: null },
       create: { userId, taxYear, inhaber },
       update: { inhaber },
     })

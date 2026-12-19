@@ -65,7 +65,7 @@ import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import type { MasterDataRecord } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
-import { certificateInCents } from '@steuereule/core'
+import { aggregateCertificates, certificateInCents } from '@steuereule/core'
 import { pensionDataFromRecord } from '../pension/pension.service.js'
 import type { WageTaxCertificateRecord } from '../lstb/lstb.repository.js'
 import { declaresSelfEmployment, interviewOptions, selfEmploymentEnabled } from '../config/self-employment.js'
@@ -713,7 +713,7 @@ function hasAnyLstbValue(record: WageTaxCertificateRecord): boolean {
   return record.bruttoarbeitslohn !== null || record.lohnsteuer !== null || record.sozialversicherung !== null
 }
 
-type CapitalAmounts = Pick<CapitalRecord, 'kapitalertraege' | 'kapitalertragsteuer' | 'solidaritaetszuschlag'> & Partial<Pick<CapitalRecord, 'kirchensteuer' | 'inhaber'>>
+type CapitalAmounts = Pick<CapitalRecord, 'kapitalertraege' | 'kapitalertragsteuer' | 'solidaritaetszuschlag'> & Partial<Pick<CapitalRecord, 'kirchensteuer' | 'inhaber' | 'certificates'>>
 
 function capitalForEstimate(record: CapitalAmounts | null, year: IncomeTaxYear, joint: boolean) {
   const count = (value: CapitalCell | undefined) => typeof value === 'number' ? value : asCents(0)
@@ -723,6 +723,7 @@ function capitalForEstimate(record: CapitalAmounts | null, year: IncomeTaxYear, 
     soliWithheldEur: count(record.solidaritaetszuschlag),
     churchTaxWithheldEur: count(record.kirchensteuer),
     owner: record.inhaber ?? null,
+    grossOfB: record.certificates?.length ? aggregateCertificates(record.certificates)?.B?.kapitalertraege : undefined,
   }, joint)
 }
 
