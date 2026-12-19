@@ -146,7 +146,10 @@ export async function runScenario03(browser, webOrigin, sql, markusSession = nul
 
   await pageMarkus.reload()
   await selectTaxYear2025(pageMarkus)
-  await assertEstimate(pageMarkus, 'Scenario 03', { direction: 'Nachzahlung', shown: '60.170,82 €' })
+  // 131,160 minus 5,160 exempt CHF leaves 126,000. The 4.5% credit ceiling is
+  // CHF 5,670, converted at 1.065 and rounded up to EUR 6,039. The old gross-based
+  // credit was EUR 6,286, increasing the balance due from 60,170.82 by EUR 247.
+  await assertEstimate(pageMarkus, 'Scenario 03', { direction: 'Nachzahlung', shown: '60.417,82 €' })
   unlockTaxYearInDb(sql, s.markus.email, s.year)
 
   await pageMarkus.locator('[data-testid="cockpit-ausdruck"]').click()

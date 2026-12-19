@@ -210,8 +210,9 @@ export async function runScenario25(browser, webOrigin, sql) {
   const estimate = await call(api, 'GET', `/v1/steuerjahre/${Y}/steuerschaetzung`)
   if (estimate.kind !== 'spanne' || estimate.jointAssessment !== true) fail(`Row E: a joint estimate is expected, got ${JSON.stringify(estimate).slice(0, 300)}`)
   // Both German wage taxes and both Swiss withholding taxes (2.430 and 1.404 CHF at 1,065).
-  const credited = 6210 + 2150 + Math.round(2430 * 1.065) + Math.round(1404 * 1.065)
-  if (Math.abs(estimate.anrechnung - credited) > 2) fail(`Row E: both mixed years should be credited (${credited}), got ${estimate.anrechnung}`)
+  // Rounded up separately from EUR 2,587.95 and EUR 1,495.26.
+  const credited = 6210 + 2150 + 2588 + 1496
+  if (estimate.anrechnung !== credited) fail(`Row E: both mixed years should be credited (${credited}), got ${estimate.anrechnung}`)
   const check = await call(api, 'GET', `/v1/steuerjahre/${Y}/ausdruck/pruefung`)
   if (check.missing.length > 0) fail(`Row E: the printout should miss nothing, misses ${check.missing.join(', ')}`)
   const interview = (await call(api, 'GET', `/v1/steuerjahre/${Y}/interview?eintrag=gesundheit`)).answers
