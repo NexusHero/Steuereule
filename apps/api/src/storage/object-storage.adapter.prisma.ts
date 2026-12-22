@@ -44,6 +44,16 @@ export class ObjectStorageReceiptAdapter implements StoragePort {
     return this.keys.createIfAbsent(userId, { wrappedDek: this.crypto.generateWrappedDek(userId, keyVersion), keyVersion })
   }
 
+  async findOriginal(userId: string, bytes: Buffer) {
+    const key = await this.keys.find(userId)
+    if (!key) return null
+    const contentMac = this.crypto.contentKeyForUser(userId, key, bytes)
+    const row = await this.prisma.receiptFile.findFirst({
+      where: { userId, contentMac }, orderBy: [{ createdAt: 'asc' }, { receiptId: 'asc' }], select: { receiptId: true },
+    })
+    return row?.receiptId ?? null
+  }
+
   async put(input: PutReceiptFileInput): Promise<StoredReceiptMeta> {
     const written = await this.writeObject(input.userId, input.receiptId, input.buffer)
     // A new row only: a Beleg gets its file once. A second write for the same Beleg fails here and leaves its

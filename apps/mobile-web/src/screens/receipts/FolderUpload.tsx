@@ -1,0 +1,128 @@
+import { useEffect, useRef, useState } from 'react'
+import { Platform, Text, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
+import { Button, useTheme } from '@steuereule/ui'
+import { getReceiptControllerListQueryKey, receiptControllerList, uploadReceiptFile } from '@steuereule/api-client'
+import { ReceiptPickerButton, BUSINESS_RECEIPT_ACCEPT } from '../shared/ReceiptPickerButton'
+import { APP_NS } from '../../i18n/resources'
+import { uploadFailureError } from '../../lib/receipts/uploadFailure'
+import { useApiFailureMessage } from '../../net/apiFailure'
+import type { ReceiptReader } from '../../lib/receipts/useReceiptReader'
+import { outcomeOfParse } from '../../lib/receipts/receiptOutcome'
+import { folderSummary, inspectFolder, runFolder, FolderReadError, states, type FolderStatus, type FolderEntry } from './folderImport'
+
+type Props = { reader: ReceiptReader; year: number; disabled: boolean; busy: (active: boolean) => void }
+
+// Only opaque references in this tab. The authenticated inbox must still confirm each one.
+function marker(year: number, id: string, value?: string) {
+  try {
+    const key = 'folder.' + year + '.' + id
+    if (value) globalThis.sessionStorage?.setItem(key, value)
+    return globalThis.sessionStorage?.getItem(key)
+  } catch { return null }
+}
+
+async function currentOriginals(year: number) {
+  const prior = new Map<string, { id: string; fields: number }>()
+  let cursor: string | undefined
+  do {
+    const page = await receiptControllerList({ limit: 30, ...(cursor ? { cursor } : {}) })
+    for (const item of page.data.items) {
+      const key = marker(year, item.id)
+      if (!key || item.duplicateOf || ['neu', 'nicht_lesbar'].includes(item.processing.state)) continue
+      prior.set(key, { id: item.id, fields: item.processing.pending + item.processing.applied })
+    }
+    cursor = page.data.nextCursor ?? undefined
+  } while (cursor)
+  return prior
+}
+
+export function FolderUpload(props: Props) {
+  const { t } = useTranslation(APP_NS)
+  const [open, setOpen] = useState(false)
+  return <>
+    <Button variant="leise" disabled={props.disabled} testID="folder-toggle" onPress={() => setOpen(!open)}>
+      {t(open ? 'folderRun.close' : 'folderRun.action')}
+    </Button>
+    {open && <FolderRun {...props} />}
+  </>
+}
+
+function FolderRun({ reader, year, busy, disabled }: Props) {
+  const { t } = useTranslation(APP_NS)
+  const failureMessage = useApiFailureMessage()
+  const theme = useTheme()
+  const client = useQueryClient()
+  const [entries, setEntries] = useState<FolderEntry[]>([])
+  const [filter, setFilter] = useState<FolderStatus | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [error, setError] = useState('')
+  const stop = useRef(false)
+  useEffect(() => () => { stop.current = true }, [])
+  const totals = folderSummary(entries)
+  const supportsFolder = Platform.OS === 'web' && typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input')
+  async function select(files: File[]) {
+    setLoading(true)
+    setEntries([])
+    setError('')
+    setFilter(null)
+    try {
+      const prior = await currentOriginals(year)
+      setEntries(await inspectFolder(files, key => prior.get(key)))
+      if (!files.length) setError(t('folderRun.empty'))
+    } catch (reason) { setError(failureMessage(reason)) }
+    finally { setLoading(false) }
+  }
+  async function processFile(file: File) {
+    const result = await uploadReceiptFile({ file, fileName: file.name.normalize('NFC'), kind: 'Sonstiges', resume: true })
+    if (!result.ok) throw new FolderReadError(failureMessage(uploadFailureError(result)))
+    const { id, processing, assignment } = result.data
+    if (!['neu', 'nicht_lesbar'].includes(processing.state)) return { id, fields: processing.applied + processing.pending }
+    if (stop.current || (assignment.taxYear != null && assignment.taxYear !== year)) throw new FolderReadError(t('folderRun.missing'))
+    const parsed = await reader.read(id, file, id)
+    if (!parsed.ok) throw new FolderReadError(parsed.error ? failureMessage(parsed.error) : t('folderRun.missing'))
+    const outcome = outcomeOfParse(parsed.response)
+    if (outcome.state === 'nicht_lesbar') throw new FolderReadError(t('folderRun.missing'))
+    return { id, fields: outcome.pending + outcome.applied }
+  }
+  async function execute() {
+    stop.current = false
+    setRunning(true)
+    busy(true)
+    try {
+      await runFolder(entries, processFile, item => {
+        if (item.id && item.key) marker(year, item.id, item.key)
+        setEntries([...entries])
+      }, () => stop.current)
+    } finally {
+      busy(false)
+      setRunning(false)
+      void client.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
+    }
+  }
+  const picker = { multiple: true, accept: BUSINESS_RECEIPT_ACCEPT, disabled: disabled || loading, onFiles: (files: File[]) => void select(files), onFile: (file: File) => void select([file]) }
+  return <View style={{ gap: theme.space.s2 }}>
+    <Text>{t('folderRun.explain')}</Text>
+    {supportsFolder && <ReceiptPickerButton {...picker} testID="folder-pick" directory>{t('folderRun.folder')}</ReceiptPickerButton>}
+    <ReceiptPickerButton {...picker} testID="folder-files" variant="leise">{t('folderRun.files')}</ReceiptPickerButton>
+    {loading && <Text>{t('folderRun.scanning')}</Text>}
+    {!!error && <Text accessibilityRole="alert">{error}</Text>}
+    {!!entries.length && <>
+      <Text testID="folder-summary" accessibilityLiveRegion="polite">{t('folderRun.info', { count: entries.length, fields: totals.fields, year })}</Text>
+      {running ? <Button testID="folder-stop" onPress={() => { stop.current = true }}>{t('folderRun.stop')}</Button> :
+        <Button testID="folder-start" disabled={disabled || !totals.open && !totals.failed} onPress={() => void execute()}>
+          {t(totals.recognized || totals.failed ? 'folderRun.resume' : 'folderRun.start')}
+        </Button>}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s1 }}>
+        {states.map(state => <Button key={state} testID={'folder-' + state} variant={filter === state ? 'leise' : 'ghost'} onPress={() => setFilter(filter === state ? null : state)}>
+          {t(`folderRun.${state}`) + ' · ' + totals[state]}
+        </Button>)}
+      </View>
+      {filter && <Button variant="ghost" onPress={() => setFilter(null)}>{t('folderRun.more')}</Button>}
+      {entries.map((entry, index) => !filter || entry.state === filter ?
+        <Text key={index}>{index + 1} · {entry.file.name} · {t(`folderRun.${entry.state}`)}{entry.issue ? ' · ' + entry.issue : ''}</Text> : null)}
+    </>}
+  </View>
+}

@@ -49,6 +49,7 @@ export function registerReceiptTools(session: McpSession, deps: McpDeps): void {
     'beleg_hochladen',
     'Lädt eine Belegdatei (PDF, JPEG, PNG, WebP oder XML-E-Rechnung, höchstens 10 MB) in den Beleg-Posteingang des Nutzers. Die Datei geht base64-kodiert in `dateiBase64`; die App erkennt die Art an ihrem Inhalt, nicht am Namen. Gibt die belegId zurück, die du bei maske_eintragen als receiptId angibst. Für Feldvorschläge übergib den PDF- oder OCR-Text separat an beleg_auslesen. Eine falsch hochgeladene Datei nimmst du mit beleg_zuruecknehmen zurück.',
     {
+      ordnerimport: z.boolean().optional().describe('Nur für einzeln freigegebene Dateien aus der lokal geprüften Auswahl. Identische Originale werden wiederverwendet.'),
       dateiBase64: z.string().min(8).max(MAX_RECEIPT_BASE64_LENGTH).describe('Die Datei, base64-kodiert (höchstens 10 MB vor der Kodierung)'),
       fileName: z.string().min(1).max(1024).describe('Dateiname des Belegs (z.B. spendenquittung.pdf); gespeichert werden höchstens 255 Zeichen. Er wird in der App angezeigt, aber nie an dich zurückgegeben'),
       kind: z.enum(RECEIPT_TYPES).optional().describe(`Belegart, eine von: ${RECEIPT_TYPES.join(', ')}`),
@@ -56,14 +57,26 @@ export function registerReceiptTools(session: McpSession, deps: McpDeps): void {
       belegdatum: isoDateArg('Belegdatum im Format YYYY-MM-DD').optional(),
       zahlungsdatum: isoDateArg('Zahlungsdatum im Format YYYY-MM-DD').optional(),
     },
-    async ({ dateiBase64, fileName, kind, taxYear, belegdatum, zahlungsdatum }) => {
+    async ({ dateiBase64, fileName, kind, taxYear, belegdatum, zahlungsdatum, ordnerimport }) => {
+      if (/[/\\]/.test(fileName) || (ordnerimport && taxYear === undefined)) {
+        return refused('RECEIPT_SCOPE: Bitte kläre zuerst das Steuerjahr und übergib nur den Dateinamen ohne Verzeichnispfad.')
+      }
       const buffer = decodeBase64(dateiBase64)
       if (buffer === null) return refused('RECEIPT_FILE_INVALID: `dateiBase64` ist kein gültiges Base64.', 'Kodiere die Datei als Standard-Base64 (RFC 4648) ohne Präfix wie „data:…;base64,“.')
       // The REST route's admission: a few uploads at once per instance, one per account (ADR-0109). A call
       // over it is refused with UPLOAD_BUSY, as on the route; the hold is shared across instances.
       const release = await deps.admission.acquireShared(userId)
       try {
-        const created = await deps.receipts.upload(userId, { buffer, fileName, kind, belegdatum, zahlungsdatum, uploadedByClientId: assistant.clientId })
+        let resumed = false
+        const created = await deps.receipts.upload(userId, {
+          buffer, fileName, kind, belegdatum, zahlungsdatum, uploadedByClientId: assistant.clientId,
+          ...(ordnerimport ? { resume: true, onResume: () => { resumed = true } } : {}),
+        })
+        if (resumed) {
+          const own = await deps.receipts.findOwn(userId, created.id)
+          if (own?.uploadedByClientId !== assistant.clientId) return refused('RECEIPT_EXISTS: Der Nutzer kann die vorhandene Datei in der App prüfen.')
+          return json({ status: 'vorhanden', belegId: created.id, steuerjahr: created.assignment.taxYear ?? null })
+        }
         if (taxYear !== undefined) await deps.receipts.setAssignment(userId, created.id, { taxYear })
         // No file name back: the read view keeps it out (ADR-0052 amendment 3 no. 8, H2-23).
         return json({

@@ -1,3 +1,4 @@
+import { DecisionEntry } from '../receipts/DecisionEntry'
 import { ChatHouseholdSetup } from './ChatHouseholdSetup'
 import { hasHouseholdFacts } from './chatGuidance'
 import { useState } from 'react'
@@ -137,6 +138,7 @@ export function AdvisorChatPanel({
 
   const body = (
     <>
+      {householdContext && <DecisionEntry year={householdContext.year} />}
       {privacyNotice}
       {/* On the page the quick starts sit under the centred input of an empty chat. */}
       {variant === 'page' ? null : quickChipRow}

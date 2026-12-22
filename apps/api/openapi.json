@@ -10587,6 +10587,13 @@
                     "type": "string",
                     "format": "binary"
                   },
+                  "resume": {
+                    "type": "string",
+                    "enum": [
+                      "true"
+                    ],
+                    "description": "Resume a folder import. Reuse an identical original of this account without changing its assignment or drafts."
+                  },
                   "kind": {
                     "type": "string",
                     "description": "Belegart (RECEIPT_TYPES), e.g. Geschaeftsbeleg."
@@ -10614,7 +10621,7 @@
         },
         "responses": {
           "201": {
-            "description": "Uploads and encrypts an original PDF/image receipt binary (max 10 MB) and creates the Beleg (`processing.state` `neu`). Every entry point then reads the file on the device and calls `POST /v1/belege/parse` with the returned `id` as `receiptId` (or with `deviceReadFailure` when the device cannot read it), so the Beleg reaches a state (ADR-0097 §4). A file the user uploaded before is still stored and comes back with `duplicateOf`.",
+            "description": "Uploads and encrypts an original PDF/image receipt binary (max 10 MB) and creates the Beleg (`processing.state` `neu`). Every entry point then reads the file on the device and calls `POST /v1/belege/parse` with the returned `id` as `receiptId` (or with `deviceReadFailure` when the device cannot read it), so the Beleg reaches a state (ADR-0097 §4). Unless resume=true, a file the user uploaded before is still stored and comes back with `duplicateOf`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25512,6 +25519,105 @@
           "value"
         ]
       },
+      "ReceiptCandidateDto": {
+        "type": "object",
+        "properties": {
+          "actionId": {
+            "type": "string",
+            "example": "act-1",
+            "description": "The draft that wrote it."
+          },
+          "taxYear": {
+            "type": "number",
+            "example": 2025
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "profil",
+              "stammdaten",
+              "kopplung",
+              "interview",
+              "lstb",
+              "commute",
+              "chLohnausweis",
+              "rente",
+              "kapital",
+              "vermietung",
+              "kind",
+              "assessment",
+              "buchung",
+              "vorauszahlung"
+            ],
+            "example": "interview"
+          },
+          "field": {
+            "type": "string",
+            "example": "spenden-betrag"
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true,
+            "example": null,
+            "description": "The row of a repeated record (a child id), null for a plain field."
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "example": "A",
+            "description": "Whose field: `B` is the spouse."
+          },
+          "label": {
+            "type": "string",
+            "example": "Spendenbeleg",
+            "description": "The draft’s label, for „Dieser Beleg hat Spenden … gefüllt“."
+          },
+          "value": {
+            "type": "string",
+            "example": "3135",
+            "description": "The raw value the draft wrote (an amount in whole units, `Ja`, a date). For a sum field taken „zusätzlich“ it is the field’s new total. Formatted by the client."
+          },
+          "choice": {
+            "type": "string",
+            "enum": [
+              "add",
+              "replace",
+              "manual",
+              "confirm"
+            ]
+          },
+          "prior": {
+            "type": "string",
+            "nullable": true
+          },
+          "effect": {
+            "type": "string",
+            "nullable": true,
+            "description": "Formatted balance change when computed by the tax engine."
+          },
+          "period": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "actionId",
+          "taxYear",
+          "screen",
+          "field",
+          "instance",
+          "person",
+          "label",
+          "value",
+          "choice",
+          "prior",
+          "effect",
+          "period"
+        ]
+      },
       "ReceiptDuplicateDto": {
         "type": "object",
         "properties": {
@@ -25629,6 +25735,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReceiptFilledFieldDto"
+            }
+          },
+          "pendingFields": {
+            "description": "Pending alternatives, grouped by the client. Never count them as applied.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptCandidateDto"
             }
           },
           "duplicateOf": {

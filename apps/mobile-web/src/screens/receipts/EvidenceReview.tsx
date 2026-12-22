@@ -9,6 +9,7 @@ import {
   type CommuteInputsDto, type ReceiptResponseDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
+import { ReceiptLocation } from './ReceiptLocation'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
 
 type Preview = (doc: ReceiptResponseDto) => void
@@ -44,7 +45,7 @@ function SourceRow({ year, docs, preview, expected, appliedAmount, label, amount
     const assigned = kind && doc.kind === kind && doc.assignment.kind === 'zugeordnet' && doc.assignment.taxYear === year &&
       (!person || (doc.holderTaxYear === year && doc.holders.includes(person)))
     if (!taken && !assigned) return []
-    return [{ doc, value: taken?.value, status: t(statusLabel(taken?.value, amount, appliedAmount)) }]
+    return [{ doc, taken, value: taken?.value, status: t(statusLabel(taken?.value, amount, appliedAmount)) }]
   })
   const priorCount = screen === 'rente' && person ? docs.filter(doc => doc.kind === kind && !doc.duplicateOf &&
     doc.assignment.kind === 'zugeordnet' && doc.assignment.taxYear === year - 1 &&
@@ -57,12 +58,14 @@ function SourceRow({ year, docs, preview, expected, appliedAmount, label, amount
     {priorCount > matching.length && <Text style={{ ...theme.type.small, color: theme.color.tinte }}>
       {t('evidenceReview.priorPensions', { previous: priorCount, current: matching.length })}
     </Text>}
-    {matching.map(({ doc, status, value }, index) => <View key={doc.id}>
+    {matching.map(({ doc, status, value, taken }, index) => <View key={doc.id}>
       {screen === 'rente' && <Text style={{ ...theme.type.labelStrong, color: theme.color.tinte }}>
         {t('evidenceReview.pensionSource', { number: index + 1 })}
         {value?.trim() && Number.isFinite(Number(value)) ? ' · ' + money(Number(value)) : ''}
       </Text>}
       <Text style={{ ...theme.type.small, color: theme.color.tinte2 }}>{doc.fileName} · {status}</Text>
+      {doc.hasFile && taken && (field === 'spenden-betrag' || field === 'bruttolohn-total') &&
+        <ReceiptLocation key={taken.actionId + year + taken.value + taken.person} doc={doc} year={year} field={field} person={taken.person} value={taken.value} />}
       {doc.hasFile && <Button variant="leise" onPress={() => preview(doc)}>{t('evidenceReview.open')}</Button>}
     </View>)}
   </View>
@@ -123,7 +126,10 @@ function PersonReview({ person, answers, ...review }: Review & { answers: Answer
       screen="lstb" field="bruttoarbeitslohn" amount={entered(de.data.data.bruttoarbeitslohn)} />}
     {ch.data && <SourceRow {...review} person={person} expected={swiss} kind="Lohnausweis" label={'CH · ' + t('evidenceReview.gross')}
       screen="chLohnausweis" field="bruttolohn-total" amount={gross} />}
-    {wage && <Text>× {wage.exchangeRate.rate} → {formatEuroCents(wage.amountEur)}</Text>}
+    {wage && <Text>{t('reconcile.fx', {
+      mode: wage.exchangeRate.mode ? t(`reconcile.${wage.exchangeRate.mode}`) : t('evidenceReview.unknown'),
+      period: wage.exchangeRate.month ?? year, amount: formatChf(wage.amountChf), rate: wage.exchangeRate.rate, total: formatEuroCents(wage.amountEur),
+    })}</Text>}
     {facts?.familienzulagenChf != null && <Text>{t('evidenceReview.bonus')} · {formatChf(facts.familienzulagenChf)} · {
       included == null ? t('evidenceReview.check') : included ? t('evidenceReview.inside') : t('evidenceReview.outside')}</Text>}
     {pension.data && <SourceRow {...review} person={person} expected={job === 'Rente' || !!pension.data.data.kind} kind="Rentenbezugsmitteilung" label={t('evidenceReview.pension')}

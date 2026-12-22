@@ -7,7 +7,7 @@ const labels = new Map<string, Field>([
   ['vorauszahlungen', 'vorauszahlungen'], ['einkommensteuer', 'festgesetzteSteuer'],
   ['anrechenbare steuern', 'anrechnung'], ['lohnsteuer', 'lohnsteuer'],
 ])
-export type ComparisonValues = Partial<Record<Field, { amount: Cents; page?: number }>>
+export type ComparisonValues = Partial<Record<Field, { amount: Cents; page?: number; line?: string }>>
 type Result = { kind: 'ready'; values: ComparisonValues } | { kind: 'year' | 'people' | 'empty' | 'ambiguous' }
 
 const heading = /(?:bescheid|steuerberechnung|einkommensteuer(?:erklärung)?|veranlagungszeitraum|steuerjahr)(?: für(?: das jahr)?)? (20\d\d)\b(?![,.]\d)/giu
@@ -24,7 +24,7 @@ const sections = /^person ([AB])\b[\s:–-]*/i
 const headerOnly = /^einkommensteuer ?(?:: ?)?20\d\d$/i
 
 /** @pure-helper — Filed summaries and advisor extracts are only compared. They never become a notice or change an answer. */
-export function readComparison(pages: readonly string[], year: number, type: 'einzel' | 'zusammen'): Result {
+export function readComparison(pages: readonly string[], year: number, type: 'einzel' | 'zusammen', withLocalSource = false): Result {
   const full = pages.join('\n').normalize('NFC')
   // A single linear pass absorbs separators and OCR line wrapping. Keep the
   // original text for the position parser and its page references.
@@ -37,17 +37,17 @@ export function readComparison(pages: readonly string[], year: number, type: 'ei
   let person: 'A' | 'B' | undefined
   for (const [index, raw] of pages.entries()) {
     const page = raw.normalize('NFC')
-    const add = (field: Field, amount: Cents) => {
+    const add = (field: Field, amount: Cents, line: string) => {
       if (values[field] && values[field]?.amount !== amount) ambiguous = true
-      else values[field] ??= { amount, page: index + 1 }
+      else values[field] ??= { amount, page: index + 1, ...(withLocalSource ? { line } : {}) }
     }
     const lines: string[] = []
     const flush = () => {
-      parseAssessmentNotice(lines.join('\n'), (field, amount) => {
+      parseAssessmentNotice(lines.join('\n'), (field, amount, line) => {
         if (person && field.endsWith('B')) ambiguous = true
         const column = person === 'B' && field.endsWith('A')
           ? ASSESSMENT_POSITION_IDS.find(id => id === field.slice(0, -1) + 'B') : undefined
-        add(column ?? (field === 'anrechnung' ? 'lohnsteuer' : field), amount)
+        add(column ?? (field === 'anrechnung' ? 'lohnsteuer' : field), amount, line)
       })
       lines.length = 0
     }
@@ -70,7 +70,7 @@ export function readComparison(pages: readonly string[], year: number, type: 'ei
       const kind = match[1]!.toLowerCase()
       const key = labels.get(kind)
       if (!key) continue
-      add(key, exactCentsFromText(match[2]!.replaceAll('.', '') + (match[3]?.replace(',', '.') ?? '')))
+      add(key, exactCentsFromText(match[2]!.replaceAll('.', '') + (match[3]?.replace(',', '.') ?? '')), line)
     }
     flush()
   }

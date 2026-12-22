@@ -318,6 +318,9 @@ export const getReceiptControllerUploadUrl = () => {
 export const receiptControllerUpload = async (receiptControllerUploadBody: ReceiptControllerUploadBody, options?: Parameters<typeof httpClient>[1]): Promise<receiptControllerUploadResponseSuccess> => {
     const formData = new FormData();
 formData.append(`file`, receiptControllerUploadBody.file);
+if(receiptControllerUploadBody.resume !== undefined) {
+ formData.append(`resume`, receiptControllerUploadBody.resume);
+ }
 if(receiptControllerUploadBody.kind !== undefined) {
  formData.append(`kind`, receiptControllerUploadBody.kind);
  }

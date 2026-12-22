@@ -117,6 +117,7 @@ export class ReceiptController {
       required: ['file'],
       properties: {
         file: { type: 'string', format: 'binary' },
+        resume: { type: 'string', enum: ['true'], description: 'Resume a folder import. Reuse an identical original of this account without changing its assignment or drafts.' },
         kind: { type: 'string', description: 'Belegart (RECEIPT_TYPES), e.g. Geschaeftsbeleg.' },
         belegdatum: { type: 'string', example: '2025-03-14' },
         zahlungsdatum: { type: 'string', example: '2025-03-20' },
@@ -134,7 +135,7 @@ export class ReceiptController {
       'Uploads and encrypts an original PDF/image receipt binary (max 10 MB) and creates the Beleg (`processing.state` `neu`). ' +
       'Every entry point then reads the file on the device and calls `POST /v1/belege/parse` with the returned `id` as `receiptId` ' +
       '(or with `deviceReadFailure` when the device cannot read it), so the Beleg reaches a state (ADR-0097 §4). ' +
-      'A file the user uploaded before is still stored and comes back with `duplicateOf`.',
+      'Unless resume=true, a file the user uploaded before is still stored and comes back with `duplicateOf`.',
   })
   async upload(@CurrentUser() userId: string, @Req() req: FastifyRequest): Promise<ReceiptResponseDto> {
     const isMultipart = typeof req.isMultipart === 'function' ? req.isMultipart() : false
@@ -152,6 +153,7 @@ export class ReceiptController {
       if (guest) await this.admission.chargeGuest(address, buffer.length)
       return await this.receiptService.upload(userId, {
         buffer,
+        resume: readMultipartField(part.fields, 'resume') === 'true',
         fileName: part.filename || 'beleg',
         kind: readMultipartField(part.fields, 'kind'),
         belegdatum: readMultipartField(part.fields, 'belegdatum'),

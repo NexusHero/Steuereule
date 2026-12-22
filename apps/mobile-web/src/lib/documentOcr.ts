@@ -17,7 +17,7 @@ export function ocrRenderScale(widthPt: number, heightPt: number): number {
 
 export interface PdfJsLikePage {
   getTextContent(): Promise<{ readonly items: readonly PdfTextItem[] }>
-  getViewport(params: { readonly scale: number }): { readonly width: number; readonly height: number }
+  getViewport(params: { readonly scale: number }): { readonly width: number; readonly height: number; convertToViewportPoint?: (x: number, y: number) => number[] }
   render(params: {
     readonly canvasContext: CanvasRenderingContext2D
     readonly viewport: { readonly width: number; readonly height: number }
@@ -143,6 +143,37 @@ async function readBlobBytes(blob: Blob): Promise<Uint8Array> {
     reader.readAsArrayBuffer(blob)
   })
   return new Uint8Array(buffer)
+}
+
+/** Render only the selected page, on device. Never mark a repeated or inferred row. */
+export async function renderSourcePage(file: File, number: number, line?: string, deps: OcrDependencies = {}) {
+  const pdf = await (deps.loadPdfJs ?? defaultLoadPdfJs)()
+  const doc = await pdf.getDocument({
+    data: await readBlobBytes(file), isEvalSupported: false, disableAutoFetch: true,
+    wasmUrl: selfHostedPdfWasmUrl(globalThis.location?.origin ?? ''),
+  }).promise
+  try {
+    const page = await doc.getPage(number)
+    const base = page.getViewport({ scale: 1 })
+    const scale = Math.min(2, 1600 / Math.max(1, base.width, base.height))
+    const viewport = page.getViewport({ scale })
+    const canvas = (deps.createCanvas ?? defaultCreateCanvas)(Math.ceil(viewport.width), Math.ceil(viewport.height))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    await page.render({ canvasContext: ctx, viewport }).promise
+    const hits: { y: number; height: number }[] = []
+    const normalize = (s: string) => s.normalize('NFC').trim().replace(/\s+/gu, ' ')
+    if (line) joinPdfTextItems((await page.getTextContent()).items, (row, y, height) => {
+      const baseline = viewport.convertToViewportPoint?.(0, y)[1]
+      if (baseline != null && normalize(row) === normalize(line)) hits.push({ y: baseline, height: height * scale })
+    })
+    if (hits.length === 1) {
+      const hit = hits[0]!
+      ctx.fillStyle = 'rgba(255,201,0,0.38)'
+      ctx.fillRect(0, hit.y - hit.height, canvas.width, hit.height * 1.35)
+    }
+    return { uri: canvas.toDataURL(), aspectRatio: canvas.width / canvas.height, marked: hits.length === 1 }
+  } finally { await doc.destroy?.() }
 }
 
 async function defaultLoadPdfJs(): Promise<PdfJsLikeModule> {

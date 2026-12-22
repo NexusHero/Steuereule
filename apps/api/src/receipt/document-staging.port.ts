@@ -64,6 +64,12 @@ export interface StagedDrafts {
  * what it writes and where it stands. Never the text of a message.
  */
 export interface ReceiptDraftRecord {
+  readonly review?: {
+    readonly choice: 'add' | 'replace' | 'manual' | 'confirm'
+    readonly prior: string | null
+    readonly effect: string | null
+    readonly period: string | null
+  }
   readonly messageId?: string
   readonly receiptId: string
   readonly taxYear: number

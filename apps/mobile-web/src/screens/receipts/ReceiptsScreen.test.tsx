@@ -111,6 +111,27 @@ it('explains why the bank list owns the amount and holder without calling the re
   expect(screen.queryByTestId('beleg-inhaber-taxbank')).toBeNull()
 })
 
+it('offers one decision with two alternatives and keeps the existing value until a deliberate choice', async () => {
+  const field = { screen: 'interview', field: 'spenden-betrag', person: 'A', taxYear: 2025, value: '170', instance: null, label: 'Spende', prior: '100', effect: null, period: null } as const
+  const gift: ReceiptResponseDto = { ...ASSIGNED, id: 'gift', processing: { ...ASSIGNED.processing, state: 'vorschlaege', pending: 2, draftsTaxYear: 2025 }, assignment: { kind: 'zugeordnet', taxYear: 2025 }, pendingFields: [
+    { ...field, actionId: 'addition', choice: 'add' }, { ...field, value: '70', actionId: 'correction', choice: 'replace' },
+  ] }
+  mockReceipts([gift])
+  const writes: string[] = []
+  server.use(http.post('*/v1/steuerjahre/:year/advisor/actions/:id/apply', ({ params }) => {
+    writes.push(String(params.id))
+    return HttpResponse.json({ code: 'CASE_CHANGED' }, { status: 409 })
+  }))
+  renderReceipts()
+  fireEvent.click(await screen.findByTestId('receipt-decisions'))
+  expect((await screen.findByTestId('decisions-count')).textContent).toContain('1')
+  expect(await screen.findByTestId('choose-addition')).toBeTruthy()
+  expect(writes).toEqual([])
+  fireEvent.click(screen.getByTestId('choose-correction'))
+  expect(await screen.findByTestId('decision-error')).toBeTruthy()
+  expect(writes).toEqual(['correction'])
+})
+
 it('reviews consecutive workplaces, partner overlaps, family allowances and assignments without duplicating annual wages', async () => {
   const field = { actionId: 'wage', screen: 'lstb', field: 'bruttoarbeitslohn', person: 'A', taxYear: 2025, value: '37654.23', instance: null, label: 'Bruttolohn' } as const
   const current: ReceiptResponseDto = { ...ASSIGNED, assignment: { kind: 'zugeordnet', taxYear: 2025 }, holders: ['A'], holderTaxYear: 2025 }

@@ -970,6 +970,17 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   })
 
   // MCP-6, H2-23 (decision 6): a real upload through the REST upload's checks; no file name comes back.
+  it('resumes only a permitted folder file and preserves its first tax year after reconnect', async () => {
+    const client = await connectClient()
+    const input = { dateiBase64: PDF_BASE64, fileName: 'one.pdf', taxYear: YEAR, ordnerimport: true }
+    const call = (data: typeof input) => client.callTool({ name: 'beleg_hochladen', arguments: data })
+    expect((await call({ ...input, fileName: 'dir/one.pdf' })).isError).toBe(true)
+    const first = JSON.parse(getText(await call(input)))
+    const second = JSON.parse(getText(await call({ ...input, fileName: 'two.pdf', taxYear: YEAR - 1 })))
+    expect(second).toMatchObject({ belegId: first.belegId, steuerjahr: YEAR, status: 'vorhanden' })
+    expect(await receiptService.list(USER)).toHaveLength(1)
+  })
+
   it('beleg_hochladen stores the file through the upload path, assigns the year and returns no file name', async () => {
     const client = await connectClient()
     const res = await client.callTool({

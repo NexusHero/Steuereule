@@ -1,3 +1,4 @@
+import { DecisionEntry } from '../receipts/DecisionEntry'
 import { useState } from 'react'
 import { ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -166,6 +167,7 @@ export function QuestionScreen({ selfEmployment, questionId, answers = {}, canGo
           {tr(opt.labelKey)}
         </Option>
       ))}
+      <DecisionEntry year={taxYear} />
     </ScrollView>
   )
 }

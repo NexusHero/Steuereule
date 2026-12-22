@@ -12,6 +12,8 @@ export { RECEIPT_ACCEPT, BUSINESS_RECEIPT_ACCEPT, type ReceiptPickerButtonProps 
  */
 export function ReceiptPickerButton({
   onFile,
+  onFiles,
+  directory,
   multiple,
   disabled,
   testID,
@@ -38,6 +40,7 @@ export function ReceiptPickerButton({
       <input
         ref={inputRef}
         type="file"
+        {...(directory ? { webkitdirectory: '' } : {})}
         accept={accept}
         multiple={multiple === true}
         data-testid={inputTestID ?? `${testID}-input`}
@@ -45,6 +48,7 @@ export function ReceiptPickerButton({
         onChange={(event) => {
           const files = Array.from(event.target.files ?? [])
           event.target.value = ''
+          if (onFiles) return onFiles(files)
           for (const file of multiple === true ? files : files.slice(0, 1)) onFile(file)
         }}
       />

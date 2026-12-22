@@ -6,6 +6,8 @@ import { PRODUCT_LIMITS, ASSESSMENT_POSITIONS, centsFromEuro, compareReturns, eu
 import type { AssessmentDiffDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { ReceiptPickerButton } from '../shared/ReceiptPickerButton'
+import { SettlementBridge } from './SettlementBridge'
+import { SourcePage } from '../shared/SourcePage'
 import { usePositionLabel } from '../shared/positionLabels'
 
 interface Props {
@@ -18,7 +20,7 @@ interface Props {
 
 const columns = ['eule', 'advisor', 'office'] as const
 type Column = typeof columns[number]
-type Document = { name: string; values: ComparisonValues }
+type Document = { name: string; file: File; values: ComparisonValues }
 type Selection = { column: Column; document: Document }
 
 function existing(diff: AssessmentDiffDto | undefined, source: 'declared' | 'assessed'): ComparisonValues {
@@ -36,7 +38,7 @@ export function PrintoutComparison(props: Props) {
   const { t: tr } = useTranslation(APP_NS)
   return <>
     <Button variant="leise" testID="compare-open" onPress={() => setActive(!active)}>
-      {active ? tr('paperComparison.close') : tr('paperComparison.open')}{props.person ? ' · ' + props.person : ''}
+      {(active ? tr('paperComparison.close') : tr('paperComparison.open')) + (props.person ? ' · ' + props.person : '')}
     </Button>
     {active ? <CompareDocuments {...props} /> : null}
   </>
@@ -55,6 +57,7 @@ function CompareDocuments({ year, filingType, diff, person, declaredPrepayments 
   }
   const [files, setFiles] = useState<Partial<Record<Column, Document>>>({})
   const [pending, setPending] = useState<Selection | null>(null)
+  const [shown, show] = useState('')
   const [reading, setReading] = useState(false)
   const [error, setError] = useState('')
   const names = { eule: tr('paperComparison.eule'), advisor: tr('paperComparison.advisor'), office: tr('paperComparison.office') }
@@ -79,12 +82,16 @@ function CompareDocuments({ year, filingType, diff, person, declaredPrepayments 
       const result = await extractDocumentTextOnDevice(file, { onPages: (read, length) => { pages = read; total = length } })
       if (result.kind === 'xml' || result.einvoice) return setError(tr('paperComparison.failure'))
       if (total > pages.length) return setError(tr('paperComparison.truncated', { count: pages.length, total }))
-      const read = readComparison(pages.length ? pages : [result.text], year, filingType)
+      const content = pages.length ? pages : [result.text]
+      if (column === 'office' && /(?:modellrechnung|entwurf|simulation|vorläufige steuerberechnung)/iu.test(content.join('\n'))) {
+        return setError(tr('reconcile.model'))
+      }
+      const read = readComparison(content, year, filingType, true)
       if (read.kind !== 'ready') return setError({
         year: tr('paperComparison.year', { year }), people: tr('paperComparison.people'),
         empty: tr('paperComparison.empty'), ambiguous: tr('paperComparison.ambiguous'),
       }[read.kind])
-      setPending({ column, document: { name: file.name, values: read.values } })
+      setPending({ column, document: { file, name: file.name, values: read.values } })
     } catch {
       setError(tr('paperComparison.failure'))
     } finally {
@@ -104,21 +111,32 @@ function CompareDocuments({ year, filingType, diff, person, declaredPrepayments 
       {reading || error ? <Text accessibilityLiveRegion="polite" style={text}>{reading ? tr('paperComparison.read') : error}</Text> : null}
       {pending ? <>
         <Text style={heading}>{pending.document.name}</Text>
+        <Text style={text}>{tr('reconcile.verify')}</Text>
         <Text style={text}>{tr('paperComparison.review', { count: Object.keys(pending.document.values).length })}</Text>
-        <Button onPress={() => { setFiles({ ...files, [pending.column]: pending.document }); setPending(null) }}>
+        <Button onPress={() => { show(''); setFiles({ ...files, [pending.column]: pending.document }); setPending(null) }}>
           {tr('paperComparison.confirm', { name: names[pending.column] })}
         </Button>
         <Button variant="leise" onPress={() => setPending(null)}>{tr('paperComparison.cancel')}</Button>
       </> : null}
-      {Object.keys(files).length > 0 ? <Button variant="leise" onPress={() => { setFiles({}); setError(''); setPending(null) }}>{tr('paperComparison.reset')}</Button> : null}
+      {Object.keys(files).length > 0 ? <Button variant="leise" onPress={() => { show(''); setFiles({}); setError(''); setPending(null) }}>{tr('paperComparison.reset')}</Button> : null}
       {rows.length ? <Text style={text}>{tr('paperComparison.signed')}</Text> : null}
+      <SettlementBridge year={year} sources={sources} names={names} label={positionName} />
       {rows.map(({ field, changed }) => <View key={field} testID={`compare-${field}`} style={{ borderTopWidth: 1, borderColor: theme.color.tinte2, paddingTop: theme.space.s2 }}>
         <Text style={heading}>{positionName(field)}{changed ? ' · ' + tr('paperComparison.delta') : ''}</Text>
         {columns.map(column => {
           const value = sources[column][field]
-          return <View key={column} style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          const local = files[column]
+          const key = 'source-' + column + '-' + field
+          return <View key={column}><View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' }}>
             <Text style={text}>{names[column]}{value?.page ? ' · ' + tr('paperComparison.page', { page: value.page }) : ''}</Text>
             <Text style={text}>{value ? formatEuroCents(euroFromCents(value.amount)) : tr('paperComparison.missing')}</Text>
+          </View>
+            {value?.page && local && <>
+              <Button variant="ghost" testID={key} onPress={() => show(shown === key ? '' : key)}>
+                {(shown === key ? tr('reconcile.close') : tr('reconcile.source')) + ' · ' + names[column]}
+              </Button>
+              {shown === key && <SourcePage file={local.file} page={value.page} line={value.line} />}
+            </>}
           </View>
         })}
       </View>)}
