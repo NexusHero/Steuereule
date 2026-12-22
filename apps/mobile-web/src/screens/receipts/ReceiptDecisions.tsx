@@ -1,3 +1,4 @@
+import { useFilingReadiness } from '../plausibility/public/useFilingReadiness'
 import { useContext, useState } from 'react'
 import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +8,7 @@ import { Button, Card, useTheme } from '@steuereule/ui'
 import { formatDraftValue, receiptReview } from '@steuereule/core'
 import {
   getReceiptControllerListQueryKey, invalidateTaxYear, useAdvisorControllerApplyAction,
-  useAdvisorControllerDismissAction, useConfirmationControllerGet, usePrintoutControllerCheck, useTaxEstimateControllerGet,
+  useAdvisorControllerDismissAction, useConfirmationControllerGet, useTaxEstimateControllerGet,
   type ReceiptResponseDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
@@ -100,14 +101,14 @@ function Decision({ field, decide }: { field: Candidate; decide: ReturnType<type
 function Readiness({ year }: { year: number }) {
   const { t } = useTranslation(APP_NS)
   const estimate = useTaxEstimateControllerGet(year)
-  const paper = usePrintoutControllerCheck(year)
+  const {paper,clear} = useFilingReadiness(year)
   const confirm = useConfirmationControllerGet(year)
   const navigation = useContext(NavigationContext)
   const state = (ready: boolean) => t(ready ? 'decisions.ready' : 'decisions.blocked')
   return <>
     <Text>{t('decisions.status', {
-      estimate: state(!!estimate.data?.data.result), paper: state(paper.data?.data.missing.length === 0),
-      submit: confirm.data?.data.annexes.some(a => a.unconfirmed > 0) ? t('decisions.confirmations') : state(false),
+      estimate: state(!!estimate.data?.data.result), paper: state(paper),
+      submit: confirm.data?.data.annexes.some(a => a.unconfirmed > 0) ? t('decisions.confirmations') : state(paper && clear && confirm.isSuccess),
     })}</Text>
     {navigation && <Button onPress={() => navigation.navigate('Cockpit', { screen: 'Confirmation', params: { year: String(year) } })}>{t('decisions.confirmations')}</Button>}
   </>

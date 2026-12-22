@@ -12649,6 +12649,44 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/vorschau/annahmen": {
+      "get": {
+        "operationId": "YearPreviewController_assumptions",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssumptionsDto"
+                }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
+          }
+        },
+        "tags": [
+          "vorschau"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/vorschau": {
       "get": {
         "operationId": "YearPreviewController_get",
@@ -33149,14 +33187,560 @@
             "minimum": 0
           },
           "payload": {
-            "type": "string",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "maxItems": 732,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "date": {
+                          "type": "string"
+                        },
+                        "job": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "enum": [
+                                1
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                2
+                              ]
+                            }
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "office",
+                            "home",
+                            "trip",
+                            "leave",
+                            "sick",
+                            "free",
+                            "unknown"
+                          ]
+                        },
+                        "country": {
+                          "type": "string",
+                          "enum": [
+                            "DE",
+                            "CH",
+                            "other",
+                            "unknown"
+                          ]
+                        },
+                        "returned": {
+                          "nullable": true,
+                          "type": "boolean"
+                        },
+                        "night": {
+                          "nullable": true,
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "manual",
+                            "pattern",
+                            "ics"
+                          ]
+                        },
+                        "separate": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "date",
+                        "job",
+                        "kind",
+                        "country",
+                        "returned",
+                        "night",
+                        "origin",
+                        "separate"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "applied": {
+                    "nullable": true,
+                    "maxItems": 732,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "date": {
+                          "type": "string"
+                        },
+                        "job": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "enum": [
+                                1
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                2
+                              ]
+                            }
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "office",
+                            "home",
+                            "trip",
+                            "leave",
+                            "sick",
+                            "free",
+                            "unknown"
+                          ]
+                        },
+                        "country": {
+                          "type": "string",
+                          "enum": [
+                            "DE",
+                            "CH",
+                            "other",
+                            "unknown"
+                          ]
+                        },
+                        "returned": {
+                          "nullable": true,
+                          "type": "boolean"
+                        },
+                        "night": {
+                          "nullable": true,
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "manual",
+                            "pattern",
+                            "ics"
+                          ]
+                        },
+                        "separate": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "date",
+                        "job",
+                        "kind",
+                        "country",
+                        "returned",
+                        "night",
+                        "origin",
+                        "separate"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "days",
+                  "applied"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "saved": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99999999999
+                  },
+                  "rates": {
+                    "maxItems": 60,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "due": {
+                          "type": "string"
+                        },
+                        "set": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 99999999999
+                        },
+                        "paid": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 99999999999
+                        }
+                      },
+                      "required": [
+                        "due",
+                        "set",
+                        "paid"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "income": {
+                    "maxItems": 120,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "wage",
+                            "rent",
+                            "pension",
+                            "business"
+                          ]
+                        },
+                        "job": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "actual",
+                            "plan",
+                            "annual",
+                            "bonus"
+                          ]
+                        },
+                        "pay": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "cent": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 99999999999
+                                }
+                              },
+                              "required": [
+                                "cent"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "rappen": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 99999999999
+                                },
+                                "rate": {
+                                  "nullable": true,
+                                  "type": "number",
+                                  "minimum": 0.01,
+                                  "maximum": 10
+                                },
+                                "rateSource": {
+                                  "type": "string",
+                                  "enum": [
+                                    "model",
+                                    "document"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "rappen",
+                                "rate",
+                                "rateSource"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "percent": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to",
+                        "kind",
+                        "job",
+                        "source",
+                        "pay",
+                        "percent"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "saved",
+                  "rates",
+                  "income"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "year": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "advance",
+                      "assessment",
+                      "request",
+                      "other"
+                    ]
+                  },
+                  "years": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 2000,
+                      "maximum": 2099
+                    }
+                  },
+                  "office": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "ref": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "due": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "duePage": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "dueQuote": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "confirmed": {
+                    "type": "boolean"
+                  },
+                  "items": {
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "task": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "page": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "excerpt": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "person": {
+                          "type": "string",
+                          "enum": [
+                            "A",
+                            "B"
+                          ]
+                        },
+                        "object": {
+                          "type": "string",
+                          "maxLength": 120
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 4000
+                        },
+                        "without": {
+                          "type": "boolean"
+                        },
+                        "checked": {
+                          "type": "boolean"
+                        },
+                        "files": {
+                          "maxItems": 40,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "hash": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{64}$"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "hash"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "task",
+                        "page",
+                        "excerpt",
+                        "person",
+                        "object",
+                        "text",
+                        "without",
+                        "checked",
+                        "files"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "sent": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "string"
+                      },
+                      "proof": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "day",
+                      "proof",
+                      "version"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "year",
+                  "kind",
+                  "years",
+                  "office",
+                  "ref",
+                  "due",
+                  "duePage",
+                  "dueQuote",
+                  "confirmed",
+                  "items",
+                  "sent"
+                ],
+                "additionalProperties": false
+              }
+            ],
             "nullable": true,
-            "description": "Validated JSON according to area. All amounts are whole cent or rappen. Null clears the private draft."
+            "description": "Area-specific validated data. Pay uses exactly one unit, cent or rappen. Rates and private reserves use whole cents. Null clears the draft."
           }
         },
         "required": [
           "revision",
           "payload"
+        ]
+      },
+      "AssumptionStepDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "allowance",
+              "payment"
+            ]
+          },
+          "missing": {
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/EstimateMoneyRangeDto"
+          },
+          "after": {
+            "$ref": "#/components/schemas/EstimateMoneyRangeDto"
+          },
+          "originalEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "alternativeEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "rate": {
+            "type": "number"
+          },
+          "rateSource": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "person",
+          "rule"
+        ]
+      },
+      "AssumptionsDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssumptionStepDto"
+            }
+          }
+        },
+        "required": [
+          "year",
+          "steps"
         ]
       },
       "AnnualFigureDto": {
@@ -33177,6 +33761,14 @@
           },
           "prior": {
             "type": "boolean"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EUR",
+              "CHF",
+              "both"
+            ]
           },
           "rate": {
             "type": "number"

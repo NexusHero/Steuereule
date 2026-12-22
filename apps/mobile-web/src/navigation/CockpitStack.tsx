@@ -4,8 +4,7 @@ import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-
 import { useInterviewControllerGetInterview } from '@steuereule/api-client'
 import { CockpitScreen } from '../screens/cockpit/CockpitScreen'
 import { useAccountSession } from '../auth/useAccountSession'
-import { InterviewScreen } from '../screens/interview/InterviewScreen'
-import { StromScreen } from '../screens/strom/StromScreen'
+import { deferredScreen } from './deferredScreen'
 import { slugOf } from '../screens/shared/stromPlan'
 import { AccountWallScreen, pathFromAnswers } from '../screens/funnel/KontoWandScreen'
 import { rememberReturnTo } from '../screens/funnel/sessionMemory'
@@ -41,6 +40,9 @@ import {
 import { ConfirmationRoute } from './routes/ConfirmationRoute'
 import { PrintoutRoute } from './routes/PrintoutRoute'
 import type { CockpitStackParamList } from './routes'
+
+const InterviewScreen = deferredScreen('InterviewScreen', async () => (await import('../screens/interview/InterviewScreen')).InterviewScreen)
+const StromScreen = deferredScreen('StromScreen', async () => (await import('../screens/strom/StromScreen')).StromScreen)
 
 const Stack = createNativeStackNavigator<CockpitStackParamList>()
 

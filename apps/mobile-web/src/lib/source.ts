@@ -5,7 +5,11 @@ const values = /(?<![\d.,’'])(?:\d{1,3}(?:[.’' ]\d{3}){1,3}|\d{1,12})(?:[,.]
 function containsAmount(text: string, value: string, swiss: boolean) {
   const convert = swiss ? exactRappenFromText : exactCentsFromText
   if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) return false
-  return [...text.matchAll(values)].some(([amount]) => {
+  return [...text.matchAll(values)].some(match => {
+    const amount = match[0]
+    const after = text.slice(match.index + amount.length)
+    if (/^\s*%/.test(after) || /\b(?:USD|GBP|CAD|JPY)\b|[$£¥]/i.test(text)) return false
+    if (/^(?:19|20)\d\d$/.test(amount) && !/^\s*(EUR|CHF|€)/i.test(after)) return false
     const fixed = amount.replace(/[’' ]/g, '').replace(/\.(?=\d{3}(?:[.,]|$))/g, '').replace(',', '.')
     return convert(fixed) === convert(value)
   })

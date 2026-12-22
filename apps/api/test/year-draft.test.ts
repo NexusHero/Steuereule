@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import { readRequest, replySources, replyVersionInput, type OfficeLetter } from '@steuereule/core'
+import { LetterRelease } from '../src/year-preview/letter-release.js'
 import { describe, expect, it } from 'vitest'
 import { YearDraftService, type YearDraftRepository } from '../src/year-preview/year-draft.service.js'
 import { passThroughTransactionRunner } from '../src/common/transaction-runner.js'
@@ -5,14 +8,14 @@ import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { AuditService } from '../src/audit/audit.service.js'
 
 const empty = { revision: 0, payload: null }
-function setup() {
+function setup(release?: LetterRelease) {
   const values = new Map<string, typeof empty | { revision: number; payload: string | null }>()
   const repo: YearDraftRepository = {
     read: async key => values.get(JSON.stringify(key)) ?? empty,
     replace: async (key, value) => { values.set(JSON.stringify(key), value) },
   }
   const audit = new FakeAuditRepository()
-  return { audit, service: new YearDraftService(repo, new AuditService(audit), passThroughTransactionRunner) }
+  return { audit, service: new YearDraftService(repo, new AuditService(audit), passThroughTransactionRunner, release) }
 }
 const key = { userId: 'one', taxYear: 2025, area: 'calendar' as const }
 const days = [{ date: '2025-03-12', job: 1, country: 'CH', kind: 'office', returned: true, night: false, origin: 'manual', separate: false }]
@@ -52,4 +55,41 @@ describe('private yearly drafts', () => {
     await expect(service.save({ ...key, area: 'plan' }, { revision: 0, payload })).rejects.toThrow()
     expect(await service.read(key)).toEqual(empty)
   })
+})
+
+it('binds a manual handoff to the reviewed draft, partner access and the exact attached bytes', async () => {
+  const sha = (data: string) => createHash('sha256').update(data).digest('hex')
+  const doc = { id:'one', fileName:'one.pdf', kind:'Sonstiges', hasFile:true, mimeType:'application/pdf',
+    byteLength:3, assignment:{kind:'zugeordnet' as const,taxYear:2025}, holders:['A','B'], holderTaxYear:2025,
+    belegdatum:null, zahlungsdatum:null, duplicateOf:null, filledFields:[],
+    processing:{state:'neu' as const,reason:null,pending:0,applied:0,dismissed:0,draftsTaxYear:null,open:true} }
+  let owns = true
+  let body = 'abc'
+  let reads = 0
+  const release = new LetterRelease({
+    list: async () => [doc],
+    getFile: async () => { reads++; return {buffer:Buffer.from(body),fileName:doc.fileName,mimeType:'application/pdf'} },
+  },{dataUser: async () => { if (!owns) throw new Error('revoked'); return 'shadow' }})
+  const {service} = setup(release)
+  const scope = {...key,area:'letter' as const}
+  const letter = readRequest(['Finanzamt Stadt\nAnforderung Einkommensteuer 2025\nAz. ABC\nFrist 10.02.2026\n1. Fahrt\n2. Fahrzeug'],2025)
+  letter.confirmed = true
+  letter.items = letter.items.map(i => ({...i,text:'Antwort',files:[{id:doc.id,hash:sha('abc')}],checked:true}))
+  const sent = {version:sha(replyVersionInput(letter,replySources([doc],2025,true))),day:'2025-12-01',proof:''}
+  const save = (revision:number, value:OfficeLetter) => service.save(scope,{revision,payload:JSON.stringify(value)})
+  await expect(save(0,{...letter,year:2024})).rejects.toMatchObject({code:'DRAFT_INVALID'})
+  await expect(save(0,{...letter,sent})).rejects.toMatchObject({code:'LETTER_CHANGED'})
+  await save(0,letter)
+  await expect(save(1,{...letter,ref:'changed',sent})).rejects.toMatchObject({code:'LETTER_CHANGED'})
+  await expect(save(1,{...letter,sent:{...sent,version:sha('other')}})).rejects.toMatchObject({code:'LETTER_CHANGED'})
+  owns = false
+  await expect(save(1,{...letter,sent})).rejects.toThrow('revoked')
+  expect(reads).toBe(0)
+  owns = true
+  body = 'xyz'
+  await expect(save(1,{...letter,sent})).rejects.toMatchObject({code:'LETTER_CHANGED'})
+  body = 'abc'
+  expect((await save(1,{...letter,sent})).revision).toBe(2)
+  expect(reads).toBe(2)
+  await expect(save(2,letter)).rejects.toMatchObject({code:'LETTER_CHANGED'})
 })

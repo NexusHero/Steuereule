@@ -23,9 +23,21 @@ export function pageLines(lines: string[]) {
 }
 
 export async function paperPdf(title: string, pages: string[][]) {
-  const { PDFDocument, StandardFonts } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts } = await import('pdf-lib/dist/pdf-lib.esm.min.js')
   const pdf = await PDFDocument.create()
-  const font = await pdf.embedFont(StandardFonts.Courier)
+  let font = await pdf.embedFont(StandardFonts.Courier)
+  const supported = new Set(font.getCharacterSet())
+  if (pages.some(lines => lines.some(line => [...line].some(c => !supported.has(c.codePointAt(0)!))))) {
+    const [{default:fontkit},{default:source},{Asset},{apiFetch}] = await Promise.all([
+      import('@pdf-lib/fontkit'),import('@expo-google-fonts/geist-mono/400Regular/GeistMono_400Regular.ttf'),import('expo-asset'),import('../../net/apiFetch'),
+    ])
+    const asset = Asset.fromModule(source)
+    await asset.downloadAsync()
+    pdf.registerFontkit(fontkit)
+    font = await pdf.embedFont(await (await apiFetch(asset.localUri ?? asset.uri)).arrayBuffer(),{subset:true})
+    const glyphs = new Set(font.getCharacterSet())
+    if (pages.some(lines => lines.some(line => [...line].some(c => !glyphs.has(c.codePointAt(0)!))))) throw new Error('unsupported glyph')
+  }
   const heading = await pdf.embedFont(StandardFonts.HelveticaBold)
   for (const [index, lines] of pages.entries()) {
     const page = pdf.addPage([595, 842])

@@ -3,10 +3,10 @@ import { readRequest, letterIssues, attachmentIds, letterCandidates, deliverRepl
 
 const pages = ['Finanzamt Musterstadt\nAktenzeichen AB-100/5\nEinkommensteuer 2025\nBitte reichen Sie folgende Unterlagen ein\n1. Spendenbelege\n2. Zahlungsnachweis',
   '3) Fahrtkosten\nBitte bis zum 18.06.2026 einreichen.']
-const request = () => readRequest(pages, 2025)
+const example = () => readRequest(pages, 2025)
 describe('a letter is data, never an instruction', () => {
   it('distinguishes notices and ambiguous deadlines and locates tasks on both pages', () => {
-    const letter = request()
+    const letter = example()
     expect(letter.kind).toBe('request')
     expect(letter.items.map(t => t.page)).toEqual([1,1,2])
     expect([letter.office, letter.ref, letter.due, letter.duePage]).toEqual(['Finanzamt Musterstadt','AB-100/5','2026-06-18',2])
@@ -19,7 +19,7 @@ describe('a letter is data, never an instruction', () => {
     expect(readRequest([...pages,'Einkommensteuer 2024'],2025).years).toEqual([2024,2025])
   })
   it('deduplicates explicit selections, filters year, person and property and fails on stale files', () => {
-    const letter = request()
+    const letter = example()
     const item = letter.items[0]!
     const file: ReplyAttachment = {id:'1',year:2025,people:['A'],kind:'Spenden',objects:['42'],allowed:true}
     item.object = '42'
@@ -51,4 +51,13 @@ describe('a letter is data, never an instruction', () => {
     await deliverReply(rejected,'two',async () => null,lookup)
     expect(rejected.state).toBe('rejected')
   })
+})
+
+it('refuses different years and conflicting dates, and suggests by type rather than file name', () => {
+  const otherYear = readRequest(['Anforderung Einkommensteuer 2024\nbis zum 15.07.2025\nBitte antworten Sie bis 16.07.2025'],2025)
+  expect(otherYear.due).toBe('')
+  expect(letterIssues(otherYear,2025)).toContain('yearMismatch')
+  const item = {...readRequest(pages,2025).items[0]!,task:'Lohnsteuerbescheinigung'}
+  const file = { id:'1',year:2025,people:['A'],objects:[],allowed:true,kind:'Lohnsteuerbescheinigung' }
+  expect(letterCandidates(item,2025,[file,{...file,kind:'Krankenkasse'}])).toEqual([file])
 })

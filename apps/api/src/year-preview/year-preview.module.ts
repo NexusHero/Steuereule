@@ -1,3 +1,5 @@
+import { ReceiptModule } from '../receipt/receipt.module.js'
+import { LetterRelease } from './letter-release.js'
 import { DRAFT_STORE, YearDraftService } from './year-draft.service.js'
 import { YearDraftController } from './year-draft.controller.js'
 import { PrismaYearDraftRepository } from './year-draft.repository.prisma.js'
@@ -14,9 +16,9 @@ import { YEAR_PREVIEW_TODAY, YearPreviewService } from './year-preview.service.j
 
 /** The preview of the running tax year (ADR-0129): reads the tax case and the estimate alongside private drafts. */
 @Module({
-  imports: [PrismaModule, LinkModule, AuditModule, AuthModule, TaxCaseModule, BusinessModule],
+  imports: [ReceiptModule, PrismaModule, LinkModule, AuditModule, AuthModule, TaxCaseModule, BusinessModule],
   controllers: [YearDraftController, YearPreviewController],
-  providers: [YearDraftService, { provide: DRAFT_STORE, useClass: PrismaYearDraftRepository }, YearPreviewService, { provide: YEAR_PREVIEW_TODAY, useValue: () => todayIso() }],
+  providers: [LetterRelease, YearDraftService, { provide: DRAFT_STORE, useClass: PrismaYearDraftRepository }, YearPreviewService, { provide: YEAR_PREVIEW_TODAY, useValue: () => todayIso() }],
   exports: [YearPreviewService],
 })
 export class YearPreviewModule {}

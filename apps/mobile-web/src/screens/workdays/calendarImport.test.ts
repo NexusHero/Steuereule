@@ -22,3 +22,8 @@ it('flags unknown time zones and unbounded series, even with no matches', () => 
     'UID:2\nDTSTART;VALUE=DATE:20250401\nRRULE:FREQ=DAILY\nSUMMARY:Urlaub')
   expect(calendarImport(data, { from: '2025-01-01', to: '2025-12-31', job: 2, country: 'DE' })).toEqual({ days: [], skipped: 2 })
 })
+
+it.each(['EXDATE:20250330T070000Z','END:VEVENT\nBEGIN:VEVENT\nUID:work\nRECURRENCE-ID:20250330T070000Z\nSTATUS:CANCELLED'])('matches UTC exclusions after spring forward: %s', exception => {
+  const input = file('UID:work\nSUMMARY:Homeoffice\nDTSTART;TZID=Europe/Zurich:20250323T090000\nDTEND;TZID=Europe/Zurich:20250323T100000\nRRULE:FREQ=WEEKLY;COUNT=4\n' + exception)
+  expect(calendarImport(input,{from:'2025-01-01',to:'2025-12-31',job:1,country:'DE'}).days.map(d=>d.date)).toEqual(['2025-03-23','2025-04-06','2025-04-13'])
+})

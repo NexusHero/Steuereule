@@ -32,11 +32,11 @@ function recordCommutePuts() {
 describe('ArbeitstageScreen', () => {
   it('stores a manual day independently and transfers attendance through the commute form only when confirmed', async () => {
     const writes = recordCommutePuts()
-    const saved: { revision: number; payload: string }[] = []
+    const saved: { revision: number; payload: {days: unknown[]} }[] = []
     const route = '*/v1/steuerjahre/2025/entwurf/calendar'
     server.use(http.get(route, () => HttpResponse.json({ revision: 0, payload: null })),
       http.put(route, async ({ request }) => {
-        const body = await request.json() as { revision: number; payload: string }
+        const body = await request.json() as { revision: number; payload: {days: unknown[]} }
         saved.push(body)
         return HttpResponse.json({ ...body, revision: body.revision + 1 })
       }))
@@ -47,7 +47,7 @@ describe('ArbeitstageScreen', () => {
     fireEvent.click(screen.getByTestId('day-save'))
     expect(await screen.findByText('Kalender gespeichert')).toBeTruthy()
     expect(writes).toEqual([])
-    expect(JSON.parse(saved[0]!.payload).days).toHaveLength(1)
+    expect(saved[0]!.payload.days).toHaveLength(1)
     fireEvent.click(screen.getByTestId('day-apply'))
     await waitFor(() => expect(writes[0]).toMatchObject({ homeOfficeDays: 1, vacationDays: 0, sickDays: 0 }))
   })

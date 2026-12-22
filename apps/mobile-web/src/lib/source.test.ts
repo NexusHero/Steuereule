@@ -36,3 +36,9 @@ describe('local source drill-down', () => {
     expect(destroy).toHaveBeenCalledTimes(2)
   })
 })
+
+it('does not highlight a year, date, percentage or amount in a different currency', () => {
+  expect(locateReceiptLine(['Spende 2025','Spende 2.025,00 EUR'],'spenden-betrag','2025')).toMatchObject({page:2})
+  expect(locateReceiptLine(['Spende 50 % von 100 EUR'],'spenden-betrag','50')).toBeNull()
+  expect(locateReceiptLine(['Spende 12 USD'],'spenden-betrag','12')).toBeNull()
+})

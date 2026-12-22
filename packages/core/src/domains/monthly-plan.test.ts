@@ -15,7 +15,9 @@ it('projects six months without repeating the bonus and switches employer and cu
   const swiss = changeSalary(2026, reduced, 11, { ...salary, job: '2', pay: { rappen: asRappen(500001), rate: 1.05, rateSource: 'model' } })
   expect(planIncome(2026, swiss).total).toBe(5130002)
   expect(planIncome(2026, swiss).months.slice(0,6)).toEqual(before.months.slice(0,6))
-  expect(planIncome(2026, [...swiss, { ...salary, to: '2026-12-31', source: 'annual' }]).total).toBe(400000)
+  // The new employer is a distinct source. Only the matching job's assumptions are replaced.
+  expect(planIncome(2026, [...swiss, { ...salary, to: '2026-12-31', source: 'annual' }]).total).toBe(1450002)
+  expect(planIncome(2026, [...input, { ...salary, to: '2026-12-31', source: 'annual' }]).total).toBe(400000)
   expect(planIncome(2026, input)).toEqual(before)
 })
 it('prevents overlap, surfaces incomplete periods and never guesses a rate', () => {
@@ -45,4 +47,16 @@ it('replaces an estimate with annual evidence, keeps the other person and never 
   expect(got.people.map(p => p.total)).toEqual([7300000,2100000])
   expect(got.reserve?.need.to).toBe(120001)
   expect(got.reserve?.paid).toBe(30000)
+})
+
+it('preserves the first half of a prior-year fallback when July salary is unchanged', () => {
+  const baseline = { from: asCents(-120001), to: asCents(-120000) }
+  const taxable = { from: asCents(3200000), to: asCents(3200000) }
+  const run = (income: PlannedIncome[]) => projectHousehold(2026, [{ person:'A',gaps:[],
+    evidence:[{kind:'wage',prior:true,cent:asCents(3600000)}],plan:{income,rates:[],saved:asCents(0)} }],4,
+    {joint:false,balance:baseline,taxable,included:asCents(0)})
+  const july = run(changeSalary(2026,[],7,{...salary,pay:{cent:asCents(300000)}}))
+  expect(july.people[0]!.total).toBe(3600000)
+  expect(july.people[0]!.months.slice(0,6)).toEqual(run([]).people[0]!.months.slice(0,6))
+  expect(july.balance).toEqual(baseline)
 })

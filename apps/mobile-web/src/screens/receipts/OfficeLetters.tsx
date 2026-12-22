@@ -1,3 +1,4 @@
+import type { ReceiptReader } from '../../lib/receipts/useReceiptReader'
 import { useEffect, useRef, useState } from 'react'
 import { View, Text, TextInput } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -13,8 +14,8 @@ import { ReceiptFileModal } from '../shared/ReceiptFileModal'
 import { downloadBytes } from '../shared/documentExport'
 import { buildPackage, canRecord, replyPages, sources, verifiedOriginal, versionOf, type Source } from './letterPackage'
 
-type Draft = ReturnType<typeof useYearDraft<OfficeLetter | null>>
-type Props = {year: number; letter: OfficeLetter; list: Source[]; draft: Draft}
+type Draft = ReturnType<typeof useYearDraft<'letter'>>
+type Props = {reader: ReceiptReader;year: number; letter: OfficeLetter; list: Source[]; draft: Draft}
 function useMail() {
   const { t } = useTranslation(APP_NS)
   const theme = useTheme()
@@ -22,9 +23,9 @@ function useMail() {
   return { label, body:{ ...theme.type.body, color:theme.color.tinte }, gap: { gap:theme.space.s2 } }
 }
 
-export default function OfficeLetters({year}: {year:number}) {
+export default function OfficeLetters({year,reader}: {year:number;reader:ReceiptReader}) {
   const { label,body,gap } = useMail()
-  const draft = useYearDraft<OfficeLetter|null>(year,'A','letter',null)
+  const draft = useYearDraft<'letter'>(year,'A','letter',null)
   const link = useLinkControllerGet(year)
   const inbox = useReceiptInbox({})
   const [reset,clear] = useState(false)
@@ -58,7 +59,7 @@ export default function OfficeLetters({year}: {year:number}) {
       <ReceiptPickerButton testID="office-read" variant="leise" disabled={reading} onFile={file => void pick(file)}>{label('read')}</ReceiptPickerButton>
       <Button testID="office-manual" disabled={reading} variant="ghost" onPress={() => draft.change({...readRequest([],year),kind:'request',items:[requestItem()]})}>{label('manual')}</Button>
     </> : <>
-      {!letter.sent && <Editor letter={letter} year={year} draft={draft} list={list} partner={partner} />}
+      {!letter.sent && <Editor reader={reader} letter={letter} year={year} draft={draft} list={list} partner={partner} />}
       {letter.sent && <Text style={body}>{label('sent',{...letter.sent,day:toGermanDate(letter.sent.day)!})}</Text>}
       <Button variant="ghost" onPress={async () => {
         if (!reset) return clear(true)
@@ -90,7 +91,7 @@ function Editor(props: Props & {partner: boolean}) {
       const iso = toIsoDate(letter.due)
       if (letter.kind === 'request' && iso && letter.office.trim() && letter.ref.trim()) change({due:iso,confirmed:!letter.confirmed})
     }}>{label(letter.confirmed ? 'confirmed' : 'confirm')}</Chip>
-    {letter.items.map((item,i) => <Task key={i} item={item} index={i} year={year} list={list} partner={partner} confirmed={letter.confirmed}
+    {letter.items.map((item,i) => <Task reader={props.reader} key={i} item={item} index={i} year={year} list={list} partner={partner} confirmed={letter.confirmed}
       update={next => update(i,next)} remove={() => change({items:letter.items.filter((_,j) => j!==i)})} />)}
     <Button testID="office-add" variant="leise" disabled={letter.items.length>=40} onPress={() => change({items:[...letter.items,requestItem()]})}>{label('add')}</Button>
     <Button testID="office-save" disabled={draft.blocked || !draft.dirty} onPress={() => void draft.save()}>{label(draft.dirty ? 'save' : 'saved')}</Button>
@@ -99,8 +100,8 @@ function Editor(props: Props & {partner: boolean}) {
   </>
 }
 
-type Row = {item:RequestItem; index:number; year:number; list:Source[]; partner:boolean; confirmed:boolean; update:(item:RequestItem)=>void; remove:()=>void}
-function Task({item,index,year,list,partner,confirmed,update,remove}: Row) {
+type Row = {reader:ReceiptReader;item:RequestItem; index:number; year:number; list:Source[]; partner:boolean; confirmed:boolean; update:(item:RequestItem)=>void; remove:()=>void}
+function Task({reader,item,index,year,list,partner,confirmed,update,remove}: Row) {
   const {label,body,gap} = useMail()
   const [preview,setPreview] = useState('')
   const [note,message] = useState('')
@@ -123,6 +124,9 @@ function Task({item,index,year,list,partner,confirmed,update,remove}: Row) {
     try {
       const result = await uploadReceiptFile({file,resume:true})
       if (!result.ok) throw new Error('upload')
+      if (result.data.processing.state==='neu' || result.data.processing.state==='nicht_lesbar') {
+        await reader.read(result.data.id,file,result.data.id)
+      }
       await client.invalidateQueries({queryKey:getReceiptControllerListQueryKey()})
       message(label('assign'))
     } catch { message(label('error')) }
@@ -199,6 +203,7 @@ function Handoff({letter,year,list,draft,blocked}:Props & {blocked:boolean}) {
   }
   return <>
     {draft.dirty && <Text style={body}>{label('prepare')}</Text>}
+    {letter.confirmed && !draft.dirty && !draft.blocked && letter.year===year && (!letter.years.length || letter.years.includes(year)) && toIsoDate(letter.due) && <Button variant="ghost" onPress={() => deadlineFile(letter)}>{label('reminder')}</Button>}
     <Button testID="office-preview" variant="leise" disabled={working} onPress={() => {set(!review);allow('');mark('')}}>{label('preview')}</Button>
     {review && <View style={gap}>
       {blocked && <Text style={body}>{label('draft')}</Text>}
@@ -220,4 +225,14 @@ function Handoff({letter,year,list,draft,blocked}:Props & {blocked:boolean}) {
       {error && <Text accessibilityRole="alert" style={body}>{label('error')}</Text>}
     </View>}
   </>
+}
+
+function deadlineFile(letter:OfficeLetter) {
+  const day = letter.due.replaceAll('-','')
+  const stamp = new Date().toISOString().replaceAll(/[-:]/g,'').slice(0,15)+'Z'
+  const text = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SteuerEule//DE','BEGIN:VEVENT',
+    'UID:antwort-'+letter.year+'-'+day+'@steuereule.local','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+day,
+    'SUMMARY:Antwort ans Finanzamt '+letter.year,'BEGIN:VALARM','TRIGGER:-P7D','ACTION:DISPLAY',
+    'DESCRIPTION:Antwort vorbereiten','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
+  downloadBytes(new TextEncoder().encode(text),'text/calendar','Antwort-'+letter.year+'.ics')
 }

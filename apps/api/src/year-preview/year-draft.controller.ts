@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Param, Put, Query, UseGuards } from '@nestjs/common'
 import { ApiBody, ApiOkResponse, ApiParam, ApiProperty, ApiQuery, ApiTags } from '@nestjs/swagger'
-import { IsInt, IsString, MaxLength, Min, ValidateIf } from 'class-validator'
+import { IsInt, IsObject, Min, ValidateIf } from 'class-validator'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
@@ -8,16 +8,20 @@ import { InvalidInputError } from '../common/domain-error.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { LinkService } from '../link/link.service.js'
 import { ParsePersonPipe } from '../link/parse-person.pipe.js'
-import { draftAreas, YearDraftService } from './year-draft.service.js'
+import { draftAreas, draftShapes, type YearDraft, YearDraftService } from './year-draft.service.js'
 
 export class YearDraftDto {
   @ApiProperty({ type: Number, minimum: 0 })
   @IsInt() @Min(0)
   revision!: number
 
-  @ApiProperty({ type: String, nullable: true, description: 'Validated JSON according to area. All amounts are whole cent or rappen. Null clears the private draft.' })
-  @ValidateIf((_, value) => value !== null) @IsString() @MaxLength(400000)
-  payload!: string | null
+  @ApiProperty({ type:Object, oneOf: draftShapes() as {type:'object'}[], nullable:true, description:'Area-specific validated data. Pay uses exactly one unit, cent or rappen. Rates and private reserves use whole cents. Null clears the draft.' })
+  @ValidateIf((_,value)=>value!==null) @IsObject()
+  payload!: object | null
+}
+
+function response(row:YearDraft):YearDraftDto {
+  return {revision:row.revision,payload:row.payload===null ? null : JSON.parse(row.payload)}
 }
 
 @ApiTags('vorschau')
@@ -41,7 +45,7 @@ export class YearDraftController {
   @ApiOkResponse({ type: YearDraftDto })
   async get(@CurrentUser() user: string, @Param('jahr', ParseTaxYearPipe) year: number,
     @Param('area') area: string, @Query('person', ParsePersonPipe) person: 'A' | 'B') {
-    return this.service.read(await this.scope(user, year, area, person))
+    return response(await this.service.read(await this.scope(user, year, area, person)))
   }
 
   @Put(':jahr/entwurf/:area')
@@ -53,6 +57,8 @@ export class YearDraftController {
   @ApiOkResponse({ type: YearDraftDto })
   async put(@CurrentUser() user: string, @Param('jahr', ParseTaxYearPipe) year: number,
     @Param('area') area: string, @Query('person', ParsePersonPipe) person: 'A' | 'B', @Body() draft: YearDraftDto) {
-    return this.service.save(await this.scope(user, year, area, person), draft)
+    return response(await this.service.save(await this.scope(user, year, area, person), {
+      revision:draft.revision, payload:draft.payload === null ? null : JSON.stringify(draft.payload),
+    }))
   }
 }

@@ -1,10 +1,11 @@
+import { LETTER_LIMITS as limits } from '../common/product-limits'
 import { isIsoDate, toIsoDate } from '../common/dates'
 
 export type ReplyAttachment = { id: string; year: number; people: string[]; kind: string; objects: string[]; allowed: boolean }
 export type RequestItem = { page: number; excerpt: string; task: string; person: 'A' | 'B'; object: string; text: string
   files: {id: string; hash: string}[]; without: boolean; checked: boolean }
 export type OfficeLetter = {
-  kind: 'advance' | 'assessment' | 'request' | 'other'; years: number[]; office: string; ref: string; due: string
+  year:number; kind: 'advance' | 'assessment' | 'request' | 'other'; years: number[]; office: string; ref: string; due: string
   duePage: number; dueQuote: string; confirmed: boolean; items: RequestItem[]
   sent: { day: string; proof: string; version: string } | null
 }
@@ -22,16 +23,16 @@ export function requestItem(task = '', page = 0, excerpt = ''): RequestItem {
 }
 
 function deadline(lines: { page: number; text: string }[]) {
-  const hints = lines.filter(l => /\b(?:frist|spätestens|bis zum|bis spätestens|bis \d|innerhalb|termin)\b/i.test(l.text))
+  const hints = lines.filter(l => /\b(?:frist|spätestens|bis zum|bis spätestens|bis(?= \d)|innerhalb|termin)\b/i.test(l.text))
   const dates = hints.flatMap(l => [...l.text.matchAll(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/g)].map(m => toIsoDate(m[0])))
   const clear = new Set(dates).size === 1 && dates.length === hints.length && !hints.some(h => /innerhalb|wochen|tage/i.test(h.text))
-  return { due: clear ? dates[0] ?? '' : '', duePage: hints[0]?.page ?? 0, dueQuote: hints.map(h => h.text).join(' / ').slice(0,500) }
+  return { due: clear ? dates[0] ?? '' : '', duePage: hints[0]?.page ?? 0, dueQuote: hints.map(h => h.text).join(' / ').slice(0,limits.excerpt) }
 }
 
 /** @pure-helper Local, untrusted text. No action, automatic scheduling or changes to a return. */
-export function readRequest(pages: readonly string[], _year: number): OfficeLetter {
-  const lines = pages.slice(0,100).flatMap((page,i) => page.slice(0,30000).split(/\r?\n/).map(line =>
-    ({ page:i+1, text:line.trim().slice(0,500) })).filter(l => l.text))
+export function readRequest(pages: readonly string[], year: number): OfficeLetter {
+  const lines = pages.slice(0,limits.pages).flatMap((page,i) => page.slice(0,limits.pageChars).split(/\r?\n/).map(line =>
+    ({ page:i+1, text:line.trim().slice(0,limits.excerpt) })).filter(l => l.text))
   const text = lines.map(l => l.text).join('\n')
   const kind = classify(text)
   const years = [...new Set(lines.filter(l => /steuer|veranlagung|jahr|zeitraum/i.test(l.text)).flatMap(l =>
@@ -40,17 +41,19 @@ export function readRequest(pages: readonly string[], _year: number): OfficeLett
   if (kind === 'request') for (const l of lines) {
     const task = /^(?:[-•–*]|\d{1,2}[).])\s*(.+)$/u.exec(l.text)?.[1] ??
       (/^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !/folgende|bis zum/i.test(l.text) ? l.text : '')
-    if (task && !items.has(task) && items.size < 40) items.set(task, requestItem(task, l.page, l.text))
+    if (task && !items.has(task) && items.size < limits.items) items.set(task, requestItem(task, l.page, l.text))
   }
-  return { kind, years, confirmed:false, ...deadline(lines),
-    office: lines.find(l => /^finanzamt\s/i.test(l.text))?.text.slice(0,160) ?? '',
+  return { year, kind, years, confirmed:false, ...deadline(lines),
+    office: lines.find(l => /^finanzamt\s/i.test(l.text))?.text.slice(0,limits.address) ?? '',
     ref: /(?:aktenzeichen|az\.?|steuernummer)[: \t]+([a-z0-9/.-]{3,80})/i.exec(text)?.[1] ?? '',
     items: [...items.values()], sent: null }
 }
 
 /** @pure-helper Never select implicitly. Filter by all confirmed dimensions before showing any file metadata. */
-export function letterCandidates(item: RequestItem, year: number, sources: readonly ReplyAttachment[]) {
-  return sources.filter(s => s.allowed && s.year === year && s.people.includes(item.person) &&
+export function letterCandidates<T extends ReplyAttachment>(item: RequestItem, year: number, sources: readonly T[]) {
+  const match = [/lohnsteuerbescheinigung|lstb/i, /lohnausweis|schweizer.*lohn/i, /spende|zuwendung/i,
+    /renten(?:mitteilung|bescheid|nachweis)/i, /kranken(?:kasse|versicherung)/i, /kapitalertr|steuerbescheinigung.*bank/i].find(pattern => pattern.test(item.task))
+  return sources.filter(s => s.allowed && s.year === year && s.people.includes(item.person) && (!match || match.test(s.kind)) &&
     (!item.object || s.objects.includes(item.object)))
 }
 
@@ -62,6 +65,7 @@ export function attachmentIds(letter: OfficeLetter) {
 /** @pure-helper A missing or no-longer-accessible document must stop the handoff. */
 export function letterIssues(letter: OfficeLetter, year: number, sources: readonly ReplyAttachment[] = []) {
   const issues = new Set<string>()
+  if (letter.year !== year || (letter.years.length && !letter.years.includes(year))) issues.add('yearMismatch')
   if (!letter.confirmed || letter.kind !== 'request') issues.add('confirm')
   if (!letter.office.trim() || !letter.ref.trim()) issues.add('recipient')
   if (!letter.due || !isIsoDate(letter.due)) issues.add('deadline')
@@ -92,4 +96,31 @@ export async function deliverReply(delivery: Delivery, confirmedVersion: string,
     if (receipt) { delivery.state = 'received'; delivery.receipt = receipt }
     else delivery.state = retry ? 'unknown' : 'rejected'
   } catch { delivery.state = 'unknown' }
+}
+
+type AttachmentRecord = {
+  id:string; kind:string|null; holders:string[]; holderTaxYear:number|null; hasFile:boolean; mimeType:string|null
+  duplicateOf?: unknown; assignment:{ kind:string; taxYear?:number|null }
+  filledFields: readonly {taxYear:number;instance?:string|null}[]
+}
+const extensions = new Map([['application/pdf','pdf'],['image/jpeg','jpg'],['image/png','png'],['image/webp','webp']])
+/** @pure-helper Same positive allow-list on the device and on the server when recording an external handoff. */
+export function replySources<T extends AttachmentRecord>(docs:T[],year:number,partner:boolean) {
+  return docs.flatMap(doc => {
+    const extension = extensions.get(doc.mimeType ?? '')
+    if (!extension || doc.duplicateOf || !doc.hasFile || doc.assignment.kind !== 'zugeordnet' || doc.assignment.taxYear !== year ||
+        doc.holderTaxYear !== year || !doc.holders.length || doc.holders.some(id => id !== 'A' && !(id === 'B' && partner))) return []
+    const objects = [...new Set(doc.filledFields.flatMap(f => f.taxYear === year && f.instance ? [String(f.instance)] : []))]
+    return [{ id: doc.id, allowed:true, year, doc, extension, people: doc.holders, objects, kind: doc.kind ?? '' }]
+  })
+}
+
+/** @pure-helper Stable across JSON key order. Bind a handoff to the exact text, recipient, references and original files. */
+export function replyVersionInput(letter:OfficeLetter, list:readonly (ReplyAttachment & {extension:string})[]) {
+  return JSON.stringify(['reply-v1',letter.year,letter.office,letter.ref,letter.due,
+    letter.items.map(i => [i.task,i.text,i.person,i.object,i.without,i.files.map(f => [f.id,f.hash])]),
+    attachmentIds(letter).map(id => {
+      const item = list.find(s => s.id===id)
+      return [id,item?.kind,item?.extension,item?.people,item?.objects]
+    })])
 }

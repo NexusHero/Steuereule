@@ -1,3 +1,4 @@
+import { compareAssumptions } from './comparison.js'
 import { YearDraftService } from './year-draft.service.js'
 import { monthlyForecast } from './monthly-forecast.js'
 import type { MonthlyForecastDto } from './dto/year-preview.dto.js'
@@ -56,6 +57,12 @@ export class YearPreviewService {
   /** The running tax year by the preview's clock. */
   runningYear(): number {
     return Number(this.today().slice(0, 4))
+  }
+
+  async assumptions(userId:string,year:number) {
+    const {coupling} = await this.cases.read(userId,year,['coupling'])
+    await appendReadAudit(this.audit,userId,'annahmen',[jointPartnerOf(coupling,userId)])
+    return compareAssumptions(this.cases,userId,year,this.business)
   }
 
   /** The preview as the user reads it, with its READ row. */

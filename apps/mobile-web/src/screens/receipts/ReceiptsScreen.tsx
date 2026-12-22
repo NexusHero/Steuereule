@@ -139,7 +139,7 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
         </Button>
       ) : null}
       <DecisionEntry year={openYear} focus={id => { setActiveFolder('alle'); setUnassigned(false); setFocused(id) }} />
-      <OfficeEntry key={'post-' + openYear} year={openYear} />
+      <OfficeEntry reader={reader} key={'post-' + openYear} year={openYear} />
       <EvidenceReview key={'review-' + openYear} year={openYear} focus={r => {
         setActiveFolder('alle')
         setUnassigned(false)

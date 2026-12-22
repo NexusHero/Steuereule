@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AssumptionsDto,
   YearDraftControllerGetParams,
   YearDraftControllerPutParams,
   YearDraftDto,
@@ -301,6 +302,110 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getYearDraftControllerPutMutationOptions(options), queryClient);
     }
+
+export type yearPreviewControllerAssumptionsResponse200 = {
+  data: AssumptionsDto
+  status: 200
+}
+
+export type yearPreviewControllerAssumptionsResponseSuccess = (yearPreviewControllerAssumptionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export const getYearPreviewControllerAssumptionsUrl = (jahr: number,) => {
+
+
+
+
+  return `/v1/steuerjahre/${jahr}/vorschau/annahmen`
+}
+
+export const yearPreviewControllerAssumptions = async (jahr: number, options?: Parameters<typeof httpClient>[1]): Promise<yearPreviewControllerAssumptionsResponseSuccess> => {
+
+  return httpClient<yearPreviewControllerAssumptionsResponseSuccess>(getYearPreviewControllerAssumptionsUrl(jahr),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getYearPreviewControllerAssumptionsQueryKey = (jahr: number,) => {
+    return [
+    `/v1/steuerjahre/${jahr}/vorschau/annahmen`
+    ] as const;
+    }
+
+
+export const getYearPreviewControllerAssumptionsQueryOptions = <TData = Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError = unknown>(jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getYearPreviewControllerAssumptionsQueryKey(jahr);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>> = ({ signal }) => yearPreviewControllerAssumptions(jahr, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: jahr !== null && jahr !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type YearPreviewControllerAssumptionsQueryResult = NonNullable<Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>>
+export type YearPreviewControllerAssumptionsQueryError = unknown
+
+
+export function useYearPreviewControllerAssumptions<TData = Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError = unknown>(
+ jahr: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>,
+          TError,
+          Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYearPreviewControllerAssumptions<TData = Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError = unknown>(
+ jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>,
+          TError,
+          Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYearPreviewControllerAssumptions<TData = Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError = unknown>(
+ jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYearPreviewControllerAssumptions<TData = Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError = unknown>(
+ jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearPreviewControllerAssumptions>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getYearPreviewControllerAssumptionsQueryOptions(jahr,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type yearPreviewControllerGetResponse200 = {
   data: YearPreviewDto

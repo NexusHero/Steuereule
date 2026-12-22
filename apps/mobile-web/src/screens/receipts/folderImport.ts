@@ -1,10 +1,11 @@
+import { fileDigest } from '../../lib/fileDigest'
 import { PRODUCT_LIMITS } from '@steuereule/core'
 import { detectDocumentMimeType } from '../../lib/documentOcrCore'
 
 export const states = ['open', 'recognized', 'duplicate', 'excluded', 'failed'] as const
 export type FolderStatus = typeof states[number]
-type Stored = { id: string; fields: number }
-export type FolderEntry = { file: File; key: string; state: FolderStatus; id?: string; fields: number; issue?: string }
+type Stored = { id: string; fields: number; year?:number | null | undefined }
+export type FolderEntry = { file: File; key: string; state: FolderStatus; id?: string; fields: number; issue?: string; year?:number | null | undefined }
 
 export async function contentKey(file: File) {
   const bytes = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : await new Promise<ArrayBuffer>((resolve, reject) => {
@@ -13,7 +14,7 @@ export async function contentKey(file: File) {
     reader.addEventListener('error', reject, { once: true })
     reader.readAsArrayBuffer(file)
   })
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const digest = await fileDigest(bytes)
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 

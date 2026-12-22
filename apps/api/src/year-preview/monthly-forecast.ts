@@ -23,7 +23,7 @@ async function reference(reader: StandInTaxCaseReader, userId: string, year: num
     // A previous job must never be added to a current annual certificate silently.
     if (sources.includes(true) && sources.includes(false)) gaps.push('mixedYears')
     const cent = asCents((typeof gross === 'number' ? gross : 0) + (typeof francs === 'number' && rate ? convertRappen(francs, rate.rate) : 0))
-    if (!gaps.length) evidence.push({ kind: 'wage', cent, prior: sources.every(Boolean),
+    if (!gaps.length) evidence.push({ kind: 'wage', cent, currency:de && ch ? 'both' : ch ? 'CHF' : 'EUR', prior: sources.every(Boolean),
       ...(rate ? { rate: rate.rate, rateSource: rate.mode, rateMonth: rate.month } : {}) })
   }
   if (typeof pension?.jahresbetrag === 'number') evidence.push({ kind: 'pension', cent: pension.jahresbetrag, prior: prior('pension') })

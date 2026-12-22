@@ -1,25 +1,17 @@
-import { attachmentIds, letterIssues, type OfficeLetter, type ReplyAttachment } from '@steuereule/core'
-import { linkControllerGet, receiptControllerList, yearDraftControllerGet, type ReceiptResponseDto } from '@steuereule/api-client'
+import { readReceiptInbox } from '../../lib/receipts/useReceiptInbox'
+import { LETTER_LIMITS, replySources, replyVersionInput, attachmentIds, letterIssues, type OfficeLetter, type ReplyAttachment } from '@steuereule/core'
+import { linkControllerGet, yearDraftControllerGet, type ReceiptResponseDto } from '@steuereule/api-client'
 import { storedReceiptFile } from '../../lib/receipts/storedReceiptFile'
 import { pageLines, paperPdf } from '../shared/documentExport'
 import { contentKey } from './folderImport'
 
-const extensions = new Map([['application/pdf','pdf'],['image/jpeg','jpg'],['image/png','png'],['image/webp','webp']])
 export type Source = ReplyAttachment & { doc: ReceiptResponseDto; extension: string }
 
 export function canRecord(link: Awaited<ReturnType<typeof linkControllerGet>>['data']) {
   return link.filingType === 'zusammen' && !!link.personBUserId && !link.personBHasOwnAccount && !link.personBConsentPending
 }
 
-export function sources(docs: ReceiptResponseDto[], year: number, partner: boolean): Source[] {
-  return docs.flatMap((doc): Source[] => {
-    const extension = extensions.get(doc.mimeType ?? '')
-    if (!extension || doc.duplicateOf || !doc.hasFile || doc.assignment.kind !== 'zugeordnet' || doc.assignment.taxYear !== year ||
-        doc.holderTaxYear !== year || !doc.holders.length || doc.holders.some(id => id !== 'A' && !(id === 'B' && partner))) return []
-    const objects = [...new Set(doc.filledFields.flatMap(f => f.taxYear === year && f.instance ? [String(f.instance)] : []))]
-    return [{ id: doc.id, allowed:true, year, doc, extension, people: doc.holders, objects, kind: doc.kind ?? '' }]
-  })
-}
+export const sources = replySources<ReceiptResponseDto>
 
 function nameOf(source: Source, i: number) {
   return 'Anlage-' + String(i+1).padStart(2,'0') + '.' + source.extension
@@ -43,17 +35,12 @@ export function replyPages(letter: OfficeLetter, year: number, list: Source[]) {
 }
 
 export async function versionOf(letter: OfficeLetter, year: number, list: Source[]) {
-  return contentKey(new File([JSON.stringify({year, ...replyPages(letter,year,list), files:letter.items.map(i => i.files)})], 'reply'))
+  if (letter.year !== year) throw new RangeError()
+  return contentKey(new File([replyVersionInput(letter,list)], 'reply'))
 }
 
 async function currentSources(year: number, revision: number) {
-  let cursor: string | undefined
-  const docs: ReceiptResponseDto[] = []
-  do {
-    const { data } = await receiptControllerList({limit:30, ...(cursor ? {cursor} : {})})
-    docs.push(...data.items)
-    cursor = data.nextCursor ?? undefined
-  } while (cursor)
+  const docs = await readReceiptInbox()
   const [link,draft] = await Promise.all([linkControllerGet(year),yearDraftControllerGet(year,'letter',{person:'A'})])
   if (draft.data.revision !== revision) throw new Error('revision')
   return sources(docs,year,canRecord(link.data))
@@ -81,7 +68,7 @@ export async function buildPackage(letter: OfficeLetter, year: number, revision:
   for (const [i,id] of attachmentIds(letter).entries()) {
     const source = list.find(d => d.id === id)!
     bytes += source.doc.byteLength ?? 0
-    if (bytes > 50_000_000) throw new RangeError()
+    if (bytes > LETTER_LIMITS.archiveBytes) throw new RangeError()
     const {file,hash} = await verifiedOriginal(source)
     if (hash !== letter.items.flatMap(t => t.files).find(f => f.id === id)?.hash) throw new Error('changed')
     archive[nameOf(source,i)] = new Uint8Array(await file.arrayBuffer())

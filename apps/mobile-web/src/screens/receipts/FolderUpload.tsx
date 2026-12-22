@@ -1,9 +1,11 @@
+import { readReceiptInbox } from '../../lib/receipts/useReceiptInbox'
 import { useEffect, useRef, useState } from 'react'
+import { useOptionalSetTaxYear } from '../../navigation/ShellState'
 import { Platform, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, useTheme } from '@steuereule/ui'
-import { getReceiptControllerListQueryKey, receiptControllerList, uploadReceiptFile } from '@steuereule/api-client'
+import { getReceiptControllerListQueryKey, uploadReceiptFile } from '@steuereule/api-client'
 import { ReceiptPickerButton, BUSINESS_RECEIPT_ACCEPT } from '../shared/ReceiptPickerButton'
 import { APP_NS } from '../../i18n/resources'
 import { uploadFailureError } from '../../lib/receipts/uploadFailure'
@@ -24,17 +26,12 @@ function marker(year: number, id: string, value?: string) {
 }
 
 async function currentOriginals(year: number) {
-  const prior = new Map<string, { id: string; fields: number }>()
-  let cursor: string | undefined
-  do {
-    const page = await receiptControllerList({ limit: 30, ...(cursor ? { cursor } : {}) })
-    for (const item of page.data.items) {
-      const key = marker(year, item.id)
-      if (!key || item.duplicateOf || ['neu', 'nicht_lesbar'].includes(item.processing.state)) continue
-      prior.set(key, { id: item.id, fields: item.processing.pending + item.processing.applied })
-    }
-    cursor = page.data.nextCursor ?? undefined
-  } while (cursor)
+  const prior = new Map<string, { id:string; fields:number;year?:number|null|undefined }>()
+  for (const item of await readReceiptInbox()) {
+    const key = marker(year, item.id)
+    if (!key || item.duplicateOf || ['neu', 'nicht_lesbar'].includes(item.processing.state)) continue
+    prior.set(key, { id: item.id,year:item.processing.draftsTaxYear ?? item.assignment.taxYear, fields: item.processing.pending + item.processing.applied })
+  }
   return prior
 }
 
@@ -51,6 +48,7 @@ export function FolderUpload(props: Props) {
 
 function FolderRun({ reader, year, busy, disabled }: Props) {
   const { t } = useTranslation(APP_NS)
+  const switchYear = useOptionalSetTaxYear()
   const failureMessage = useApiFailureMessage()
   const theme = useTheme()
   const client = useQueryClient()
@@ -79,13 +77,13 @@ function FolderRun({ reader, year, busy, disabled }: Props) {
     const result = await uploadReceiptFile({ file, fileName: file.name.normalize('NFC'), kind: 'Sonstiges', resume: true })
     if (!result.ok) throw new FolderReadError(failureMessage(uploadFailureError(result)))
     const { id, processing, assignment } = result.data
-    if (!['neu', 'nicht_lesbar'].includes(processing.state)) return { id, fields: processing.applied + processing.pending }
-    if (stop.current || (assignment.taxYear != null && assignment.taxYear !== year)) throw new FolderReadError(t('folderRun.missing'))
+    if (!['neu', 'nicht_lesbar'].includes(processing.state) || (assignment.taxYear != null && assignment.taxYear !== year)) return { id, year:processing.draftsTaxYear ?? assignment.taxYear, fields: processing.applied + processing.pending }
+    if (stop.current) throw new FolderReadError(t('folderRun.missing'))
     const parsed = await reader.read(id, file, id)
     if (!parsed.ok) throw new FolderReadError(parsed.error ? failureMessage(parsed.error) : t('folderRun.missing'))
     const outcome = outcomeOfParse(parsed.response)
     if (outcome.state === 'nicht_lesbar') throw new FolderReadError(t('folderRun.missing'))
-    return { id, fields: outcome.pending + outcome.applied }
+    return { id, year:outcome.draftsTaxYear, fields: outcome.pending + outcome.applied }
   }
   async function execute() {
     stop.current = false
@@ -122,7 +120,8 @@ function FolderRun({ reader, year, busy, disabled }: Props) {
       </View>
       {filter && <Button variant="ghost" onPress={() => setFilter(null)}>{t('folderRun.more')}</Button>}
       {entries.map((entry, index) => !filter || entry.state === filter ?
-        <Text key={index}>{index + 1} · {entry.file.name} · {t(`folderRun.${entry.state}`)}{entry.issue ? ' · ' + entry.issue : ''}</Text> : null)}
+        <View key={index}><Text>{index + 1} · {entry.file.name} · {t(`folderRun.${entry.state}`)}{entry.issue ? ' · ' + entry.issue : ''}</Text>
+        {entry.year && entry.year !== year && <Button variant="ghost" disabled={running || !switchYear} onPress={() => switchYear?.(entry.year!)}>{t('folderRun.year',{year:entry.year})}</Button>}</View> : null)}
     </>}
   </View>
 }

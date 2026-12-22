@@ -1,5 +1,5 @@
 type Owner = 'A' | 'B' | 'unassigned'
-type Field = { person: string; screen: string; instance: string | null; field: string; taxYear: number; actionId: string; choice?: string }
+type Field = { person: string; screen: string; instance: string | null; field: string; taxYear: number; actionId: string; choice?: string; period?: string | null | undefined }
 interface Source {
   id: string
   holders: readonly string[]
@@ -24,7 +24,7 @@ function person(fields: readonly Field[], doc: Source, year: number): Owner {
 function problem(doc: Source, hasFields: boolean): Reason | null {
   const { state, reason, pending } = doc.processing
   if (doc.assignment.kind === 'konflikt' || doc.assignment.kind === 'vorgeschlagen') return 'year'
-  if (state === 'neu' || state === 'nicht_lesbar') return 'read'
+  if ((!hasFields && state === 'neu') || state === 'nicht_lesbar') return 'read'
   if (reason === 'bankliste' || reason === 'blockiert' || reason === 'betrag_pruefen' || reason === 'abschlag_pruefen') return 'target'
   if (!hasFields && pending) return 'confirm'
   return null
@@ -59,7 +59,7 @@ export function receiptReview(year: number, sources: readonly Source[]) {
       if (!seen.has(key)) totals[person([field], doc, year)].fields++
       seen.add(key)
     }
-    const reason = problem(doc, pending.length > 0)
+    const reason = problem(doc, fields.length > 0)
     if (reason) {
       questions.set('doc-' + doc.id, { kind: reason, owner, receipts: [doc.id], actions: [] })
       continue
@@ -67,7 +67,7 @@ export function receiptReview(year: number, sources: readonly Source[]) {
     for (const field of pending) {
       const previous = originals.get(target(field))
       const kind = field.choice === 'manual' ? 'manual' : field.choice === 'add' || field.choice === 'replace' || previous?.size ? 'choice' : 'confirm'
-      const key = JSON.stringify([field.person, field.screen, field.instance, kind, kind === 'confirm' ? doc.id : field.field])
+      const key = JSON.stringify([field.person, field.screen, field.instance, field.period ?? null, kind, kind === 'confirm' ? doc.id : field.field])
       const row = questions.get(key) ?? { kind, owner: person([field], doc, year), receipts: [], actions: [] }
       row.receipts = [...new Set([...row.receipts, ...(previous ?? []), doc.id])]
       row.actions = [...new Set([...row.actions, field.actionId])]

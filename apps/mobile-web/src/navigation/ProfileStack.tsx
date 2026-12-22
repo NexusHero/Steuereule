@@ -1,5 +1,4 @@
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack'
-import { ProfileScreen } from '../screens/ProfileScreen'
 import { deferredScreen } from './deferredScreen'
 import { MasterDataScreen } from '../screens/master-data/MasterDataScreen'
 import { useShellState } from './ShellState'
@@ -7,6 +6,7 @@ import { RequiresAccount } from './RequiresAccount'
 import { guardedStackRoute } from './guardedRoute'
 import type { ProfileStackParamList } from './routes'
 
+const ProfileScreen = deferredScreen('ProfileScreen', async () => (await import('../screens/ProfileScreen')).ProfileScreen)
 const SecurityScreen = deferredScreen('SecurityScreen', async () => (await import('../screens/security/SecurityScreen')).SecurityScreen)
 const PrivacyScreen = deferredScreen('PrivacyScreen', async () => (await import('../screens/PrivacyScreen')).PrivacyScreen)
 const Stack = createNativeStackNavigator<ProfileStackParamList>()

@@ -105,6 +105,7 @@
     "alternative": "Model {{from}} → {{to}} · effect {{effect}} · remaining difference {{rest}}"
   },
   "folderRun": {
+    "year": "This receipt belongs to {{year}}. Open that year",
     "open": "Open",
     "recognized": "Read",
     "duplicate": "Duplicate",
@@ -153,6 +154,10 @@
     "stale": "The return has changed. Check the updated list before retrying."
   },
   "dayBook": {
+    "remove": "Delete entry for {{date}}",
+    "proposal": "Calendar {{year}} · {{count}} days without a return. Check work reasons before applying.",
+    "lookup": "Review confirmed days",
+    "unconfirmed": "The day list is incomplete or has changed since you applied it.",
     "show": "Record workdays in the calendar",
     "hide": "Close calendar",
     "office": "Office",
@@ -183,6 +188,7 @@
     "dirty": "Unsaved calendar days",
     "ics": "Select ICS file for this period",
     "importInfo": "{{count}} suggestions · {{skipped}} skipped · {{copies}} duplicates · {{conflicts}} conflicts. Check unknown series, private events and unsupported time zones manually.",
+    "exportError": "Could not create the list of days. Try again or choose the other file format.",
     "error": "File unreadable or unsupported. You can still enter the days manually.",
     "accept": "Stage selected dates",
     "undo": "Undo last import",
@@ -263,6 +269,7 @@
     "simulation": "Preview only. The change starts on the first of the month."
   },
   "officeMail": {
+    "yearMismatch": "Year mismatch. Open the correct tax year or verify and enter the request manually.",
     "open": "Reply to tax office request",
     "close": "Close request",
     "privacy": "The letter is read on this device. Only the draft including visible excerpts is saved when you confirm. Review each page and add missing points.",
@@ -322,6 +329,20 @@
     "unsupported": "Could not read the entire document. Check every item manually.",
     "undo": "Reset attachments",
     "prepare": "Save the draft first."
+  },
+  "trial": {
+    "open": "Compare case assumptions",
+    "scope": "Model for {{year}} using saved data. Local comparison documents stay on the device. No changes are applied.",
+    "credit": "Swiss wage certificate and N-Gre · estimated credit compared with rounded withholding in line 25. The model additionally caps the credit using adjusted wages.",
+    "allowance": "Swiss wage certificate and N-Gre · taxable pay with the included allowances deducted, compared with no deduction. Tax is recalculated.",
+    "payment": "Household prepayments from the interview · model with no credit for those payments.",
+    "estimate": "An estimate is not yet available. Complete the missing details in the return first.",
+    "status": "Check commuter status and exchange rate.",
+    "proof": "Are allowances included in gross wages and is withholding documented? Check the pay certificate.",
+    "paid": "Which prepayments were actually made this year?",
+    "result": "Original balance {{before}} · Model {{after}} · Change {{effect}}",
+    "residual": "Unexplained difference from comparison value {{amount}}.",
+    "failed": "Reload calculation"
   },
   "paperComparison": {
     "credits": "Total tax credits",

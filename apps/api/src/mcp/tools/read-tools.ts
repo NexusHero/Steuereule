@@ -159,7 +159,11 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
         for (const marking of partner) index(marking, 'B')
       }
       return json({
-        restliste: receiptReview(taxYear, receipts),
+        restliste: receiptReview(taxYear, receipts.map(doc => {
+          const confirmed = (links.get(doc.id) ?? []).filter(l => l.art==='wert' && !doc.filledFields.some(f =>
+            f.taxYear===taxYear && f.screen===l.screen && f.field===l.field && f.person===(l.person ?? 'A') && f.instance===l.instance))
+          return {...doc,filledFields:[...doc.filledFields,...confirmed.map(l => ({...l,taxYear,person:l.person ?? 'A',actionId:''}))]}
+        })),
         belege: receipts
           .filter((r) => r.assignment.taxYear === undefined || r.assignment.taxYear === taxYear)
           .map((r) => {

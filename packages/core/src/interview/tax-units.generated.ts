@@ -110,6 +110,6 @@ export const taxUnits = {
     cent: 'amountsEur dates.fixedEur dates.proposedEur expectedTax.from expectedTax.to notice.amountsEur noticeTotalEur paidInInterviewEur proposal.differenceEur proposal.fixedEur proposal.targetEur reasons.amountEur replacePaidEur',
   },
   'vorschau': {
-    cent: 'balance.from balance.to craftsmen.reductionEur craftsmen.roomEur craftsmen.spendForRoomEur evidence.amountEur incomeTax.from incomeTax.to levers.capEur levers.enteredEur levers.exampleEur levers.expensesEur levers.extraEur levers.gapEur levers.lumpSumEur levers.roomEur need.from need.to people.totalEur planning.includedEur planning.openEur planning.paidEur planning.savedEur result.from result.to saving.from saving.to services.reductionEur services.roomEur services.spendForRoomEur taxableIncome.from taxableIncome.to',
+    cent: 'after.from after.to balance.from balance.to before.from before.to craftsmen.reductionEur craftsmen.roomEur craftsmen.spendForRoomEur evidence.amountEur incomeTax.from incomeTax.to levers.capEur levers.enteredEur levers.exampleEur levers.expensesEur levers.extraEur levers.gapEur levers.lumpSumEur levers.roomEur need.from need.to people.totalEur planning.includedEur planning.openEur planning.paidEur planning.savedEur result.from result.to saving.from saving.to services.reductionEur services.roomEur services.spendForRoomEur steps.alternativeEur steps.originalEur taxableIncome.from taxableIncome.to',
   },
 } as const

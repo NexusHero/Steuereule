@@ -1,3 +1,4 @@
+import { AssumptionModels } from '../shared/AssumptionModels'
 import { DecisionEntry } from '../receipts/public/DecisionEntry'
 import { ChatHouseholdSetup } from './ChatHouseholdSetup'
 import { hasHouseholdFacts } from './chatGuidance'
@@ -138,6 +139,7 @@ export function AdvisorChatPanel({
 
   const body = (
     <>
+      {householdContext && <AssumptionModels year={householdContext.year} />}
       {householdContext && <DecisionEntry year={householdContext.year} />}
       {privacyNotice}
       {/* On the page the quick starts sit under the centred input of an empty chat. */}

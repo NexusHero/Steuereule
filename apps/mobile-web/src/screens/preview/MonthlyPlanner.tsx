@@ -1,3 +1,4 @@
+import { formatNumberIn } from '../../i18n/localeFormat'
 import { useState } from 'react'
 import { View, Text } from 'react-native'
 import { Button, Card, Chip, Input, useTheme } from '@steuereule/ui'
@@ -9,7 +10,7 @@ import { APP_NS } from '../../i18n/resources'
 import { useYearDraft } from '../shared/useYearDraft'
 
 type Props = { preview: YearPreviewDto; refresh: () => void }
-type Draft = ReturnType<typeof useYearDraft<MonthlyPlan>>
+type Draft = ReturnType<typeof useYearDraft<'plan'>>
 type Scenario = { row: PlannedIncome; month: number; snapshot: string }
 const empty: MonthlyPlan = { income: [], rates: [], saved: asCents(0) }
 const amount = (n: Cents) => formatEuroCents(euroFromCents(n))
@@ -38,8 +39,9 @@ function WithPartner(props: Props & { first: Draft }) {
 }
 
 function Editor({ preview, refresh, drafts }: Props & { drafts: Draft[] }) {
-  const { t } = useTranslation(APP_NS)
+  const { t, i18n } = useTranslation(APP_NS)
   const theme = useTheme()
+  const [invalidSaved, setInvalidSaved] = useState(false)
   const [index, select] = useState(0)
   const [variant, simulate] = useState<Scenario | null>(null)
   const draft = drafts[index]!
@@ -47,7 +49,7 @@ function Editor({ preview, refresh, drafts }: Props & { drafts: Draft[] }) {
   const { planning, estimate, taxYear: year } = preview
   const style = { ...theme.type.body, color: theme.color.tinte }
   if (!planning || drafts.some(d => d.loading)) return <Text style={style}>{t('vorschau.laden')}</Text>
-  const reload = () => { drafts.forEach(d => d.reload()); simulate(null); refresh() }
+  const reload = () => { setInvalidSaved(false); drafts.forEach(d => d.reload()); simulate(null); refresh() }
   const problem = drafts.find(d => d.error)
   if (problem || drafts.some((d,i) => d.revision !== planning.people[i]?.revision)) return <Card variant="default">
     <Text style={style} accessibilityRole="alert">{problem?.error || t('monthly.stale')}</Text>
@@ -66,30 +68,30 @@ function Editor({ preview, refresh, drafts }: Props & { drafts: Draft[] }) {
   return <Card variant="default">
     <View style={{ gap: theme.space.s3 }}>
       <Text style={style}>{t('monthly.intro', { date: toGermanDate(preview.asOf) })}</Text>
-      <View style={rowStyle}>{entries.map((p,i) => <Chip key={p.person} active={i === index} onPress={() => { simulate(null); select(i) }}>{p.person}</Chip>)}</View>
+      <View style={rowStyle}>{entries.map((p,i) => <Chip key={p.person} active={i === index} onPress={() => { if (invalidSaved) return; simulate(null); select(i) }}>{p.person}</Chip>)}</View>
       {selected.evidence.map(e => <Text style={style} key={e.kind}>{t('monthly.' + e.kind)} · {amount(e.cent)} · {t(e.prior ? 'monthly.prior' : 'monthly.proof', {year: e.prior ? year - 1 : year})}
-        {e.rate ? ' · ' + e.rate + ' EUR/CHF · ' + e.rateSource + ' · ' + e.rateMonth : ''}</Text>)}
+        {e.rate ? ' · ' + formatNumberIn(i18n.language,e.rate,{maximumFractionDigits:8}) + ' EUR/CHF · ' + e.rateSource + ' · ' + e.rateMonth : ''}</Text>)}
       <Income key={index} year={year} data={data} change={draft.change} onTry={(month, row) => simulate({ month, row, snapshot })}
         locked={selected.evidence.some(e => !e.prior && e.kind === 'wage') || data.income.some(e => e.kind === 'wage' && e.source === 'annual')} />
       <Text style={style}>{t('monthly.credit', { included: amount(result.included) })}</Text>
-      <Payments key={'pay' + index + '-' + draft.revision} year={year} data={data} change={draft.change} />
+      <Payments invalid={setInvalidSaved} key={'pay' + index + '-' + draft.revision} year={year} data={data} change={draft.change} />
       <Text style={style}>{t('monthly.limits')}</Text>
-      <View style={rowStyle}>
+      {!invalidSaved && <View style={rowStyle}>
         <Summary result={result} index={index} title={t('monthly.base')} year={year} />
         {variant && modified && <Summary result={modified} index={index} year={year} alternative
-          title={t('monthly.variant', { date: variant.month + '/' + year }) + ' · ' + describe(variant.row)} />}
-      </View>
+          title={t('monthly.variant', { date: variant.month + '/' + year }) + ' · ' + describe(variant.row,i18n.language)} />}
+      </View>}
       {variant && !modified && <Text style={style} accessibilityRole="alert">{t('monthly.stale')}</Text>}
       {variant && <Button variant="ghost" testID="plan-discard" onPress={() => simulate(null)}>{t('monthly.discard')}</Button>}
       {draft.dirty && <Text style={style}>{t('monthly.pending')}</Text>}
-      <Button testID="plan-save" disabled={draft.blocked || !draft.dirty} onPress={async () => { if (await draft.save()) { simulate(null); refresh() } }}>{t('monthly.save')}</Button>
+      <Button testID="plan-save" disabled={invalidSaved || draft.blocked || !draft.dirty} onPress={async () => { if (await draft.save()) { simulate(null); refresh() } }}>{t('monthly.save')}</Button>
       <Button variant="ghost" disabled={draft.busy} onPress={reload}>{t('monthly.reload')}</Button>
     </View>
   </Card>
 }
 
-function describe(r: PlannedIncome) {
-  const pay = 'cent' in r.pay ? inputText(r.pay.cent) + ' EUR' : inputText(r.pay.rappen) + ' CHF × ' + (r.pay.rate ?? '–')
+function describe(r: PlannedIncome,language:string) {
+  const pay = 'cent' in r.pay ? inputText(r.pay.cent) + ' EUR' : inputText(r.pay.rappen) + ' CHF × ' + (r.pay.rate ? formatNumberIn(language,r.pay.rate,{maximumFractionDigits:8}) : '–')
   return r.job + ' · ' + pay + ' · ' + r.percent + ' %'
 }
 
@@ -118,7 +120,7 @@ function Summary({result, index, year, alternative, title}: {result: ReturnType<
 
 type Edit = { year: number; data: MonthlyPlan; change: Draft['change'] }
 function Income({ year, data, change, onTry, locked }: Edit & { onTry: (month: number,row: PlannedIncome) => void; locked: boolean }) {
-  const { t } = useTranslation(APP_NS)
+  const { t, i18n } = useTranslation(APP_NS)
   const theme = useTheme()
   const style = { ...theme.type.body, color: theme.color.tinte }
   const [kind, setKind] = useState<PlannedIncome['kind']>('wage')
@@ -150,7 +152,7 @@ function Income({ year, data, change, onTry, locked }: Edit & { onTry: (month: n
   }
   return <>
     {data.income.map((r,i) => <View key={i}>
-      <Text style={style}>{t('monthly.' + r.kind)} · {t('monthly.' + r.source)} · {toGermanDate(r.from)} – {toGermanDate(r.to)} · {describe(r)}
+      <Text style={style}>{t('monthly.' + r.kind)} · {t('monthly.' + r.source)} · {toGermanDate(r.from)} – {toGermanDate(r.to)} · {describe(r,i18n.language)}
         {'rappen' in r.pay && ' · ' + t('monthly.' + r.pay.rateSource)}</Text>
       <Button variant="ghost" onPress={() => change({...data,income:data.income.filter((_,n) => n !== i)})}>{t('monthly.remove')}</Button>
     </View>)}
@@ -170,7 +172,7 @@ function Income({ year, data, change, onTry, locked }: Edit & { onTry: (month: n
   </>
 }
 
-function Payments({year, data, change}: Edit) {
+function Payments({year, data, change, invalid}: Edit & { invalid: (value: boolean) => void }) {
   const {t} = useTranslation(APP_NS)
   const theme = useTheme()
   const style = { ...theme.type.body, color: theme.color.tinte }
@@ -201,6 +203,7 @@ function Payments({year, data, change}: Edit) {
     <Input testID="plan-saved" accessibilityLabel={t('monthly.saved')} value={saved} onChange={v => {
       saving(v)
       const n = read(v)
+      invalid(n === null)
       if (n !== null) change({...data,saved:n})
     }} />
     {(error || read(saved) === null) && <Text accessibilityRole="alert" style={style}>{t('monthly.invalid')}</Text>}

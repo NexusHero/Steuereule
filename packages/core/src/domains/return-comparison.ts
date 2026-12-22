@@ -33,6 +33,7 @@ export function readComparison(pages: readonly string[], year: number, type: 'ei
   if (years.size !== 1 || !years.has(year)) return { kind: 'year' }
   if ((type === 'einzel' ? /zusammenveranlagung/i : /einzelveranlagung/i).test(full)) return { kind: 'people' }
   const values: ComparisonValues = {}
+  let future = false
   let ambiguous = false
   let person: 'A' | 'B' | undefined
   for (const [index, raw] of pages.entries()) {
@@ -53,10 +54,16 @@ export function readComparison(pages: readonly string[], year: number, type: 'ei
     }
     for (const rawLine of page.split(/\r?\n/)) {
       let line = rawLine.trim().replace(/\s+/gu, ' ')
+      if (/^(?:festsetzung (?:der )?|bescheid über (?:die )?)?vorauszahlungen\s+(?:ab|für|zum)\b|^vorauszahlungsbescheid/i.test(line)) {
+        flush()
+        future = true
+      }
+      if (future) continue
       const section = sections.exec(line)
       if (section) {
         flush()
         person = section[1]!.toUpperCase() === 'B' ? 'B' : 'A'
+        if (person === 'B' && type === 'einzel') return {kind:'people'}
         line = line.slice(section[0].length)
       }
       if (!domestic(line) || headerOnly.test(line)) {

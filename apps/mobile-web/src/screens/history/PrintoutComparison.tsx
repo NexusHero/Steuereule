@@ -1,3 +1,4 @@
+import { AssumptionModels } from '../shared/AssumptionModels'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -120,6 +121,7 @@ function CompareDocuments({ year, filingType, diff, person, declaredPrepayments 
       </> : null}
       {Object.keys(files).length > 0 ? <Button variant="leise" onPress={() => { show(''); setFiles({}); setError(''); setPending(null) }}>{tr('paperComparison.reset')}</Button> : null}
       {rows.length ? <Text style={text}>{tr('paperComparison.signed')}</Text> : null}
+      <AssumptionModels year={year} target={sources.office.erstattung?.amount ?? sources.advisor.erstattung?.amount} />
       <SettlementBridge year={year} sources={sources} names={names} label={positionName} />
       {rows.map(({ field, changed }) => <View key={field} testID={`compare-${field}`} style={{ borderTopWidth: 1, borderColor: theme.color.tinte2, paddingTop: theme.space.s2 }}>
         <Text style={heading}>{positionName(field)}{changed ? ' · ' + tr('paperComparison.delta') : ''}</Text>

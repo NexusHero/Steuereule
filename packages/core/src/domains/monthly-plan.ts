@@ -1,4 +1,4 @@
-import { asCents, asRappen, convertRappen, roundCentsRatio, type Cents, type Rappen } from '../common/cents'
+import { FULL_PERCENT, asCents, asRappen, convertRappen, roundCentsRatio, type Cents, type Rappen } from '../common/cents'
 import { isIsoDate } from '../common/dates'
 import { tariffForCents } from '../common/tariff-charge'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
@@ -20,12 +20,12 @@ function asEuro(row: PlannedIncome, days = 1, duration = 1) {
   const { pay } = row
   if ('rappen' in pay && (!pay.rate || !Number.isFinite(pay.rate) || pay.rate <= 0)) return null
   const units = 'cent' in pay ? pay.cent : pay.rappen
-  const percent = row.source === 'bonus' || row.source === 'annual' ? 100 : row.percent
-  const scaled = roundCentsRatio(BigInt(units) * BigInt(days * percent), BigInt(duration * 100))
+  const percent = row.source === 'bonus' || row.source === 'annual' ? FULL_PERCENT : row.percent
+  const scaled = roundCentsRatio(BigInt(units) * BigInt(days * percent), BigInt(duration * FULL_PERCENT))
   return 'cent' in pay ? scaled : convertRappen(asRappen(scaled), pay.rate!)
 }
 
-function sliceMonth(year: number, month: number, rows: PlannedIncome[]) {
+function sliceMonth(year: number, month: number, rows: PlannedIncome[], prior?: Cents) {
   const end = new Date(Date.UTC(year, month, 0))
   const to = end.toISOString().slice(0, 10)
   const from = to.slice(0, 8) + '01'
@@ -39,11 +39,16 @@ function sliceMonth(year: number, month: number, rows: PlannedIncome[]) {
     if (latest?.source === 'actual') {
       projected = true
       active.push({ ...latest, from, to })
+    } else if (prior !== undefined) {
+      projected = true
+      const part = Math.trunc(prior / 12)
+      const cent = asCents(part + (month <= Math.abs(prior % 12) ? Math.sign(prior) : 0))
+      active.push({kind:'wage',job:'–',source:'plan',pay:{cent},percent:FULL_PERCENT,from,to})
     }
   }
   const amounts = active.map(r => {
     if (r.source === 'bonus') return asEuro(r)
-    const days = 1 + (Date.parse(r.to < to ? r.to : to) - Date.parse(r.from > from ? r.from : from)) / 86400000
+    const days = 1 + Number((r.to < to ? r.to : to).slice(-2)) - Number((r.from > from ? r.from : from).slice(-2))
     return asEuro(r, days, duration)
   })
   const missing = amounts.some(a => a == null)
@@ -51,32 +56,30 @@ function sliceMonth(year: number, month: number, rows: PlannedIncome[]) {
 }
 
 /** @pure-helper Annual evidence overrides assumptions of its income type. Full-time pay is weighted once. */
-export function planIncome(year: number, inputs: readonly PlannedIncome[]) {
+export function planIncome(year: number, inputs: readonly PlannedIncome[], fallback: Partial<Record<IncomeKind,Cents>> = {}) {
   const months = Array.from({ length: 12 }, () => ({ amount: asCents(0), projected: false }))
   const issues = new Set<string>()
   const annual: Partial<Record<IncomeKind, Cents>> = {}
-  if (!inputs.length) issues.add('missing')
+  if (!inputs.length && !Object.keys(fallback).length) issues.add('missing')
   for (const kind of planningKinds) {
     const rows = inputs.filter(r => r.kind === kind)
-    if (!rows.length) continue
+    if (!rows.length && fallback[kind] === undefined) continue
     if (rows.some(r => !isIsoDate(r.from) || !isIsoDate(r.to) || r.from > r.to || !r.from.startsWith(year + '-') || !r.to.startsWith(year + '-') ||
         (r.source === 'bonus' && r.from !== r.to))) { issues.add('dates'); continue }
     const proof = rows.filter(r => r.source === 'annual')
-    if (proof.length) {
-      const amount = asEuro(proof[0]!)
-      if (proof.length > 1) issues.add('overlap')
-      else if (amount === null) issues.add('rate')
-      else annual[kind] = amount
-      continue
-    }
+    const jobs = new Set(proof.map(r => r.job))
+    const confirmed = proof.map(r => asEuro(r))
+    if (jobs.size !== proof.length) issues.add('overlap')
+    if (confirmed.includes(null)) issues.add('rate')
+    const planned = rows.filter(r => !jobs.has(r.job))
     const figures = months.map((month, i) => {
-      const slice = sliceMonth(year, i + 1, rows)
+      const slice = sliceMonth(year, i + 1, planned, proof.length ? undefined : fallback[kind])
       if (slice.issue) issues.add(slice.issue)
       month.amount = asCents(month.amount + (slice.amount ?? 0))
       if (slice.projected) month.projected = true
       return slice.amount ?? 0
     })
-    annual[kind] = sum(figures)
+    annual[kind] = sum([...figures,...confirmed.map(n => n ?? 0)])
   }
   return { months, annual, total: issues.size ? null : sum(Object.values(annual)), issues: [...issues] }
 }
@@ -116,7 +119,7 @@ export function planBalance(year: number, joint: boolean, balance: Band, taxable
   return { from: asCents(balance.from + Math.min(...effects)), to: asCents(balance.to + Math.max(...effects)) }
 }
 
-export type AnnualFigure = { kind: IncomeKind; cent: Cents; prior: boolean; rate?: number; rateMonth?: string; rateSource?: string }
+export type AnnualFigure = { kind: IncomeKind; cent: Cents; prior: boolean; currency?:'EUR'|'CHF'|'both'; rate?: number; rateMonth?: string; rateSource?: string }
 export type PlanningPerson = { person: 'A' | 'B'; evidence: AnnualFigure[]; gaps: string[]; plan: MonthlyPlan }
 export type PlanningBase = { joint: boolean; balance: Band; taxable: Band; included: Cents }
 
@@ -124,13 +127,16 @@ function projectPerson(year: number, entry: PlanningPerson) {
   const { person, evidence, plan } = entry
   const rows = [...plan.income]
   const gaps = [...entry.gaps]
+  const fallback: Partial<Record<IncomeKind,Cents>> = {}
   for (const proof of evidence) {
-    if (proof.prior && rows.some(r => r.kind === proof.kind)) continue
-    for (let i = rows.length - 1; i >= 0; i--) if (rows[i]?.kind === proof.kind) rows.splice(i, 1)
-    rows.push({ kind: proof.kind, pay: { cent: proof.cent }, job: '–', percent: 100,
+    if (proof.prior) { fallback[proof.kind] = proof.cent; continue }
+    const replaces = (r:PlannedIncome) => proof.kind !== 'wage' || (proof.currency === 'both' ||
+      (proof.currency ?? 'EUR') === ('cent' in r.pay ? 'EUR' : 'CHF'))
+    for (let i = rows.length - 1; i >= 0; i--) if (rows[i]?.kind === proof.kind && replaces(rows[i]!)) rows.splice(i, 1)
+    rows.push({ kind: proof.kind, pay: { cent: proof.cent }, job: '', percent: FULL_PERCENT,
       from: year + '-01-01', to: year + '-12-31', source: 'annual' })
   }
-  const estimate = planIncome(year, rows)
+  const estimate = planIncome(year, rows, fallback)
   const base = (kind: IncomeKind) => evidence.find(e => e.kind === kind)?.cent ?? 0
   const delta = (kind: IncomeKind) => (estimate.annual[kind] ?? 0) - base(kind)
   if (delta('pension')) gaps.push('pensionTax')

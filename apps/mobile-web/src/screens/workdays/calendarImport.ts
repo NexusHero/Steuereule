@@ -8,6 +8,14 @@ const berlin = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', yea
 const oneDay = 86400000
 const text = (e: Event, field: string) => String(e.getFirstPropertyValue(field) ?? '')
 const key = (e: Event, value: string) => text(e, 'uid') + '/' + value
+// Compare wall times in the supported Central European zones even when cancellations are UTC.
+const civilTime = new Intl.DateTimeFormat('sv-SE', { timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23' })
+function localKey(value:string) {
+  if (!value.endsWith('Z')) return value
+  const instant = Date.parse(value)
+  if (!Number.isFinite(instant)) throw new RangeError()
+  return berlin.format(instant) + 'T' + civilTime.format(instant)
+}
 const wall = (time: Time) => Date.UTC(time.year, time.month - 1, time.day, time.hour, time.minute, time.second)
 const localDay = (instant: number, utc: boolean) => utc ? berlin.format(instant) : new Date(instant).toISOString().slice(0, 10)
 const kinds: [DayKind, RegExp][] = [
@@ -51,7 +59,7 @@ function expand(event: Event, scope: Scope, overrides: Set<string>, budget: { le
   if (rule != null && (!(rule instanceof ICAL.Recur) || (!rule.count && !rule.until) || (rule.count ?? 1) > 2000 ||
       !['DAILY', 'WEEKLY'].includes(rule.freq) || rule.interval < 1 ||
       Object.keys(rule.parts).some(part => part !== 'BYDAY') || event.getAllProperties('rrule').length !== 1)) return null
-  const exceptions = new Set(event.getAllProperties('exdate').flatMap(p => p.getValues().map(String)))
+  const exceptions = new Set(event.getAllProperties('exdate').flatMap(p => p.getValues().map(v => localKey(String(v)))))
   const dates = new Set<string>()
   const iter = rule ? rule.iterator(start) : null
   for (let recurring: Time | null = iter ? iter.next() : start; recurring; recurring = iter?.next() ?? null) {
@@ -60,7 +68,7 @@ function expand(event: Event, scope: Scope, overrides: Set<string>, budget: { le
     const begin = localDay(time, utc)
     const last = localDay(time + duration - 1, utc)
     if (begin > scope.to) break
-    const id = recurring.toString()
+    const id = localKey(recurring.toString())
     if (last < scope.from || exceptions.has(id) || (!event.hasProperty('recurrence-id') && overrides.has(key(event, id)))) continue
     for (let date = begin; date <= last; date = localDay(Date.parse(date) + oneDay, false)) {
       if (--budget.left < 0) throw new RangeError()
@@ -80,7 +88,7 @@ export function calendarImport(input: string, scope: Scope) {
   const data = new ICAL.Component(ICAL.parse(input))
   if (data.name !== 'vcalendar') throw new RangeError()
   const events = data.getAllSubcomponents('vevent')
-  const overrides = new Set(events.filter(e => e.hasProperty('recurrence-id')).map(e => key(e, text(e, 'recurrence-id'))))
+  const overrides = new Set(events.filter(e => e.hasProperty('recurrence-id')).map(e => key(e, localKey(text(e, 'recurrence-id')))))
   const days: WorkDay[] = []
   const budget = { left: 20000 }
   let skipped = 0

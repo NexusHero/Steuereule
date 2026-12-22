@@ -11,6 +11,10 @@ import { YearPreviewService } from './year-preview.service.js'
 export class RunningYearPreviewReader implements YearPreviewReader {
   constructor(@Inject(YearPreviewService) private readonly service: YearPreviewService) {}
 
+  assumptions(userId:string,year:number) {
+    return this.service.assumptions(userId,year)
+  }
+
   read(userId: string): Promise<AdvisorYearPreviewReading> {
     return this.service.preview(userId, this.service.runningYear())
   }

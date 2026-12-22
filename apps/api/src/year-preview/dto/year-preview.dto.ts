@@ -55,6 +55,7 @@ export class AnnualFigureDto {
   @ApiProperty({ enum: ['wage','rent','pension','business'] }) kind!: 'wage' | 'rent' | 'pension' | 'business'
   @ApiProperty(moneyCount('cent')) amountEur!: Cents
   @ApiProperty({ type: Boolean }) prior!: boolean
+  @ApiPropertyOptional({ enum:['EUR','CHF','both'] }) currency?: 'EUR'|'CHF'|'both'
   @ApiPropertyOptional({ type: Number }) rate?: number
   @ApiPropertyOptional({ type: String }) rateMonth?: string
   @ApiPropertyOptional({ type: String }) rateSource?: string
@@ -92,4 +93,21 @@ export class YearPreviewDto {
 
   @ApiProperty({ type: () => PreviewEstimateDto }) estimate!: PreviewEstimateDto
   @ApiProperty({ type: () => [YearEndLeverDto], description: 'What still lowers the tax until the deadline; empty without an estimate.' }) levers!: readonly YearEndLeverDto[]
+}
+
+export class AssumptionStepDto {
+  @ApiProperty({ enum: ['A','B'] }) person!: 'A'|'B'
+  @ApiProperty({ enum: ['credit','allowance','payment'] }) rule!: 'credit'|'allowance'|'payment'
+  @ApiPropertyOptional({ type: String }) missing?: string
+  @ApiPropertyOptional({ type: () => EstimateMoneyRangeDto }) before?: EstimateMoneyRangeDto
+  @ApiPropertyOptional({ type: () => EstimateMoneyRangeDto }) after?: EstimateMoneyRangeDto
+  @ApiPropertyOptional(moneyCount('cent')) originalEur?: Cents
+  @ApiPropertyOptional(moneyCount('cent')) alternativeEur?: Cents
+  @ApiPropertyOptional({ type: Number }) rate?: number
+  @ApiPropertyOptional({ type: String }) rateSource?: string
+}
+
+export class AssumptionsDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: () => [AssumptionStepDto] }) steps!: AssumptionStepDto[]
 }

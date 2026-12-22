@@ -44,7 +44,7 @@ describe('YearPreviewScreen', () => {
       planning: { people: [{ person: 'A', gaps: [], issues: [], evidence: [], revision: 1 }], remaining: 4, savedEur: 200, includedEur: 0 } })
     const put = vi.fn()
     const route = '*/v1/steuerjahre/:jahr/entwurf/plan'
-    server.use(http.get(route, () => HttpResponse.json({ revision: 1, payload: JSON.stringify({ income: [], rates: [], saved: 20000 }) })),
+    server.use(http.get(route, () => HttpResponse.json({ revision: 1, payload: { income: [], rates: [], saved: 20000 } })),
       http.put(route, async ({ request }) => { put(await request.json()); return HttpResponse.json({ revision: 2, payload: null }) }))
     renderWithQuery(<YearPreviewScreen />)
     fireEvent.click(await screen.findByTestId('plan-toggle'))
@@ -59,9 +59,14 @@ describe('YearPreviewScreen', () => {
     fireEvent.click(screen.getByTestId('plan-discard'))
     expect(screen.queryByTestId('plan-alternative')).toBeNull()
     input('saved', '249,01')
+    input('saved', '249,001')
+    expect(screen.queryByTestId('plan-reserve')).toBeNull()
+    fireEvent.click(screen.getByTestId('plan-save'))
+    expect(put).not.toHaveBeenCalled()
+    input('saved', '249,01')
     fireEvent.click(screen.getByTestId('plan-save'))
     await waitFor(() => expect(put).toHaveBeenCalledOnce())
-    expect(JSON.parse(put.mock.calls[0]![0].payload)).toEqual({ income: [], rates: [], saved: 24901 })
+    expect(put.mock.calls[0]![0].payload).toEqual({ income: [], rates: [], saved: 24901 })
   })
   it('shows the estimate as a range and says it is an estimate', async () => {
     serve(FROM_LAST_YEAR)

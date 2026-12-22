@@ -27,3 +27,9 @@ it('preserves independent instances and the difference between a missing target 
   expect(state.decisions.map(d => d.kind).sort()).toEqual(['manual', 'manual', 'target'])
   expect(receiptReview(2025, [{ ...row, pendingFields: [], processing: { state: 'nicht_lesbar' } }]).decisions[0]?.kind).toBe('read')
 })
+
+it('distinguishes periods and does not ask to read a confirmed source again', () => {
+  const docs = ['01','02'].map(month=>({...first,id:month,filledFields:[],pendingFields:[{...gift,period:'2025-'+month,choice:'replace',actionId:month}]}))
+  expect(receiptReview(2025,docs).decisions).toHaveLength(2)
+  expect(receiptReview(2025,[{...first,processing:{state:'neu'}}]).decisions).toHaveLength(0)
+})

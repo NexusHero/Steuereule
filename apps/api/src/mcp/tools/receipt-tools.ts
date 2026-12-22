@@ -75,6 +75,13 @@ export function registerReceiptTools(session: McpSession, deps: McpDeps): void {
         if (resumed) {
           const own = await deps.receipts.findOwn(userId, created.id)
           if (own?.uploadedByClientId !== assistant.clientId) return refused('RECEIPT_EXISTS: Der Nutzer kann die vorhandene Datei in der App prüfen.')
+          // Upload and assignment are separate external operations. Finish an interrupted first
+          // assignment, but never change an existing user's decision on retry.
+          if (taxYear !== undefined && created.assignment.taxYear == null &&
+              (!created.assignment.kind || created.assignment.kind === 'ungebunden')) {
+            await deps.receipts.setAssignment(userId, created.id, { taxYear })
+            return json({ status:'vorhanden',belegId:created.id,steuerjahr:taxYear })
+          }
           return json({ status: 'vorhanden', belegId: created.id, steuerjahr: created.assignment.taxYear ?? null })
         }
         if (taxYear !== undefined) await deps.receipts.setAssignment(userId, created.id, { taxYear })

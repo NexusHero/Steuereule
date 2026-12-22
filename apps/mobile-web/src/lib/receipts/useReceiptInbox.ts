@@ -29,3 +29,18 @@ export function useReceiptInbox({ folder, limit = RECEIPT_PAGE_SIZE, enabled = t
     enabled,
   })
 }
+
+/** Verify every page before relying on any saved source reference or resume marker. */
+export async function readReceiptInbox() {
+  const docs: ReceiptPageResponseDto['items'][number][] = []
+  const seen = new Set<string>()
+  let cursor: string | undefined
+  do {
+    const { data } = await receiptControllerList({ limit: RECEIPT_PAGE_SIZE, ...(cursor ? { cursor } : {}) })
+    docs.push(...data.items)
+    cursor = data.nextCursor ?? undefined
+    if (cursor && seen.has(cursor)) throw new Error('Invalid receipt page')
+    if (cursor) seen.add(cursor)
+  } while (cursor)
+  return docs
+}

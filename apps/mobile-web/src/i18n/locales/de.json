@@ -105,6 +105,7 @@
     "alternative": "Modell {{from}} → {{to}} · Wirkung {{effect}} · verbleibender Unterschied {{rest}}"
   },
   "folderRun": {
+    "year": "Dieser Beleg gehört zu {{year}}. Jahr öffnen",
     "open": "Offen",
     "recognized": "Gelesen",
     "duplicate": "Doppelt",
@@ -153,6 +154,10 @@
     "stale": "Der Stand hat sich geändert. Prüfe vor dem nächsten Versuch die aktuelle Liste."
   },
   "dayBook": {
+    "remove": "Eintrag vom {{date}} löschen",
+    "proposal": "Kalender {{year}} · {{count}} Tage ohne Rückkehr. Nur nach Prüfung der beruflichen Gründe übernehmen.",
+    "lookup": "Bestätigte Kalendertage prüfen",
+    "unconfirmed": "Die Tagesliste ist offen oder seit der Übernahme geändert.",
     "show": "Arbeitstage im Kalender erfassen",
     "hide": "Kalender schließen",
     "office": "Büro",
@@ -183,6 +188,7 @@
     "dirty": "Ungespeicherte Kalendertage",
     "ics": "ICS-Datei für diesen Zeitraum auswählen",
     "importInfo": "{{count}} Vorschläge · {{skipped}} ausgelassen · {{copies}} doppelt · {{conflicts}} Konflikte. Unbekannte Serien, private Termine und fremde Zeitzonen bitte manuell prüfen.",
+    "exportError": "Die Tagesliste konnte nicht erstellt werden. Versuche es erneut oder wähle das andere Dateiformat.",
     "error": "Datei unlesbar oder nicht unterstützt. Die manuelle Erfassung bleibt verfügbar.",
     "accept": "Ausgewählte Tage vormerken",
     "undo": "Letzten Import zurücknehmen",
@@ -263,6 +269,7 @@
     "simulation": "Nur zur Ansicht. Der Wechsel gilt ab dem ersten Tag des Monats."
   },
   "officeMail": {
+    "yearMismatch": "Das genannte Jahr passt nicht. Öffne das passende Steuerjahr oder erfasse die Anfrage nach Prüfung manuell.",
     "open": "Anfrage vom Finanzamt beantworten",
     "close": "Anfrage schließen",
     "privacy": "Das Schreiben wird auf diesem Gerät gelesen. Nur den Entwurf mit den angezeigten Textstellen speichern wir nach deiner Bestätigung. Ergänze fehlende Punkte und prüfe jede Seite.",
@@ -322,6 +329,20 @@
     "unsupported": "Das Dokument konnte nicht vollständig gelesen werden. Bitte alle Punkte manuell prüfen.",
     "undo": "Anlagen zurücksetzen",
     "prepare": "Zuerst den Entwurf speichern."
+  },
+  "trial": {
+    "open": "Annahmen im Steuerfall vergleichen",
+    "scope": "Modell für {{year}} mit den gespeicherten Angaben. Lokale Vergleichsdateien bleiben auf dem Gerät. Keine Variante wird übernommen.",
+    "credit": "Lohnausweis und Anlage N-Gre · geschätzte Anrechnung im Vergleich zur aufgerundeten Quellensteuer aus Zeile 25. Die Berechnung begrenzt die Anrechnung zusätzlich anhand der bereinigten Lohnbasis.",
+    "allowance": "Lohnausweis und Anlage N-Gre · steuerpflichtiger Lohn bei enthaltenen Zulagen, zum Vergleich ohne Abzug der Zulagen. Die Steuer wird neu berechnet.",
+    "payment": "Vorauszahlungen des Haushalts aus dem Interview · Vergleich ohne Anrechnung dieser Zahlungen.",
+    "estimate": "Die Schätzung ist noch offen. Ergänze zuerst die fehlenden Angaben im Steuerfall.",
+    "status": "Grenzgängerstatus und Wechselkurs prüfen.",
+    "proof": "Sind die Zulagen im Brutto enthalten und ist die Quellensteuer belegt? Bitte Lohnausweis prüfen.",
+    "paid": "Welche Vorauszahlungen wurden für dieses Jahr tatsächlich bezahlt?",
+    "result": "Saldo bisher {{before}} · Modell {{after}} · Änderung {{effect}}",
+    "residual": "Zum Vergleichswert bleibt {{amount}} offen.",
+    "failed": "Rechnung erneut laden"
   },
   "paperComparison": {
     "credits": "Anrechenbare Steuern insgesamt",

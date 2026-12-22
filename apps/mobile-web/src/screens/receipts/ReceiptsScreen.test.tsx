@@ -13,7 +13,7 @@ import { createAppI18n } from '../../i18n/app-i18n'
 import { ReceiptsScreen } from './ReceiptsScreen'
 import { server } from '../../../test/test-msw-server'
 import { ShellStateProvider, useShellState } from '../../navigation/ShellState'
-import { getCockpitControllerGetCockpitSummaryQueryKey, type AssignmentQuestionDto, type ParseReceiptResponseDto, type ReceiptResponseDto } from '@steuereule/api-client'
+import { resetCaseRevision, getCockpitControllerGetCockpitSummaryQueryKey, type AssignmentQuestionDto, type ParseReceiptResponseDto, type ReceiptResponseDto } from '@steuereule/api-client'
 import { receiptInboxHandler, receiptPage } from '../../../test/test-receipt-inbox'
 import { expectFailsClosed, failEveryRequest } from '../../../test/test-every-query-fails'
 import { renderWithQuery } from '../../../test/test-render'
@@ -24,6 +24,9 @@ vi.mock('../../lib/documentOcr', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/documentOcr')>()
   return { ...actual, extractDocumentTextOnDevice: mockExtractDocumentText }
 })
+
+// CASE_CHANGED blocks writes until this browser session is discarded.
+afterEach(() => resetCaseRevision())
 
 const RECEIPTS_URL = '*/v1/belege'
 

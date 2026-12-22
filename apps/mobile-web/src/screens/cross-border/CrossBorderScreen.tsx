@@ -88,7 +88,7 @@ function CrossBorderForm({ onDone, onBack, taxYear, partnerName }: CrossBorderSc
           </Text>
         ) : null}
         <SaveFailedNotice visible={forPartner && saveError !== null} error={saveError} />
-        <ChInterviewStep
+        <ChInterviewStep year={taxYear}
         stepId={step.id}
         onAnswer={forPartner ? answerForPartner : answer}
         bp={bp}

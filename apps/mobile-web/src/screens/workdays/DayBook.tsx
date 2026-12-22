@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Chip, Input, useTheme } from '@steuereule/ui'
-import { attendance, dayKinds, editDays, publicHolidays, toGermanDate, toIsoDate, undoImportedDays, type WorkDay, type DayKind, type AttendanceRecord } from '@steuereule/core'
+import { attendance, dayKinds, editDays, publicHolidays, toGermanDate, toIsoDate, undoImportedDays, type WorkDay, type DayKind } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { useYearDraft } from '../shared/useYearDraft'
 import { downloadBytes, pageLines, paperPdf } from '../shared/documentExport'
@@ -26,7 +26,7 @@ function bounds(year: number, fields: Props['form']['fields'], job: WorkDay['job
 export default function DayBook({ year, person, form }: Props) {
   const { t } = useTranslation(APP_NS)
   const theme = useTheme()
-  const draft = useYearDraft<AttendanceRecord>(year, person, 'calendar', { days: [], applied: null })
+  const draft = useYearDraft<'calendar'>(year, person, 'calendar', { days: [], applied: null })
   const { days, applied } = draft.data
   const { fields } = form
   const [job, setJob] = useState<WorkDay['job']>(1)
@@ -112,7 +112,7 @@ export default function DayBook({ year, person, form }: Props) {
       const lines = [t('dayBook.header'), ...rows, '', ...sums]
       if (pdf) downloadBytes(await paperPdf(title, pageLines(lines)), 'application/pdf', title + '.pdf')
       else downloadBytes(new TextEncoder().encode([title, ...lines].join('\r\n')), 'text/csv', title + '.csv')
-    } catch { setFeedback(t('dayBook.error')) }
+    } catch { setFeedback(t('dayBook.exportError')) }
   }
   if (draft.loading) return <Text>{t('belege.loading')}</Text>
   if (draft.unavailable) return <Button onPress={draft.reload}>{draft.error}</Button>
@@ -134,6 +134,8 @@ export default function DayBook({ year, person, form }: Props) {
         {[toGermanDate(date), holidays.has(date) && t('dayBook.holiday'), selected && t(`dayBook.${selected.kind}`)].filter(Boolean).join(' · ')}
       </Chip>
     })}</View>}
+    {days.some(d => d.job===job && d.date===begin) && <Button variant="ghost" disabled={busy}
+      onPress={() => change(days.filter(d => d.job!==job || d.date!==begin))}>{t('dayBook.remove',{date:from})}</Button>}
     <Text>{t('dayBook.type')}</Text>
     <View style={style}>{dayKinds.map(k => <Chip key={k} testID={'day-kind-' + k} active={kind === k} onPress={() => setKind(k)}>{t(`dayBook.${k}`)}</Chip>)}</View>
     <Text>{t('dayBook.country')}</Text>
@@ -177,7 +179,7 @@ function selectedRange(year:number,from:string,to:string,period:{start:string;st
 }
 
 type Actions = {
-  year:number; fields: Props['form']['fields']; draft: ReturnType<typeof useYearDraft<AttendanceRecord>>
+  year:number; fields: Props['form']['fields']; draft: ReturnType<typeof useYearDraft<'calendar'>>
   busy:boolean; sums:string[]; feedback:string; unresolved:string[]
   pickDay:(date:string,job:WorkDay['job'])=>void; apply:()=>Promise<void>; download:(pdf:boolean)=>Promise<void>; setFeedback:(v:string)=>void
 }
@@ -192,7 +194,7 @@ function DayActions({fields, draft, busy, sums, feedback, unresolved, pickDay, a
     {monthly && sums.slice(0, -1).map(s => <Text key={s}>{s}</Text>)}
     {unresolved.length > 0 && <Text>{t('dayBook.conflict')}</Text>}
     <View style={style}>{unresolved.map(date => <Chip key={date} active={false} onPress={() => pickDay(date, days.find(d => d.date === date)!.job)}>{date}</Chip>)}</View>
-    {applied && JSON.stringify(days) !== JSON.stringify(applied) && <Text>{t('dayBook.changed')}</Text>}
+    {applied && (JSON.stringify(days) !== JSON.stringify(applied) || differs(fields,applied)) && <Text>{t('dayBook.changed')}</Text>}
     {draft.dirty && <Text>{t('dayBook.dirty')}</Text>}
     {!!(feedback || draft.error) && <Text accessibilityLiveRegion="polite">{draft.error || feedback}</Text>}
     <Button testID="day-save" disabled={draft.blocked || busy || !draft.dirty} onPress={async () => { if (await draft.save()) setFeedback(t('dayBook.saved')) }}>{t('dayBook.commit')}</Button>
@@ -200,4 +202,10 @@ function DayActions({fields, draft, busy, sums, feedback, unresolved, pickDay, a
     <Button testID="day-apply" disabled={draft.dirty || draft.blocked || busy || !days.length || !!unresolved.length} onPress={() => void apply()}>{t('dayBook.confirm')}</Button>
     <View style={style}>{[true, false].map(pdf => <Button key={String(pdf)} variant="leise" disabled={draft.dirty || !days.length} onPress={() => void download(pdf)}>{t(pdf ? 'dayBook.pdf' : 'dayBook.csv')}</Button>)}</View>
   </>
+}
+
+function differs(fields:Props['form']['fields'], applied:WorkDay[]) {
+  const {annual} = attendance(applied)
+  return [fields.travelDays,fields.homeOffice,fields.vacation,fields.sick,fields.secondTravelDays].slice(0,fields.changed ? 5 : 4)
+    .some((value,i) => !value.trim() || Number(value) !== [annual.first,annual.home,annual.leave,annual.sick,annual.second][i])
 }
