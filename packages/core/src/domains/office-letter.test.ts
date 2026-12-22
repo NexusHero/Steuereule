@@ -5,6 +5,13 @@ const pages = ['Finanzamt Musterstadt\nAktenzeichen AB-100/5\nEinkommensteuer 20
   '3) Fahrtkosten\nBitte bis zum 18.06.2026 einreichen.']
 const example = () => readRequest(pages, 2025)
 describe('a letter is data, never an instruction', () => {
+  it.each(['12.02.2026','12.02.2026 Frist für Einsendung','01.01.2025 – 31.12.2025','5. 3. 2026','12. Februar 2026','2.000,00 EUR'])(
+    'does not invent a task from a date or money line starting with %s', line => {
+      const request = readRequest(['Finanzamt Birke\n'+line+'\nBitte reichen Sie Unterlagen nach:\n1. Spendenbeleg\n2) Lohnabrechnung\n3.2025-Jahresübersicht\n4. Jahresbescheid 2025'], 2025)
+      expect(request.items.map(item => item.task)).toEqual(['Spendenbeleg','Lohnabrechnung','2025-Jahresübersicht','Jahresbescheid 2025'])
+    },
+  )
+
   it('ignores empty markers and reads the entire item after a numbered or bulleted prefix', () => {
     const request = readRequest(['Anforderung Steuerjahr 2025, Steuerjahr 2023\n1.\n•\n2)   Beleg A\n–\tBeleg B\n*Beleg C\u20283. Beleg D'], 2025)
     expect(request.years).toEqual([2023, 2025])

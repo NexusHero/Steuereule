@@ -29,6 +29,22 @@ function deadline(lines: { page: number; text: string }[]) {
   return { due: clear ? dates[0] ?? '' : '', duePage: hints[0]?.page ?? 0, dueQuote: hints.map(h => h.text).join(' / ').slice(0,limits.excerpt) }
 }
 
+const months = new Set('jan januar feb februar mär märz maerz apr april mai jun juni jul juli aug august sep sept september okt oktober nov november dez dezember'.split(' '))
+
+// A leading day or thousands separator looks like a numbered item in extracted PDF text.
+function listContent(line: string) {
+  const prefix = /^(?:[-•–*]|\d{1,2}[).])/u.exec(line)?.[0]
+  if (!prefix) return null
+  const text = line.slice(prefix.length).trimStart()
+  if (prefix.endsWith('.')) {
+    if (/^\d{1,2}\.\s*\d{2,4}\b/.test(text)) return null
+    const month = /^([a-zä]+)\.?\s+\d{4}\b/i.exec(text)?.[1]
+    if (month && months.has(month.toLowerCase())) return null
+    if (/^\d{3}(?:\.\d{3})*(?:,\d{2}\b|\s*(?:€|EUR\b|CHF\b))/i.test(text)) return null
+  }
+  return text
+}
+
 /** @pure-helper Local, untrusted text. No action, automatic scheduling or changes to a return. */
 export function readRequest(pages: readonly string[], year: number): OfficeLetter {
   const lines = pages.slice(0,limits.pages).flatMap((page,i) => page.slice(0,limits.pageChars).split(/[\r\n\u2028\u2029]/u).map(line =>
@@ -38,12 +54,10 @@ export function readRequest(pages: readonly string[], year: number): OfficeLette
   const years = [...new Set(lines.filter(l => /steuer|veranlagung|jahr|zeitraum/i.test(l.text)).flatMap(l =>
     [...l.text.matchAll(/(?<![.\d])20\d\d\b/g)].map(m => Number(m[0]))))].sort((a,b) => a - b)
   const items = new Map<string, RequestItem>()
-  const marker = /^(?:[-•–*]|\d{1,2}[).])/u
   if (kind === 'request') for (const [index,l] of lines.entries()) {
-    const heading = l.text.endsWith(':') && marker.test(lines[index+1]?.text ?? '')
-    const task = marker.test(l.text)
-      ? l.text.replace(marker, '').trimStart()
-      : /^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !heading && !/folgende/i.test(l.text) ? l.text : ''
+    const heading = l.text.endsWith(':') && !!listContent(lines[index+1]?.text ?? '')
+    const task = listContent(l.text) ??
+      (/^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !heading && !/folgende/i.test(l.text) ? l.text : '')
     if (task && !items.has(task) && items.size < limits.items) items.set(task, requestItem(task, l.page, l.text))
   }
   return { year, kind, years, confirmed:false, ...deadline(lines),
