@@ -147,7 +147,7 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
       const index = (marking: typeof markings[number], person?: 'B') => {
         const add = (source: Provenance | undefined, art: 'wert' | 'vorschlag') => {
           if (!source || !('receiptId' in source) || !source.receiptId) return
-          if (art==='wert') references.push({receiptId:source.receiptId, confirmed:marking.confirmed, person, ...decomposeProvenanceKey(marking.key)})
+          references.push({receiptId:source.receiptId, confirmed:art==='wert' && marking.confirmed, person, ...decomposeProvenanceKey(marking.key)})
           const entries = links.get(source.receiptId) ?? []
           entries.push({ ...decomposeProvenanceKey(marking.key), ...(person ? { person } : {}), art })
           links.set(source.receiptId, entries)

@@ -383,9 +383,12 @@ export class ConfirmationService {
       ...(spouse === null ? [] : (await this.list(spouse, taxYear)).map((record) => ({ record, dataUserId: spouse, person: 'B' as const }))),
     ]
     if (receiptLinks) for (const {record,person} of all) {
-      const p = record.provenance
-      if ('receiptId' in p && p.receiptId) receiptLinks.push({receiptId:p.receiptId, confirmed:record.confirmed,
-        ...decomposeProvenanceKey(record.key), ...(person ? {person} : {})})
+      const append = (p:Provenance | undefined, confirmed:boolean) => {
+        if (p && 'receiptId' in p && p.receiptId) receiptLinks.push({receiptId:p.receiptId, confirmed,
+          ...decomposeProvenanceKey(record.key), ...(person ? {person} : {})})
+      }
+      append(record.provenance,record.confirmed)
+      append(record.proposal?.provenance,false)
     }
     const open = all.filter(({record})=>!record.confirmed || record.proposal !== null)
     if (!open.length && !receiptLinks?.length) return []

@@ -882,6 +882,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const { belegId } = JSON.parse(getText(await client.callTool({ name: 'beleg_hochladen', arguments: { fileName: 'a.pdf', dateiBase64: PDF_BASE64 } })))
     await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 6500000 }, receiptId: belegId } })
     const list = JSON.parse(getText(await client.callTool({ name: 'belege_auflisten', arguments: { taxYear: YEAR } })))
+    expect(list.restliste.decisions).toMatchObject([{kind:'confirm',receipts:[belegId]}])
     expect(list.belege).toMatchObject([{ belegId, felder: [], zuordnungen: [{ screen: 'lstb', field: 'bruttoarbeitslohn', instance: null, art: 'vorschlag' }] }])
   })
 

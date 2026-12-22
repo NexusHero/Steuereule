@@ -11,6 +11,7 @@ it('repeats day headings on every page, retains every day once and provides a re
   expect(data.pages).toHaveLength(2)
   expect(data.pages.every(page=>page.length<=45 && page.some(line=>line.startsWith('Date ')) && page.every(line=>line.length<=78))).toBe(true)
   expect(data.pages.flat().filter(s=>s.startsWith('2025-'))).toHaveLength(days.length)
+  expect(data.pages[0]![0]).toMatch(/12 +2025$/)
   expect(data.pages[0]!.join(' ')).toMatch(/Work +31 +16.*47/)
   const csv = data.csv.split('\r\n').map(line=>line.split(','))
   expect(new Set(csv.map(line=>line.length))).toEqual(new Set([17]))

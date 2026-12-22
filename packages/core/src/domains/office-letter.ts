@@ -54,7 +54,7 @@ export function letterCandidates<T extends ReplyAttachment>(item: RequestItem, y
   const categories: [RegExp,RegExp][] = [
     [/lohnsteuerbescheinigung|lstb/i, /lohnsteuerbescheinigung|lstb/i],
     [/lohnausweis|schweizer.{0,60}lohn/i, /lohnausweis/i],
-    [/spende|zuwendung/i, /spende|zuwendung|^sonstiges$/i],
+    [/spende|zuwendung/i, /spende|zuwendung|^(?:sonstiges)?$/i],
     [/renten(?:bezugsmitteilung|mitteilung|bescheid|nachweis)/i, /renten(?:bezugsmitteilung|mitteilung|bescheid|nachweis)/i],
     [/kranken(?:kasse|versicherung)/i, /krankenkasse/i],
     [/kapitalertr|steuerbescheinigung.{0,60}bank/i, /^steuerbescheinigung$/i],

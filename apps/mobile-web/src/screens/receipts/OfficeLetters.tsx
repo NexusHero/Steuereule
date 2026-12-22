@@ -110,12 +110,15 @@ function Task({reader,item,index,year,list,partner,confirmed,update,remove}: Row
   const client = useQueryClient()
   const candidates = confirmed ? letterCandidates(item,year,list) as Source[] : []
   const current = candidates.find(s => s.id === preview)
+  const selection = useRef(item)
+  useEffect(() => { selection.current=item },[item])
   const change = (patch:Partial<RequestItem>) => update({...item,checked:false,...patch})
   async function toggle(source:Source) {
     if (item.files.some(f => f.id===source.id)) return change({files:item.files.filter(f => f.id!==source.id)})
     setLoading(true); message('')
     try {
       const {hash} = await verifiedOriginal(source)
+      if (selection.current !== item) return
       change({files:[...item.files,{id:source.id,hash}],without:false})
     } catch { message(label('error')) }
     finally {setLoading(false)}
@@ -123,7 +126,7 @@ function Task({reader,item,index,year,list,partner,confirmed,update,remove}: Row
   async function upload(file: File) {
     setLoading(true)
     try {
-      const result = await uploadReceiptFile({file,resume:true})
+      const result = await uploadReceiptFile({file,kind:'Sonstiges',resume:true})
       if (!result.ok) throw new Error('upload')
       if (result.data.processing.state==='neu' || result.data.processing.state==='nicht_lesbar') {
         await reader.read(result.data.id,file,result.data.id)
@@ -144,7 +147,7 @@ function Task({reader,item,index,year,list,partner,confirmed,update,remove}: Row
     {candidates.map(s => {
       const selected = item.files.some(f => f.id === s.id)
       return <View key={s.id}>
-        <Text style={body}>{s.year} · {item.person} · {s.kind} · {s.objects.join(', ')} · {s.doc.fileName}</Text>
+        <Text style={body}>{s.year} · {item.person} · {!s.kind || s.kind==='Sonstiges' ? label('checkType') : s.kind}{s.objects.length ? ' · '+s.objects.join(', ') : ''} · {s.doc.fileName}</Text>
         <Button variant="ghost" onPress={() => setPreview(s.id)}>{label('openFile')}</Button>
         <Button variant="leise" disabled={loading} testID={'office-file-'+index+'-'+s.id} onPress={() => void toggle(s)}>{label(selected ? 'selected' : 'candidate')}</Button>
       </View>

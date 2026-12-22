@@ -272,6 +272,7 @@
     "simulation": "Preview only. The change starts on the first of the month."
   },
   "officeMail": {
+    "checkType": "Unknown document type. Check the original.",
     "noPartner": "Access to person B is missing. Check the assignment before approving.",
     "yearMismatch": "Year mismatch. Open the correct tax year or verify and enter the request manually.",
     "open": "Reply to tax office request",

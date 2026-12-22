@@ -78,6 +78,7 @@ it('binds only authorised original files, objects and owners to a version',()=>{
   const sources = replySources([base,...bad.map(overrides=>({...base,...overrides}))],2025,false)
   expect(sources).toHaveLength(1)
   expect(sources[0]).toMatchObject({objects:['a'],extension:'png',kind:''})
+  expect(letterCandidates(example().items[0]!,2025,sources)).toEqual(sources)
   const joint = replySources([{...base,kind:'Zuwendung',holders:['A','B']}],2025,true)
   const letter = example()
   const file = {id:'1',hash:'proof'}

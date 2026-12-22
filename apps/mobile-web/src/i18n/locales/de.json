@@ -272,6 +272,7 @@
     "simulation": "Nur zur Ansicht. Der Wechsel gilt ab dem ersten Tag des Monats."
   },
   "officeMail": {
+    "checkType": "Belegart offen. Bitte Original prüfen.",
     "noPartner": "Die Berechtigung für Person B fehlt. Prüfe die Zuordnung vor der Freigabe.",
     "yearMismatch": "Das genannte Jahr passt nicht. Öffne das passende Steuerjahr oder erfasse die Anfrage nach Prüfung manuell.",
     "open": "Anfrage vom Finanzamt beantworten",

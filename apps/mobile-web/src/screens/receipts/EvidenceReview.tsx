@@ -1,3 +1,4 @@
+import { formatNumberIn } from '../../i18n/localeFormat'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -99,7 +100,7 @@ function hasPeriod(inputs: CommuteInputsDto, job?: string) {
 }
 
 function PersonReview({ person, answers, ...review }: Review & { answers: Answers; person: 'A' | 'B' }) {
-  const { t } = useTranslation(APP_NS)
+  const { t, i18n } = useTranslation(APP_NS)
   const theme = useTheme()
   const { year } = review
   const prefix = person === 'A' ? '' : 'partner-' as const
@@ -128,7 +129,7 @@ function PersonReview({ person, answers, ...review }: Review & { answers: Answer
       screen="chLohnausweis" field="bruttolohn-total" amount={gross} />}
     {wage && <Text>{t('reconcile.fx', {
       mode: wage.exchangeRate.mode ? t(`reconcile.${wage.exchangeRate.mode}`) : t('evidenceReview.unknown'),
-      period: wage.exchangeRate.month ?? year, amount: formatChf(wage.amountChf), rate: wage.exchangeRate.rate, total: formatEuroCents(wage.amountEur),
+      period: wage.exchangeRate.month ?? year, amount: formatChf(wage.amountChf), rate: formatNumberIn(i18n.language,wage.exchangeRate.rate,{maximumFractionDigits:8}), total: formatEuroCents(wage.amountEur),
     })}</Text>}
     {facts?.familienzulagenChf != null && <Text>{t('evidenceReview.bonus')} · {formatChf(facts.familienzulagenChf)} · {
       included == null ? t('evidenceReview.check') : included ? t('evidenceReview.inside') : t('evidenceReview.outside')}</Text>}
@@ -168,7 +169,7 @@ function YearReview(review: Review) {
     <Text>{t('evidenceReview.note')}</Text>
     {queries.some(q => q.isError) && <Text>{t('evidenceReview.partial')}</Text>}
     <PersonReview {...review} answers={answers} person="A" />
-    {link.data?.data.filingType === 'zusammen' && <PersonReview {...review} answers={answers} person="B" />}
+    {link.isSuccess && !link.isFetching && link.data.data.filingType === 'zusammen' && !link.data.data.personBHasOwnAccount && !link.data.data.personBConsentPending && <PersonReview {...review} answers={answers} person="B" />}
     {interview.data && <InterviewReview {...review} answers={answers} />}
     {capital?.certificates?.length ? capital.certificates.map(bank => {
       const doc = docs.find(d => d.id === bank.receiptId && !d.duplicateOf && d.kind === 'Steuerbescheinigung' &&

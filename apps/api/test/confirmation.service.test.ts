@@ -103,6 +103,12 @@ describe('BestaetigungService', () => {
     expect(await service.overview(USER,YEAR)).toMatchObject({annexes:[],receiptLinks:[{...ref,confirmed:true}]})
   })
 
+  it('lists proposed replacements as pending receipt decisions even when the previous value was typed by hand',async()=>{
+    await lstb.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(475000))
+    expect(await service.write(USER,YEAR,'lstb.bruttoarbeitslohn','4800',{...CLAUDE,receiptId:'new'})).toBe('vorschlag')
+    expect((await service.overview(USER,YEAR)).receiptLinks).toEqual([{receiptId:'new',confirmed:false,screen:'lstb',field:'bruttoarbeitslohn',instance:null}])
+  })
+
   it('der Nutzer gewinnt: a typed value stays, the new one becomes a proposal', async () => {
     await lstb.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(475000))
 
