@@ -41,10 +41,10 @@ Object.assign(operations.recovery, {
   checks: { freshProject: true, pointInTime: true, keys: true, fields: true, receipts: true, deletion: true, application: true, cleanup: true },
 })
 
-function completeReport() {
+function completeReport(history = []) {
   const runs = [...new Set(catalogue.requirements.flatMap(r => r.evidence.map(e => e.check).filter(Boolean)))]
     .map((name, id) => ({ id: id + 1, name, status: 'completed', conclusion: 'success', completed_at: generatedAt }))
-  return snapshot(runs, {
+  return snapshot([...history, ...runs], {
     alerts: { openSerious: [] }, audit: { blocking: 0, expired: 0 },
     sbom: { 'sbom-api.cdx.json': {}, 'sbom-repo.cdx.json': {}, 'sbom-web.cdx.json': {} },
     trivy: { 'trivy-api.json': { serious: [] }, 'trivy-web.json': { serious: [] } },
@@ -297,4 +297,25 @@ test('the release command accepts data on stdin and refuses input or output path
   assert.equal(spawnSync(process.execPath, [script, '--notice', 'untrusted.json']).status, 1)
   assert.equal(spawnSync(process.execPath, [script, 'arbitrary-path']).status, 1)
   assert.equal(spawnSync('bash', ['scripts/ci/cra-collect.sh', 'untrusted'], { env: { PATH: process.env.PATH }, encoding: 'utf8' }).status, 2)
+})
+
+test('a later green scan retains the failed attempt and requires its own signed investigation', () => {
+  const name = 'e2e: OWASP ZAP DAST signed in (real Docker build)'
+  const report = completeReport([{ id: 501, name, status: 'completed', conclusion: 'failure', completed_at: '2027-01-03T07:00:00Z' }])
+  const item = report.requirements.flatMap(row => row.evidence).find(e => e.check === name)
+  assert.deepEqual(item.previousFailures, [501])
+  assert.match(renderMarkdown({ ...report, scans: {} }), /501/)
+  const data = approved()
+  assert.ok(verify(data, { report }).blockers.includes('retest-501'))
+  data.retests['501'] = { ...data.records.risk, passedJob: item.checkId, date: '2027-01-03' }
+  data.issued = '2027-01-03'
+  assert.equal(verify(data, { report }).decision, 'approved')
+  data.retests['501'].passedJob = 0
+  assert.equal(verify(data, { report }).decision, 'blocked')
+})
+
+test('a pending rerun keeps the preceding failure visible in the report', () => {
+  const name = 'e2e: OWASP ZAP DAST signed in (real Docker build)'
+  const report = snapshot([{ id: 501, name, status: 'completed', conclusion: 'failure' }, { id: 502, name, status: 'in_progress' }])
+  assert.match(renderMarkdown(report), /Prior failed jobs requiring signed investigation.*501/)
 })

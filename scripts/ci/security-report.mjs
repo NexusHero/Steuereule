@@ -25,10 +25,15 @@ export function checkStatus(runs, name) {
 function checkEvidence(runs, name) {
   const attempts = runs.filter((candidate) => candidate.name === name)
   if (attempts.length === 0) return { status: 'not run' }
-  if (attempts.some((attempt) => attempt.status !== 'completed')) return { status: 'pending' }
-  const last = [...attempts].sort((a, b) => Date.parse(a.completed_at ?? 0) - Date.parse(b.completed_at ?? 0)).at(-1)
+  const pending = attempts.some(attempt => attempt.status !== 'completed')
+  const last = pending ? undefined : [...attempts].sort((a, b) =>
+    Date.parse(a.completed_at ?? 0) - Date.parse(b.completed_at ?? 0) || a.id - b.id).at(-1)
+  const previousFailures = attempts.filter(attempt => attempt.conclusion === 'failure' && attempt !== last)
+    .map(attempt => attempt.id).filter(Number.isSafeInteger)
+  const history = previousFailures.length ? { previousFailures } : {}
+  if (!last) return { status: 'pending', ...history }
   const status = CONCLUSIONS[last.conclusion] ?? 'failed'
-  return { status, checkId: last.id, completedAt: last.completed_at }
+  return { status, checkId: last.id, completedAt: last.completed_at, ...history }
 }
 
 /**
@@ -265,6 +270,8 @@ export function renderMarkdown(report) {
   }
   if (report.release) {
     const { blockers, required } = report.release
+    const failed = new Set(report.requirements.flatMap(row => row.evidence.flatMap(item => item.previousFailures ?? [])))
+    if (failed.size) out.push('**Prior failed jobs requiring signed investigation** — ' + [...failed].join(', '), '')
     out.push('**Production release — blocked pending release verification**', '',
       'Technical blockers in this snapshot — ' + (blockers.join(', ') || 'none'),
       'Required release evidence — ' + required.join(', '),

@@ -44,7 +44,7 @@ jobs:
         id: checks
         run: |
           set -euo pipefail
-          scripts/ci/gh-api-retry.sh "repos/$REPO/commits/$SHA/check-runs" --paginate \
+          scripts/ci/gh-api-retry.sh "repos/$REPO/commits/$SHA/check-runs?filter=all&per_page=100" --paginate \
             --jq '.check_runs[] | {id, name, status, conclusion, completed_at}' | jq -s . > "$RUNNER_TEMP/checks.tmp"
           mv "$RUNNER_TEMP/checks.tmp" "$RUNNER_TEMP/runs.json"
       - name: Download the scan results of the commit's runs

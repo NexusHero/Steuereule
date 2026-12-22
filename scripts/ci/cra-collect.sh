@@ -22,7 +22,7 @@ for workflow in ci quality security codeql load; do
       .status == "completed" and .conclusion == "success" and (.id | type == "number"))' \
     "$work/runs" > "$work/$workflow.run"
   id="$(jq -r '.id' "$work/$workflow.run")"
-  scripts/ci/gh-api-retry.sh "$api/runs/$id/jobs?filter=latest&per_page=100" --paginate \
+  scripts/ci/gh-api-retry.sh "$api/runs/$id/jobs?filter=all&per_page=100" --paginate \
     --jq '.jobs[] | {id,run_id,head_sha,name,status,conclusion,completed_at}' > "$work/$workflow.jobs"
   jq -se --arg sha "$sha" --argjson id "$id" 'length > 0 and all(.head_sha == $sha and .run_id == $id)' "$work/$workflow.jobs" >/dev/null
   case "$workflow" in

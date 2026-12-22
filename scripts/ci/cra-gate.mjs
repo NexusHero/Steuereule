@@ -11,7 +11,7 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
 export function template({ repo, sha, tag }, operations) {
   return {
-    schema: 1, repo, sha, tag, operationsDigest: hash(JSON.stringify(operations)),
+    schema: 1, repo, sha, tag, retests: {}, operationsDigest: hash(JSON.stringify(operations)),
     drills: {
       incident: { aware: '', early: '', notification: '', final: '' },
       vulnerability: { aware: '', early: '', notification: '', mitigation: '', final: '' },
@@ -43,6 +43,14 @@ function anniversary(now, years) {
   return end.toISOString().slice(0, 10)
 }
 
+function approvedRecord(row, issued, today) {
+  const identifier = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(value)
+  return row?.approved === true && [row.owner, row.reviewer, row.reference].every(identifier) &&
+    row.owner.toLowerCase() !== row.reviewer.toLowerCase() &&
+    typeof row.digest === 'string' && /^[a-f0-9]{64}$/.test(row.digest) &&
+    validDay(row.date) && validDay(row.expires) && row.date <= issued && row.expires > today
+}
+
 function reviewErrors(data, now) {
   const today = now.toISOString().slice(0, 10)
   const errors = []
@@ -63,14 +71,10 @@ function reviewErrors(data, now) {
   } else if (data.scope !== 'outside' || typeof data.scopeReason !== 'string' || data.scopeReason.trim().length < 20) {
     errors.push('scope-decision')
   }
-  const identifier = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(value)
   if (Object.keys(data.records ?? {}).length !== topics.length) errors.push('record-count')
   for (const id of topics) {
     const row = data.records?.[id]
-    if (row?.approved !== true || ![row.owner, row.reviewer, row.reference].every(identifier) ||
-        row.owner.toLowerCase() === row.reviewer.toLowerCase() ||
-        typeof row.digest !== 'string' || !/^[a-f0-9]{64}$/.test(row.digest) ||
-        !validDay(row.date) || !validDay(row.expires) || row.date > data.issued || row.expires <= today) errors.push(id)
+    if (!approvedRecord(row, data.issued, today)) errors.push(id)
   }
   return errors
 }
@@ -121,6 +125,13 @@ export function verifyRelease({ identity, operations, report, now, keys, bytes, 
       typeof data.website !== 'string' || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/?$/i.test(data.website) ||
       notice !== userNotice(data)) blockers.push('user-information')
     blockers.push(...reviewErrors(data, now))
+    for (const item of report.requirements.flatMap(row => row.evidence)) {
+      for (const id of item.previousFailures ?? []) {
+        const retest = data.retests?.[id]
+        if (!approvedRecord(retest, data.issued, today) || retest.passedJob !== item.checkId ||
+            retest.date < item.completedAt.slice(0, 10)) blockers.push('retest-' + id)
+      }
+    }
   } catch {
     blockers.push('signatures')
   }
