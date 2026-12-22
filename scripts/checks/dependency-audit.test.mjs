@@ -124,3 +124,25 @@ test('only normal pnpm exits consistent with the parsed result are usable', asyn
     { stdout: 'malformed' }, { stdout: JSON.stringify(flagged) }, { stdout: '{"error":"network"}' },
   ]) assert.throws(() => parseAudit({ ...clean, ...failure }))
 })
+
+test('invalid severity types cannot bypass the blocking set', async () => {
+  const { auditLockfiles } = await import('./dependency-audit.mjs')
+  const bad = audit({ 1: advisory(['high'], 'pkg') }, { high: 1 })
+  assert.throws(() => auditLockfiles(() => bad), /Invalid dependency audit/)
+})
+
+test('pnpm can count info without returning advisory details at its default low threshold', async () => {
+  const { auditLockfiles } = await import('./dependency-audit.mjs')
+  const report = auditLockfiles(args => args.includes('--ignore-workspace') ? audit({}, { info: 1 }) : audit())
+  assert.equal(report.metadata.vulnerabilities.info, 1)
+  assert.deepEqual(evaluate(report).blocking, [])
+  for (const info of [-1, 0.1, '1', null]) assert.throws(() => auditLockfiles(() => audit({}, { info })))
+})
+
+test('a process failure identifies the affected lockfile', async () => {
+  const { auditLockfiles } = await import('./dependency-audit.mjs')
+  assert.throws(() => auditLockfiles(args => {
+    if (args.includes('--ignore-workspace')) throw new Error('incomplete response')
+    return audit()
+  }), /tools\/eas-cli/)
+})

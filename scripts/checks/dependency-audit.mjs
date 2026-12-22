@@ -75,12 +75,24 @@ function checkedAudit(report, dir) {
   if (report?.error || !entries || typeof entries !== 'object' || Array.isArray(entries) || !counts) throw invalid
   const actual = emptyCounts()
   for (const item of Object.values(entries)) {
-    if (!hasPaths(item) || !Object.hasOwn(actual, item.severity)) throw invalid
+    if (!hasPaths(item) || !Object.keys(actual).includes(item.severity)) throw invalid
     actual[item.severity] += item.findings.length
   }
   if (Object.keys(counts).length !== Object.keys(actual).length) throw invalid
+  // pnpm 10 filters details below "low" but keeps info in the registry totals.
+  if (!Number.isSafeInteger(counts.info) || counts.info < 0) throw invalid
+  if (actual.info === 0) actual.info = counts.info
   if (Object.keys(actual).some(level => actual[level] !== counts[level])) throw invalid
   return { counts, items: Object.values(entries) }
+}
+
+function readLockfile(read, dir) {
+  const args = dir === '.' ? AUDIT_ARGS : ['--dir', dir, '--ignore-workspace', ...AUDIT_ARGS]
+  try {
+    return read(args)
+  } catch (cause) {
+    throw new Error(`Dependency audit failed for ${dir}/pnpm-lock.yaml`, { cause })
+  }
 }
 
 // The store release CLI intentionally lives outside the workspace (ADR-0122).
@@ -89,8 +101,7 @@ export function auditLockfiles(read) {
   const advisories = []
   const vulnerabilities = emptyCounts()
   for (const dir of ['.', 'tools/eas-cli']) {
-    const report = read(dir === '.' ? AUDIT_ARGS : ['--dir', dir, '--ignore-workspace', ...AUDIT_ARGS])
-    const { counts, items } = checkedAudit(report, dir)
+    const { counts, items } = checkedAudit(readLockfile(read, dir), dir)
     for (const level of Object.keys(vulnerabilities)) vulnerabilities[level] += counts[level]
     for (const item of items) {
       const findings = item.findings.map(finding => ({
