@@ -142,6 +142,22 @@ describe('SteuerschaetzungService', () => {
     expect(range(await service.getState('u', 2025)).result).toEqual({ from: -1, to: 1 })
   })
 
+  it('distinguishes no prepayments, a confirmed zero and a missing answer in comparison models',async()=>{
+    const { lstb, interview, cases } = setup()
+    lstb.seed({ userId:'u',taxYear:2025,bruttoarbeitslohn:'45000',lohnsteuer:'6100',sozialversicherung:'9200' })
+    const run = async (rows:Record<string,string>)=>{
+      interview.seed('u',2025,{...EMPLOYED,...rows})
+      return (await compareAssumptions(cases,'u',2025)).steps.at(-1)
+    }
+    expect(await run({})).toMatchObject({missing:'paid'})
+    for(const rows of [{'vorauszahlungen-gate':'Nein','vorauszahlungen-betrag':'2400'},{'vorauszahlungen-gate':'Ja','vorauszahlungen-betrag':'0'}]) {
+      const step = await run(rows)
+      expect(step).toMatchObject({originalEur:0,alternativeEur:0})
+      expect(step?.after).toEqual(step?.before)
+    }
+    expect(await run({'vorauszahlungen-gate':'Ja','vorauszahlungen-betrag':'1253'})).toMatchObject({originalEur:125300})
+  })
+
   it('ignores a prepayment amount behind a „Nein“', async () => {
     const { lstb, interview, service } = setup()
     lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })

@@ -16,7 +16,7 @@ const extra = /^(vorauszahlungen|einkommensteuer|anrechenbare steuern|lohnsteuer
 // Stage only domestic amounts. A currency code immediately before/after an amount
 // is significant even on rows handled by the more permissive notice parser.
 function domestic(line: string) {
-  return !/[$£¥]|\b(?:franken|dollar|pfund|fr\.|chf)\b/i.test(line) &&
+  return !/[%‰$£¥]|\bprozent\b|\b(?:franken|dollar|pfund|fr\.|chf)\b/i.test(line) &&
     !/(?:\d\s*(?!eur\b)[a-z]{3}\b|\b(?!eur\b)[a-z]{3}\s*\d)/i.test(line)
 }
 
@@ -57,6 +57,13 @@ export function readComparison(pages: readonly string[], year: number, type: 'ei
       if (/^(?:festsetzung (?:der )?|bescheid über (?:die )?)?vorauszahlungen\s+(?:ab|für|zum)\b|^vorauszahlungsbescheid/i.test(line)) {
         flush()
         future = true
+      }
+      const settlement = /^abrechnung(?:\s+(?:für|der einkommensteuer))?[:\s]+(20\d\d)\b/i.exec(line)
+      if (settlement) {
+        flush()
+        future = Number(settlement[1]) !== year
+        person = undefined
+        continue
       }
       if (future) continue
       const section = sections.exec(line)

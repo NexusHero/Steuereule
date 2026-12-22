@@ -5,7 +5,8 @@ import { Button, Card, Chip, Input, useTheme } from '@steuereule/ui'
 import { attendance, dayKinds, editDays, publicHolidays, toGermanDate, toIsoDate, undoImportedDays, type WorkDay, type DayKind } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { useYearDraft } from '../shared/useYearDraft'
-import { downloadBytes, pageLines, paperPdf } from '../shared/documentExport'
+import { dayExport } from './dayExport'
+import { downloadBytes, paperPdf } from '../shared/documentExport'
 import { ReceiptPickerButton } from '../shared/ReceiptPickerButton'
 import type { useWorkdaysForm } from './useWorkdaysForm'
 import { calendarImport } from './calendarImport'
@@ -108,10 +109,11 @@ export default function DayBook({ year, person, form }: Props) {
   const sums = [...summary.months.map((month, i) => (i + 1) + ' · ' + t('dayBook.sum', month)), year + ' · ' + t('dayBook.sum', summary.annual)]
   async function download(pdf: boolean) {
     try {
-      const rows = days.map(d => [d.date, d.job, d.country, t(`dayBook.${d.kind}`), bool(d.returned), bool(d.night)].join(','))
-      const lines = [t('dayBook.header'), ...rows, '', ...sums]
-      if (pdf) downloadBytes(await paperPdf(title, pageLines(lines)), 'application/pdf', title + '.pdf')
-      else downloadBytes(new TextEncoder().encode([title, ...lines].join('\r\n')), 'text/csv', title + '.csv')
+      const rows = days.map(d => [d.date, String(d.job), d.country === 'other' || d.country === 'unknown' ? t('dayBook.'+d.country) : d.country,
+        t(`dayBook.${d.kind}`), bool(d.returned), bool(d.night)])
+      const data = dayExport(year,person,t('dayBook.header'),t('dayBook.totals'),rows,summary)
+      if (pdf) downloadBytes(await paperPdf(title, data.pages), 'application/pdf', title + '.pdf')
+      else downloadBytes(new TextEncoder().encode(data.csv), 'text/csv', title + '.csv')
     } catch { setFeedback(t('dayBook.exportError')) }
   }
   if (draft.loading) return <Text>{t('belege.loading')}</Text>
@@ -200,7 +202,7 @@ function DayActions({fields, draft, busy, sums, feedback, unresolved, pickDay, a
     <Button testID="day-save" disabled={draft.blocked || busy || !draft.dirty} onPress={async () => { if (await draft.save()) setFeedback(t('dayBook.saved')) }}>{t('dayBook.commit')}</Button>
     {(draft.dirty || !!draft.error) && <Button variant="ghost" onPress={draft.reload}>{t('dayBook.reset')}</Button>}
     <Button testID="day-apply" disabled={draft.dirty || draft.blocked || busy || !days.length || !!unresolved.length} onPress={() => void apply()}>{t('dayBook.confirm')}</Button>
-    <View style={style}>{[true, false].map(pdf => <Button key={String(pdf)} variant="leise" disabled={draft.dirty || !days.length} onPress={() => void download(pdf)}>{t(pdf ? 'dayBook.pdf' : 'dayBook.csv')}</Button>)}</View>
+    <View style={style}>{[true, false].map(pdf => <Button key={String(pdf)} variant="leise" disabled={draft.dirty || busy || !!unresolved.length || !days.length} onPress={() => void download(pdf)}>{t(pdf ? 'dayBook.pdf' : 'dayBook.csv')}</Button>)}</View>
   </>
 }
 

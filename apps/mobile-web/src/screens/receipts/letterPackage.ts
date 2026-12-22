@@ -3,7 +3,7 @@ import { LETTER_LIMITS, replySources, replyVersionInput, attachmentIds, letterIs
 import { linkControllerGet, yearDraftControllerGet, type ReceiptResponseDto } from '@steuereule/api-client'
 import { storedReceiptFile } from '../../lib/receipts/storedReceiptFile'
 import { pageLines, paperPdf } from '../shared/documentExport'
-import { contentKey } from './folderImport'
+import { contentKey, fileBytes } from './folderImport'
 
 export type Source = ReplyAttachment & { doc: ReceiptResponseDto; extension: string }
 
@@ -39,11 +39,13 @@ export async function versionOf(letter: OfficeLetter, year: number, list: Source
   return contentKey(new File([replyVersionInput(letter,list)], 'reply'))
 }
 
-async function currentSources(year: number, revision: number) {
+async function currentSources(year: number, revision: number, requiresPartner:boolean) {
   const docs = await readReceiptInbox()
   const [link,draft] = await Promise.all([linkControllerGet(year),yearDraftControllerGet(year,'letter',{person:'A'})])
   if (draft.data.revision !== revision) throw new Error('revision')
-  return sources(docs,year,canRecord(link.data))
+  const partner = canRecord(link.data)
+  if (requiresPartner && !partner) throw new Error('changed')
+  return sources(docs,year,partner)
 }
 
 export async function verifiedOriginal(source: Source) {
@@ -54,7 +56,7 @@ export async function verifiedOriginal(source: Source) {
 
 export async function buildPackage(letter: OfficeLetter, year: number, revision: number, version: string) {
   const verify = async () => {
-    const list = await currentSources(year,revision)
+    const list = await currentSources(year,revision,letter.items.some(i=>i.person==='B'))
     if (letterIssues(letter,year,list).length || await versionOf(letter,year,list) !== version) throw new Error('changed')
     return list
   }
@@ -71,7 +73,7 @@ export async function buildPackage(letter: OfficeLetter, year: number, revision:
     if (bytes > LETTER_LIMITS.archiveBytes) throw new RangeError()
     const {file,hash} = await verifiedOriginal(source)
     if (hash !== letter.items.flatMap(t => t.files).find(f => f.id === id)?.hash) throw new Error('changed')
-    archive[nameOf(source,i)] = new Uint8Array(await file.arrayBuffer())
+    archive[nameOf(source,i)] = new Uint8Array(await fileBytes(file))
   }
   const {zipSync} = await import('fflate')
   const result = zipSync(archive,{level:0})

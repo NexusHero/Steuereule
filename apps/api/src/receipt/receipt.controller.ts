@@ -1,7 +1,7 @@
 import '@fastify/multipart'
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { RECEIPT_FOLDERS, isReceiptFolder, type ReceiptFolder } from '@steuereule/core'
+import { RECEIPT_WINDOWS, RECEIPT_FOLDERS, isReceiptFolder, type ReceiptFolder } from '@steuereule/core'
 import {
   ApiBody,
   ApiConsumes,
@@ -69,7 +69,7 @@ function isFileTooLargeError(error: unknown): boolean {
 }
 
 /** Receipt uploads per account (ADR-0106 D7): a busy scanning session stays well below it. */
-export const RECEIPT_UPLOAD_THROTTLE = { ttl: 10 * 60_000, limit: 60 } as const
+export const RECEIPT_UPLOAD_THROTTLE = RECEIPT_WINDOWS.upload
 
 @ApiTags('belege')
 @Controller('v1/belege')

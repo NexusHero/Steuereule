@@ -105,6 +105,7 @@
     "alternative": "Model {{from}} → {{to}} · effect {{effect}} · remaining difference {{rest}}"
   },
   "folderRun": {
+    "pause": "Resuming in {{seconds}} seconds to respect upload and reading limits. You can pause the import.",
     "year": "This receipt belongs to {{year}}. Open that year",
     "open": "Open",
     "recognized": "Read",
@@ -203,6 +204,7 @@
     "changed": "Changes since last transfer. Check totals again.",
     "csv": "Daily records as CSV",
     "pdf": "Daily records as PDF",
+    "totals": "Person,Work days,Trips route 1,Trips route 2,Home office,Business trips,Sick days,Vacation,Abroad,Overnight stays,No return",
     "header": "Date,Route,Country,Activity,Returned,Overnight",
     "calendar": "Work calendar",
     "saveFailed": "Check the commute form and save again.",
@@ -252,6 +254,7 @@
     "overlap": "Overlapping periods or annual totals",
     "pensionTax": "Taxable pension share unknown",
     "businessTax": "Business tax effect unknown",
+    "jobProof": "The annual wage cannot be linked to a single employer. Check the actual pay periods.",
     "mixedYears": "Check wages from different years",
     "unknown": "Unknown",
     "projected": "Projected",
@@ -269,6 +272,7 @@
     "simulation": "Preview only. The change starts on the first of the month."
   },
   "officeMail": {
+    "noPartner": "Access to person B is missing. Check the assignment before approving.",
     "yearMismatch": "Year mismatch. Open the correct tax year or verify and enter the request manually.",
     "open": "Reply to tax office request",
     "close": "Close request",

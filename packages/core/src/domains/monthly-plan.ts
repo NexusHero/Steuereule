@@ -132,7 +132,17 @@ function projectPerson(year: number, entry: PlanningPerson) {
     if (proof.prior) { fallback[proof.kind] = proof.cent; continue }
     const replaces = (r:PlannedIncome) => proof.kind !== 'wage' || (proof.currency === 'both' ||
       (proof.currency ?? 'EUR') === ('cent' in r.pay ? 'EUR' : 'CHF'))
-    for (let i = rows.length - 1; i >= 0; i--) if (rows[i]?.kind === proof.kind && replaces(rows[i]!)) rows.splice(i, 1)
+    const matching = rows.filter(r=>r.kind===proof.kind && replaces(r))
+    const jobs = new Set(matching.map(r=>r.job))
+    const actual = new Set(matching.filter(r=>r.source==='actual' || r.source==='annual').map(r=>r.job))
+    // A currency is not an employer. A later plan for a different job survives the
+    // certificate. If there are several possible matches, require explicit reconciliation.
+    if (proof.kind === 'wage' && jobs.size > 1 && proof.currency !== 'both' && actual.size !== 1) {
+      gaps.push('jobProof')
+      continue
+    }
+    const restrict = proof.kind === 'wage' && jobs.size > 1 && proof.currency !== 'both'
+    for (const row of matching) if (!restrict || actual.has(row.job)) rows.splice(rows.indexOf(row),1)
     rows.push({ kind: proof.kind, pay: { cent: proof.cent }, job: '', percent: FULL_PERCENT,
       from: year + '-01-01', to: year + '-12-31', source: 'annual' })
   }
@@ -141,7 +151,7 @@ function projectPerson(year: number, entry: PlanningPerson) {
   const delta = (kind: IncomeKind) => (estimate.annual[kind] ?? 0) - base(kind)
   if (delta('pension')) gaps.push('pensionTax')
   if (delta('business')) gaps.push('businessTax')
-  const total = entry.gaps.length ? null : estimate.total
+  const total = entry.gaps.length || gaps.includes('jobProof') ? null : estimate.total
   return { person, ...estimate, total, issues: [...gaps, ...estimate.issues], delta: asCents(delta('wage') + delta('rent')) }
 }
 

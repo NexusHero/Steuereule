@@ -312,6 +312,55 @@ describe('BelegeScreen', () => {
     expect(uploadCalls).toBe(0)
   })
 
+  it('previews folder counts, limits a busy batch, resumes and verifies prior originals on re-selection',async()=>{
+    const docs:ReceiptResponseDto[]=[]
+    const files=['one','one','two','three','four'].map((key,i)=>new File(['%PDF-1.4 '+key],i+'.pdf',{type:'application/pdf'}))
+    files.push(new File(['hello'],'skip.txt',{type:'text/plain'}))
+    let writes=0
+    mockExtractDocumentText.mockResolvedValue({ kind:'pdf',mimeType:'application/pdf',text:'Spendenbescheinigung 50,00 EUR',pagesProcessed:1 })
+    server.use(receiptInboxHandler(()=>docs),http.post('*/v1/belege/upload',()=>{
+      if(++writes===2) return HttpResponse.json({},{status:429})
+      const doc:ReceiptResponseDto={...ASSIGNED,assignment:{kind:'zugeordnet',taxYear:writes===3?2024:2025},id:'item-'+writes,fileName:'doc'+writes+'.pdf',
+        processing:{...ASSIGNED.processing,state:writes===1 ? 'neu' : 'uebernommen',applied:writes===1 ? 0 : 1,draftsTaxYear:writes===3 ? 2024 : 2025}}
+      docs.push(doc)
+      return HttpResponse.json(doc,{status:201})
+    }),http.post('*/v1/belege/parse',()=>{
+      docs[0]!.processing={...ASSIGNED.processing,state:'uebernommen',applied:1,draftsTaxYear:2025}
+      return HttpResponse.json(parseResponse({draftsTaxYear:2025}))
+    }))
+    renderReceipts()
+    const pick=()=>fireEvent.change(screen.getByTestId('folder-files-input'),{target:{files}})
+    fireEvent.click(await screen.findByTestId('folder-toggle'))
+    pick()
+    await screen.findByTestId('folder-summary')
+    expect(writes).toBe(0)
+    expect(screen.getByTestId('folder-open').textContent).toContain('4')
+    expect(screen.getByTestId('folder-duplicate').textContent).toContain('1')
+    expect(screen.getByTestId('folder-excluded').textContent).toContain('1')
+    fireEvent.click(screen.getByTestId('folder-excluded'))
+    fireEvent.click(screen.getByText('Alle Dateien anzeigen'))
+    fireEvent.click(screen.getByTestId('folder-start'))
+    await waitFor(()=>expect(screen.getByTestId('folder-failed').textContent).toContain('1'))
+    expect(writes).toBe(2)
+    fireEvent.click(await screen.findByTestId('folder-start'))
+    await waitFor(()=>expect(screen.getByTestId('folder-recognized').textContent).toContain('4'))
+    expect(await screen.findByText(/Dieser Beleg gehört zu 2024/)).toBeTruthy()
+    pick()
+    await waitFor(()=>expect(screen.getByTestId('folder-recognized').textContent).toContain('4'))
+    expect(writes).toBe(5)
+  })
+
+  it('uses the confirmed receipt references even after the annex disappears',async()=>{
+    const doc = {...ASSIGNED,filledFields:[],processing:{...ASSIGNED.processing,state:'neu' as const}}
+    mockReceipts([doc])
+    server.use(http.get('*/v1/steuerjahre/:year/bestaetigung',()=>HttpResponse.json({
+      receiptLinks:[{receiptId:doc.id,screen:'interview',field:'spenden-betrag',instance:null,confirmed:true}],annexes:[],tasks:[],
+    })))
+    renderReceipts()
+    fireEvent.click(await screen.findByTestId('receipt-decisions'))
+    expect((await screen.findByTestId('decisions-count')).textContent).toContain('0')
+  })
+
   it('finishes reading the first receipt before starting the second upload', async () => {
     const order: string[] = []
     mockExtractDocumentText.mockResolvedValue({ kind: 'pdf', mimeType: 'application/pdf', text: 'Spendenbescheinigung 50,00 EUR', usedOcrFallback: false, pagesProcessed: 1 })

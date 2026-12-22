@@ -51,8 +51,15 @@ export function readRequest(pages: readonly string[], year: number): OfficeLette
 
 /** @pure-helper Never select implicitly. Filter by all confirmed dimensions before showing any file metadata. */
 export function letterCandidates<T extends ReplyAttachment>(item: RequestItem, year: number, sources: readonly T[]) {
-  const match = [/lohnsteuerbescheinigung|lstb/i, /lohnausweis|schweizer.*lohn/i, /spende|zuwendung/i,
-    /renten(?:mitteilung|bescheid|nachweis)/i, /kranken(?:kasse|versicherung)/i, /kapitalertr|steuerbescheinigung.*bank/i].find(pattern => pattern.test(item.task))
+  const categories: [RegExp,RegExp][] = [
+    [/lohnsteuerbescheinigung|lstb/i, /lohnsteuerbescheinigung|lstb/i],
+    [/lohnausweis|schweizer.{0,60}lohn/i, /lohnausweis/i],
+    [/spende|zuwendung/i, /spende|zuwendung|^sonstiges$/i],
+    [/renten(?:bezugsmitteilung|mitteilung|bescheid|nachweis)/i, /renten(?:bezugsmitteilung|mitteilung|bescheid|nachweis)/i],
+    [/kranken(?:kasse|versicherung)/i, /krankenkasse/i],
+    [/kapitalertr|steuerbescheinigung.{0,60}bank/i, /^steuerbescheinigung$/i],
+  ]
+  const match = categories.find(([task]) => task.test(item.task))?.[1]
   return sources.filter(s => s.allowed && s.year === year && s.people.includes(item.person) && (!match || match.test(s.kind)) &&
     (!item.object || s.objects.includes(item.object)))
 }

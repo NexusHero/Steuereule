@@ -31,13 +31,16 @@ export default function ReceiptDecisions({ year, focus }: Props) {
 function Review({ year, focus, docs }: Props & { docs: ReceiptResponseDto[] }) {
   const { t } = useTranslation(APP_NS)
   const theme = useTheme()
-  const plan = receiptReview(year, docs)
+  const marks = useConfirmationControllerGet(year)
+  const plan = receiptReview(year, docs, marks.data?.data.receiptLinks)
   const [preview, setPreview] = useState<ReceiptResponseDto | null>(null)
   const navigation = useContext(NavigationContext)
   const switchTab = useOptionalSwitchToTab()
   const [checks, setChecks] = useState(false)
   const actions = new Map(docs.flatMap(doc => (doc.pendingFields ?? []).filter(a => a.taxYear === year).map(a => [a.actionId, a] as const)))
   const decide = useDecision(year)
+  if (marks.isError) return <Button onPress={() => void marks.refetch()}>{t('evidenceReview.partial')}</Button>
+  if (!marks.data) return <Text>{t('belege.loading')}</Text>
   return <Card>
     <View style={{ gap: theme.space.s2 }}>
       <Text testID="decisions-count" style={{ ...theme.type.labelStrong, color: theme.color.tinte }}>{t('decisions.count', { year, count: plan.decisions.length })}</Text>
@@ -51,6 +54,7 @@ function Review({ year, focus, docs }: Props & { docs: ReceiptResponseDto[] }) {
           {doc.hasFile && <Button variant="ghost" onPress={() => setPreview(doc)}>{t('evidenceReview.open')}</Button>}
           {focus || switchTab ? <Button variant="ghost" onPress={() => focus ? focus(doc.id) : switchTab?.('Receipts')}>{t('decisions.open')}</Button> : null}
         </View>)}
+        {row.kind==='confirm' && !row.actions.length && navigation && <Button onPress={() => navigation.navigate('Cockpit', {screen:'Confirmation',params:{year:String(year)}})}>{t('decisions.confirmations')}</Button>}
         {row.actions.map(id => {
           const field = actions.get(id)
           return field ? <Decision key={id} field={field} decide={decide} /> : null

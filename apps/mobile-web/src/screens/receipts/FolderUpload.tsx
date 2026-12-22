@@ -9,10 +9,10 @@ import { getReceiptControllerListQueryKey, uploadReceiptFile } from '@steuereule
 import { ReceiptPickerButton, BUSINESS_RECEIPT_ACCEPT } from '../shared/ReceiptPickerButton'
 import { APP_NS } from '../../i18n/resources'
 import { uploadFailureError } from '../../lib/receipts/uploadFailure'
-import { useApiFailureMessage } from '../../net/apiFailure'
+import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import type { ReceiptReader } from '../../lib/receipts/useReceiptReader'
 import { outcomeOfParse } from '../../lib/receipts/receiptOutcome'
-import { folderSummary, inspectFolder, runFolder, FolderReadError, states, type FolderStatus, type FolderEntry } from './folderImport'
+import { importSchedule, folderSummary, inspectFolder, runFolder, FolderReadError, states, type FolderStatus, type FolderEntry } from './folderImport'
 
 type Props = { reader: ReceiptReader; year: number; disabled: boolean; busy: (active: boolean) => void }
 
@@ -57,6 +57,7 @@ function FolderRun({ reader, year, busy, disabled }: Props) {
   const [loading, setLoading] = useState(false)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState('')
+  const [pause, setPause] = useState(0)
   const stop = useRef(false)
   useEffect(() => () => { stop.current = true }, [])
   const totals = folderSummary(entries)
@@ -73,14 +74,19 @@ function FolderRun({ reader, year, busy, disabled }: Props) {
     } catch (reason) { setError(failureMessage(reason)) }
     finally { setLoading(false) }
   }
+  function rejected(reason:unknown) {
+    const failure = classifyApiFailure(reason)
+    if (['rate-limited','offline','session-expired','account-required','conflict'].includes(failure.kind)) stop.current = true
+    return new FolderReadError(failureMessage(reason))
+  }
   async function processFile(file: File) {
     const result = await uploadReceiptFile({ file, fileName: file.name.normalize('NFC'), kind: 'Sonstiges', resume: true })
-    if (!result.ok) throw new FolderReadError(failureMessage(uploadFailureError(result)))
+    if (!result.ok) throw rejected(uploadFailureError(result))
     const { id, processing, assignment } = result.data
     if (!['neu', 'nicht_lesbar'].includes(processing.state) || (assignment.taxYear != null && assignment.taxYear !== year)) return { id, year:processing.draftsTaxYear ?? assignment.taxYear, fields: processing.applied + processing.pending }
-    if (stop.current) throw new FolderReadError(t('folderRun.missing'))
+    // A user pause finishes the current file, leaving the next one untouched.
     const parsed = await reader.read(id, file, id)
-    if (!parsed.ok) throw new FolderReadError(parsed.error ? failureMessage(parsed.error) : t('folderRun.missing'))
+    if (!parsed.ok) throw parsed.error ? rejected(parsed.error) : new FolderReadError(t('folderRun.missing'))
     const outcome = outcomeOfParse(parsed.response)
     if (outcome.state === 'nicht_lesbar') throw new FolderReadError(t('folderRun.missing'))
     return { id, year:outcome.draftsTaxYear, fields: outcome.pending + outcome.applied }
@@ -89,11 +95,21 @@ function FolderRun({ reader, year, busy, disabled }: Props) {
     stop.current = false
     setRunning(true)
     busy(true)
+    const schedule = importSchedule()
+    async function ready() {
+      while (!stop.current && schedule.wait()>0) {
+        setPause(Math.ceil(schedule.wait()/1000))
+        await new Promise(resolve=>setTimeout(resolve,Math.min(schedule.wait(),1000)))
+      }
+      setPause(0)
+      return !stop.current
+    }
     try {
       await runFolder(entries, processFile, item => {
+        schedule.finished()
         if (item.id && item.key) marker(year, item.id, item.key)
         setEntries([...entries])
-      }, () => stop.current)
+      }, () => stop.current, ready)
     } finally {
       busy(false)
       setRunning(false)
@@ -109,6 +125,7 @@ function FolderRun({ reader, year, busy, disabled }: Props) {
     {!!error && <Text accessibilityRole="alert">{error}</Text>}
     {!!entries.length && <>
       <Text testID="folder-summary" accessibilityLiveRegion="polite">{t('folderRun.info', { count: entries.length, fields: totals.fields, year })}</Text>
+      {pause>0 && <Text>{t('folderRun.pause',{seconds:pause})}</Text>}
       {running ? <Button testID="folder-stop" onPress={() => { stop.current = true }}>{t('folderRun.stop')}</Button> :
         <Button testID="folder-start" disabled={disabled || !totals.open && !totals.failed} onPress={() => void execute()}>
           {t(totals.recognized || totals.failed ? 'folderRun.resume' : 'folderRun.start')}
@@ -120,7 +137,7 @@ function FolderRun({ reader, year, busy, disabled }: Props) {
       </View>
       {filter && <Button variant="ghost" onPress={() => setFilter(null)}>{t('folderRun.more')}</Button>}
       {entries.map((entry, index) => !filter || entry.state === filter ?
-        <View key={index}><Text>{index + 1} · {entry.file.name} · {t(`folderRun.${entry.state}`)}{entry.issue ? ' · ' + entry.issue : ''}</Text>
+        <View key={index}><Text>{index + 1} · {entry.file.webkitRelativePath || entry.file.name} · {t(`folderRun.${entry.state}`)}{entry.issue ? ' · ' + entry.issue : ''}</Text>
         {entry.year && entry.year !== year && <Button variant="ghost" disabled={running || !switchYear} onPress={() => switchYear?.(entry.year!)}>{t('folderRun.year',{year:entry.year})}</Button>}</View> : null)}
     </>}
   </View>

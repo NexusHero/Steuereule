@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { readRequest, letterIssues, attachmentIds, letterCandidates, deliverReply, type ReplyAttachment, type Delivery } from './office-letter'
+import { replySources, replyVersionInput, readRequest, letterIssues, attachmentIds, letterCandidates, deliverReply, type ReplyAttachment, type Delivery } from './office-letter'
 
 const pages = ['Finanzamt Musterstadt\nAktenzeichen AB-100/5\nEinkommensteuer 2025\nBitte reichen Sie folgende Unterlagen ein\n1. Spendenbelege\n2. Zahlungsnachweis',
   '3) Fahrtkosten\nBitte bis zum 18.06.2026 einreichen.']
@@ -60,4 +60,34 @@ it('refuses different years and conflicting dates, and suggests by type rather t
   const item = {...readRequest(pages,2025).items[0]!,task:'Lohnsteuerbescheinigung'}
   const file = { id:'1',year:2025,people:['A'],objects:[],allowed:true,kind:'Lohnsteuerbescheinigung' }
   expect(letterCandidates(item,2025,[file,{...file,kind:'Krankenkasse'}])).toEqual([file])
+})
+
+it('matches task wording to the actual receipt taxonomy including generically stored donations', () => {
+  const kinds = ['Sonstiges','Krankenkasse','Rentenbezugsmitteilung','Steuerbescheinigung']
+  const list = kinds.map(kind=>({id:kind,kind,year:2025,people:['A'],objects:[],allowed:true}))
+  for (const [task,kind] of [['Spendenbeleg','Sonstiges'],['Rentennachweis','Rentenbezugsmitteilung'],['Kapitalerträge','Steuerbescheinigung']] as const) {
+    expect(letterCandidates({...readRequest(pages,2025).items[0]!,task},2025,list).map(s=>s.kind)).toEqual([kind])
+  }
+})
+
+it('binds only authorised original files, objects and owners to a version',()=>{
+  const base = {id:'1',kind:null,holders:['A'],holderTaxYear:2025,hasFile:true,mimeType:'image/png',
+    assignment:{kind:'zugeordnet',taxYear:2025},filledFields:[{taxYear:2025,instance:'a'},{taxYear:2024,instance:'b'},{taxYear:2025,instance:null}]}
+  const bad = [{mimeType:null},{mimeType:'application/xml'},{duplicateOf:{}},{hasFile:false},{assignment:{kind:'vorgeschlagen'}},
+    {assignment:{kind:'zugeordnet',taxYear:2024}},{holderTaxYear:2024},{holders:[]},{holders:['A','B']},{holders:['C']}]
+  const sources = replySources([base,...bad.map(overrides=>({...base,...overrides}))],2025,false)
+  expect(sources).toHaveLength(1)
+  expect(sources[0]).toMatchObject({objects:['a'],extension:'png',kind:''})
+  const joint = replySources([{...base,kind:'Zuwendung',holders:['A','B']}],2025,true)
+  const letter = example()
+  const file = {id:'1',hash:'proof'}
+  letter.items[0]!.files = [file]
+  const key = replyVersionInput(letter,joint)
+  expect(key).not.toEqual(replyVersionInput(letter,[]))
+  expect(key).not.toEqual(replyVersionInput(letter,sources))
+  expect(key).not.toEqual(replyVersionInput({...letter,ref:'other'},joint))
+  letter.items[1]!.files = [{...file,hash:'changed'}]
+  expect(letterIssues(letter,2025,joint)).toContain('files')
+  expect(letterIssues({...letter,items:[],office:'',due:''},2025)).toEqual(expect.arrayContaining(['recipient','deadline','task']))
+  expect(letterIssues({...letter,items:[{...letter.items[0]!,task:''}]},2025)).toContain('task')
 })

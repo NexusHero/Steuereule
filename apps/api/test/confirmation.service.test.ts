@@ -95,6 +95,14 @@ describe('BestaetigungService', () => {
     expect(await service.missing(USER, YEAR)).toEqual(['unbestaetigt.anlageN'])
   })
 
+  it('keeps receipt links after confirmation without exposing a value or re-opening the annex', async () => {
+    await service.write(USER,YEAR,'lstb.bruttoarbeitslohn','50000',{kind:'beleg',receiptId:'source'})
+    const ref = {receiptId:'source',screen:'lstb',field:'bruttoarbeitslohn',instance:null}
+    expect((await service.overview(USER,YEAR)).receiptLinks).toEqual([{...ref,confirmed:false}])
+    await confirmAsShown(service,USER,YEAR,'anlageN')
+    expect(await service.overview(USER,YEAR)).toMatchObject({annexes:[],receiptLinks:[{...ref,confirmed:true}]})
+  })
+
   it('der Nutzer gewinnt: a typed value stays, the new one becomes a proposal', async () => {
     await lstb.setField(USER, YEAR, 'bruttoarbeitslohn', asCents(475000))
 

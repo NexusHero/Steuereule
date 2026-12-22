@@ -1,5 +1,8 @@
 type Owner = 'A' | 'B' | 'unassigned'
 type Field = { person: string; screen: string; instance: string | null; field: string; taxYear: number; actionId: string; choice?: string; period?: string | null | undefined }
+export type ReceiptLink = {
+  receiptId: string; confirmed: boolean; screen: string; field: string; instance: string | null; person?: string | undefined
+}
 interface Source {
   id: string
   holders: readonly string[]
@@ -31,14 +34,26 @@ function problem(doc: Source, hasFields: boolean): Reason | null {
 }
 
 /** @pure-helper One live question per decision. Source names, values, OCR and paths never enter the shared summary. */
-export function receiptReview(year: number, sources: readonly Source[]) {
+export function receiptReview(year: number, sources: readonly Source[], links: readonly ReceiptLink[] = []) {
   const totals = { A: count(), B: count(), unassigned: count() }
   const questions = new Map<string, Decision>()
   const seen = new Set<string>()
   const originals = new Map<string, Set<string>>()
-  const relevant = sources.filter(doc => {
+  const scoped = sources.filter(doc => {
     const { taxYear, proposalYear } = doc.assignment
     return (taxYear ?? doc.processing.draftsTaxYear ?? year) === year || proposalYear === year
+  })
+  const relevant = scoped.map(doc => {
+    const filledFields = [...doc.filledFields]
+    if (!doc.duplicateOf) for (const link of links) {
+      if (link.receiptId !== doc.id) continue
+      const { screen, field, instance } = link
+      const owner = link.person === 'B' ? 'B' : 'A'
+      const ref = { screen, field, instance, person:owner, taxYear:year, actionId:'' }
+      if (!filledFields.some(f=>f.taxYear===year && target(f)===target(ref))) filledFields.push(ref)
+      if (!link.confirmed) questions.set('linked-'+doc.id+owner, {kind:'confirm',owner,receipts:[doc.id],actions:[]})
+    }
+    return {...doc,filledFields}
   })
   for (const doc of relevant) {
     if (doc.duplicateOf) continue

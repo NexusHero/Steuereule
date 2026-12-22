@@ -105,6 +105,7 @@
     "alternative": "Modell {{from}} → {{to}} · Wirkung {{effect}} · verbleibender Unterschied {{rest}}"
   },
   "folderRun": {
+    "pause": "Weiter in {{seconds}} Sekunden. Die App hält die Upload- und Leselimits ein. Du kannst den Import anhalten.",
     "year": "Dieser Beleg gehört zu {{year}}. Jahr öffnen",
     "open": "Offen",
     "recognized": "Gelesen",
@@ -203,6 +204,7 @@
     "changed": "Seit der letzten Übernahme gibt es Änderungen. Summen erneut prüfen.",
     "csv": "Tagesliste als CSV",
     "pdf": "Tagesliste als PDF",
+    "totals": "Person,Arbeitstage,Fahrten Weg 1,Fahrten Weg 2,Homeoffice,Dienstreise,Krank,Urlaub,Ausland,Übernachtungen,Ohne Rückkehr",
     "header": "Datum,Weg,Land,Art,Rückkehr,Übernachtung",
     "calendar": "Arbeitskalender",
     "saveFailed": "Bitte prüfe den Arbeitsweg und speichere die Angaben erneut.",
@@ -252,6 +254,7 @@
     "overlap": "Zeiträume oder Jahreswerte überschneiden sich",
     "pensionTax": "Steuerpflichtiger Rentenanteil offen",
     "businessTax": "Betriebliche Steuerwirkung offen",
+    "jobProof": "Der Jahreslohn lässt sich keinem eindeutigen Arbeitgeber zuordnen. Prüfe die abgerechneten Zeiträume.",
     "mixedYears": "Löhne aus verschiedenen Jahren bitte abgleichen",
     "unknown": "Offen",
     "projected": "Hochgerechnet",
@@ -269,6 +272,7 @@
     "simulation": "Nur zur Ansicht. Der Wechsel gilt ab dem ersten Tag des Monats."
   },
   "officeMail": {
+    "noPartner": "Die Berechtigung für Person B fehlt. Prüfe die Zuordnung vor der Freigabe.",
     "yearMismatch": "Das genannte Jahr passt nicht. Öffne das passende Steuerjahr oder erfasse die Anfrage nach Prüfung manuell.",
     "open": "Anfrage vom Finanzamt beantworten",
     "close": "Anfrage schließen",

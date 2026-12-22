@@ -29,7 +29,7 @@ import { LinkService } from '../link/link.service.js'
 import { PROVENANCE_REPOSITORY, type ProvenanceRecord, type ProvenanceRepository } from '../marking/marking.repository.js'
 import { assertAiWritable } from '../common/ai-write-policy.js'
 import { FIELD_ACCESS, type FieldAccess, type ScreenAccess } from './field-access.js'
-import type { AssistantTaskDto, ConfirmationResponseDto, ProvenanceDto, FieldProvenanceDto } from './dto/confirmation.dto.js'
+import type { ReceiptLinkDto, AssistantTaskDto, ConfirmationResponseDto, ProvenanceDto, FieldProvenanceDto } from './dto/confirmation.dto.js'
 
 export type WriteResult = 'geschrieben' | 'vorschlag' | 'unveraendert'
 
@@ -362,10 +362,12 @@ export class ConfirmationService {
   }
 
   async overview(userId: string, taxYear: number): Promise<ConfirmationResponseDto> {
-    const values = await this.openValues(userId, taxYear)
+    const receiptLinks: ReceiptLinkDto[] = []
+    const values = await this.openValues(userId, taxYear, receiptLinks)
     const tasks = await this.openTasks(userId, taxYear)
     return {
       tasks,
+      ...(receiptLinks.length ? {receiptLinks} : {}),
       annexes: ANNEXES.flatMap((annex) => {
         const own = values.filter((w) => w.annex === annex).map((w) => w.dto)
         return own.length === 0 ? [] : [{ annex, unconfirmed: own.filter((w) => !w.confirmed).length, values: own }]
@@ -374,14 +376,19 @@ export class ConfirmationService {
   }
 
   /** Every unconfirmed value and open proposal of the user and of the Person B she records, as the screen shows them. */
-  private async openValues(userId: string, taxYear: number): Promise<{ annex: Annex; dataUserId: string; dto: FieldProvenanceDto }[]> {
+  private async openValues(userId: string, taxYear: number, receiptLinks?:ReceiptLinkDto[]): Promise<{ annex: Annex; dataUserId: string; dto: FieldProvenanceDto }[]> {
     const spouse = await this.recordedSpouse(userId, taxYear)
-    const isOpen = (r: ProvenanceRecord) => !r.confirmed || r.proposal !== null
-    const open = [
-      ...(await this.list(userId, taxYear)).filter(isOpen).map((record) => ({ record, dataUserId: userId, person: undefined })),
-      ...(spouse === null ? [] : (await this.list(spouse, taxYear)).filter(isOpen).map((record) => ({ record, dataUserId: spouse, person: 'B' as const }))),
+    const all = [
+      ...(await this.list(userId, taxYear)).map((record) => ({ record, dataUserId: userId, person: undefined })),
+      ...(spouse === null ? [] : (await this.list(spouse, taxYear)).map((record) => ({ record, dataUserId: spouse, person: 'B' as const }))),
     ]
-    if (open.length === 0) return []
+    if (receiptLinks) for (const {record,person} of all) {
+      const p = record.provenance
+      if ('receiptId' in p && p.receiptId) receiptLinks.push({receiptId:p.receiptId, confirmed:record.confirmed,
+        ...decomposeProvenanceKey(record.key), ...(person ? {person} : {})})
+    }
+    const open = all.filter(({record})=>!record.confirmed || record.proposal !== null)
+    if (!open.length && !receiptLinks?.length) return []
     await this.auditService.append({ userId, action: 'READ', resource: 'kennzeichnung' })
 
     const read = new Map<string, Promise<Readonly<Record<string, MarkedValue>> | null>>()

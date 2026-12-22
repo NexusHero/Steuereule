@@ -50,12 +50,15 @@ async function swissSteps(cases: TaxCaseReader, owner:string, target:string, yea
 export async function compareAssumptions(cases:TaxCaseReader,owner:string,year:number,business?:BusinessEstimateSource):Promise<AssumptionsDto> {
   const result = await new TaxEstimateService(cases,business).getState(owner,year)
   if (result.kind !== 'spanne') return {year,steps:[{person:'A',rule:'payment',missing:'estimate'}]}
-  const {coupling} = await cases.read(owner,year,['coupling'])
+  const {coupling,interviewRows} = await cases.read(owner,year,['coupling','interviewRows'])
   const partner = jointPartnerOf(coupling,owner)
   const steps = await swissSteps(cases,owner,owner,year,result.result,business)
   if (partner && isShadowId(partner) && coupling?.personAUserId === owner) steps.push(...await swissSteps(cases,owner,partner,year,result.result,business))
-  const paid = result.prepayments
-  steps.push(paid ? { person:'A',rule:'payment',originalEur:paid,alternativeEur:asCents(0),before:result.result,after:shift(result.result,-paid) }
+  const answers = answersFrom(interviewRows)
+  const gate = answers['vorauszahlungen-gate']
+  const zero = gate==='Nein' || (gate==='Ja' && /^0+(?:[,.]0+)?$/.test(answers['vorauszahlungen-betrag'] ?? ''))
+  const paid = result.prepayments ?? (zero ? asCents(0) : undefined)
+  steps.push(paid !== undefined ? { person:'A',rule:'payment',originalEur:paid,alternativeEur:asCents(0),before:result.result,after:shift(result.result,-paid) }
     : { person:'A',rule:'payment',missing:'paid' })
   return {year,steps}
 }

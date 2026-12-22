@@ -33,3 +33,13 @@ it('distinguishes periods and does not ask to read a confirmed source again', ()
   expect(receiptReview(2025,docs).decisions).toHaveLength(2)
   expect(receiptReview(2025,[{...first,processing:{state:'neu'}}]).decisions).toHaveLength(0)
 })
+
+it('uses the same live receipt references for MCP and the app, keeping pending confirmation distinct from unread files', () => {
+  const doc = {...first,holders:[],filledFields:[],processing:{state:'neu'}}
+  const linked = {...gift, receiptId:doc.id, confirmed:false,person:'B'}
+  expect(receiptReview(2025,[doc],[linked]).decisions).toMatchObject([{kind:'confirm',owner:'B',actions:[]}])
+  const ready = receiptReview(2025,[doc],[{...linked,confirmed:true}])
+  expect(ready.decisions).toEqual([])
+  expect(ready.totals.B.fields).toBe(1)
+  expect(receiptReview(2025,[doc],[{...linked,receiptId:'other'}]).decisions[0]?.kind).toBe('read')
+})

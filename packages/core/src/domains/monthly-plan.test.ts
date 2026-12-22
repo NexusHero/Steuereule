@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { asCents, asRappen } from '../common/cents'
-import { planIncome, changeSalary, reserveSchedule, type PlannedIncome } from './monthly-plan'
+import { planBalance, planIncome, changeSalary, reserveSchedule, type PlannedIncome } from './monthly-plan'
 import { projectHousehold } from './monthly-plan'
 
 const salary: PlannedIncome = { kind: 'wage', from: '2026-01-01', to: '2026-06-30', source: 'actual', pay: { cent: asCents(400000) }, percent: 100, job: '1' }
@@ -59,4 +59,36 @@ it('preserves the first half of a prior-year fallback when July salary is unchan
   expect(july.people[0]!.total).toBe(3600000)
   expect(july.people[0]!.months.slice(0,6)).toEqual(run([]).people[0]!.months.slice(0,6))
   expect(july.balance).toEqual(baseline)
+})
+
+it('keeps the second domestic employer and leaves an ambiguous assignment open', () => {
+  const first:PlannedIncome = {...salary,job:'Alpha',pay:{cent:asCents(300000)},from:'2026-01-01',to:'2026-10-31',source:'actual'}
+  const second:PlannedIncome = {...first,job:'Beta',from:'2026-11-01',to:'2026-12-31',pay:{cent:asCents(249900)},source:'plan'}
+  const run = (income:PlannedIncome[])=>projectHousehold(2026,[{person:'A',gaps:[],
+    evidence:[{kind:'wage',cent:asCents(3000000),prior:false,currency:'EUR'}],plan:{income,rates:[],saved:asCents(0)}}],2).people[0]!
+  expect(run([first,second]).total).toBe(3499800)
+  expect(run([{...first,source:'plan'},second]).total).toBeNull()
+})
+
+it('keeps estimates open for unsupported years, incomplete sources and missing tax details',()=>{
+  const band = {from:asCents(4500000),to:asCents(4700000)}
+  expect(planBalance(2098,false,band,band,asCents(123))).toBeNull()
+  for (const joint of [false,true]) {
+    expect(planBalance(2025,joint,band,band,asCents(100000))!.from).toBeLessThan(band.from)
+    expect(planBalance(2025,joint,band,band,asCents(-100000))!.to).toBeGreaterThan(band.to)
+  }
+  for(const row of [{from:'2026-02-30'},{to:'2027-01-01'},{from:'2026-11-01'},{from:'2025-01-01'},{source:'bonus' as const}]) {
+    expect(planIncome(2026,[{...salary,...row}]).issues).toContain('dates')
+  }
+  const annual = {...salary,source:'annual' as const}
+  expect(planIncome(2026,[annual,annual]).issues).toContain('overlap')
+  expect(planIncome(2026,[{...annual,pay:{rappen:asRappen(1000),rate:null,rateSource:'model'}}]).issues).toContain('rate')
+  const result = projectHousehold(2026,[{person:'A',gaps:[],evidence:[],plan:{income:[{...salary,kind:'business'},{...salary,kind:'pension'}],
+    rates:[],saved:asCents(0)}}],5,{joint:false, balance:band,taxable:band,included:asCents(0)})
+  expect(result.people[0]!.issues).toEqual(['pensionTax','businessTax'])
+  expect(result.reserve).toBeNull()
+  const spread = planIncome(2026,[],{rent:asCents(-1205)})
+  expect(spread.months[4]!.amount).toBe(-101)
+  expect(spread.months[5]!.amount).toBe(-100)
+  expect(spread.total).toBe(-1205)
 })

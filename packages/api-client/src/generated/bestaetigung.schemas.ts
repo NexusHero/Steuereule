@@ -5,6 +5,43 @@
  * Onboarding profile endpoints (steuereule#29)
  * OpenAPI spec version: 1.0
  */
+export type ReceiptLinkDtoScreen = typeof ReceiptLinkDtoScreen[keyof typeof ReceiptLinkDtoScreen];
+
+
+export const ReceiptLinkDtoScreen = {
+  profil: 'profil',
+  stammdaten: 'stammdaten',
+  kopplung: 'kopplung',
+  interview: 'interview',
+  lstb: 'lstb',
+  commute: 'commute',
+  chLohnausweis: 'chLohnausweis',
+  rente: 'rente',
+  kapital: 'kapital',
+  vermietung: 'vermietung',
+  kind: 'kind',
+  assessment: 'assessment',
+  buchung: 'buchung',
+  vorauszahlung: 'vorauszahlung',
+} as const;
+
+export type ReceiptLinkDtoPerson = typeof ReceiptLinkDtoPerson[keyof typeof ReceiptLinkDtoPerson];
+
+
+export const ReceiptLinkDtoPerson = {
+  B: 'B',
+} as const;
+
+export interface ReceiptLinkDto {
+  receiptId: string;
+  screen: ReceiptLinkDtoScreen;
+  field: string;
+  /** @nullable */
+  instance: string | null;
+  person?: ReceiptLinkDtoPerson;
+  confirmed: boolean;
+}
+
 export type AnnexConfirmationDtoAnnex = typeof AnnexConfirmationDtoAnnex[keyof typeof AnnexConfirmationDtoAnnex];
 
 
@@ -141,6 +178,8 @@ export interface AssistantTaskDto {
 }
 
 export interface ConfirmationResponseDto {
+  /** Current receipt references including already confirmed values, without amounts. */
+  receiptLinks?: ReceiptLinkDto[];
   annexes: AnnexConfirmationDto[];
   /** The open tasks the user's assistant left for this tax year. */
   tasks: AssistantTaskDto[];

@@ -970,6 +970,16 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   })
 
   // MCP-6, H2-23 (decision 6): a real upload through the REST upload's checks; no file name comes back.
+  it('finishes interrupted folder assignment even with a different suggested year', async () => {
+    const client = await connectClient()
+    const input = {dateiBase64:PDF_BASE64,fileName:'one.pdf',taxYear:YEAR,ordnerimport:true,belegdatum:(YEAR-1)+'-12-20'}
+    const run = () => client.callTool({name:'beleg_hochladen',arguments:input})
+    vi.spyOn(receiptService,'setAssignment').mockRejectedValueOnce(new Error('interrupted'))
+    expect((await run()).isError).toBe(true)
+    expect(JSON.parse(getText(await run()))).toMatchObject({steuerjahr:YEAR,status:'vorhanden'})
+    expect((await receiptService.list(USER)).map(r=>r.assignment.taxYear)).toEqual([YEAR])
+  })
+
   it('resumes only a permitted folder file and preserves its first tax year after reconnect', async () => {
     const client = await connectClient()
     const input = { dateiBase64: PDF_BASE64, fileName: 'one.pdf', taxYear: YEAR, ordnerimport: true }

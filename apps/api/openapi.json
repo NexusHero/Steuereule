@@ -25202,6 +25202,56 @@
           "legalStatus"
         ]
       },
+      "ReceiptLinkDto": {
+        "type": "object",
+        "properties": {
+          "receiptId": {
+            "type": "string"
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "profil",
+              "stammdaten",
+              "kopplung",
+              "interview",
+              "lstb",
+              "commute",
+              "chLohnausweis",
+              "rente",
+              "kapital",
+              "vermietung",
+              "kind",
+              "assessment",
+              "buchung",
+              "vorauszahlung"
+            ]
+          },
+          "field": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "B"
+            ]
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "receiptId",
+          "screen",
+          "field",
+          "instance",
+          "confirmed"
+        ]
+      },
       "ProvenanceDto": {
         "type": "object",
         "properties": {
@@ -25426,6 +25476,13 @@
       "ConfirmationResponseDto": {
         "type": "object",
         "properties": {
+          "receiptLinks": {
+            "description": "Current receipt references including already confirmed values, without amounts.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptLinkDto"
+            }
+          },
           "annexes": {
             "type": "array",
             "items": {

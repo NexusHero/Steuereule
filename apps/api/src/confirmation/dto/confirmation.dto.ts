@@ -95,7 +95,25 @@ export class AssistantTaskDto {
 }
 
 /** Was der Nutzer noch prüfen muss: je Anlage die unbestätigten Werte und offenen Vorschläge, dazu die offenen Aufgaben. */
+export class ReceiptLinkDto {
+  @ApiProperty({ type:String })
+  receiptId!: string
+  @ApiProperty({ type:String, enum:SCREENS })
+  screen!: (typeof SCREENS)[number]
+  @ApiProperty({ type:String })
+  field!: string
+  @ApiProperty({ type:String, nullable:true })
+  instance!: string | null
+  @ApiPropertyOptional({ type:String, enum:['B'] })
+  person?: 'B'
+  @ApiProperty({ type:Boolean })
+  confirmed!: boolean
+}
+
 export class ConfirmationResponseDto {
+  @ApiPropertyOptional({ type:[ReceiptLinkDto], description:'Current receipt references including already confirmed values, without amounts.' })
+  receiptLinks?: ReceiptLinkDto[]
+
   @ApiProperty({ type: [AnnexConfirmationDto] })
   annexes!: AnnexConfirmationDto[]
 

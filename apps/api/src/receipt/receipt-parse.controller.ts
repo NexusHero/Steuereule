@@ -1,4 +1,4 @@
-import { PRODUCT_LIMITS } from '@steuereule/core'
+import { PRODUCT_LIMITS, RECEIPT_WINDOWS } from '@steuereule/core'
 import { Body, Controller, HttpCode, Inject, Param, Post, UseGuards } from '@nestjs/common'
 import { ApiBody, ApiOkResponse, ApiParam, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
@@ -32,7 +32,7 @@ export class ReceiptParseController {
   @RequiresAccount()
   @ForbidAssistant()
   @UseGuards(FastifyThrottlerGuard)
-  @Throttle({ default: { limit: 15, ttl: 60_000 } })
+  @Throttle({ default: RECEIPT_WINDOWS.read })
   @ApiBody({ type: ParseReceiptDto })
   @ApiOkResponse({
     type: ParseReceiptResponseDto,

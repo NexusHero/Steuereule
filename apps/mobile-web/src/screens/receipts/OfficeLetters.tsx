@@ -75,6 +75,7 @@ function Editor(props: Props & {partner: boolean}) {
   const { year, draft, letter, list, partner } = props
   const { label, body } = useMail()
   const issues = letterIssues(letter,year,list)
+  if (!partner && letter.items.some(i=>i.person==='B')) issues.push('noPartner')
   function change(part:Partial<OfficeLetter>) { draft.change({...letter,...part}) }
   function update(i:number,item:RequestItem) { change({items:letter.items.map((row,j) => i===j ? item : row)}) }
   return <>

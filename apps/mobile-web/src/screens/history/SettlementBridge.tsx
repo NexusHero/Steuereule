@@ -1,3 +1,4 @@
+import { AssumptionModels } from '../shared/AssumptionModels'
 import { useState } from 'react'
 import { View, Text } from 'react-native'
 import { Button, useTheme } from '@steuereule/ui'
@@ -22,7 +23,7 @@ export function SettlementBridge({ year, sources, names, label }: Props) {
   const [simulate, setSimulate] = useState(false)
   const available = pairs.filter(pair => pair.every(column => Object.keys(sources[column]).length > 0))
   const selected = chosen && available.some(pair => pair.every(column => chosen.includes(column))) ? chosen : available[0]
-  if (!selected) return null
+  if (!selected) return <AssumptionModels year={year} target={sources.office.erstattung?.amount ?? sources.advisor.erstattung?.amount} />
   const [from, to] = selected
   const left = sources[from]
   const right = sources[to]
@@ -45,6 +46,7 @@ export function SettlementBridge({ year, sources, names, label }: Props) {
     {bridge.steps.map(step => <Text style={body} key={step.field}>
       {label(step.field)} · {amount(step.before)} → {amount(step.after)} · {amount(step.effect, true)}
     </Text>)}
+    <AssumptionModels year={year} target={right.erstattung?.amount} />
     <Text testID="bridge-result" accessibilityLiveRegion="polite" style={body}>{t('reconcile.summary', {
       change: amount(bridge.difference, true), explained: amount(bridge.explained, true), rest: amount(bridge.remainder, true),
     })}</Text>

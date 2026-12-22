@@ -50,6 +50,48 @@ async function run(browser,origin) {
     return readFile(path)
   }
   try {
+    if (process.env.FIVE_FOLDER === '47') {
+      await action('47 files with restart',async()=>{
+        await openReceipts()
+        const folders = [join(directory,'01'),join(directory,'02')]
+        for (const folder of folders) await mkdir(folder)
+        for(let i=0;i<40;i++) {
+          const doc = await pdf('gift.pdf',['Zuwendungsbestätigung','Aussteller: Stiftung '+(i+1),'Tag der Zuwendung 08.03.2025','Betrag der Zuwendung '+(i+10)+',01 EUR'])
+          await writeFile(join(folders[Math.floor(i/20)],String(i%20).padStart(2,'0')+'.pdf'),doc.buffer)
+          if (i<3) await writeFile(join(folders[1],'copy-'+i+'.pdf'),doc.buffer)
+        }
+        for(const n of [1,2]) {
+          await writeFile(join(folders[1],'damaged-'+n+'.pdf'),'broken'+n)
+          await writeFile(join(folders[1],'excluded-'+n+'.txt'),'excluded'+n)
+        }
+        const choose = async () => {
+          await click('folder-toggle')
+          await send('folder-pick',directory)
+          await page.getByText(/47 Dateien ·/).first().waitFor()
+          assert.match(await text('folder-duplicate'),/· 3$/)
+          assert.match(await text('folder-excluded'),/· 2$/)
+        }
+        await choose()
+        let sent = 0
+        const seventeenth = page.waitForRequest(r=>r.method()==='POST' && r.url().endsWith('/belege/upload') && ++sent===17,{timeout:150000})
+        await click('folder-start')
+        await seventeenth
+        await click('folder-stop')
+        await id('folder-start').waitFor({timeout:30000})
+        console.log('After stop',await text('folder-recognized'),await text('folder-failed'))
+        assert.match(await text('folder-recognized'),/· 17$/)
+        await page.reload({waitUntil:'networkidle'})
+        await choose()
+        assert.match(await text('folder-recognized'),/· 17$/)
+        await click('folder-start')
+        await id('folder-start').waitFor({timeout:180000})
+        console.log('After reload',await text('folder-recognized'),await text('folder-failed'))
+        for(const [state,count] of Object.entries({open:0,recognized:40,failed:2,excluded:2,duplicate:3}))
+          assert.equal((await text('folder-'+state)).split(' · ').at(-1),String(count))
+      })
+      await ctx.close()
+      return
+    }
     await action('prior',async () => {
       await selectTaxYear2025(page)
       await click('cockpit-interview')
