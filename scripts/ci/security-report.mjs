@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { preview } from './cra-policy.mjs'
 import { inventory, missingBoms } from './asvs-evidence.mjs'
 
 const CONCLUSIONS = { success: 'passed', cancelled: 'cancelled', skipped: 'skipped', neutral: 'skipped' }
@@ -24,10 +25,15 @@ export function checkStatus(runs, name) {
 function checkEvidence(runs, name) {
   const attempts = runs.filter((candidate) => candidate.name === name)
   if (attempts.length === 0) return { status: 'not run' }
-  if (attempts.some((attempt) => attempt.status !== 'completed')) return { status: 'pending' }
-  const last = [...attempts].sort((a, b) => Date.parse(a.completed_at ?? 0) - Date.parse(b.completed_at ?? 0)).at(-1)
+  const pending = attempts.some(attempt => attempt.status !== 'completed')
+  const last = pending ? undefined : [...attempts].sort((a, b) =>
+    Date.parse(a.completed_at ?? 0) - Date.parse(b.completed_at ?? 0) || a.id - b.id).at(-1)
+  const previousFailures = attempts.filter(attempt => attempt.conclusion === 'failure' && attempt !== last)
+    .map(attempt => attempt.id).filter(Number.isSafeInteger)
+  const history = previousFailures.length ? { previousFailures } : {}
+  if (!last) return { status: 'pending', ...history }
   const status = CONCLUSIONS[last.conclusion] ?? 'failed'
-  return { status, checkId: last.id, completedAt: last.completed_at }
+  return { status, checkId: last.id, completedAt: last.completed_at, ...history }
 }
 
 /**
@@ -190,7 +196,7 @@ export function buildReport({ catalogue, runs, exists, scans, accepted = new Set
     }
   }
   const counts = Object.fromEntries(STATUSES.map((status) => [status, requirements.filter((req) => req.status === status).length]))
-  return { source: catalogue.source, asvs, sha, repo, generatedAt, requirements, outsidePipeline: catalogue.outsidePipeline, scans, counts: { ...counts, total: requirements.length } }
+  return { release: preview(requirements, scans), source: catalogue.source, asvs, sha, repo, generatedAt, requirements, outsidePipeline: catalogue.outsidePipeline, scans, counts: { ...counts, total: requirements.length } }
 }
 
 const ICON = { covered: '✅', 'partly covered': '🟡', failing: '❌', 'not verified': '⏸️', 'documented only': '📄', 'partly documented': '📝', open: '⬜' }
@@ -261,6 +267,15 @@ export function renderMarkdown(report) {
     out.push('**Evidence snapshot** · ' + checks + ' checks received · ' + pending + ' pending · collection ' + code(collection))
     if (catalogueCommit) out.push('Catalogue and documents from ' + code(catalogueCommit) + ' · [report run](https://github.com/' + report.repo + '/actions/runs/' + run + ')')
     out.push('')
+  }
+  if (report.release) {
+    const { blockers, required } = report.release
+    const failed = new Set(report.requirements.flatMap(row => row.evidence.flatMap(item => item.previousFailures ?? [])))
+    if (failed.size) out.push('**Prior failed jobs requiring signed investigation** — ' + [...failed].join(', '), '')
+    out.push('**Production release — blocked pending release verification**', '',
+      'Technical blockers in this snapshot — ' + (blockers.join(', ') || 'none'),
+      'Required release evidence — ' + required.join(', '),
+      'Only the release workflow verifies the signed dossier and main push runs.', '')
   }
   out.push('| Status | Requirements |')
   out.push('| --- | --- |')
@@ -355,8 +370,13 @@ export function readScans(dir) {
   const alerts = collect(/^dependabot-alerts\.json$/, result => Array.isArray(result) ? alertSummary(result) : null)
   return {
     alerts: alerts['dependabot-alerts.json'],
-    trivy: collect(/^trivy-.*\.json$/, result => Array.isArray(result?.Results) ? trivySummary(result) : null),
-    zap: collect(/^zap-.*\.json$/, result => Array.isArray(result?.site) ? zapSummary(result) : null),
+    trivy: collect(/^trivy-.*\.json$/, result => Array.isArray(result?.Results) && result.Results.length &&
+      result.Results.every(row => row?.Target && (row.Vulnerabilities === undefined ||
+        (Array.isArray(row.Vulnerabilities) && row.Vulnerabilities.every(v => v?.VulnerabilityID && SEVERITIES.includes(v.Severity)))))
+      ? trivySummary(result) : null),
+    zap: collect(/^zap-.*\.json$/, result => Array.isArray(result?.site) && result.site.length &&
+      result.site.every(site => Array.isArray(site?.alerts) && site.alerts.every(alert => /^[0-3]$/.test(String(alert?.riskcode))))
+      ? zapSummary(result) : null),
     sbom: collect(/^sbom-.*\.cdx\.json$/, inventory),
     audit: audit['dependency-audit.json'],
   }

@@ -330,7 +330,9 @@ jobs:
             runner: ubuntu-24.04
           - platform: ios
             # Xcode 26 (default 26.6 on this image): Expo SDK 58's modules do not build with the Xcode 16 of macos-15.
-            runner: macos-26
+            # The ARM64 pool repeatedly cancelled this job before checkout. The Intel image has
+            # the same Xcode 26.6 and builds the same generic simulator destination.
+            runner: macos-26-intel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:

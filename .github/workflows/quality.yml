@@ -647,7 +647,7 @@ jobs:
       - name: security-report self-test — statuses, scan parsing, and the CRA catalogue against workflows and files
         if: '!cancelled()'
         run: |
-          node --test scripts/ci/security-report.test.mjs scripts/ci/security-operations.test.mjs
+          node --test scripts/ci/cra-release.test.mjs scripts/ci/security-report.test.mjs scripts/ci/security-operations.test.mjs
           node scripts/ci/security-operations.mjs >> "$GITHUB_STEP_SUMMARY"
       - name: register-check self-test — the checker's own rules, incl. cited line ranges (#254)
         if: '!cancelled()'

@@ -188,6 +188,8 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
+      - uses: ./.github/actions/cra-recheck
+        if: env.TARGET_ENV == 'production'
       - name: Network settings (GCP_VPC_EGRESS, GCP_RUN_INGRESS; defaults when unset)
         run: scripts/deploy/network-settings.sh
 
@@ -429,6 +431,8 @@ jobs:
           # The whole history: refuse-older-commit.sh asks whether the deployed commit is an ancestor of this one.
           fetch-depth: 0
 
+      - uses: ./.github/actions/cra-recheck
+        if: env.TARGET_ENV == 'production'
       - name: Network settings (GCP_VPC_EGRESS, GCP_RUN_INGRESS; defaults when unset)
         run: scripts/deploy/network-settings.sh
 

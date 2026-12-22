@@ -39,8 +39,12 @@ in its thread without an advisory.
 
 ## Scope
 
-The supported version is the current `main` branch. Findings in third-party dependencies are welcome when they
-are reachable through this application.
+Report findings on the current `main` branch and supported releases, including reachable dependencies.
+For releases using the CRA guard, see `cra-user-information.md` attached to the relevant release for its
+security support end date and contact details. Report missing information through the private channels above.
+See the [production evidence procedure](scripts/ci/CRA-RELEASE.md) for signing, release conditions and retention.
+An actively exploited vulnerability or severe security incident requires immediate escalation under
+[the incident runbook](docs/sre/incident-runbook.html), independently of the routine response targets above.
 
 ## What is already checked
 
