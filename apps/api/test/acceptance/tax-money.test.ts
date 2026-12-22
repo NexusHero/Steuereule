@@ -740,6 +740,10 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       familienzulagenChf: { rappen: 12001 }, agreedDays: 220, nbuvArbeitgeberProzent: 50, specialCases: false,
       krankentaggeldChf: { rappen: 0 }, pkArbeitnehmerChf: { rappen: 1000 }, pkArbeitgeberChf: { rappen: 1000 }, taggeldQuelle: 'kein',
     })).status).toBe(200)
+    const pending = await fetch(yearUrl() + 'steuerschaetzung', { headers })
+    expect(pending.status).toBe(200)
+    expect(await pending.json()).toMatchObject({ kind: 'offen', missing: expect.arrayContaining(['zulage-bruttolohn']) })
+    expect((await put('n-gre', { familienzulagenImBruttolohn: true })).status).toBe(200)
     // ADR-0094: the assessed credit rounds up. The form keeps the actual converted hundredths.
     expect(await savedEstimate(userId)).toMatchObject({ anrechnung: 3800 })
     await checkPdf(userId, 'anlage-n-gre', { 'anlNGre.z6Chf': '1234', 'anlNGre.z25Chf': '35,01', 'anlNGre.z25Eur': '37,29' })
@@ -750,7 +754,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     const certs = new PrismaChSalaryCertificateRepository(prisma)
     expect(await certs.findForUserAndYear(userId, 2025)).toMatchObject({
       fields: { 'bruttolohn-total': 123401, 'andere-leistungen': -1 },
-      nGre: { familienzulagenChf: 12001, agreedDays: '220', nbuvArbeitgeberProzent: '50' },
+      nGre: { familienzulagenChf: 12001, familienzulagenImBruttolohn: true, agreedDays: '220', nbuvArbeitgeberProzent: '50' },
     })
     const owner = new PrismaClient({ adapter: createDatabaseAdapter() })
     try {

@@ -1,0 +1,132 @@
+// REQ-001. Real account, estimates, writes and undo. Only the two conflicting receipt
+// fields are supplied by the test so that the result does not depend on OCR.
+import assert from 'node:assert/strict'
+import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
+import { startStack } from '../harness/stack.mjs'
+import { fail } from '../harness/rate-limit.mjs'
+import { createAccount, call, answer, browserLogin, until } from '../harness/api-account.mjs'
+import { selectTaxYear2025 } from '../scenarios/helpers/scenario-harness.mjs'
+
+const tag = 'cockpit-review'
+const year = 2025
+const base = `/v1/steuerjahre/${year}`
+const swiss = base + '/ch-lohnausweis'
+const rental = base + '/vermietung'
+
+async function prepare(api) {
+  await answer(api, year, [
+    ['job', 'Angestellt'], ['ausland', 'Ja, in die Schweiz'], ['de-job', 'Nur in der Schweiz'],
+    ['ch-wohnsitz', 'Deutschland'], ['ch-nichtrueckkehrtage', '0'], ['kinder', 'Nein'], ['familienstand', 'Ledig'],
+  ])
+  for (const [field, value] of [['lohn', 36000], ['bruttolohn-total', 36000], ['ahv-beitraege', 2304],
+    ['berufliche-vorsorge', 1800], ['nettolohn', 31896], ['quellensteuer', 1620]]) {
+    await call(api, 'PUT', swiss + '/' + field, { kind: 'erfasst', value })
+  }
+  await call(api, 'PUT', swiss + '/wechselkurs', { month: '2025', rate: 1.065, mode: 'jahresdurchschnitt' })
+  await call(api, 'PUT', swiss + '/n-gre', {
+    familienzulagenChf: 2400, krankentaggeldChf: 0, pkArbeitnehmerChf: 1800, pkArbeitgeberChf: 1800,
+    pkArbeitgeberGesamtChf: 1800, nbuvArbeitgeberProzent: 0, krankentaggeldArbeitgeberProzent: 0, specialCases: false,
+  })
+}
+
+async function inspect(page, api, webOrigin, email) {
+  const ui = id => page.getByTestId(id)
+  const click = id => ui(id).click()
+  const included = async () => (await call(api, 'GET', swiss)).nGre.familienzulagenImBruttolohn
+  const rent = async () => (await call(api, 'GET', rental)).properties[0].mieteinnahmen.value
+  const evidence = [{ id: 'pay', hasFile: true, filledFields: [
+    { screen: 'chLohnausweis', field: 'familienzulagenImBruttolohn', value: 'true', taxYear: year, person: 'A', instance: null },
+  ] }]
+  await page.route(/\/v1\/belege(?:\?.*)?$/, async route => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const response = await route.fetch()
+    assert.equal(response.status(), 200)
+    const data = await response.json()
+    await route.fulfill({ response, json: { ...data, items: evidence, counts: { ...data.counts, total: evidence.length } } })
+  })
+  await browserLogin(page, webOrigin, email, tag)
+  await selectTaxYear2025(page)
+  await ui('cockpit-review-now').waitFor()
+  const theme = ui('cockpit-theme')
+  const before = await theme.getAttribute('aria-label')
+  await theme.click()
+  await until(async () => (await theme.getAttribute('aria-label')) !== before, true, 'Theme unchanged')
+  await theme.click()
+  await until(() => theme.getAttribute('aria-label'), before, 'Original theme not restored')
+
+  await click('cockpit-review-later')
+  await click('cockpit-read')
+  await ui('cockpit-reading').waitFor()
+  await click('review-allowance-A')
+  await ui('cockpit-review-editor').waitFor()
+  await ui('cockpit-sources').waitFor()
+  await click('review-extra')
+  await ui('review-conflict').waitFor()
+  assert.equal(await ui('review-accept').count(), 0)
+  assert.equal(await included(), null)
+  await click('review-included')
+  await ui('review-impact').waitFor()
+  assert.equal(await included(), null)
+  await click('review-accept')
+  await ui('review-undo').waitFor()
+  assert.equal(await included(), true)
+  const calculation = page.getByText('Rechenweg', { exact: true }).first()
+  await calculation.click()
+  await ui('cockpit-rechenweg').waitFor()
+  await calculation.click()
+
+  const property = (await call(api, 'POST', rental + '/objekte')).properties[0]
+  await call(api, 'PUT', rental + '/objekte/' + property.id + '/mieteinnahmen', { kind: 'erfasst', value: 14400 })
+  evidence.push({ id: 'contract', hasFile: true, pendingFields: [
+    { screen: 'vermietung', field: 'mieteinnahmen', value: { cent: 120000 }, taxYear: year, person: 'A', instance: property.id, actionId: 'draft' },
+  ] })
+  await page.reload()
+  await selectTaxYear2025(page)
+  await click('cockpit-review-now')
+  await click('review-monthly')
+  await ui('review-rent').fill('1200')
+  await ui('review-months').fill('13')
+  await ui('review-invalid').waitFor()
+  assert.equal(await ui('review-accept').count(), 0)
+  await ui('review-months').fill('9')
+  await ui('review-rent-warning').waitFor()
+  await ui('review-impact').waitFor()
+  assert.equal(await rent(), 14400)
+  await click('review-accept')
+  await ui('review-undo').waitFor()
+  assert.equal(await rent(), 10800)
+  await click('review-undo')
+  await click('cockpit-review-now')
+  assert.equal(await rent(), 14400)
+  await click('review-monthly')
+  await click('review-annual')
+  assert.equal(await ui('review-months').count(), 0)
+  await click('cockpit-review-later')
+  await click('cockpit-read')
+  await click('cockpit-reading-print')
+  await ui('abgabe-zum-ausdruck').waitFor()
+}
+
+async function main() {
+  const stack = await startStack()
+  const browser = await launchBrowser()
+  try {
+    const { api, email } = await createAccount({ ...stack, tag })
+    const ctx = await newContextAtBreakpoint(browser, 's')
+    try {
+      await prepare(api)
+      const page = await ctx.newPage()
+      guardAgainst429(page, fail, '/api/auth/')
+      await inspect(page, api, stack.webOrigin, email)
+      console.log('PASS cockpit review, conflicts, estimate, undo and print handoff')
+    } finally {
+      await ctx.close()
+      await api.dispose()
+    }
+  } finally {
+    await closeBrowser(browser)
+    await stack.stop()
+  }
+}
+
+await main()

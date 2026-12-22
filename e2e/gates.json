@@ -350,6 +350,14 @@
       ]
     },
     {
+      "id": "history-cockpit-review",
+      "group": "tax-flows",
+      "name": "Cockpit review (REQ-001) — conflicting receipts, preview, confirm, undo and print handoff",
+      "commands": [
+        "node e2e/history/cockpit-review.mjs"
+      ]
+    },
+    {
       "id": "printout-printout-unlock",
       "group": "tax-flows",
       "name": "Printout pay and download without Stripe (#450 5C) — fake payment provider, signed webhook, both PDFs",

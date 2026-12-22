@@ -213,4 +213,104 @@ describe('Cockpit review and preview', () => {
     await act(async () => { await client.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() }) })
     expect(await screen.findByTestId('cockpit-review-now')).toBeTruthy()
   })
+
+  it.each([
+    [null, 'bleibt offen'], [true, 'im Bruttolohn enthalten'], [false, 'kommt zum Bruttolohn hinzu'],
+  ] as const)('reads the actual Swiss allowance answer (%s) apart from the gross wage', async (answer, line) => {
+    setup([get('ch-lohnausweis', {
+      fields: [{ id: 'bruttolohn-total', kind: 'erfasst', value: 36000 }],
+      nGre: { familienzulagenChf: 2400, familienzulagenImBruttolohn: answer },
+    })], true)
+    if (answer === null) await screen.findByTestId('cockpit-review-now')
+    fireEvent.click(await screen.findByTestId('cockpit-read'))
+    expect((await screen.findByTestId('review-allowance-A')).textContent).toContain(line)
+    expect(screen.getByTestId('review-ch-A').textContent).toMatch(/36.000.*CHF/)
+    fireEvent.click(screen.getByTestId('review-allowance-A'))
+    expect(screen.getByTestId('cockpit-review-editor').textContent).toContain('2.400')
+  })
+
+  it('keeps rent, expenses, interest and capital income separate, including an unresolved second property', async () => {
+    const captured = (value: number) => ({ kind: 'erfasst', value })
+    setup([
+      get('vermietung', { properties: [
+        { id: 'one', strasse: 'Testweg', hausnummer: '7', mieteinnahmen: captured(14400), werbungskosten: captured(620), schuldzinsen: '310' },
+        { id: 'two', mieteinnahmen: { kind: 'unklar' }, schuldzinsen: null },
+      ], status: { kind: 'offen' } }),
+      get('kapital', { kapitalertraege: captured(8000), status: { kind: 'bestimmt' } }),
+    ])
+    await screen.findByTestId('cockpit-review-now')
+    fireEvent.click(screen.getByTestId('cockpit-read'))
+    expect((await screen.findByTestId('review-rent-one')).textContent).toMatch(/Testweg 7.*14.400/)
+    expect(screen.getByTestId('review-cost-rent-one').textContent).toMatch(/620.*Werbungskosten/)
+    expect(screen.getByTestId('review-interest-rent-one').textContent).toMatch(/310.*Schuldzinsen/)
+    expect(screen.getByTestId('review-rent-two').textContent).toContain('Jahreskaltmiete')
+    expect(screen.queryByTestId('review-interest-rent-two')).toBeNull()
+    expect((await screen.findByTestId('review-kapital-A')).textContent).toContain('8.000')
+  })
+
+  it('distinguishes tax due from withheld tax and shows range, zero and prepayments', async () => {
+    setup([get('steuerschaetzung', {
+      ...estimate, taxableIncome: { from: 36000, to: 36500 }, incomeTax: { from: 4800, to: 4800 },
+      solidaritaetszuschlag: { from: 0, to: 0 }, anrechnung: 4250, prepayments: 550,
+      churchTax: { kind: 'spanne', due: { from: 380, to: 390 }, withheld: 345 },
+    })])
+    fireEvent.click(await screen.findByRole('button', { name: 'Rechenweg' }))
+    const text = (await screen.findByTestId('cockpit-rechenweg')).textContent
+    expect(text).toMatch(/36.000.*36.500.*4.800.*0.*Kirchensteuer.*380.*390.*Einbehaltene Kirchensteuer.*345/)
+    expect(text).toMatch(/Angerechnete Steuer.*4.250.*Vorauszahlungen.*550/)
+  })
+
+  it('retries a missing preview revision without saving and keeps the two-cent difference visible', async () => {
+    const saved = vi.fn()
+    let attempts = 0
+    setup([
+      get('steuerschaetzung', { kind: 'spanne', result: { from: 100.51, to: 100.51 } }),
+      get('arbeitsweg', { inputs: { workdays: [1, 2, 3, 4, 5], travelDays: 210, oneWayKm: 35 } }),
+      http.post(api + 'steuerschaetzung/vorschau', () => HttpResponse.json(
+        { kind: 'spanne', result: { from: 100.49, to: 100.49 } },
+        { headers: ++attempts === 1 ? {} : { 'x-case-revision': 'v1' } },
+      )),
+      http.put(api + 'arbeitsweg', () => { saved(); return HttpResponse.json({}) }),
+    ])
+    fireEvent.click(await screen.findByTestId('cockpit-read'))
+    fireEvent.click(await screen.findByTestId('review-days-A-1'))
+    fireEvent.click(await screen.findByTestId('review-custom'))
+    fireEvent.change(screen.getByTestId('review-number'), { target: { value: '195' } })
+    const retry = await screen.findByText('Erneut versuchen')
+    expect(screen.queryByTestId('review-accept')).toBeNull()
+    fireEvent.click(retry)
+    expect((await screen.findByTestId('review-impact')).textContent).toMatch(/0,02.*zu deinen Lasten/)
+    expect(saved).not.toHaveBeenCalled()
+  })
+
+  it('keeps the first route open and associates calendar dates only with the second job', async () => {
+    const day = { date: '2025-09-10', job: 2, country: 'DE', kind: 'office', returned: true, night: false, origin: 'ics', separate: false }
+    setup([
+      get('arbeitsweg', { inputs: { workdays: [1,2,3,4,5], periodTo: '31.08.2025', secondFrom: '01.09.2025', secondOneWayKm: 70, secondTravelDays: 2 } }),
+      get('entwurf/calendar', { revision: 1, payload: { days: [day], applied: null } }),
+    ])
+    await screen.findByTestId('cockpit-review-now')
+    fireEvent.click(screen.getByTestId('cockpit-read'))
+    expect(screen.getByTestId('review-days-A-1').textContent).toContain('noch offen')
+    const second = screen.getByTestId('review-days-A-2')
+    expect(second.textContent).toMatch(/2 Fahrtage.*70.*km/)
+    fireEvent.click(second)
+    fireEvent.click(screen.getByText('Tagesliste'))
+    expect(screen.getByTestId('cockpit-review-editor').textContent).toContain('10.09.2025')
+  })
+
+  it('keeps a failed inbox visible and withholds the Swiss choice until the retry succeeds', async () => {
+    let unavailable = true
+    setup([
+      get('ch-lohnausweis', { fields: [], nGre: { familienzulagenChf: 2400, familienzulagenImBruttolohn: null } }),
+      http.get('*/v1/belege', () => unavailable ? HttpResponse.json({}, { status: 503 }) :
+        HttpResponse.json({ items: [], nextCursor: null, counts: { total: 0, open: 0, unassigned: 0, folders: {}, proposals: [] } })),
+    ], true)
+    fireEvent.click(await screen.findByTestId('cockpit-review-now'))
+    const retry = await screen.findByText('Erneut versuchen')
+    expect(screen.queryByTestId('review-included')).toBeNull()
+    unavailable = false
+    fireEvent.click(retry)
+    expect(await screen.findByTestId('review-included')).toBeTruthy()
+  })
 })
