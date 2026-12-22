@@ -1,9 +1,10 @@
+import { useCockpitLayout } from './HorizonFrame'
 import type { TileFacts } from '../shared/tiles'
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { HerkunftsChip, useBreakpoint, useTheme } from '@steuereule/ui'
+import { HerkunftsChip, useTheme } from '@steuereule/ui'
 import { formatEuro, formatEuroCents, UNCERTAINTY_PER_ITEM } from '@steuereule/core'
 import { useCapitalControllerGet, useRentalControllerGet, type CockpitStatusDto, type CockpitSummaryDto } from '@steuereule/api-client'
 import { StrokeIcon } from '../../icons/StrokeIcon'
@@ -71,7 +72,7 @@ export function NumericHero({
 }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const styles = makeStyles(t, useBreakpoint())
+  const styles = makeStyles(t, useCockpitLayout().bp)
   const [expanded, setExpanded] = useState(false)
   const calculationPath =
     status.kind === 'spanne'

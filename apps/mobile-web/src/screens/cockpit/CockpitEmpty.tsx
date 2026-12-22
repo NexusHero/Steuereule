@@ -44,7 +44,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
             </View>
           </View>
         ) : next ? (
-          <CockpitTask next={next} />
+          <CockpitTask next={next} add={props.isSignedIn ? props.onOpenReceipts : undefined} />
         ) : tileFacts === null ? (
           <Button onPress={onOpenInterview} style={styles.cta} testID="cockpit-interview">
             {tr('cockpit.answerQuestions')}

@@ -10,7 +10,7 @@ import { RECEIPT_REPOSITORY, type ReceiptRecord, type ReceiptRepository } from '
 import { detectAllowedReceiptMimeType, type AllowedReceiptMimeType } from '../storage/magic-bytes.js'
 import { STORAGE_PORT, type StoragePort, type StoredReceiptMeta } from '../storage/storage.port.js'
 import { MALWARE_SCANNER, type MalwareScanner, type ScanVerdict } from '../malware-scan/malware-scanner.js'
-import type { DeleteReceiptResponseDto, ReceiptPageResponseDto, ReceiptResponseDto } from './dto/receipt-response.dto.js'
+import type { DeleteReceiptResponseDto, ReceiptPageResponseDto, ReceiptResponseDto, ReceiptReviewDto } from './dto/receipt-response.dto.js'
 import type { CreateReceiptDto } from './dto/create-receipt.dto.js'
 import type { SetAssignmentDto } from './dto/set-assignment.dto.js'
 import type { AssignmentDto } from './dto/assignment.dto.js'
@@ -106,6 +106,11 @@ export interface DeleteReceiptOptions {
   readonly takeBackValues?: boolean | undefined
 }
 
+function reviewField(draft: ReceiptDraftRecord) {
+  if (draft.screen === 'vermietung') return draft.field === 'mieteinnahmen'
+  return draft.screen === 'chLohnausweis' && ['bruttolohn-total', 'familienzulagenChf', 'familienzulagenImBruttolohn'].includes(draft.field)
+}
+
 function pendingFields(drafts: readonly ReceiptDraftRecord[]) {
   const candidates = drafts.flatMap(d => d.status !== 'pending' || !d.review ? [] : [{
     actionId: d.actionId, taxYear: d.taxYear, screen: d.screen, field: d.field, instance: d.instance,
@@ -184,6 +189,20 @@ export class ReceiptService {
   /** The caller's own Beleg as stored, or null (the MCP take-back reads who uploaded it). */
   findOwn(userId: string, id: string): Promise<ReceiptRecord | null> {
     return this.repository.findByIdForUser(userId, id)
+  }
+
+  /** One year of draft metadata and one owner-scoped lookup, independent of the number of inbox pages. */
+  async review(userId: string, year: number): Promise<ReceiptReviewDto[]> {
+    await this.auditService.append({ userId, action: 'READ', resource: 'beleg' })
+    const drafts = await this.staging?.receiptDrafts(userId, undefined, year) ?? []
+    const relevant = draftsByReceipt(drafts.filter(draft => draft.taxYear === year && reviewField(draft)
+      && (draft.status === 'applied' || (draft.status === 'pending' && draft.review))))
+    if (!relevant.size) return []
+    const rows = await this.repository.findManyByIdsForUser(userId, [...relevant.keys()])
+    return rows.sort((a, b) => a.id.localeCompare(b.id)).map(row => {
+      const fields = relevant.get(row.id) ?? []
+      return { id: row.id, hasFile: row.fileMeta != null, filledFields: filledFieldsOf(fields), ...pendingFields(fields) }
+    })
   }
 
   async list(userId: string): Promise<ReceiptResponseDto[]> {

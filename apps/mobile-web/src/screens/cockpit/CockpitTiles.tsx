@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useMoreTopicsExpanded } from './moreTopics'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, hapticSuccess, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
+import { Button, Card, hapticSuccess, useTheme, type UiTheme } from '@steuereule/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { GERMAN_JOB_TOO, hasWageJob, partnerDeclaresBusiness, type Answers, type Conflict, type Notice } from '@steuereule/core'
 import {
@@ -28,7 +28,7 @@ import { partnerAreasWithMissing, tilesWithMissing, type MissingItem } from './e
 import { TILES, groupTiles, hasAnswersForEntry, isRequiredTile, isSettled, tileHintSeverity, type PartnerFacts, type TileDefinition, type TileFacts, type TileId, type TileStatus } from '../shared/tiles'
 import { DisclosureLabel } from '../shared/Glyphs'
 import { EvenGrid } from '../shared/EvenGrid'
-import { StatusMark, TILE_COLUMNS } from './CockpitStatusMark'
+import { StatusMark, useTileLayout } from './CockpitStatusMark'
 
 export function useCockpitTileFacts(
   year: number,
@@ -192,7 +192,7 @@ export function CockpitTiles({
   alreadyFiled = false,
   onOpenPartner,
 }: CockpitTilesProps) {
-  const bp = useBreakpoint()
+  const { narrow, columns } = useTileLayout()
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -289,7 +289,7 @@ export function CockpitTiles({
         key={tile.id}
         accessibilityRole="button"
         onPress={() => onOpenTile(tile, revisit)}
-        style={bp === 's' ? styles.tileWrapNarrow : styles.tileWrapWide}
+        style={narrow ? styles.tileWrapNarrow : styles.tileWrapWide}
         testID={`cockpit-kachel-${tile.id}`}
       >
         <Card variant="default" style={[styles.card, isCompactDone ? styles.cardDone : styles.cardActive]}>
@@ -358,7 +358,7 @@ export function CockpitTiles({
               {tr('cockpit.gruppe.pflicht')}
             </Text>
           </View>
-          <EvenGrid columns={TILE_COLUMNS}>{required.map((tile) => renderTile(tile))}</EvenGrid>
+          <EvenGrid columns={columns}>{required.map((tile) => renderTile(tile))}</EvenGrid>
         </>
       ) : null}
       {optional.length > 0 || more.length > 0 ? (

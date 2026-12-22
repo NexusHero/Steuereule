@@ -1,5 +1,5 @@
 // Supplementary UI test for REQ-001, outside the real-stack acceptance scenarios.
-// This substitutes two receipt fields. It tests the response to a contradiction,
+// This substitutes receipt fields. It tests the response to a contradiction,
 // not the receipt pipeline itself. Authentication, estimates, writes and undo are real.
 import assert from 'node:assert/strict'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
@@ -36,14 +36,15 @@ async function inspect(page, api, webOrigin, email) {
   const included = async () => (await call(api, 'GET', swiss)).nGre.familienzulagenImBruttolohn
   const rent = async () => (await call(api, 'GET', rental)).properties[0].mieteinnahmen.value
   const evidence = [{ id: 'pay', hasFile: true, filledFields: [
+    { screen: 'chLohnausweis', field: 'familienzulagenChf', value: { rappen: 240001 }, taxYear: year, person: 'A', instance: null },
     { screen: 'chLohnausweis', field: 'familienzulagenImBruttolohn', value: 'true', taxYear: year, person: 'A', instance: null },
   ] }]
-  await page.route(/\/v1\/belege(?:\?.*)?$/, async route => {
+  await page.route(`**/v1/belege/prueffelder/${year}`, async route => {
     if (route.request().method() !== 'GET') return route.continue()
     const response = await route.fetch()
     assert.equal(response.status(), 200)
-    const data = await response.json()
-    await route.fulfill({ response, json: { ...data, items: evidence, counts: { ...data.counts, total: evidence.length } } })
+    assert.deepEqual(await response.json(), [])
+    await route.fulfill({ response, json: evidence })
   })
   await browserLogin(page, webOrigin, email, tag)
   await selectTaxYear2025(page)
@@ -61,6 +62,7 @@ async function inspect(page, api, webOrigin, email) {
   await click('review-allowance-A')
   await ui('cockpit-review-editor').waitFor()
   await ui('cockpit-sources').waitFor()
+  await ui('review-scan-warning').waitFor()
   await click('review-extra')
   await ui('review-conflict').waitFor()
   assert.equal(await ui('review-accept').count(), 0)
@@ -87,6 +89,7 @@ async function inspect(page, api, webOrigin, email) {
   for (const [field, value] of [['mieteinnahmen', 14400], ['anschaffungskosten', 200000], ['baujahr', 1995], ['werbungskosten', 3000]]) {
     await call(api, 'PUT', rental + '/objekte/' + property.id + '/' + field, { kind: 'erfasst', value })
   }
+  evidence.length = 0
   evidence.push({ id: 'contract', hasFile: true, pendingFields: [
     { screen: 'vermietung', field: 'mieteinnahmen', value: { cent: 120000 }, taxYear: year, person: 'A', instance: property.id, actionId: 'draft' },
   ] })
@@ -95,6 +98,11 @@ async function inspect(page, api, webOrigin, email) {
   await click('cockpit-review-now')
   await click('review-monthly')
   await ui('review-rent').fill('1200')
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await ui('cockpit-stacked').waitFor()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await ui('cockpit-beside').waitFor()
+  assert.equal(await ui('review-rent').inputValue(), '1200')
   await ui('review-months').fill('13')
   await ui('review-invalid').waitFor()
   assert.equal(await ui('review-accept').count(), 0)
@@ -105,6 +113,8 @@ async function inspect(page, api, webOrigin, email) {
   assert.equal(await rent(), 14400)
   await click('review-accept')
   await ui('review-undo').waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await ui('cockpit-stacked').waitFor()
   assert.equal(await rent(), 10800)
   await click('review-undo')
   await click('cockpit-review-now')

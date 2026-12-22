@@ -9,9 +9,14 @@ import type { CockpitLoadedProps } from './CockpitLoaded'
 import { tileById, type TileFacts } from '../shared/tiles'
 import type { Person, Topic, Tr } from './reviewTopics'
 
-type Phrase = { id: string; sentence: string; value: string; open: () => void }
+const titles = {
+  lstb: 'cockpit.reading.shortPay', ch: 'cockpit.reading.shortCh', rente: 'cockpit.reading.shortPension',
+  kinder: 'cockpit.reading.shortChild', kapital: 'cockpit.reading.shortCapital',
+} as const
 
-function topicSentence(tr: Tr, row: Topic, open: () => void): Phrase {
+type Phrase = { label?: string; id: string; sentence: string; value: string; open: () => void }
+
+function topicSentence(tr: Tr, row: Topic, open: () => void, summary: boolean): Phrase {
   const { data, value, id } = row
   if (data.kind === 'allowance') {
     const key = data.saved === null ? 'cockpit.reading.unknownLine' : data.saved ? 'cockpit.reading.allowanceLine' : 'cockpit.reading.outsideLine'
@@ -21,7 +26,7 @@ function topicSentence(tr: Tr, row: Topic, open: () => void): Phrase {
     const key = data.field.kind === 'erfasst' ? 'cockpit.reading.rentLine' : 'cockpit.reading.rentUnknown'
     return { id, open, value, sentence: row.label + ' · ' + tr(key, { value }) }
   }
-  if (data.saved === null && data.calculated === null) return { id, open, value: row.label, sentence: tr('cockpit.reading.missingDays', { route: row.label }) }
+  if (data.saved === null && data.calculated === null) return { id, open, value: summary ? value : row.label, sentence: tr('cockpit.reading.missingDays', { route: row.label }) }
   const key = data.saved === null ? 'cockpit.reading.autoDays' : 'cockpit.reading.travelLine'
   const distance = data.distance == null ? '' : ' ' + tr('cockpit.reading.distance', { km: data.distance })
   return { id, open, value, sentence: tr(key, { route: row.label, value }) + distance }
@@ -41,9 +46,9 @@ function Sentence({ phrase }: { phrase: Phrase }) {
   </Pressable>
 }
 
-interface Props { page: CockpitLoadedProps; topics: Topic[]; facts: TileFacts; select: (id: string) => void }
+interface Props { page: CockpitLoadedProps; topics: Topic[]; facts: TileFacts; select: (id: string) => void; summary?: boolean }
 
-export function Reading({ page, topics, facts, select }: Props) {
+export function Reading({ page, topics, facts, select, summary = false }: Props) {
   const { t: tr } = useTranslation(APP_NS)
   const t = useTheme()
   function addCosts(entries: Phrase[]) {
@@ -70,7 +75,7 @@ export function Reading({ page, topics, facts, select }: Props) {
     const entries: Phrase[] = []
     function add(tile: 'lstb' | 'ch' | 'rente' | 'kapital' | 'kinder', sentence: string, value: string) {
       if (who === 'A' && facts.pendingTiles?.has(tile)) return
-      entries.push({ id: tile + '-' + who, sentence, value, open: () => {
+      entries.push({ label: tr(titles[tile]), id: tile + '-' + who, sentence, value, open: () => {
         if (who === 'B' && tile !== 'kapital' && tile !== 'kinder') page.onOpenPartner?.(tile === 'ch' ? 'schweiz' : tile, page.partnerName)
         else page.onOpenTile(tileById(tile), true)
       } })
@@ -81,15 +86,29 @@ export function Reading({ page, topics, facts, select }: Props) {
     if (wage?.kind === 'erfasst' && wage.value != null) add('lstb', tr('cockpit.reading.salaryLine', { value: formatEur(wage.value) }), formatEur(wage.value))
     if (gross != null) add('ch', tr('cockpit.reading.swissLine', { value: formatChf(gross) }), formatChf(gross))
     if (pension?.kind === 'erfasst' && pension.value != null) add('rente', tr('cockpit.reading.pensionLine', { value: formatEur(pension.value) }), formatEur(pension.value))
-    for (const topic of topics.filter(row => row.person === who)) entries.push(topicSentence(tr, topic, () => select(topic.id)))
+    for (const topic of topics.filter(row => row.person === who)) entries.push({
+      ...topicSentence(tr, topic, () => select(topic.id), summary), label: topic.label,
+    })
     if (who === 'A') {
-      addCosts(entries)
+      if (!summary) addCosts(entries)
       const income = facts.capital?.kapitalertraege
       if (income?.kind === 'erfasst' && income.value != null) add('kapital', tr('cockpit.reading.capitalLine', { value: formatEur(income.value) }), formatEur(income.value))
       const count = facts.children?.count
       if (count) add('kinder', tr('cockpit.reading.childLine', { count, value: count }), String(count))
     }
     if (!entries.length) return null
+    if (summary) return <View>
+      {entries.map(entry => <Pressable key={entry.id} accessibilityRole="button" onPress={entry.open} testID={'summary-' + entry.id}
+        style={{ minHeight: 56, flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+          gap: t.space.s2, borderBottomWidth: t.space.kontur, borderColor: t.color.linieWeich, paddingVertical: t.space.s2 }}>
+        <View style={{ flexGrow: 1, flexBasis: 132 }}>
+          <Text style={{ ...t.type.bodyStrong, color: t.color.tinte }}>{entry.label}</Text>
+          {facts.partner?.joint && <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('cockpit.reading.person', { person: who })}</Text>}
+        </View>
+        <Text style={{ ...t.type.itemTitle, color: t.color.tinte, fontVariant: ['tabular-nums'] }}>{entry.value}</Text>
+        <StrokeIcon name="chevronRight" size={16} color={t.color.tinte2} />
+      </Pressable>)}
+    </View>
     return <View style={{ gap: t.space.s2 }}>
       {facts.partner?.joint && <Text style={{ ...t.type.label, color: t.color.tinte2 }}>{tr('cockpit.reading.person', { person: who })}</Text>}
       {entries.map(entry => <Sentence key={entry.id} phrase={entry} />)}
@@ -97,6 +116,7 @@ export function Reading({ page, topics, facts, select }: Props) {
   }
   const a = person('A')
   const b = facts.partner?.pending ? null : person('B')
+  if (summary) return <>{a}{b}</>
   const note = { ...t.type.small, color: t.color.tinte2 }
   return <>
     {a}{b}

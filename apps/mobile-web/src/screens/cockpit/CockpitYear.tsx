@@ -11,6 +11,7 @@ export function CockpitYear({ year, onChange, joined = false }: { joined?: boole
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const { width, height } = useWindowDimensions()
+  const color = joined ? t.color.nachtText : t.color.tinte
   const trigger = useRef<ViewInstance>(null)
   const selected = useRef<ViewInstance>(null)
   const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null)
@@ -43,9 +44,9 @@ export function CockpitYear({ year, onChange, joined = false }: { joined?: boole
     <Pressable ref={trigger} accessibilityRole="button" aria-expanded={anchor !== null}
       accessibilityLabel={tr('cockpit.jahrAuswahl') + ', ' + label(year)} onPress={open}
       testID="cockpit-year" style={{ flexDirection: 'row', gap: t.space.s2, alignItems: 'center', minHeight: layout.yearTriggerMinHeight,
-        paddingHorizontal: t.space.s3, borderRadius: t.radius.m, backgroundColor: joined ? t.color.nacht + '10' : taskSurface(t) }}>
-      <Text style={{ ...t.type.label, color: t.color.tinte }}>{label(year)}</Text>
-      <StrokeIcon name={anchor ? 'chevronUp' : 'chevronDown'} size={18} color={t.color.tinte} />
+        paddingHorizontal: t.space.s3, borderRadius: t.radius.m, backgroundColor: joined ? t.color.nachtText + '20' : taskSurface(t) }}>
+      <Text style={{ ...t.type.label, color }}>{label(year)}</Text>
+      <StrokeIcon name={anchor ? 'chevronUp' : 'chevronDown'} size={18} color={color} />
     </Pressable>
     {anchor && <Modal transparent visible onShow={() => { pendingFocus.current = requestAnimationFrame(() => selected.current?.focus()) }} onRequestClose={close} animationType="none">
       <View style={{ flex: 1 }} accessibilityViewIsModal>

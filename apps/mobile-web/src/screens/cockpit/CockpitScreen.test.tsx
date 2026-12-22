@@ -3,11 +3,14 @@
 // loading/empty/error states, i18n de/en, exactly one primary action. Exercises the real
 // generated `useCockpitControllerGetCockpitSummary` hook (@steuereule/api-client) against
 // `GET /v1/steuerjahre/{jahr}/cockpit`, with MSW mocking the wire shape.
+import { confirmAction } from '../../../test/test-confirm'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { focusManager } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { CockpitScreen } from './CockpitScreen'
+import { useBreakpoint } from '@steuereule/ui'
+import { HorizonFrame } from './HorizonFrame'
 import { CockpitTask } from './CockpitTask'
 import { CockpitYear } from './CockpitYear'
 import type { TileDefinition } from '../shared/tiles'
@@ -171,7 +174,12 @@ describe('CockpitScreen', () => {
     window.dispatchEvent(new Event('resize'))
     try {
       const advance = vi.fn()
-      renderWithQuery(<CockpitTask next={{ label: 'Arbeitsweg', onPress: advance }} />)
+      function Desktop() {
+        return <HorizonFrame bp={useBreakpoint()} refresh={{ pulling: false, onPull: vi.fn() }} page="home" header={null} headline={null}>
+          <CockpitTask next={{ label: 'Arbeitsweg', onPress: advance }} />
+        </HorizonFrame>
+      }
+      renderWithQuery(<Desktop />)
       expect(screen.getByTestId('cockpit-task').style.flexDirection).toBe('row')
       fireEvent.click(screen.getByRole('button', { name: 'Weiter: Arbeitsweg' }))
       expect(advance).toHaveBeenCalledOnce()
@@ -653,8 +661,11 @@ describe('CockpitScreen — ways in', () => {
       expect(onOpenTile).toHaveBeenCalledWith(expect.objectContaining({ id: 'lebenslagen' }), true)
     })
 
-    it.each([false, true])('points at missing master data with a separate shortcut for deferred amounts (%s)', async (deferred) => {
-      mockCockpit(null)
+    it.each([[false, false], [true, false], [true, true]])('points at missing master data with deferred amounts %s and a review %s', async (deferred, review) => {
+      mockCockpit(review ? LOADED_SUMMARY : null)
+      if (review) server.use(http.get(`*/v1/steuerjahre/${TAX_YEAR}/vermietung`, () => HttpResponse.json({
+        properties: [{ id: 'one', mieteinnahmen: { kind: 'unklar' } }], status: { kind: 'offen' },
+      })))
       mockInterview({
         job: 'Rente', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig', einkuenfte: 'Nein', spenden: 'Nein', 'kv-pv': 'Nein', riester: 'Nein',
         ...Object.fromEntries(STROM_TOPICS.map((topic) => [topic.id, 'Nein'])),
@@ -677,6 +688,7 @@ describe('CockpitScreen — ways in', () => {
       const onOpenStrom = vi.fn()
       renderCockpit({ isSignedIn: true, onOpenTile: vi.fn(), onOpenSubmission: vi.fn(), onOpenMasterData, onOpenStrom })
 
+      if (review) await screen.findByTestId('cockpit-review-now')
       await waitFor(() => expect(screen.getByTestId('cockpit-task').textContent).toContain('2 fehlen'))
       expect(screen.getByTestId('cockpit-task').textContent).not.toContain('Abgabe vorbereiten')
       if (deferred) {
@@ -1070,12 +1082,17 @@ describe('CockpitScreen — the running year is a prepare mode (K2)', () => {
   })
 })
 
-it('puts a filed year’s status before the estimate', async () => {
+it.each([false, true])('puts the filing first and keeps withdrawal feedback even when reading the return (%s)', async (reading) => {
   const year = 2025
+  let withdrawn = false
+  server.use(http.delete('*/v1/steuerjahre/2025/abgabe', () => {
+    withdrawn = true
+    return new HttpResponse(null, { status: 204 })
+  }))
   server.use(
     http.get(`*/v1/steuerjahre/${year}/steuerschaetzung`, () => HttpResponse.json({ kind: 'offen', missing: [] })),
     http.get(`*/v1/steuerjahre/${year}/cockpit`, () => HttpResponse.json({
-      ...LOADED_SUMMARY, taxYear: year, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' },
+      ...LOADED_SUMMARY, taxYear: year, submission: withdrawn ? null : { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true, versionId: 'test-1' },
     })),
     http.get(`*/v1/steuerjahre/${year}/interview`, () => HttpResponse.json({ answers: { job: 'Angestellt' }, nextStep: { kind: 'done' }, openItems: 0 })),
   )
@@ -1086,6 +1103,15 @@ it('puts a filed year’s status before the estimate', async () => {
   expect(screen.queryByTestId('cockpit-task')).toBeNull()
   expect(screen.queryByTestId(/^fristen-banner-/)).toBeNull()
   expect(marker.compareDocumentPosition(amount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  if (reading) {
+    fireEvent.click(await screen.findByTestId('cockpit-read'))
+    expect(await screen.findByTestId('cockpit-reading')).toBeTruthy()
+  }
+  fireEvent.click(screen.getByTestId('cockpit-abgabe-zuruecknehmen'))
+  confirmAction('submissionWithdraw')
+  await waitFor(() => expect(screen.queryByTestId('cockpit-abgabe-marke-stand')).toBeNull())
+  expect((await screen.findByTestId('cockpit-abgabe-marke-status')).textContent).toContain('zurückgenommen')
+  expect(screen.getByTestId('cockpit-abgabe-datum')).toBeTruthy()
 })
 
 it('treats a filing elsewhere as submitted only for its own year, without implying an assessment', async () => {

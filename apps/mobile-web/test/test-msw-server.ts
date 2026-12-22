@@ -405,6 +405,7 @@ export const server = setupServer(
   // so the default inbox is the honest empty list. Present by default so shell-level tests
   // that pass through the Belege tab don't each have to stub it; BelegeScreen's own suite
   // overrides it with real Belege where the Zuordnung states are the point.
+  http.get('*/v1/belege/prueffelder/:jahr', () => HttpResponse.json([])),
   receiptInboxHandler([]),
   getDeviceControllerRequestCodeMockHandler(DEVICE_CODE_RESPONSE),
   // Task 6's polling default — "still pending" (RFC 8628 `authorization_pending`, HTTP 400,

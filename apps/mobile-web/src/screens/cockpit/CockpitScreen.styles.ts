@@ -28,12 +28,10 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   const screen: ViewStyle = { ...t.layout.overview.narrow, paddingHorizontal: t.space.s4, paddingTop: t.space.s3 }
   const wideScreen: ViewStyle = t.layout.overview.wide
   const column: ViewStyle = { width: '100%', maxWidth: 728, alignSelf: 'center' }
-  const joinedHeader: ViewStyle = bp === 's'
-    ? { backgroundColor: t.color.funke, marginHorizontal: -t.space.s4, paddingHorizontal: t.space.s4, marginTop: -t.space.s3, paddingTop: t.space.s3 }
-    : { backgroundColor: t.color.funke, padding: t.space.s5, paddingBottom: t.space.s3, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg }
-  const joinedResult: ViewStyle = bp === 's'
-    ? { marginHorizontal: -t.space.s4, borderRadius: 0, paddingTop: 0 }
-    : { borderTopLeftRadius: 0, borderTopRightRadius: 0, paddingTop: 0 }
+  const joinedHeader: ViewStyle = {
+    backgroundColor: t.color.nacht, paddingHorizontal: bp === 's' ? t.space.s5 : t.space.s6,
+    paddingTop: bp === 's' ? t.space.s3 : t.space.s5,
+  }
   const appbar: ViewStyle = {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap',
     gap: t.space.s2,
@@ -256,12 +254,13 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   }
   const runningYearText: TextStyle = { ...t.type.small, color: t.color.tinte }
 
-  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, column, joinedHeader, joinedResult, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, secondaryGridLabel, churchNote, churchNoteLabel, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsGap, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
+  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, column, joinedHeader, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, secondaryGridLabel, churchNote, churchNoteLabel, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsGap, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
 }
 
 export const COCKPIT_LAYOUT = {
   startMaxWidth: 560,
   nextButtonWidth: 180,
+  rentFieldBasis: 148,
   yearMenuWidth: 196,
   yearRowMinHeight: 48,
   yearTriggerMinHeight: 44,

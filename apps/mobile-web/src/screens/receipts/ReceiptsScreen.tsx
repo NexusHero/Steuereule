@@ -18,6 +18,7 @@ import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { ReceiptFileModal } from '../shared/ReceiptFileModal'
+import type { AppTabParamList } from '../../navigation/routes'
 import { useOptionalShellTaxYear } from '../../navigation/ShellState'
 import { UnreadableReceiptFile } from '../../lib/receipts/uploadFailure'
 import { storeReceipt } from '../../lib/receipts/storeReceipt'
@@ -31,7 +32,7 @@ import { BescheidPicker } from './BescheidPicker'
 import { FOLDER_LABEL_KEYS, type ReceiptFolderCategory } from './receiptFolders'
 export type { ReceiptFolderCategory } from './receiptFolders'
 
-function useVisibleReceipts(openYear: number, filterRequest?: { unassigned?: boolean }) {
+function useVisibleReceipts(openYear: number, filterRequest?: AppTabParamList['Receipts']) {
   const [activeFolder, setActiveFolder] = useState<ReceiptFolderCategory>('alle')
   const [focused, setFocused] = useState<string | null>(null)
   useEffect(() => setFocused(null), [openYear])
@@ -59,7 +60,7 @@ function useVisibleReceipts(openYear: number, filterRequest?: { unassigned?: boo
   return { activeFolder, setActiveFolder, setFocused, unassigned, setUnassigned, query, selected, receipts, looking }
 }
 
-export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { unassigned?: boolean } | undefined } = {}) {
+export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: AppTabParamList['Receipts'] } = {}) {
   const bp = useBreakpoint()
   const t = useTheme()
   const styles = makeStyles(t)
@@ -77,6 +78,11 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
   const [deleteErrorId, setDeleteErrorId] = useState<string | null>(null)
   const [deleteResult, setDeleteResult] = useState<string | null>(null)
   const { activeFolder, setActiveFolder, setFocused, unassigned, setUnassigned, query, selected, receipts, looking } = useVisibleReceipts(openYear, filterRequest)
+
+  const list = useRef<FlatList<ReceiptResponseDto>>(null)
+  useEffect(() => {
+    if (filterRequest) list.current?.scrollToOffset({ offset: 0, animated: false })
+  }, [filterRequest])
 
   if (query.isPending) {
     return <LoadingState bp={bp} label={tr('belege.loading')} />
@@ -126,18 +132,16 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
     return [parts.join(' · '), ...(changedSince ? [tr('belege.delete.ergebnis.geaendert')] : [])].join(' ')
   }
 
+  const upload = !selected && <UploadCard key={openYear} reader={reader} />
   const header = (
     <>
       <Appbar open={open} />
-      {counts.unassigned > 0 || unassigned ? (
-        <Button variant="ghost" testID="belege-ohne-jahr" style={{ marginBottom: t.space.s3 }} onPress={() => {
-          setFocused(null)
-          setActiveFolder('alle')
-          setUnassigned(!unassigned)
-        }}>
-          {unassigned ? tr('belege.alleAnzeigen') : tr('cockpit.eingang.belege', { count: counts.unassigned })}
-        </Button>
-      ) : null}
+      {filterRequest?.upload && upload}
+      <UnassignedFilter count={counts.unassigned} active={unassigned} toggle={() => {
+        setFocused(null)
+        setActiveFolder('alle')
+        setUnassigned(!unassigned)
+      }} />
       <DecisionEntry year={openYear} focus={id => { setActiveFolder('alle'); setUnassigned(false); setFocused(id) }} />
       <OfficeEntry reader={reader} key={'post-' + openYear} year={openYear} />
       <EvidenceReview key={'review-' + openYear} year={openYear} focus={r => {
@@ -146,7 +150,7 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
         setFocused(r.id)
       }} preview={r => setPreviewReceipt({ id: r.id, fileName: r.fileName })} />
       {selected ? <Button testID="evidence-reset" onPress={() => setFocused(null)}>{tr('evidenceReview.reset')}</Button> :
-        <UploadCard key={openYear} reader={reader} />}
+        !filterRequest?.upload && upload}
       <AssignmentActions state={assignments} proposals={counts.proposals} refreshing={query.isFetching} placeholder={query.isPlaceholderData} />
       {deleteResult !== null ? (
         <Text style={styles.deleteResultText} accessibilityLiveRegion="polite" testID="belege-delete-ergebnis">
@@ -159,20 +163,13 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
         {...(previewReceipt?.fileName ? { fileName: previewReceipt.fileName } : {})}
         onClose={() => setPreviewReceipt(null)}
       />
-      {query.isPlaceholderData || looking ? (
-        <Text accessibilityLiveRegion="polite">{tr('belege.loading')}</Text>
-      ) : counts.total === 0 ? (
-        <Empty />
-      ) : receipts.length === 0 ? (
-        <View>
-          <Text accessibilityLiveRegion="polite">{tr('belege.ordner.empty')}</Text>
-          <Button onPress={() => { setUnassigned(false); setActiveFolder('alle') }}>{tr('belege.ordner.alle')}</Button>
-        </View>
-      ) : null}
+      <ListStatus loading={query.isPlaceholderData || looking} total={counts.total} empty={!receipts.length}
+        reset={() => { setUnassigned(false); setActiveFolder('alle') }} />
     </>
   )
   return (
     <FlatList
+      ref={list}
       contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen}
       testID="screen-container"
       data={query.isPlaceholderData ? [] : receipts}
@@ -211,6 +208,26 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
       ) : <></>}
     />
   )
+}
+
+function UnassignedFilter({ count, active, toggle }: { count: number; active: boolean; toggle: () => void }) {
+  const { t: tr } = useTranslation(APP_NS)
+  const t = useTheme()
+  if (!count && !active) return null
+  return <Button variant="ghost" testID="belege-ohne-jahr" style={{ marginBottom: t.space.s3 }} onPress={toggle}>
+    {active ? tr('belege.alleAnzeigen') : tr('cockpit.eingang.belege', { count })}
+  </Button>
+}
+
+function ListStatus({ loading, total, empty, reset }: { loading: boolean; total: number; empty: boolean; reset: () => void }) {
+  const { t: tr } = useTranslation(APP_NS)
+  if (loading) return <Text accessibilityLiveRegion="polite">{tr('belege.loading')}</Text>
+  if (total === 0) return <Empty />
+  if (!empty) return null
+  return <View>
+    <Text accessibilityLiveRegion="polite">{tr('belege.ordner.empty')}</Text>
+    <Button onPress={reset}>{tr('belege.ordner.alle')}</Button>
+  </View>
 }
 
 function Appbar({ open }: { readonly open: number }) {

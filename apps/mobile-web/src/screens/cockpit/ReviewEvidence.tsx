@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
+import { Text } from 'react-native'
+import { useTheme } from '@steuereule/ui'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { getReceiptControllerListQueryKey, type ReceiptLinkDto, type ReceiptFilledFieldDto, type ReceiptResponseDto } from '@steuereule/api-client'
-import { readReceiptInbox } from '../../lib/receipts/useReceiptInbox'
+import { getReceiptControllerListQueryKey, receiptControllerReview, type ReceiptLinkDto, type ReceiptFilledFieldDto, type ReceiptReviewDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { ReceiptFileModal } from '../shared/ReceiptFileModal'
 import { ReviewRow } from './ReviewRow'
@@ -22,7 +23,15 @@ function contradicts(field: ReceiptFilledFieldDto, value: number | boolean) {
   return false
 }
 
-function evidenceFor(year: number, item: Topic, links: ReceiptLinkDto[], docs: ReceiptResponseDto[]) {
+/** A scanned amount is evidence for the amount only. It never answers the inclusion question. */
+function differentPay(field: ReceiptFilledFieldDto, item: Topic) {
+  const data = item.data
+  if (data.kind !== 'allowance') return false
+  const saved = field.field === 'familienzulagenChf' ? data.amountChf : field.field === 'bruttolohn-total' ? data.grossChf : null
+  return saved != null && (!/^\d+(?:\.\d{1,2})?$/.test(field.value) || Number(field.value) !== saved)
+}
+
+function evidenceFor(year: number, item: Topic, links: ReceiptLinkDto[], docs: ReceiptReviewDto[]) {
   const receipts = new Map<string, boolean>()
   for (const link of links) {
     if (matches(item, link)) receipts.set(link.receiptId, (receipts.get(link.receiptId) ?? true) && link.confirmed)
@@ -40,8 +49,12 @@ function evidenceFor(year: number, item: Topic, links: ReceiptLinkDto[], docs: R
 
 export function useReviewSources(year: number, topics: Topic[], links: ReceiptLinkDto[]) {
   const enabled = topics.some(row => row.data.kind !== 'days')
-  const query = useQuery({ queryKey: [...getReceiptControllerListQueryKey(), 'cockpit', year], queryFn: readReceiptInbox,
-    enabled, retry: false, gcTime: 0 })
+  // Refresh with inbox mutations, but fetch only the fields needed for this year.
+  const query = useQuery({
+    queryKey: [...getReceiptControllerListQueryKey(), 'cockpit', year],
+    queryFn: async ({ signal }) => (await receiptControllerReview(year, { signal })).data,
+    enabled, retry: false, gcTime: 0,
+  })
   const documents = query.data ?? []
   // A decision applies only to the exact evidence the person saw. A new draft must reopen a discrepancy.
   function evidenceKey(row: Topic) {
@@ -51,14 +64,14 @@ export function useReviewSources(year: number, topics: Topic[], links: ReceiptLi
     const data = row.data
     if (data.kind === 'days') return false
     const saved = data.kind === 'rent' ? data.field.value : data.saved
-    if (saved == null) return false
-    return evidenceFor(year, row, links, documents).fields.some(field => contradicts(field, saved))
+    return evidenceFor(year, row, links, documents).fields.some(field =>
+      differentPay(field, row) || (saved != null && contradicts(field, saved)))
   }
-  return { documents, evidenceKey, savedConflict, pending: enabled && (query.isPending || query.isFetching), failed: enabled && query.isError, retry: query.refetch }
+  return { documents, evidenceKey, savedConflict, pending: enabled && query.isPending, refreshing: enabled && query.isRefetching, failed: enabled && query.isError, retry: query.refetch }
 }
 
 interface Props {
-  documents: ReceiptResponseDto[]
+  documents: ReceiptReviewDto[]
   item: Topic
   links: ReceiptLinkDto[]
   year: number
@@ -67,9 +80,12 @@ interface Props {
 
 export function ReviewEvidence({ item, links, year, documents, children }: Props) {
   const { t: tr } = useTranslation(APP_NS)
+  const t = useTheme()
   const [open, select] = useState<string | null>(null)
   const { receipts, fields } = evidenceFor(year, item, links, documents)
   return <>
+    {fields.some(field => differentPay(field, item)) && <Text testID="review-scan-warning" accessibilityRole="alert"
+      style={{ ...t.type.body, color: t.color.tinte }}>{tr('cockpit.reading.scanConflict')}</Text>}
     {Array.from(receipts, ([id, confirmed], index) => {
       const title = tr('cockpit.reading.evidence', { number: index + 1 })
       return open === id ? <ReceiptFileModal key={id} receiptId={id} fileName={title} onClose={() => select(null)} />

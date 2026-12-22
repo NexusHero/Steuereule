@@ -2,7 +2,7 @@ import { useAppearance } from '../../lib/appearance'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 import { ActivityIndicator, Pressable, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { useTheme, useBreakpoint } from '@steuereule/ui'
+import { useTheme, type Breakpoint } from '@steuereule/ui'
 import type { Answers, FilingObligationFacts } from '@steuereule/core'
 import { DeadlinesBanner } from '../deadlines/DeadlinesBanner'
 import { APP_NS } from '../../i18n/resources'
@@ -12,21 +12,21 @@ import { CockpitYear } from './CockpitYear'
 import { makeStyles } from './CockpitScreen.styles'
 import type { Progress } from './cockpitTypes'
 
-export function Appbar({ year, onYearChange, isRefreshing, joined = false }: { readonly joined?: boolean; readonly year: number; readonly onYearChange: (selectedYear: number) => void; readonly isRefreshing: boolean }) {
+export function Appbar({ bp, year, onYearChange, isRefreshing, joined = false }: { bp: Breakpoint; readonly joined?: boolean; readonly year: number; readonly onYearChange: (selectedYear: number) => void; readonly isRefreshing: boolean }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const bp = useBreakpoint()
   const styles = makeStyles(t, bp)
   const { setPreference } = useAppearance()
   const dark = t.mode === 'dark'
+  const color = joined ? t.color.nachtText : t.color.tinte
   return (
     <View style={[styles.appbar, joined && styles.joinedHeader]}>
       <View style={styles.appbarTitleReihe}>
-        {bp === 's' ? <OwlMark variant="tinte" size={36} /> : null}
-        <Text style={styles.appbarTitle} accessibilityRole="header" accessibilityLabel={tr('tabs.cockpit')}>
+        {bp === 's' && !joined ? <OwlMark variant="tinte" size={36} /> : null}
+        <Text style={[styles.appbarTitle, { color }]} accessibilityRole="header" accessibilityLabel={tr('tabs.cockpit')}>
           {bp === 'l' ? tr('tabs.cockpit') : tr('brand.steuer') + tr('brand.eule')}
         </Text>
-        {isRefreshing ? <ActivityIndicator size="small" color={t.color.tinte2} accessibilityLabel={tr('cockpit.refreshing')} /> : null}
+        {isRefreshing ? <ActivityIndicator size="small" color={color} accessibilityLabel={tr('cockpit.refreshing')} /> : null}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.s1 }}>
         <CockpitYear joined={joined} year={year} onChange={onYearChange} />
@@ -34,7 +34,7 @@ export function Appbar({ year, onYearChange, isRefreshing, joined = false }: { r
           accessibilityLabel={tr(dark ? 'cockpit.reading.light' : 'cockpit.reading.dark')}
           onPress={() => setPreference(dark ? 'light' : 'dark')}
           style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
-          <StrokeIcon name={dark ? 'sun' : 'moon'} size={20} color={t.color.tinte} />
+          <StrokeIcon name={dark ? 'sun' : 'moon'} size={20} color={color} />
         </Pressable>
       </View>
     </View>

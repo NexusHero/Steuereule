@@ -32,6 +32,7 @@ import type {
   ReceiptControllerUploadBody,
   ReceiptPageResponseDto,
   ReceiptResponseDto,
+  ReceiptReviewDto,
   SetAssignmentDto
 } from './belege.schemas';
 
@@ -284,6 +285,117 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getReceiptControllerCreateMutationOptions(options), queryClient);
     }
+
+export type receiptControllerReviewResponse200 = {
+  data: ReceiptReviewDto[]
+  status: 200
+}
+
+export type receiptControllerReviewResponseSuccess = (receiptControllerReviewResponse200) & {
+  headers: Headers;
+};
+;
+
+export const getReceiptControllerReviewUrl = (jahr: number,) => {
+
+
+
+
+  return `/v1/belege/prueffelder/${jahr}`
+}
+
+/**
+ * @summary Receipt fields for reviewing rental income and Swiss family allowances in one year
+ */
+export const receiptControllerReview = async (jahr: number, options?: Parameters<typeof httpClient>[1]): Promise<receiptControllerReviewResponseSuccess> => {
+
+  return httpClient<receiptControllerReviewResponseSuccess>(getReceiptControllerReviewUrl(jahr),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReceiptControllerReviewQueryKey = (jahr: number,) => {
+    return [
+    `/v1/belege/prueffelder/${jahr}`
+    ] as const;
+    }
+
+
+export const getReceiptControllerReviewQueryOptions = <TData = Awaited<ReturnType<typeof receiptControllerReview>>, TError = unknown>(jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof receiptControllerReview>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReceiptControllerReviewQueryKey(jahr);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof receiptControllerReview>>> = ({ signal }) => receiptControllerReview(jahr, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: jahr !== null && jahr !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof receiptControllerReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReceiptControllerReviewQueryResult = NonNullable<Awaited<ReturnType<typeof receiptControllerReview>>>
+export type ReceiptControllerReviewQueryError = unknown
+
+
+/** @summary Receipt fields for reviewing rental income and Swiss family allowances in one year */
+export function useReceiptControllerReview<TData = Awaited<ReturnType<typeof receiptControllerReview>>, TError = unknown>(
+ jahr: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof receiptControllerReview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof receiptControllerReview>>,
+          TError,
+          Awaited<ReturnType<typeof receiptControllerReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Receipt fields for reviewing rental income and Swiss family allowances in one year */
+export function useReceiptControllerReview<TData = Awaited<ReturnType<typeof receiptControllerReview>>, TError = unknown>(
+ jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof receiptControllerReview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof receiptControllerReview>>,
+          TError,
+          Awaited<ReturnType<typeof receiptControllerReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Receipt fields for reviewing rental income and Swiss family allowances in one year */
+export function useReceiptControllerReview<TData = Awaited<ReturnType<typeof receiptControllerReview>>, TError = unknown>(
+ jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof receiptControllerReview>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Receipt fields for reviewing rental income and Swiss family allowances in one year */
+export function useReceiptControllerReview<TData = Awaited<ReturnType<typeof receiptControllerReview>>, TError = unknown>(
+ jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof receiptControllerReview>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReceiptControllerReviewQueryOptions(jahr,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type receiptControllerUploadResponse201 = {
   data: ReceiptResponseDto

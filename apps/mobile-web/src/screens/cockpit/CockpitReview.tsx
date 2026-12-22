@@ -1,5 +1,7 @@
+import { useCockpitLayout } from './HorizonFrame'
 import { estimateMissingItems, missingItemText } from './cockpitFormat'
 import { ReviewEvidence, useReviewSources } from './ReviewEvidence'
+import { TaskActions } from './CockpitTask'
 import { Reading } from './Reading'
 import { useQueryClient } from '@tanstack/react-query'
 import { invalidateTaxYear, type ReceiptLinkDto, type TaxEstimateDto } from '@steuereule/api-client'
@@ -23,7 +25,7 @@ function useCalendar(year: number, person: Person, enabled: boolean) {
     pending: enabled && result.isPending, failed: enabled && result.isError, retry: result.refetch }
 }
 
-type Props = { view: string; show: (next: string) => void; links: ReceiptLinkDto[]; linkStatus: 'pending' | 'error' | 'success'; retryLinks: () => void; page: CockpitLoadedProps; estimate: TaxEstimateDto | null; facts: TileFacts; filed: boolean; children: ReactNode }
+type Props = { view: string; show: (next: string) => void; links: ReceiptLinkDto[]; linkStatus: 'pending' | 'error' | 'success'; retryLinks: () => void; page: CockpitLoadedProps; estimate: TaxEstimateDto | null; facts: TileFacts; filed: boolean; children: (quiet?: boolean) => ReactNode }
 
 export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, facts, filed, children, estimate, view, show }: Props) {
   const t = useTheme()
@@ -53,7 +55,7 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
     const data = row.data
     const value = decision?.after ?? row.value
     if (data.kind === 'days') return JSON.stringify([value, data.count, data.distance, data.dates, data.unresolved])
-    return JSON.stringify([value, data.kind === 'allowance' ? data.amount : data.propertyId, proof.evidenceKey(row)])
+    return JSON.stringify([value, data.kind === 'allowance' ? [data.amountChf, data.grossChf] : data.propertyId, proof.evidenceKey(row)])
   }
   function record(decision: Decision) {
     setHistory([decision, ...history])
@@ -81,7 +83,7 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
   const first = topics.find(row => needsCheck(row) && !deferred.includes(row.id) && resolved[row.id] !== signature(row))
   const selected = topics.find(row => row.id === view)
   const overline = { ...t.type.small, color: t.color.tinte2 }
-  const heading = { ...t.type.headline, color: t.color.tinte }
+  const heading = { ...(useCockpitLayout().short ? t.type.cardTitle : t.type.headline), color: t.color.tinte }
   const body = { ...t.type.body, color: t.color.tinte2, fontVariant: ['tabular-nums'] as ['tabular-nums'] }
   const back = <Button variant="ghost" onPress={() => setView('home')}>{tr('cockpit.reading.back')}</Button>
   const sources = onOpenReceipts && <ReviewRow testID="cockpit-sources" label={tr('cockpit.reading.source')} onPress={onOpenReceipts} />
@@ -107,6 +109,7 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
   function editor(item: Topic) {
     const data = item.data
     const calendar = item.person === 'A' ? a : b
+    const refreshing = data.kind !== 'days' && proof.refreshing
     const unavailable = linkStatus === 'error' || (data.kind === 'days' ? calendar.failed : proof.failed)
     const loading = linkStatus === 'pending' || (data.kind === 'days' ? calendar.pending : proof.pending)
     return <View style={{ gap: t.space.s2 }} testID="cockpit-review-editor">
@@ -120,12 +123,13 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
       {data.kind === 'days' && dates && <Text style={body}>{data.dates.join(' · ')}</Text>}
       {data.kind === 'days' && data.unresolved && <Text style={body}>{tr('cockpit.reading.dayIssue')}</Text>}
       {data.kind !== 'days' && sources}
+      {refreshing && <Text style={body} testID="review-refreshing" accessibilityLiveRegion="polite">{tr('verlauf.aktualisierung')}</Text>}
       {unavailable ? <>
         <Text style={body} accessibilityRole="alert">{tr('cockpit.reading.unavailable')}</Text>
         <Button onPress={() => { retryLinks(); if (proof.failed) void proof.retry(); if (calendar.failed) void calendar.retry() }}>{tr('cockpit.reading.retry')}</Button>
       </> : loading ? <Text style={body}>{tr('cockpit.reading.loading')}</Text> :
         <ReviewEvidence documents={proof.documents} key={item.id} year={year} item={item} links={receipts}>
-          {contradiction => !filed && <ReviewChoice key={signature(item)} item={item} year={year} estimate={estimate} onDone={record} contradiction={contradiction} />}
+          {contradiction => !filed && <ReviewChoice refreshing={refreshing} key={signature(item)} item={item} year={year} estimate={estimate} onDone={record} contradiction={contradiction} />}
         </ReviewEvidence>}
       {!filed && more(item)}
       {back}
@@ -164,14 +168,19 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
     </>
   }
   function start() {
-    if (!first || filed) return <>{children}{links}</>
+    if (!first || filed) return <>
+      {!filed && estimate?.kind === 'spanne' && <Reading summary page={page} topics={topics} facts={facts} select={setView} />}
+      {children()}{links}
+    </>
     return <>
       <Text style={overline}>{tr('cockpit.reading.nextOpen')} · {first.label}</Text>
       <Text style={heading} accessibilityRole="header">{first.question}</Text>
       <Text style={body}>{proof.savedConflict(first) ? tr('cockpit.reading.checkSource') : first.explanation}</Text>
-      <Button testID="cockpit-review-now" onPress={() => setView(first.id)}>{first.action}</Button>
+      <TaskActions add={onOpenReceipts}>
+        <Button testID="cockpit-review-now" onPress={() => setView(first.id)}>{first.action}</Button>
+      </TaskActions>
       {more(first)}
-      {page.next && <ReviewRow testID="cockpit-weiter" label={page.next.label} onPress={page.next.onPress} />}
+      {children(true)}
       {links}
     </>
   }

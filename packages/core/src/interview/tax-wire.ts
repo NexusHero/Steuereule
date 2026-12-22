@@ -25,7 +25,7 @@ function pathOf(url: string) {
   const clean = url.split('?')[0]!
   if (/^\/v1\/belege\/[^/]+\/inhaber$/.test(clean)) return ['inhaber']
   if (clean === '/v1/belege/parse') return ['parse']
-  if (/^\/v1\/belege(?:\/upload|\/[^/]+\/zuordnung)?$/.test(clean)) return ['belege']
+  if (/^\/v1\/belege(?:\/prueffelder\/\d{4}|\/upload|\/[^/]+\/zuordnung)?$/.test(clean)) return ['belege']
   if (clean === '/v1/verlauf') return ['verlauf']
   const match = /^\/v1\/steuerjahre\/\d{4}\/(.+)$/.exec(clean)
   return match?.[1]?.split('/') ?? []

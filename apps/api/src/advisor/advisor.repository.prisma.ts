@@ -126,10 +126,10 @@ export class PrismaAdvisorRepository implements AdvisorRepository {
     return rows.map(toRecord)
   }
 
-  async listReceiptDrafts(userId: string, messageIds?: readonly string[]): Promise<ReceiptDraftRecord[]> {
+  async listReceiptDrafts(userId: string, messageIds?: readonly string[], taxYear?: number): Promise<ReceiptDraftRecord[]> {
     // Only the drafts' metadata column of the owl's answers: the message text is never selected.
     const rows = await this.prisma.advisorChatMessage.findMany({
-      where: { userId, role: 'assistant', metaJson: { not: null }, ...(messageIds ? { id: { in: [...messageIds] } } : {}) },
+      where: { userId, role: 'assistant', metaJson: { not: null }, ...(taxYear === undefined ? {} : { taxYear }), ...(messageIds ? { id: { in: [...messageIds] } } : {}) },
       orderBy: { createdAt: 'asc' },
       select: { id: true, taxYear: true, metaJson: true },
     })

@@ -31,7 +31,9 @@ describe('Cockpit review and preview', () => {
       get('entwurf/calendar', { revision: 1, payload: { days: ['2025-01-02','2025-01-03'].map(date => ({...row,date})), applied: null } }),
       http.put(api + 'arbeitsweg', () => { saved(); return HttpResponse.json({}) }),
     ])
-    fireEvent.click(await screen.findByTestId('cockpit-review-now'))
+    const review = await screen.findByTestId('cockpit-review-now')
+    expect(screen.getByText(/1 Tag Unterschied/)).toBeTruthy()
+    fireEvent.click(review)
     expect(screen.getByTestId('cockpit-review-editor').textContent).toMatch(/1 Fahrtag.*2 Fahrtage/)
     fireEvent.click(screen.getByTestId('cockpit-review-later'))
     fireEvent.click(screen.getByTestId('cockpit-read'))
@@ -51,7 +53,8 @@ describe('Cockpit review and preview', () => {
     setup([
       http.get(api + 'arbeitsweg', () => reply(data())),
       get('entwurf/calendar', { revision: 1, payload: null }),
-      http.post(api + 'steuerschaetzung/vorschau', () => reply({ kind: 'spanne', result: { from: 482, to: 553 } })),
+      get('steuerschaetzung', { ...estimate, churchTaxOpen: true }),
+      http.post(api + 'steuerschaetzung/vorschau', () => reply({ kind: 'spanne', churchTaxOpen: true, result: { from: 482, to: 553 } })),
       http.put(api + 'arbeitsweg', async ({ request }) => {
         const input = await request.json() as { travelDays: number }
         saved.push([request.headers.get('x-case-revision'), input])
@@ -67,6 +70,7 @@ describe('Cockpit review and preview', () => {
     expect(screen.queryByTestId('review-impact')).toBeNull()
     fireEvent.change(field, { target: { value: '210' } })
     expect((await screen.findByTestId('review-impact')).textContent).toMatch(/482.*553/)
+    expect(screen.getAllByText('Kirchensteuer noch nicht eingerechnet')).toHaveLength(1)
     expect(saved).toEqual([])
     fireEvent.click(screen.getByTestId('review-accept'))
     fireEvent.click(await screen.findByTestId('review-undo'))
@@ -94,6 +98,25 @@ describe('Cockpit review and preview', () => {
     await screen.findByTestId('review-impact')
     fireEvent.click(screen.getByTestId('review-accept'))
     await waitFor(() => expect(saved).toHaveBeenCalledWith('A', { familienzulagenImBruttolohn: false }))
+  })
+
+  it('recomputes a draft against a new assessment revision without changing what was entered', async () => {
+    let version = 1
+    const reply = (amount: number) => HttpResponse.json({ kind: 'spanne', result: { from: amount, to: amount } },
+      { headers: { 'x-case-revision': 'v' + version } })
+    const { client } = setup([
+      get('vermietung', { properties: [{ id: 'one', mieteinnahmen: { kind: 'erfasst', value: 14400 } }], status: { kind: 'bestimmt' } }),
+      http.get(api + 'steuerschaetzung', () => reply(version * 100)),
+      http.post(api + 'steuerschaetzung/vorschau', () => reply(version * 110)),
+    ])
+    fireEvent.click(await screen.findByTestId('cockpit-read'))
+    fireEvent.click(await screen.findByTestId('review-rent-one'))
+    fireEvent.change(await screen.findByTestId('review-rent'), { target: { value: '13100' } })
+    expect((await screen.findByTestId('review-impact')).textContent).toContain('110')
+    version++
+    await act(async () => { await client.invalidateQueries({ queryKey: ['/v1/steuerjahre/2025/steuerschaetzung'] }) })
+    await waitFor(() => expect(screen.getByTestId('review-impact').textContent).toContain('220'))
+    expect((screen.getByTestId('review-rent') as HTMLInputElement).value).toBe('13100')
   })
 
   it('converts rent only for the months selected, leaves cents intact, and keeps a later change on undo', async () => {
@@ -138,6 +161,11 @@ describe('Cockpit review and preview', () => {
       get('lstb', { bruttoarbeitslohn: captured, lohnsteuer: captured, sozialversicherung: captured }),
     )
     renderWithQuery(<CockpitScreen taxYear={year} onOpenTile={open} onOpenSubmission={print} />)
+    const overview = await screen.findByTestId('summary-lstb-A')
+    expect(overview.textContent).toContain('52.000,25')
+    fireEvent.click(overview)
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'lstb' }), true)
+    open.mockClear()
     fireEvent.click(await screen.findByTestId('cockpit-read'))
     const salary = await screen.findByTestId('review-lstb-A')
     expect(salary.textContent).toMatch(/52.000,25/)
@@ -168,12 +196,60 @@ describe('Cockpit review and preview', () => {
     expect(await screen.findAllByTestId('review-evidence')).toHaveLength(1)
   })
 
+  it.each([['familienzulagenChf', '2400.01'], ['bruttolohn-total', '79999.99']])('flags a mismatched %s in the scan, independently of inclusion', async (field, value) => {
+    const gross = { id: 'bruttolohn-total', kind: 'erfasst', value: 80000 }
+    const { client } = setup([
+      get('ch-lohnausweis', { fields: [gross], nGre: { familienzulagenChf: 2400, familienzulagenImBruttolohn: true } }),
+      http.get('*/v1/belege/prueffelder/2025', () => HttpResponse.json([{ id: 'scan', pendingFields: [
+        { screen: 'chLohnausweis', field, value, taxYear: year, person: 'A', instance: null },
+      ], hasFile: true }])),
+    ], true)
+    fireEvent.click(await screen.findByTestId('cockpit-review-now'))
+    expect(await screen.findByTestId('review-scan-warning')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('review-included'))
+    fireEvent.click(screen.getByTestId('review-accept'))
+    await screen.findByText('Bisherige Angabe bestätigt')
+    fireEvent.click(screen.getByText('Zum Cockpit'))
+    expect(screen.queryByTestId('cockpit-review-now')).toBeNull()
+    gross.value += 1
+    await act(async () => { await client.invalidateQueries() })
+    expect(await screen.findByTestId('cockpit-review-now')).toBeTruthy()
+  })
+
+  it('preserves the monthly draft through rotation and a background evidence check', async () => {
+    const { client } = setup([get('vermietung', { properties: [{ id: 'one', mieteinnahmen: { kind: 'erfasst', value: 14400 } }], status: { kind: 'bestimmt' } })])
+    fireEvent.click(await screen.findByTestId('cockpit-read'))
+    fireEvent.click(await screen.findByTestId('review-rent-one'))
+    fireEvent.click(await screen.findByTestId('review-monthly'))
+    const field = screen.getByTestId('review-rent') as HTMLInputElement
+    fireEvent.change(field, { target: { value: '800,25' } })
+    let finish!: () => void
+    const pause = new Promise<void>(resolve => { finish = resolve })
+    server.use(http.get('*/v1/belege/prueffelder/2025', async () => { await pause; return HttpResponse.json([]) }))
+    try {
+      Object.defineProperty(document.documentElement, 'clientWidth', { value: 1440, configurable: true })
+      act(() => { window.dispatchEvent(new Event('resize')) })
+      await screen.findByTestId('cockpit-beside')
+      expect(screen.getByTestId('review-rent')).toBe(field)
+      void client.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
+      await screen.findByTestId('review-refreshing')
+      expect(screen.getByTestId('review-rent')).toBe(field)
+      expect(field.value).toBe('800,25')
+    } finally {
+      finish()
+      Reflect.deleteProperty(document.documentElement, 'clientWidth')
+      act(() => { window.dispatchEvent(new Event('resize')) })
+    }
+    await waitFor(() => expect(screen.queryByTestId('review-refreshing')).toBeNull())
+    expect(screen.getByTestId('review-rent')).toBe(field)
+  })
+
   it('leaves a contradictory Swiss payslip open and never proposes the opposite assignment', async () => {
     const preview = vi.fn()
     const field = { screen: 'chLohnausweis', field: 'familienzulagenImBruttolohn', value: 'true', taxYear: year, person: 'A', instance: null }
     setup([
       get('ch-lohnausweis', { fields: [], nGre: { familienzulagenChf: 2400, familienzulagenImBruttolohn: null } }),
-      http.get('*/v1/belege', () => HttpResponse.json({ items: [{ id: 'pay', filledFields: [field], hasFile: true }], nextCursor: null, counts: { total: 1, open: 0, unassigned: 0, folders: {}, proposals: [] } })),
+      http.get('*/v1/belege/prueffelder/2025', () => HttpResponse.json([{ id: 'pay', filledFields: [field], hasFile: true }])),
       http.post(api + 'steuerschaetzung/vorschau', () => { preview(); return HttpResponse.json({ kind: 'offen' }) }),
     ], true)
     fireEvent.click(await screen.findByTestId('cockpit-review-now'))
@@ -187,7 +263,7 @@ describe('Cockpit review and preview', () => {
     const field = { screen: 'vermietung', field: 'mieteinnahmen', value: '1200', taxYear: year, person: 'A', instance: 'one' }
     setup([
       get('vermietung', { properties: [{ id: 'one', mieteinnahmen: { kind: 'erfasst', value: 14400 } }], status: { kind: 'bestimmt' } }),
-      http.get('*/v1/belege', () => HttpResponse.json({ items: [{ id: 'contract', pendingFields: [field], hasFile: true }], nextCursor: null, counts: { total: 1, open: 0, unassigned: 0, folders: {}, proposals: [] } })),
+      http.get('*/v1/belege/prueffelder/2025', () => HttpResponse.json([{ id: 'contract', pendingFields: [field], hasFile: true }])),
       http.post(api + 'steuerschaetzung/vorschau', () => HttpResponse.json(estimate, { headers: { 'x-case-revision': 'v1' } })),
     ])
     fireEvent.click(await screen.findByTestId('cockpit-review-now'))
@@ -202,7 +278,7 @@ describe('Cockpit review and preview', () => {
     const items = [{ id: 'initial', pendingFields: [{ ...field, actionId: 'old' }], hasFile: true }]
     const { client } = setup([
       get('vermietung', { properties: [{ id: 'one', mieteinnahmen: { kind: 'erfasst', value: 14400 } }], status: { kind: 'bestimmt' } }),
-      http.get('*/v1/belege', () => HttpResponse.json({ items, nextCursor: null, counts: { total: items.length, open: 0, unassigned: 0, folders: {}, proposals: [] } })),
+      http.get('*/v1/belege/prueffelder/2025', () => HttpResponse.json(items)),
     ])
     fireEvent.click(await screen.findByTestId('cockpit-review-now'))
     fireEvent.click(await screen.findByTestId('review-accept'))
@@ -289,7 +365,8 @@ describe('Cockpit review and preview', () => {
       get('arbeitsweg', { inputs: { workdays: [1,2,3,4,5], periodTo: '31.08.2025', secondFrom: '01.09.2025', secondOneWayKm: 70, secondTravelDays: 2 } }),
       get('entwurf/calendar', { revision: 1, payload: { days: [day], applied: null } }),
     ])
-    await screen.findByTestId('cockpit-review-now')
+    fireEvent.click(await screen.findByTestId('cockpit-review-later'))
+    expect((await screen.findByTestId('summary-days-A-1')).textContent).toContain('Noch offen')
     fireEvent.click(screen.getByTestId('cockpit-read'))
     expect(screen.getByTestId('review-days-A-1').textContent).toContain('noch offen')
     fireEvent.click(screen.getByTestId('review-days-A-1'))
@@ -308,8 +385,8 @@ describe('Cockpit review and preview', () => {
     let unavailable = true
     setup([
       get('ch-lohnausweis', { fields: [], nGre: { familienzulagenChf: 2400, familienzulagenImBruttolohn: null } }),
-      http.get('*/v1/belege', () => unavailable ? HttpResponse.json({}, { status: 503 }) :
-        HttpResponse.json({ items: [], nextCursor: null, counts: { total: 0, open: 0, unassigned: 0, folders: {}, proposals: [] } })),
+      http.get('*/v1/belege/prueffelder/2025', () => unavailable ? HttpResponse.json({}, { status: 503 }) :
+        HttpResponse.json([])),
     ], true)
     fireEvent.click(await screen.findByTestId('cockpit-review-now'))
     const retry = await screen.findByText('Erneut versuchen')

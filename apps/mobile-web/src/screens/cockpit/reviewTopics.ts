@@ -27,7 +27,7 @@ export type Topic = {
   explanation: string
   action: string
   reason: string
-  data: Journey | { kind: 'rent'; propertyId: string; field: RentalFieldDto } | { kind: 'allowance'; saved: boolean | null; gross: string; amount: string }
+  data: Journey | { kind: 'rent'; propertyId: string; field: RentalFieldDto } | { kind: 'allowance'; saved: boolean | null; gross: string; amount: string; amountChf: number; grossChf: number | null }
 }
 
 export function travel(tr: Tr, count: number | null) {
@@ -50,13 +50,15 @@ function routes(tr: Tr, year: number, person: Person, inputs: CommuteInputsDto, 
     const count = unresolved || !rows.length ? null : second ? counts.annual.second : counts.annual.first
     const calculated = split ? calculatedWays?.[number - 1]?.commuteDays ?? null : derived ?? null
     const distance = (second ? inputs.secondOneWayKm : inputs.oneWayKm) ?? null
-    const value = travel(tr, saved ?? calculated)
+    const prior = saved ?? calculated
+    const value = travel(tr, prior)
+    const gap = count !== null && prior !== null ? Math.abs(count - prior) : 0
     return {
       id: 'days-' + person + '-' + number, person, value,
       label: split ? tr('cockpit.reading.route', { number }) : tr('cockpit.reading.way'),
       needsCheck: count !== null && count !== (saved ?? calculated),
       question: tr('cockpit.reading.dayQuestion'),
-      explanation: tr('cockpit.reading.dayInfo', { before: value, after: travel(tr, count) }),
+      explanation: (gap ? tr('cockpit.reading.dayGap', { count: gap }) + ' ' : '') + tr('cockpit.reading.dayInfo', { before: value, after: travel(tr, count) }),
       action: tr('cockpit.reading.dayCheck'),
       reason: tr('cockpit.reading.dayWhy'),
       data: { kind: 'days', saved, count, dates, second, calculated, distance, unresolved },
@@ -82,7 +84,7 @@ function allowance(tr: Tr, person: Person, ch?: ChSalaryCertificateResponseDto |
     explanation: tr('cockpit.reading.chIntro', { person }),
     reason: tr('grenzgaenger.nGre.felder.familienzulagenImBruttolohnHilfe'),
     action: tr('cockpit.reading.checkAllowance'),
-    data: { kind: 'allowance', saved, amount, gross: gross == null ? tr('cockpit.reading.open') : formatChf(gross) },
+    data: { kind: 'allowance', saved, amount, amountChf: value, grossChf: gross, gross: gross == null ? tr('cockpit.reading.open') : formatChf(gross) },
   }]
 }
 

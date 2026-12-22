@@ -10623,6 +10623,49 @@
         ]
       }
     },
+    "/v1/belege/prueffelder/{jahr}": {
+      "get": {
+        "operationId": "ReceiptController_review",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReceiptReviewDto"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
+          }
+        },
+        "summary": "Receipt fields for reviewing rental income and Swiss family allowances in one year",
+        "tags": [
+          "belege"
+        ]
+      }
+    },
     "/v1/belege/upload": {
       "post": {
         "operationId": "ReceiptController_upload",
@@ -26229,6 +26272,34 @@
           "items",
           "nextCursor",
           "counts"
+        ]
+      },
+      "ReceiptReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "hasFile": {
+            "type": "boolean"
+          },
+          "filledFields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptFilledFieldDto"
+            }
+          },
+          "pendingFields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptCandidateDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "hasFile",
+          "filledFields"
         ]
       },
       "CreateReceiptDto": {

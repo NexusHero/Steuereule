@@ -11,6 +11,7 @@ import { WIDE_CONTENT_MAX_WIDTH, FLOW_CONTENT_MAX_WIDTH, NARROW_CONTENT_MAX_WIDT
  */
 export type TypeRole =
   // Display (Geist) — titles and figures
+  | 'horizon' // the amount on a full-width result, scaled by the space beside the navigation
   | 'hero' // the refund figure
   | 'title' // the screen's own title, one per screen
   | 'headline' // a section heading inside a screen
@@ -40,6 +41,7 @@ const { font, size, weight } = tokens
 const displayLeading = (px: number): number => Math.round(px * 1.15)
 
 export const TYPE: Readonly<Record<TypeRole, TextStyle>> = {
+  horizon: { fontFamily: font.display, fontWeight: weight.fett, fontVariant: ['tabular-nums'] },
   hero: { fontFamily: font.display, fontWeight: weight.schwer, fontSize: size.held, lineHeight: displayLeading(size.held) },
   title: { fontFamily: font.display, fontWeight: weight.schwer, fontSize: size['3xl'], lineHeight: displayLeading(size['3xl']) },
   headline: { fontFamily: font.display, fontWeight: weight.schwer, fontSize: size['2xl'], lineHeight: displayLeading(size['2xl']) },
@@ -62,6 +64,14 @@ export const TYPE: Readonly<Record<TypeRole, TextStyle>> = {
   figure: { fontFamily: font.mono, fontSize: size.m },
   figureStrong: { fontFamily: font.mono, fontWeight: weight.schwer, fontSize: size.l },
   code: { fontFamily: font.mono, fontWeight: weight.schwer, fontSize: size['3xl'] },
+}
+
+/** Fit a long grouped amount without truncating digits. The caller measures the stage, not the window. */
+export function horizonType(width: number, characters: number, compact: boolean, height: number): TextStyle {
+  const ideal = Math.min(width * 0.22, height * 0.2, 220)
+  const fit = width / Math.max(1, characters * 0.61)
+  const fontSize = Math.max(size.xl, Math.floor(Math.min(ideal, fit, compact ? size['3xl'] : 220)))
+  return { ...TYPE.horizon, fontSize, lineHeight: Math.ceil(fontSize * 1.07), letterSpacing: -fontSize * 0.035 }
 }
 
 /**
