@@ -3,9 +3,9 @@ import { pathToFileURL } from 'node:url'
 
 const day = 86400000
 function utc(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)) return NaN
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)) return Number.NaN
   const time = Date.parse(value)
-  return Number.isFinite(time) && new Date(time).toISOString() === value.replace('Z', '.000Z') ? time : NaN
+  return Number.isFinite(time) && new Date(time).toISOString() === value.replace('Z', '.000Z') ? time : Number.NaN
 }
 
 // A calendar month, clamped to the last day of the target month.

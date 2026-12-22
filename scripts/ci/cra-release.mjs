@@ -7,23 +7,29 @@ import { decisions } from './cra-policy.mjs'
 
 const { GITHUB_REPOSITORY: repo, GITHUB_SHA: sha, GITHUB_REF_NAME: tag, GITHUB_RUN_ID: run } = process.env
 const identity = { repo, sha, tag }
-const root = process.argv[2]
-const output = join(root, 'report')
-const now = new Date()
-const read = file => readFileSync(join(root, file))
+const mode = process.argv[2]
+if (process.argv.length > 3 || ![undefined, '--notice', '--template', '--recheck'].includes(mode)) {
+  throw new Error('Expected no arguments, --notice, --template or --recheck')
+}
 const local = file => JSON.parse(readFileSync(new URL(file, import.meta.url)))
 const json = value => JSON.stringify(value, null, 2) + '\n'
 const digest = value => createHash('sha256').update(value).digest('hex')
 
-if (root === '--notice') {
-  process.stdout.write(userNotice(JSON.parse(readFileSync(process.argv[3]))))
+if (mode === '--notice') {
+  process.stdout.write(userNotice(JSON.parse(readFileSync(0))))
   process.exit(0)
 }
 
-if (root === '--template') {
+if (mode === '--template') {
   process.stdout.write(json(template(identity, local('./security-evidence.json'))))
   process.exit(0)
 }
+
+// GitHub supplies the isolated job directory. The CLI accepts no file paths.
+const root = join(process.env.RUNNER_TEMP, 'cra')
+const output = join(root, 'report')
+const now = new Date()
+const read = file => readFileSync(join(root, file))
 
 function evaluate() {
   const operations = local('./security-evidence.json')
@@ -34,7 +40,7 @@ function evaluate() {
   }
   let inputs
   let report
-  if (process.argv[3] === '--recheck') {
+  if (mode === '--recheck') {
     const previous = JSON.parse(read('report/cra-release.json'))
     if (!run || previous.run !== run || previous.decision !== 'approved' ||
         previous.tag !== tag || previous.sha !== sha || previous.repo !== repo ||
@@ -88,7 +94,7 @@ const summary = [
   'Blockers — ' + (result.blockers.join(', ') || 'none'), '',
   'Internal release decision. Legal responsibility remains with the manufacturer.', '',
 ].join('\n')
-if (process.argv[3] !== '--recheck') {
+if (mode !== '--recheck') {
   mkdirSync(output, { recursive: true })
   writeFileSync(join(output, 'cra-release.json'), json(receipt))
   writeFileSync(join(output, 'cra-release.md'), summary)

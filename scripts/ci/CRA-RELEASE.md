@@ -31,7 +31,7 @@ Complete all fields before signing. Files on a public release are public. Use th
 Generate and review the German guide. Each signer uses their own signing system on exactly the same bytes. With OpenSSL 3 each signer runs the signing command independently, using role release or independent.
 
 ```bash
-node scripts/ci/cra-release.mjs --notice "$out/cra-approval.json" > "$out/cra-user-information.md"
+node scripts/ci/cra-release.mjs --notice < "$out/cra-approval.json" > "$out/cra-user-information.md"
 openssl pkeyutl -sign -rawin -inkey "$SIGNING_KEY" -in "$out/cra-approval.json" -out "$out/cra-$ROLE.sig"
 ```
 

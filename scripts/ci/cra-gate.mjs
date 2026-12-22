@@ -75,6 +75,15 @@ function reviewErrors(data, now) {
   return errors
 }
 
+function validContact(value) {
+  if (typeof value !== 'string' || value.length > 254 || /[\s<>]/.test(value)) return false
+  const parts = value.split('@')
+  if (parts.length !== 2 || !parts[0] || parts[0].length > 64) return false
+  const labels = parts[1].split('.')
+  return labels.length >= 2 && labels.every(label => /^[a-z0-9-]{1,63}$/i.test(label) &&
+    !label.startsWith('-') && !label.endsWith('-'))
+}
+
 export function verifyRelease({ identity, operations, report, now, keys, bytes, signatures, notice }) {
   const blockers = []
   if (report.sha !== identity.sha || report.repo !== identity.repo ||
@@ -108,7 +117,7 @@ export function verifyRelease({ identity, operations, report, now, keys, bytes, 
         data.operationsDigest !== hash(JSON.stringify(operations))) blockers.push('binding')
     if (![data.manufacturer, data.address, data.coordinator].every(value =>
       typeof value === 'string' && value.trim().length >= 3 && !/[\r\n<>]/.test(value)) ||
-      typeof data.contact !== 'string' || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(data.contact) ||
+      !validContact(data.contact) ||
       typeof data.website !== 'string' || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/?$/i.test(data.website) ||
       notice !== userNotice(data)) blockers.push('user-information')
     blockers.push(...reviewErrors(data, now))

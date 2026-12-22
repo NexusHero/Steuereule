@@ -48,7 +48,7 @@ jobs:
       - name: Collect the latest successful main push evidence for this commit
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/ci/cra-collect.sh "$RUNNER_TEMP/cra"
+        run: scripts/ci/cra-collect.sh
       - name: Download the signed release dossier
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,7 +63,7 @@ jobs:
           CRA_INDEPENDENT_PUBLIC_KEY: ${{ vars.CRA_INDEPENDENT_PUBLIC_KEY }}
         run: |
           set -eo pipefail
-          node scripts/ci/cra-release.mjs "$RUNNER_TEMP/cra" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/cra-release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Preserve the release decision
         if: '!cancelled()'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

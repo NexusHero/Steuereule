@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Read trusted main push runs, never PR check names or a report supplied by a release author.
 set -euo pipefail
-root="${1:?output directory required}"
+if [[ "$#" -ne 0 ]]; then
+  echo "This command takes no arguments." >&2
+  exit 2
+fi
+root="${RUNNER_TEMP:?}/cra"
 repo="${GITHUB_REPOSITORY:?}"
 sha="${GITHUB_SHA:?}"
 api="repos/$repo/actions"

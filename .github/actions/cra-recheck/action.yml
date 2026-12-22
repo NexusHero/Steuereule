@@ -12,4 +12,4 @@ runs:
       env:
         CRA_RELEASE_PUBLIC_KEY: ${{ vars.CRA_RELEASE_PUBLIC_KEY }}
         CRA_INDEPENDENT_PUBLIC_KEY: ${{ vars.CRA_INDEPENDENT_PUBLIC_KEY }}
-      run: node scripts/ci/cra-release.mjs "$RUNNER_TEMP/cra" --recheck
+      run: node scripts/ci/cra-release.mjs --recheck

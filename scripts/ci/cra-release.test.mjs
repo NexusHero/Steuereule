@@ -133,14 +133,14 @@ test('signed evidence cannot override missing or failed technical checks and sca
 test('the public release command returns failure and both reports even after evidence collection failed', t => {
   const dir = mkdtempSync(join(tmpdir(), 'cra-report-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  const run = spawnSync(process.execPath, ['scripts/ci/cra-release.mjs', dir], {
-    env: { GITHUB_REPOSITORY: repo, GITHUB_SHA: sha, GITHUB_REF_NAME: tag }, encoding: 'utf8',
+  const run = spawnSync(process.execPath, ['scripts/ci/cra-release.mjs'], {
+    env: { RUNNER_TEMP: dir, GITHUB_REPOSITORY: repo, GITHUB_SHA: sha, GITHUB_REF_NAME: tag }, encoding: 'utf8',
   })
   assert.equal(run.status, 1)
-  const report = JSON.parse(readFileSync(join(dir, 'report/cra-release.json')))
+  const report = JSON.parse(readFileSync(join(dir, 'cra/report/cra-release.json')))
   assert.equal(report.decision, 'blocked')
   assert.ok(report.blockers.includes('collection'))
-  assert.match(readFileSync(join(dir, 'report/cra-release.md'), 'utf8'), /blocked/)
+  assert.match(readFileSync(join(dir, 'cra/report/cra-release.md'), 'utf8'), /blocked/)
 })
 
 test('release evidence must come from recent main push jobs with recorded IDs', () => {
@@ -220,7 +220,7 @@ test('empty scanner envelopes cannot count as zero findings in a generated repor
 test('a complete isolated release passes, a replay from a different run or workflow fails', t => {
   const dir = mkdtempSync(join(tmpdir(), 'cra-signed-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  for (const sub of ['report', 'scans', 'ci', 'release']) mkdirSync(join(dir, sub))
+  for (const sub of ['cra', 'cra/report', 'cra/scans', 'ci', 'release']) mkdirSync(join(dir, sub))
   for (const file of ['cra-release.mjs', 'cra-incident.mjs', 'cra-gate.mjs', 'cra-policy.mjs', 'security-operations.mjs',
     'security-report.mjs', 'asvs-evidence.mjs', 'cra-catalogue.json', 'cra-user-information.md', '../release/guard.mjs']) {
     copyFileSync(new URL(file, import.meta.url), join(dir, 'ci', file))
@@ -241,22 +241,22 @@ test('a complete isolated release passes, a replay from a different run or workf
   const put = (file, value) => writeFileSync(join(dir, file), JSON.stringify(value))
   put('ci/security-evidence.json', records)
   const { bytes, signatures } = signed(data)
-  writeFileSync(join(dir, 'report/cra-approval.json'), bytes)
-  writeFileSync(join(dir, 'report/cra-user-information.md'), userNotice(data))
-  writeFileSync(join(dir, 'report/cra-release.sig'), signatures[0])
-  writeFileSync(join(dir, 'report/cra-independent.sig'), signatures[1])
-  for (const name of ['repo', 'api', 'web']) put('scans/sbom-' + name + '.cdx.json', {
+  writeFileSync(join(dir, 'cra/report/cra-approval.json'), bytes)
+  writeFileSync(join(dir, 'cra/report/cra-user-information.md'), userNotice(data))
+  writeFileSync(join(dir, 'cra/report/cra-release.sig'), signatures[0])
+  writeFileSync(join(dir, 'cra/report/cra-independent.sig'), signatures[1])
+  for (const name of ['repo', 'api', 'web']) put('cra/scans/sbom-' + name + '.cdx.json', {
     bomFormat: 'CycloneDX', specVersion: '1.6', components: [{ type: 'library', name: 'sample' }],
   })
-  for (const name of ['api', 'web']) put('scans/trivy-' + name + '.json', { Results: [{ Target: name }] })
-  for (const name of ['baseline', 'api', 'api-authenticated']) put('scans/zap-' + name + '.json', { site: [{ alerts: [] }] })
-  put('scans/dependabot-alerts.json', [])
-  put('scans/dependency-audit.json', { blocking: [], accepted: [], expired: [] })
+  for (const name of ['api', 'web']) put('cra/scans/trivy-' + name + '.json', { Results: [{ Target: name }] })
+  for (const name of ['baseline', 'api', 'api-authenticated']) put('cra/scans/zap-' + name + '.json', { site: [{ alerts: [] }] })
+  put('cra/scans/dependabot-alerts.json', [])
+  put('cra/scans/dependency-audit.json', { blocking: [], accepted: [], expired: [] })
   const jobs = [...new Set(catalogue.requirements.flatMap(r => r.evidence.map(e => e.check).filter(Boolean)))]
     .map((name, id) => ({ id: id + 1, name, status: 'completed', conclusion: 'success', completed_at: time.toISOString() }))
-  put('inputs.json', { complete: true, sha, repo, jobs })
-  const launch = (args, env) => spawnSync(process.execPath, [join(dir, 'ci/cra-release.mjs'), dir, ...args], {
-    encoding: 'utf8', env: { GITHUB_REPOSITORY: repo, GITHUB_SHA: sha, GITHUB_REF_NAME: tag, GITHUB_RUN_ID: '19',
+  put('cra/inputs.json', { complete: true, sha, repo, jobs })
+  const launch = (args, env) => spawnSync(process.execPath, [join(dir, 'ci/cra-release.mjs'), ...args], {
+    encoding: 'utf8', env: { GITHUB_REPOSITORY: repo, GITHUB_SHA: sha, GITHUB_REF_NAME: tag, GITHUB_RUN_ID: '19', RUNNER_TEMP: dir,
       GITHUB_WORKFLOW_REF: repo + '/.github/workflows/release.yml@refs/tags/' + tag,
       CRA_RELEASE_PUBLIC_KEY: keys[0], CRA_INDEPENDENT_PUBLIC_KEY: keys[1], ...env },
   })
@@ -287,4 +287,14 @@ test('the public release keeps a versioned decision independently of expiring CI
   assert.match(archive, /cra-release-\$\{\{ github.run_attempt \}\}/)
   assert.match(archive, /gh release upload "\$TAG" "\$receipt"/)
   assert.doesNotMatch(archive, /"\$receipt".*--clobber/)
+})
+
+test('the release command accepts data on stdin and refuses input or output paths', () => {
+  const script = 'scripts/ci/cra-release.mjs'
+  const result = spawnSync(process.execPath, [script, '--notice'], { input: JSON.stringify(approved()), encoding: 'utf8' })
+  assert.equal(result.status, 0)
+  assert.equal(result.stdout, userNotice(approved()))
+  assert.equal(spawnSync(process.execPath, [script, '--notice', 'untrusted.json']).status, 1)
+  assert.equal(spawnSync(process.execPath, [script, 'arbitrary-path']).status, 1)
+  assert.equal(spawnSync('bash', ['scripts/ci/cra-collect.sh', 'untrusted'], { env: { PATH: process.env.PATH }, encoding: 'utf8' }).status, 2)
 })
