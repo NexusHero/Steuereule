@@ -118,3 +118,18 @@ it('respects the employment interval on an annual certificate without needing a 
   expect(planIncome(2026,[first,{...second,to:'2026-11-30'}]).total).toBe(2440000)
   expect(planIncome(2026,[{...first,from:'2026-07-01'},{...second,from:'2026-01-01',to:'2026-06-30'}]).total).toBe(1640000)
 })
+
+it('never loses months outside the certificate, even when the default job number was kept',()=>{
+  const janOct:PlannedIncome={...salary,to:'2026-10-31',pay:{cent:asCents(200000)}}
+  const yearEnd:PlannedIncome={...salary,from:'2026-11-01',to:'2026-12-31',source:'annual',
+    pay:{rappen:asRappen(400000),rate:1.10,rateSource:'document'}}
+  for(const period of [janOct,{...janOct,to:'2026-12-31'}]) {
+    for(const proof of [yearEnd,{...yearEnd,pay:{cent:asCents(440000)}}]) {
+      const income = [period,proof,{...janOct,source:'bonus' as const,from:janOct.to}]
+      expect(planIncome(2026,income).total).toBe(2640000)
+      expect(planIncome(2026,income.toReversed()).total).toBe(2640000)
+    }
+  }
+  expect(planIncome(2026,[janOct,yearEnd]).total).toBe(2440000)
+  expect(planIncome(2026,[{...janOct,to:'2026-12-31'},{...yearEnd,from:'2026-04-01',to:'2026-06-30'}]).total).toBe(2240000)
+})

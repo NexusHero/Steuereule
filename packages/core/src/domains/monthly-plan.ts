@@ -25,31 +25,52 @@ function asEuro(row: PlannedIncome, days = 1, duration = 1) {
   return 'cent' in pay ? scaled : convertRappen(asRappen(scaled), pay.rate!)
 }
 
-// Preserve the dates on a partial-year certificate as a covered interval.
-// A generic full-year total supplies no evidence about the month of the switch.
-function employmentPeriods(rows: PlannedIncome[]) {
-  return rows.flatMap(row => {
-    if (row.source !== 'annual') return [row]
-    if (row.from.endsWith('-01-01') && row.to.endsWith('-12-31')) return []
-    return [{...row,source:'plan' as const}]
-  })
+type Period = PlannedIncome & { certified?: boolean }
+const fullYear = (row: PlannedIncome) => row.from.endsWith('-01-01') && row.to.endsWith('-12-31')
+const adjacent = (date: string, offset: -1 | 1) =>
+  new Date(Date.parse(date) + offset * 86400000).toISOString().slice(0, 10)
+
+// A partial certificate supersedes only the intersection of its dates with
+// this job's pay. Preserve other dates, including one-off payments.
+function outsideCertificate(row: PlannedIncome, proof: PlannedIncome): PlannedIncome[] {
+  if (row.job !== proof.job || row.to < proof.from || row.from > proof.to) return [row]
+  return [
+    ...(row.from < proof.from ? [{...row,to:adjacent(proof.from,-1)}] : []),
+    ...(row.to > proof.to ? [{...row,from:adjacent(proof.to,1)}] : []),
+  ]
 }
 
-function sliceMonth(year: number, month: number, rows: PlannedIncome[], covered: Set<string>, prior?: Cents) {
+function employmentPeriods(rows: PlannedIncome[], proofs: PlannedIncome[]): Period[] {
+  let periods = rows.filter(r=>r.source !== 'annual')
+  const paid: Period[] = []
+  for (const proof of proofs) {
+    if (fullYear(proof)) {
+      // A full-year amount has no information about the month of a switch.
+      for (const r of periods) if (r.job === proof.job) paid.push({...r,certified:true})
+      periods = periods.filter(r=>r.job !== proof.job)
+    } else {
+      periods = periods.flatMap(r=>outsideCertificate(r,proof))
+      paid.push({...proof,source:'plan',certified:true})
+    }
+  }
+  return [...periods,...paid]
+}
+
+function sliceMonth(year: number, month: number, rows: Period[], prior?: Cents) {
   const end = new Date(Date.UTC(year, month, 0))
   const to = end.toISOString().slice(0, 10)
   const from = to.slice(0, 8) + '01'
   const duration = end.getUTCDate()
-  const active = rows.filter(r => !covered.has(r.job) && r.to >= from && r.from <= to)
+  const active = rows.filter(r => !r.certified && r.to >= from && r.from <= to)
   const regular = active.filter(r => r.source !== 'bonus').sort((a,b) => a.from.localeCompare(b.from))
   if (regular.some((row, i) => i > 0 && regular[i - 1]!.to >= row.from)) return { amount: null, projected: false, issue: 'overlap' as const }
   let projected = false
   // A certificate replaces amounts, not employment dates. Keep its periods in
   // the timeline so the previous job cannot be projected into an already paid month.
-  const occupied = rows.some(r => covered.has(r.job) && r.source !== 'annual' && r.source !== 'bonus' && r.to >= from && r.from <= to)
+  const occupied = rows.some(r => r.certified && r.source !== 'bonus' && r.to >= from && r.from <= to)
   if (!regular.length && !occupied) {
     const latest = rows.filter(r => (r.source === 'actual' || r.source === 'plan') && r.to < from).sort((a,b) => b.to.localeCompare(a.to))[0]
-    if (latest?.source === 'actual' && !covered.has(latest.job)) {
+    if (latest?.source === 'actual' && !latest.certified) {
       projected = true
       active.push({ ...latest, from, to })
     } else if (prior !== undefined) {
@@ -80,13 +101,13 @@ export function planIncome(year: number, inputs: readonly PlannedIncome[], fallb
     if (rows.some(r => !isIsoDate(r.from) || !isIsoDate(r.to) || r.from > r.to || !r.from.startsWith(year + '-') || !r.to.startsWith(year + '-') ||
         (r.source === 'bonus' && r.from !== r.to))) { issues.add('dates'); continue }
     const proof = rows.filter(r => r.source === 'annual')
-    const jobs = new Set(proof.map(r => r.job))
+    const overlap = proof.some((a,i) => proof.slice(i+1).some(b=>a.job===b.job && a.from<=b.to && a.to>=b.from))
     const confirmed = proof.map(r => asEuro(r))
-    if (jobs.size !== proof.length) issues.add('overlap')
+    if (overlap) issues.add('overlap')
     if (confirmed.includes(null)) issues.add('rate')
-    const periods = employmentPeriods(rows)
+    const periods = employmentPeriods(rows,proof)
     const figures = months.map((month, i) => {
-      const slice = sliceMonth(year, i + 1, periods, jobs, proof.length ? undefined : fallback[kind])
+      const slice = sliceMonth(year, i + 1, periods, proof.length ? undefined : fallback[kind])
       if (slice.issue) issues.add(slice.issue)
       month.amount = asCents(month.amount + (slice.amount ?? 0))
       if (slice.projected) month.projected = true
@@ -157,7 +178,9 @@ function projectPerson(year: number, entry: PlanningPerson) {
     const restrict = proof.kind === 'wage' && jobs.size > 1 && proof.currency !== 'both'
     for (const row of matching) if (!restrict || actual.has(row.job)) {
       const i = rows.indexOf(row)
-      rows.splice(i,1,...employmentPeriods([row]).map(period=>({...period,job:''})))
+      if (row.source !== 'annual') rows[i] = {...row,job:''}
+      else if (fullYear(row)) rows.splice(i,1)
+      else rows[i] = {...row,job:'',source:'plan'}
     }
     rows.push({ kind: proof.kind, pay: { cent: proof.cent }, job: '', percent: FULL_PERCENT,
       from: year + '-01-01', to: year + '-12-31', source: 'annual' })
