@@ -8,10 +8,11 @@ import { APP_NS } from '../../i18n/resources'
 
 const pairs = [['eule', 'office'], ['eule', 'advisor'], ['advisor', 'office']] as const
 type Column = typeof pairs[number][number]
+type Names = Record<Column, string>
 type Props = {
   year: number
   sources: Record<Column, ComparisonValues>
-  names: Record<Column, string>
+  names: Names
   label: (id: keyof ComparisonValues) => string
 }
 

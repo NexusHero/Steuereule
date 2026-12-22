@@ -69,7 +69,7 @@ function Editor({ preview, refresh, drafts }: Props & { drafts: Draft[] }) {
     <View style={{ gap: theme.space.s3 }}>
       <Text style={style}>{t('monthly.intro', { date: toGermanDate(preview.asOf) })}</Text>
       <View style={rowStyle}>{entries.map((p,i) => <Chip key={p.person} active={i === index} onPress={() => { if (invalidSaved) return; simulate(null); select(i) }}>{p.person}</Chip>)}</View>
-      {selected.evidence.map(e => <Text style={style} key={e.kind}>{t('monthly.' + e.kind)} · {amount(e.cent)} · {t(e.prior ? 'monthly.prior' : 'monthly.proof', {year: e.prior ? year - 1 : year})}
+      {selected.evidence.map(e => <Text style={style} key={e.kind}>{t(`monthly.${e.kind}`)} · {amount(e.cent)} · {t(e.prior ? 'monthly.prior' : 'monthly.proof', {year: e.prior ? year - 1 : year})}
         {e.rate ? ' · ' + formatNumberIn(i18n.language,e.rate,{maximumFractionDigits:8}) + ' EUR/CHF · ' + e.rateSource + ' · ' + e.rateMonth : ''}</Text>)}
       <Income key={index} year={year} data={data} change={draft.change} onTry={(month, row) => simulate({ month, row, snapshot })}
         locked={selected.evidence.some(e => !e.prior && e.kind === 'wage') || data.income.some(e => e.kind === 'wage' && e.source === 'annual')} />
@@ -103,7 +103,7 @@ function Summary({result, index, year, alternative, title}: {result: ReturnType<
   const r = result.reserve
   return <View style={{ flexGrow: 1, flexBasis: 240, gap: theme.space.s1 }} testID={alternative ? 'plan-alternative' : 'plan-current'}>
     <Text style={{ ...theme.type.labelStrong, color: theme.color.tinte }}>{title}</Text>
-    {p.issues.map(key => <Text style={body} key={key}>{t('monthly.' + key)}</Text>)}
+    {p.issues.map(key => <Text style={body} key={key}>{t(`monthly.${key}`)}</Text>)}
     {p.total !== null && <>
       {p.months.map((m,i) => m.amount !== 0 && <Text key={i} style={body}>{i+1}/{year} · {amount(m.amount)} {m.projected ? t('monthly.projected') : ''}</Text>)}
       <Text style={body}>{t('monthly.annual')} · {amount(p.total)}</Text>
@@ -130,7 +130,7 @@ function Income({ year, data, change, onTry, locked }: Edit & { onTry: (month: n
   const [fields, set] = useState({ from: '01.01.' + year, until: '31.12.' + year, pay: '', percent: '100', job: '1', rateLabel: '' })
   const [error, fail] = useState(false)
   const field = (name: keyof typeof fields) => {
-    const label = t('monthly.' + name, { currency: chf ? 'CHF' : 'EUR' })
+    const label = t(`monthly.${name}`, { currency: chf ? 'CHF' : 'EUR' })
     return <Input testID={'plan-' + name} value={fields[name]} onChange={v => set({...fields,[name]:v})} placeholder={label} accessibilityLabel={label} />
   }
   const regular = source === 'actual' || source === 'plan'
@@ -152,12 +152,12 @@ function Income({ year, data, change, onTry, locked }: Edit & { onTry: (month: n
   }
   return <>
     {data.income.map((r,i) => <View key={i}>
-      <Text style={style}>{t('monthly.' + r.kind)} · {t('monthly.' + r.source)} · {toGermanDate(r.from)} – {toGermanDate(r.to)} · {describe(r,i18n.language)}
-        {'rappen' in r.pay && ' · ' + t('monthly.' + r.pay.rateSource)}</Text>
+      <Text style={style}>{t(`monthly.${r.kind}`)} · {t(`monthly.${r.source}`)} · {toGermanDate(r.from)} – {toGermanDate(r.to)} · {describe(r,i18n.language)}
+        {'rappen' in r.pay && ' · ' + t(`monthly.${r.pay.rateSource}`)}</Text>
       <Button variant="ghost" onPress={() => change({...data,income:data.income.filter((_,n) => n !== i)})}>{t('monthly.remove')}</Button>
     </View>)}
-    <View style={rowStyle}>{planningKinds.map(k => <Chip key={k} active={k===kind} onPress={() => setKind(k)}>{t('monthly.'+k)}</Chip>)}</View>
-    <View style={rowStyle}>{(['actual','plan','annual','bonus'] as const).map(s => <Chip key={s} active={s===source} onPress={() => setSource(s)}>{t('monthly.'+s)}</Chip>)}</View>
+    <View style={rowStyle}>{planningKinds.map(k => <Chip key={k} active={k===kind} onPress={() => setKind(k)}>{t(`monthly.${k}`)}</Chip>)}</View>
+    <View style={rowStyle}>{(['actual','plan','annual','bonus'] as const).map(s => <Chip key={s} active={s===source} onPress={() => setSource(s)}>{t(`monthly.${s}`)}</Chip>)}</View>
     {field('job')}{source !== 'annual' && field('from')}{regular && field('until')}
     <View style={rowStyle}>{['EUR','CHF'].map(s => <Chip key={s} active={(s==='CHF')===chf} onPress={() => swiss(s==='CHF')}>{s}</Chip>)}</View>
     {regular && kind === 'wage' && <Text style={style}>{t('monthly.period')}</Text>}
@@ -196,7 +196,7 @@ function Payments({year, data, change, invalid}: Edit & { invalid: (value: boole
       <Button variant="ghost" onPress={() => {edit(i); set({due:toGermanDate(r.due)!,set:inputText(r.set),paid:inputText(r.paid)})}}>{t('monthly.edit')}</Button>
       <Button variant="ghost" disabled={index !== null} onPress={() => change({...data,rates:data.rates.filter((_,n) => i!==n)})}>{t('monthly.remove')}</Button>
     </View>)}
-    {(['due','set','paid'] as const).map(k => <Input key={k} testID={'plan-' + k} accessibilityLabel={t('monthly.'+k)} placeholder={t('monthly.'+k)}
+    {(['due','set','paid'] as const).map(k => <Input key={k} testID={'plan-' + k} accessibilityLabel={t(`monthly.${k}`)} placeholder={t(`monthly.${k}`)}
       value={fields[k]} onChange={v => set({...fields,[k]:v})} />)}
     <Button testID="plan-rate" variant="leise" onPress={apply}>{t('monthly.addRate')}</Button>
     <Text style={style}>{t('monthly.saved')}</Text>

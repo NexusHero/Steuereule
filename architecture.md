@@ -62,7 +62,6 @@ checks the exact edges and cycles.
 - onboarding/profileSaveFailure → useProfileSaveFailureMessage
 - pension/PensionerScreen → PensionerScreen
 - plausibility/useBlockingConflictHaptic → useBlockingConflictHaptic
-- plausibility/usePlausibility → usePlausibility
 - printout/GlassFormPreview → GlassFormPreview
 - printout/OfficialFormLink → OfficialFormLink
 - privacy/styles → makePrivacyStyles

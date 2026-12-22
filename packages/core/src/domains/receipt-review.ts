@@ -33,6 +33,26 @@ function problem(doc: Source, hasFields: boolean): Reason | null {
   return null
 }
 
+function indexSources(relevant: readonly Source[], year:number, originals: Map<string, Set<string>>) {
+  // A combined draft is repeated on each original. Group fields from the same
+  // set of originals, while preserving separate decisions on different files.
+  const proposalSources = new Map<string, Set<string>>()
+  for (const doc of relevant) {
+    if (doc.duplicateOf) continue
+    for (const field of doc.pendingFields ?? []) {
+      if (field.taxYear !== year || !field.actionId) continue
+      const ids = proposalSources.get(field.actionId) ?? new Set<string>()
+      proposalSources.set(field.actionId, ids.add(doc.id))
+    }
+    for (const field of doc.filledFields) {
+      if (field.taxYear !== year) continue
+      const key = target(field)
+      originals.set(key, (originals.get(key) ?? new Set()).add(doc.id))
+    }
+  }
+  return proposalSources
+}
+
 /** @pure-helper One live question per decision. Source names, values, OCR and paths never enter the shared summary. */
 export function receiptReview(year: number, sources: readonly Source[], links: readonly ReceiptLink[] = []) {
   const totals = { A: count(), B: count(), unassigned: count() }
@@ -55,14 +75,7 @@ export function receiptReview(year: number, sources: readonly Source[], links: r
     }
     return {...doc,filledFields}
   })
-  for (const doc of relevant) {
-    if (doc.duplicateOf) continue
-    for (const field of doc.filledFields) {
-      if (field.taxYear !== year) continue
-      const key = target(field)
-      originals.set(key, (originals.get(key) ?? new Set()).add(doc.id))
-    }
-  }
+  const proposalSources = indexSources(relevant, year, originals)
   for (const doc of relevant) {
     const pending = (doc.pendingFields ?? []).filter(f => f.taxYear === year)
     const fields = [...doc.filledFields.filter(f => f.taxYear === year), ...pending]
@@ -82,7 +95,7 @@ export function receiptReview(year: number, sources: readonly Source[], links: r
     for (const field of pending) {
       const previous = originals.get(target(field))
       const kind = field.choice === 'manual' ? 'manual' : field.choice === 'add' || field.choice === 'replace' || previous?.size ? 'choice' : 'confirm'
-      const key = JSON.stringify([field.person, field.screen, field.instance, field.period ?? null, kind, kind === 'confirm' ? doc.id : field.field])
+      const key = JSON.stringify([field.person, field.screen, field.instance, field.period ?? null, kind, kind === 'confirm' ? [...(proposalSources.get(field.actionId) ?? [doc.id])] : field.field])
       const row = questions.get(key) ?? { kind, owner: person([field], doc, year), receipts: [], actions: [] }
       row.receipts = [...new Set([...row.receipts, ...(previous ?? []), doc.id])]
       row.actions = [...new Set([...row.actions, field.actionId])]

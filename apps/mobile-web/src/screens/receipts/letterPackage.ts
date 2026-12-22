@@ -1,9 +1,13 @@
+import { appResources } from '../../i18n/resources'
 import { readReceiptInbox } from '../../lib/receipts/useReceiptInbox'
 import { LETTER_LIMITS, replySources, replyVersionInput, attachmentIds, letterIssues, type OfficeLetter, type ReplyAttachment } from '@steuereule/core'
 import { linkControllerGet, yearDraftControllerGet, type ReceiptResponseDto } from '@steuereule/api-client'
 import { storedReceiptFile } from '../../lib/receipts/storedReceiptFile'
 import { pageLines, paperPdf } from '../shared/documentExport'
 import { contentKey, fileBytes } from './folderImport'
+
+// The recipient is a German tax office, independent of the interface language.
+export const replyCopy = appResources.de.app.officeMail
 
 export type Source = ReplyAttachment & { doc: ReceiptResponseDto; extension: string }
 
@@ -20,18 +24,18 @@ function nameOf(source: Source, i: number) {
 export function replyPages(letter: OfficeLetter, year: number, list: Source[]) {
   const ids = attachmentIds(letter)
   const replies = letter.items.flatMap((item,i) => [
-    (i+1) + '. ' + item.task, item.text, ...item.files.map(f => 'Siehe Anlage ' + (ids.indexOf(f.id)+1)), '',
+    (i+1) + '. ' + item.task, item.text, ...item.files.map(f => replyCopy.pdfSee + ' ' + (ids.indexOf(f.id)+1)), '',
   ])
   const attachments = ids.map((id,i) => {
     const source = list.find(s => s.id === id)
-    if (!source) return (i+1) + '. [nicht verfügbar]'
+    if (!source) return (i+1) + '. ' + replyCopy.pdfUnavailable
     const points = letter.items.flatMap((task,j) => task.files.some(f => f.id === id) ? [j+1] : [])
-    return nameOf(source,i) + ' · ' + (source.kind || 'Nachweis') + ' · Punkt ' + points.join(', ')
+    return nameOf(source,i) + ' · ' + (source.kind || replyCopy.pdfProof) + ' · ' + replyCopy.pdfPoint + ' ' + points.join(', ')
   })
-  const head = [letter.office, 'Einkommensteuer ' + year, 'Aktenzeichen ' + letter.ref, '']
-  return { reply: pageLines([...head,'Sehr geehrte Damen und Herren,','','zu Ihrer Anfrage nehme ich wie folgt Stellung.', '',
-    ...replies, 'Mit freundlichen Grüßen', '', '_____________________________']),
-    index: pageLines([...head,...(attachments.length ? attachments : ['Keine Anlagen'])]) }
+  const head = [letter.office, replyCopy.pdfIncome + ' ' + year, replyCopy.pdfReference + ' ' + letter.ref, '']
+  return { reply: pageLines([...head,replyCopy.pdfDear,'',replyCopy.pdfIntro, '',
+    ...replies, replyCopy.pdfClosing, '', '_____________________________']),
+    index: pageLines([...head,...(attachments.length ? attachments : [replyCopy.pdfNone])]) }
 }
 
 export async function versionOf(letter: OfficeLetter, year: number, list: Source[]) {
@@ -63,8 +67,8 @@ export async function buildPackage(letter: OfficeLetter, year: number, revision:
   const list = await verify()
   const {reply,index} = replyPages(letter,year,list)
   const archive: Record<string,Uint8Array> = {
-    '01-Antwort.pdf': await paperPdf('Antwort auf Ihre Anfrage',reply),
-    '02-Anlagenverzeichnis.pdf': await paperPdf('Anlagenverzeichnis',index),
+    '01-Antwort.pdf': await paperPdf(replyCopy.pdfTitle,reply),
+    '02-Anlagenverzeichnis.pdf': await paperPdf(replyCopy.pdfTable,index),
   }
   let bytes = 0
   for (const [i,id] of attachmentIds(letter).entries()) {

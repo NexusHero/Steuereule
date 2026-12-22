@@ -2,9 +2,9 @@ import { lazy, Suspense, useState } from 'react'
 import { Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@steuereule/ui'
-import { APP_NS } from '../../../i18n/resources'
+import { APP_NS } from '../../i18n/resources'
 
-const Decisions = lazy(() => import('../ReceiptDecisions'))
+const Decisions = lazy(() => import('./ReceiptDecisions'))
 export function DecisionEntry({ year, focus }: { year: number; focus?: (id: string) => void }) {
   const { t } = useTranslation(APP_NS)
   const [open, setOpen] = useState(false)

@@ -8,7 +8,7 @@ import { ShellStateProvider } from '../../navigation/ShellState'
 import { SubmissionGateProvider } from '../../navigation/SubmissionGateContext'
 import { SubmissionScreen } from '../submission/SubmissionScreen'
 import { CockpitScreen } from '../cockpit/CockpitScreen'
-import { usePlausibility } from '../plausibility/usePlausibility'
+import { usePlausibility } from '../shared/usePlausibility'
 import { renderBusiness, useBusinessDefaults, useElsterForms, BASE_URL } from './businessTestKit'
 import { renderWithQuery } from '../../../test/test-render'
 

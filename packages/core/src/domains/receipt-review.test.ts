@@ -43,3 +43,12 @@ it('uses the same live receipt references for MCP and the app, keeping pending c
   expect(ready.totals.B.fields).toBe(1)
   expect(receiptReview(2025,[doc],[{...linked,receiptId:'other'}]).decisions[0]?.kind).toBe('read')
 })
+
+it('counts one shared proposal once and shows both originals without merging an independent gift', () => {
+  const sources = ['one','two','three'].map(id => ({
+    ...first, id, filledFields: [], pendingFields: [{ ...gift, actionId: id==='three' ? 'independent' : 'sum' }],
+  }))
+  const plan = receiptReview(2025, sources)
+  expect(plan.totals.A).toMatchObject({ files:3, fields:1, questions:2, confirmations:2 })
+  expect(plan.decisions[0]).toEqual({ owner:'A',kind:'confirm',actions:['sum'],receipts:['one','two'] })
+})

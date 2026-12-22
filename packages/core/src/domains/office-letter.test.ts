@@ -92,3 +92,10 @@ it('binds only authorised original files, objects and owners to a version',()=>{
   expect(letterIssues({...letter,items:[],office:'',due:''},2025)).toEqual(expect.arrayContaining(['recipient','deadline','task']))
   expect(letterIssues({...letter,items:[{...letter.items[0]!,task:''}]},2025)).toContain('task')
 })
+
+it('keeps a concrete request when a deadline appears inside the same sentence', () => {
+  const task = 'Bitte reichen Sie den Spendenbeleg bis zum 15.07.2026 nach.'
+  const letter = readRequest(['Anforderung Einkommensteuer 2025\n'+task], 2025)
+  expect(letter.due).toBe('2026-07-15')
+  expect(letter.items.map(t=>t.task)).toEqual([task])
+})

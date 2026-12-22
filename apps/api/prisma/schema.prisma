@@ -2195,8 +2195,7 @@ model YearDraft {
   taxYear   Int
   area      String
   revision  Int
-  /// @encrypted
-  payload   String?
+  payload   String?  /// @encrypted?mode=strict
   updatedAt DateTime @updatedAt
 
   @@unique([userId, taxYear, area])

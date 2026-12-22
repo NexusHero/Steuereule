@@ -1,5 +1,5 @@
 import { OfficeEntry } from './OfficeEntry'
-import { DecisionEntry } from '../receipts/public/DecisionEntry'
+import { DecisionEntry } from '../shared/DecisionEntry'
 import { type Assignment, useReceiptAssignments } from './useReceiptAssignments'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, ScrollView, View, Text } from 'react-native'

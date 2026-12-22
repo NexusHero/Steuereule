@@ -2,6 +2,12 @@
 // Text enums cannot carry an amount. For new string fields, explicitly review the named DTO.
 // Never regenerate this list from a changed schema during a contract check.
 export const nonMonetaryText: Record<string, string> = {
+  AnnualFigureDto: 'rateMonth rateSource',
+  AssumptionStepDto: 'missing rateSource',
+  PersonalForecastDto: 'gaps issues',
+  ReceiptCandidateDto: 'actionId effect field instance label period',
+  ReceiptLinkDto: 'field instance receiptId',
+  YearDraftDto: 'payload.applied.date payload.days.date payload.due payload.dueQuote payload.income.from payload.income.job payload.income.to payload.items.excerpt payload.items.files.hash payload.items.files.id payload.items.object payload.items.task payload.items.text payload.office payload.rates.due payload.ref payload.sent.day payload.sent.proof payload.sent.version',
   AcceptBankTransactionDto: 'account documentNumber eurPerChf taxKey text',
   AccountVerificationDto: 'deletionNotBefore',
   AcquisitionRelatedDto: 'windowEnd',
@@ -214,7 +220,7 @@ export const nonMonetaryText: Record<string, string> = {
   ReassignReceiptDto: 'holder rawText',
   ReassignReceiptResponseDto: 'holders',
   ReceiptDuplicateDto: 'fileName id uploadedAt',
-  ReceiptFilledFieldDto: 'actionId field instance label value',
+  ReceiptFilledFieldDto: 'actionId field instance label',
   ReceiptPageResponseDto: 'nextCursor',
   ReceiptProposalDto: 'id',
   ReceiptResponseDto: 'belegdatum fileName holders id kind mimeType zahlungsdatum',

@@ -9,11 +9,7 @@ import { APP_NS } from '../../i18n/resources'
 import type { FunnelPath } from '../shared/funnelPath'
 export type { FunnelPath } from '../shared/funnelPath'
 
-export function pathFromAnswers(answers: Readonly<Record<string, string | undefined>>): FunnelPath {
-  if (answers.job === 'Rente') return 'rente'
-  if (answers.ausland === 'Ja, in die Schweiz') return 'ch'
-  return 'angestellte'
-}
+export { pathFromAnswers } from '../shared/funnelPath'
 
 export type GuestTopic = 'kapital' | 'vermietung'
 

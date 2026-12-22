@@ -49,6 +49,15 @@ function eventTime(event: Event) {
   return { start, duration, utc }
 }
 
+function recurrenceIterator(rule: InstanceType<typeof ICAL.Recur> | null, start:Time, utc:boolean) {
+  // ical.js treats local DTSTART values as floating without a VTIMEZONE.
+  // Align the inclusive UTC cutoff with that wall clock, including DST on the cutoff date.
+  if (!utc && rule?.until?.toString().endsWith('Z')) {
+    rule.until = ICAL.Time.fromDateTimeString(localKey(rule.until.toString()))
+  }
+  return rule ? rule.iterator(start) : null
+}
+
 function expand(event: Event, scope: Scope, overrides: Set<string>, budget: { left: number }) {
   const kind = classify(event)
   if (!kind || /private|confidential/i.test(text(event, 'class')) || /cancelled/i.test(text(event, 'status'))) return null
@@ -61,7 +70,7 @@ function expand(event: Event, scope: Scope, overrides: Set<string>, budget: { le
       Object.keys(rule.parts).some(part => part !== 'BYDAY') || event.getAllProperties('rrule').length !== 1)) return null
   const exceptions = new Set(event.getAllProperties('exdate').flatMap(p => p.getValues().map(v => localKey(String(v)))))
   const dates = new Set<string>()
-  const iter = rule ? rule.iterator(start) : null
+  const iter = recurrenceIterator(rule, start, utc)
   for (let recurring: Time | null = iter ? iter.next() : start; recurring; recurring = iter?.next() ?? null) {
     if (--budget.left < 0) throw new RangeError()
     const time = wall(recurring)

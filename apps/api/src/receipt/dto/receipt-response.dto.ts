@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { RECEIPT_PROCESSING_STATES, RECEIPT_READ_REASONS, SCREENS, type ReceiptProcessingState, type ReceiptReadReason, type Screen } from '@steuereule/core'
+import { moneyUnit } from '../../common/money-unit.js'
 import { AssignmentDto } from './assignment.dto.js'
 
 /** What became of a Beleg (ADR-0097 §1): derived by core's `receiptProcessingFromFacts`, never stored. */
@@ -60,7 +61,7 @@ export class ReceiptFilledFieldDto {
   @ApiProperty({ type: String, example: 'Spendenbeleg', description: 'The draft’s label, for „Dieser Beleg hat Spenden … gefüllt“.' })
   label!: string
 
-  @ApiProperty({ type: String, example: '3135', description: 'The raw value the draft wrote (an amount in whole units, `Ja`, a date). For a sum field taken „zusätzlich“ it is the field’s new total. Formatted by the client.' })
+  @ApiProperty({ ...moneyUnit('catalog'), type: String, example: '3135', description: 'The raw value the draft wrote (an amount in whole units, `Ja`, a date). For a sum field taken „zusätzlich“ it is the field’s new total. Formatted by the client.' })
   value!: string
 }
 
@@ -69,7 +70,7 @@ export class ReceiptCandidateDto extends ReceiptFilledFieldDto {
   @ApiProperty({ type: String, enum: ['add', 'replace', 'manual', 'confirm'] })
   choice!: 'add' | 'replace' | 'manual' | 'confirm'
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ ...moneyUnit('catalog'), type: String, nullable: true })
   prior!: string | null
 
   @ApiProperty({ type: String, nullable: true, description: 'Formatted balance change when computed by the tax engine.' })

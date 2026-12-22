@@ -12,6 +12,9 @@ export const taxUnits = {
   'belegabruf': {
     byKey: 'abweichungen.eingetragen abweichungen.gemeldet felder.wert',
   },
+  'belege': {
+    catalog: 'prior value',
+  },
   'bescheid': {
     cent: 'amount appealOutcomeAmount deviations.assessment deviations.calculated deviations.difference diff.singleEffectsSum diff.totalRefundEffect fields.value followOnChain.difference ownDeviations.assessed ownDeviations.declared ownDeviations.difference ownDeviations.refundEffect positions.value rows.assessed rows.declared rows.difference value',
   },
@@ -24,6 +27,9 @@ export const taxUnits = {
   },
   'cockpit': {
     cent: 'byPerson.a byPerson.b status.from status.sum status.to status.unconfirmedSum status.value',
+  },
+  'entwurf': {
+    minor: 'payload',
   },
   'eulen-karten': {
     cent: 'cards.amountEur paths.amountEur',

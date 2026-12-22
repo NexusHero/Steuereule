@@ -27,3 +27,10 @@ it.each(['EXDATE:20250330T070000Z','END:VEVENT\nBEGIN:VEVENT\nUID:work\nRECURREN
   const input = file('UID:work\nSUMMARY:Homeoffice\nDTSTART;TZID=Europe/Zurich:20250323T090000\nDTEND;TZID=Europe/Zurich:20250323T100000\nRRULE:FREQ=WEEKLY;COUNT=4\n' + exception)
   expect(calendarImport(input,{from:'2025-01-01',to:'2025-12-31',job:1,country:'DE'}).days.map(d=>d.date)).toEqual(['2025-03-23','2025-04-06','2025-04-13'])
 })
+
+it.each([['070000',4],['065959',3]] as const)('compares UNTIL in the zone of the final occurrence %s', (end, count) => {
+  const s = file('UID:week\nDTSTART;TZID=Europe/Zurich:20250323T090000\nRRULE:FREQ=WEEKLY;UNTIL=20250413T' + end + 'Z\nSUMMARY:Büro')
+  const result = calendarImport(s,{ from:'2025-03-01', to:'2025-05-01', job:1, country:'CH' })
+  expect(result.days).toHaveLength(count)
+  expect(result.skipped).toBe(0)
+})

@@ -1,6 +1,6 @@
-import { useOptionalSubmissionGate } from '../../../navigation/SubmissionGateContext'
-import { isRunningTaxYear } from '../../../config/taxYear'
-import { usePlausibility } from '../usePlausibility'
+import { useOptionalSubmissionGate } from '../../navigation/SubmissionGateContext'
+import { isRunningTaxYear } from '../../config/taxYear'
+import { usePlausibility } from './usePlausibility'
 
 export function useFilingReadiness(year:number) {
   const running = isRunningTaxYear(year)

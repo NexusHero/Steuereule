@@ -1,5 +1,5 @@
 import { AssumptionModels } from '../shared/AssumptionModels'
-import { DecisionEntry } from '../receipts/public/DecisionEntry'
+import { DecisionEntry } from '../shared/DecisionEntry'
 import { ChatHouseholdSetup } from './ChatHouseholdSetup'
 import { hasHouseholdFacts } from './chatGuidance'
 import { useState } from 'react'

@@ -34,9 +34,9 @@ function Variants({year,target}: Props) {
     {query.data.data.steps.map(({person,rule,before,after,rate,rateSource,originalEur,alternativeEur,missing}) => {
       const differences = before && after ? [centsFromEuro(after.from)-centsFromEuro(before.from),centsFromEuro(after.to)-centsFromEuro(before.to)] : null
       return <View key={person+rule}>
-        <Text style={body}>{rule!=='payment' ? person+' · ' : ''}{t('trial.'+rule)}</Text>
+        <Text style={body}>{rule!=='payment' ? person+' · ' : ''}{t(`trial.${rule}`)}</Text>
         {!!rate && <Text style={body}>{formatNumberIn(i18n.language,rate,{maximumFractionDigits:8})} EUR/CHF · {rateSource}</Text>}
-        {missing && <Text style={body}>{t('trial.'+missing)}</Text>}
+        {missing && <Text style={body}>{t(`trial.${missing}`)}</Text>}
         {originalEur!==undefined && alternativeEur!==undefined && <Text style={body}>{formatEuroCents(originalEur)} → {formatEuroCents(alternativeEur)}</Text>}
         {before && after && differences && <Text style={body}>{t('trial.result',{before:range(before),after:range(after),effect:show(Math.min(...differences),Math.max(...differences))})}</Text>}
         {after && target!==undefined && <Text style={body}>{t('trial.residual',{amount:show(target-centsFromEuro(after.to),target-centsFromEuro(after.from))})}</Text>}

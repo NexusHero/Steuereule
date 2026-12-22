@@ -89,6 +89,13 @@ describe('every i18n key the app uses exists', () => {
  * that the pattern is an instance of, and the pattern has to cover a key nothing names in full.
  */
 const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly builtIn: string }> = [
+  { pattern: 'reconcile.*', builtIn: 'screens/receipts/EvidenceReview.tsx' },
+  { pattern: 'folderRun.*', builtIn: 'screens/receipts/FolderUpload.tsx' },
+  { pattern: 'decisions.*', builtIn: 'screens/shared/ReceiptDecisions.tsx' },
+  { pattern: 'dayBook.*', builtIn: 'screens/workdays/DayBook.tsx' },
+  { pattern: 'monthly.*', builtIn: 'screens/preview/MonthlyPlanner.tsx' },
+  { pattern: 'officeMail.*', builtIn: 'screens/receipts/OfficeLetters.tsx' },
+  { pattern: 'trial.*', builtIn: 'screens/shared/AssumptionModels.tsx' },
   { pattern: 'advisor.chat.connection.*', builtIn: 'screens/advisor/chat/ConnectionStatus.tsx' },
   { pattern: 'ausdruckFeld.*', builtIn: 'screens/shared/MissingForPrintout.tsx' },
   { pattern: 'advisor.chat.connection.explain.*', builtIn: 'screens/advisor/chat/ConnectionStatus.tsx' },

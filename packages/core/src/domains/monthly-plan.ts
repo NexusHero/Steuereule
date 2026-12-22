@@ -25,18 +25,21 @@ function asEuro(row: PlannedIncome, days = 1, duration = 1) {
   return 'cent' in pay ? scaled : convertRappen(asRappen(scaled), pay.rate!)
 }
 
-function sliceMonth(year: number, month: number, rows: PlannedIncome[], prior?: Cents) {
+function sliceMonth(year: number, month: number, rows: PlannedIncome[], covered: Set<string>, prior?: Cents) {
   const end = new Date(Date.UTC(year, month, 0))
   const to = end.toISOString().slice(0, 10)
   const from = to.slice(0, 8) + '01'
   const duration = end.getUTCDate()
-  const active = rows.filter(r => r.source !== 'annual' && r.to >= from && r.from <= to)
+  const active = rows.filter(r => !covered.has(r.job) && r.to >= from && r.from <= to)
   const regular = active.filter(r => r.source !== 'bonus').sort((a,b) => a.from.localeCompare(b.from))
   if (regular.some((row, i) => i > 0 && regular[i - 1]!.to >= row.from)) return { amount: null, projected: false, issue: 'overlap' as const }
   let projected = false
-  if (!regular.length) {
+  // A certificate replaces amounts, not employment dates. Keep its periods in
+  // the timeline so the previous job cannot be projected into an already paid month.
+  const occupied = rows.some(r => covered.has(r.job) && r.source !== 'annual' && r.source !== 'bonus' && r.to >= from && r.from <= to)
+  if (!regular.length && !occupied) {
     const latest = rows.filter(r => (r.source === 'actual' || r.source === 'plan') && r.to < from).sort((a,b) => b.to.localeCompare(a.to))[0]
-    if (latest?.source === 'actual') {
+    if (latest?.source === 'actual' && !covered.has(latest.job)) {
       projected = true
       active.push({ ...latest, from, to })
     } else if (prior !== undefined) {
@@ -71,9 +74,8 @@ export function planIncome(year: number, inputs: readonly PlannedIncome[], fallb
     const confirmed = proof.map(r => asEuro(r))
     if (jobs.size !== proof.length) issues.add('overlap')
     if (confirmed.includes(null)) issues.add('rate')
-    const planned = rows.filter(r => !jobs.has(r.job))
     const figures = months.map((month, i) => {
-      const slice = sliceMonth(year, i + 1, planned, proof.length ? undefined : fallback[kind])
+      const slice = sliceMonth(year, i + 1, rows, jobs, proof.length ? undefined : fallback[kind])
       if (slice.issue) issues.add(slice.issue)
       month.amount = asCents(month.amount + (slice.amount ?? 0))
       if (slice.projected) month.projected = true
@@ -142,7 +144,10 @@ function projectPerson(year: number, entry: PlanningPerson) {
       continue
     }
     const restrict = proof.kind === 'wage' && jobs.size > 1 && proof.currency !== 'both'
-    for (const row of matching) if (!restrict || actual.has(row.job)) rows.splice(rows.indexOf(row),1)
+    for (const row of matching) if (!restrict || actual.has(row.job)) {
+      if (row.source === 'annual') rows.splice(rows.indexOf(row),1)
+      else rows[rows.indexOf(row)] = {...row,job:''}
+    }
     rows.push({ kind: proof.kind, pay: { cent: proof.cent }, job: '', percent: FULL_PERCENT,
       from: year + '-01-01', to: year + '-12-31', source: 'annual' })
   }

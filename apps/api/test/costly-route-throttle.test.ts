@@ -39,6 +39,7 @@ const COSTLY: Readonly<Record<string, { readonly effect: Effect; readonly limite
   'BusinessController.eBilanzFile': { effect: 'export' },
   'BusinessController.transmitEBilanz': { effect: 'eric' },
   'BusinessController.checkout': { effect: 'payment' },
+  'YearDraftController.put': { effect: 'export' }, // Approval re-reads and hashes the original attachments.
   'ReceiptController.create': { effect: 'parse' },
   'ReceiptController.upload': { effect: 'parse' },
   'AccountDeletionController.deleteAccount': { effect: 'abuse' },
@@ -110,6 +111,7 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
 
 /** The cheap routes of controllers that also have costly ones, with the reason per controller. */
 const CHEAP_ROUTES: Readonly<Record<string, { readonly why: string; readonly handlers: readonly string[] }>> = {
+  YearDraftController: { why: 'Reads a single revisioned draft under the existing account boundary.', handlers: ['get'] },
   PrefillController: { why: 'The stored state and the stored reports of the Belegabruf; ERiC is not started (ADR-0121).', handlers: ['getState', 'yearReports'] },
   AdvisorController: {
     why: 'Conversations, notes and drafts from the database; `connection` is cached per process for 60 s; no model call.',

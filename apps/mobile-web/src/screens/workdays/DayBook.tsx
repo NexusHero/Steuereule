@@ -109,7 +109,7 @@ export default function DayBook({ year, person, form }: Props) {
   const sums = [...summary.months.map((month, i) => (i + 1) + ' · ' + t('dayBook.sum', month)), year + ' · ' + t('dayBook.sum', summary.annual)]
   async function download(pdf: boolean) {
     try {
-      const rows = days.map(d => [d.date, String(d.job), d.country === 'other' || d.country === 'unknown' ? t('dayBook.'+d.country) : d.country,
+      const rows = days.map(d => [d.date, String(d.job), d.country === 'other' || d.country === 'unknown' ? t(`dayBook.${d.country}`) : d.country,
         t(`dayBook.${d.kind}`), bool(d.returned), bool(d.night)])
       const data = dayExport(year,person,t('dayBook.header'),t('dayBook.totals'),rows,summary)
       if (pdf) downloadBytes(await paperPdf(title, data.pages), 'application/pdf', title + '.pdf')

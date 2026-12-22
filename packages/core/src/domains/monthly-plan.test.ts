@@ -92,3 +92,15 @@ it('keeps estimates open for unsupported years, incomplete sources and missing t
   expect(spread.months[5]!.amount).toBe(-100)
   expect(spread.total).toBe(-1205)
 })
+
+it('does not project the previous employer into two months already covered by the Swiss certificate',()=>{
+  const first:PlannedIncome={...salary,job:'Alpha',pay:{cent:asCents(300000)},to:'2026-10-31'}
+  const second:PlannedIncome={...salary,job:'Beta',from:'2026-11-01',to:'2026-12-31',source:'plan',
+    pay:{rappen:asRappen(245000),rate:1.02,rateSource:'model'}}
+  const annual:PlannedIncome={...second,source:'annual',from:'2026-01-01',pay:{rappen:asRappen(490000),rate:1.02,rateSource:'document'}}
+  for(const rows of [[first,second],[first,second,annual],[annual,second,first]]) expect(planIncome(2026,rows).total).toBe(3499800)
+  const report=projectHousehold(2026,[{person:'A',gaps:[],plan:{income:[first,second],rates:[],saved:asCents(0)},
+    evidence:[{kind:'wage',prior:false,cent:asCents(499800),currency:'CHF'}]}],2)
+  expect(report.people[0]!.total).toBe(3499800)
+  expect(report.people[0]!.months[10]?.projected).toBe(false)
+})

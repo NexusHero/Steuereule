@@ -25,6 +25,7 @@ function pathOf(url: string) {
   const clean = url.split('?')[0]!
   if (/^\/v1\/belege\/[^/]+\/inhaber$/.test(clean)) return ['inhaber']
   if (clean === '/v1/belege/parse') return ['parse']
+  if (/^\/v1\/belege(?:\/upload|\/[^/]+\/zuordnung)?$/.test(clean)) return ['belege']
   if (clean === '/v1/verlauf') return ['verlauf']
   const match = /^\/v1\/steuerjahre\/\d{4}\/(.+)$/.exec(clean)
   return match?.[1]?.split('/') ?? []
@@ -199,6 +200,15 @@ function assetResponse(route: string, key: string, value: unknown, mode: Convers
   return JSON.stringify({ ...record, priorYearProfitEur: convert(record.priorYearProfitEur, 'cent', false, mode) })
 }
 
+function normalizeScalar(value: unknown, route:string, key:string, mode:Conversion, marker:string|undefined, unit:MoneyUnit, target: Target) {
+  // Receipt projections supply v1 display text to the mobile client. Convert only on
+  // the server's outbound path and only for catalog fields with a monetary unit.
+  if (route === 'belege' && marker === 'catalog' && (mode === 'toTagged' || mode === 'toLegacy')) {
+    return typeof value === 'string' ? convert(value, unit, true, 'fromLegacy') : value
+  }
+  return mode === 'fromLegacy' && route === 'advisor' && key === 'newValue' ? legacyDraftValue(target, value) : value
+}
+
 function transform(data: unknown, ctx: Context, mode: Conversion): unknown {
   if (ctx.depth > 32) throw new RangeError('Invalid tax document nesting')
   if (Array.isArray(data)) return data.map((item, index) => atField(String(index), mode, () => transform(item, { ...ctx, depth: ctx.depth + 1 }, mode)))
@@ -219,7 +229,7 @@ function transform(data: unknown, ctx: Context, mode: Conversion): unknown {
     const nested = nestedMask(value, target.screen)
     if (unit && !nested) {
       const text = parent === 'answers' || ctx.dictionary || stringAmount || (target.text && (marker === 'catalog' || key === 'value' || parent === 'undoSnapshot'))
-      const raw = mode === 'fromLegacy' && route === 'advisor' && key === 'newValue' ? legacyDraftValue(target, value) : value
+      const raw = normalizeScalar(value, route, key, mode, marker, unit, target)
       return [key, convert(raw, unit, text, mode)]
     }
     const screen = target.screen

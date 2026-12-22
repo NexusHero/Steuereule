@@ -102,6 +102,7 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   SubmissionController: 'The own return to the tax office, with a verified address (ADR-0103 §4); no access is created.',
   TakeoverController: 'Copies own rows of last year.',
   TaxEstimateController: 'Own estimate.',
+  YearDraftController: 'Own isolated working drafts. Recording an external handoff cannot transmit or release any data.',
   YearPreviewController: 'Own estimate of the running year (ADR-0129); it changes nothing.',
   WageTaxAllowanceController: 'Own Freibetrag suggestion and the own record of the application; no access is created.',
   UnlockController: 'Stripe webhook and own unlocks.',

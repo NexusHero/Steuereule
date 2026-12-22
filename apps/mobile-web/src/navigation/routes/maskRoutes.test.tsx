@@ -16,7 +16,7 @@ import type { AppTabParamList, CockpitStackParamList } from '../routes'
 import { PrintoutRoute } from './PrintoutRoute'
 import { ConfirmationRoute } from './ConfirmationRoute'
 
-vi.mock('../../screens/plausibility/usePlausibility', () => ({
+vi.mock('../../screens/shared/usePlausibility', () => ({
   usePlausibility: () => ({ status: 'ready', conflicts: [], notices: [] }),
 }))
 vi.mock('../../screens/printout/GlassFormPreview', async () => ({ GlassFormPreview: (await import('../stubScreen')).stubScreen('preview') }))

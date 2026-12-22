@@ -40,7 +40,7 @@ export function readRequest(pages: readonly string[], year: number): OfficeLette
   const items = new Map<string, RequestItem>()
   if (kind === 'request') for (const l of lines) {
     const task = /^(?:[-•–*]|\d{1,2}[).])\s*(.+)$/u.exec(l.text)?.[1] ??
-      (/^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !/folgende|bis zum/i.test(l.text) ? l.text : '')
+      (/^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !/folgende/i.test(l.text) ? l.text : '')
     if (task && !items.has(task) && items.size < limits.items) items.set(task, requestItem(task, l.page, l.text))
   }
   return { year, kind, years, confirmed:false, ...deadline(lines),

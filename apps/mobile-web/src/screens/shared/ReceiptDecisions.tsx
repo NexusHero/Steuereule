@@ -1,4 +1,4 @@
-import { useFilingReadiness } from '../plausibility/public/useFilingReadiness'
+import { useFilingReadiness } from './useFilingReadiness'
 import { useContext, useState } from 'react'
 import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +15,7 @@ import { APP_NS } from '../../i18n/resources'
 import { useOptionalSwitchToTab } from '../../navigation/ShellState'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
-import { ReceiptFileModal } from '../shared/ReceiptFileModal'
+import { ReceiptFileModal } from './ReceiptFileModal'
 
 type Props = { year: number; focus: ((id: string) => void) | undefined }
 type Candidate = NonNullable<ReceiptResponseDto['pendingFields']>[number]

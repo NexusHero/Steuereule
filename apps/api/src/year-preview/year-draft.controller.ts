@@ -1,6 +1,10 @@
 import { Body, Controller, Get, Inject, Param, Put, Query, UseGuards } from '@nestjs/common'
 import { ApiBody, ApiOkResponse, ApiParam, ApiProperty, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { IsInt, IsObject, Min, ValidateIf } from 'class-validator'
+import { Throttle } from '@nestjs/throttler'
+import { RECEIPT_WINDOWS } from '@steuereule/core'
+import { FastifyThrottlerGuard } from '../rate-limit/fastify-throttler.guard.js'
+import { moneyUnit } from '../common/money-unit.js'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
@@ -15,7 +19,7 @@ export class YearDraftDto {
   @IsInt() @Min(0)
   revision!: number
 
-  @ApiProperty({ type:Object, oneOf: draftShapes() as {type:'object'}[], nullable:true, description:'Area-specific validated data. Pay uses exactly one unit, cent or rappen. Rates and private reserves use whole cents. Null clears the draft.' })
+  @ApiProperty({ ...moneyUnit('minor'), type:Object, oneOf: draftShapes() as {type:'object'}[], nullable:true, description:'Area-specific validated data. Pay uses exactly one unit, cent or rappen. Rates and private reserves use whole cents. Null clears the draft.' })
   @ValidateIf((_,value)=>value!==null) @IsObject()
   payload!: object | null
 }
@@ -49,6 +53,8 @@ export class YearDraftController {
   }
 
   @Put(':jahr/entwurf/:area')
+  @UseGuards(FastifyThrottlerGuard)
+  @Throttle({ default: RECEIPT_WINDOWS.read })
   @RequiresAccount()
   @ApiParam({ name: 'jahr', type: Number })
   @ApiParam({ name: 'area', enum: draftAreas })

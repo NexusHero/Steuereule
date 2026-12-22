@@ -296,6 +296,7 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   { model: 'WebPushSubscription', field: 'endpoint', encrypt: true, strictDecryption: true },
   { model: 'WebPushSubscription', field: 'p256dh', encrypt: true, strictDecryption: true },
   { model: 'WebPushSubscription', field: 'auth', encrypt: true, strictDecryption: true },
+  { model: 'YearDraft', field: 'payload', encrypt: true, strictDecryption: true },
 ].sort(byModelField)
 
 // prisma-field-encryption's hash annotation (`@encryption:hash(field)`, dist/dmmf.js:79)
@@ -368,6 +369,7 @@ const EXPECTED_CURSORS: Record<string, string> = {
   ActiveTimeSetting: 'id',
   PrefillAuthorization: 'id',
   PrefillReport: 'id',
+  YearDraft: 'id',
   YearTakeover: 'id',
   WageTaxAllowanceRecord: 'id',
   OauthClient: 'id',

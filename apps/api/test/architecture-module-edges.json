@@ -455,8 +455,13 @@
   "year-preview -> audit",
   "year-preview -> auth",
   "year-preview -> business",
+  "year-preview -> ch-salary-certificate",
   "year-preview -> common",
   "year-preview -> interview",
+  "year-preview -> link",
+  "year-preview -> prisma",
+  "year-preview -> rate-limit",
+  "year-preview -> receipt",
   "year-preview -> tax-case",
   "year-preview -> tax-estimate"
 ]

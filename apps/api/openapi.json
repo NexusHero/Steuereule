@@ -25748,6 +25748,7 @@
           },
           "value": {
             "type": "string",
+            "x-money-unit": "catalog",
             "example": "3135",
             "description": "The raw value the draft wrote (an amount in whole units, `Ja`, a date). For a sum field taken „zusätzlich“ it is the field’s new total. Formatted by the client."
           }
@@ -25821,6 +25822,7 @@
           },
           "value": {
             "type": "string",
+            "x-money-unit": "catalog",
             "example": "3135",
             "description": "The raw value the draft wrote (an amount in whole units, `Ja`, a date). For a sum field taken „zusätzlich“ it is the field’s new total. Formatted by the client."
           },
@@ -25835,6 +25837,7 @@
           },
           "prior": {
             "type": "string",
+            "x-money-unit": "catalog",
             "nullable": true
           },
           "effect": {
@@ -33244,6 +33247,7 @@
             "minimum": 0
           },
           "payload": {
+            "x-money-unit": "minor",
             "oneOf": [
               {
                 "type": "object",

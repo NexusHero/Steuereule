@@ -15,7 +15,7 @@ import {
   usePrintoutControllerCheck,
   type LstbResponseDto,
 } from '@steuereule/api-client'
-import { pathFromAnswers } from '../funnel/KontoWandScreen'
+import { pathFromAnswers } from './funnelPath'
 import { useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 
 export type PlausibilityStatus = 'loading' | 'error' | 'ready'

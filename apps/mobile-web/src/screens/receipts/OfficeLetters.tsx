@@ -12,14 +12,14 @@ import { useYearDraft } from '../shared/useYearDraft'
 import { ReceiptPickerButton } from '../shared/ReceiptPickerButton'
 import { ReceiptFileModal } from '../shared/ReceiptFileModal'
 import { downloadBytes } from '../shared/documentExport'
-import { buildPackage, canRecord, replyPages, sources, verifiedOriginal, versionOf, type Source } from './letterPackage'
+import { replyCopy, buildPackage, canRecord, replyPages, sources, verifiedOriginal, versionOf, type Source } from './letterPackage'
 
 type Draft = ReturnType<typeof useYearDraft<'letter'>>
 type Props = {reader: ReceiptReader;year: number; letter: OfficeLetter; list: Source[]; draft: Draft}
 function useMail() {
   const { t } = useTranslation(APP_NS)
   const theme = useTheme()
-  const label = (name:string,vars:Record<string,string|number> = {}) => t('officeMail.' + name,vars)
+  const label = (name:string,vars:Record<string,string|number> = {}) => t(`officeMail.${name}`,vars)
   return { label, body:{ ...theme.type.body, color:theme.color.tinte }, gap: { gap:theme.space.s2 } }
 }
 
@@ -110,16 +110,22 @@ function Task({reader,item,index,year,list,partner,confirmed,update,remove}: Row
   const client = useQueryClient()
   const candidates = confirmed ? letterCandidates(item,year,list) as Source[] : []
   const current = candidates.find(s => s.id === preview)
-  const selection = useRef(item)
-  useEffect(() => { selection.current=item },[item])
   const change = (patch:Partial<RequestItem>) => update({...item,checked:false,...patch})
+  // Verifying an original may take several seconds. Never merge its result through
+  // a callback that closed over older answers, a removed row or a revoked approval.
+  const selection = useRef<{item:RequestItem; update:Row['update']} | null>(null)
+  useEffect(() => {
+    selection.current = confirmed ? {item,update} : null
+    return () => {selection.current=null}
+  },[confirmed,item,update])
   async function toggle(source:Source) {
     if (item.files.some(f => f.id===source.id)) return change({files:item.files.filter(f => f.id!==source.id)})
     setLoading(true); message('')
     try {
       const {hash} = await verifiedOriginal(source)
-      if (selection.current !== item) return
-      change({files:[...item.files,{id:source.id,hash}],without:false})
+      const latest = selection.current
+      if (latest?.item !== item) return
+      latest.update({...item,checked:false,files:[...item.files,{id:source.id,hash}],without:false})
     } catch { message(label('error')) }
     finally {setLoading(false)}
   }
@@ -160,7 +166,7 @@ function Task({reader,item,index,year,list,partner,confirmed,update,remove}: Row
     <Text style={body}>{label('answerLabel')}</Text>
     <TextInput testID={'office-answer-'+index} accessibilityLabel={label('answerLabel')} multiline style={{...body,minHeight:94,padding:8,borderWidth:1,borderColor:body.color}}
       value={item.text} onChangeText={text => change({text})} />
-    <Button variant="leise" onPress={() => change({text:item.text ? '' : item.files.length ? 'Die zugehörigen Unterlagen finden Sie in der Anlage.' : ''})}
+    <Button variant="leise" onPress={() => change({text:item.text ? '' : item.files.length ? replyCopy.pdfEnclosed : ''})}
       disabled={!item.text && !item.files.length}>{label(item.text ? 'clear' : 'template')}</Button>
     <Chip testID={'office-check-'+index} active={item.checked} onPress={() => update({...item,checked:!item.checked})}>{label('checked')}</Chip>
     <Button variant="ghost" onPress={remove}>{label('remove')}</Button>
