@@ -71,6 +71,19 @@ describe('direct income entry before the basis interview', () => {
 })
 
 describe('the hero result', () => {
+  it('keeps both directions in sight and opens the calculation without leaving the year', async () => {
+    serve()
+    estimate({ from: -36, to: 58 })
+    renderCockpit()
+    await screen.findByText('Beides ist möglich')
+    expect(screen.queryByTestId('cockpit-erstattung-mitte')).toBeNull()
+    const calculation = screen.getByRole('button', { name: 'Rechenweg' })
+    fireEvent.click(calculation)
+    expect(screen.getByTestId('cockpit-rechenweg').textContent).toMatch(/36.*Nachzahlung.*58.*Erstattung/)
+    fireEvent.click(calculation)
+    expect(screen.queryByTestId('cockpit-rechenweg')).toBeNull()
+  })
+
   it('says "ausgeglichen" for exactly 0 €, neither refund nor back payment', async () => {
     serve()
     estimate({ from: 0, to: 0 })

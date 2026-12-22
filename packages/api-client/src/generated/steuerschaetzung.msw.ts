@@ -15,15 +15,29 @@ import type {
 } from 'msw';
 
 import {
-  getTaxEstimateControllerGetResponseMock
+  getTaxEstimateControllerGetResponseMock,
+  getTaxEstimateControllerPreviewResponseMock
 } from './steuerschaetzung.faker';
 
 import type {
+  EstimatePreviewDto,
   TaxEstimateDto
 } from './steuerschaetzung.schemas';
 
-export { getTaxEstimateControllerGetResponseMock } from './steuerschaetzung.faker';
+export { getTaxEstimateControllerPreviewResponseMock, getTaxEstimateControllerGetResponseMock } from './steuerschaetzung.faker';
 
+
+export const getTaxEstimateControllerPreviewMockHandler = (overrideResponse?: TaxEstimateDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }, EstimatePreviewDto>>[0]) => Promise<TaxEstimateDto> | TaxEstimateDto), options?: RequestHandlerOptions) => {
+  return http.post<{ jahr: string }, EstimatePreviewDto>('*/v1/steuerjahre/:jahr/steuerschaetzung/vorschau', async (info: Parameters<HttpResponseResolver<{ jahr: string }, EstimatePreviewDto>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getTaxEstimateControllerPreviewResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 
 export const getTaxEstimateControllerGetMockHandler = (overrideResponse?: TaxEstimateDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<TaxEstimateDto> | TaxEstimateDto), options?: RequestHandlerOptions) => {
   return http.get<{ jahr: string }>('*/v1/steuerjahre/:jahr/steuerschaetzung', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
@@ -37,5 +51,6 @@ export const getTaxEstimateControllerGetMockHandler = (overrideResponse?: TaxEst
   }, options)
 }
 export const getSteuerEuleAPIMock = () => [
+  getTaxEstimateControllerPreviewMockHandler(),
   getTaxEstimateControllerGetMockHandler()
 ]

@@ -7,7 +7,7 @@ import { StrokeIcon } from '../../icons/StrokeIcon'
 import { COCKPIT_LAYOUT as layout } from './CockpitScreen.styles'
 import { APP_NS } from '../../i18n/resources'
 
-export function CockpitYear({ year, onChange }: { year: number; onChange: (year: number) => void }) {
+export function CockpitYear({ year, onChange, joined = false }: { joined?: boolean; year: number; onChange: (year: number) => void }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const { width, height } = useWindowDimensions()
@@ -43,7 +43,7 @@ export function CockpitYear({ year, onChange }: { year: number; onChange: (year:
     <Pressable ref={trigger} accessibilityRole="button" aria-expanded={anchor !== null}
       accessibilityLabel={tr('cockpit.jahrAuswahl') + ', ' + label(year)} onPress={open}
       testID="cockpit-year" style={{ flexDirection: 'row', gap: t.space.s2, alignItems: 'center', minHeight: layout.yearTriggerMinHeight,
-        paddingHorizontal: t.space.s3, borderRadius: t.radius.m, backgroundColor: taskSurface(t) }}>
+        paddingHorizontal: t.space.s3, borderRadius: t.radius.m, backgroundColor: joined ? t.color.nacht + '10' : taskSurface(t) }}>
       <Text style={{ ...t.type.label, color: t.color.tinte }}>{label(year)}</Text>
       <StrokeIcon name={anchor ? 'chevronUp' : 'chevronDown'} size={18} color={t.color.tinte} />
     </Pressable>

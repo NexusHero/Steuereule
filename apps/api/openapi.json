@@ -3815,6 +3815,70 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/steuerschaetzung/vorschau": {
+      "post": {
+        "operationId": "TaxEstimateController_preview",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimatePreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxEstimateDto"
+                }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
+          }
+        },
+        "tags": [
+          "steuerschaetzung"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/steuerschaetzung": {
       "get": {
         "operationId": "TaxEstimateController_get",
@@ -17962,6 +18026,37 @@
         },
         "required": [
           "outcome"
+        ]
+      },
+      "EstimatePreviewDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "travelDays": {
+            "type": "integer"
+          },
+          "secondWay": {
+            "type": "boolean"
+          },
+          "included": {
+            "type": "boolean"
+          },
+          "propertyId": {
+            "type": "string"
+          },
+          "annualRent": {
+            "type": "number",
+            "x-money-unit": "cent"
+          }
+        },
+        "required": [
+          "person"
         ]
       },
       "EstimateMoneyRangeDto": {

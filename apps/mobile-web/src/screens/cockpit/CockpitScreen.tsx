@@ -1,6 +1,8 @@
+import { useTaxEstimateControllerGet } from '@steuereule/api-client'
+import { defaultTaxYear } from '../../config/taxYear'
 import { MaritalConflict } from './MaritalConflict'
 import { canPreview } from '../shared/guestPreview'
-import { RefreshControl, ScrollView } from 'react-native'
+import { RefreshControl, ScrollView, View } from 'react-native'
 import { GuestEstimate } from './GuestEstimate'
 import { Appbar } from './CockpitHeader'
 import { makeStyles } from './CockpitScreen.styles'
@@ -22,6 +24,10 @@ export function CockpitScreen(props: CockpitScreenProps) {
   const theme = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const view = useCockpit(props, bp, tr)
+  const loaded = view.kind === 'loaded' ? view.shared : null
+  const estimateQuery = useTaxEstimateControllerGet(loaded?.year ?? props.taxYear ?? defaultTaxYear(), { query: { enabled: !!loaded?.isSignedIn } })
+  const estimate = loaded?.isSignedIn && !estimateQuery.isError && !estimateQuery.isFetching ? estimateQuery.data?.data ?? null : null
+  const joined = theme.mode === 'light' && view.kind === 'loaded' && !view.summary.submission && !loaded?.maritalConflict && estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0
   const failureMessage = useApiFailureMessage()
 
   if (view.kind === 'pending') {
@@ -57,19 +63,24 @@ export function CockpitScreen(props: CockpitScreenProps) {
         refreshControl={<RefreshControl refreshing={refresh.pulling} onRefresh={refresh.onPull} />}
         testID="screen-container"
       >
-        <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
-        {view.shared.maritalConflict && (
-          <MaritalConflict key={year} year={year} canConfirm={view.shared.maritalConflict === 'confirm-married'} onReview={props.onOpenMasterData} />
-        )}
-        {view.kind === 'empty' ? (
-          <CockpitEmpty {...view.shared} />
-        ) : (
-          <CockpitLoaded
-            {...view.shared}
-            summary={view.summary}
-            {...(view.onOpenConfirmation ? { onOpenConfirmation: view.onOpenConfirmation } : {})}
-          />
-        )}
+        <View style={styles.column}>
+          <Appbar joined={joined} year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
+          {view.shared.maritalConflict && (
+            <MaritalConflict key={year} year={year} canConfirm={view.shared.maritalConflict === 'confirm-married'} onReview={props.onOpenMasterData} />
+          )}
+          {view.kind === 'empty' ? (
+            <CockpitEmpty {...view.shared} />
+          ) : (
+            <CockpitLoaded key={year}
+              {...view.shared}
+              estimate={estimate}
+              estimateQuery={estimateQuery}
+              joined={joined}
+              summary={view.summary}
+              {...(view.onOpenConfirmation ? { onOpenConfirmation: view.onOpenConfirmation } : {})}
+            />
+          )}
+        </View>
       </ScrollView>
     </MoreTopicsProvider>
   )

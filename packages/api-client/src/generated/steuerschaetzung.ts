@@ -6,21 +6,26 @@
  * OpenAPI spec version: 1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  EstimatePreviewDto,
   TaxEstimateDto
 } from './steuerschaetzung.schemas';
 
@@ -29,6 +34,26 @@ import { httpClient } from '../http-client';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -45,6 +70,97 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export type taxEstimateControllerPreviewResponse200 = {
+  data: TaxEstimateDto
+  status: 200
+}
+
+export type taxEstimateControllerPreviewResponse409 = {
+  data: void
+  status: 409
+}
+
+export type taxEstimateControllerPreviewResponse428 = {
+  data: void
+  status: 428
+}
+
+export type taxEstimateControllerPreviewResponseSuccess = (taxEstimateControllerPreviewResponse200) & {
+  headers: Headers;
+};
+export type taxEstimateControllerPreviewResponseError = (taxEstimateControllerPreviewResponse409 | taxEstimateControllerPreviewResponse428) & {
+  headers: Headers;
+};
+
+export const getTaxEstimateControllerPreviewUrl = (jahr: number,) => {
+
+
+
+
+  return `/v1/steuerjahre/${jahr}/steuerschaetzung/vorschau`
+}
+
+export const taxEstimateControllerPreview = async (jahr: number,
+    estimatePreviewDto: EstimatePreviewDto, options?: Parameters<typeof httpClient>[1]): Promise<taxEstimateControllerPreviewResponseSuccess> => {
+
+  return httpClient<taxEstimateControllerPreviewResponseSuccess>(getTaxEstimateControllerPreviewUrl(jahr),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(estimatePreviewDto)
+  }
+);}
+
+
+
+
+
+export const getTaxEstimateControllerPreviewMutationKey = () => ['taxEstimateControllerPreview'] as const;
+
+export const getTaxEstimateControllerPreviewMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof taxEstimateControllerPreview>>, TError,TaxEstimateControllerPreviewMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof taxEstimateControllerPreview>>, TError,TaxEstimateControllerPreviewMutationVariables, TContext> => {
+
+const mutationKey = getTaxEstimateControllerPreviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof taxEstimateControllerPreview>>, TaxEstimateControllerPreviewMutationVariables> = (props) => {
+          const {jahr,data} = props ?? {};
+
+          return  taxEstimateControllerPreview(jahr,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TaxEstimateControllerPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof taxEstimateControllerPreview>>>
+    export type TaxEstimateControllerPreviewMutationBody = EstimatePreviewDto
+    export type TaxEstimateControllerPreviewMutationError = void
+    export type TaxEstimateControllerPreviewMutationVariables = {jahr: number;data: EstimatePreviewDto}
+
+    export const useTaxEstimateControllerPreview = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof taxEstimateControllerPreview>>, TError,TaxEstimateControllerPreviewMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof taxEstimateControllerPreview>>,
+        TError,
+        TaxEstimateControllerPreviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTaxEstimateControllerPreviewMutationOptions(options), queryClient);
+    }
 
 export type taxEstimateControllerGetResponse200 = {
   data: TaxEstimateDto

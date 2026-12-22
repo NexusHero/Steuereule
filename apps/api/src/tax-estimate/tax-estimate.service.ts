@@ -1,3 +1,5 @@
+import { previewReader } from './preview-reader.js'
+import type { EstimatePreviewDto } from './dto/estimate-preview.dto.js'
 import { estimateInterview, deferredRange, householdCredits } from './estimate-interview.js'
 import { publicEstimate } from './public-estimate.js'
 import type { CapitalCell, CapitalRecord } from '../capital/capital.repository.js'
@@ -129,6 +131,11 @@ export class TaxEstimateService {
   private async businessOf(userId: string, year: number, person: 'A' | 'B' = 'A'): Promise<{ business: BusinessIncome<Cents>; losses: LossCarry<Cents> } | null> {
     if (!this.business || !selfEmploymentEnabled()) return null
     return this.business.estimateInput(userId, year, person)
+  }
+
+  async preview(userId: string, year: number, owner: string, draft: EstimatePreviewDto) {
+    const cases = await previewReader(this.cases, owner, year, draft)
+    return new TaxEstimateService(cases, this.business, this.audit).readForUser(userId, year)
   }
 
   async getState(userId: string, year: number): Promise<TaxEstimateStatus> {

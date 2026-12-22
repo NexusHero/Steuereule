@@ -33,13 +33,11 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
         <ProgressLine progress={progress} />
         {guided && props.onOpenOwl ? (
           <View style={{ width: '100%', maxWidth: COCKPIT_LAYOUT.startMaxWidth, gap: t.space.s3, marginTop: t.space.s4, padding: t.space.s4, borderRadius: t.radius.lg, backgroundColor: taskSurface(t) }}>
-            <Button onPress={props.onOpenOwl} testID="cockpit-start-owl">{tr('enrol.owl')}</Button>
+            {props.onOpenReceipts ? <Button onPress={props.onOpenReceipts} testID="cockpit-start-receipts">{tr('enrol.receipts')}</Button> : null}
             <View style={{ flexDirection: bp === 's' ? 'column' : 'row', flexWrap: 'wrap', gap: t.space.s3 }}>
-              {props.onOpenReceipts ? (
-                <View style={choice}>
-                  <Button style={{ width: '100%' }} variant="ghost" onPress={props.onOpenReceipts} testID="cockpit-start-receipts">{tr('enrol.receipts')}</Button>
-                </View>
-              ) : null}
+              <View style={choice}>
+                <Button style={{ width: '100%' }} variant={props.onOpenReceipts ? 'ghost' : 'primaer'} onPress={props.onOpenOwl} testID="cockpit-start-owl">{tr('enrol.owl')}</Button>
+              </View>
               <View style={choice}>
                 <Button style={{ width: '100%' }} variant="ghost" onPress={onOpenInterview} testID="cockpit-interview">{tr('enrol.manual')}</Button>
               </View>
