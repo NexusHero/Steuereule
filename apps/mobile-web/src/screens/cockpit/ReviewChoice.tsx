@@ -113,14 +113,14 @@ function Proposal({ refreshing, item, year, estimate, onDone, contradiction, cha
   }, [])
   // Observe the existing GET without issuing a second one. A new basis needs its own preview.
   const basis = useTaxEstimateControllerGet(year, { query: { enabled: false } })
-  const revision = basis.data?.headers.get('x-case-revision')
+  const basisRevision = basis.data?.headers.get('x-case-revision')
   const baseline = getTaxEstimateControllerGetQueryKey(year)
   // The endpoint is a read with a private POST body. Keep it cancellable, never reuse a previous visit.
   const proposal = useQuery({
-    queryKey: ['cockpit-preview', year, revision ?? basis.dataUpdatedAt, item.id, change],
+    queryKey: ['cockpit-preview', year, basisRevision ?? basis.dataUpdatedAt, item.id, change],
     queryFn: async ({ signal }) => {
       const current = await previewChange(year, change, signal)
-      if (revision && current.revision !== revision) throw new StaleReview()
+      if (basisRevision && current.revision !== basisRevision) throw new StaleReview()
       return current
     },
     enabled: ready && !basis.isFetching && !unchanged && !blocked, retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: false,

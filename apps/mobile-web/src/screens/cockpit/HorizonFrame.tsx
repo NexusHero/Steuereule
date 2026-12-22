@@ -34,8 +34,9 @@ export function HorizonFrame({ bp, header, headline, children, refresh, page }: 
   const web = Platform.OS === 'web'
   const stacked: ViewStyle = { flexGrow: 0, flexShrink: 0, ...(web && { overflow: 'visible' }) }
   const column: ViewStyle = { width: '100%', maxWidth: 728, alignSelf: 'center' }
-  // Keeping both controls mounted preserves the editors and the session undo stack on rotation.
-  const pull = (active: boolean) => <RefreshControl enabled={active} refreshing={active && refresh.pulling} onRefresh={refresh.onPull} />
+  // Keep the native wrappers stable. On web RefreshControl only clones the scroll styles into
+  // a second scrollable div, outside scrollTo's reach when the panels change orientation.
+  const pull = (active: boolean) => web ? undefined : <RefreshControl enabled={active} refreshing={active && refresh.pulling} onRefresh={refresh.onPull} />
   const layout: ViewStyle = beside
     ? { flexDirection: 'row', flex: 1, width: '100%' }
     : headline ? { width: '100%', flexGrow: 1 } : bp === 's' ? styles.screen : styles.wideScreen
