@@ -112,11 +112,38 @@ Buttons are 52 px high with radius 14, chips 44 px with radius 12. The slider th
 - **Accessibility:** rows and chips are buttons in reading order with a visible focus. The amount is announced when an
   input is finished, not on every slider step.
 
+## Adding a receipt
+
+People open the app all year for this, so "+ Beleg" always stands beside the primary button of the overview. The person
+never has to decide where a receipt belongs.
+
+1. **Source.** "Foto aufnehmen" is primary, "Datei wählen" secondary. The choice of sample receipts exists only in the prototype.
+2. **Reading.** The receipt is already saved, so leaving is safe. The prototype always takes 1.4 s; the app shows its real steps.
+3. **Checking.** An excerpt of the receipt with the figure that was read marked in lime, the figure in an editable field,
+   and on the stage "Mit diesem Beleg ca. ...". Nothing changes until "Übernehmen".
+4. **Taken over.** The amount and the horizon rise, the owl names the difference, the area row shows "1 Beleg".
+
+| State | App value | What the person sees |
+| --- | --- | --- |
+| Suggestion | `vorschlaege` | the check in step 3 |
+| A value is already entered | `choice` `add` or `replace` | "Zu 900 € dazu" or "900 € ersetzen", preselected by the suggestion |
+| Put off | `vorschlaege` | row "Ein Beleg wartet" at the top of the list |
+| Unreadable | `nicht_lesbar` | blurred excerpt, "Neu fotografieren"; saved but not counted |
+| Nothing usable | `nichts_verwertbar` | a plain sentence why, nothing taken over |
+| Same file again | duplicate | "Schon vorhanden", not counted twice |
+
+- The difference comes from the calculation (`effect`), never from an estimate in the screen. If the refund does not move, say so.
+- The excerpt stays white in dark mode because it shows paper. Its marked line is lime with black text.
+- "Mit diesem Beleg" is `funke` on `nacht` (14.8:1 in the prototype). It is the only lime text, and only on the stage.
+- Not drawn, but required by the app: whose receipt it is, a receipt of another tax year, several figures on one receipt,
+  upload errors, opening the original, and the existing "Belege" tab.
+
 ## Building it in the app
 
 1. **Stage and list in the cockpit**, from saved answers. Tapping a row opens the existing screen for it.
 2. **Simple values in place**: kilometres, days, childcare, donations. Complex cases keep their existing screens.
-3. **Remaining screens** move to the same calm use of colour.
+3. **Adding a receipt** from the overview, on the existing reading and assignment (`lib/receipts`, `screens/receipts`).
+4. **Remaining screens** move to the same calm use of colour.
 
 Step 1 belongs in `apps/mobile-web/src/screens/cockpit/` (`CockpitLoaded`, `CockpitRefund`, `GuestEstimate`,
 `CockpitEmpty`). Pull request 758 changes the same screens; build on it. Texts go through i18n.
@@ -128,7 +155,7 @@ states, guest and gated states, deadlines and notices, the marker for a filed re
 
 - **Navigation.** Neither the tab bar nor the side navigation is shown. On desktop the app's side navigation stays, which
   makes the stage narrower; the amount follows the width of the stage.
-- **Adding a receipt** during the year, and a refund labelled as a projection for a running year.
+- A refund labelled as a projection for a running year.
 - A phone in landscape, six-digit amounts, the advisor chat, cross-border commuters, self-employed people, pensioners and
   the printout.
 - No test with real users has taken place.

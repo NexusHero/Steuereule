@@ -48,6 +48,15 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
 .tasten{display:flex;gap:8px}.haupt{flex:1;min-height:52px;border-radius:14px;background:var(--funke);color:#000;font-weight:600}.haupt:active{filter:brightness(.93)}.neben{padding:0 16px;min-height:52px;border-radius:14px;background:var(--leise);font-weight:500}
 .fuss{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;gap:12px;font-size:13px;color:var(--tinte2)}.fuss button{text-decoration:underline;min-height:32px}
 
+/* Beleg: Ausschnitt mit der gelesenen Stelle */
+#fazit #mit{color:var(--funke);font-weight:500}#mit:empty{display:none}
+.unter{font-size:15px;color:var(--tinte2);margin-top:-8px}
+.papier{background:#fff;color:#000;border-radius:6px;padding:12px 14px;font-size:14px;line-height:1.3;display:grid;gap:3px;box-shadow:0 0 0 1px #0000001f,0 3px 12px #00000014}
+.papier p{display:flex;justify-content:space-between;gap:12px;padding:3px 6px;margin-inline:-6px;color:#4a4a53}.papier p.treffer{background:var(--funke);color:#000;font-weight:600;border-radius:4px}
+.papier.unscharf p{filter:blur(3.5px)}.papier.leer p{height:22px;padding:0}.papier.leer p i{height:8px;border-radius:4px;background:#e2e2e8;align-self:center}
+.balken{height:6px;border-radius:9px;background:var(--leise);overflow:hidden}.balken i{display:block;height:100%;width:100%;background:var(--tinte);transform-origin:left;animation:lesen 1.3s ease-out both}@keyframes lesen{from{transform:scaleX(.04)}}
+.beispiele{font-size:14px;color:var(--tinte2);display:grid;gap:6px;margin-top:6px}
+
 /* Ab Tablet stehen die Beträge der Bereiche auf dem Horizont */
 @media(min-width:768px){
  #buehne{height:52svh;min-height:480px}#kopf{padding:22px 40px 0}#kopf b{font-size:19px}#fazit{padding:4.5svh 40px 0}#fazit p{font-size:20px}#fazit .gross{font-size:clamp(120px,19vw,168px);line-height:1}
@@ -68,11 +77,11 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
  #dock h2{font-size:22px}.feld{font-size:36px}.links,.eingeben .links{gap:14px}.eingeben .links{min-height:196px}.rechts{gap:10px}
 }
 @media(max-height:720px) and (max-width:767px){#buehne{height:218px}#fazit{padding-top:6px}#fazit .gross{font-size:62px}.rat{min-height:46px;font-size:14px}.fuss{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <main id="app"><h1 class="sr">SteuerEule 2.0, dein Steuerjahr 2025</h1>
 <section id="buehne" aria-label="Erstattung"><div id="bogen"></div><div id="kopf"><b>SteuerEule</b><div class="schalter" role="group" aria-label="Beispiel wählen"><button data-fall="single">Allein</button><button data-fall="familie">Familie</button></div></div>
-<div id="fazit"><p id="was"></p><p class="gross num" id="betrag"></p><p class="num" id="spanne"></p></div><div id="saeulen"></div></section>
+<div id="fazit"><p id="was"></p><p class="gross num" id="betrag"></p><p class="num" id="spanne"></p><p class="num" id="mit"></p></div><div id="saeulen"></div></section>
 <nav id="liste" aria-label="Deine Angaben"></nav><section id="dock" aria-label="Angabe ändern"></section></main>
 <p class="sr" role="status" id="ansage"></p>
 <!-- Rechenkern: gebündelt aus packages/core und packages/tarif (origin/main) -->
@@ -80,7 +89,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
 </script>
 <script>
 {
-const $=q=>document.querySelector(q),Z=n=>Math.round(n).toLocaleString('de-DE'),eur=n=>Z(n)+' €',nb=t=>t.replace(/ /g,'\u00a0');
+const $=q=>document.querySelector(q),Z=n=>Math.round(n).toLocaleString('de-DE'),eur=n=>Z(n)+'\u00a0€',nb=t=>t.replace(/ /g,'\u00a0');
 const EULE='<svg class="eule" viewBox="0 0 96 96" aria-hidden="true"><path class="a" d="M20 36 30 10 41 24zM76 36 66 10 55 24z"/><rect class="a" x="14" y="20" width="68" height="64" rx="30"/><path class="b" d="M48 58l7 7-7 9-7-9z"/><circle class="g" cx="33" cy="47" r="14"/><circle class="g" cx="63" cy="47" r="14"/><circle class="a" cx="36" cy="45" r="5.5"/><circle class="a" cx="66" cy="45" r="5.5"/></svg>';
 // typ: zahl = Regler und Feld, wahl = Knöpfe, fakt = kommt aus einem Beleg
 const km=(name)=>({typ:'zahl',name,max:80,step:1,unit:'km',leer:'wie weit?'}),tage=name=>({typ:'zahl',name,max:230,step:5,unit:'Tage'}),geld=(name,max,step,leer='wie viel?')=>({typ:'zahl',name,max,step,unit:'€',leer});
@@ -103,7 +112,7 @@ familie:{ich:'uns',muss:'Wir müssen',bringt:'euch',rechne:v=>Kern.family({km:v.
   ['kinder','Kinder',['kinder','kita'],T=>T('kinder','kita'),[]],
   ['miete','Vermietung',['wohnung','miete','kosten','zinsen'],T=>T('wohnung','miete','kosten','zinsen'),['afa']],
   ['haus','Haus, Spenden',['handwerk','spende'],T=>T('handwerk','spende'),[]]]}};
-const neu=fall=>({fall,v:{...FALL[fall].leer},an:null,fertig:false});
+const neu=fall=>({fall,v:{...FALL[fall].leer},an:null,fertig:false,beleg:null,belege:[],wartet:[]});
 let s=neu('familie');
 const F=()=>FALL[s.fall],mitte=v=>{const r=F().rechne(v);return Math.round((r.from+r.to)/2)};
 const gilt=id=>s.v.wohnung!==0||!['miete','kosten','zinsen','afa'].includes(id);
@@ -119,13 +128,13 @@ const kurz=k=>k[3]((...ids)=>{const da=ids.filter(i=>gilt(i)&&s.v[i]!==null);con
 const NAME={kita:'Kita',miete:'Miete',kosten:'Kosten',zinsen:'Zinsen',handwerk:'Handwerker',spende:'Spenden',lohn:'Lohn',lohn2:'Lohn',afa:'Abschreibung',km:'Weg',km2:'Weg'};
 const chip=id=>id.startsWith('tage')?`${s.v[id]} Tage`:NAME[id]?s.v[id]===null?NAME[id]:id.startsWith('km')?zeigt(id):`${NAME[id]} ${zeigt(id)}`:zeigt(id);
 // Der Horizont ist Stimmung, keine Skala: Er steigt mit der Erstattung, wird aber nie ganz voll.
-const buehne=(t,live)=>{const m=mitte(s.v),r=F().rechne(s.v),a=s.an&&kapVon(s.an)[0],zahlt=m<0;$('#app').classList.toggle('zahlt',zahlt);$('#app').classList.toggle('live',!!live);
+const buehne=(t,live)=>{const m=mitte(s.v),r=F().rechne(s.v),bf=s.beleg&&['pruefen','fertig'].includes(s.beleg.schritt)&&BELEG[s.beleg.k].feld,a=(s.an||bf)&&kapVon(s.an||bf)[0],zahlt=m<0;$('#app').classList.toggle('zahlt',zahlt);$('#app').classList.toggle('live',!!live);
  $('#was').textContent=zahlt?'Voraussichtliche Nachzahlung, ca.':'Voraussichtliche Erstattung, ca.';$('#betrag').textContent=eur(Math.abs(m));
  const [x,y]=zahlt?[-r.to,-r.from]:[r.from,r.to];$('#spanne').textContent=`zwischen ${Z(x)} und ${eur(y)}`;
  $('#saeulen').innerHTML=t.map(([k,n,w])=>k==='basis'?`<div>${n}<b class="num">${vz(w)}</b></div>`:`<button data-kap="${k}" aria-pressed="${k===a}">${n}<b class="num">${!w&&F().kapitel.find(x=>x[0]===k)[2].some(i=>offen().includes(i))?'offen':vz(w)}</b></button>`).join('');
  const b=$('#buehne'),f=$('#fazit'),W=b.clientWidth,S=$('#saeulen').offsetHeight,min=S?W*.0752+S+34:20,max=b.clientHeight-f.offsetTop-f.offsetHeight-(S?36:12);
  $('#bogen').style.setProperty('--h',Math.max(min,min+(max-min)*(zahlt?0:1-Math.exp(-m/1500)))+'px')};
-const liste=t=>{const a=s.an&&kapVon(s.an)[0];$('#liste').innerHTML=F().kapitel.map(k=>{const n=k[2].filter(i=>offen().includes(i)).length,w=t.find(x=>x[0]===k[0])[2];return `<button data-kap="${k[0]}" ${k[0]===a?'aria-current="true"':''}><span><b>${k[1]}</b><span>${kurz(k)}</span></span>${n?`<i class="offen">${n} offen</i>`:`<i class="num ${w<0?'minus':''}">${vz(w)}</i>`}</button>`}).join('')};
+const liste=t=>{const bf=s.beleg&&['pruefen','fertig'].includes(s.beleg.schritt)&&BELEG[s.beleg.k].feld,a=(s.an||bf)&&kapVon(s.an||bf)[0];$('#liste').innerHTML=(s.wartet.length?`<button data-wartet><span><b>${s.wartet.length===1?'Ein Beleg wartet':s.wartet.length+' Belege warten'}</b><span>${s.wartet.map(k=>k==='unscharf'?'Nicht lesbar':BELEG[k].name).join(', ')}</span></span><i class="offen">Prüfen</i></button>`:'')+F().kapitel.map(k=>{const n=k[2].filter(i=>offen().includes(i)).length,w=t.find(x=>x[0]===k[0])[2];const z=s.belege.filter(x=>k[2].includes(BELEG[x].feld)).length;return `<button data-kap="${k[0]}" ${k[0]===a?'aria-current="true"':''}><span><b>${k[1]}</b><span>${kurz(k)}${z?` · ${z} ${z===1?'Beleg':'Belege'}`:''}</span></span>${n?`<i class="offen">${n} offen</i>`:`<i class="num ${w<0?'minus':''}">${vz(w)}</i>`}</button>`}).join('')};
 const rat=()=>{const id=s.an,f=F().felder[id],kap=kapVon(id),b=F().bringt;if(f.typ==='fakt')return f.quelle;const v=nullen(s.v,F().kapitel.slice(F().kapitel.indexOf(kap)+1).flatMap(k=>k[2]));
  const d=mitte(v)-mitte({...v,[id==='tage'?'km':id==='tage2'?'km2':id]:id==='kinder'?v.kinder:0}),w=F().rechne(v).wege;
  if(id==='kinder')return'Das Kindergeld ist hier günstiger als der Freibetrag. Ihr habt es schon bekommen, darum ändert sich die Erstattung nicht.';
@@ -139,27 +148,64 @@ const spur=()=>{const e=$('#regler');if(!e)return;const p=100*(e.value-e.min)/(e
 
 const angaben=()=>{const k=kapVon(s.an);$('.angaben').innerHTML=k[2].concat(k[4]).filter(gilt).map(i=>`<button data-feld="${i}" class="${s.v[i]===null?'leer':''}" aria-pressed="${i===s.an}">${chip(i)}</button>`).join('')};
 const fuss=()=>`<div class="fuss"><span>Beispiel, geschätzt</span><span>${offen().length?'<button data-voll>Beispiel ausfüllen</button> · ':''}<button data-leer>Von vorn</button></span></div>`;
-const dock=()=>{const id=s.an,n=offen().length;let links,rechts;
+// Belege: erst lesen, dann zeigen, was gelesen wurde. Übernommen wird nur auf Knopfdruck.
+const BELEG={
+ handwerk:{chip:'Handwerker',name:'Malerbetrieb Lindner',info:'Rechnung vom 14. November 2025',feld:'handwerk',wert:640,wie:'add',als:'Arbeitslohn der Handwerker',zeilen:[['Material','840,00 €'],['Arbeitslohn','640,00 €',1],['Rechnungsbetrag','1.480,00 €']]},
+ kita:{chip:'Kita',name:'Kita Sonnenhof',info:'Bescheinigung für 2025',feld:'kita',wert:3600,wie:'replace',als:'Kita-Beiträge im ganzen Jahr',zeilen:[['Essensgeld','720,00 €'],['Betreuung Januar bis Dezember','3.600,00 €',1]]},
+ spende:{chip:'Spende',name:'Tierheim Birkenau e. V.',info:'Zuwendungsbestätigung vom 3. Dezember 2025',feld:'spende',wert:120,wie:'add',als:'Spenden im ganzen Jahr',zeilen:[['Art der Zuwendung','Geldspende'],['Betrag','120,00 €',1]]},
+ unscharf:{chip:'Unscharfes Foto',name:'Beleg',zeilen:[['Rechnung Nr. 20871','12.10.2025'],['Zwischensumme','318,40 €'],['Gesamt','378,90 €']]},
+ bon:{chip:'Kassenbon',name:'Supermarkt',zeilen:[['Milch','1,19 €'],['Brot','3,49 €'],['Summe','4,68 €']]}};
+const auswahl=()=>Object.keys(BELEG).filter(k=>!BELEG[k].feld||F().felder[BELEG[k].feld]);
+const ihr=(a,b)=>s.fall==='familie'?a:b;
+const danach=()=>{const b=s.beleg,x=BELEG[b.k],alt=s.v[x.feld]||0;return{...s.v,[x.feld]:b.wie==='add'?alt+b.wert:b.wert}};
+const wirkung=()=>{const x=BELEG[s.beleg.k],a=mitte(s.v),n=mitte(danach()),d=n-a;if(d===0)return s.beleg.wie==='replace'&&s.v[x.feld]===s.beleg.wert?`Stimmt mit ${ihr('eurem','deinem')} Eintrag überein. Die Erstattung bleibt gleich.`:'Zählt mit, ändert die Erstattung im Moment aber nicht.';
+ return a<0&&n<0?`Damit ${d>0?'sinkt':'steigt'} die Nachzahlung um ca. ${eur(Math.abs(d))}.`:a<0?`Damit wird aus der Nachzahlung eine Erstattung.`:`Damit ${d>0?'steigt':'sinkt'} die Erstattung um ca. ${eur(Math.abs(d))}.`};
+const papier=(k,art='')=>`<div class="papier ${art}" ${art==='unscharf'?'aria-hidden="true"':''}>${BELEG[k].zeilen.map(z=>art==='leer'?`<p><i style="width:${40+z[0].length%5*8}%"></i><i style="width:18%"></i></p>`:`<p class="${z[2]?'treffer':''}"><span>${z[0]}</span><span class="num">${z[1]}</span></p>`).join('')}</div>`;
+const mit=()=>{const b=s.beleg,p=b?.schritt==='pruefen',n=p?mitte(danach()):0;$('#mit').textContent=p&&n!==mitte(s.v)?(n<0?`Mit diesem Beleg ca. ${eur(-n)} Nachzahlung`:`Mit diesem Beleg ca. ${eur(n)}`):''};
+const belegDock=()=>{const b=s.beleg,x=BELEG[b.k],eule=t=>`<div class="rat">${EULE}<p id="rat">${t}</p></div>`,tasten=(n,nt,h,ht)=>`<div class="tasten">${n?`<button class="neben" data-b="${n}">${nt}</button>`:''}<button class="haupt" data-b="${h}">${ht}</button></div>`;let l,r;
+ if(b.schritt==='quelle'){l=`<h2>Beleg hinzufügen</h2><p>Rechnung, Quittung oder Bescheinigung. ${ihr('Ihr müsst','Du musst')} nicht wissen, wohin sie gehört.</p><div class="beispiele"><span>Im Prototyp: Welcher Beleg liegt vor der Kamera?</span><div class="angaben">${auswahl().map(k=>`<button data-bsp="${k}" aria-pressed="${k===b.k}">${BELEG[k].chip}</button>`).join('')}</div></div>`;r=`<div class="tasten"><button class="neben" data-liste>Übersicht</button><button class="neben" data-b="lies" style="flex:1">Datei wählen</button></div><div class="tasten"><button class="haupt" data-b="lies">Foto aufnehmen</button></div>`}
+ if(b.schritt==='liest'){l=`<h2>Beleg wird gelesen</h2>${papier(b.k,'leer')}<div class="balken"><i></i></div>`;r=eule('Der Beleg ist gespeichert. '+ihr('Ihr könnt','Du kannst')+' auch weitermachen, er wartet dann in der Übersicht.')+`<div class="tasten"><button class="neben" data-b="spaeter" style="flex:1">Zur Übersicht</button></div>`}
+ if(b.schritt==='pruefen'){const alt=s.v[x.feld];l=`<h2>${x.name}</h2><p class="unter">${x.info}</p>${papier(b.k)}<div class="eingabe"><span>${x.als}</span><label class="feld"><span class="sr">${x.als}</span><input id="bzahl" inputmode="numeric" autocomplete="off" value="${Z(b.wert)}"><span>€</span></label></div>`+(alt?`<div class="wahl" role="group" aria-label="Schon eingetragen: ${eur(alt)}"><button data-wie="add" aria-pressed="${b.wie==='add'}">Zu ${eur(alt)} dazu</button><button data-wie="replace" aria-pressed="${b.wie==='replace'}">${eur(alt)} ersetzen</button></div>`:'');r=eule(wirkung())+tasten('spaeter','Später','nimm','Übernehmen')}
+ if(b.schritt==='fertig'){l=`<h2>Übernommen</h2><p>${x.name}: ${eur(b.wert)} bei „${kapVon(x.feld)[1]}“.</p>`;r=eule(b.satz)+tasten('neu','Weiterer Beleg','zu','Fertig')}
+ if(b.schritt==='unlesbar'){l=`<h2>Nicht lesbar</h2>${papier(b.k,'unscharf')}`;r=eule('Das Foto ist zu unscharf. Es ist gespeichert, zählt aber noch nicht.')+tasten('spaeter','Später','neu','Neu fotografieren')}
+ if(b.schritt==='nichts'){l=`<h2>Zählt nicht für die Steuer</h2>${papier(b.k)}`;r=eule('Lebensmittel sind privat. Es wurde nichts übernommen.')+tasten('neu','Anderer Beleg','zu','Fertig')}
+ if(b.schritt==='doppelt'){l=`<h2>Schon vorhanden</h2><p>${x.name}, ${x.info}.</p>`;r=eule(ihr('Diesen Beleg habt ihr','Diesen Beleg hast du')+' schon übernommen. Er zählt nicht doppelt.')+tasten('neu','Anderer Beleg','zu','Fertig')}
+ $('#dock').innerHTML=`<div class="links">${l}</div><div class="rechts">${r}</div>${fuss()}`};
+let uhr;
+const beleg=(k,schritt)=>{clearTimeout(uhr);const x=BELEG[k];s.an=null;s.fertig=false;s.beleg={k,schritt,wert:x.wert||0,wie:x.wie};zeige();$('#dock').scrollTop=0;$('#dock .haupt,#dock .neben')?.focus({preventScroll:true});
+ $('#ansage').textContent=$('#dock h2').textContent+'. '+($('#rat')?.textContent||'');
+ if(schritt==='liest'){const lauf=s.beleg;uhr=setTimeout(()=>{if(s.beleg===lauf)beleg(k,gelesen(k))},1400)}};
+const gelesen=k=>s.belege.includes(k)?'doppelt':k==='unscharf'?'unlesbar':k==='bon'?'nichts':'pruefen';
+const belegTat=t=>{const b=s.beleg,k=b.k;
+ if(t==='lies')beleg(k,'liest');if(t==='neu')beleg(k,'quelle');
+ if(t==='zu')uebersicht();if(t==='spaeter'){if(gelesen(k)==='pruefen'||k==='unscharf')s.wartet=[...new Set([...s.wartet,k])];uebersicht()}
+ if(t==='nimm'){const satz=wirkung().replace('Damit steigt die Erstattung','Die Erstattung ist gestiegen,').replace(/gestiegen, um (.*)\.$/,'um $1 gestiegen.').replace(/^Damit sinkt die (\w+) um (.*)\.$/,'Die $1 ist um $2 gesunken.');s.v=danach();s.belege.push(k);s.wartet=s.wartet.filter(x=>x!==k);beleg(k,'fertig');b.satz=satz;s.beleg.satz=satz;zeige();sagen()}};
+const dock=()=>{if(s.beleg)return belegDock();const id=s.an,n=offen().length;let links,rechts;
  if(!id){const [h,p,b,d]=s.fertig?['Bestätigt','Als Nächstes käme der Ausdruck fürs Finanzamt. Er gehört nicht zu diesem Prototyp.','Noch etwas ändern','aendern']:n?[n===1?'Noch eine Angabe offen':`Noch ${n} Angaben offen`,'Was du einträgst, ist gespeichert. Du kannst jederzeit weitermachen.'.replace('du einträgst',s.fall==='familie'?'ihr eintragt':'du einträgst').replace('Du kannst',s.fall==='familie'?'Ihr könnt':'Du kannst'),'Weiter ausfüllen','los']:['Stimmt alles so?','Geh die Liste einmal durch. Tippe auf jede Zeile, die nicht stimmt.','Ja, so stimmt es','stimmt'];
-  links=`<h2>${h}</h2><div class="rat">${EULE}<p>${p}</p></div>`;rechts=`<div class="tasten"><button class="haupt" data-${d}>${b}</button></div>`}
+  links=`<h2>${h}</h2><div class="rat">${EULE}<p>${p}</p></div>`;rechts=`<div class="tasten"><button class="neben" data-beleg aria-label="Beleg hinzufügen">+ Beleg</button><button class="haupt" data-${d}>${b}</button></div>`}
  else{const f=F().felder[id],w=s.v[id];links=`<h2>${f.name}</h2><div class="angaben" role="group" aria-label="${kapVon(id)[1]}"></div>`+(f.typ==='zahl'?`<div class="eingabe"><span id="rest"></span><label class="feld"><span class="sr">${f.name}</span><input id="zahl" inputmode="numeric" autocomplete="off" value="${Z(w||0)}"><span>${f.unit}</span></label><input id="regler" type="range" min="0" max="${f.max}" step="${f.step}" value="${w||0}" aria-label="${f.name}"></div>`:f.typ==='wahl'?`<div class="wahl">${f.wahl.map(([x,t])=>`<button data-wert="${x}" aria-pressed="${w===x}">${t}</button>`).join('')}</div>`:`<div class="eingabe"><span>Aus dem Beleg</span><b class="feld num" style="border:0">${f.wert}</b></div>`);
   rechts=`<div class="rat">${EULE}<p id="rat"></p></div><div class="tasten"><button class="neben" data-liste>Übersicht</button><button class="haupt" data-weiter></button></div>`}
  $('#dock').innerHTML=`<div class="links">${links}</div><div class="rechts">${rechts}</div>${fuss()}`;dockNeu()};
 const dockNeu=()=>{if(!s.an)return;angaben();$('#rat').textContent=rat();const rest=offen().filter(i=>i!==s.an).length;$('[data-weiter]').textContent=rest?'Weiter':'Fertig';if($('#rest'))$('#rest').textContent=rest?`Danach noch ${rest}`:offen().length?'Letzte Angabe':'Alles ausgefüllt';spur()};
-const live=l=>{const t=teile();buehne(t,l);liste(t);dockNeu()};
-const zeige=()=>{$('#app').className=s.an?'eingeben':'';document.querySelectorAll('[data-fall]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fall===s.fall));dock();live()};
-const waehle=id=>{s.an=id;s.fertig=false;zeige();($('#regler')||$('#dock .wahl [aria-pressed=true]')||$('#dock .wahl button')||$('#dock .haupt'))?.focus({preventScroll:true});$('#liste [aria-current]')?.scrollIntoView({block:'nearest'})};
-const uebersicht=()=>{s.an=null;zeige();$('#dock .haupt').focus({preventScroll:true})};
+const live=l=>{const t=teile();mit();buehne(t,l);liste(t);dockNeu()};
+const zeige=()=>{$('#app').className=s.an||s.beleg?'eingeben':'';document.querySelectorAll('[data-fall]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fall===s.fall));dock();live()};
+const waehle=id=>{s.beleg=null;s.an=id;s.fertig=false;zeige();($('#regler')||$('#dock .wahl [aria-pressed=true]')||$('#dock .wahl button')||$('#dock .haupt'))?.focus({preventScroll:true});$('#liste [aria-current]')?.scrollIntoView({block:'nearest'})};
+const uebersicht=()=>{s.an=null;s.beleg=null;zeige();$('#dock .haupt').focus({preventScroll:true})};
 const sagen=()=>$('#ansage').textContent=$('#was').textContent+' '+$('#betrag').textContent;
 const setze=(w,aus)=>{const f=F().felder[s.an];s.v[s.an]=Math.max(0,Math.min(aus==='zahl'?f.max*10:f.max,w));if(s.an.startsWith('tage'))s.v[s.an]=Math.min(366,s.v[s.an]);if(aus==='zahl')$('#regler').value=s.v[s.an];else $('#zahl').value=Z(s.v[s.an]);live(true)};
 
-document.addEventListener('input',e=>{if(e.target.id==='regler')setze(+e.target.value,'regler');if(e.target.id==='zahl')setze(parseInt(e.target.value.replace(/,.*$/,'').replace(/\D/g,'')||'0',10),'zahl')});
+document.addEventListener('input',e=>{if(e.target.id==='bzahl'){s.beleg.wert=Math.min(99999,parseInt(e.target.value.replace(/,.*$/,'').replace(/\D/g,'')||'0',10));$('#rat').textContent=wirkung();live(true)}if(e.target.id==='regler')setze(+e.target.value,'regler');if(e.target.id==='zahl')setze(parseInt(e.target.value.replace(/,.*$/,'').replace(/\D/g,'')||'0',10),'zahl')});
 document.addEventListener('change',e=>{if(e.target.id==='zahl')e.target.value=Z(s.v[s.an]);sagen()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='zahl'||e.target.id==='regler'))$('[data-weiter]').click()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.fall){s=neu(d.fall);zeige()}
  if(d.feld)waehle(d.feld);
  if(d.kap){const k=F().kapitel.find(k=>k[0]===d.kap);waehle(k[2].find(i=>s.v[i]===null)||k[2][0])}
+ if('beleg'in d)beleg(auswahl()[0],'quelle');
+ if(d.bsp)beleg(d.bsp,'quelle');
+ if(d.b)belegTat(d.b);
+ if('wartet'in d){const k=s.wartet[0];beleg(k,gelesen(k))}
+ if(d.wie){s.beleg.wie=d.wie;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#rat').textContent=wirkung();live();sagen()}
  if('los'in d)waehle(offen()[0]);
  if('wert'in d){s.v[s.an]=+d.wert;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(s.an==='wohnung'&&!s.v.wohnung)Object.assign(s.v,{miete:null,kosten:null,zinsen:null});live();sagen()}
  if('weiter'in d){if(s.v[s.an]===null)s.v[s.an]=0;const r=reihe(),o=offen(),i=r.indexOf(s.an),n=o.find(x=>r.indexOf(x)>i)||o[0];n?waehle(n):uebersicht();sagen()}
@@ -167,7 +213,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if('voll'in d){Object.assign(s.v,Object.fromEntries(Object.entries(F().voll).filter(([k])=>s.v[k]===null)));uebersicht()}
  if('leer'in d){s=neu(s.fall);zeige()}
  if('stimmt'in d){s.fertig=true;zeige()}if('aendern'in d){s.fertig=false;zeige()}});
-const start=a=>{if(a&&FALL[a.fall])s=a;zeige();const o=new ResizeObserver(()=>buehne(teile(),true));o.observe($('#app'));document.fonts?.ready.then(()=>buehne(teile(),true))};
+const start=a=>{if(a&&FALL[a.fall])s={...neu(a.fall),...a};if(s.beleg?.schritt==='liest')s.beleg.schritt='quelle';zeige();const o=new ResizeObserver(()=>buehne(teile(),true));o.observe($('#app'));document.fonts?.ready.then(()=>buehne(teile(),true))};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>s);hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script></body></html>
