@@ -225,6 +225,7 @@ export const nonMonetaryText: Record<string, string> = {
   ReceiptPageResponseDto: 'nextCursor',
   ReceiptProposalDto: 'id',
   ReceiptResponseDto: 'belegdatum fileName holders id kind mimeType zahlungsdatum',
+  ReceiptReviewDto: 'id',
   RecordedWageTaxAllowanceDto: 'appliedOn',
   RecurringItemDto: 'id label',
   RecurringItemFieldDto: 'field screen',
