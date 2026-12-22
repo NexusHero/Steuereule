@@ -38,9 +38,10 @@ function listContent(line: string) {
   const text = line.slice(prefix.length).trimStart()
   if (prefix.endsWith('.')) {
     if (/^\d{1,2}\.\s*\d{2,4}\b/.test(text)) return null
-    const month = /^([a-zä]+)\.?\s+\d{4}\b/i.exec(text)?.[1]
+    // Keep an instruction after the month or amount, e.g. "1. Juli 2025 – Lohnabrechnung einreichen".
+    const month = /^([a-zä]+)\.?\s+\d{4}(?=$|\s*(?:frist\b|bis\b|[-–]\s*\d))/i.exec(text)?.[1]
     if (month && months.has(month.toLowerCase())) return null
-    if (/^\d{3}(?:\.\d{3})*(?:,\d{2}\b|\s*(?:€|EUR\b|CHF\b))/i.test(text)) return null
+    if (/^\d{3}(?:\.\d{3})*(?:,\d{2})?\s*(?:€|EUR|CHF)$/i.test(text) || /^\d{3}(?:\.\d{3})*,\d{2}$/.test(text)) return null
   }
   return text
 }
@@ -55,7 +56,8 @@ export function readRequest(pages: readonly string[], year: number): OfficeLette
     [...l.text.matchAll(/(?<![.\d])20\d\d\b/g)].map(m => Number(m[0]))))].sort((a,b) => a - b)
   const items = new Map<string, RequestItem>()
   if (kind === 'request') for (const [index,l] of lines.entries()) {
-    const heading = l.text.endsWith(':') && !!listContent(lines[index+1]?.text ?? '')
+    // An empty marker still starts a list, but is not itself a task.
+    const heading = l.text.endsWith(':') && listContent(lines[index+1]?.text ?? '') !== null
     const task = listContent(l.text) ??
       (/^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !heading && !/folgende/i.test(l.text) ? l.text : '')
     if (task && !items.has(task) && items.size < limits.items) items.set(task, requestItem(task, l.page, l.text))

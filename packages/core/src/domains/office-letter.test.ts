@@ -5,6 +5,15 @@ const pages = ['Finanzamt Musterstadt\nAktenzeichen AB-100/5\nEinkommensteuer 20
   '3) Fahrtkosten\nBitte bis zum 18.06.2026 einreichen.']
 const example = () => readRequest(pages, 2025)
 describe('a letter is data, never an instruction', () => {
+  it.each(['500 EUR durch Spendenbeleg nachweisen', 'Juli 2025 – Lohnabrechnung einreichen', '2025 gezahlte Spenden belegen'])(
+    'retains a numbered instruction beginning with %s', item => {
+      for (const prefix of ['1.', '1)']) {
+        const request = readRequest(['Bitte reichen Sie folgende Unterlagen ein:\n'+prefix+' '+item+'\n2. Lohnnachweis'], 2025)
+        expect(request.items.map(row => row.task)).toEqual([item,'Lohnnachweis'])
+      }
+    },
+  )
+
   it.each(['12.02.2026','12.02.2026 Frist für Einsendung','01.01.2025 – 31.12.2025','5. 3. 2026','12. Februar 2026','2.000,00 EUR'])(
     'does not invent a task from a date or money line starting with %s', line => {
       const request = readRequest(['Finanzamt Birke\n'+line+'\nBitte reichen Sie Unterlagen nach:\n1. Spendenbeleg\n2) Lohnabrechnung\n3.2025-Jahresübersicht\n4. Jahresbescheid 2025'], 2025)
@@ -116,4 +125,6 @@ it.each(['Bitte reichen Sie bis zum 15.07.2026 nach:', 'Bitte senden Sie uns bis
   const letter = readRequest(['Anforderung 2025\n'+heading+'\n1. Spendenbelege\n2. Zahlungsnachweis\n3. Fahrten'],2025)
   expect(letter.due).toBe('2026-07-15')
   expect(letter.items.map(t=>t.task)).toEqual(['Spendenbelege','Zahlungsnachweis','Fahrten'])
+  const partial = readRequest(['Anforderung 2025\n'+heading+'\n1)\n–\n2. Spendenbelege\n• Zahlungsnachweis','* Fahrten'],2025)
+  expect(partial.items.map(t=>[t.task, t.page])).toEqual([['Spendenbelege',1],['Zahlungsnachweis',1],['Fahrten',2]])
 })
