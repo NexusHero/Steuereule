@@ -39,8 +39,10 @@ async function inspect(page, api, webOrigin, email) {
     { screen: 'chLohnausweis', field: 'familienzulagenChf', value: { rappen: 240001 }, taxYear: year, person: 'A', instance: null },
     { screen: 'chLohnausweis', field: 'familienzulagenImBruttolohn', value: 'true', taxYear: year, person: 'A', instance: null },
   ] }]
+  let hold
   await page.route(`**/v1/belege/prueffelder/${year}`, async route => {
     if (route.request().method() !== 'GET') return route.continue()
+    if (hold) await hold
     const response = await route.fetch()
     assert.equal(response.status(), 200)
     assert.deepEqual(await response.json(), [])
@@ -56,6 +58,11 @@ async function inspect(page, api, webOrigin, email) {
   await theme.click()
   await until(() => theme.getAttribute('aria-label'), before, 'Original theme not restored')
 
+  await click('cockpit-add-receipt')
+  const upload = ui('belege-upload-cta')
+  await upload.waitFor()
+  assert((await upload.boundingBox()).y < page.viewportSize().height, 'The upload action is below the fold')
+  await page.getByRole('tab', { name: 'Cockpit' }).click()
   await click('cockpit-review-later')
   await click('cockpit-read')
   await ui('cockpit-reading').waitFor()
@@ -118,6 +125,22 @@ async function inspect(page, api, webOrigin, email) {
   await ui('review-rent-warning').waitFor()
   const preview = await previewAmount()
   assert.match(preview, /zu deinen Gunsten/)
+
+  // Keep the new receipt response outstanding during the visibility refresh so the lock is observable.
+  let resume
+  hold = new Promise(resolve => { resume = resolve })
+  try {
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await ui('review-refreshing').waitFor({ timeout: 10000 })
+    assert.equal(await ui('review-rent').inputValue(), '1200')
+    assert.equal(await ui('review-months').inputValue(), '9')
+    assert.equal(await ui('review-accept').isDisabled(), true)
+  } finally {
+    hold = undefined
+    resume()
+  }
+  await ui('review-refreshing').waitFor({ state: 'hidden' })
+  assert.equal(await previewAmount(), preview)
   assert.equal(await rent(), 14400)
   await click('review-accept')
   await ui('review-undo').waitFor()
