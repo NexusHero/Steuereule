@@ -1,21 +1,43 @@
-# `e2e/harness/`
+# Browser test harness
 
-The importable stack/browser primitives every `e2e/*.mjs` gate script needs — extracted so the
-recipe for "stand the real stack up and drive it with a real browser" lives in one place a script
-can `import`, instead of being re-typed from `ci.yml`'s YAML (or from a previous script's
-already-slightly-different copy) each time a new gate is written. See `stack.mjs`'s and
-`browser.mjs`'s own header comments for the *why* behind each individual instrument; this file is
-the environment truths that keep getting silently re-derived, written down once.
+[stack.mjs](stack.mjs) starts a local test stack or attaches to an existing one.
+[browser.mjs](browser.mjs) launches Chromium and provides viewport and rendering checks.
+
+## SteuerEule 2.0
+
+Run these commands from the repository root with the workspace dependencies and Playwright Chromium installed.
+Use an isolated local database and synthetic accounts. The scripts register users, verify email through the
+test database and write tax data. Check `API_ORIGIN`, `WEB_ORIGIN` and `DATABASE_URL` first. All three set
+means [ATTACH mode](#stackmjs). Leave them unset to let the harness boot its own local services.
+
+```sh
+node --version
+node e2e/scenarios/run-all-scenarios.mjs
+node e2e/history/return-review.mjs
+node e2e/history/five-paths.mjs
+FIVE_FOLDER=47 node e2e/history/five-paths.mjs
+node e2e/history/cockpit-review.mjs
+```
+
+| Run | What to check |
+| --- | --- |
+| [Scenarios 01–28](../scenarios/run-all-scenarios.mjs) | Without `--group` the runner visits all cases in order. Cases 02 and 03 share a household session. |
+| [Bank certificates](../history/return-review.mjs) | The phone layout links an uploaded receipt to the right bank entry. Saved amounts survive a reload in cents. |
+| [Five workflows](../history/five-paths.mjs) | Resume an import, review the open questions, export a calendar as PDF and CSV, compare amounts, discard a salary scenario and inspect a reply package. |
+| `FIVE_FOLDER=47` | Separate import run. Stop after file 17, reload and select the folder again. Expect 40 recognised originals, three duplicates, two failures, two exclusions and zero pending. |
+| [Cockpit](../history/cockpit-review.mjs) | Test the upload entry, Swiss allowance, rent, layout changes, preview, confirmation, undo and navigation to print review. The test supplies synthetic receipt responses and uses the running API for estimates and saves. |
+
+The [CI gate list](../gates.json) includes `history-cockpit-review`. The two other
+`history/` scripts above are separate local checks. The cockpit test stops at print review.
+For a release comparison, record the downloaded PDFs, field values and rendered pages separately.
+Keep browser timings distinct from observed user sessions. See the [2.0 verification record](../../docs/roadmap-2.0.html#verification)
+and [independent review procedure](../../docs/testing/unabhaengige-pruefung.md).
 
 ## Environment truths
 
-- **Node 24, not whatever's on your machine.** `.github/workflows/ci.yml` pins
-  `actions/setup-node@v5` to `node-version: 24` in every job that runs these scripts. A green run
-  under a different local Node (22, in this session's own sandbox) is a false positive of exactly
-  the shape Slice-1's retro named: Node 22 accepted a signal shape Node 24's bundled undici
-  rejects (`apps/mobile-web/test/test-setup.ts`'s own `AbortSignal` comment documents the same
-  class on the frontend test side). Every report this harness's scripts produce should name the
-  Node version the run actually used — `node --version` — not assume it matches CI's.
+- **Match the CI runtime.** The [workspace setup](../../.github/actions/setup-workspace/action.yml) uses
+  Node 26 and `pnpm install --frozen-lockfile`. Record the actual result of `node --version` with each run.
+  Runtime differences can affect request cancellation and the browser harness.
 
 - **The container registry can be blocked from this environment.** `docker compose up -d
   postgres` has, in past sessions, hung on an unreachable image pull with no visible error short
@@ -63,12 +85,9 @@ the environment truths that keep getting silently re-derived, written down once.
   misconfiguration and wastes real debugging time being investigated as one before someone
   remembers the cache. `stack.mjs`'s `startWeb` always passes `--clear`.
 
-- **The installed package is `playwright-core`, not `playwright`.** `e2e/package.json`'s only
-  devDependency is `playwright-core` (no test-runner needed — these are plain Node scripts, not a
-  Playwright Test suite). Its registered CLI binary is named `playwright-core`, so `pnpm exec
-  playwright-core install chromium --with-deps` is the right invocation; `pnpm exec playwright
-  ...` fails with "Command \"playwright\" not found" even though the package that provides the
-  browser-install logic is present (this bit CI once — see `ci.yml`'s own comment on that step).
+- **Playwright Chromium.** The [E2E package](../package.json) uses `playwright-core`.
+  Run `pnpm --filter @steuereule/e2e exec playwright-core install chromium` from the repository root.
+  On Linux add `--with-deps` if system libraries are missing.
   **CI's own runner starts with nothing cached beyond `actions/cache`'s `~/.cache/ms-playwright`
   entry, so that install step is genuinely load-bearing there — do not read the next line as
   overriding it for CI.** Corrected here (this line was wrong in a way that cost two prior
