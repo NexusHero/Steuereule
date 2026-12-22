@@ -2187,3 +2187,17 @@ model ActiveTimeSetting {
 
   @@map("AktiveZeitEinstellung")
 }
+
+/// Private planning state. Never a source of confirmed tax fields or a submission.
+model YearDraft {
+  id        String   @id @default(uuid())
+  userId    String
+  taxYear   Int
+  area      String
+  revision  Int
+  /// @encrypted
+  payload   String?
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, taxYear, area])
+}

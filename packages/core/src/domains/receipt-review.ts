@@ -30,7 +30,7 @@ function problem(doc: Source, hasFields: boolean): Reason | null {
   return null
 }
 
-/** One live question per decision. Source names, values, OCR and paths never enter the shared summary. */
+/** @pure-helper One live question per decision. Source names, values, OCR and paths never enter the shared summary. */
 export function receiptReview(year: number, sources: readonly Source[]) {
   const totals = { A: count(), B: count(), unassigned: count() }
   const questions = new Map<string, Decision>()

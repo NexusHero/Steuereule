@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Chip, Feld, Input, taskSurface, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
@@ -14,6 +14,8 @@ import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { stateForAddress } from '../shared/postalCodePrefill'
 import { TRANSPORT, useWorkdaysForm } from './useWorkdaysForm'
 import { RegionPicker } from './RegionPicker'
+
+const DayBook = lazy(() => import('./DayBook'))
 
 function useTravelLabels(vacation: string, sick: string, homeOffice: string) {
   const { t } = useTranslation(APP_NS)
@@ -90,6 +92,7 @@ function WorkdaysForm({
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
+  const [book, setBook] = useState(false)
   const [more, setMore] = useState(false)
   const lessonPerson = partnerName === undefined ? 'A' : 'B'
   const form = useWorkdaysForm({ saved, prior, addressState, taxYear, partnerName, onDone })
@@ -201,6 +204,10 @@ function WorkdaysForm({
       <Text style={styles.heading}>{partnerName === undefined ? tr('arbeitstage.heading') : tr('arbeitstage.headingPartner', { name: partnerName })}</Text>
       <Text style={styles.help}>{tr('arbeitstage.help')}</Text>
       {renderPreviousYear()}
+      <Button testID="daybook" variant="leise" onPress={() => setBook(!book)}>{tr(book ? 'dayBook.hide' : 'dayBook.show')}</Button>
+      <Suspense fallback={<Text>{tr('belege.loading')}</Text>}>
+        {book && <DayBook key={taxYear + lessonPerson} year={taxYear} person={lessonPerson} form={form} />}
+      </Suspense>
 
       <Text style={styles.sectionLabel}>{partnerName === undefined ? tr('arbeitstage.weekdays') : tr('arbeitstage.weekdaysPartner', { name: partnerName })}</Text>
       <View style={[styles.weekdayRow, { gap: 3 }]}>

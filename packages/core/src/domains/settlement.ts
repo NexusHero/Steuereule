@@ -10,7 +10,7 @@ function difference(left?: Cents, right?: Cents) {
   return left == null || right == null ? null : asCents(right - left)
 }
 
-/** The unexplained amount includes all unknown lines. A missing balance is not zero. */
+/** @pure-helper The unexplained amount includes all unknown lines. A missing balance is not zero. */
 export function reconcileSettlement(left: ComparisonValues, right: ComparisonValues) {
   const change = difference(left.erstattung?.amount, right.erstattung?.amount)
   const steps = settlementLines.flatMap(field => {
@@ -28,7 +28,7 @@ function settlementEffect(field: Line, before: Cents, after: Cents) {
   return asCents(payment ? after - before : before - after)
 }
 
-/** Reprice one payment without treating any other changed figure as known. */
+/** @pure-helper Reprice one payment without treating any other changed figure as known. */
 export function paymentVariant(left: ComparisonValues, right: ComparisonValues) {
   const before = left.erstattung?.amount
   const original = left.vorauszahlungen?.amount

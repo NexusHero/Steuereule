@@ -12500,6 +12500,155 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/entwurf/{area}": {
+      "get": {
+        "operationId": "YearDraftController_get",
+        "parameters": [
+          {
+            "name": "person",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "A",
+                "B"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "calendar",
+                "plan",
+                "letter"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearDraftDto"
+                }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
+          }
+        },
+        "tags": [
+          "vorschau"
+        ]
+      },
+      "put": {
+        "operationId": "YearDraftController_put",
+        "parameters": [
+          {
+            "name": "person",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "A",
+                "B"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "calendar",
+                "plan",
+                "letter"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YearDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearDraftDto"
+                }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
+          }
+        },
+        "tags": [
+          "vorschau"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/vorschau": {
       "get": {
         "operationId": "YearPreviewController_get",
@@ -32990,6 +33139,24 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "YearDraftDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "minimum": 0
+          },
+          "payload": {
+            "type": "string",
+            "nullable": true,
+            "description": "Validated JSON according to area. All amounts are whole cent or rappen. Null clears the private draft."
+          }
+        },
+        "required": [
+          "revision",
+          "payload"
         ]
       },
       "PreviewEstimateDto": {

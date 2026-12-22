@@ -5,6 +5,16 @@
  * Onboarding profile endpoints (steuereule#29)
  * OpenAPI spec version: 1.0
  */
+export interface YearDraftDto {
+  /** @minimum 0 */
+  revision: number;
+  /**
+     * Validated JSON according to area. All amounts are whole cent or rappen. Null clears the private draft.
+     * @nullable
+     */
+  payload: string | null;
+}
+
 export type YearPreviewDtoStandInsItem = typeof YearPreviewDtoStandInsItem[keyof typeof YearPreviewDtoStandInsItem];
 
 
@@ -108,4 +118,28 @@ export interface YearPreviewDto {
   /** What still lowers the tax until the deadline; empty without an estimate. */
   levers: YearEndLeverDto[];
 }
+
+export type YearDraftControllerGetParams = {
+  person?: YearDraftControllerGetPerson;
+};
+
+export type YearDraftControllerGetPerson = typeof YearDraftControllerGetPerson[keyof typeof YearDraftControllerGetPerson];
+
+
+export const YearDraftControllerGetPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export type YearDraftControllerPutParams = {
+  person?: YearDraftControllerPutPerson;
+};
+
+export type YearDraftControllerPutPerson = typeof YearDraftControllerPutPerson[keyof typeof YearDraftControllerPutPerson];
+
+
+export const YearDraftControllerPutPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
 

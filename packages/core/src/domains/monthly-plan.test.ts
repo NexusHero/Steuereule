@@ -1,0 +1,36 @@
+import { expect, it } from 'vitest'
+import { asCents, asRappen } from '../common/cents'
+import { planIncome, changeSalary, reserveSchedule, type PlannedIncome } from './monthly-plan'
+
+const salary: PlannedIncome = { kind: 'wage', from: '2026-01-01', to: '2026-06-30', source: 'actual', pay: { cent: asCents(400000) }, percent: 100, job: '1' }
+it('projects six months without repeating the bonus and switches employer and currency once', () => {
+  const premium: PlannedIncome = { ...salary, source: 'bonus', from: salary.to }
+  const input = [salary, premium]
+  const before = planIncome(2026, input)
+  expect(before.total).toBe(5200000)
+  expect(before.months[6]?.projected).toBe(true)
+  const reduced = changeSalary(2026, input, 7, { ...salary, percent: 80 })
+  expect(planIncome(2026, reduced).total).toBe(4720000)
+  const swiss = changeSalary(2026, reduced, 11, { ...salary, job: '2', pay: { rappen: asRappen(500001), rate: 1.05, rateSource: 'model' } })
+  expect(planIncome(2026, swiss).total).toBe(5130002)
+  expect(planIncome(2026, swiss).months.slice(0,6)).toEqual(before.months.slice(0,6))
+  expect(planIncome(2026, [...swiss, { ...salary, to: '2026-12-31', source: 'annual' }]).total).toBe(400000)
+  expect(planIncome(2026, input)).toEqual(before)
+})
+it('prevents overlap, surfaces incomplete periods and never guesses a rate', () => {
+  expect(planIncome(2026, [salary, salary]).total).toBeNull()
+  expect(planIncome(2026, [{ ...salary, pay: { rappen: asRappen(90), rate: null, rateSource: 'model' } }]).total).toBeNull()
+  expect(planIncome(2026, [{ ...salary, from: '2026-01-16', to: '2026-01-31' }]).months[0]?.amount).toBe(206452)
+  expect(planIncome(2026, []).total).toBeNull()
+})
+it('separates scheduled, paid, previously credited payments and remaining reserve to the cent', () => {
+  const input = { balance: { from: asCents(-120001), to: asCents(-110000) }, included: asCents(0), saved: asCents(20000), remaining: 4 }
+  const run = (paid: number) => reserveSchedule({ ...input, rates: [{ due: '2026-09-10', set: asCents(50000), paid: asCents(paid) }] })
+  expect(run(0)).toMatchObject({ open: 50000, remainingBalance: { from: -70001, to: -60000 }, months: [25001, 25000, 25000, 25000] })
+  expect(run(25000)?.need.to).toBe(75001)
+  expect(run(50000)?.need.to).toBe(50001)
+  expect(reserveSchedule({ ...input, rates: [], balance: null })).toBeNull()
+  expect(reserveSchedule({ ...input, rates: [], remaining: 0 })?.months).toEqual([])
+  expect(reserveSchedule({ ...input, rates: [], saved: asCents(150000) })?.months).toEqual([0,0,0,0])
+  expect(reserveSchedule({ ...input, rates: [{ due: '2026-01-01', set: asCents(10000), paid: asCents(10000) }], included: asCents(10000) })?.need.to).toBe(100001)
+})

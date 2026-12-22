@@ -6,21 +6,28 @@
  * OpenAPI spec version: 1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  YearDraftControllerGetParams,
+  YearDraftControllerPutParams,
+  YearDraftDto,
   YearPreviewDto
 } from './vorschau.schemas';
 
@@ -29,6 +36,26 @@ import { httpClient } from '../http-client';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -45,6 +72,235 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export type yearDraftControllerGetResponse200 = {
+  data: YearDraftDto
+  status: 200
+}
+
+export type yearDraftControllerGetResponseSuccess = (yearDraftControllerGetResponse200) & {
+  headers: Headers;
+};
+;
+
+export const getYearDraftControllerGetUrl = (jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    params?: YearDraftControllerGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/steuerjahre/${jahr}/entwurf/${area}?${stringifiedParams}` : `/v1/steuerjahre/${jahr}/entwurf/${area}`
+}
+
+export const yearDraftControllerGet = async (jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    params?: YearDraftControllerGetParams, options?: Parameters<typeof httpClient>[1]): Promise<yearDraftControllerGetResponseSuccess> => {
+
+  return httpClient<yearDraftControllerGetResponseSuccess>(getYearDraftControllerGetUrl(jahr,area,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getYearDraftControllerGetQueryKey = (jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    params?: YearDraftControllerGetParams,) => {
+    return [
+    `/v1/steuerjahre/${jahr}/entwurf/${area}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getYearDraftControllerGetQueryOptions = <TData = Awaited<ReturnType<typeof yearDraftControllerGet>>, TError = unknown>(jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    params?: YearDraftControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearDraftControllerGet>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getYearDraftControllerGetQueryKey(jahr,area,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof yearDraftControllerGet>>> = ({ signal }) => yearDraftControllerGet(jahr,area,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: jahr !== null && jahr !== undefined && area !== null && area !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof yearDraftControllerGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type YearDraftControllerGetQueryResult = NonNullable<Awaited<ReturnType<typeof yearDraftControllerGet>>>
+export type YearDraftControllerGetQueryError = unknown
+
+
+export function useYearDraftControllerGet<TData = Awaited<ReturnType<typeof yearDraftControllerGet>>, TError = unknown>(
+ jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    params: undefined |  YearDraftControllerGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearDraftControllerGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof yearDraftControllerGet>>,
+          TError,
+          Awaited<ReturnType<typeof yearDraftControllerGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYearDraftControllerGet<TData = Awaited<ReturnType<typeof yearDraftControllerGet>>, TError = unknown>(
+ jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    params?: YearDraftControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearDraftControllerGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof yearDraftControllerGet>>,
+          TError,
+          Awaited<ReturnType<typeof yearDraftControllerGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYearDraftControllerGet<TData = Awaited<ReturnType<typeof yearDraftControllerGet>>, TError = unknown>(
+ jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    params?: YearDraftControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearDraftControllerGet>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYearDraftControllerGet<TData = Awaited<ReturnType<typeof yearDraftControllerGet>>, TError = unknown>(
+ jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    params?: YearDraftControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yearDraftControllerGet>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getYearDraftControllerGetQueryOptions(jahr,area,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type yearDraftControllerPutResponse200 = {
+  data: YearDraftDto
+  status: 200
+}
+
+export type yearDraftControllerPutResponse409 = {
+  data: void
+  status: 409
+}
+
+export type yearDraftControllerPutResponse428 = {
+  data: void
+  status: 428
+}
+
+export type yearDraftControllerPutResponseSuccess = (yearDraftControllerPutResponse200) & {
+  headers: Headers;
+};
+export type yearDraftControllerPutResponseError = (yearDraftControllerPutResponse409 | yearDraftControllerPutResponse428) & {
+  headers: Headers;
+};
+
+export const getYearDraftControllerPutUrl = (jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    params?: YearDraftControllerPutParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/steuerjahre/${jahr}/entwurf/${area}?${stringifiedParams}` : `/v1/steuerjahre/${jahr}/entwurf/${area}`
+}
+
+export const yearDraftControllerPut = async (jahr: number,
+    area: 'calendar' | 'plan' | 'letter',
+    yearDraftDto: YearDraftDto,
+    params?: YearDraftControllerPutParams, options?: Parameters<typeof httpClient>[1]): Promise<yearDraftControllerPutResponseSuccess> => {
+
+  return httpClient<yearDraftControllerPutResponseSuccess>(getYearDraftControllerPutUrl(jahr,area,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(yearDraftDto)
+  }
+);}
+
+
+
+
+
+export const getYearDraftControllerPutMutationKey = () => ['yearDraftControllerPut'] as const;
+
+export const getYearDraftControllerPutMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof yearDraftControllerPut>>, TError,YearDraftControllerPutMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof yearDraftControllerPut>>, TError,YearDraftControllerPutMutationVariables, TContext> => {
+
+const mutationKey = getYearDraftControllerPutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof yearDraftControllerPut>>, YearDraftControllerPutMutationVariables> = (props) => {
+          const {jahr,area,data,params} = props ?? {};
+
+          return  yearDraftControllerPut(jahr,area,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type YearDraftControllerPutMutationResult = NonNullable<Awaited<ReturnType<typeof yearDraftControllerPut>>>
+    export type YearDraftControllerPutMutationBody = YearDraftDto
+    export type YearDraftControllerPutMutationError = void
+    export type YearDraftControllerPutMutationVariables = {jahr: number;area: 'calendar' | 'plan' | 'letter';data: YearDraftDto;params?: YearDraftControllerPutParams}
+
+    export const useYearDraftControllerPut = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof yearDraftControllerPut>>, TError,YearDraftControllerPutMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof yearDraftControllerPut>>,
+        TError,
+        YearDraftControllerPutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getYearDraftControllerPutMutationOptions(options), queryClient);
+    }
 
 export type yearPreviewControllerGetResponse200 = {
   data: YearPreviewDto

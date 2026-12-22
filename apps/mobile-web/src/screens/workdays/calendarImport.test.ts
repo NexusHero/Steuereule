@@ -1,0 +1,24 @@
+import { expect, it } from 'vitest'
+import { calendarImport } from './calendarImport'
+
+const event = (content: string) => 'BEGIN:VEVENT\n' + content + '\nEND:VEVENT'
+const file = (...events: string[]) => ['BEGIN:VCALENDAR','VERSION:2.0',...events.map(event),'END:VCALENDAR'].join('\r\n')
+it('imports only work facts, respects DST, cancellation, exclusions, private entries and exclusive end dates', () => {
+  const input = file(
+    'UID:job\nDTSTART;TZID=Europe/Zurich:20250323T090000\nDTEND;TZID=Europe/Zurich:20250323T170000\nRRULE:FREQ=WEEKLY;COUNT=4\nEXDATE;TZID=Europe/Zurich:20250413T090000\nSUMMARY:Büro\nATTENDEE:mailto:hidden@example.test',
+    'UID:job\nRECURRENCE-ID;TZID=Europe/Zurich:20250406T090000\nSTATUS:CANCELLED',
+    'UID:priv\nCLASS:PRIVATE\nDTSTART;VALUE=DATE:20250509\nSUMMARY:Urlaub privat',
+    'UID:leave\nDTSTART;VALUE=DATE:20251230\nDTEND;VALUE=DATE:20260103\nSUMMARY:Urlaub\nDESCRIPTION:secret',
+    'UID:other\nDTSTART:20250401T223000Z\nDTEND:20250401T230000Z\nSUMMARY:Homeoffice',
+  )
+  const result = calendarImport(input, { from: '2025-01-01', to: '2025-12-31', job: 1, country: 'CH' })
+  expect(result.days.map(d => d.date)).toEqual(['2025-03-23','2025-03-30','2025-04-02','2025-12-30','2025-12-31'])
+  expect(result.days[2]?.kind).toBe('home')
+  expect(JSON.stringify(result)).not.toMatch(/hidden|secret|privat/i)
+  expect(result.skipped).toBeGreaterThan(0)
+})
+it('flags unknown time zones and unbounded series, even with no matches', () => {
+  const data = file('UID:1\nDTSTART;TZID=Nowhere/X:20250402T080000\nSUMMARY:Dienstreise',
+    'UID:2\nDTSTART;VALUE=DATE:20250401\nRRULE:FREQ=DAILY\nSUMMARY:Urlaub')
+  expect(calendarImport(data, { from: '2025-01-01', to: '2025-12-31', job: 2, country: 'DE' })).toEqual({ days: [], skipped: 2 })
+})

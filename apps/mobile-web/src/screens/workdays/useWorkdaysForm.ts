@@ -11,6 +11,7 @@ import {
   holidaysOnWorkdays,
   commuteCalendarByWay,
   commuterAllowanceByWay,
+  type AttendanceTotals,
   type GermanState,
   type HolidayRegion,
   type IsoWeekday,
@@ -261,10 +262,10 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
     return lastSaved.current !== null && JSON.stringify(latestFormData.current()) !== lastSaved.current
   }
 
-  function persist(onSaved?: () => void, onFailed?: () => void) {
+  function persist(onSaved?: () => void, onFailed?: () => void, override?: ReturnType<typeof formData>) {
     if (!canPersist.current) return
     const attempt = queue.current.then(async () => {
-      const data = latestFormData.current()
+      const data = override ?? latestFormData.current()
       await save.mutateAsync({
         jahr: taxYear,
         data,
@@ -285,6 +286,26 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
         onFailed?.()
       },
     )
+  }
+
+  async function applyDays(sum: AttendanceTotals) {
+    clearBlurTimer()
+    if (!canPersist.current || (!changed && sum.second)) return false
+    const before = formData()
+    const merged = {
+      ...before, homeOfficeDays: sum.home, vacationDays: sum.leave, sickDays: sum.sick, travelDays: sum.first,
+      secondTravelDays: changed ? sum.second : null, homeOfficeDaysKnown: true, vacationDaysKnown: true, sickDaysKnown: true,
+    }
+    if (!validCommutePeriods(taxYear, merged) || !commuteCalendarByWay(taxYear, merged)) return false
+    return new Promise<boolean>(resolve => persist(() => {
+      if (JSON.stringify(before) !== JSON.stringify(latestFormData.current())) return resolve(false)
+      setVacation(String(sum.leave))
+      setHomeOffice(String(sum.home))
+      setSick(String(sum.sick))
+      setTravelDays(String(sum.first))
+      if (changed) setSecondTravelDays(String(sum.second))
+      resolve(true)
+    }, () => resolve(false), merged))
   }
 
   function saveIfChanged() {
@@ -335,6 +356,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
       selectSecondRegion: (value: HolidayRegion) => { setManualHolidays(false); setSecondRegion(value) },
     },
     derived: { calendar, parallelMonths, open, oneWayKm, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance },
+    applyDays,
     takenOver,
     moving,
     saveError,

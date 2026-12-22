@@ -9,8 +9,8 @@ export type FolderEntry = { file: File; key: string; state: FolderStatus; id?: s
 async function contentKey(file: File) {
   const bytes = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : await new Promise<ArrayBuffer>((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as ArrayBuffer)
-    reader.onerror = reject
+    reader.addEventListener('load', () => resolve(reader.result as ArrayBuffer), { once: true })
+    reader.addEventListener('error', reject, { once: true })
     reader.readAsArrayBuffer(file)
   })
   const digest = await crypto.subtle.digest('SHA-256', bytes)
