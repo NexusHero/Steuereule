@@ -63,7 +63,8 @@ export class StandInTaxCaseReader implements TaxCaseReader {
 
   private mergedInterview(own: TaxCaseRecords['interviewRows'], previous: TaxCaseRecords['interviewRows']): TaxCaseRecords['interviewRows'] {
     const answered = new Set(own.map((row) => row.questionId))
-    const carried = previous.filter((row) => !answered.has(row.questionId))
+    // A payment is a fact of its own year. Even the prior "yes" would falsely imply a payment this year.
+    const carried = previous.filter((row) => !row.questionId.startsWith('vorauszahlungen-') && !answered.has(row.questionId))
     if (carried.length > 0) this.standIns.add('interviewRows')
     // The carried answers come first: `answersFrom` lets the last row of a key win.
     return [...carried, ...own]

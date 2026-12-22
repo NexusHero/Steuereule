@@ -1,4 +1,4 @@
-import { euroFromCents, formatEur, majorText } from '@steuereule/core'
+import { formatEuroCents, euroFromCents, formatEur, majorText } from '@steuereule/core'
 import type { StoredDraft, StoredMeta } from '../common/draft-money.js'
 import { randomUUID } from 'node:crypto'
 import type { AdvisorDepth, AdvisorMessageFeedback, AdvisorMessageStatus, AdvisorTurnTimings, AdvisorTurnUsage, InterviewProgress } from '@steuereule/core'
@@ -125,6 +125,12 @@ export function receiptDraftsOf(taxYear: number, meta: StoredMeta | null, messag
     if (!action.receiptId) return []
     const sources = new Set([action.receiptId, ...(action.countedItems ?? []).flatMap(item => item.receiptId ?? [])])
     return Array.from(sources, receiptId => ({
+      ...(action.status === 'pending' ? { review: {
+        choice: action.combination ?? (action.previousValue != null ? 'manual' as const : 'confirm' as const),
+        prior: typeof action.previousValue === 'number' ? majorText(action.previousValue) : action.previousValue,
+        effect: action.effect === 'computed' ? formatEuroCents(euroFromCents(action.deltaEur)) : null,
+        period: action.countedItems?.find(item => item.receiptId === receiptId)?.period ?? null,
+      } } : {}),
       messageId,
       receiptId,
       taxYear,

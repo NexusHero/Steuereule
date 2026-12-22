@@ -38,6 +38,8 @@ function receiptQuotaExceeded(): ConflictError {
 }
 
 export interface UploadReceiptInput {
+  readonly resume?: boolean
+  readonly onResume?: () => void
   readonly buffer: Buffer
   readonly fileName: string
   readonly kind?: string | undefined
@@ -104,6 +106,14 @@ export interface DeleteReceiptOptions {
   readonly takeBackValues?: boolean | undefined
 }
 
+function pendingFields(drafts: readonly ReceiptDraftRecord[]) {
+  const candidates = drafts.flatMap(d => d.status !== 'pending' || !d.review ? [] : [{
+    actionId: d.actionId, taxYear: d.taxYear, screen: d.screen, field: d.field, instance: d.instance,
+    person: d.person, label: d.label, value: d.newValue, ...d.review,
+  }])
+  return candidates.length ? { pendingFields: candidates } : {}
+}
+
 function toReceiptResponse(record: ReceiptRecord, derived: DerivedReceiptFacts, fallbackMeta?: StoredReceiptMeta | null): ReceiptResponseDto {
   const fileMeta = record.fileMeta ?? fallbackMeta ?? null
   return {
@@ -121,6 +131,7 @@ function toReceiptResponse(record: ReceiptRecord, derived: DerivedReceiptFacts, 
     holderTaxYear: record.holderTaxYear ?? null,
     processing: { ...processingOf(record, derived.drafts) },
     filledFields: filledFieldsOf(derived.drafts),
+    ...pendingFields(derived.drafts),
     duplicateOf: duplicateDto(derived.original),
   }
 }
@@ -250,7 +261,7 @@ export class ReceiptService {
   async upload(userId: string, input: UploadReceiptInput): Promise<ReceiptResponseDto> {
 
     const mimeType = detectAllowedReceiptMimeType(input.buffer)
-    const cleanFileName = input.fileName.trim().slice(0, 255) || 'beleg'
+    const cleanFileName = (input.fileName.split(/[/\\]/).pop() ?? '').trim().slice(0, 255) || 'beleg'
     const kind = assertReceiptTypeOrUndefined(input.kind)
     const belegdatum = assertIsoDateOrUndefined(input.belegdatum, 'belegdatum')
     const zahlungsdatum = assertIsoDateOrUndefined(input.zahlungsdatum, 'zahlungsdatum')
@@ -262,6 +273,17 @@ export class ReceiptService {
     const fileAs = kind ?? (direction !== undefined ? ('Geschaeftsbeleg' as const) : undefined)
 
     await this.refuseMalware(input.buffer)
+    if (input.resume) {
+      const existing = await this.storage.findOriginal(userId, input.buffer)
+      if (existing) {
+        const original = await this.findOwn(userId, existing)
+        if (!original) throw new ConflictError('RECEIPT_CHANGED', 'Die Datei wurde geändert. Bitte lade die Belegliste neu.')
+        const drafts = await this.draftsPerReceipt(userId)
+        await this.auditService.append({ userId, action: 'READ', resource: 'beleg' })
+        input.onResume?.()
+        return toReceiptResponse(original, { drafts: drafts.get(existing) ?? [] })
+      }
+    }
 
     // Checked before the write to refuse early, and again after it: concurrent uploads may all pass the first
     // check, and the second one, which counts the file just stored, takes back whatever went over the cap.

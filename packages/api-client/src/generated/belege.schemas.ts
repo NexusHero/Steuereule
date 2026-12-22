@@ -162,6 +162,76 @@ export interface ReceiptFilledFieldDto {
   value: string;
 }
 
+export type ReceiptCandidateDtoScreen = typeof ReceiptCandidateDtoScreen[keyof typeof ReceiptCandidateDtoScreen];
+
+
+export const ReceiptCandidateDtoScreen = {
+  profil: 'profil',
+  stammdaten: 'stammdaten',
+  kopplung: 'kopplung',
+  interview: 'interview',
+  lstb: 'lstb',
+  commute: 'commute',
+  chLohnausweis: 'chLohnausweis',
+  rente: 'rente',
+  kapital: 'kapital',
+  vermietung: 'vermietung',
+  kind: 'kind',
+  assessment: 'assessment',
+  buchung: 'buchung',
+  vorauszahlung: 'vorauszahlung',
+} as const;
+
+/**
+ * Whose field: `B` is the spouse.
+ */
+export type ReceiptCandidateDtoPerson = typeof ReceiptCandidateDtoPerson[keyof typeof ReceiptCandidateDtoPerson];
+
+
+export const ReceiptCandidateDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export type ReceiptCandidateDtoChoice = typeof ReceiptCandidateDtoChoice[keyof typeof ReceiptCandidateDtoChoice];
+
+
+export const ReceiptCandidateDtoChoice = {
+  add: 'add',
+  replace: 'replace',
+  manual: 'manual',
+  confirm: 'confirm',
+} as const;
+
+export interface ReceiptCandidateDto {
+  /** The draft that wrote it. */
+  actionId: string;
+  taxYear: number;
+  screen: ReceiptCandidateDtoScreen;
+  field: string;
+  /**
+     * The row of a repeated record (a child id), null for a plain field.
+     * @nullable
+     */
+  instance: string | null;
+  /** Whose field: `B` is the spouse. */
+  person: ReceiptCandidateDtoPerson;
+  /** The draft’s label, for „Dieser Beleg hat Spenden … gefüllt“. */
+  label: string;
+  /** The raw value the draft wrote (an amount in whole units, `Ja`, a date). For a sum field taken „zusätzlich“ it is the field’s new total. Formatted by the client. */
+  value: string;
+  choice: ReceiptCandidateDtoChoice;
+  /** @nullable */
+  prior: string | null;
+  /**
+     * Formatted balance change when computed by the tax engine.
+     * @nullable
+     */
+  effect: string | null;
+  /** @nullable */
+  period: string | null;
+}
+
 export interface ReceiptDuplicateDto {
   id: string;
   /** Its file name (decrypted for the owner). */
@@ -219,6 +289,8 @@ export interface ReceiptResponseDto {
   processing: ReceiptProcessingDto;
   /** The fields this Beleg filled (its drafts taken over), over every tax year. This is also what `DELETE /v1/belege/{id}?takeBackValues=true` takes back, where a field still holds the value; `processing.pending` drafts are withdrawn with it. */
   filledFields: ReceiptFilledFieldDto[];
+  /** Pending alternatives, grouped by the client. Never count them as applied. */
+  pendingFields?: ReceiptCandidateDto[];
   /**
      * The older Beleg with the same file content (per-user content key), when this one is a duplicate; null otherwise. Parsing a duplicate stages no drafts unless `allowDuplicate` is sent.
      * @nullable
@@ -334,6 +406,16 @@ export const ReceiptControllerListOrdner = {
 } as const;
 
 /**
+ * Resume a folder import. Reuse an identical original of this account without changing its assignment or drafts.
+ */
+export type ReceiptControllerUploadBodyResume = typeof ReceiptControllerUploadBodyResume[keyof typeof ReceiptControllerUploadBodyResume];
+
+
+export const ReceiptControllerUploadBodyResume = {
+  true: 'true',
+} as const;
+
+/**
  * A business receipt (ADR-0101 §6): an expense or an invoice the business wrote. Files the Beleg as Geschaeftsbeleg; its parse drafts the booking in that direction.
  */
 export type ReceiptControllerUploadBodyDirection = typeof ReceiptControllerUploadBodyDirection[keyof typeof ReceiptControllerUploadBodyDirection];
@@ -346,6 +428,8 @@ export const ReceiptControllerUploadBodyDirection = {
 
 export type ReceiptControllerUploadBody = {
   file: Blob | File;
+  /** Resume a folder import. Reuse an identical original of this account without changing its assignment or drafts. */
+  resume?: ReceiptControllerUploadBodyResume;
   /** Belegart (RECEIPT_TYPES), e.g. Geschaeftsbeleg. */
   kind?: string;
   belegdatum?: string;

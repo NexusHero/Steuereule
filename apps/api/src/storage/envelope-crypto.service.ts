@@ -98,6 +98,19 @@ export class EnvelopeCryptoService {
     throw lastError instanceof Error ? lastError : new Error('Failed to unwrap user DEK')
   }
 
+  private contentKey(dek: Buffer, bytes: Buffer) {
+    const key = Buffer.from(hkdfSync('sha256', dek, KEK_SALT, 'content-mac', DEK_LENGTH_BYTES))
+    try { return createHmac('sha256', key).update(bytes).digest('hex') }
+    finally { key.fill(0) }
+  }
+
+  /** The existing owner-scoped content key for an idempotent folder upload. */
+  contentKeyForUser(userId: string, key: { wrappedDek: string; keyVersion: number }, bytes: Buffer): string {
+    const dek = this.unwrapDek(userId, key.wrappedDek, key.keyVersion)
+    try { return this.contentKey(dek, bytes) }
+    finally { dek.fill(0) }
+  }
+
   encryptForUser(input: {
     readonly userId: string
     readonly receiptId: string
@@ -115,9 +128,7 @@ export class EnvelopeCryptoService {
       const tail = cipher.final()
       const cipherBytes = tail.length === 0 ? head : Buffer.concat([head, tail])
       const authTag = cipher.getAuthTag()
-      const macKey = Buffer.from(hkdfSync('sha256', dek, KEK_SALT, 'content-mac', DEK_LENGTH_BYTES))
-      const contentMac = createHmac('sha256', macKey).update(input.plainBytes).digest('hex')
-      macKey.fill(0)
+      const contentMac = this.contentKey(dek, input.plainBytes)
       return { iv, authTag, cipherBytes, contentMac }
     } finally {
       dek.fill(0)

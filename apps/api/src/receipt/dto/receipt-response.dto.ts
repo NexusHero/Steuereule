@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { RECEIPT_PROCESSING_STATES, RECEIPT_READ_REASONS, SCREENS, type ReceiptProcessingState, type ReceiptReadReason, type Screen } from '@steuereule/core'
+import { moneyUnit } from '../../common/money-unit.js'
 import { AssignmentDto } from './assignment.dto.js'
 
 /** What became of a Beleg (ADR-0097 §1): derived by core's `receiptProcessingFromFacts`, never stored. */
@@ -60,8 +61,23 @@ export class ReceiptFilledFieldDto {
   @ApiProperty({ type: String, example: 'Spendenbeleg', description: 'The draft’s label, for „Dieser Beleg hat Spenden … gefüllt“.' })
   label!: string
 
-  @ApiProperty({ type: String, example: '3135', description: 'The raw value the draft wrote (an amount in whole units, `Ja`, a date). For a sum field taken „zusätzlich“ it is the field’s new total. Formatted by the client.' })
+  @ApiProperty({ ...moneyUnit('catalog'), type: String, example: '3135', description: 'The raw value the draft wrote (an amount in whole units, `Ja`, a date). For a sum field taken „zusätzlich“ it is the field’s new total. Formatted by the client.' })
   value!: string
+}
+
+/** A pending decision. Its value has not been applied to the return. */
+export class ReceiptCandidateDto extends ReceiptFilledFieldDto {
+  @ApiProperty({ type: String, enum: ['add', 'replace', 'manual', 'confirm'] })
+  choice!: 'add' | 'replace' | 'manual' | 'confirm'
+
+  @ApiProperty({ ...moneyUnit('catalog'), type: String, nullable: true })
+  prior!: string | null
+
+  @ApiProperty({ type: String, nullable: true, description: 'Formatted balance change when computed by the tax engine.' })
+  effect!: string | null
+
+  @ApiProperty({ type: String, nullable: true })
+  period!: string | null
 }
 
 /** The Beleg the same file was uploaded as before (ADR-0097 §7). */
@@ -123,6 +139,9 @@ export class ReceiptResponseDto {
     description: 'The fields this Beleg filled (its drafts taken over), over every tax year. This is also what `DELETE /v1/belege/{id}?takeBackValues=true` takes back, where a field still holds the value; `processing.pending` drafts are withdrawn with it.',
   })
   filledFields!: ReceiptFilledFieldDto[]
+
+  @ApiPropertyOptional({ type: [ReceiptCandidateDto], description: 'Pending alternatives, grouped by the client. Never count them as applied.' })
+  pendingFields?: ReceiptCandidateDto[]
 
   @ApiProperty({ type: ReceiptDuplicateDto, nullable: true, description: 'The older Beleg with the same file content (per-user content key), when this one is a duplicate; null otherwise. Parsing a duplicate stages no drafts unless `allowDuplicate` is sent.' })
   duplicateOf!: ReceiptDuplicateDto | null

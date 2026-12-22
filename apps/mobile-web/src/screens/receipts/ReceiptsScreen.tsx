@@ -1,3 +1,5 @@
+import { OfficeEntry } from './OfficeEntry'
+import { DecisionEntry } from '../shared/DecisionEntry'
 import { type Assignment, useReceiptAssignments } from './useReceiptAssignments'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, ScrollView, View, Text } from 'react-native'
@@ -6,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Chip, Pill, useTheme, useBreakpoint } from '@steuereule/ui'
 import { CreateReceiptDtoKind, useReceiptControllerDelete, getReceiptControllerListQueryKey, type ReceiptResponseDto, invalidateTaxYear } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
+import { FolderUpload } from './FolderUpload'
 import { EvidenceReview } from './EvidenceReview'
 import { ReceiptPickerButton } from '../shared/ReceiptPickerButton'
 import { BusinessReceiptUpload } from '../business/BusinessReceiptUpload'
@@ -135,6 +138,8 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
           {unassigned ? tr('belege.alleAnzeigen') : tr('cockpit.eingang.belege', { count: counts.unassigned })}
         </Button>
       ) : null}
+      <DecisionEntry year={openYear} focus={id => { setActiveFolder('alle'); setUnassigned(false); setFocused(id) }} />
+      <OfficeEntry reader={reader} key={'post-' + openYear} year={openYear} />
       <EvidenceReview key={'review-' + openYear} year={openYear} focus={r => {
         setActiveFolder('alle')
         setUnassigned(false)
@@ -291,6 +296,7 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
         </ReceiptPickerButton>
       </View>
 
+      <FolderUpload year={uploadYear} reader={reader} disabled={uploading} busy={setUploading} />
       <Text style={s.uploadBody} testID="belege-upload-grenze">{tr('belege.upload.limit')}</Text>
 
       {batch.length > 0 ? (

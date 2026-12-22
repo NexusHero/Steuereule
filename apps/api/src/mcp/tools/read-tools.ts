@@ -2,7 +2,7 @@ import { fieldText } from '../../common/screen-access.js'
 import { reportAmounts } from '../money.js'
 import { maritalStatusFor } from '../../master-data/household.js'
 import { z } from 'zod'
-import { taxWire, decomposeProvenanceKey, fieldsOfScreen, PERSON_B_INTERVIEW_FIELDS, PERSON_B_SCREENS, provenanceKey, type FieldSpec, type Provenance, type Screen } from '@steuereule/core'
+import { type ReceiptLink, receiptReview, taxWire, decomposeProvenanceKey, fieldsOfScreen, PERSON_B_INTERVIEW_FIELDS, PERSON_B_SCREENS, provenanceKey, type FieldSpec, type Provenance, type Screen } from '@steuereule/core'
 import { OWN_TOOL_SCREENS } from '../../ki/advisor-safety.js'
 import { isOwnProvenance, type AssistantSessionInfo, type McpDeps, type McpSession } from '../mcp-session.js'
 import { instanceArg, personArg, screenArg, taxYearArg } from '../tool-args.js'
@@ -142,10 +142,12 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
       const [receipts, markings, spouse] = await Promise.all([
         deps.receipts.list(userId), deps.confirmation.list(userId, taxYear), deps.link?.spouseForAdvisor(userId, taxYear),
       ])
+      const references: ReceiptLink[] = []
       const links = new Map<string, { screen: Screen; field: string; instance: string | null; person?: 'B'; art: 'wert' | 'vorschlag' }[]>()
       const index = (marking: typeof markings[number], person?: 'B') => {
         const add = (source: Provenance | undefined, art: 'wert' | 'vorschlag') => {
           if (!source || !('receiptId' in source) || !source.receiptId) return
+          references.push({receiptId:source.receiptId, confirmed:art==='wert' && marking.confirmed, person, ...decomposeProvenanceKey(marking.key)})
           const entries = links.get(source.receiptId) ?? []
           entries.push({ ...decomposeProvenanceKey(marking.key), ...(person ? { person } : {}), art })
           links.set(source.receiptId, entries)
@@ -159,6 +161,7 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
         for (const marking of partner) index(marking, 'B')
       }
       return json({
+        restliste: receiptReview(taxYear, receipts, references),
         belege: receipts
           .filter((r) => r.assignment.taxYear === undefined || r.assignment.taxYear === taxYear)
           .map((r) => {

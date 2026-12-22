@@ -20,6 +20,22 @@ type Pagination = { onPages: (pages: string[], length: number) => void }
 const tax = 'Bescheid für 2025\nLohnsteuer 900,05\nAnrechenbare Steuern 950,10'
 
 describe('local printout selection', () => {
+  it('switches sources, exposes the original line and drops the preview on reset', async () => {
+    openComparison()
+    for (const [source, credit, paid, refund] of [['advisor', 250, 90, 40], ['office', 370, 0, 70]] as const) {
+      read.mockResolvedValueOnce({ kind: 'pdf', text: 'Steuerjahr 2025\nAnrechenbare Steuern ' + credit + '\nVorauszahlungen ' + paid + '\nErstattung ' + refund })
+      upload(source + '.pdf', source)
+      fireEvent.click(await screen.findByText(/· Ich habe/))
+    }
+    fireEvent.click(screen.getByTestId('bridge-advisor-office'))
+    expect(screen.getByTestId('bridge-result').textContent).toMatch(/30,00.*30,00.*0,00/)
+    fireEvent.click(screen.getByTestId('source-office-anrechnung'))
+    expect(screen.getByTestId('source-quote').textContent).toBe('Anrechenbare Steuern 370')
+    fireEvent.click(screen.getByTestId('bridge-reverse'))
+    expect(screen.getByTestId('bridge-result').textContent).toContain('-30,00')
+    fireEvent.click(screen.getByText('Auswahl zurücksetzen'))
+    expect(screen.queryByTestId('source-quote')).toBeNull()
+  })
   it('requires confirmation, keeps wage tax separate from all credits and restores the filed values on reset', async () => {
     openComparison()
     expect(screen.getByTestId('compare-vorauszahlungen').textContent).toContain('413,05')

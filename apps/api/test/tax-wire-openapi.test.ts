@@ -8,6 +8,14 @@ import { expect, it } from 'vitest'
 // Every numeric leaf of a negotiated JSON request/response must be converted or explicitly
 // accounted for. A new DTO using an unrecognised key fails here, even when absent from fixtures.
 const unchanged: Record<string, string> = {
+  AnnualFigureDto: 'rate',
+  AssumptionStepDto: 'rate',
+  AssumptionsDto: 'year',
+  MonthlyForecastDto: 'remaining',
+  PersonalForecastDto: 'revision',
+  ReceiptCandidateDto: 'taxYear',
+  // The strict area-specific schema stores integer minor units directly, including scheduled EUR payments.
+  YearDraftDto: 'revision payload.applied.job payload.days.job payload.duePage payload.income.pay.cent payload.income.pay.rappen payload.income.pay.rate payload.income.percent payload.items.page payload.rates.paid payload.rates.set payload.saved payload.year payload.years',
   AcquisitionRelatedDto: 'undatedCounted',
   AdvisorChatMessageDto: 'durationMs',
   AdvisorContextDto: 'maxTokens percent usedTokens',

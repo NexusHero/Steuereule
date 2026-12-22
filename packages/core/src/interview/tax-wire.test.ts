@@ -163,3 +163,22 @@ it('passes the full safe integer range directly through tagged input and output'
   expect(() => taxWire.fromRequest(url, { value: '1.23' }, false)).toThrow()
   expect(() => taxWire.toResponse(url, { value: 12.34 }, true)).toThrow()
 })
+
+it('tags monetary receipt decisions and keeps date, label and legacy text intact', () => {
+  const values = {pendingFields:[
+    {screen:'interview',field:'spenden-betrag',value:'25.01',prior:'20',label:'25,01 €'},
+    {screen:'chLohnausweis',field:'bruttolohn-total',value:'1234.56',prior:null},
+    {screen:'interview',field:'job',value:'Rente',prior:'Angestellt'},
+  ],filledFields:[{screen:'interview',field:'spenden-betrag',value:'100'}],date:'2025-03-03'}
+  for (const url of ['/v1/belege?jahr=2025','/v1/belege/upload','/v1/belege/one/zuordnung']) {
+    expect(taxWire.applies(url)).toBe(true)
+    const tagged = taxWire.toResponse(url, values, true)
+    expect(tagged).toMatchObject({pendingFields:[
+      {value:{cent:2501},prior:{cent:2000},label:'25,01 €'},
+      {value:{rappen:123456},prior:null},
+      {value:'Rente',prior:'Angestellt'},
+    ],filledFields:[{value:{cent:10000}}]})
+    expect(taxWire.decode(url,tagged)).toEqual(values)
+    expect(taxWire.toResponse(url,values,false)).toEqual(values)
+  }
+})

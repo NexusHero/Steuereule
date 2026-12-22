@@ -1,3 +1,4 @@
+import { DRAFT_AREAS } from '@steuereule/core'
 import { SCHEMA_MODEL } from '../prisma/schema-model.js'
 import type { PrismaClient } from '@prisma/client'
 import { moveOwnedRows, type OwnedRowDelegate } from '../prisma/owned-row-move.js'
@@ -25,6 +26,15 @@ export async function moveShadowDataToAccount(tx: TransactionClient, shadowId: s
   for (const entry of genericDeletionEntries()) {
     const table = (tx as unknown as Record<string, Table>)[delegateName(entry.model)]!
     if ((await table.count({ where: from })) === 0) continue
+    if (entry.model === 'YearDraft') {
+      for (const area of DRAFT_AREAS) {
+        const where = { ...from, taxYear, area }
+        if (!await table.count({ where })) continue
+        if (await table.count({ where: { userId: accountId, taxYear, area } })) await table.deleteMany({ where })
+        else await moveOwnedRows(table, entry.model, where, accountId)
+      }
+      continue
+    }
     const taken = await table.count({ where: HAS_TAX_YEAR.has(entry.model) ? { userId: accountId, taxYear } : { userId: accountId } })
     // Re-keyed for B (ADR-0110): the shadow's values are under A's key, which A's account deletion destroys.
     if (taken === 0) await moveOwnedRows(table, entry.model, from, accountId)

@@ -7,6 +7,8 @@ export const BUSINESS_RECEIPT_ACCEPT = `${RECEIPT_ACCEPT},application/xml,text/x
 
 export interface ReceiptPickerButtonProps {
   readonly onFile: (file: File) => void
+  readonly directory?: boolean
+  readonly onFiles?: (files: File[]) => void
   /** Lets the user choose several files at once; `onFile` then runs once per file, in the order chosen. */
   readonly multiple?: boolean | undefined
   readonly disabled?: boolean | undefined

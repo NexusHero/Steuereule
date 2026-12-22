@@ -26,7 +26,6 @@
   "src/screens/cockpit/CockpitTiles.tsx -> src/screens/funnel/KontoWandScreen.tsx",
   "src/screens/cockpit/cockpitTypes.ts -> src/screens/funnel/KontoWandScreen.tsx",
   "src/screens/cockpit/useCockpit.ts -> src/screens/funnel/KontoWandScreen.tsx",
-  "src/screens/cockpit/useCockpit.ts -> src/screens/plausibility/usePlausibility.ts",
   "src/screens/confirmation/ConfirmationScreen.tsx -> src/screens/privacy/styles.ts",
   "src/screens/cross-border/CrossBorderNGreSection.tsx -> src/screens/master-data/employersStore.ts",
   "src/screens/device/DeviceScreen.tsx -> src/screens/LoginScreen.tsx",
@@ -34,7 +33,6 @@
   "src/screens/legal/LegalScreen.tsx -> src/screens/privacy/styles.ts",
   "src/screens/lstb/LstbScreen.tsx -> src/screens/printout/OfficialFormLink.tsx",
   "src/screens/master-data/MasterDataScreen.tsx -> src/screens/privacy/styles.ts",
-  "src/screens/plausibility/usePlausibility.ts -> src/screens/funnel/KontoWandScreen.tsx",
   "src/screens/printout/PrintoutScreen.tsx -> src/screens/legal/LegalLinks.tsx",
   "src/screens/printout/PrintoutScreen.tsx -> src/screens/privacy/styles.ts",
   "src/screens/profile/AssistentenListSection.tsx -> src/screens/device/deviceContext.ts",
@@ -57,6 +55,5 @@
   "src/screens/submission/SubmissionScreen.tsx -> src/screens/cockpit/CockpitTiles.tsx",
   "src/screens/submission/SubmissionScreen.tsx -> src/screens/filing-type-comparison/FilingTypeComparisonScreen.tsx",
   "src/screens/submission/SubmissionScreen.tsx -> src/screens/plausibility/useBlockingConflictHaptic.ts",
-  "src/screens/submission/SubmissionScreen.tsx -> src/screens/plausibility/usePlausibility.ts",
   "src/screens/workdays/WorkdaysScreen.tsx -> src/screens/printout/OfficialFormLink.tsx"
 ]

@@ -39,6 +39,35 @@ const text = (testID: string) => screen.getByTestId(testID).textContent?.replace
 afterEach(() => server.resetHandlers())
 
 describe('YearPreviewScreen', () => {
+  it('shows cent-exact reserves, keeps the July change provisional and drops the simulation before saving', async () => {
+    serve({ ...OWN_YEAR, asOf: '2026-08-03', estimate: { ...OWN_YEAR.estimate, result: { from: -1200.01, to: -1200 } },
+      planning: { people: [{ person: 'A', gaps: [], issues: [], evidence: [], revision: 1 }], remaining: 4, savedEur: 200, includedEur: 0 } })
+    const put = vi.fn()
+    const route = '*/v1/steuerjahre/:jahr/entwurf/plan'
+    server.use(http.get(route, () => HttpResponse.json({ revision: 1, payload: { income: [], rates: [], saved: 20000 } })),
+      http.put(route, async ({ request }) => { put(await request.json()); return HttpResponse.json({ revision: 2, payload: null }) }))
+    renderWithQuery(<YearPreviewScreen />)
+    fireEvent.click(await screen.findByTestId('plan-toggle'))
+    expect((await screen.findByTestId('plan-reserve')).textContent).toContain('250,01')
+    const input = (id: string, value: string) => fireEvent.change(screen.getByTestId('plan-' + id), { target: { value } })
+    input('pay', '4000,01')
+    input('from', '01.07.2026')
+    input('percent', '80')
+    fireEvent.click(screen.getByTestId('plan-try'))
+    expect(text('plan-alternative')).toContain('19.200,06')
+    expect(put).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('plan-discard'))
+    expect(screen.queryByTestId('plan-alternative')).toBeNull()
+    input('saved', '249,01')
+    input('saved', '249,001')
+    expect(screen.queryByTestId('plan-reserve')).toBeNull()
+    fireEvent.click(screen.getByTestId('plan-save'))
+    expect(put).not.toHaveBeenCalled()
+    input('saved', '249,01')
+    fireEvent.click(screen.getByTestId('plan-save'))
+    await waitFor(() => expect(put).toHaveBeenCalledOnce())
+    expect(put.mock.calls[0]![0].payload).toEqual({ income: [], rates: [], saved: 24901 })
+  })
   it('shows the estimate as a range and says it is an estimate', async () => {
     serve(FROM_LAST_YEAR)
     renderWithQuery(<YearPreviewScreen taxYear={2026} />)
@@ -172,4 +201,94 @@ describe('YearPreviewHint', () => {
     await waitFor(() => expect(client.getQueryCache().getAll().every((query) => query.state.status === 'success')).toBe(true))
     expect(screen.queryByTestId('vorschau-hinweis')).toBeNull()
   })
+})
+
+it('allows a partial-year certificate and corrects one household payment in minor units',async()=>{
+  serve({...OWN_YEAR,planning:{people:[{person:'A',gaps:[],issues:[],evidence:[],revision:1}],remaining:2,savedEur:0,includedEur:0}})
+  const route='*/v1/steuerjahre/:jahr/entwurf/plan'
+  const save=vi.fn()
+  server.use(http.get(route,()=>HttpResponse.json({revision:1,payload:null})),http.put(route,async({request})=>{
+    save(await request.json())
+    return HttpResponse.json({revision:2,payload:null})
+  }))
+  renderWithQuery(<YearPreviewScreen />)
+  const click=(id:string)=>fireEvent.click(screen.getByTestId('plan-'+id))
+  const choose=(label:string)=>fireEvent.click(screen.getByText(label))
+  const fill=(id:string,value:string)=>fireEvent.change(screen.getByTestId('plan-'+id),{target:{value}})
+  fireEvent.click(await screen.findByTestId('plan-toggle'))
+  await screen.findByTestId('plan-current')
+  choose('Abgerechnet')
+  // Leave the default job identifier on both lines. The dated total applies to November and December only.
+  fill('until','31.10.2026')
+  fill('pay','2000')
+  click('add')
+  expect(text('plan-current')).toContain('24.000,00')
+  choose('Jahressumme')
+  choose('CHF')
+  fill('from','01.11.2026')
+  fill('until','31.12.2026')
+  fill('pay','4000')
+  fill('rateLabel','0')
+  click('add')
+  expect(screen.getByText(/Bitte Datum, Betrag und Pensum/)).toBeTruthy()
+  fill('rateLabel','1,10')
+  choose('Modellkurs')
+  click('add')
+  expect(text('plan-current')).toContain('24.400,00')
+  click('rate')
+  expect(screen.getByText(/Bitte Datum, Betrag und Pensum/)).toBeTruthy()
+  fill('due','10.09.2026')
+  fill('set','500,04')
+  fill('paid','0')
+  click('rate')
+  choose('Ändern')
+  fill('paid','100,01')
+  click('rate')
+  click('save')
+  await waitFor(()=>expect(save).toHaveBeenCalledOnce())
+  const payload = save.mock.calls[0]![0].payload
+  expect(payload.income[1]).toMatchObject({from:'2026-11-01',to:'2026-12-31',source:'annual',pay:{rappen:400000,rate:1.1,rateSource:'document'}})
+  expect(payload.rates).toEqual([{due:'2026-09-10',set:50004,paid:10001}])
+})
+
+it('separates adults and binds the plan to the last known revision of both drafts',async()=>{
+  const people = [
+    {person:'A' as const,gaps:[],issues:[],revision:2,evidence:[{kind:'wage' as const,prior:false,amountEur:40000}]},
+    {person:'B' as const,gaps:[],issues:[],revision:1,evidence:[{kind:'wage' as const,prior:true,amountEur:35000,
+      currency:'CHF' as const,rate:1.04,rateSource:'Beleg',rateMonth:'06/2025'}]},
+  ]
+  const preview={...OWN_YEAR,planning:{people,remaining:0,savedEur:0,includedEur:0}}
+  serve(preview)
+  let changed=false
+  server.use(http.get('*/v1/steuerjahre/:jahr/entwurf/plan',({request})=>{
+    const second = new URL(request.url).searchParams.get('person')==='B'
+    return HttpResponse.json({revision:second?1:changed?2:1, payload:second?
+      {saved:0,rates:[],income:[{job:'Neu',source:'plan',kind:'wage',pay:{rappen:350000,rate:null,rateSource:'model'},percent:100,from:'2026-07-01',to:'2026-12-31'}]}:null})
+  }))
+  renderWithQuery(<YearPreviewScreen />)
+  fireEvent.click(await screen.findByTestId('plan-toggle'))
+  await screen.findByText(/Grundlage geändert/)
+  changed=true
+  fireEvent.click(screen.getByText('Neu laden und Änderungen verwerfen'))
+  await screen.findByTestId('plan-current')
+  expect(screen.queryByTestId('plan-try')).toBeNull()
+  fireEvent.click(screen.getByText('B'))
+  expect(screen.getByText(/EUR\/CHF · Beleg/)).toBeTruthy()
+  expect(screen.getByText(/CHF × –/)).toBeTruthy()
+  fireEvent.click(screen.getByText('Entfernen'))
+  fireEvent.click(screen.getByText('Einmalzahlung'))
+  fireEvent.change(screen.getByTestId('plan-pay'),{target:{value:'125,41'}})
+  fireEvent.click(screen.getByTestId('plan-add'))
+  expect(text('plan-current')).toContain('35.125,41')
+  fireEvent.click(screen.getByText('A'))
+  expect(text('plan-current')).toContain('40.000,00')
+  fireEvent.click(screen.getByText('B'))
+  expect(text('plan-current')).toContain('35.125,41')
+})
+
+it('shows missing optional figures without rendering a raw key or NaN',async()=>{
+  serve({...OWN_YEAR,levers:FROM_LAST_YEAR.levers.map(({id})=>({id}))})
+  renderWithQuery(<YearPreviewScreen />)
+  await screen.findByTestId('vorschau-hebel')
+  for(const {id} of FROM_LAST_YEAR.levers) expect(text('vorschau-hebel-'+id)).not.toMatch(/NaN|undefined|vorschau\./)
 })

@@ -103,15 +103,16 @@ function* settlementRows(lines: string[]) {
   }
 }
 
-export function parseAssessmentNotice(text: string, observe?: (id: AssessmentPositionId, amount: Cents) => void): AssessmentNoticeRead {
+export function parseAssessmentNotice(text: string, observe?: (id: AssessmentPositionId, amount: Cents, line: string) => void): AssessmentNoticeRead {
   const lines = (text ?? '').normalize('NFC').split(/\r?\n/)
   const head = lines.findIndex((l) => EXPLANATIONS_HEAD.test(l))
   const body = head === -1 ? lines : lines.slice(0, head)
   const positions: Partial<Record<AssessmentPositionId, Cents>> = {}
   const review = new Map<AssessmentPositionId, Cents>()
+  let sourceLine = ''
   const take = (id: AssessmentPositionId, value: Cents | undefined) => {
     if (value === undefined) return
-    if (matchesAssessmentStep(id, value)) observe?.(id, value)
+    if (matchesAssessmentStep(id, value)) observe?.(id, value, sourceLine)
     if (positions[id] !== undefined || review.has(id)) return
     if (matchesAssessmentStep(id, value)) positions[id] = value
     else review.set(id, value)
@@ -119,6 +120,7 @@ export function parseAssessmentNotice(text: string, observe?: (id: AssessmentPos
 
   let thirdColumnIsTotal = false
   for (const line of settlementRows(body)) {
+    sourceLine = line
     // The total may replace church tax. Ignore intervening currency and unit rows.
     if (/solidarit/i.test(line)) {
       thirdColumnIsTotal = /\b(?:insgesamt|gesamt|summe)\b/i.test(line) && !/kirchen/i.test(line)

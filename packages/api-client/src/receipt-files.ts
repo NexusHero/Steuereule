@@ -2,6 +2,7 @@ import type { CreateReceiptDtoKind, ReceiptResponseDto } from './generated/beleg
 import { sendReceiptUpload, getApiClientBaseUrl } from './http-client'
 
 export interface UploadReceiptFileInput {
+  readonly resume?: boolean
   readonly file: Blob
   readonly fileName?: string
   readonly kind?: CreateReceiptDtoKind
@@ -44,6 +45,7 @@ export async function uploadReceiptFile(
   const resolvedName =
     input.fileName ??
     (typeof File !== 'undefined' && input.file instanceof File && input.file.name ? input.file.name : 'beleg')
+  if (input.resume) form.append('resume', 'true')
   form.append('file', input.file, resolvedName)
 
   if (input.kind !== undefined) form.append('kind', input.kind)

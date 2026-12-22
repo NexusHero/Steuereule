@@ -114,7 +114,7 @@ interface PlacedItem {
  * of the smaller font size share a line: an amount is set in a larger font than its label. A page
  * without positions, or one whose text is turned, keeps the stream order.
  */
-export function joinPdfTextItems(items: readonly PdfTextItem[]): string {
+export function joinPdfTextItems(items: readonly PdfTextItem[], onLine?: (text: string, y: number, height: number) => void): string {
   const placed: PlacedItem[] = []
   let turned = 0
   for (const item of items) {
@@ -136,12 +136,14 @@ export function joinPdfTextItems(items: readonly PdfTextItem[]): string {
     else lines.push([item])
   }
   return lines
-    .map((line) =>
-      [...line]
+    .map((line) => {
+      const row = [...line]
         .sort((a, b) => a.x - b.x)
         .reduce((text, item) => text + (text === '' || text.endsWith(' ') ? '' : ' ') + item.str, '')
-        .trim(),
-    )
+        .trim()
+      onLine?.(row, line[0]!.y, Math.max(...line.map(item => item.size)))
+      return row
+    })
     .filter((line) => line !== '')
     .join('\n')
 }

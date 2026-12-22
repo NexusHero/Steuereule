@@ -248,3 +248,12 @@ describe('RunningYearPreviewReader (ADR-0129): what the owl and MCP read', () =>
   })
 })
 
+
+it('never carries last year’s advance payment into the current balance', async () => {
+  const { interview,lstb,service } = setup()
+  interview.seed('u',RUNNING,EMPLOYED)
+  lstb.seed({userId:'u',taxYear:RUNNING,...WAGE})
+  const baseline = (await service.preview('u',RUNNING)).estimate
+  interview.seed('u',PREVIOUS,{'vorauszahlungen-gate':'Ja','vorauszahlungen-betrag':'1362'})
+  expect((await service.preview('u',RUNNING)).estimate).toEqual(baseline)
+})

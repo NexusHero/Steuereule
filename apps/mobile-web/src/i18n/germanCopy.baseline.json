@@ -31,7 +31,7 @@
   "screens/master-data/employersStore.ts": [
     "string: emp-${name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '')}"
   ],
-  "screens/plausibility/usePlausibility.ts": [
+  "screens/shared/usePlausibility.ts": [
     "string: Selbstständig"
   ],
   "screens/printout/liveFormRows.ts": [

@@ -6,6 +6,7 @@ import type { AdvisorYearPreviewReading } from '@steuereule/core'
  * composition root (ADR-0102).
  */
 export interface YearPreviewReader {
+  assumptions?(userId:string,year:number):Promise<unknown>
   read(userId: string): Promise<AdvisorYearPreviewReading>
 }
 

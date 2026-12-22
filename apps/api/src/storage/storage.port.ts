@@ -71,6 +71,7 @@ export interface StoragePort {
    * The key is an HMAC of the plaintext under a key derived from the user's DEK: equal for equal content of
    * one user, unrelated across users, and gone with the DEK on crypto-shredding.
    */
+  findOriginal(userId: string, bytes: Buffer): Promise<string | null>
   listContentKeys(userId: string): Promise<StoredContentKey[]>
   /** The user's stored files and bytes, for the per-account quota (ADR-0106 D7). */
   usage(userId: string): Promise<StoredReceiptUsage>

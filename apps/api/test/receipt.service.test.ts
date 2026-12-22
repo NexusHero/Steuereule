@@ -61,6 +61,19 @@ describe('BelegService', () => {
   })
 
   describe('list — the inbox, scoped to userId', () => {
+    it('resumes a folder by owner and content even after a lost response, keeping the prior assignment', async () => {
+      const input = { fileName: 'one/original.pdf', buffer: PDF_HEADER, resume: true }
+      const original = await service.upload(USER_ID, input)
+      expect(original.fileName).toBe('original.pdf')
+      await service.setAssignment(USER_ID, original.id, { taxYear: 2025 })
+      const copy = await service.upload(USER_ID, { ...input, fileName: 'D:\\other\\copy.pdf' })
+      expect(copy).toMatchObject({ id: original.id, fileName: 'original.pdf', assignment: { taxYear: 2025 } })
+      const second = await service.upload(USER_ID, { ...input, buffer: Buffer.concat([PDF_HEADER, PDF_HEADER]) })
+      expect(second.id).not.toBe(original.id)
+      expect(await service.list(USER_ID)).toHaveLength(2)
+      expect((await service.upload('other', input)).id).not.toBe(original.id)
+      expect((await service.upload(USER_ID, { ...input, resume: false })).duplicateOf?.id).toBe(original.id)
+    })
     it('returns an empty inbox without appending a READ audit entry', async () => {
       const list = await service.list(USER_ID)
       expect(list).toEqual([])

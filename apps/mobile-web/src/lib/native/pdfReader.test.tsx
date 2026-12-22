@@ -1,7 +1,7 @@
 // The native reading of a PDF (ADR-0060, ADR-0122): the same order as the web's: embedded invoice, text layer, scan.
 import { describe, expect, it, vi } from 'vitest'
 import { ocrScaleOf, readPdfOnDevice, type PdfReaderDeps } from './pdfReader'
-import { extractDocumentTextOnDevice } from '../documentOcr.native'
+import { extractDocumentTextOnDevice, renderSourcePage } from '../documentOcr.native'
 import { rememberFileUri } from './fileUris'
 import type { PdfPageInfo, PdfTextLayer } from './pdfEngine/pdfEngine'
 import type { OcrStage } from '../documentOcrCore'
@@ -95,4 +95,23 @@ describe('reading a PDF on the device', () => {
     expect(result.kind).toBe('pdf')
     expect(result.text).toContain('Bruttoarbeitslohn 48.000,00')
   })
+})
+
+it('reads stored files without a picker URI and draws the matching line on the second PDF page',async()=>{
+  const {deps,engine,withPageImage}=setup({layer:{pages:[LONG_PAGE,[item('Spende 50 EUR',500)]],attachments:[]}})
+  const file=(type:string)=>Object.assign(new File(['x'],'doc',{type}),{arrayBuffer:async()=>new Uint8Array([37,80,68,70]).buffer})
+  const pdf=file('application/pdf')
+  const pages=vi.fn()
+  await extractDocumentTextOnDevice(pdf,{deps:{pdfReader:deps},onPages:pages})
+  expect(pages).toHaveBeenCalledWith([expect.stringContaining('Bruttoarbeitslohn'),'Spende 50 EUR'],2)
+  expect(deps.readBytes).not.toHaveBeenCalled()
+  const image=await extractDocumentTextOnDevice(file('image/png'),{deps:{pdfReader:deps,textRecognition:deps.textRecognition}})
+  expect(image.text).toBe('Gescannte Zeile')
+  expect(withPageImage).toHaveBeenCalledWith(expect.stringMatching(/^data:image\/png/),expect.any(Function))
+  vi.doMock('./pdfEngine/pdfEngine',()=>({pdfEngine:engine}))
+  try {
+    expect(await renderSourcePage(pdf,2,'Spende 50 EUR')).toMatchObject({marked:true,overlay:{top:expect.stringMatching(/%$/)}})
+    expect(await renderSourcePage(pdf,1,'Spende 50 EUR')).toMatchObject({marked:false})
+    expect(engine.close).toHaveBeenCalledTimes(3)
+  } finally {vi.doUnmock('./pdfEngine/pdfEngine')}
 })

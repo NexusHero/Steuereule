@@ -5,6 +5,208 @@
  * Onboarding profile endpoints (steuereule#29)
  * OpenAPI spec version: 1.0
  */
+/**
+ * Area-specific validated data. Pay uses exactly one unit, cent or rappen. Rates and private reserves use whole cents. Null clears the draft.
+ */
+export type YearDraftDtoPayload = {
+  /** @maxItems 732 */
+  days: ({
+  date: string;
+  job: 1 | 2;
+  kind: 'office' | 'home' | 'trip' | 'leave' | 'sick' | 'free' | 'unknown';
+  country: 'DE' | 'CH' | 'other' | 'unknown';
+  /** @nullable */
+  returned: boolean | null;
+  /** @nullable */
+  night: boolean | null;
+  origin: 'manual' | 'pattern' | 'ics';
+  separate: boolean;
+})[];
+  /**
+     * @maxItems 732
+     * @nullable
+     */
+  applied: ({
+  date: string;
+  job: 1 | 2;
+  kind: 'office' | 'home' | 'trip' | 'leave' | 'sick' | 'free' | 'unknown';
+  country: 'DE' | 'CH' | 'other' | 'unknown';
+  /** @nullable */
+  returned: boolean | null;
+  /** @nullable */
+  night: boolean | null;
+  origin: 'manual' | 'pattern' | 'ics';
+  separate: boolean;
+})[] | null;
+} | {
+  /**
+     * @minimum 0
+     * @maximum 99999999999
+     */
+  saved: number;
+  /** @maxItems 60 */
+  rates: {
+  due: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999999
+     */
+  set: number;
+  /**
+     * @minimum 0
+     * @maximum 99999999999
+     */
+  paid: number;
+}[];
+  /** @maxItems 120 */
+  income: ({
+  from: string;
+  to: string;
+  kind: 'wage' | 'rent' | 'pension' | 'business';
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  job: string;
+  source: 'actual' | 'plan' | 'annual' | 'bonus';
+  pay: {
+  /**
+     * @minimum 0
+     * @maximum 99999999999
+     */
+  cent: number;
+} | {
+  /**
+     * @minimum 0
+     * @maximum 99999999999
+     */
+  rappen: number;
+  /**
+     * @minimum 0.01
+     * @maximum 10
+     * @nullable
+     */
+  rate: number | null;
+  rateSource: 'model' | 'document';
+};
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  percent: number;
+})[];
+} | {
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  year: number;
+  kind: 'advance' | 'assessment' | 'request' | 'other';
+  /**
+     * @maxItems 100
+     * @items.minimum 2000
+     * @items.maximum 2099
+     */
+  years: number[];
+  /** @maxLength 160 */
+  office: string;
+  /** @maxLength 80 */
+  ref: string;
+  /** @maxLength 10 */
+  due: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  duePage: number;
+  /** @maxLength 500 */
+  dueQuote: string;
+  confirmed: boolean;
+  /** @maxItems 40 */
+  items: ({
+  /** @maxLength 500 */
+  task: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  page: number;
+  /** @maxLength 500 */
+  excerpt: string;
+  person: 'A' | 'B';
+  /** @maxLength 120 */
+  object: string;
+  /** @maxLength 4000 */
+  text: string;
+  without: boolean;
+  checked: boolean;
+  /** @maxItems 40 */
+  files: {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  id: string;
+  /** @pattern ^[0-9a-f]{64}$ */
+  hash: string;
+}[];
+})[];
+  /** @nullable */
+  sent: {
+  day: string;
+  /** @maxLength 300 */
+  proof: string;
+  /** @pattern ^[0-9a-f]{64}$ */
+  version: string;
+} | null;
+} | null;
+
+export interface YearDraftDto {
+  /** @minimum 0 */
+  revision: number;
+  /** Area-specific validated data. Pay uses exactly one unit, cent or rappen. Rates and private reserves use whole cents. Null clears the draft. */
+  payload: YearDraftDtoPayload;
+}
+
+export type AssumptionStepDtoPerson = typeof AssumptionStepDtoPerson[keyof typeof AssumptionStepDtoPerson];
+
+
+export const AssumptionStepDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export type AssumptionStepDtoRule = typeof AssumptionStepDtoRule[keyof typeof AssumptionStepDtoRule];
+
+
+export const AssumptionStepDtoRule = {
+  credit: 'credit',
+  allowance: 'allowance',
+  payment: 'payment',
+} as const;
+
+export interface EstimateMoneyRangeDto {
+  from: number;
+  to: number;
+}
+
+export interface AssumptionStepDto {
+  person: AssumptionStepDtoPerson;
+  rule: AssumptionStepDtoRule;
+  missing?: string;
+  before?: EstimateMoneyRangeDto;
+  after?: EstimateMoneyRangeDto;
+  originalEur?: number;
+  alternativeEur?: number;
+  rate?: number;
+  rateSource?: string;
+}
+
+export interface AssumptionsDto {
+  year: number;
+  steps: AssumptionStepDto[];
+}
+
 export type YearPreviewDtoStandInsItem = typeof YearPreviewDtoStandInsItem[keyof typeof YearPreviewDtoStandInsItem];
 
 
@@ -18,6 +220,63 @@ export const YearPreviewDtoStandInsItem = {
   children: 'children',
   interviewRows: 'interviewRows',
 } as const;
+
+export type PersonalForecastDtoPerson = typeof PersonalForecastDtoPerson[keyof typeof PersonalForecastDtoPerson];
+
+
+export const PersonalForecastDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export type AnnualFigureDtoKind = typeof AnnualFigureDtoKind[keyof typeof AnnualFigureDtoKind];
+
+
+export const AnnualFigureDtoKind = {
+  wage: 'wage',
+  rent: 'rent',
+  pension: 'pension',
+  business: 'business',
+} as const;
+
+export type AnnualFigureDtoCurrency = typeof AnnualFigureDtoCurrency[keyof typeof AnnualFigureDtoCurrency];
+
+
+export const AnnualFigureDtoCurrency = {
+  EUR: 'EUR',
+  CHF: 'CHF',
+  both: 'both',
+} as const;
+
+export interface AnnualFigureDto {
+  kind: AnnualFigureDtoKind;
+  amountEur: number;
+  prior: boolean;
+  currency?: AnnualFigureDtoCurrency;
+  rate?: number;
+  rateMonth?: string;
+  rateSource?: string;
+}
+
+export interface PersonalForecastDto {
+  person: PersonalForecastDtoPerson;
+  revision: number;
+  evidence: AnnualFigureDto[];
+  gaps: string[];
+  issues: string[];
+  totalEur?: number;
+}
+
+export interface MonthlyForecastDto {
+  people: PersonalForecastDto[];
+  includedEur: number;
+  savedEur: number;
+  remaining: number;
+  balance?: EstimateMoneyRangeDto;
+  need?: EstimateMoneyRangeDto;
+  openEur?: number;
+  paidEur?: number;
+}
 
 /**
  * `offen`: something is missing, named in `missing`; `nicht-moeglich`: the app has no estimate for this case, see `reason`.
@@ -95,6 +354,7 @@ export interface YearEndLeverDto {
 }
 
 export interface YearPreviewDto {
+  planning?: MonthlyForecastDto;
   taxYear: number;
   /** The day the preview is of. */
   asOf: string;
@@ -108,4 +368,28 @@ export interface YearPreviewDto {
   /** What still lowers the tax until the deadline; empty without an estimate. */
   levers: YearEndLeverDto[];
 }
+
+export type YearDraftControllerGetParams = {
+  person?: YearDraftControllerGetPerson;
+};
+
+export type YearDraftControllerGetPerson = typeof YearDraftControllerGetPerson[keyof typeof YearDraftControllerGetPerson];
+
+
+export const YearDraftControllerGetPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export type YearDraftControllerPutParams = {
+  person?: YearDraftControllerPutPerson;
+};
+
+export type YearDraftControllerPutPerson = typeof YearDraftControllerPutPerson[keyof typeof YearDraftControllerPutPerson];
+
+
+export const YearDraftControllerPutPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
 

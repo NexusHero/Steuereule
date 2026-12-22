@@ -1,3 +1,4 @@
+import { bytesToBase64 } from './native/pdfEngine/pdfEngine'
 import { apiFetch } from '../net/apiFetch'
 import {
   ALLOWED_XML_MIME,
@@ -37,6 +38,16 @@ export async function extractDocumentTextOnDevice(file: Blob, options: ExtractDo
   }
 
   const uri = fileUriOf(file)
+  if (uri === null && mimeType === 'application/pdf') {
+    const deps = options.deps?.pdfReader ?? (await import('./native/pdfReaderDevice.native')).devicePdfReaderDeps
+    return readPdfOnDevice('',options.onProgress,{...deps,readBytes:()=>blobBytes(file)},options.onPages)
+  }
+  if (uri === null && mimeType !== ALLOWED_XML_MIME && (options.deps?.pdfReader || textRecognition.isSupported)) {
+    const deps = options.deps?.pdfReader ?? (await import('./native/pdfReaderDevice.native')).devicePdfReaderDeps
+    const address = 'data:' + mimeType + ';base64,' + bytesToBase64(await blobBytes(file))
+    const lines = await deps.withPageImage(address,temp => (options.deps?.textRecognition ?? textRecognition).recognizeLines(temp))
+    return { kind:'image', mimeType, text:lines.join('\n'), usedOcrFallback:true,pagesProcessed:1 }
+  }
   if (uri === null) throw new Error('The device location of the document is unknown.')
 
   if (mimeType === ALLOWED_XML_MIME) {
@@ -57,4 +68,25 @@ export async function extractDocumentTextOnDevice(file: Blob, options: ExtractDo
 
 async function readLocalText(uri: string): Promise<string> {
   return (await apiFetch(uri)).text()
+}
+
+async function blobBytes(file:Blob) {
+  return new Uint8Array(await (typeof file.arrayBuffer === 'function' ? file.arrayBuffer() : new Response(file).arrayBuffer()))
+}
+
+export async function renderSourcePage(file:File,page:number,line?:string) {
+  const {pdfEngine} = await import('./native/pdfEngine/pdfEngine')
+  const {joinPdfTextItems} = await import('./documentOcrCore')
+  const {docId} = await pdfEngine.open(await blobBytes(file))
+  try {
+    const info = await pdfEngine.page(docId,page)
+    const layer = await pdfEngine.text(docId,page)
+    const matches:{top:string;height:string}[] = []
+    const normalize = (s:string) => s.normalize('NFC').trim().replace(/\s+/gu,' ')
+    if (line) joinPdfTextItems(layer.pages[page-1] ?? [],(row,y,height) => {
+      if (normalize(row)===normalize(line)) matches.push({top:100*(1-(y+height)/info.height)+'%',height:135*height/info.height+'%'})
+    })
+    const uri = await pdfEngine.render(docId,page,Math.min(2,1600/Math.max(info.width,info.height)))
+    return {uri,aspectRatio:info.width/info.height,marked:matches.length===1,overlay:matches.length===1?matches[0]:undefined}
+  } finally {await pdfEngine.close(docId)}
 }

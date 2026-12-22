@@ -882,6 +882,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const { belegId } = JSON.parse(getText(await client.callTool({ name: 'beleg_hochladen', arguments: { fileName: 'a.pdf', dateiBase64: PDF_BASE64 } })))
     await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 6500000 }, receiptId: belegId } })
     const list = JSON.parse(getText(await client.callTool({ name: 'belege_auflisten', arguments: { taxYear: YEAR } })))
+    expect(list.restliste.decisions).toMatchObject([{kind:'confirm',receipts:[belegId]}])
     expect(list.belege).toMatchObject([{ belegId, felder: [], zuordnungen: [{ screen: 'lstb', field: 'bruttoarbeitslohn', instance: null, art: 'vorschlag' }] }])
   })
 
@@ -970,6 +971,27 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   })
 
   // MCP-6, H2-23 (decision 6): a real upload through the REST upload's checks; no file name comes back.
+  it('finishes interrupted folder assignment even with a different suggested year', async () => {
+    const client = await connectClient()
+    const input = {dateiBase64:PDF_BASE64,fileName:'one.pdf',taxYear:YEAR,ordnerimport:true,belegdatum:(YEAR-1)+'-12-20'}
+    const run = () => client.callTool({name:'beleg_hochladen',arguments:input})
+    vi.spyOn(receiptService,'setAssignment').mockRejectedValueOnce(new Error('interrupted'))
+    expect((await run()).isError).toBe(true)
+    expect(JSON.parse(getText(await run()))).toMatchObject({steuerjahr:YEAR,status:'vorhanden'})
+    expect((await receiptService.list(USER)).map(r=>r.assignment.taxYear)).toEqual([YEAR])
+  })
+
+  it('resumes only a permitted folder file and preserves its first tax year after reconnect', async () => {
+    const client = await connectClient()
+    const input = { dateiBase64: PDF_BASE64, fileName: 'one.pdf', taxYear: YEAR, ordnerimport: true }
+    const call = (data: typeof input) => client.callTool({ name: 'beleg_hochladen', arguments: data })
+    expect((await call({ ...input, fileName: 'dir/one.pdf' })).isError).toBe(true)
+    const first = JSON.parse(getText(await call(input)))
+    const second = JSON.parse(getText(await call({ ...input, fileName: 'two.pdf', taxYear: YEAR - 1 })))
+    expect(second).toMatchObject({ belegId: first.belegId, steuerjahr: YEAR, status: 'vorhanden' })
+    expect(await receiptService.list(USER)).toHaveLength(1)
+  })
+
   it('beleg_hochladen stores the file through the upload path, assigns the year and returns no file name', async () => {
     const client = await connectClient()
     const res = await client.callTool({

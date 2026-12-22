@@ -74,3 +74,19 @@ describe('third-party comparison', () => {
     expect(readComparison(['Nachzahlung 130,75'], 2025, 'einzel').kind).toBe('year')
   })
 })
+
+it('stops at a new advance assessment and refuses a partner in a single return', () => {
+  const page = 'Einkommensteuerbescheid 2025\nErstattung 100,00 EUR\nFestsetzung der Vorauszahlungen für 2026'
+  const result = readComparison([page,'Vorauszahlungen 600,00 EUR'],2025,'einzel')
+  expect(result.kind).toBe('ready')
+  if (result.kind === 'ready') expect(result.values.vorauszahlungen).toBeUndefined()
+  expect(readComparison(['Bescheid 2025\nPerson B\nBruttoarbeitslohn 36000'],2025,'einzel').kind).toBe('people')
+})
+
+it('ignores percentage rows and resumes at a new settlement explicitly labelled with the selected year', () => {
+  const read = (text:string) => readComparison(['Steuerjahr 2025\n'+text],2025,'einzel')
+  expect(read('Erstattung 50 %').kind).toBe('empty')
+  expect(read('Vorauszahlungen für 2026\nVorauszahlungen 600,00 EUR\nAbrechnung 2025\nErstattung 50 EUR')).toEqual({
+    kind:'ready',values:{erstattung:{amount:5000,page:1}},
+  })
+})

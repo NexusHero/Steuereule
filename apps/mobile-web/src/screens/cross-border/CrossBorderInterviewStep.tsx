@@ -1,3 +1,5 @@
+import { attendance } from '@steuereule/core'
+import { useYearDraft } from '../shared/useYearDraft'
 import { useState } from 'react'
 import { ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -8,12 +10,13 @@ import { BackButton } from '../shared/BackButton'
 import { makeStyles } from './CrossBorderScreen.styles'
 
 export function ChInterviewStep({
-  stepId,
+  stepId, year,
   onAnswer,
   bp,
   onBack,
   partnerName,
 }: {
+  readonly year:number
   readonly stepId: EntryQuestionId
   readonly onAnswer: (id: EntryQuestionId, value: string) => void
   readonly bp: Breakpoint
@@ -46,18 +49,21 @@ export function ChInterviewStep({
           <Option onPress={() => onAnswer('ch-wohnsitz', 'Schweiz')} testID="ch-wohnsitz-schweiz">{tr('grenzgaenger.interview.wohnsitz.schweiz')}</Option>
         </>
       ) : (
-        <DaysInput onAnswer={onAnswer} />
+        <DaysInput year={year} person={partnerName===undefined?'A':'B'} onAnswer={onAnswer} />
       )}
     </ScrollView>
   )
 }
 
-function DaysInput({ onAnswer }: { readonly onAnswer: (id: EntryQuestionId, value: string) => void }) {
+function DaysInput({ year,person,onAnswer }: { year:number; person:'A'|'B'; readonly onAnswer: (id: EntryQuestionId, value: string) => void }) {
   const { t: tr } = useTranslation(APP_NS)
+  const [check,toggle] = useState(false)
   const [text, setText] = useState('')
   const valid = /^(0|[1-9]\d*)$/.test(text) && Number(text) <= 365
   return (
     <View>
+      <Button variant="ghost" onPress={() => toggle(!check)}>{tr('dayBook.lookup')}</Button>
+      {check && <CalendarProposal year={year} person={person} take={setText} />}
       <Feld label={tr('grenzgaenger.interview.tage.label')}>
         <Input
           type="numeric"
@@ -76,4 +82,18 @@ function DaysInput({ onAnswer }: { readonly onAnswer: (id: EntryQuestionId, valu
       </Button>
     </View>
   )
+}
+
+function CalendarProposal({year,person,take}: {year:number;person:'A'|'B';take:(value:string)=>void}) {
+  const {t} = useTranslation(APP_NS)
+  const draft = useYearDraft(year,person,'calendar',{days:[],applied:null})
+  const {days,applied} = draft.data
+  const result = attendance(days)
+  if (draft.loading) return <Text>{t('belege.loading')}</Text>
+  if (draft.blocked || !applied || !days.length || result.unresolved.length || JSON.stringify(days)!==JSON.stringify(applied)) {
+    return <Text>{draft.error || t('dayBook.unconfirmed')}</Text>
+  }
+  return <Button variant="leise" onPress={() => take(String(result.annual.nonReturn))}>
+    {t('dayBook.proposal',{year,count:result.annual.nonReturn})}
+  </Button>
 }

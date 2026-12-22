@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import type { AdvisorActionProposal, AdvisorChatMessageView } from '@steuereule/core'
 import { AdvisorChatPanel, type AdvisorChatPanelProps } from './AdvisorChatPanel'
-import { renderInApp } from '../../../test/test-render'
+import { renderInApp, renderWithQuery } from '../../../test/test-render'
 
 function renderPanel(props: Partial<AdvisorChatPanelProps>) {
   return renderInApp(<AdvisorChatPanel messages={[]} onSendMessage={vi.fn()} {...props} />)
@@ -14,6 +14,17 @@ const owl = (id: string, content: string, extra: Partial<AdvisorChatMessageView>
 })
 
 describe('AdvisorChatPanel: stored message states (#476 decision 7)', () => {
+  it('keeps the receipt review open when the first server message arrives', () => {
+    const panel = (messages: AdvisorChatMessageView[]) => (
+      <AdvisorChatPanel variant="page" messages={messages} onSendMessage={vi.fn()} householdContext={{ year: 2025, conversation: 'a' }} />
+    )
+    const view = renderWithQuery(panel([]))
+    fireEvent.click(screen.getByTestId('receipt-decisions'))
+    expect(screen.getByText('Fragen ausblenden')).toBeTruthy()
+    view.rerender(panel([owl('a1', 'Erklärung prüfen')]))
+    expect(screen.getByText('Fragen ausblenden')).toBeTruthy()
+  })
+
   it('uses the interview labels in assistant answers and preserves literal user input', () => {
     const raw = 'Spenden (`spenden: "Ja"`) mit Betrag `spenden-betrag: 246 €`. Dazu `interview.fortbildung-kosten` und `meine-notiz`.'
     renderPanel({ messages: [user('u1', raw), owl('a1', raw)] })

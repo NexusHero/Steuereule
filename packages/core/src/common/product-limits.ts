@@ -6,6 +6,16 @@
 
 const MIB = 1024 * 1024
 
+/** Bounds shared by local request parsing and the encrypted draft validator. */
+export const LETTER_LIMITS = { pages:100, pageChars:30000, excerpt:500, address:160, items:40, archiveBytes:50*MIB } as const
+export const DRAFT_AREAS = ['calendar','plan','letter'] as const
+
+// Keep local sequential imports within the same windows as individual requests.
+export const RECEIPT_WINDOWS = {
+  read: { limit: 15, ttl: 60_000 },
+  upload: { limit: 60, ttl: 10 * 60_000 },
+} as const
+
 export const PRODUCT_LIMITS = {
   /** One uploaded receipt file (`MAX_RECEIPT_FILE_BYTES`). */
   receiptFileBytes: 10 * MIB,

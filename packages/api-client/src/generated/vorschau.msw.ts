@@ -15,15 +15,56 @@ import type {
 } from 'msw';
 
 import {
+  getYearDraftControllerGetResponseMock,
+  getYearDraftControllerPutResponseMock,
+  getYearPreviewControllerAssumptionsResponseMock,
   getYearPreviewControllerGetResponseMock
 } from './vorschau.faker';
 
 import type {
+  AssumptionsDto,
+  YearDraftDto,
   YearPreviewDto
 } from './vorschau.schemas';
 
-export { getYearPreviewControllerGetResponseMock } from './vorschau.faker';
+export { getYearDraftControllerGetResponseMock, getYearDraftControllerPutResponseMock, getYearPreviewControllerAssumptionsResponseMock, getYearPreviewControllerGetResponseMock } from './vorschau.faker';
 
+
+export const getYearDraftControllerGetMockHandler = (overrideResponse?: YearDraftDto | ((info: Parameters<HttpResponseResolver<{ jahr: string; area: string }>>[0]) => Promise<YearDraftDto> | YearDraftDto), options?: RequestHandlerOptions) => {
+  return http.get<{ jahr: string; area: string }>('*/v1/steuerjahre/:jahr/entwurf/:area', async (info: Parameters<HttpResponseResolver<{ jahr: string; area: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getYearDraftControllerGetResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getYearDraftControllerPutMockHandler = (overrideResponse?: YearDraftDto | ((info: Parameters<HttpResponseResolver<{ jahr: string; area: string }, YearDraftDto>>[0]) => Promise<YearDraftDto> | YearDraftDto), options?: RequestHandlerOptions) => {
+  return http.put<{ jahr: string; area: string }, YearDraftDto>('*/v1/steuerjahre/:jahr/entwurf/:area', async (info: Parameters<HttpResponseResolver<{ jahr: string; area: string }, YearDraftDto>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getYearDraftControllerPutResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getYearPreviewControllerAssumptionsMockHandler = (overrideResponse?: AssumptionsDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<AssumptionsDto> | AssumptionsDto), options?: RequestHandlerOptions) => {
+  return http.get<{ jahr: string }>('*/v1/steuerjahre/:jahr/vorschau/annahmen', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getYearPreviewControllerAssumptionsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 
 export const getYearPreviewControllerGetMockHandler = (overrideResponse?: YearPreviewDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<YearPreviewDto> | YearPreviewDto), options?: RequestHandlerOptions) => {
   return http.get<{ jahr: string }>('*/v1/steuerjahre/:jahr/vorschau', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
@@ -37,5 +78,8 @@ export const getYearPreviewControllerGetMockHandler = (overrideResponse?: YearPr
   }, options)
 }
 export const getSteuerEuleAPIMock = () => [
+  getYearDraftControllerGetMockHandler(),
+  getYearDraftControllerPutMockHandler(),
+  getYearPreviewControllerAssumptionsMockHandler(),
   getYearPreviewControllerGetMockHandler()
 ]

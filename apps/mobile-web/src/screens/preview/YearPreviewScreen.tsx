@@ -1,6 +1,7 @@
 import { ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Card, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
+import { lazy, Suspense, useState } from 'react'
+import { Button, Card, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import { useYearPreviewControllerGet, type YearEndLeverDto, type YearPreviewDto } from '@steuereule/api-client'
 import { formatEuro, formatEuroRange } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
@@ -10,6 +11,8 @@ import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
 import { resultFigure } from '../shared/resultFigure'
 import { screenHeaderStyles } from '../shared/screenStyles'
+
+const MonthlyPlanner = lazy(() => import('./MonthlyPlanner'))
 
 export interface YearPreviewScreenProps {
   readonly taxYear?: number
@@ -27,6 +30,7 @@ export function YearPreviewScreen({ taxYear = runningTaxYear(), onBack }: YearPr
   const header = screenHeaderStyles(t)
   const { t: tr } = useTranslation(APP_NS)
   const query = useYearPreviewControllerGet(taxYear)
+  const [planning, setPlanning] = useState(false)
   if (query.isPending) return <LoadingState bp={bp} label={tr('vorschau.laden')} />
   if (query.isError) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} testID="vorschau-fehler" />
   const preview = query.data.data
@@ -36,6 +40,12 @@ export function YearPreviewScreen({ taxYear = runningTaxYear(), onBack }: YearPr
       <Text style={header.heading} accessibilityRole="header">
         {tr('vorschau.titel', { jahr: preview.taxYear })}
       </Text>
+      {preview.planning && <>
+        <Button testID="plan-toggle" variant="leise" onPress={() => setPlanning(!planning)}>{tr('monthly.title')}</Button>
+        {planning && <Suspense fallback={<Text>{tr('vorschau.laden')}</Text>}>
+          <MonthlyPlanner key={taxYear} preview={preview} refresh={() => void query.refetch()} />
+        </Suspense>}
+      </>}
       <PreviewBody preview={preview} />
     </ScrollView>
   )

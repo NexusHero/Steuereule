@@ -31,6 +31,7 @@ function documentTypesOf(accept: string): string[] {
  */
 export function ReceiptPickerButton({
   onFile,
+  onFiles,
   multiple,
   disabled,
   testID,
@@ -57,6 +58,7 @@ export function ReceiptPickerButton({
         return
       }
       if (result.status !== 'picked') return
+      if (onFiles) return onFiles(await Promise.all(result.files.map(picked => pickedFileToFile(picked))))
       for (const picked of many ? result.files : result.files.slice(0, 1)) onFile(await pickedFileToFile(picked))
     } catch {
       setProblem('unreadable')

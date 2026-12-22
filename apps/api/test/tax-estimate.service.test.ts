@@ -1,3 +1,4 @@
+import { compareAssumptions } from '../src/year-preview/comparison.js'
 import { asCents } from '@steuereule/core'
 import { centsFromEuro } from '@steuereule/core'
 import { exactRappenFromText } from '@steuereule/core'
@@ -36,8 +37,9 @@ function setup(path: CommuteInputs | null = null) {
   const kinder = new FakeChildRepository()
   const rental = new FakeRentalRepository()
   const pension = new FakePensionRepository()
-  const service = new TaxEstimateService(taxCaseReaderOver({ wageTaxCertificate: lstb, interview, salaryStatement: ch, masterData, commute: commute(path), coupling: link, children: kinder, rental, pension }))
-  return { lstb, interview, ch, stammdaten: masterData, kopplung: link, kinder, vermietung: rental, pension, service }
+  const cases = taxCaseReaderOver({ wageTaxCertificate: lstb, interview, salaryStatement: ch, masterData, commute: commute(path), coupling: link, children: kinder, rental, pension })
+  const service = new TaxEstimateService(cases)
+  return { cases, lstb, interview, ch, stammdaten: masterData, kopplung: link, kinder, vermietung: rental, pension, service }
 }
 
 const EMPLOYED = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein' }
@@ -138,6 +140,22 @@ describe('SteuerschaetzungService', () => {
     const estimate = { kind: 'spanne', result: { from: -10_001, to: -9_999 } }
     vi.spyOn(service as unknown as { calculate: () => Promise<unknown> }, 'calculate').mockResolvedValue(estimate)
     expect(range(await service.getState('u', 2025)).result).toEqual({ from: -1, to: 1 })
+  })
+
+  it('distinguishes no prepayments, a confirmed zero and a missing answer in comparison models',async()=>{
+    const { lstb, interview, cases } = setup()
+    lstb.seed({ userId:'u',taxYear:2025,bruttoarbeitslohn:'45000',lohnsteuer:'6100',sozialversicherung:'9200' })
+    const run = async (rows:Record<string,string>)=>{
+      interview.seed('u',2025,{...EMPLOYED,...rows})
+      return (await compareAssumptions(cases,'u',2025)).steps.at(-1)
+    }
+    expect(await run({})).toMatchObject({missing:'paid'})
+    for(const rows of [{'vorauszahlungen-gate':'Nein','vorauszahlungen-betrag':'2400'},{'vorauszahlungen-gate':'Ja','vorauszahlungen-betrag':'0'}]) {
+      const step = await run(rows)
+      expect(step).toMatchObject({originalEur:0,alternativeEur:0})
+      expect(step?.after).toEqual(step?.before)
+    }
+    expect(await run({'vorauszahlungen-gate':'Ja','vorauszahlungen-betrag':'1253'})).toMatchObject({originalEur:125300})
   })
 
   it('ignores a prepayment amount behind a „Nein“', async () => {
@@ -366,7 +384,22 @@ describe('SteuerschaetzungService', () => {
       await env.kopplung.upsert('a', 2025, { personBUserId: 'spouse_a_2025', filingType: 'zusammen' })
       env.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '82000', lohnsteuer: '9890', sozialversicherung: '15473' })
       env.lstb.seed({ userId: 'spouse_a_2025', taxYear: 2025, bruttoarbeitslohn: '21000', lohnsteuer: '2150', sozialversicherung: '4263' })
-      env.ch.seed(swiss('spouse_a_2025'))
+      const b = swiss('spouse_a_2025')
+      env.ch.seed(b)
+      if (bAnswers['ch-wohnsitz']) {
+        const original = await env.service.getState('a',2025)
+        const uncertain = await compareAssumptions(env.cases,'a',2025)
+        expect(uncertain.steps.find(s => s.person === 'B' && s.rule === 'allowance')?.after).toBeUndefined()
+        env.ch.seed({...b,nGre:{...b.nGre,familienzulagenChf:exactRappenFromText('2000'),familienzulagenImBruttolohn:true}})
+        const before = await env.service.getState('a',2025)
+        const changes = await compareAssumptions(env.cases,'a',2025)
+        const credit = changes.steps.find(s => s.person==='B' && s.rule==='credit')!
+        // 1,404 × 1.065 = 1,495.26 vs 1,314 × 1.065 = 1,399.41. Separate upward rounding.
+        expect(credit.after!.from - credit.before!.from).toBe(9600)
+        expect(changes.steps.find(s => s.person==='B' && s.rule==='allowance')?.after).toEqual(range(original).result)
+        expect(await env.service.getState('a',2025)).toEqual(before)
+        env.ch.seed(b)
+      }
       return range(await env.service.getState('a', 2025))
     }
     const withSwiss = await couple({ 'ch-wohnsitz': 'Deutschland', 'ch-nichtrueckkehrtage': '0' })

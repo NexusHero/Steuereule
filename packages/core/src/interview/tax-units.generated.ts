@@ -12,6 +12,9 @@ export const taxUnits = {
   'belegabruf': {
     byKey: 'abweichungen.eingetragen abweichungen.gemeldet felder.wert',
   },
+  'belege': {
+    catalog: 'prior value',
+  },
   'bescheid': {
     cent: 'amount appealOutcomeAmount deviations.assessment deviations.calculated deviations.difference diff.singleEffectsSum diff.totalRefundEffect fields.value followOnChain.difference ownDeviations.assessed ownDeviations.declared ownDeviations.difference ownDeviations.refundEffect positions.value rows.assessed rows.declared rows.difference value',
   },
@@ -24,6 +27,9 @@ export const taxUnits = {
   },
   'cockpit': {
     cent: 'byPerson.a byPerson.b status.from status.sum status.to status.unconfirmedSum status.value',
+  },
+  'entwurf': {
+    minor: 'payload',
   },
   'eulen-karten': {
     cent: 'cards.amountEur paths.amountEur',
@@ -110,6 +116,6 @@ export const taxUnits = {
     cent: 'amountsEur dates.fixedEur dates.proposedEur expectedTax.from expectedTax.to notice.amountsEur noticeTotalEur paidInInterviewEur proposal.differenceEur proposal.fixedEur proposal.targetEur reasons.amountEur replacePaidEur',
   },
   'vorschau': {
-    cent: 'craftsmen.reductionEur craftsmen.roomEur craftsmen.spendForRoomEur incomeTax.from incomeTax.to levers.capEur levers.enteredEur levers.exampleEur levers.expensesEur levers.extraEur levers.gapEur levers.lumpSumEur levers.roomEur result.from result.to saving.from saving.to services.reductionEur services.roomEur services.spendForRoomEur taxableIncome.from taxableIncome.to',
+    cent: 'after.from after.to balance.from balance.to before.from before.to craftsmen.reductionEur craftsmen.roomEur craftsmen.spendForRoomEur evidence.amountEur incomeTax.from incomeTax.to levers.capEur levers.enteredEur levers.exampleEur levers.expensesEur levers.extraEur levers.gapEur levers.lumpSumEur levers.roomEur need.from need.to people.totalEur planning.includedEur planning.openEur planning.paidEur planning.savedEur result.from result.to saving.from saving.to services.reductionEur services.roomEur services.spendForRoomEur steps.alternativeEur steps.originalEur taxableIncome.from taxableIncome.to',
   },
 } as const

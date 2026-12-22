@@ -28,6 +28,13 @@ export class InMemoryStorageAdapter implements StoragePort {
     return `${userId}:${receiptId}`
   }
 
+  async findOriginal(userId: string, bytes: Buffer) {
+    const key = await this.keys.find(userId)
+    if (!key) return null
+    const mac = this.crypto.contentKeyForUser(userId, key, bytes)
+    return (await this.listContentKeys(userId)).find(row => row.contentMac === mac)?.receiptId ?? null
+  }
+
   async put(input: PutReceiptFileInput): Promise<StoredReceiptMeta> {
     const userKey =
       (await this.keys.find(input.userId)) ??
