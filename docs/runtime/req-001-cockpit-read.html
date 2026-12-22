@@ -36,6 +36,23 @@
         
       </header>
       <article class="prose">
+<h2 id="cockpit-2-0">Cockpit 2.0</h2>
+<p>The signed-in cockpit reads the estimate, the relevant income records, calendar drafts and linked evidence through the typed client. The app checks applied and pending receipt entries for the selected year, person and property. The review does not upload documents or send content to the chat.</p>
+<p>The client posts a single proposed value to <code>/v1/steuerjahre/:jahr/steuerschaetzung/vorschau</code>. A request body keeps sensitive values out of the URL. The case interceptor validates the current revision without incrementing it. LinkService resolves the role exactly as on the entry screens. A temporary TaxCaseReader replaces the selected fact for one person and year and delegates all other reads. TaxEstimateService produces the normal audited estimate. The API uses the <a href="../adr/0132-tax-money-units.html">minor-unit contract</a>.</p>
+<p>Confirmation reads the target again, checks its previous value and sends the existing write with the preview revision. Undo uses the revision returned by the write. A later change blocks undo. Leaving the cockpit or changing year closes this local decision history. A positive family allowance without a clear answer stays open for new estimates and printouts, including older entries. Existing submissions are unchanged.</p>
+<h3 lang="de">Abnahme mit den deutschen Oberflächentexten</h3>
+<ul lang="de">
+<li>Auf hellem und limettenfarbenem Grund steht die schwarze Eule, auf dunklem Grund die grüne. Jahr und Hell/Dunkel lassen sich direkt im Cockpit wählen. Auch mobil bleiben Text und Tasten gut lesbar und erreichbar.</li>
+<li>Eine Spanne bleibt sichtbar. Eine Erstattung trägt die helle Signalfarbe, eine Nachzahlung einen ruhigen dunklen Grund. Eine offene Richtung und ein Saldo von null bleiben neutral. Der Rechenweg zeigt die vorliegenden Beträge. Die Schätzung ist kein Bescheid.</li>
+<li>Ein nächster Schritt steht im Vordergrund. Bei einer offenen Zuordnung sollen Quelle, betroffene Person, Jahr, bisheriger Wert und Alternativen erkennbar sein. „Warum ist das wichtig?“ und „Später klären“ helfen ohne stillschweigende Entscheidung. Aufschieben ändert keine Steuerdaten. Eine vertagte Frage bleibt erreichbar.</li>
+<li>Arbeitsweg je Person und Strecke prüfen. Bei einer Abweichung die tatsächliche Tagesliste einsehen, die bisherige Zahl behalten, die Kalenderzahl übernehmen oder eine eigene eintragen. Im Beispiel ergeben 195 gegenüber 210 Fahrtagen bei 35 km zwei verschiedene Spannen.</li>
+<li>Schweizer Familienzulagen im Bruttolohn oder zusätzlich erhalten. Ohne klare Antwort bleibt die Zuordnung offen. Angaben der Partner getrennt behandeln. Keine Rückschlüsse allein aus der Höhe des Lohnes.</li>
+<li>Kaltmiete je Objekt als Jahresbetrag oder aus Monatsmiete und tatsächlichen Monaten prüfen. Nur zulässige volle Jahres-Euro übernehmen. Kein automatischer Faktor zwölf ohne Angabe. Geldbeträge in Euro und Franken anzeigen, über den bestehenden Cent- und Rappenvertrag transportieren.</li>
+<li>Eine Vorschau mit der regulären Schätzung ändert weder Daten noch Fallversion. Erst ausdrückliche Bestätigung speichert den gewählten Wert. Die letzte Änderung kann im geöffneten Jahreskontext rückgängig gemacht werden. Neuere Änderungen dürfen dabei nie verloren gehen. Entscheidungen sind für diesen Besuch im Cockpit nachvollziehbar.</li>
+<li>Unter „Meine Angaben lesen“ die erfassten Werte als verständliche Sätze gegenlesen und über die markierten Stellen bearbeiten. Eine verknüpfte Quelle muss zur Angabe gehören. Fehlende Angaben offen benennen. Von dort weiter zu Bestätigung, Druckprüfung und nach Abgabe zum Bescheidvergleich. Die bestehenden Sperren gelten weiterhin.</li>
+<li>Zur Abnahme gehören unabhängige Prüfungen von Anforderungen und Standards, die Browserfälle 01 bis 28 in Reihenfolge, die zusätzlichen Vergleichsfälle und die tatsächlichen PDF-Ausdrucke einschließlich befüllter Felder. Ausschließlich Testfälle, keine Übermittlung ans Finanzamt.</li>
+</ul>
+<h2>Initial read</h2>
 <p>Sequence for the walking-skeleton read path (ultimate-dev-process §1.3). Must match the code shipping
 in the REQ-001 implementation slice. Diagrams use Mermaid (project convention).</p>
 <picture>

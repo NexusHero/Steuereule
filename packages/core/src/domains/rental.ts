@@ -346,3 +346,10 @@ export function shareOfRental(surplus: Cents, percent: string | null | undefined
   const whole = shifted < 0n ? (shifted - divisor + 1n) / divisor : shifted / divisor
   return asCents(Number(whole * unit))
 }
+
+/** @pure-helper Monthly entries may have cents, but the rental form accepts whole annual euros only. */
+export function annualRentEuros(amount: Cents, months: number): number | null {
+  if (!Number.isInteger(months) || months < 1 || months > 12 || amount < 0 || amount > 9_999_999 * WHOLE_EURO) return null
+  const total = amount * months
+  return total % WHOLE_EURO === 0 && total <= 9_999_999 * WHOLE_EURO ? total / WHOLE_EURO : null
+}

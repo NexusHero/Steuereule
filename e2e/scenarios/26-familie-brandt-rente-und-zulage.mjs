@@ -31,6 +31,7 @@ const swissRecord = async (api, query, { gross, ahv, bvg, qst, allowancesChf }) 
   await call(api, 'PUT', `/v1/steuerjahre/${Y}/ch-lohnausweis/wechselkurs${query}`, { month: '2025', rate: 1.065, mode: 'jahresdurchschnitt' })
   await call(api, 'PUT', `/v1/steuerjahre/${Y}/ch-lohnausweis/n-gre${query}`, {
     arbeitgeberName: 'Beispiel AG', arbeitgeberStrasse: 'Rheinweg 2', arbeitgeberPlzOrt: '4058 Basel', familienzulagenChf: allowancesChf,
+    familienzulagenImBruttolohn: allowancesChf > 0,
     krankentaggeldChf: 0, pkArbeitnehmerChf: bvg, pkArbeitgeberChf: bvg, krankentaggeldArbeitgeberProzent: 100, krankentaggeldArbeitgeberChf: 420,
     nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: 650, specialCases: false,
   })

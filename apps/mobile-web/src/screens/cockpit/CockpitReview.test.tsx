@@ -89,7 +89,7 @@ describe('Cockpit review and preview', () => {
     fireEvent.click(await screen.findByTestId('cockpit-review-now'))
     expect(screen.getByTestId('cockpit-review-editor').textContent).toMatch(/2.400.*CHF/)
     expect(saved).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByTestId('review-extra'))
+    fireEvent.click(await screen.findByTestId('review-extra'))
     await screen.findByTestId('review-impact')
     fireEvent.click(screen.getByTestId('review-accept'))
     await waitFor(() => expect(saved).toHaveBeenCalledWith('A', { familienzulagenImBruttolohn: false }))
@@ -112,7 +112,7 @@ describe('Cockpit review and preview', () => {
     ])
     fireEvent.click(await screen.findByTestId('cockpit-read'))
     fireEvent.click(await screen.findByTestId('review-rent-one'))
-    fireEvent.click(screen.getByTestId('review-monthly'))
+    fireEvent.click(await screen.findByTestId('review-monthly'))
     const field = screen.getByTestId('review-rent')
     fireEvent.change(field, { target: { value: '800,99' } })
     fireEvent.change(screen.getByTestId('review-months'), { target: { value: '8' } })
@@ -165,5 +165,20 @@ describe('Cockpit review and preview', () => {
     fireEvent.click(await screen.findByTestId('cockpit-read'))
     fireEvent.click(await screen.findByTestId('review-rent-one'))
     expect(await screen.findAllByTestId('review-evidence')).toHaveLength(1)
+  })
+
+  it('leaves a contradictory Swiss payslip open and never proposes the opposite assignment', async () => {
+    const preview = vi.fn()
+    const field = { screen: 'chLohnausweis', field: 'familienzulagenImBruttolohn', value: 'true', taxYear: year, person: 'A', instance: null }
+    setup([
+      get('ch-lohnausweis', { fields: [], nGre: { familienzulagenChf: 2400, familienzulagenImBruttolohn: null } }),
+      http.get('*/v1/belege', () => HttpResponse.json({ items: [{ id: 'pay', filledFields: [field], hasFile: true }], nextCursor: null, counts: { total: 1, open: 0, unassigned: 0, folders: {}, proposals: [] } })),
+      http.post(api + 'steuerschaetzung/vorschau', () => { preview(); return HttpResponse.json({ kind: 'offen' }) }),
+    ], true)
+    fireEvent.click(await screen.findByTestId('cockpit-review-now'))
+    fireEvent.click(await screen.findByTestId('review-extra'))
+    await screen.findByTestId('review-conflict')
+    expect(screen.queryByTestId('review-accept')).toBeNull()
+    expect(preview).not.toHaveBeenCalled()
   })
 })

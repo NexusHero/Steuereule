@@ -16,6 +16,7 @@ export function Calculation({ estimate }: { estimate: TaxEstimateDto }) {
     ['cockpit.reading.tax', estimate.incomeTax],
     ['cockpit.reading.soli', estimate.solidaritaetszuschlag],
     ['cockpit.reading.church', estimate.churchTax?.due],
+    ['cockpit.reading.withheld', estimate.churchTax?.withheld],
     ['cockpit.reading.credit', estimate.anrechnung],
     ['cockpit.reading.advance', estimate.prepayments],
   ] as const

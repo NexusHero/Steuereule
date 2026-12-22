@@ -76,19 +76,24 @@ export function useCockpitTileFacts(
   track('selbststaendig', selfEmployment, business)
   track('selbststaendig', partnerBusiness, bookB)
 
+  function activeValues() {
+    return {
+      lstb: path === 'angestellte' || path === 'ch' ? queryValue(lstb) : null,
+      ch: path === 'ch' ? queryValue(ch) : null,
+      pension: path === 'rente' ? queryValue(pension) : null,
+      commute: path !== 'rente' ? queryValue(commute) : null,
+      children: hasChildren ? queryValue(children) : null,
+    }
+  }
   return {
     path,
     answers,
     masterData: masterData ?? null,
     ...(pendingTiles.size > 0 ? { pendingTiles } : {}),
     ...(failedTiles.size > 0 ? { failedTiles } : {}),
-    lstb: queryValue(lstb),
-    ch: queryValue(ch),
-    pension: queryValue(pension),
-    commute: queryValue(commute),
+    ...activeValues(),
     capital: queryValue(capital),
     rental: queryValue(rental),
-    children: queryValue(children),
     partner,
     ...(selfEmployment ? { selfEmployment: true, business: business.data?.data ?? null } : {}),
     ...(partnerBusiness ? { partnerBusiness: bookB.data?.data ?? null } : {}),
@@ -128,10 +133,10 @@ function usePartnerFacts(year: number, married: boolean, answers: Answers): Part
     birthDate: linkData.personB?.geburtsdatum ?? null,
     ...(pending ? { pending: true } : {}),
     ...(failedB ? { failed: true } : {}),
-    lstb: queryValue(lstb),
-    commute: queryValue(commute),
-    ch: queryValue(ch),
-    pension: queryValue(pension),
+    lstb: employed ? queryValue(lstb) : null,
+    commute: employed ? queryValue(commute) : null,
+    ch: swiss ? queryValue(ch) : null,
+    pension: job === 'Rente' ? queryValue(pension) : null,
   }
 }
 

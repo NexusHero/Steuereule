@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
-import { formatChf, formatEuro, attendance, toGermanDate } from '@steuereule/core'
+import { wageFieldValue } from '../shared/wageFieldValue'
+import { formatChf, formatEuro, attendance, toGermanDate, commuteCalendarByWay, ISO_WEEKDAYS } from '@steuereule/core'
 import type { RentalFieldDto, ChSalaryCertificateResponseDto, CommuteInputsDto, YearDraftDtoPayload } from '@steuereule/api-client'
 import type { APP_NS } from '../../i18n/resources'
 import type { TileFacts } from '../shared/tiles'
@@ -33,17 +34,21 @@ export function travel(tr: Tr, count: number | null) {
   return count == null ? tr('cockpit.reading.open') : tr('cockpit.reading.travel', { count })
 }
 
-function routes(tr: Tr, person: Person, inputs: CommuteInputsDto, derived: number | undefined, calendar?: YearDraftDtoPayload): Topic[] {
+function routes(tr: Tr, year: number, person: Person, inputs: CommuteInputsDto, derived: number | undefined, calendar?: YearDraftDtoPayload): Topic[] {
   const days = calendar && 'days' in calendar ? calendar.days : []
   const counts = attendance(days)
   const split = !!inputs.secondFrom
+  const calculatedWays = split ? commuteCalendarByWay(year, {
+    ...inputs, workdays: ISO_WEEKDAYS.filter(day => inputs.workdays?.includes(day)),
+  }) : null
   return (split ? [1, 2] : [1]).map(number => {
     const second = number === 2
     const saved = (second ? inputs.secondTravelDays : inputs.travelDays) ?? null
     const rows = days.filter(d => d.job === number)
     const dates = rows.filter(d => d.kind === 'office').map(d => toGermanDate(d.date) ?? d.date)
-    const count = counts.unresolved.length || !rows.length ? null : second ? counts.annual.second : counts.annual.first
-    const calculated = split ? null : derived ?? null
+    const unresolved = rows.some(d => counts.unresolved.includes(d.date))
+    const count = unresolved || !rows.length ? null : second ? counts.annual.second : counts.annual.first
+    const calculated = split ? calculatedWays?.[number - 1]?.commuteDays ?? null : derived ?? null
     const distance = (second ? inputs.secondOneWayKm : inputs.oneWayKm) ?? null
     const value = travel(tr, saved ?? calculated)
     return {
@@ -54,7 +59,7 @@ function routes(tr: Tr, person: Person, inputs: CommuteInputsDto, derived: numbe
       explanation: tr('cockpit.reading.dayInfo', { before: value, after: travel(tr, count) }),
       action: tr('cockpit.reading.dayCheck'),
       reason: tr('cockpit.reading.dayWhy'),
-      data: { kind: 'days', saved, count, dates, second, calculated, distance, unresolved: counts.unresolved.length > 0 },
+      data: { kind: 'days', saved, count, dates, second, calculated, distance, unresolved },
     }
   })
 }
@@ -69,7 +74,7 @@ function allowance(tr: Tr, person: Person, ch?: ChSalaryCertificateResponseDto |
   if (!value || !ch) return []
   const saved = ch.nGre.familienzulagenImBruttolohn ?? null
   const amount = formatChf(value)
-  const gross = ch.fields?.find(field => field.id === 'bruttolohn-total' && field.kind === 'erfasst')?.value
+  const gross = wageFieldValue(ch, 'bruttolohn-total')
   return [{
     id: 'allowance-' + person, person,
     label: tr('cockpit.reading.family'), value: includedText(tr, saved), needsCheck: saved === null,
@@ -81,12 +86,12 @@ function allowance(tr: Tr, person: Person, ch?: ChSalaryCertificateResponseDto |
   }]
 }
 
-export function reviewTopics(tr: Tr, facts: TileFacts, a?: YearDraftDtoPayload, b?: YearDraftDtoPayload): Topic[] {
+export function reviewTopics(tr: Tr, year: number, facts: TileFacts, a?: YearDraftDtoPayload, b?: YearDraftDtoPayload): Topic[] {
   const topics: Topic[] = []
   if (facts.path === 'ch' && !facts.pendingTiles?.has('ch')) topics.push(...allowance(tr, 'A', facts.ch))
   if (facts.partner?.joint && !facts.partner.pending && facts.answers['partner-ausland'] === 'Ja, in die Schweiz') topics.push(...allowance(tr, 'B', facts.partner.ch))
-  if (facts.commute?.inputs && !facts.pendingTiles?.has('arbeitsweg')) topics.push(...routes(tr, 'A', facts.commute.inputs, facts.commute.workdays?.commuteDays, a))
-  if (facts.partner?.joint && !facts.partner.pending && facts.partner.commute?.inputs) topics.push(...routes(tr, 'B', facts.partner.commute.inputs, facts.partner.commute.workdays?.commuteDays, b))
+  if (facts.commute?.inputs && !facts.pendingTiles?.has('arbeitsweg')) topics.push(...routes(tr, year, 'A', facts.commute.inputs, facts.commute.workdays?.commuteDays, a))
+  if (facts.partner?.joint && !facts.partner.pending && facts.partner.commute?.inputs) topics.push(...routes(tr, year, 'B', facts.partner.commute.inputs, facts.partner.commute.workdays?.commuteDays, b))
   if (!facts.pendingTiles?.has('vermietung')) facts.rental?.properties?.forEach((property, i) => {
     const field = property.mieteinnahmen
     if (!field) return

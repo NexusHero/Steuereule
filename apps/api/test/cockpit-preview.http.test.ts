@@ -47,9 +47,12 @@ describe('Cockpit decisions over HTTP', () => {
 
   it('distinguishes an explicit no from an open Swiss allowance and rejects mixed edits', async () => {
     const { app } = built
+    built.interviewRepository.seed('account-a', 2025, { job: 'Angestellt', ausland: 'Ja, in die Schweiz', kinder: 'Nein' })
     const ngre = base + '/ch-lohnausweis/n-gre'
     const saved = await app.inject({ method: 'PUT', url: ngre, headers, payload: { familienzulagenChf: { rappen: 240_000 } } })
     expect(saved.statusCode).toBe(200)
+    const pending = (await app.inject({ method: 'GET', url, headers })).json()
+    expect(pending).toMatchObject({ kind: 'offen', missing: expect.arrayContaining(['zulage-bruttolohn']) })
     const test = (extra: object) => app.inject({ method: 'POST', url: preview, headers, payload: { person: 'A', included: false, ...extra } })
     expect((await test({})).statusCode).toBe(200)
     expect((await test({ travelDays: 15 })).statusCode).toBe(400)

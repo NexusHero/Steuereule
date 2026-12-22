@@ -1,3 +1,4 @@
+import { estimateMissingItems, missingItemText } from './cockpitFormat'
 import { ReviewEvidence } from './ReviewEvidence'
 import { Reading } from './Reading'
 import { useQueryClient } from '@tanstack/react-query'
@@ -18,18 +19,20 @@ import { reviewTopics, travel, type Person, type Topic } from './reviewTopics'
 
 function useCalendar(year: number, person: Person, enabled: boolean) {
   const result = useYearDraftControllerGet(year, 'calendar', { person }, { query: { enabled, retry: false } })
-  return enabled && !result.isError ? result.data?.data.payload : undefined
+  return { payload: enabled && !result.isError ? result.data?.data.payload : undefined,
+    pending: enabled && result.isPending, failed: enabled && result.isError, retry: result.refetch }
 }
 
-type Props = { view: string; show: (next: string) => void; links: ReceiptLinkDto[]; page: CockpitLoadedProps; estimate: TaxEstimateDto | null; facts: TileFacts; filed: boolean; children: ReactNode }
+type Props = { view: string; show: (next: string) => void; links: ReceiptLinkDto[]; linkStatus: 'pending' | 'error' | 'success'; retryLinks: () => void; page: CockpitLoadedProps; estimate: TaxEstimateDto | null; facts: TileFacts; filed: boolean; children: ReactNode }
 
-export function CockpitReview({ page, links: receipts, facts, filed, children, estimate, view, show }: Props) {
+export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, facts, filed, children, estimate, view, show }: Props) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const { year, onOpenReceipts, onOpenSubmission, onOpenOwl } = page
   const a = useCalendar(year, 'A', !filed && !!facts.commute?.inputs)
   const b = useCalendar(year, 'B', !filed && !!facts.partner?.joint && !facts.partner.pending && !!facts.partner.commute?.inputs)
-  const topics = reviewTopics(tr, facts, a, b)
+  const topics = reviewTopics(tr, year, facts, a.payload, b.payload)
+  const [resolved, setResolved] = useState<string[]>([])
   const [deferred, setDeferred] = useState<string[]>([])
   const [why, setWhy] = useState(false)
   const [dates, setDates] = useState(false)
@@ -44,25 +47,31 @@ export function CockpitReview({ page, links: receipts, facts, filed, children, e
     show(next)
   }
   const last = history[0]
+  const reversible = history.find(entry => entry.change && entry.revision)
+  const signature = (row: Topic) => JSON.stringify([row.id, row.value, row.data])
   function record(decision: Decision) {
     setHistory([decision, ...history])
-    setDeferred([...deferred, decision.id])
+    const selected = topics.find(row => row.id === decision.id)
+    if (selected) setResolved([...resolved, signature(selected)])
+    setDeferred(deferred.filter(id => id !== decision.id))
     setFailure('')
     setView('saved')
   }
   async function undo() {
-    if (!last || !last.change || !last.revision || restoring) return
+    const previous = reversible
+    if (!previous || !previous.change || !previous.revision || restoring) return
     setRestoring(true)
     try {
-      await writeChange(year, last.change, last.revision, true)
+      await writeChange(year, previous.change, previous.revision, true)
       await invalidateTaxYear(client, year)
-      setHistory([{ ...last, before: last.after, after: last.before, change: null, revision: null }, ...history])
-      setDeferred(deferred.filter(id => id !== last.id))
+      setHistory([{ ...previous, before: previous.after, after: previous.before, change: null, revision: null }, ...history.map(item => ({ ...item, revision: null }))])
+      setResolved([])
+      setDeferred(deferred.filter(id => id !== previous.id))
       setView('home')
     } catch (reason) { setFailure(reason instanceof StaleReview ? tr('cockpit.reading.stale') : message(reason)) }
     finally { setRestoring(false) }
   }
-  const first = topics.find(row => row.needsCheck && !deferred.includes(row.id))
+  const first = topics.find(row => row.needsCheck && !deferred.includes(row.id) && !resolved.includes(signature(row)))
   const selected = topics.find(row => row.id === view)
   const overline = { ...t.type.small, color: t.color.tinte2 }
   const heading = { ...t.type.headline, color: t.color.tinte }
@@ -90,6 +99,9 @@ export function CockpitReview({ page, links: receipts, facts, filed, children, e
   </View>
   function editor(item: Topic) {
     const data = item.data
+    const calendar = item.person === 'A' ? a : b
+    const unavailable = linkStatus === 'error' || (data.kind === 'days' && calendar.failed)
+    const loading = linkStatus === 'pending' || (data.kind === 'days' && calendar.pending)
     return <View style={{ gap: t.space.s2 }} testID="cockpit-review-editor">
       <Text style={overline}>{tr('cockpit.reading.who', { person: item.person, year })}</Text>
       <Text style={heading} accessibilityRole="header">{item.question}</Text>
@@ -100,9 +112,14 @@ export function CockpitReview({ page, links: receipts, facts, filed, children, e
       {data.kind === 'days' && data.count !== null && <ReviewRow label={tr('cockpit.reading.calendar')} detail={travel(tr, data.count)} onPress={() => setDates(!dates)} />}
       {data.kind === 'days' && dates && <Text style={body}>{data.dates.join(' · ')}</Text>}
       {data.kind === 'days' && data.unresolved && <Text style={body}>{tr('cockpit.reading.dayIssue')}</Text>}
-      <ReviewEvidence key={item.id} item={item} links={receipts} />
       {data.kind !== 'days' && sources}
-      {!filed && <ReviewChoice key={item.id} item={item} year={year} estimate={estimate} onDone={record} />}
+      {unavailable ? <>
+        <Text style={body} accessibilityRole="alert">{tr('cockpit.reading.unavailable')}</Text>
+        <Button onPress={() => { retryLinks(); if (calendar.failed) void calendar.retry() }}>{tr('cockpit.reading.retry')}</Button>
+      </> : loading ? <Text style={body}>{tr('cockpit.reading.loading')}</Text> :
+        <ReviewEvidence key={item.id} year={year} item={item} links={receipts}>
+          {contradiction => !filed && <ReviewChoice key={signature(item)} item={item} year={year} estimate={estimate} onDone={record} contradiction={contradiction} />}
+        </ReviewEvidence>}
       {!filed && more(item)}
       {back}
     </View>
@@ -112,10 +129,13 @@ export function CockpitReview({ page, links: receipts, facts, filed, children, e
       <Text style={overline}>{tr('cockpit.reading.year', { year })}</Text>
       <Text style={heading} accessibilityRole="header">{tr('cockpit.reading.check')}</Text>
       <Reading page={page} topics={topics} facts={facts} select={setView} />
+      {estimateMissingItems(estimate).map(missing => <Text style={body} key={missing.raw}>
+        {missingItemText(missing, tr, page.partnerName)}
+      </Text>)}
       {filed && <ReviewRow label={tr('cockpit.reading.assessment')} onPress={page.onOpenAssessment} />}
       {page.onOpenConfirmation && <ReviewRow label={tr('cockpit.reading.checks')} onPress={page.onOpenConfirmation} />}
-      {onOpenSubmission && !filed && <Text style={body}>{tr('cockpit.reading.readEnd')}</Text>}
-      {onOpenSubmission && !filed && <Button onPress={onOpenSubmission} testID="cockpit-reading-print">{tr('cockpit.reading.print')}</Button>}
+      {onOpenSubmission && !filed && !page.filedViaElster && <Text style={body}>{tr('cockpit.reading.readEnd')}</Text>}
+      {onOpenSubmission && !filed && <Button onPress={onOpenSubmission} testID="cockpit-reading-print">{tr(page.filedViaElster ? 'abgabe.zurAusfuellhilfe' : 'cockpit.reading.print')}</Button>}
       {back}
       {sources}
       {onOpenOwl && <ReviewRow label={tr('cockpit.reading.owl')} onPress={onOpenOwl} />}
@@ -131,7 +151,7 @@ export function CockpitReview({ page, links: receipts, facts, filed, children, e
       </Text>)}
       <Button onPress={() => setView('read')}>{tr('cockpit.reading.read')}</Button>
       {!!failure && <Text accessibilityRole="alert" style={body}>{failure}</Text>}
-      {last.change && last.revision && !filed && <Button variant="leise" testID="review-undo" disabled={restoring} onPress={() => void undo()}>{tr('cockpit.reading.undo')}</Button>}
+      {reversible && (view === 'history' || last === reversible) && !filed && <Button variant="leise" testID="review-undo" disabled={restoring} onPress={() => void undo()}>{tr('cockpit.reading.undo')}</Button>}
       {back}
     </>
   }
@@ -148,6 +168,7 @@ export function CockpitReview({ page, links: receipts, facts, filed, children, e
     </>
   }
   return <View style={{ gap: t.space.s2, marginVertical: t.space.s3 }}>
+    {(a.failed || b.failed || linkStatus === 'error') && !selected && <Text accessibilityRole="alert" style={body}>{tr('cockpit.reading.unavailable')}</Text>}
     {view === 'saved' || view === 'history' ? changes() : view === 'read' ? reading() : selected ? editor(selected) : view === 'home' ? start() : back}
   </View>
 }

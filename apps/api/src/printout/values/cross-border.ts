@@ -65,6 +65,7 @@ const employerAddressGiven = (ch: ChSalaryCertificateFacts): boolean => Boolean(
 function nGreAmountsGap(ch: ChSalaryCertificateFacts): string | null {
   if (ch.status === 'kein-grenzgaenger') return 'anlageNGreKeinGrenzgaenger'
   if (ch.specialCases) return 'anlageNGreSonderfall'
+  if (ch.allowanceOpen) return 'zulageBruttolohn'
   if (sicknessClaimOpen(ch.taggeldQuelle, ch.steuerfreiesKrankentaggeldChf)) return 'taggeldAnspruch'
   if (swissPremiumMissing(ch)) return 'beitragFehlt'
   if (swissContributionConflict(ch)) return 'beitragPruefen'
@@ -102,7 +103,7 @@ export function nGreValues(
   const gapFor = (code: string) => {
     if (role !== 'B') return code
     if (code === 'grenzgaenger') return 'grenzgaengerPersonB'
-    return code === 'taggeldAnspruch' || code === 'beitragPruefen' || code === 'beitragFehlt' ? code + 'B' : code
+    return code === 'zulageBruttolohn' || code === 'taggeldAnspruch' || code === 'beitragPruefen' || code === 'beitragFehlt' ? code + 'B' : code
   }
   if (amountsGap) return { values: {}, gap: gapFor(amountsGap) }
   const values: Fields = {}

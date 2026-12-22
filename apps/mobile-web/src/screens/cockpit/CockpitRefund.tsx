@@ -74,6 +74,15 @@ export function Refund({ estimate, query, tileFacts, hideRange = false, partnerN
       {/* A count alone leaves the user searching (Echtdatenlauf 4): each missing detail is named, with its mask. */}
       {estimateMissingItems(estimate).map(missingRow)}
       {workExpenseNote()}
+      <ChurchNotices estimate={estimate} />
+    </>
+  )
+}
+
+export function ChurchNotices({ estimate }: { estimate: TaxEstimateDto | null }) {
+  const styles = makeStyles(useTheme())
+  const { t: tr } = useTranslation(APP_NS)
+  return <>
       {estimate?.kind === 'spanne' && estimate.churchTaxOpen ? (
         <ChurchTaxNote
           text={
@@ -86,8 +95,7 @@ export function Refund({ estimate, query, tileFacts, hideRange = false, partnerN
       {estimate?.kind === 'spanne' && estimate.churchTax?.kind === 'spanne' && estimate.churchTax.capOnApplication ? (
         <Text style={styles.refundLater} testID="cockpit-kirchensteuer-kappung">{tr('cockpit.erstattung.kirchensteuerKappung')}</Text>
       ) : null}
-    </>
-  )
+  </>
 }
 
 /** That the church tax is not in the estimate yet is one short line; why, and what to do, folds out on a tap. */
@@ -139,14 +147,13 @@ export function RefundHeadline({ year, estimate, joined = false, compact = false
   const debt = result.to < 0
   const color = refund ? inkOnFunke(t) : debt && t.mode === 'light' ? t.color.grund : t.color.tinte
   const surface = refund ? t.color.funke : debt ? t.color.nacht : t.color.karte
-  const figure = { color }
+  const figure = { color, fontVariant: ['tabular-nums'] as ['tabular-nums'] }
   // A range on one side of zero has a middle worth one glance: the big figure, marked as approximate,
   // with the range itself right under it. A range from back payment to refund has no such middle.
   const oneSided = result.from !== result.to && (side === 'refund' || side === 'backPayment')
   const middle = oneSided && midpoint !== null ? tr('cockpit.hero.mitte', { betrag: formatEuro(Math.abs(midpoint)) }) : null
-  return (
-    // One element reads as the whole statement („Voraussichtliche Erstattung ca. 514 € 483–544 €“) for screen readers and checks.
-    <>
+  function renderFigure() {
+    return (
       <View style={[{ backgroundColor: surface, borderRadius: t.radius.lg, padding: bp === 's' ? t.space.s4 : t.space.s5 }, joined && styles.joinedResult]}>
         <View testID="cockpit-erstattung" style={{ gap: t.space.s1 }}>
           <Text style={[compact ? t.type.small : t.type.bodyStrong, figure]}>{tr(label)}</Text>
@@ -161,7 +168,15 @@ export function RefundHeadline({ year, estimate, joined = false, compact = false
           {even ? <Text style={[styles.effectLine, figure]} testID="cockpit-ausgeglichen">{tr('cockpit.hero.ausgeglichen')}</Text> : null}
         </View>
       </View>
+    )
+  }
+
+  return (
+    // One element reads as the whole statement („Voraussichtliche Erstattung ca. 514 € 483–544 €“) for screen readers and checks.
+    <>
+      {renderFigure()}
       {expanded && estimate ? <Calculation estimate={estimate} /> : null}
+      {compact && <ChurchNotices estimate={estimate} />}
       <PaymentBalance estimate={estimate} />
       {estimate?.churchTax?.kind === 'none' ? <Text style={styles.effectLine}>{tr('strom.fertig.keineKirchensteuer')}</Text> : null}
       {/* Outside the statement above: its euro amount is the change, not the estimate. */}

@@ -24,10 +24,7 @@ export function CockpitScreen(props: CockpitScreenProps) {
   const theme = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const view = useCockpit(props, bp, tr)
-  const loaded = view.kind === 'loaded' ? view.shared : null
-  const estimateQuery = useTaxEstimateControllerGet(loaded?.year ?? props.taxYear ?? defaultTaxYear(), { query: { enabled: !!loaded?.isSignedIn } })
-  const estimate = loaded?.isSignedIn && !estimateQuery.isError && !estimateQuery.isFetching ? estimateQuery.data?.data ?? null : null
-  const joined = theme.mode === 'light' && view.kind === 'loaded' && !view.summary.submission && !loaded?.maritalConflict && estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0
+  const { estimate, joined, estimateQuery } = useCockpitEstimate(view, props, theme.mode)
   const failureMessage = useApiFailureMessage()
 
   if (view.kind === 'pending') {
@@ -71,7 +68,7 @@ export function CockpitScreen(props: CockpitScreenProps) {
           {view.kind === 'empty' ? (
             <CockpitEmpty {...view.shared} />
           ) : (
-            <CockpitLoaded key={year}
+            <CockpitLoaded key={'year-' + year}
               {...view.shared}
               estimate={estimate}
               estimateQuery={estimateQuery}
@@ -84,4 +81,12 @@ export function CockpitScreen(props: CockpitScreenProps) {
       </ScrollView>
     </MoreTopicsProvider>
   )
+}
+
+function useCockpitEstimate(view: ReturnType<typeof useCockpit>, props: CockpitScreenProps, mode: string) {
+  const loaded = view.kind === 'loaded' ? view.shared : null
+  const estimateQuery = useTaxEstimateControllerGet(loaded?.year ?? props.taxYear ?? defaultTaxYear(), { query: { enabled: !!loaded?.isSignedIn } })
+  const estimate = loaded?.isSignedIn && !estimateQuery.isError && !estimateQuery.isFetching ? estimateQuery.data?.data ?? null : null
+  const joined = mode === 'light' && view.kind === 'loaded' && !view.summary.submission && !loaded?.maritalConflict && estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0
+  return { estimate, joined, estimateQuery }
 }

@@ -1,3 +1,4 @@
+import { wageFieldValue } from '../shared/wageFieldValue'
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { formatChf, formatEur } from '@steuereule/core'
@@ -45,6 +46,24 @@ interface Props { page: CockpitLoadedProps; topics: Topic[]; facts: TileFacts; s
 export function Reading({ page, topics, facts, select }: Props) {
   const { t: tr } = useTranslation(APP_NS)
   const t = useTheme()
+  function addCosts(entries: Phrase[]) {
+    for (const row of topics) {
+      const data = row.data
+      if (data.kind !== 'rent') continue
+      const property = facts.rental?.properties.find(p => p.id === data.propertyId)
+      const costs = property?.werbungskosten
+      const interest = property?.schuldzinsen
+      const edit = () => page.onOpenTile(tileById('vermietung'), true)
+      if (costs?.kind === 'erfasst' && costs.value != null) {
+        const value = formatEur(costs.value)
+        entries.push({ id: 'cost-' + row.id, value, sentence: tr('cockpit.reading.costs', { property: row.label, value }), open: edit })
+      }
+      if (interest && /^\d+$/.test(interest)) {
+        const value = formatEur(Number(interest))
+        entries.push({ id: 'interest-' + row.id, value, sentence: tr('cockpit.reading.interest', { property: row.label, value }), open: edit })
+      }
+    }
+  }
   function person(who: Person) {
     const record = who === 'A' ? facts : facts.partner
     if (!record || (who === 'B' && !facts.partner?.joint)) return null
@@ -57,13 +76,14 @@ export function Reading({ page, topics, facts, select }: Props) {
       } })
     }
     const wage = record.lstb?.bruttoarbeitslohn
-    const gross = record.ch?.fields?.find(field => field.id === 'bruttolohn-total' && field.kind === 'erfasst')?.value
+    const gross = record.ch ? wageFieldValue(record.ch, 'bruttolohn-total') : null
     const pension = record.pension?.jahresbetrag
     if (wage?.kind === 'erfasst' && wage.value != null) add('lstb', tr('cockpit.reading.salaryLine', { value: formatEur(wage.value) }), formatEur(wage.value))
     if (gross != null) add('ch', tr('cockpit.reading.swissLine', { value: formatChf(gross) }), formatChf(gross))
     if (pension?.kind === 'erfasst' && pension.value != null) add('rente', tr('cockpit.reading.pensionLine', { value: formatEur(pension.value) }), formatEur(pension.value))
     for (const topic of topics.filter(row => row.person === who)) entries.push(topicSentence(tr, topic, () => select(topic.id)))
     if (who === 'A') {
+      addCosts(entries)
       const income = facts.capital?.kapitalertraege
       if (income?.kind === 'erfasst' && income.value != null) add('kapital', tr('cockpit.reading.capitalLine', { value: formatEur(income.value) }), formatEur(income.value))
       const count = facts.children?.count

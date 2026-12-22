@@ -10,7 +10,7 @@ export function ReviewRow({ label, detail, onPress, testID }: { label: string; d
   }}>
     <View style={{ flex: 1, gap: t.space.s1 }}>
       <Text style={{ ...t.type.bodyStrong, color: t.color.tinte }}>{label}</Text>
-      {detail ? <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{detail}</Text> : null}
+      {detail ? <Text style={{ ...t.type.small, color: t.color.tinte2, fontVariant: ['tabular-nums'] }}>{detail}</Text> : null}
     </View>
     <StrokeIcon name="chevronRight" size={18} color={t.color.tinte2} />
   </Pressable>

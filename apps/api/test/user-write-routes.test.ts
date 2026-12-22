@@ -45,6 +45,7 @@ const CONTROLLERS_WITHOUT_MASK_WRITES: Readonly<Record<string, string>> = {
   FiledElsewhereController: 'Whether a year was filed elsewhere; no mask field.',
   AccountDeletionController: 'Deletes the account with its markings (P7 owns the lifecycle).',
   AssistantsController: 'Revokes an assistant; no mask field.',
+  TaxEstimateController: 'Preview POST carries a proposed value privately. It only reads, existing mask writes confirm the decision.',
   AddressController: 'Address search; reads only.',
   DeviceController: 'Device sign-in; no mask field.',
 }

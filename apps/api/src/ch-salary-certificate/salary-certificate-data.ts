@@ -64,6 +64,11 @@ function optionalAmount(value: string | null | undefined): number | undefined {
   return value === null || value === undefined ? undefined : Number(value)
 }
 
+/** A positive payment alone does not say whether it was included in item 8. */
+export function allowanceOpen(details: CrossBorderSalaryStatementRecord['nGre'] | undefined): boolean {
+  return (details?.familienzulagenChf ?? 0) > 0 && details?.familienzulagenImBruttolohn == null
+}
+
 /** Single assembly for the integer calculation and the older history input. */
 function assembleNGreInput<T extends number>(record: CrossBorderSalaryStatementRecord, rate: ExchangeRate, project: (amount: Rappen) => T): NGreInput<T> {
   const values = record.fields
@@ -72,8 +77,8 @@ function assembleNGreInput<T extends number>(record: CrossBorderSalaryStatementR
   const zero = project(asRappen(0))
   return {
     grossWageChf: optional(values['bruttolohn-total']) ?? zero,
-    // Deducted only when the allowance is part of Ziffer 8 (ADR-0093); null is a record from before the question.
-    familienzulagenChf: n.familienzulagenImBruttolohn === false ? zero : (optional(n.familienzulagenChf) ?? zero),
+    // Deduct only a confirmed part of item 8 (ADR-0093).
+    familienzulagenChf: n.familienzulagenImBruttolohn === true ? (optional(n.familienzulagenChf) ?? zero) : zero,
     ahvContributionsChf: optional(values['ahv-beitraege']) ?? zero,
     withholdingTaxChf: optional(values.quellensteuer) ?? zero,
     krankentaggeldChf: (optional(n.krankentaggeldChf) ?? zero),

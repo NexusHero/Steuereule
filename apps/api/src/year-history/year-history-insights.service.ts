@@ -40,7 +40,7 @@ import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor/advisor.r
 import { filedReturnOf, assessedValuesOf, hasAssessedValues } from '../assessment/assessment-positions.js'
 import type { AssessmentRecord } from '../assessment/assessment.repository.js'
 import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.repository.js'
-import { exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { allowanceOpen, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { CHILD_REPOSITORY, type ChildRepository } from '../children/child.repository.js'
 import { COMMUTE_REPOSITORY, type CommuteRepository } from '../commute/commute.repository.js'
 import { certificateInCents } from '@steuereule/core'
@@ -291,7 +291,7 @@ export class YearHistoryInsightsService {
         statements: (['A', 'B'] as const).flatMap((person) => {
           const ch = g.persons[person]?.ch ?? null
           const rate = exchangeRateFromRecord(ch)
-          return ch === null || rate === null ? [] : [{ person, nGre: nGreRappenFromRecord(ch, rate), period: rate.month }]
+          return ch === null || allowanceOpen(ch.nGre) || rate === null ? [] : [{ person, nGre: nGreRappenFromRecord(ch, rate), period: rate.month }]
         }),
         germanGross: germanGross(g.persons.A) + germanGross(g.persons.B),
       })),

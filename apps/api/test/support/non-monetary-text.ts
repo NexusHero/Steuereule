@@ -114,6 +114,7 @@ export const nonMonetaryText: Record<string, string> = {
   EBilanzDto: 'note xbrl',
   EBilanzTransmissionDto: 'messages missing protocol ticket',
   EcSalesReportDto: 'due label',
+  EstimatePreviewDto: 'propertyId',
   EcSalesRowDto: 'vatId',
   ElsterFormEntryDto: 'form',
   ElsterFormListDto: 'unconfirmed',

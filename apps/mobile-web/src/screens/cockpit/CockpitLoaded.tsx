@@ -52,19 +52,22 @@ export function CockpitLoaded(props: ResultProps) {
   const filed = summary.submission != null || filedInHistory
   const marker = submissionMarker(props, filedInHistory)
 
-  const assetIncome = props.isSignedIn && status.kind === 'bestimmt' && status.value === 0
-    ? tileFacts ? renderAssetIncome(tileFacts, tr, styles) : <DirectIncome year={year} />
-    : null
-  const income = assetIncome ?? (
-    <>
-      {refundFirst && status.kind !== 'gated' ? null : <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>}
-      {status.kind === 'gated' ? (
-        <GatedHero status={status} />
-      ) : (
-        <NumericHero status={status} compact={refundFirst} byPerson={summary.byPerson} partnerName={props.partnerName} />
-      )}
-    </>
-  )
+  const income = renderIncome()
+  function renderIncome() {
+    const assetIncome = props.isSignedIn && status.kind === 'bestimmt' && status.value === 0
+      ? tileFacts ? renderAssetIncome(tileFacts, tr, styles) : <DirectIncome year={year} />
+      : null
+    return assetIncome ?? (
+      <>
+        {refundFirst && status.kind !== 'gated' ? null : <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>}
+        {status.kind === 'gated' ? (
+          <GatedHero status={status} />
+        ) : (
+          <NumericHero status={status} compact={refundFirst} byPerson={summary.byPerson} partnerName={props.partnerName} />
+        )}
+      </>
+    )
+  }
 
   const field = props.lastQuestionId
   const saved = field && props.answers && Object.hasOwn(props.answers, field)
@@ -129,17 +132,9 @@ export function CockpitLoaded(props: ResultProps) {
     )
   }
 
-  return (
-    <>
-      {summary.submission ? marker : null}
-      {refundFirst ? <RefundHeadline compact={focused} joined={joined} year={year} estimate={estimate} /> : <View style={styles.heroTop}>
-        <View style={styles.heroTopFigure}>{income}</View>
-        {!filed && props.masterData ? <MasterDataBadge masterData={props.masterData} /> : null}
-      </View>}
-      {!focused && <EuleBannerNotice />}
-      {priority && !focused ? notices : null}
-      {tileFacts && props.isSignedIn ? <CockpitReview view={review} show={showReview} page={props} links={confirmation.links} estimate={estimate} facts={tileFacts} filed={filed}>{renderNextSteps()}</CockpitReview> : renderNextSteps()}
-      {!focused && <>
+  function renderDetails() {
+    return (
+      <>
         {renderEstimate()}
         {!priority ? notices : null}
         {!filed && progress && progress.done < progress.total ? <ProgressLine progress={progress} /> : null}
@@ -164,7 +159,21 @@ export function CockpitLoaded(props: ResultProps) {
         />
         {/* After printing: the year is marked as filed, so the Verlauf shows it waiting for its Bescheid (ADR-0098). */}
         {!summary.submission ? marker : null}
-      </>}
+      </>
+    )
+  }
+
+  return (
+    <>
+      {summary.submission ? marker : null}
+      {refundFirst ? <RefundHeadline compact={focused} joined={joined} year={year} estimate={estimate} /> : <View style={styles.heroTop}>
+        <View style={styles.heroTopFigure}>{income}</View>
+        {!filed && props.masterData ? <MasterDataBadge masterData={props.masterData} /> : null}
+      </View>}
+      {!focused && <EuleBannerNotice />}
+      {priority && !focused ? notices : null}
+      {tileFacts && props.isSignedIn ? <CockpitReview view={review} show={showReview} page={props} links={confirmation.links} linkStatus={confirmation.linkStatus} retryLinks={confirmation.retryLinks} estimate={estimate} facts={tileFacts} filed={filed}>{renderNextSteps()}</CockpitReview> : renderNextSteps()}
+      {!focused && renderDetails()}
     </>
   )
 }
@@ -177,5 +186,5 @@ function submissionMarker({ isSignedIn, onOpenPrintout, year, summary }: Cockpit
 function useConfirmation(year: number, status: CockpitSummaryDto['status'], onOpenConfirmation: CockpitLoadedProps['onOpenConfirmation'], enabled: boolean) {
   const query = useConfirmationControllerGet(year, { query: { enabled } })
   const confirmation = enabled ? query.data?.data : undefined
-  return { links: confirmation?.receiptLinks ?? [], annexes: confirmation?.annexes ?? null, taskCount: confirmation?.tasks?.length ?? 0, status, ...(onOpenConfirmation ? { onOpen: onOpenConfirmation } : {}) }
+  return { linkStatus: query.status, retryLinks: () => void query.refetch(), links: confirmation?.receiptLinks ?? [], annexes: confirmation?.annexes ?? null, taskCount: confirmation?.tasks?.length ?? 0, status, ...(onOpenConfirmation ? { onOpen: onOpenConfirmation } : {}) }
 }

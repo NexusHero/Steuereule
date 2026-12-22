@@ -1,26 +1,29 @@
-import { formatEuro, WHOLE_EURO } from '@steuereule/core'
+import { ChurchNotices } from './CockpitRefund'
+import { formatEuro, annualRentEuros, asCents } from '@steuereule/core'
 import { parseGermanCents } from '../shared/germanNumber'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Button, Chip, Input, useTheme } from '@steuereule/ui'
 import { useTranslation } from 'react-i18next'
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { invalidateTaxYear, type TaxEstimateDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { apiFailureMessage, useApiFailureMessage } from '../../net/apiFailure'
+import { useApiFailureMessage } from '../../net/apiFailure'
 import { integerFrom } from '../shared/integer'
 import { estimatedBalance } from './Calculation'
 import { includedText, travel, type Topic } from './reviewTopics'
-import { correction, previewChange, previewDelta, StaleReview, writeChange, type Decision, type Preview } from './reviewWrite'
+import { type Change, previewChange, previewDelta, StaleReview, writeChange, type Decision } from './reviewWrite'
 
 interface Props {
   item: Topic
+  contradiction: (value: number | boolean) => boolean
   year: number
   estimate: TaxEstimateDto | null
   onDone: (decision: Decision) => void
 }
 
-export function ReviewChoice({ item, year, estimate, onDone }: Props) {
+export function ReviewChoice(props: Props) {
+  const { item, year } = props
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const [selected, select] = useState<number | boolean | 'other' | null>(null)
@@ -28,7 +31,7 @@ export function ReviewChoice({ item, year, estimate, onDone }: Props) {
   const max = new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1 ? 366 : 365
   const entered = integerFrom(text)
   const value = selected === 'other' ? (entered !== null && entered <= max ? entered : null) : selected
-  if (item.data.kind === 'rent') return <RentChoice item={item} year={year} estimate={estimate} onDone={onDone} />
+  if (item.data.kind === 'rent') return <RentChoice {...props} />
   if (item.data.kind === 'allowance') return <>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
       {[true, false].map(answer => <Chip key={String(answer)} active={selected === answer} testID={answer ? 'review-included' : 'review-extra'} onPress={() => select(answer)}>
@@ -37,7 +40,7 @@ export function ReviewChoice({ item, year, estimate, onDone }: Props) {
     </View>
     {typeof value === 'boolean' && <>
       <Text style={{ ...t.type.body, color: t.color.tinte }}>{tr(value ? 'cockpit.reading.chInside' : 'cockpit.reading.chOutside')}</Text>
-      <Proposal key={String(value)} item={item} year={year} estimate={estimate} onDone={onDone} value={value} />
+      <Proposal {...props} key={String(value)} change={{ key: 'included', person: item.person, before: item.data.saved, after: value }} />
     </>}
   </>
   const { saved, count, calculated } = item.data
@@ -53,7 +56,7 @@ export function ReviewChoice({ item, year, estimate, onDone }: Props) {
       {value === null && !!text && <Text accessibilityRole="alert" style={{ ...t.type.small, color: t.color.tinte }}>{tr('cockpit.reading.badDays', { max })}</Text>}
     </> : null}
     {value === null ? <Button disabled onPress={() => {}}>{tr('cockpit.reading.accept')}</Button> :
-      <Proposal key={String(value)} item={item} year={year} estimate={estimate} onDone={onDone} value={value} />}
+      typeof value === 'number' && <Proposal {...props} key={value} change={{ key: item.data.second ? 'secondTravelDays' : 'travelDays', person: item.person, before: saved, after: value }} />}
   </>
 }
 
@@ -66,8 +69,7 @@ function RentChoice(props: Props) {
   const [text, setText] = useState(data.kind === 'rent' && data.field.value != null ? String(data.field.value) : '')
   const count = monthly ? integerFrom(months) : 1
   const cents = parseGermanCents(text)
-  const total = cents != null && count != null && count > 0 && count <= 12 ? cents * count : null
-  const annual = total !== null && total % WHOLE_EURO === 0 && total <= 9_999_999 * WHOLE_EURO ? total / WHOLE_EURO : null
+  const annual = cents !== null && Number.isSafeInteger(cents) && count !== null ? annualRentEuros(asCents(cents), count) : null
   const label = tr(monthly ? 'cockpit.reading.monthly' : 'cockpit.reading.annual') + ' (€)'
   const style = { ...t.type.label, color: t.color.tinte }
   return <>
@@ -84,61 +86,59 @@ function RentChoice(props: Props) {
     </>}
     {annual !== null ? <>
       {monthly && <Text style={style}>{tr('cockpit.reading.annualTotal', { amount: formatEuro(annual) })}</Text>}
-      <Proposal {...props} key={annual} value={annual} />
+      {data.kind === 'rent' && <Proposal {...props} key={annual} change={{ key: 'rent', person: 'A', propertyId: data.propertyId, before: data.field, after: annual }} />}
     </> : !!text && (!monthly || !!months) && <Text accessibilityRole="alert" style={style} testID="review-invalid">{tr('cockpit.reading.invalidRent')}</Text>}
   </>
 }
 
-function Proposal({ item, year, estimate, onDone, value }: Props & { value: number | boolean }) {
+function Proposal({ item, year, estimate, onDone, contradiction, change }: Props & { change: Change }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const message = useApiFailureMessage()
   const client = useQueryClient()
-  const [preview, setPreview] = useState<Preview | null>(null)
-  const [error, setError] = useState('')
-  const [attempt, retry] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const writing = useRef(false)
-  const [change] = useState(() => correction(item, value))
+  const message = useApiFailureMessage()
+  const [ready, setReady] = useState(false)
+  const conflict = contradiction(change.after)
   const unchanged = change.key === 'rent' ? change.before.kind === 'erfasst' && change.before.value === change.after : change.before === change.after
   useEffect(() => {
-    if (unchanged) return
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      void previewChange(year, change, controller.signal).then(result => {
-        if (!controller.signal.aborted) setPreview(result)
-      }).catch((failure: unknown) => {
-        if (!controller.signal.aborted) setError(failure instanceof StaleReview ? tr('cockpit.reading.stale') : apiFailureMessage(failure, tr))
-      })
-    }, 250)
-    return () => { clearTimeout(timer); controller.abort() }
-  }, [year, change, attempt, unchanged, tr])
-  async function save() {
-    if (writing.current || (!preview && !unchanged)) return
-    writing.current = true
-    setBusy(true)
-    try {
-      const revision = preview ? await writeChange(year, preview.change, preview.revision, false) : null
-      if (preview) await invalidateTaxYear(client, year)
-      onDone({ id: item.id, label: item.label, before: item.value, after: typeof value === 'boolean' ? includedText(tr, value) : change.key === 'rent' ? formatEuro(value) : travel(tr, value), revision, change: preview?.change ?? null })
-    } catch (reason) {
-      setError(reason instanceof StaleReview ? tr('cockpit.reading.stale') : message(reason))
-    } finally { writing.current = false; setBusy(false) }
-  }
-  const text = { ...t.type.body, color: t.color.tinte }
+    const timer = setTimeout(() => setReady(true), 250)
+    return () => clearTimeout(timer)
+  }, [])
+  // The endpoint is a read with a private POST body. Keep it cancellable, never reuse a previous visit.
+  const proposal = useQuery({
+    queryKey: ['cockpit-preview', year, item.id, change],
+    queryFn: ({ signal }) => previewChange(year, change, signal),
+    enabled: ready && !unchanged && !conflict, retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: false,
+  })
+  const save = useMutation({
+    mutationFn: async () => {
+      const proposed = unchanged ? null : proposal.data
+      const revision = proposed ? await writeChange(year, proposed.change, proposed.revision, false) : null
+      if (proposed) await invalidateTaxYear(client, year)
+      const value = change.after
+      const after = typeof value === 'boolean' ? includedText(tr, value) : change.key === 'rent' ? formatEuro(value) : travel(tr, value)
+      return { id: item.id, label: tr('cockpit.reading.person', { person: item.person }) + ' · ' + item.label,
+        before: item.value, after, revision, change: proposed?.change ?? null }
+    },
+    onSuccess: onDone,
+  })
+  const error = save.error ?? proposal.error
+  const text = { ...t.type.body, color: t.color.tinte, fontVariant: ['tabular-nums'] as ['tabular-nums'] }
+  if (conflict) return <Text testID="review-conflict" accessibilityRole="alert" style={text}>{tr(change.key === 'rent' ? 'cockpit.reading.rentConflict' : 'cockpit.reading.chConflict')}</Text>
   if (error) return <>
-    <Text accessibilityRole="alert" style={text}>{error}</Text>
-    <Button variant="ghost" onPress={() => { setError(''); setPreview(null); retry(attempt + 1) }}>{tr('cockpit.reading.retry')}</Button>
+    <Text accessibilityRole="alert" style={text}>{error instanceof StaleReview ? tr('cockpit.reading.stale') : message(error)}</Text>
+    <Button variant="ghost" onPress={() => { save.reset(); void proposal.refetch() }}>{tr('cockpit.reading.retry')}</Button>
   </>
+  const preview = proposal.isFetching ? null : proposal.data
   return <>
     {preview && <View testID="review-impact" accessibilityLiveRegion="polite" style={{ gap: t.space.s1, padding: t.space.s3, backgroundColor: t.color.flaeche, borderRadius: t.radius.m }}>
       <Text style={{ ...t.type.labelStrong, color: t.color.tinte }}>{tr('cockpit.reading.preview')}</Text>
       <Text style={text}>{preview.result.result ? estimatedBalance(preview.result.result, tr) : tr('cockpit.reading.noFigure')}</Text>
-      {estimate?.result && <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('cockpit.reading.previous')} · {estimatedBalance(estimate.result, tr)}</Text>}
+      {estimate?.result && <Text style={{ ...text, ...t.type.small, color: t.color.tinte2 }}>{tr('cockpit.reading.previous')} · {estimatedBalance(estimate.result, tr)}</Text>}
       <Text style={text}>{previewDelta(tr, estimate, preview.result)}</Text>
+      <ChurchNotices estimate={preview.result} />
     </View>}
-    <Button testID="review-accept" disabled={busy || (!unchanged && !preview)} onPress={() => void save()}>
-      {tr(busy ? 'cockpit.reading.working' : unchanged ? 'cockpit.reading.confirm' : preview ? 'cockpit.reading.accept' : 'cockpit.reading.waiting')}
+    <Button testID="review-accept" disabled={save.isPending || (!unchanged && !preview)} onPress={() => save.mutate()}>
+      {tr(save.isPending ? 'cockpit.reading.working' : unchanged ? 'cockpit.reading.confirm' : preview ? 'cockpit.reading.accept' : 'cockpit.reading.waiting')}
     </Button>
   </>
 }

@@ -3,8 +3,8 @@ import {
   chSalaryCertificateControllerGet, chSalaryCertificateControllerSetNGre, commuteControllerGet, commuteControllerPut, taxEstimateControllerPreview,
   type EstimatePreviewDto, type TaxEstimateDto,
 } from '@steuereule/api-client'
-import { centsFromEuro, formatEuro, WHOLE_EURO } from '@steuereule/core'
-import type { Topic, Tr } from './reviewTopics'
+import { asCents, centsFromEuro, euroFromCents, formatEur, previewDifference } from '@steuereule/core'
+import type { Tr } from './reviewTopics'
 
 export type Change =
   | { person: 'A'; key: 'rent'; propertyId: string; before: RentalFieldDto; after: number }
@@ -12,12 +12,6 @@ export type Change =
   | { person: 'A' | 'B'; key: 'travelDays' | 'secondTravelDays'; before: number | null; after: number }
 export type Decision = { id: string; label: string; before: string; after: string; change: Change | null; revision: string | null }
 export type Preview = { result: TaxEstimateDto; revision: string; change: Change }
-
-export function correction(item: Topic, amount: number | boolean): Change {
-  if (item.data.kind === 'rent') return { person: 'A', key: 'rent', propertyId: item.data.propertyId, before: item.data.field, after: Number(amount) }
-  if (item.data.kind === 'allowance') return { person: item.person, key: 'included', before: item.data.saved, after: amount === true }
-  return { person: item.person, key: item.data.second ? 'secondTravelDays' : 'travelDays', before: item.data.saved, after: Number(amount) }
-}
 
 export class StaleReview extends Error {}
 const revisionKey = 'x-case-revision'
@@ -64,10 +58,10 @@ export async function writeChange(year: number, change: Change, revision: string
 
 export function previewDelta(tr: Tr, before: TaxEstimateDto | null, after: TaxEstimateDto) {
   if (!before?.result || !after.result) return ''
-  const middle = (range: { from: number; to: number }) =>
-    Math.round((centsFromEuro(range.from) + centsFromEuro(range.to)) / (2 * WHOLE_EURO))
-  const diff = middle(after.result) - middle(before.result)
+  const rangeInCents = (range: { from: number; to: number }) =>
+    ({ from: centsFromEuro(range.from), to: centsFromEuro(range.to) })
+  const diff = previewDifference(rangeInCents(before.result), rangeInCents(after.result))
   if ([before.result, after.result].some(range => range.from < 0 && range.to > 0)) return ''
   if (diff === 0) return tr('cockpit.reading.equal')
-  return tr(diff > 0 ? 'cockpit.reading.deltaUp' : 'cockpit.reading.deltaDown', { amount: formatEuro(Math.abs(diff)) })
+  return tr(diff > 0 ? 'cockpit.reading.deltaUp' : 'cockpit.reading.deltaDown', { amount: formatEur(euroFromCents(asCents(Math.abs(diff)))) })
 }
