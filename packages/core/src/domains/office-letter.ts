@@ -31,17 +31,19 @@ function deadline(lines: { page: number; text: string }[]) {
 
 /** @pure-helper Local, untrusted text. No action, automatic scheduling or changes to a return. */
 export function readRequest(pages: readonly string[], year: number): OfficeLetter {
-  const lines = pages.slice(0,limits.pages).flatMap((page,i) => page.slice(0,limits.pageChars).split(/\r?\n/).map(line =>
+  const lines = pages.slice(0,limits.pages).flatMap((page,i) => page.slice(0,limits.pageChars).split(/[\r\n\u2028\u2029]/u).map(line =>
     ({ page:i+1, text:line.trim().slice(0,limits.excerpt) })).filter(l => l.text))
   const text = lines.map(l => l.text).join('\n')
   const kind = classify(text)
   const years = [...new Set(lines.filter(l => /steuer|veranlagung|jahr|zeitraum/i.test(l.text)).flatMap(l =>
-    [...l.text.matchAll(/(?<![.\d])20\d\d\b/g)].map(m => Number(m[0]))))].sort()
+    [...l.text.matchAll(/(?<![.\d])20\d\d\b/g)].map(m => Number(m[0]))))].sort((a,b) => a - b)
   const items = new Map<string, RequestItem>()
+  const marker = /^(?:[-•–*]|\d{1,2}[).])/u
   if (kind === 'request') for (const [index,l] of lines.entries()) {
-    const heading = l.text.endsWith(':') && /^(?:[-•–*]|\d{1,2}[).])/.test(lines[index+1]?.text ?? '')
-    const task = /^(?:[-•–*]|\d{1,2}[).])\s*(.+)$/u.exec(l.text)?.[1] ??
-      (/^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !heading && !/folgende/i.test(l.text) ? l.text : '')
+    const heading = l.text.endsWith(':') && marker.test(lines[index+1]?.text ?? '')
+    const task = marker.test(l.text)
+      ? l.text.replace(marker, '').trimStart()
+      : /^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !heading && !/folgende/i.test(l.text) ? l.text : ''
     if (task && !items.has(task) && items.size < limits.items) items.set(task, requestItem(task, l.page, l.text))
   }
   return { year, kind, years, confirmed:false, ...deadline(lines),

@@ -139,8 +139,10 @@ export function AdvisorChatPanel({
 
   const body = (
     <>
-      {householdContext && <AssumptionModels year={householdContext.year} />}
-      {householdContext && <DecisionEntry year={householdContext.year} />}
+      {householdContext && <>
+        <AssumptionModels year={householdContext.year} />
+        <DecisionEntry year={householdContext.year} />
+      </>}
       {privacyNotice}
       {/* On the page the quick starts sit under the centred input of an empty chat. */}
       {variant === 'page' ? null : quickChipRow}
@@ -204,19 +206,17 @@ export function AdvisorChatPanel({
     return (
       <View style={styles.pageRoot} testID="advisor-chat-panel">
         <ScrollView {...pageScroll} style={styles.pageScroll} contentContainerStyle={[styles.pageScrollContent, isEmpty && styles.pageScrollEmpty]} testID="advisor-chat-scroll">
-          {isEmpty ? (
-            // An empty chat is one centred column: the question, the input, the quick starts (like Claude).
-            <View style={[styles.pageColumn, styles.emptyColumn]}>
+          <View style={[styles.pageColumn, isEmpty && styles.emptyColumn]}>
+            {isEmpty && <>
               {pageIntro}
               <View style={styles.emptyComposer} testID="advisor-chat-composer-dock">
                 {composer}
               </View>
               {quickChipRow}
-              {body}
-            </View>
-          ) : (
-            <View style={styles.pageColumn}>{body}</View>
-          )}
+            </>}
+            {/* Keep the review mounted when the first reply arrives during a decision. */}
+            {body}
+          </View>
         </ScrollView>
         {isEmpty ? null : (
           <View style={styles.pageComposerDock} testID="advisor-chat-composer-dock">

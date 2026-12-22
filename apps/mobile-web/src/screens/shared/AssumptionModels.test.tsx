@@ -26,6 +26,7 @@ it('opens on demand, retries and compares both ends of a band against a local re
   expect(screen.getByText(/Welche Vorauszahlungen/)).toBeTruthy()
   expect(calls).toHaveLength(2)
   expect(calls.join()).not.toContain('15072')
-  fireEvent.click(screen.getByText('Vergleich schließen'))
+  expect(screen.queryByText('Vergleich schließen')).toBeNull()
+  fireEvent.click(screen.getByText('Annahmen ausblenden'))
   expect(screen.queryByText(/Zum Vergleichswert/)).toBeNull()
 })

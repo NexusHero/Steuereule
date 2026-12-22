@@ -146,7 +146,8 @@
     "interview": "Full interview",
     "mandatory": "Mandatory confirmations and filing still need checking when the list is empty.",
     "checks": "Check calculation, printout and filing",
-    "status": "Calculation {{estimate}} · Printout {{paper}} · Filing {{submit}}",
+    "status": "Calculation {{estimate}} · Printout {{paper}} · Filing {{submit}} · Check the filing method separately",
+    "prepared": "prepared",
     "ready": "ready",
     "blocked": "pending",
     "confirmations": "Review required confirmations",
@@ -345,6 +346,7 @@
   },
   "trial": {
     "open": "Compare case assumptions",
+    "close": "Hide assumptions",
     "scope": "Model for {{year}} using saved data. Local comparison documents stay on the device. No changes are applied.",
     "credit": "Swiss wage certificate and N-Gre · estimated credit compared with rounded withholding in line 25. The model additionally caps the credit using adjusted wages.",
     "allowance": "Swiss wage certificate and N-Gre · taxable pay with the included allowances deducted, compared with no deduction. Tax is recalculated.",

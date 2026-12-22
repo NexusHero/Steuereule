@@ -160,6 +160,9 @@ async function run(browser,origin) {
       assert.match(await text('bridge-result'),/-30,00/)
       await page.getByText('Annahmen im Steuerfall vergleichen',{exact:true}).click()
       await page.getByText(/Modell für 2025/).first().waitFor()
+      await page.getByText('Annahmen ausblenden',{exact:true}).click()
+      assert.equal(await page.getByText(/Modell für 2025/).count(),0)
+      assert.equal(await id('bridge-result').count(),1)
     })
     await action('planning',async () => {
       await goto('steuerjahr/'+running+'/vorschau')

@@ -63,10 +63,13 @@ async function main() {
     const inbox = /\/v1\/belege\?limit=30$/
     await page.route(inbox, async route => {
       const response = await route.fetch()
+      if (route.request().headers()['x-tax-money'] !== 'minor-v1' || response.headers()['x-tax-money'] !== 'minor-v1') {
+        fail('The receipt comparison must negotiate the minor-v1 money contract in both directions')
+      }
       const data = await response.json()
       const receipt = {
         id: 'muster-lstb', fileName: 'Lohnnachweis.pdf', hasFile: false,
-        filledFields: [{ actionId: 'wage', screen: 'lstb', field: 'bruttoarbeitslohn', person: 'A', instance: null, taxYear: YEAR, value: '44111.25' }],
+        filledFields: [{ actionId: 'wage', screen: 'lstb', field: 'bruttoarbeitslohn', person: 'A', instance: null, taxYear: YEAR, value: { cent: 4_411_125 } }],
       }
       await route.fulfill({ response, json: { ...data, items: [receipt], nextCursor: null } })
     })

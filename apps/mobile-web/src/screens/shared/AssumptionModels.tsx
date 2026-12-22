@@ -17,7 +17,7 @@ export function AssumptionModels(props:Props) {
   const {t} = useTranslation(APP_NS)
   const [open,toggle] = useState(false)
   return <>
-    <Button variant="ghost" onPress={() => toggle(!open)}>{t(open ? 'paperComparison.close' : 'trial.open')}</Button>
+    <Button variant="ghost" onPress={() => toggle(!open)}>{t(open ? 'trial.close' : 'trial.open')}</Button>
     {open && <Variants {...props} />}
   </>
 }

@@ -109,10 +109,13 @@ function Readiness({ year }: { year: number }) {
   const confirm = useConfirmationControllerGet(year)
   const navigation = useContext(NavigationContext)
   const state = (ready: boolean) => t(ready ? 'decisions.ready' : 'decisions.blocked')
+  const prepared = paper && clear && confirm.isSuccess
   return <>
     <Text>{t('decisions.status', {
       estimate: state(!!estimate.data?.data.result), paper: state(paper),
-      submit: confirm.data?.data.annexes.some(a => a.unconfirmed > 0) ? t('decisions.confirmations') : state(paper && clear && confirm.isSuccess),
+      submit: confirm.data?.data.annexes.some(a => a.unconfirmed > 0)
+        ? t('decisions.confirmations')
+        : t(prepared ? 'decisions.prepared' : 'decisions.blocked'),
     })}</Text>
     {navigation && <Button onPress={() => navigation.navigate('Cockpit', { screen: 'Confirmation', params: { year: String(year) } })}>{t('decisions.confirmations')}</Button>}
   </>

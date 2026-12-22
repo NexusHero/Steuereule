@@ -146,7 +146,8 @@
     "interview": "Zum vollständigen Interview",
     "mandatory": "Auch bei leerer Liste sind die Pflichtbestätigungen und die Abgabe separat zu prüfen.",
     "checks": "Berechnung, Ausdruck und Abgabe prüfen",
-    "status": "Berechnung {{estimate}} · Ausdruck {{paper}} · Abgabe {{submit}}",
+    "status": "Berechnung {{estimate}} · Ausdruck {{paper}} · Abgabe {{submit}} · Abgabeweg separat prüfen",
+    "prepared": "vorbereitet",
     "ready": "möglich",
     "blocked": "offen",
     "confirmations": "Pflichtbestätigungen prüfen",
@@ -345,6 +346,7 @@
   },
   "trial": {
     "open": "Annahmen im Steuerfall vergleichen",
+    "close": "Annahmen ausblenden",
     "scope": "Modell für {{year}} mit den gespeicherten Angaben. Lokale Vergleichsdateien bleiben auf dem Gerät. Keine Variante wird übernommen.",
     "credit": "Lohnausweis und Anlage N-Gre · geschätzte Anrechnung im Vergleich zur aufgerundeten Quellensteuer aus Zeile 25. Die Berechnung begrenzt die Anrechnung zusätzlich anhand der bereinigten Lohnbasis.",
     "allowance": "Lohnausweis und Anlage N-Gre · steuerpflichtiger Lohn bei enthaltenen Zulagen, zum Vergleich ohne Abzug der Zulagen. Die Steuer wird neu berechnet.",
