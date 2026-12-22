@@ -212,6 +212,15 @@ function YearProbe() {
   return <Text testID="shell-year">{String(useShellState().taxYear)}</Text>
 }
 
+it('starts with the uploader when coming from the cockpit’s add action and keeps all receipts accessible', async () => {
+  mockReceipts([ASSIGNED, UNBOUND])
+  renderWithQuery(<ReceiptsScreen filterRequest={{ upload: true }} />)
+  const add = await screen.findByTestId('belege-upload-cta')
+  expect(add.compareDocumentPosition(screen.getByTestId('belege-ohne-jahr')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(await screen.findByText(ASSIGNED.fileName)).toBeTruthy()
+  expect(screen.getByText(UNBOUND.fileName)).toBeTruthy()
+})
+
 it('shows only receipts without a confirmed year from the cockpit counter until the filter is cleared', async () => {
   mockReceipts([ASSIGNED, UNBOUND, CONFLICT])
   renderWithQuery(<ReceiptsScreen filterRequest={{ unassigned: true }} />)

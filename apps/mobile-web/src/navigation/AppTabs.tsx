@@ -143,7 +143,7 @@ function AppNavigation({ state, navigation, insets }: BottomTabBarProps) {
       id: 'eule',
       label: tr('tabs.eule'),
       ...(owlUnread ? { badge: tr('tabs.euleUngelesen') } : {}),
-      icon: <OwlGlyph size={22} ink={iconColor('eule')} ground={owlGround} testID="tab-icon-eule" />,
+      icon: <OwlGlyph size={22} ink={t.mode === 'dark' ? t.color.funke : t.color.tinte} ground={owlGround} testID="tab-icon-eule" />,
     },
     { id: 'belege', label: tr('tabs.belege'), icon: <TabIcon path={TAB_ICON_PATHS.belege} color={iconColor('belege')} /> },
     { id: 'verlauf', label: tr('tabs.verlauf'), icon: <TabIcon path={TAB_ICON_PATHS.verlauf} color={iconColor('verlauf')} /> },

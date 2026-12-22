@@ -14,6 +14,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger'
+import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { Throttle } from '@nestjs/throttler'
 import { FastifyThrottlerGuard } from '../rate-limit/fastify-throttler.guard.js'
@@ -21,7 +22,7 @@ import { InvalidInputError, PayloadTooLargeError } from '../common/domain-error.
 import { ReceiptService } from './receipt.service.js'
 import { UploadAdmission } from './upload-admission.js'
 import { USER_ID_KIND_REQUEST_KEY, UserContextGuard, type RequestWithUserId } from '../auth/user-context.guard.js'
-import { DeleteReceiptResponseDto, ReceiptPageResponseDto, ReceiptResponseDto } from './dto/receipt-response.dto.js'
+import { DeleteReceiptResponseDto, ReceiptPageResponseDto, ReceiptResponseDto, ReceiptReviewDto } from './dto/receipt-response.dto.js'
 import { CreateReceiptDto } from './dto/create-receipt.dto.js'
 import { SetAssignmentDto } from './dto/set-assignment.dto.js'
 
@@ -93,6 +94,14 @@ export class ReceiptController {
     @Query('ordner') folder?: string,
   ): Promise<ReceiptPageResponseDto> {
     return this.receiptService.listPage(userId, { limit: parsePageSize(limit), cursor: cursor || undefined, folder: parseFolder(folder) })
+  }
+
+  @Get('prueffelder/:jahr')
+  @ApiOperation({ summary: 'Receipt fields for reviewing rental income and Swiss family allowances in one year' })
+  @ApiParam({ name: 'jahr', type: Number, example: 2025 })
+  @ApiOkResponse({ type: [ReceiptReviewDto] })
+  review(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number): Promise<ReceiptReviewDto[]> {
+    return this.receiptService.review(userId, year)
   }
 
   @Post()

@@ -371,6 +371,13 @@ export interface CreateReceiptDto {
   zahlungsdatum?: string;
 }
 
+export interface ReceiptReviewDto {
+  id: string;
+  hasFile: boolean;
+  filledFields: ReceiptFilledFieldDto[];
+  pendingFields?: ReceiptCandidateDto[];
+}
+
 export interface SetAssignmentDto {
   /** The calendar year to confirm/assign. */
   taxYear: number;

@@ -1,3 +1,5 @@
+import { previewReader } from './preview-reader.js'
+import type { EstimatePreviewDto } from './dto/estimate-preview.dto.js'
 import { estimateInterview, deferredRange, householdCredits } from './estimate-interview.js'
 import { publicEstimate } from './public-estimate.js'
 import type { CapitalCell, CapitalRecord } from '../capital/capital.repository.js'
@@ -64,7 +66,7 @@ import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import type { MasterDataRecord } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
-import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { allowanceOpen, crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { aggregateCertificates, certificateInCents } from '@steuereule/core'
 import { pensionDataFromRecord } from '../pension/pension.service.js'
 import type { WageTaxCertificateRecord } from '../lstb/lstb.repository.js'
@@ -129,6 +131,11 @@ export class TaxEstimateService {
   private async businessOf(userId: string, year: number, person: 'A' | 'B' = 'A'): Promise<{ business: BusinessIncome<Cents>; losses: LossCarry<Cents> } | null> {
     if (!this.business || !selfEmploymentEnabled()) return null
     return this.business.estimateInput(userId, year, person)
+  }
+
+  async preview(userId: string, year: number, owner: string, draft: EstimatePreviewDto) {
+    const cases = await previewReader(this.cases, owner, year, draft)
+    return new TaxEstimateService(cases, this.business, this.audit).readForUser(userId, year)
   }
 
   async getState(userId: string, year: number): Promise<TaxEstimateStatus> {
@@ -249,6 +256,7 @@ export class TaxEstimateService {
         const missing = [
           ...(status === null ? ['grenzgaenger-status'] : openSalaryCertificateFields(values, status)),
           ...(exchangeRate === null ? ['wechselkurs'] : []),
+          ...(allowanceOpen(nGre) ? ['zulage-bruttolohn'] : []),
           ...(sicknessClaimOpen(nGre?.taggeldQuelle, nGre?.steuerfreiesKrankentaggeldChf) ? ['taggeld-anspruch'] : []),
           ...(nGre?.pkArbeitnehmerChf === null || nGre?.pkArbeitnehmerChf === undefined ? ['pk-obligatorium'] : []),
         ]
@@ -529,6 +537,7 @@ export class TaxEstimateService {
         const exchangeRate = exchangeRateFromRecord(chRecord)
         const nGre = chRecord.nGre
         const missing = [...(sicknessClaimOpen(nGre.taggeldQuelle, nGre.steuerfreiesKrankentaggeldChf) ? ['taggeld-anspruch'] : []), ...(exchangeRate === null ? ['wechselkurs'] : []), ...(nGre.pkArbeitnehmerChf === null ? ['pk-obligatorium'] : [])]
+        if (allowanceOpen(nGre)) missing.push('zulage-bruttolohn')
         if (values['bruttolohn-total'] === undefined) missing.unshift('bruttolohn-total')
         if (missing.length > 0 || exchangeRate === null) return { kind: 'offen', missing }
         if (allowance === null) return commuteOpen()

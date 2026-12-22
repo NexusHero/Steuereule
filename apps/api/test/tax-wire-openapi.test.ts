@@ -8,6 +8,7 @@ import { expect, it } from 'vitest'
 // Every numeric leaf of a negotiated JSON request/response must be converted or explicitly
 // accounted for. A new DTO using an unrecognised key fails here, even when absent from fixtures.
 const unchanged: Record<string, string> = {
+  EstimatePreviewDto: 'travelDays',
   AnnualFigureDto: 'rate',
   AssumptionStepDto: 'rate',
   AssumptionsDto: 'year',

@@ -5,7 +5,7 @@ import { AIMessage, AIMessageChunk, type BaseMessage } from '@langchain/core/mes
 import type { ChatResult } from '@langchain/core/outputs'
 import type { Runnable } from '@langchain/core/runnables'
 import type { BaseLanguageModelInput } from '@langchain/core/language_models/base'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
 import { DEFAULT_AI_TURN_LIMITS, type AiRuntimeConfigService } from '../src/llm/ai-runtime-config.service.js'
 import { LinkService } from '../src/link/link.service.js'
@@ -303,6 +303,37 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
     await h.commuteRepo.save('user-r5', 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: centsFromEuro(110) })
     const res = await h.parseService.parseReceipt('user-r5', { taxYear: 2025, fileName: 'monitor.pdf', rawText: 'Hardware Monitor 240 EUR vom 2025-07-03' })
     expect(res.stagedAction).toMatchObject({ field: 'workEquipmentEur', previousValue: 11000, newValue: 35000 })
+  })
+
+  it('only reads review fields for the requested year and owned receipts, without paging the inbox', async () => {
+    const h = buildTestHarness([], false)
+    const user = 'reviewer'
+    const inbox = new ReceiptService(h.receiptRepo, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner(), h.staging)
+    const own = await h.receiptRepo.create(user, { fileName: 'rent.pdf' })
+    const other = await h.receiptRepo.create('other', { fileName: 'foreign.pdf' })
+    const draft = {
+      actionId: 'one', receiptId: own.id, taxYear: 2025, status: 'applied', screen: 'vermietung',
+      field: 'mieteinnahmen', instance: 'home', person: 'A', label: 'Rent', newValue: '9000',
+    } as const
+    const drafts = vi.spyOn(h.staging, 'receiptDrafts').mockResolvedValue([
+      draft, { ...draft, actionId: 'two', newValue: '12000' }, { ...draft, field: 'schuldzinsen' },
+      { ...draft, taxYear: 2024 }, { ...draft, receiptId: other.id },
+      { ...draft, status: 'pending', person: 'B', screen: 'chLohnausweis', field: 'familienzulagenImBruttolohn',
+        actionId: 'three', newValue: 'false', instance: null, review: { choice: 'confirm', prior: null, period: null, effect: null } },
+    ])
+    const list = vi.spyOn(h.receiptRepo, 'findPageForUser')
+    const lookup = vi.spyOn(h.receiptRepo, 'findManyByIdsForUser')
+    const result = await inbox.review(user, 2025)
+    expect(drafts).toHaveBeenCalledWith(user, undefined, 2025)
+    expect(list).not.toHaveBeenCalled()
+    expect(lookup).toHaveBeenCalledWith(user, [own.id, other.id])
+    expect(result).toEqual([{ id: own.id, hasFile: false,
+      filledFields: [expect.objectContaining({ actionId: 'two', instance: 'home', value: '12000' })],
+      pendingFields: [expect.objectContaining({ actionId: 'three', person: 'B', value: 'false' })],
+    }])
+    drafts.mockResolvedValue([])
+    expect(await inbox.review(user, 2025)).toEqual([])
+    expect(lookup).toHaveBeenCalledOnce()
   })
 
   it('retains both receipts in a pending sum with cents and counts a retry only once', async () => {

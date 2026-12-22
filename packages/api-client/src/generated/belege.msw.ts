@@ -19,6 +19,7 @@ import {
   getReceiptControllerCreateResponseMock,
   getReceiptControllerDeleteResponseMock,
   getReceiptControllerListResponseMock,
+  getReceiptControllerReviewResponseMock,
   getReceiptControllerSetAssignmentResponseMock,
   getReceiptControllerUploadResponseMock
 } from './belege.faker';
@@ -29,10 +30,11 @@ import type {
   ReceiptControllerUploadBody,
   ReceiptPageResponseDto,
   ReceiptResponseDto,
+  ReceiptReviewDto,
   SetAssignmentDto
 } from './belege.schemas';
 
-export { getReceiptControllerListResponseMock, getReceiptControllerCreateResponseMock, getReceiptControllerUploadResponseMock, getReceiptControllerSetAssignmentResponseMock, getReceiptControllerDeleteResponseMock } from './belege.faker';
+export { getReceiptControllerListResponseMock, getReceiptControllerCreateResponseMock, getReceiptControllerReviewResponseMock, getReceiptControllerUploadResponseMock, getReceiptControllerSetAssignmentResponseMock, getReceiptControllerDeleteResponseMock } from './belege.faker';
 
 
 export const getReceiptControllerListMockHandler = (overrideResponse?: ReceiptPageResponseDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ReceiptPageResponseDto> | ReceiptPageResponseDto), options?: RequestHandlerOptions) => {
@@ -55,6 +57,18 @@ export const getReceiptControllerCreateMockHandler = (overrideResponse?: Receipt
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getReceiptControllerCreateResponseMock(),
       { status: 201
+      })
+  }, options)
+}
+
+export const getReceiptControllerReviewMockHandler = (overrideResponse?: ReceiptReviewDto[] | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<ReceiptReviewDto[]> | ReceiptReviewDto[]), options?: RequestHandlerOptions) => {
+  return http.get<{ jahr: string }>('*/v1/belege/prueffelder/:jahr', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReceiptControllerReviewResponseMock(),
+      { status: 200
       })
   }, options)
 }
@@ -97,6 +111,7 @@ export const getReceiptControllerDeleteMockHandler = (overrideResponse?: DeleteR
 export const getSteuerEuleAPIMock = () => [
   getReceiptControllerListMockHandler(),
   getReceiptControllerCreateMockHandler(),
+  getReceiptControllerReviewMockHandler(),
   getReceiptControllerUploadMockHandler(),
   getReceiptControllerSetAssignmentMockHandler(),
   getReceiptControllerDeleteMockHandler()

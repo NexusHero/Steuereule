@@ -147,6 +147,21 @@ export class ReceiptResponseDto {
   duplicateOf!: ReceiptDuplicateDto | null
 }
 
+/** Only matching fields in the requested year, without filenames, dates or other inbox data. */
+export class ReceiptReviewDto {
+  @ApiProperty({ type: String })
+  id!: string
+
+  @ApiProperty({ type: Boolean })
+  hasFile!: boolean
+
+  @ApiProperty({ type: [ReceiptFilledFieldDto] })
+  filledFields!: ReceiptFilledFieldDto[]
+
+  @ApiPropertyOptional({ type: [ReceiptCandidateDto] })
+  pendingFields?: ReceiptCandidateDto[]
+}
+
 export class DeleteReceiptResponseDto {
   @ApiProperty({ type: Boolean, example: true })
   deleted!: boolean

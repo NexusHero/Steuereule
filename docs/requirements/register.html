@@ -53,10 +53,10 @@ acceptance-tier test against the real artifact, §3.5).</p>
 </thead>
 <tbody><tr id="REQ-001">
 <td>REQ-001</td>
-<td>Cockpit shows the refund estimate <strong>range</strong> and open-items count, read from the API, with honest empty/loading/error states, i18n copy (de) and formatted numbers.</td>
+<td>Cockpit shows the refund estimate <strong>range</strong> and open-items count, read from the API, with honest empty/loading/error states, i18n copy (de) and formatted numbers. <a href="../runtime/req-001-cockpit-read.html#cockpit-2-0">Cockpit 2.0</a> supports per-person review and reversible corrections after a read-only estimate preview.</td>
 <td><strong>Done</strong></td>
 <td><a href="https://github.com/NexusHero/Steuereule/issues/3">#3</a> · PRs #119, #135</td>
-<td><code>apps/api/test/cockpit.{http,service,integration}.test.ts</code>, <code>apps/mobile-web/src/screens/cockpit/CockpitScreen.test.tsx</code>, <code>apps/api/test/openapi-contract.test.ts:65-107</code> (<code>describe(&#39;OpenAPI contract for GET /v1/steuerjahre/{jahr}/cockpit (REQ-001)&#39;)</code>)</td>
+<td><code>e2e/scenarios/run-all-scenarios.mjs</code> (scenario 01, <a href="../../e2e/scenarios/01-lena-hoffmann-angestellt.mjs">preview, confirm, undo and PDF</a>), <code>apps/api/test/cockpit-preview.http.test.ts</code>, <code>apps/mobile-web/src/screens/cockpit/CockpitReview.test.tsx</code>, <code>apps/api/test/cockpit.{http,service,integration}.test.ts</code>, <code>apps/mobile-web/src/screens/cockpit/CockpitScreen.test.tsx</code>, <code>apps/api/test/openapi-contract.test.ts:65-107</code> (<code>describe(&#39;OpenAPI contract for GET /v1/steuerjahre/{jahr}/cockpit (REQ-001)&#39;)</code>)</td>
 </tr>
 <tr id="REQ-002">
 <td>REQ-002</td>

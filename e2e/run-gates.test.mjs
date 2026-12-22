@@ -40,7 +40,8 @@ test('the number of gates is frozen: adding or dropping one is a decision', () =
   // 48 since the Belegabruf gate (ADR-0121): the retrieval needs the fake source, which no other gate turns on.
   // 49 since the reminder channels gate (ADR-0122): the new kinds and the browser push channel of the profile.
   // 50 since the year preview gate (ADR-0129): a new page and route, and the only gate that reads a year through the year before it.
-  assert.equal(loadGates().gates.length, 50)
+  // 51 since the cockpit review gate (REQ-001): conflicting evidence, preview, confirm, undo and print handoff.
+  assert.equal(loadGates().gates.length, 51)
 })
 
 // Reverse direction (#203): a script in e2e/package.json that no CI job runs looks like a gate and is not one

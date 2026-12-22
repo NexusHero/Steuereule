@@ -173,3 +173,8 @@ export function filedPositions(input: FiledPositionsInput<Cents>): FiledReturn<C
   }
   return Object.fromEntries(Object.entries(out).map(([field, amount]) => [field, asCents(amount)]))
 }
+
+/** @pure-helper Compare the displayed estimates before rounding for a form. */
+export function previewDifference(before: Range<Cents>, after: Range<Cents>): Cents {
+  return asCents(previewMidpointCents(after) - previewMidpointCents(before))
+}

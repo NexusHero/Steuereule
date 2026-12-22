@@ -29,7 +29,7 @@ import {
   type StepSource,
   type YearHistoryEntry,
 } from '@steuereule/core'
-import { exchangeRateFromRecord, nGreRappenFromRecord } from '../../ch-salary-certificate/salary-certificate-data.js'
+import { allowanceOpen, exchangeRateFromRecord, nGreRappenFromRecord } from '../../ch-salary-certificate/salary-certificate-data.js'
 import { churchTaxFactorOf } from '../church-tax.js'
 import type { GatheredFiling, GatheredPerson, GatheredYear } from '../year-history.service.js'
 
@@ -154,7 +154,7 @@ function provisionLinesOf(person: GatheredPerson | null): PersonProvision<Cents>
   const german = person.lstb === null ? null : provisionFromWageTaxCertificate(person.lstb)
   if (german !== null && german.kind === 'unknown') return null
   const rate = exchangeRateFromRecord(person.ch)
-  const assessed = person.ch === null || rate === null ? null : annexNGreMinor(nGreRappenFromRecord(person.ch, rate)).assessed
+  const assessed = person.ch === null || allowanceOpen(person.ch.nGre) || rate === null ? null : annexNGreMinor(nGreRappenFromRecord(person.ch, rate)).assessed
   const germanLines = german?.provision ?? null
   if (assessed === null) return germanLines
   return {

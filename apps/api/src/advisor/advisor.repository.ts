@@ -148,10 +148,10 @@ export function receiptDraftsOf(taxYear: number, meta: StoredMeta | null, messag
 
 export interface AdvisorRepository {
   /**
-   * The drafts of every tax year that came from a Beleg (ADR-0097): read from the drafts' metadata only,
+   * The drafts from the requested year (default all years) that came from a Beleg (ADR-0097): read from the drafts' metadata only,
    * never from the message text, oldest first.
    */
-  listReceiptDrafts(userId: string, messageIds?: readonly string[]): Promise<ReceiptDraftRecord[]>
+  listReceiptDrafts(userId: string, messageIds?: readonly string[], taxYear?: number): Promise<ReceiptDraftRecord[]>
   /** Every message of the year, across all its conversations: drafts belong to the return. */
   listForUserAndYear(userId: string, taxYear: number): Promise<AdvisorChatMessageRecord[]>
   /** The answers of the year still marked as being written, oldest first: what the orphan check looks at. */
@@ -339,9 +339,9 @@ export class InMemoryAdvisorRepository implements AdvisorRepository {
     return before - this.rows.length
   }
 
-  async listReceiptDrafts(userId: string, messageIds?: readonly string[]): Promise<ReceiptDraftRecord[]> {
+  async listReceiptDrafts(userId: string, messageIds?: readonly string[], taxYear?: number): Promise<ReceiptDraftRecord[]> {
     return this.rows
-      .filter((r) => r.userId === userId && r.role === 'assistant' && (!messageIds || messageIds.includes(r.id)))
+      .filter((r) => r.userId === userId && r.role === 'assistant' && (taxYear === undefined || r.taxYear === taxYear) && (!messageIds || messageIds.includes(r.id)))
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
       .flatMap((r) => receiptDraftsOf(r.taxYear, r.meta, r.id))
   }

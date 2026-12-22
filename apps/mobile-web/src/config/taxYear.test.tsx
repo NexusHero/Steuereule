@@ -23,7 +23,7 @@ function Synced({ withShell = false }: { readonly withShell?: boolean }) {
   useServerTaxYearSync()
   return (
     <>
-      <Appbar year={defaultTaxYear()} onYearChange={() => {}} isRefreshing={false} />
+      <Appbar bp="s" year={defaultTaxYear()} onYearChange={() => {}} isRefreshing={false} />
       {withShell ? (
         <ShellStateProvider onRegister={() => {}} onLogin={() => {}} onSignedOut={() => {}}>
           <ShellYear />

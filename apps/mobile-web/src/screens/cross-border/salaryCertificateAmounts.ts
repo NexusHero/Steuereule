@@ -44,10 +44,7 @@ export function valueFromResponse(salaryCertificate: ChSalaryCertificateResponse
 }
 
 /** A Ziffer of the Lohnausweis as recorded, or null while it is open. */
-export function wageFieldValue(salaryCertificate: ChSalaryCertificateResponseDto, id: string): number | null {
-  const field = salaryCertificate.fields.find((f) => f.id === id)
-  return field?.kind === 'erfasst' && field.value !== undefined ? field.value : null
-}
+export { wageFieldValue } from '../shared/wageFieldValue'
 
 /** Ziffer 11 (Nettolohn) is Ziffer 8 less Ziffer 9 and Ziffer 10 on every Lohnausweis. */
 export const NET_WAGE_INPUT_IDS = ['bruttolohn-total', 'ahv-beitraege', 'berufliche-vorsorge'] as const

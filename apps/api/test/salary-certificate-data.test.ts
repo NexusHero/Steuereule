@@ -28,6 +28,7 @@ const RECORD: CrossBorderSalaryStatementRecord = {
   nGre: {
     ...EMPTY_N_GRE,
     familienzulagenChf: exactRappenFromText('2400'),
+    familienzulagenImBruttolohn: true,
     krankentaggeldChf: exactRappenFromText('0'),
     pkArbeitnehmerChf: exactRappenFromText('2892'),
     pkArbeitgeberChf: exactRappenFromText('2892'),
@@ -40,6 +41,17 @@ const RECORD: CrossBorderSalaryStatementRecord = {
 }
 
 describe('salary certificate record → core inputs', () => {
+  it('keeps the Swiss wage out of history until a positive allowance is assigned', () => {
+    const nGre = { ...RECORD.nGre, familienzulagenImBruttolohn: null }
+    expect(wageFactsCents(null, { ...RECORD, nGre })).toBeNull()
+    const paidSeparately = { ...nGre, familienzulagenImBruttolohn: false }
+    const noAllowance = { ...nGre, familienzulagenChf: exactRappenFromText('0') }
+    const separate = wageFactsCents(null, { ...RECORD, nGre: paidSeparately })
+    expect(separate).not.toBeNull()
+    expect(separate).toEqual(wageFactsCents(null, { ...RECORD, nGre: noAllowance }))
+    expect(separate).not.toEqual(wageFactsCents(null, RECORD))
+  })
+
   it('reads the Jahresdurchschnittskurs back with its mode', () => {
     expect(exchangeRateFromRecord(RECORD)).toEqual(annualAverageRate('2025', 1.065))
   })

@@ -170,6 +170,10 @@ it('tags monetary receipt decisions and keeps date, label and legacy text intact
     {screen:'chLohnausweis',field:'bruttolohn-total',value:'1234.56',prior:null},
     {screen:'interview',field:'job',value:'Rente',prior:'Angestellt'},
   ],filledFields:[{screen:'interview',field:'spenden-betrag',value:'100'}],date:'2025-03-03'}
+  const review = '/v1/belege/prueffelder/2025'
+  const facts = taxWire.toResponse(review, [values], true)
+  expect(facts).toMatchObject([{ filledFields: [{ value: { cent: 10000 } }], pendingFields: [{ value: { cent: 2501 } }, { value: { rappen: 123456 } }, { value: 'Rente' }] }])
+  expect(taxWire.decode(review, facts)).toEqual([values])
   for (const url of ['/v1/belege?jahr=2025','/v1/belege/upload','/v1/belege/one/zuordnung']) {
     expect(taxWire.applies(url)).toBe(true)
     const tagged = taxWire.toResponse(url, values, true)

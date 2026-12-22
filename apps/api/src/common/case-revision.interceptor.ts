@@ -70,8 +70,12 @@ export class CaseRevisionInterceptor implements NestInterceptor {
     return defer(async () => {
       // Read the token before the payload. A concurrent commit can cause a conservative
       // conflict, never a new token paired with an older payload.
-      if (!writing) {
-        reply.header(revisionHeader, await this.writes.current(owner))
+      // A preview uses a POST body to keep financial details out of the URL. It never advances the case.
+      if (!writing || path.endsWith('/steuerschaetzung/vorschau')) {
+        const revision = await this.writes.current(owner)
+        const baseline = request.headers[revisionHeader]
+        if (writing && baseline !== undefined) validate(path, baseline, reply)(revision)
+        reply.header(revisionHeader, revision)
         return lastValueFrom(next.handle())
       }
       const supplied = request.headers[revisionHeader]

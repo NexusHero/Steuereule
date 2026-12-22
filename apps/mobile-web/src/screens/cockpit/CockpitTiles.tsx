@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useMoreTopicsExpanded } from './moreTopics'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, hapticSuccess, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
+import { Button, Card, hapticSuccess, useTheme, type UiTheme } from '@steuereule/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { GERMAN_JOB_TOO, hasWageJob, partnerDeclaresBusiness, type Answers, type Conflict, type Notice } from '@steuereule/core'
 import {
@@ -28,7 +28,7 @@ import { partnerAreasWithMissing, tilesWithMissing, type MissingItem } from './e
 import { TILES, groupTiles, hasAnswersForEntry, isRequiredTile, isSettled, tileHintSeverity, type PartnerFacts, type TileDefinition, type TileFacts, type TileId, type TileStatus } from '../shared/tiles'
 import { DisclosureLabel } from '../shared/Glyphs'
 import { EvenGrid } from '../shared/EvenGrid'
-import { StatusMark, TILE_COLUMNS } from './CockpitStatusMark'
+import { StatusMark, useTileLayout } from './CockpitStatusMark'
 
 export function useCockpitTileFacts(
   year: number,
@@ -76,19 +76,24 @@ export function useCockpitTileFacts(
   track('selbststaendig', selfEmployment, business)
   track('selbststaendig', partnerBusiness, bookB)
 
+  function activeValues() {
+    return {
+      lstb: path === 'angestellte' || path === 'ch' ? queryValue(lstb) : null,
+      ch: path === 'ch' ? queryValue(ch) : null,
+      pension: path === 'rente' ? queryValue(pension) : null,
+      commute: path !== 'rente' ? queryValue(commute) : null,
+      children: hasChildren ? queryValue(children) : null,
+    }
+  }
   return {
     path,
     answers,
     masterData: masterData ?? null,
     ...(pendingTiles.size > 0 ? { pendingTiles } : {}),
     ...(failedTiles.size > 0 ? { failedTiles } : {}),
-    lstb: queryValue(lstb),
-    ch: queryValue(ch),
-    pension: queryValue(pension),
-    commute: queryValue(commute),
+    ...activeValues(),
     capital: queryValue(capital),
     rental: queryValue(rental),
-    children: queryValue(children),
     partner,
     ...(selfEmployment ? { selfEmployment: true, business: business.data?.data ?? null } : {}),
     ...(partnerBusiness ? { partnerBusiness: bookB.data?.data ?? null } : {}),
@@ -128,10 +133,10 @@ function usePartnerFacts(year: number, married: boolean, answers: Answers): Part
     birthDate: linkData.personB?.geburtsdatum ?? null,
     ...(pending ? { pending: true } : {}),
     ...(failedB ? { failed: true } : {}),
-    lstb: queryValue(lstb),
-    commute: queryValue(commute),
-    ch: queryValue(ch),
-    pension: queryValue(pension),
+    lstb: employed ? queryValue(lstb) : null,
+    commute: employed ? queryValue(commute) : null,
+    ch: swiss ? queryValue(ch) : null,
+    pension: job === 'Rente' ? queryValue(pension) : null,
   }
 }
 
@@ -187,7 +192,7 @@ export function CockpitTiles({
   alreadyFiled = false,
   onOpenPartner,
 }: CockpitTilesProps) {
-  const bp = useBreakpoint()
+  const { narrow, columns } = useTileLayout()
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -284,7 +289,7 @@ export function CockpitTiles({
         key={tile.id}
         accessibilityRole="button"
         onPress={() => onOpenTile(tile, revisit)}
-        style={bp === 's' ? styles.tileWrapNarrow : styles.tileWrapWide}
+        style={narrow ? styles.tileWrapNarrow : styles.tileWrapWide}
         testID={`cockpit-kachel-${tile.id}`}
       >
         <Card variant="default" style={[styles.card, isCompactDone ? styles.cardDone : styles.cardActive]}>
@@ -353,7 +358,7 @@ export function CockpitTiles({
               {tr('cockpit.gruppe.pflicht')}
             </Text>
           </View>
-          <EvenGrid columns={TILE_COLUMNS}>{required.map((tile) => renderTile(tile))}</EvenGrid>
+          <EvenGrid columns={columns}>{required.map((tile) => renderTile(tile))}</EvenGrid>
         </>
       ) : null}
       {optional.length > 0 || more.length > 0 ? (

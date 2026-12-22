@@ -1,6 +1,11 @@
+import { useTaxEstimateControllerGet } from '@steuereule/api-client'
+import { defaultTaxYear } from '../../config/taxYear'
 import { MaritalConflict } from './MaritalConflict'
 import { canPreview } from '../shared/guestPreview'
-import { RefreshControl, ScrollView } from 'react-native'
+import { useState } from 'react'
+import { HorizonFrame } from './HorizonFrame'
+import { RefundHeadline } from './CockpitRefund'
+import { ScrollView } from 'react-native'
 import { GuestEstimate } from './GuestEstimate'
 import { Appbar } from './CockpitHeader'
 import { makeStyles } from './CockpitScreen.styles'
@@ -22,6 +27,8 @@ export function CockpitScreen(props: CockpitScreenProps) {
   const theme = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const view = useCockpit(props, bp, tr)
+  const { estimate, joined, estimateQuery } = useCockpitEstimate(view, props)
+  const [detail, setDetail] = useState({ year: 0, id: 'home' })
   const failureMessage = useApiFailureMessage()
 
   if (view.kind === 'pending') {
@@ -44,33 +51,47 @@ export function CockpitScreen(props: CockpitScreenProps) {
       props.onContinuePath && canPreview(year, answers)) {
     return (
       <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
-        <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
+        <Appbar bp={bp} year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
         <GuestEstimate key={year} year={year} onAccount={() => props.onContinuePath?.('angestellte')} onEdit={view.shared.onOpenInterview} />
       </ScrollView>
     )
   }
+  const review = detail.year === year && view.shared.tileFacts && view.shared.isSignedIn ? detail.id : 'home'
   return (
     <MoreTopicsProvider>
       {/* A refresh may replace the empty view with the first figures while the year menu is open. */}
-      <ScrollView
-        contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen}
-        refreshControl={<RefreshControl refreshing={refresh.pulling} onRefresh={refresh.onPull} />}
-        testID="screen-container"
-      >
-        <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
-        {view.shared.maritalConflict && (
-          <MaritalConflict key={year} year={year} canConfirm={view.shared.maritalConflict === 'confirm-married'} onReview={props.onOpenMasterData} />
-        )}
-        {view.kind === 'empty' ? (
-          <CockpitEmpty {...view.shared} />
-        ) : (
-          <CockpitLoaded
-            {...view.shared}
-            summary={view.summary}
-            {...(view.onOpenConfirmation ? { onOpenConfirmation: view.onOpenConfirmation } : {})}
-          />
-        )}
-      </ScrollView>
+      <HorizonFrame bp={bp} refresh={refresh} page={year + '-' + review}
+        header={<Appbar bp={bp} joined={joined} year={year} onYearChange={next => {
+          if (next !== year) setDetail({ year: next, id: 'home' })
+          onYearChange(next)
+        }} isRefreshing={isRefreshing} />}
+        headline={joined && <RefundHeadline key={year} year={year} estimate={estimate} joined compact={review !== 'home'} />}>
+          {view.shared.maritalConflict && (
+            <MaritalConflict key={year} year={year} canConfirm={view.shared.maritalConflict === 'confirm-married'} onReview={props.onOpenMasterData} />
+          )}
+          {view.kind === 'empty' ? (
+            <CockpitEmpty {...view.shared} />
+          ) : (
+            <CockpitLoaded key={'year-' + year}
+              {...view.shared}
+              estimate={estimate}
+              estimateQuery={estimateQuery}
+              joined={joined}
+              review={review}
+              showReview={id => setDetail({ year, id })}
+              summary={view.summary}
+              {...(view.onOpenConfirmation ? { onOpenConfirmation: view.onOpenConfirmation } : {})}
+            />
+          )}
+      </HorizonFrame>
     </MoreTopicsProvider>
   )
+}
+
+function useCockpitEstimate(view: ReturnType<typeof useCockpit>, props: CockpitScreenProps) {
+  const loaded = view.kind === 'loaded' ? view.shared : null
+  const estimateQuery = useTaxEstimateControllerGet(loaded?.year ?? props.taxYear ?? defaultTaxYear(), { query: { enabled: !!loaded?.isSignedIn } })
+  const estimate = loaded?.isSignedIn && !estimateQuery.isError && !estimateQuery.isFetching ? estimateQuery.data?.data ?? null : null
+  const joined = view.kind === 'loaded' && !view.summary.submission && !loaded?.maritalConflict && estimate?.kind === 'spanne' && !!estimate.result
+  return { estimate, joined, estimateQuery }
 }

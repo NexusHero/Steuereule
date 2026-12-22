@@ -23,6 +23,7 @@ export interface SubmissionMarkerProps {
   readonly year: number
   readonly submission: CockpitSubmissionDto | null
   readonly filedInHistory?: boolean
+  readonly onWithdrawn?: () => void
 }
 
 type Feedback = { readonly kind: 'ok' | 'error'; readonly text: string } | null
@@ -32,7 +33,7 @@ type Feedback = { readonly kind: 'ok' | 'error'; readonly text: string } | null
  * user filed, today by default, marks the year as submitted, so the Verlauf shows it as „eingereicht ·
  * wartet auf Bescheid“; „Abgabe zurücknehmen“ while no Bescheid is recorded.
  */
-export function SubmissionMarker({ year, submission, filedInHistory }: SubmissionMarkerProps) {
+export function SubmissionMarker({ year, submission, filedInHistory, onWithdrawn }: SubmissionMarkerProps) {
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -87,6 +88,8 @@ export function SubmissionMarker({ year, submission, filedInHistory }: Submissio
       }
       return fail(failureMessage(error, { conflict: tr('cockpit.abgabeMarke.zuruecknehmenBescheid'), unknown: tr('cockpit.abgabeMarke.fehler') }))
     }
+    // Leave the read-only view before the refresh moves this form back to the editable year.
+    onWithdrawn?.()
     await refresh()
     // Who takes the filing back is at this very step: the date and the button are there again, not folded away.
     setOpen(true)

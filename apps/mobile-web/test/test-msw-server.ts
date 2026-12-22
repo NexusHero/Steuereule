@@ -285,6 +285,7 @@ export const server = setupServer(
   http.get('*/v1/aktive-zeit', () => HttpResponse.json({ tracking: true, informed: true, years: [] }, { status: 200 })),
   http.post('*/v1/steuerjahre/:jahr/aktive-zeit', () => new HttpResponse(null, { status: 204 })),
   http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: [] }, { status: 200 })),
+  http.get('*/v1/steuerjahre/:jahr/entwurf/calendar', () => HttpResponse.json({ revision: 0, payload: null })),
   http.get('*/v1/steuerjahre/:jahr/arbeitsweg', () => HttpResponse.json(EMPTY_COMMUTE_RESPONSE, { status: 200 })),
   // What the printout would fill: nothing by default, so the structured preview names the masks' figures.
   http.get('*/v1/steuerjahre/:jahr/ausdruck/werte', () => HttpResponse.json({ forms: [] }, { status: 200 })),
@@ -404,6 +405,7 @@ export const server = setupServer(
   // so the default inbox is the honest empty list. Present by default so shell-level tests
   // that pass through the Belege tab don't each have to stub it; BelegeScreen's own suite
   // overrides it with real Belege where the Zuordnung states are the point.
+  http.get('*/v1/belege/prueffelder/:jahr', () => HttpResponse.json([])),
   receiptInboxHandler([]),
   getDeviceControllerRequestCodeMockHandler(DEVICE_CODE_RESPONSE),
   // Task 6's polling default — "still pending" (RFC 8628 `authorization_pending`, HTTP 400,

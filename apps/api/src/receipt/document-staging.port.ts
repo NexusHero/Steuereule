@@ -26,8 +26,8 @@ export interface DocumentStaging {
   bankListHint?(userId: string, taxYear: number): Promise<string | null>
   /** Every name that must not reach a model, for scrubbing a document's text before it is read. */
   knownNamesForScrubbing(userId: string, taxYear: number): Promise<string[]>
-  /** The drafts of every tax year that came from a Beleg, metadata only (ADR-0097): for its processing state. */
-  receiptDrafts(userId: string, messageIds?: readonly string[]): Promise<ReceiptDraftRecord[]>
+  /** The drafts from the requested year (default all years) that came from a Beleg, metadata only (ADR-0097): for its processing state. */
+  receiptDrafts(userId: string, messageIds?: readonly string[], taxYear?: number): Promise<ReceiptDraftRecord[]>
   stageReceiptProposal(userId: string, taxYear: number, input: ReceiptProposalInput): Promise<StagedDraft>
   stageBookingProposal(userId: string, taxYear: number, input: BookingProposalInput): Promise<StagedDraft>
   stageLstbScanBatch(userId: string, taxYear: number, input: LstbScanBatchInput): Promise<StagedDrafts>
