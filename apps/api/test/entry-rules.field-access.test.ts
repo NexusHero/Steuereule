@@ -126,12 +126,14 @@ describe('Swiss certificate', () => {
     await write('chLohnausweis.familienzulagenChf', '2400')
     const rate = annualAverageRate(String(YEAR), 1.05)
     const rows = async () => annexNGreAmounts(nGreInputFromRecord((await chSalaryCertificate.findForUserAndYear('u', YEAR))!, rate)).chf
-    // A record from before the question keeps its deduction.
-    expect((await rows()).z15).toBe(97600)
+    // Older entries without an answer must not trigger an implicit deduction.
+    expect((await rows()).z15).toBe(100000)
     await write('chLohnausweis.familienzulagenImBruttolohn', 'false')
     expect((await rows()).z15).toBe(100000)
     await write('chLohnausweis.familienzulagenImBruttolohn', 'true')
     expect((await rows()).z15).toBe(97600)
+    await write('chLohnausweis.familienzulagenImBruttolohn', null)
+    expect((await rows()).z15).toBe(100000)
   })
 
   it('keeps the health insurer when the mask saves the Säule 3a on its own, and the other way round', async () => {
