@@ -7,6 +7,10 @@ packages:
 # malicious releases are found and pulled within days. For an urgent security fix that is newer, name the package
 # in `minimumReleaseAgeExclude` with the advisory and remove it again once it is a week old.
 minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  - mysql2@3.25.0 # GHSA-f763-mv98-7rv9
+  - plist@5.0.1 # GHSA-rwwr-mcmf-whxp
+  - parse5@8.1.1 # GHSA-wp8c-jm64-5g84
 # A package whose publish lost its provenance or trusted publisher since the version before is refused.
 trustPolicy: no-downgrade
 # Exact exception for the existing verified release (owner decision 2026-12-04).
