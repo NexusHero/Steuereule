@@ -43,6 +43,31 @@ test('development dependencies are audited too', () => {
   assert.ok(!AUDIT_ARGS.includes('--prod') && !AUDIT_ARGS.includes('-P'))
 })
 
+test('the isolated release lockfile is audited even when the workspace has the same advisory ID', async () => {
+  const { auditLockfiles, resultRecord } = await import('./dependency-audit.mjs')
+  const calls = []
+  const report = auditLockfiles(args => {
+    calls.push(args)
+    const isolated = args.includes('--ignore-workspace')
+    return {
+      advisories: { 1: advisory('high', isolated ? '.>eas-cli>plist' : 'apps__api>plist') },
+      metadata: { vulnerabilities: { high: 1, moderate: isolated ? 1 : 0 } },
+    }
+  })
+  assert.deepEqual(calls, [AUDIT_ARGS, ['--dir', 'tools/eas-cli', '--ignore-workspace', ...AUDIT_ARGS]])
+  const result = resultRecord(evaluate(report), report)
+  assert.deepEqual(result.blocking.map(item => item.path), ['apps__api>plist', 'tools/eas-cli>eas-cli>plist'])
+  assert.equal(result.counts.high, 2)
+  assert.equal(result.counts.moderate, 1)
+})
+
+test('a registry error on the second lockfile cannot produce a clean audit', async () => {
+  const { auditLockfiles } = await import('./dependency-audit.mjs')
+  assert.throws(() => auditLockfiles(args => args.includes('--ignore-workspace')
+    ? { error: { code: 'ERR_NETWORK' } }
+    : { advisories: {}, metadata: { vulnerabilities: {} } }), /tools\/eas-cli/)
+})
+
 test('the result record names what blocked, what was accepted until when and why, and counts every advisory', async () => {
   const { resultRecord } = await import('./dependency-audit.mjs')
   const allowlist = rule('2027-01-01')

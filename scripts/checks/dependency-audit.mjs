@@ -58,19 +58,42 @@ export function resultRecord({ blocking, accepted, expired }, report, allowlist 
   }
 }
 
-function main() {
+// The store release CLI intentionally lives outside the workspace (ADR-0122).
+// Preserve both dependency paths when the advisory is present in both lockfiles.
+export function auditLockfiles(read) {
+  const advisories = []
+  const vulnerabilities = { critical: 0, high: 0, moderate: 0, low: 0, info: 0 }
+  for (const dir of ['.', 'tools/eas-cli']) {
+    const report = read(dir === '.' ? AUDIT_ARGS : ['--dir', dir, '--ignore-workspace', ...AUDIT_ARGS])
+    const counts = report?.metadata?.vulnerabilities
+    if (report?.error || !report?.advisories || !counts) throw new Error(`Invalid dependency audit for ${dir}`)
+    for (const level of Object.keys(vulnerabilities)) vulnerabilities[level] += counts[level] ?? 0
+    for (const item of Object.values(report.advisories)) {
+      const findings = item.findings.map(finding => ({
+        ...finding,
+        paths: finding.paths.map(path => dir === '.' ? path : dir + '>' + path.replace(/^\.>/, '')),
+      }))
+      advisories.push({ ...item, findings })
+    }
+  }
+  return { advisories, metadata: { vulnerabilities } }
+}
+
+function readAudit(args) {
   // pnpm is the repository's own package manager, found on PATH like every other command of the pipeline; the
   // arguments are fixed and no shell is involved.
-  const run = spawnSync('pnpm', AUDIT_ARGS, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) // NOSONAR javascript:S4036
+  const run = spawnSync('pnpm', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) // NOSONAR javascript:S4036
   // pnpm exits non-zero whenever it finds anything; the JSON on stdout is the result.
-  let report
   try {
-    report = JSON.parse(run.stdout)
+    return JSON.parse(run.stdout)
   } catch {
     console.error(`dependency-audit: pnpm audit gave no JSON (exit ${run.status}).\n${run.stderr}`)
     process.exit(2)
   }
+}
 
+function main() {
+  const report = auditLockfiles(readAudit)
   const evaluation = evaluate(report)
   const { blocking, accepted, expired } = evaluation
   // Written before the verdict, so the security report has the numbers of a red run too.
