@@ -319,3 +319,38 @@ test('a pending rerun keeps the preceding failure visible in the report', () => 
   const report = snapshot([{ id: 501, name, status: 'completed', conclusion: 'failure' }, { id: 502, name, status: 'in_progress' }])
   assert.match(renderMarkdown(report), /Prior failed jobs requiring signed investigation.*501/)
 })
+
+test('the collector selects the newest main push with or without a workflow ref suffix', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'cra-runs-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  // Only the GitHub CLI is simulated. The collector performs its real selection and writes the release inputs.
+  writeFileSync(join(dir, 'gh'), `#!/usr/bin/env bash
+case "$*" in
+  *"/actions/runs?"*) cat "$RUNNER_TEMP/runs" ;;
+  *"/jobs?"*) id=$(basename "$(dirname "$2")")
+    printf '{"id":1,"run_id":%s,"head_sha":"%s"}\\n' "$id" "$GITHUB_SHA" ;;
+  *"/dependabot/alerts?"*) echo '[]' ;;
+  "run download "*) exit 0 ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o700 })
+  const runs = ['ci', 'quality', 'security', 'codeql', 'load'].map((name, i) => ({
+    id: i + 1, repo, path: '.github/workflows/' + name + '.yml', head_branch: 'main', head_sha: sha,
+    event: 'push', status: 'completed', conclusion: 'success',
+  }))
+  const collect = latest => {
+    writeFileSync(join(dir, 'runs'), [...runs, latest].map(row => JSON.stringify(row)).join('\n'))
+    return spawnSync('bash', ['scripts/ci/cra-collect.sh'], {
+      env: { PATH: dir + ':' + process.env.PATH, RUNNER_TEMP: dir, GITHUB_REPOSITORY: repo, GITHUB_SHA: sha, GH_API_ATTEMPTS: '1' },
+      encoding: 'utf8',
+    })
+  }
+  const latest = { ...runs[0], id: 9, path: runs[0].path + '@main' }
+  const result = collect(latest)
+  assert.equal(result.status, 0, result.stderr)
+  const inputs = JSON.parse(readFileSync(join(dir, 'cra/inputs.json')))
+  assert.deepEqual(inputs.runs.map(run => run.id).sort((a, b) => a - b), [2, 3, 4, 5, 9])
+  for (const change of [{ path: runs[0].path + '@feature' }, { conclusion: 'failure' }, { head_sha: 'b'.repeat(40) }, { head_branch: 'test' }, { event: 'pull_request' }, { repo: 'other/product' }]) {
+    assert.notEqual(collect({ ...latest, ...change }).status, 0)
+  }
+})

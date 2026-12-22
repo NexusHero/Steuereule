@@ -15,9 +15,11 @@ trap 'rm -rf "$work"' EXIT
 scripts/ci/gh-api-retry.sh "$api/runs?head_sha=$sha&event=push&branch=main&per_page=100" --paginate \
   --jq '.workflow_runs[] | {id,path,head_branch,head_sha,event,status,conclusion,run_attempt,repo:.head_repository.full_name}' > "$work/runs"
 for workflow in ci quality security codeql load; do
-  # The latest run must pass. Never fall back to an older successful run.
+  # GitHub returns both file.yml and file.yml@main. Group before checking the ref and
+  # result so a failed newer run can never expose an older successful one.
   jq -se --arg path ".github/workflows/$workflow.yml" --arg sha "$sha" --arg repo "$repo" '
-    map(select(.path == $path)) | max_by(.id) |
+    map(select((.path | split("@")[0]) == $path)) | max_by(.id) |
+    select(.path == $path or .path == ($path + "@main") or .path == ($path + "@refs/heads/main") or .path == ($path + "@" + $sha)) |
     select(.repo == $repo and .event == "push" and .head_branch == "main" and .head_sha == $sha and
       .status == "completed" and .conclusion == "success" and (.id | type == "number"))' \
     "$work/runs" > "$work/$workflow.run"
