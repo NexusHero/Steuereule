@@ -1,5 +1,5 @@
 import { answersFrom } from '../interview/answers.js'
-import { statementText } from '../ch-salary-certificate/salary-certificate-data.js'
+import { allowanceOpen, statementText } from '../ch-salary-certificate/salary-certificate-data.js'
 import { asCents, convertRappen, euroFromCents, wageText } from '@steuereule/core'
 import { emptyMasterData, maritalStatusFor } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
@@ -538,6 +538,7 @@ function chSalaryCertificateFacts(ch: CrossBorderSalaryStatementRecord | null, a
     arbeitgeberName: ch.nGre.arbeitgeberName,
     arbeitgeberStrasse: ch.nGre.arbeitgeberStrasse,
     arbeitgeberPlzOrt: ch.nGre.arbeitgeberPlzOrt,
+    allowanceOpen: allowanceOpen(ch.nGre),
     familienzulagenChf: ch.nGre.familienzulagenImBruttolohn === false ? '0' : statementText(ch.nGre.familienzulagenChf),
     krankentaggeldChf: statementText(ch.nGre.krankentaggeldChf),
     pkArbeitnehmerChf: statementText(ch.nGre.pkArbeitnehmerChf),

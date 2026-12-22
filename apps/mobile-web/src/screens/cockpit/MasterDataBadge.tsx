@@ -1,8 +1,9 @@
+import { useCockpitLayout } from './HorizonFrame'
 import { useEffect, useRef } from 'react'
 import { Animated, Pressable, Text, View } from 'react-native'
 import { Circle, Svg } from 'react-native-svg'
 import { useTranslation } from 'react-i18next'
-import { useBreakpoint, useReducedMotion, useTheme } from '@steuereule/ui'
+import { useReducedMotion, useTheme } from '@steuereule/ui'
 import { Icon } from '../../icons/Icon'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 import { APP_NS } from '../../i18n/resources'
@@ -43,7 +44,7 @@ function usePulseOnChange(value: number | null): Animated.Value {
 export function MasterDataBadge({ masterData }: { readonly masterData: MasterDataLink }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const bp = useBreakpoint()
+  const bp = useCockpitLayout().bp
   const styles = makeStyles(t, bp)
   const size = detailsBadgeSize(bp)
   const ringRadius = (size.ring - RING_STROKE) / 2

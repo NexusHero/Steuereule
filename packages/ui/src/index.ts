@@ -43,4 +43,4 @@ export {
   setHapticsEnabled,
   isHapticsEnabled,
 } from './lib/haptics'
-export { TYPE, type TypeRole, type LayoutRoles, type ScreenLayout } from './theme/roles'
+export { TYPE, horizonType, type TypeRole, type LayoutRoles, type ScreenLayout } from './theme/roles'

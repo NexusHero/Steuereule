@@ -1,7 +1,7 @@
 // The Cockpit hero beyond the plain range: an even result, a result that may go either way, the line that
 // says what the last change did (and can be dismissed), and the year filed through Mein ELSTER.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { CockpitSummaryDto } from '@steuereule/api-client'
 import { server } from '../../../test/test-msw-server'
@@ -71,11 +71,52 @@ describe('direct income entry before the basis interview', () => {
 })
 
 describe('the hero result', () => {
+  it.each([[390, 844, false], [844, 390, true], [820, 1180, false], [1024, 768, true], [1440, 900, true]] as const)(
+    'preserves the real amount, year and calculation beside the navigation at %i × %i',
+    async (width, height, split) => {
+      Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true })
+      Object.defineProperty(document.documentElement, 'clientHeight', { value: height, configurable: true })
+      window.dispatchEvent(new Event('resize'))
+      try {
+        serve()
+        estimate({ from: 100000, to: 101000 })
+        const receipts = vi.fn()
+        renderCockpit({ onOpenReceipts: receipts })
+        await screen.findByTestId('cockpit-horizon-refund')
+        expect(Boolean(screen.queryByTestId('cockpit-beside'))).toBe(split)
+        expect(screen.getByTestId('cockpit-erstattung-mitte').textContent).toContain('100.500')
+        expect(screen.getByTestId('cockpit-year')).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Rechenweg' }))
+        expect(screen.getByTestId('cockpit-rechenweg')).toBeTruthy()
+        fireEvent.click(screen.getByTestId('cockpit-add-receipt'))
+        expect(receipts).toHaveBeenCalledOnce()
+      } finally {
+        Reflect.deleteProperty(document.documentElement, 'clientWidth')
+        Reflect.deleteProperty(document.documentElement, 'clientHeight')
+        act(() => { window.dispatchEvent(new Event('resize')) })
+      }
+    },
+  )
+  it('keeps both directions in sight and opens the calculation without leaving the year', async () => {
+    serve()
+    estimate({ from: -36, to: 58 })
+    renderCockpit()
+    await screen.findByText('Beides ist möglich')
+    expect(screen.getByTestId('cockpit-horizon-either')).toBeTruthy()
+    expect(screen.queryByTestId('cockpit-erstattung-mitte')).toBeNull()
+    const calculation = screen.getByRole('button', { name: 'Rechenweg' })
+    fireEvent.click(calculation)
+    expect(screen.getByTestId('cockpit-rechenweg').textContent).toMatch(/36.*Nachzahlung.*58.*Erstattung/)
+    fireEvent.click(calculation)
+    expect(screen.queryByTestId('cockpit-rechenweg')).toBeNull()
+  })
+
   it('says "ausgeglichen" for exactly 0 €, neither refund nor back payment', async () => {
     serve()
     estimate({ from: 0, to: 0 })
     renderCockpit()
     expect(await screen.findByText('Voraussichtliches Ergebnis')).toBeTruthy()
+    expect(screen.getByTestId('cockpit-horizon-even')).toBeTruthy()
     expect(screen.getByTestId('cockpit-ausgeglichen')).toBeTruthy()
   })
 
@@ -102,6 +143,7 @@ describe('the hero result', () => {
     estimate({ from: -300, to: -100 })
     renderCockpit()
     await screen.findByText('Voraussichtliche Nachzahlung')
+    expect(screen.getByTestId('cockpit-horizon-backPayment')).toBeTruthy()
     expect(screen.getByTestId('cockpit-erstattung-mitte').textContent).toMatch(/^ca\. 200\s*€$/)
     expect(screen.getByTestId('cockpit-erstattung-betrag').textContent).toMatch(/^100\s*–\s*300\s*€$/)
   })

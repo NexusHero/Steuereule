@@ -31,6 +31,7 @@ const HOLDER: Readonly<Record<string, { readonly tile: TileId; readonly partner:
   wechselkurs: { tile: 'ch', partner: 'schweiz' },
   'beitrag-fehlt': { tile: 'ch', partner: 'schweiz' },
   'beitrag-pruefen': { tile: 'ch', partner: 'schweiz' },
+  'zulage-bruttolohn': { tile: 'ch', partner: 'schweiz' },
   'taggeld-anspruch': { tile: 'ch', partner: 'schweiz' },
   'pk-obligatorium': { tile: 'ch', partner: 'schweiz' },
   rente: { tile: 'rente', partner: 'rente' },

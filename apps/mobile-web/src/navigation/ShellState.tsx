@@ -32,9 +32,9 @@ export interface ShellStateValue {
   readonly confirmNotices: (year: number, kinds: readonly NoticeKind[]) => void
   readonly areNoticesConfirmed: (year: number, notices: readonly Notice[]) => boolean
   readonly focusedTab: keyof AppTabParamList
-  readonly setFocusedTab: (tab: keyof AppTabParamList, filter?: 'unassigned') => void
+  readonly setFocusedTab: (tab: keyof AppTabParamList, filter?: 'unassigned' | 'upload') => void
   readonly registerTabNavigator: (nav: NavigationHelpers<AppTabParamList> | null) => void
-  readonly switchToTab: (tab: keyof AppTabParamList, filter?: 'unassigned') => void
+  readonly switchToTab: (tab: keyof AppTabParamList, filter?: 'unassigned' | 'upload') => void
   readonly openCockpitScreen: <RouteName extends keyof CockpitStackParamList>(
     screen: RouteName,
     ...args: CockpitStackParamList[RouteName] extends undefined ? [] : [params: CockpitStackParamList[RouteName]]
@@ -127,8 +127,8 @@ export function ShellStateProvider({
     tabNavRef.current = nav
   }, [])
 
-  const switchToTab = useCallback((tab: keyof AppTabParamList, filter?: 'unassigned') => {
-    if (tab === 'Receipts') tabNavRef.current?.navigate('Receipts', { unassigned: filter === 'unassigned' })
+  const switchToTab = useCallback((tab: keyof AppTabParamList, filter?: 'unassigned' | 'upload') => {
+    if (tab === 'Receipts') tabNavRef.current?.navigate('Receipts', { unassigned: filter === 'unassigned', ...(filter === 'upload' && { upload: true }) })
     else tabNavRef.current?.navigate(tab as never)
   }, [])
 
@@ -206,7 +206,7 @@ export function useOptionalSetTaxYear(): ((year: number) => void) | null {
 }
 
 /** Switches the bottom tab, or does nothing outside the shell (a screen rendered on its own, in a test). */
-export function useOptionalSwitchToTab(): ((tab: keyof AppTabParamList, filter?: 'unassigned') => void) | null {
+export function useOptionalSwitchToTab(): ((tab: keyof AppTabParamList, filter?: 'unassigned' | 'upload') => void) | null {
   return useContext(ShellStateContext)?.switchToTab ?? null
 }
 

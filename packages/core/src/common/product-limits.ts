@@ -6,6 +6,9 @@
 
 const MIB = 1024 * 1024
 
+/** Upper bound accepted by the cockpit preview for a single property's annual rent. */
+export const MAX_PREVIEW_RENT_EUR = 9_999_999
+
 /** Bounds shared by local request parsing and the encrypted draft validator. */
 export const LETTER_LIMITS = { pages:100, pageChars:30000, excerpt:500, address:160, items:40, archiveBytes:50*MIB } as const
 export const DRAFT_AREAS = ['calendar','plan','letter'] as const

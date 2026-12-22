@@ -654,6 +654,8 @@ describe('ausdruckWerte', () => {
       expect(values['est1a.kz136']).toBe('2130')
       expect(values['est1a.kz137']).toBeUndefined()
       // A sickness benefit of a collective insurance is not under the progression clause: nothing there.
+      expect(ngre({ allowanceOpen: true }).missing).toContain('zulageBruttolohn')
+      expect(ngre({ allowanceOpen: true }).values['anlNGre.z8Chf']).toBeUndefined()
       expect(ngre({ taggeldQuelle: 'ungeklaert', steuerfreiesKrankentaggeldChf: '2000' }).missing).toContain('taggeldAnspruch')
       expect(ngre({ taggeldQuelle: 'eigenerAnspruch', steuerfreiesKrankentaggeldChf: '2000' }).values['est1a.kz136']).toBeUndefined()
       // Domestic benefits stay on their own line.

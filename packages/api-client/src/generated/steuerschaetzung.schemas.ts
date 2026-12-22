@@ -5,6 +5,23 @@
  * Onboarding profile endpoints (steuereule#29)
  * OpenAPI spec version: 1.0
  */
+export type EstimatePreviewDtoPerson = typeof EstimatePreviewDtoPerson[keyof typeof EstimatePreviewDtoPerson];
+
+
+export const EstimatePreviewDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export interface EstimatePreviewDto {
+  person: EstimatePreviewDtoPerson;
+  travelDays?: number;
+  secondWay?: boolean;
+  included?: boolean;
+  propertyId?: string;
+  annualRent?: number;
+}
+
 export type TaxEstimateDtoKind = typeof TaxEstimateDtoKind[keyof typeof TaxEstimateDtoKind];
 
 

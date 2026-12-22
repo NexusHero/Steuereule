@@ -17,9 +17,9 @@ export class DocumentDraftLookup {
     @Inject(ConfirmationService) private readonly confirmationService: ConfirmationService,
   ) {}
 
-  /** The drafts of every tax year that came from a Beleg, metadata only (ADR-0097): for its processing state. */
-  async receiptDrafts(userId: string, messageIds?: readonly string[]): Promise<ReceiptDraftRecord[]> {
-    return this.advisorRepo.listReceiptDrafts(userId, messageIds)
+  /** The drafts from the requested year (default all years) that came from a Beleg, metadata only (ADR-0097): for its processing state. */
+  async receiptDrafts(userId: string, messageIds?: readonly string[], taxYear?: number): Promise<ReceiptDraftRecord[]> {
+    return this.advisorRepo.listReceiptDrafts(userId, messageIds, taxYear)
   }
 
   /**

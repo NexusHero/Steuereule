@@ -2,13 +2,13 @@ import { hasWageJob } from '@steuereule/core'
 import { useEffect, useRef } from 'react'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Card, hapticSuccess, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
+import { Card, hapticSuccess, useTheme, type UiTheme } from '@steuereule/ui'
 import { useChSalaryCertificateControllerGet, useCommuteControllerGet, useLstbControllerGetLstb, usePensionControllerGet } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import type { PartnerAreaParam } from '../../navigation/routes'
 import { hasGermanJobToo, tileById, type TileStatus } from '../shared/tiles'
 import { tileStyles } from './tileStyles'
-import { StatusMark, TILE_COLUMNS } from './CockpitStatusMark'
+import { StatusMark, useTileLayout } from './CockpitStatusMark'
 import { EvenGrid } from '../shared/EvenGrid'
 
 export interface CockpitPartnerSectionProps {
@@ -30,7 +30,7 @@ export function CockpitPartnerSection({ year, partnerName, enabled, crossBorder 
   const employed = partnerJob === undefined || hasWageJob(partnerJob)
   const retired = partnerJob === 'Rente'
   const onlySwiss = crossBorder && partnerJob !== undefined
-  const bp = useBreakpoint()
+  const { narrow, columns } = useTileLayout()
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -92,7 +92,7 @@ export function CockpitPartnerSection({ year, partnerName, enabled, crossBorder 
       <Text style={styles.heading} testID="cockpit-bereich-partner">
         {tr('cockpit.bereich.partner', { name: partnerName })}
       </Text>
-      <EvenGrid columns={TILE_COLUMNS}>
+      <EvenGrid columns={columns}>
         {items.map((item) => {
           const isDone = !item.failed && item.status === 'erledigt' && !openAreas?.has(item.area)
           return (
@@ -100,7 +100,7 @@ export function CockpitPartnerSection({ year, partnerName, enabled, crossBorder 
               key={item.area}
               accessibilityRole="button"
               onPress={() => onOpenPartner(item.area, partnerName)}
-              style={bp === 's' ? styles.tileWrapNarrow : styles.tileWrapWide}
+              style={narrow ? styles.tileWrapNarrow : styles.tileWrapWide}
               testID={item.testId}
             >
               <Card variant="default" style={[styles.card, isDone ? styles.cardDone : styles.cardActive]}>

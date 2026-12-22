@@ -26,6 +26,8 @@ export const PRINT_CORRECTIONS: Readonly<Record<string, { readonly mask: 'commut
   anlageNKlassen: { mask: 'lstb', person: 'A' },
   anlageNKlassenB: { mask: 'lstb', person: 'B' },
   grenzgaengerPersonB: { mask: 'chLohnausweis', person: 'B' },
+  zulageBruttolohn: { mask: 'chLohnausweis', person: 'A' },
+  zulageBruttolohnB: { mask: 'chLohnausweis', person: 'B' },
   taggeldAnspruch: { mask: 'chLohnausweis', person: 'A' },
   taggeldAnspruchB: { mask: 'chLohnausweis', person: 'B' },
   beitragFehlt: { mask: 'chLohnausweis', person: 'A' },

@@ -136,7 +136,7 @@ const CHEAP_ROUTES: Readonly<Record<string, { readonly why: string; readonly han
   },
   NoticeRetrievalController: { why: 'Whether the retrieval is offered: a switch and a flag, ERiC is not started (ADR-0128).', handlers: ['state'] },
   ReturnTransmissionController: { why: 'The stored state and the stored protocol of a transmission; ERiC is not started (ADR-0127).', handlers: ['state', 'protocol'] },
-  ReceiptController: { why: 'Reads and assignments; the file download streams a stored blob.', handlers: ['list', 'downloadFile', 'setAssignment', 'delete'] },
+  ReceiptController: { why: 'Reads, assignments and a stored file. Review reads only stored draft fields by user and year, without parsing or model calls.', handlers: ['list', 'review', 'downloadFile', 'setAssignment', 'delete'] },
   AssistantsController: { why: 'Lists and revokes assistant grants.', handlers: ['listConnected', 'revoke'] },
   McpController: { why: 'Ends or probes an MCP session.', handlers: ['streamableOther'] },
   LinkController: { why: 'The coupling of the year and Person B’s facts.', handlers: ['get', 'set', 'updatePersonB', 'consent', 'withdrawConsent'] },

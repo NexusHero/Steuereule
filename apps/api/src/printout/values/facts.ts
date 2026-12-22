@@ -99,6 +99,7 @@ export interface ChSalaryCertificateFacts {
   arbeitgeberName: string | null
   arbeitgeberStrasse: string | null
   arbeitgeberPlzOrt: string | null
+  allowanceOpen?: boolean
   familienzulagenChf: string | null
   krankentaggeldChf: string | null
   pkArbeitnehmerChf: string | null

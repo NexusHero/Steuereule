@@ -7,7 +7,7 @@ import {
   type WorkExpenseParts,
 } from '@steuereule/core'
 import type { CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
-import { exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
+import { allowanceOpen, exchangeRateFromRecord, nGreRappenFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { incomeAnswers } from '../interview/answers.js'
 import type { InterviewAnswerRepository } from '../interview/interview-answer.repository.js'
@@ -55,7 +55,7 @@ function germanWage(record: LstbRecord): WageFacts<Cents> | null {
 
 function swissWage(chRecord: ChRecord): WageFacts<Cents> | null {
   const rate = exchangeRateFromRecord(chRecord)
-  if (chRecord === null || rate === null) return null
+  if (chRecord === null || allowanceOpen(chRecord.nGre) || rate === null) return null
   const input = nGreRappenFromRecord(chRecord, rate)
   if (input.grossWageChf === 0 && chRecord.fields['bruttolohn-total'] !== 0) return null
   const rows = annexNGreMinor(input).eur

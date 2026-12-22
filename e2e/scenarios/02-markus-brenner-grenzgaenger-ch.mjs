@@ -79,6 +79,8 @@ export async function runScenario02(browser, webOrigin, _sql, { keepOpen = false
   await pageMarkus.locator('[data-testid="ch-ngre-pkArbeitgeberChf"]').blur()
   await pageMarkus.locator('[data-testid="ch-ngre-familienzulagenChf"]').fill(String(s.markus.crossBorder.familyAllowancesChf))
   await pageMarkus.locator('[data-testid="ch-ngre-familienzulagenChf"]').blur()
+  // Item 8 in this fixture is the sum of items 1 and 7. A positive allowance alone does not confirm inclusion.
+  await pageMarkus.getByTestId('ch-ngre-familienzulagen-im-brutto-ja').click()
   await pageMarkus.locator('[data-testid="ch-ngre-krankentaggeldChf"]').fill(String(s.markus.crossBorder.dailySicknessAllowanceEur))
   await pageMarkus.locator('[data-testid="ch-ngre-krankentaggeldChf"]').blur()
   await pageMarkus.locator('[data-testid="ch-ngre-krankentaggeldArbeitgeberProzent"]').fill(String(s.markus.crossBorder.dailySicknessEmployerPercent))
