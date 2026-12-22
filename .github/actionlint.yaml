@@ -4,3 +4,7 @@ paths:
   .github/workflows/security-report.yml:
     ignore:
       - '^unknown permission scope "vulnerability-alerts"\.'
+  # The same read-only scope on the guard. cra-release.test.mjs pins the complete permission set.
+  .github/workflows/release.yml:
+    ignore:
+      - '^unknown permission scope "vulnerability-alerts"\.'

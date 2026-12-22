@@ -4,7 +4,7 @@
     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202402847",
     "applies": "2027-12-11",
     "reportingApplies": "2026-09-11",
-    "scope": "The CRA applies to products with digital elements (Art. 2(1)). A web service falls under it only as remote data processing of such a product (Art. 3(2)). Whether it applies to SteuerEule is a legal question this report does not decide; Annex I is used here as the catalogue the evidence is held against."
+    "scope": "The CRA applies to products with digital elements (Art. 2(1)). A web service falls under it only as remote data processing of such a product (Art. 3(2)). Assess the native apps and required remote services together. The signed release dossier records the scope decision. This report uses Annex I as its catalogue."
   },
   "requirements": [
     {
@@ -671,25 +671,25 @@
       "id": "Art. 13(8)",
       "text": "Determine and state the support period.",
       "status": "open",
-      "note": "SECURITY.md supports the current main branch, without an end date."
+      "note": "The release guard requires an approved end date, user notice and rationale. Review actual publication and update delivery per version."
     },
     {
       "id": "Annex II",
       "text": "Information and instructions to the user (contact, vulnerability contact, support period, secure use).",
       "status": "partly",
-      "note": "Mapped point by point in docs/security/cra-documentation.html; contact data, support period and user instructions are missing."
+      "note": "Mapped point by point in docs/security/cra-documentation.html; the signed release notice must match the published product, support terms and contact details."
     },
     {
       "id": "Annex VII",
       "text": "Technical documentation.",
       "status": "partly",
-      "note": "Mapped point by point in docs/security/cra-documentation.html; support period rationale, standards and declaration are missing."
+      "note": "Mapped point by point in docs/security/cra-documentation.html; the private technical file, standards, rationale and applicable declaration require review per release."
     },
     {
       "id": "Art. 32, Annex V, Art. 30",
       "text": "Conformity assessment, EU declaration of conformity, CE marking.",
       "status": "open",
-      "note": "Only needed if the CRA applies."
+      "note": "Verify the assessment route, declaration and marking if applicable. Retain the signed scope decision in either case."
     }
   ]
 }

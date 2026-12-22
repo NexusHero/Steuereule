@@ -1,0 +1,15 @@
+name: Recheck the approved CRA release
+description: Require the guard receipt of this run and recheck validity after environment approval.
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: cra-release-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/cra/report
+    - name: Check release identity, evidence age and both signatures again
+      shell: bash
+      env:
+        CRA_RELEASE_PUBLIC_KEY: ${{ vars.CRA_RELEASE_PUBLIC_KEY }}
+        CRA_INDEPENDENT_PUBLIC_KEY: ${{ vars.CRA_INDEPENDENT_PUBLIC_KEY }}
+      run: node scripts/ci/cra-release.mjs "$RUNNER_TEMP/cra" --recheck
