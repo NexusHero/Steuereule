@@ -1,5 +1,6 @@
-// REQ-001. Real account, estimates, writes and undo. Only the two conflicting receipt
-// fields are supplied by the test so that the result does not depend on OCR.
+// Supplementary UI test for REQ-001, outside the real-stack acceptance scenarios.
+// This substitutes two receipt fields. It tests the response to a contradiction,
+// not the receipt pipeline itself. Authentication, estimates, writes and undo are real.
 import assert from 'node:assert/strict'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
@@ -65,7 +66,14 @@ async function inspect(page, api, webOrigin, email) {
   assert.equal(await ui('review-accept').count(), 0)
   assert.equal(await included(), null)
   await click('review-included')
-  await ui('review-impact').waitFor()
+  const previewAmount = async () => {
+    const impact = ui('review-impact')
+    await impact.waitFor()
+    const preview = await impact.innerText()
+    assert.match(preview.split('Bisher')[0], /Nachzahlung.*[0-9].*€/s)
+    return preview
+  }
+  await previewAmount()
   assert.equal(await included(), null)
   await click('review-accept')
   await ui('review-undo').waitFor()
@@ -76,7 +84,9 @@ async function inspect(page, api, webOrigin, email) {
   await calculation.click()
 
   const property = (await call(api, 'POST', rental + '/objekte')).properties[0]
-  await call(api, 'PUT', rental + '/objekte/' + property.id + '/mieteinnahmen', { kind: 'erfasst', value: 14400 })
+  for (const [field, value] of [['mieteinnahmen', 14400], ['anschaffungskosten', 200000], ['baujahr', 1995], ['werbungskosten', 3000]]) {
+    await call(api, 'PUT', rental + '/objekte/' + property.id + '/' + field, { kind: 'erfasst', value })
+  }
   evidence.push({ id: 'contract', hasFile: true, pendingFields: [
     { screen: 'vermietung', field: 'mieteinnahmen', value: { cent: 120000 }, taxYear: year, person: 'A', instance: property.id, actionId: 'draft' },
   ] })
@@ -90,7 +100,8 @@ async function inspect(page, api, webOrigin, email) {
   assert.equal(await ui('review-accept').count(), 0)
   await ui('review-months').fill('9')
   await ui('review-rent-warning').waitFor()
-  await ui('review-impact').waitFor()
+  const preview = await previewAmount()
+  assert.match(preview, /zu deinen Gunsten/)
   assert.equal(await rent(), 14400)
   await click('review-accept')
   await ui('review-undo').waitFor()

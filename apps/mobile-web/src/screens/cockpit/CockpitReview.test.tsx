@@ -243,21 +243,21 @@ describe('Cockpit review and preview', () => {
     expect((await screen.findByTestId('review-rent-one')).textContent).toMatch(/Testweg 7.*14.400/)
     expect(screen.getByTestId('review-cost-rent-one').textContent).toMatch(/620.*Werbungskosten/)
     expect(screen.getByTestId('review-interest-rent-one').textContent).toMatch(/310.*Schuldzinsen/)
-    expect(screen.getByTestId('review-rent-two').textContent).toContain('Jahreskaltmiete')
+    expect(screen.getByTestId('review-rent-two').textContent).toContain('Die Jahreskaltmiete ist Unklar.')
     expect(screen.queryByTestId('review-interest-rent-two')).toBeNull()
     expect((await screen.findByTestId('review-kapital-A')).textContent).toContain('8.000')
   })
 
   it('distinguishes tax due from withheld tax and shows range, zero and prepayments', async () => {
     setup([get('steuerschaetzung', {
-      ...estimate, taxableIncome: { from: 36000, to: 36500 }, incomeTax: { from: 4800, to: 4800 },
+      kind: 'spanne', result: { from: -45, to: -35 }, taxableIncome: { from: 36000, to: 36500 }, incomeTax: { from: 4800, to: 4800 },
       solidaritaetszuschlag: { from: 0, to: 0 }, anrechnung: 4250, prepayments: 550,
       churchTax: { kind: 'spanne', due: { from: 380, to: 390 }, withheld: 345 },
     })])
     fireEvent.click(await screen.findByRole('button', { name: 'Rechenweg' }))
     const text = (await screen.findByTestId('cockpit-rechenweg')).textContent
     expect(text).toMatch(/36.000.*36.500.*4.800.*0.*Kirchensteuer.*380.*390.*Einbehaltene Kirchensteuer.*345/)
-    expect(text).toMatch(/Angerechnete Steuer.*4.250.*Vorauszahlungen.*550/)
+    expect(text).toMatch(/Angerechnete Steuer.*4.250.*Vorauszahlungen.*550.*Nachzahlung.*35.*45/)
   })
 
   it('retries a missing preview revision without saving and keeps the two-cent difference visible', async () => {
@@ -292,6 +292,11 @@ describe('Cockpit review and preview', () => {
     await screen.findByTestId('cockpit-review-now')
     fireEvent.click(screen.getByTestId('cockpit-read'))
     expect(screen.getByTestId('review-days-A-1').textContent).toContain('noch offen')
+    fireEvent.click(screen.getByTestId('review-days-A-1'))
+    expect(screen.queryByText('Tagesliste')).toBeNull()
+    expect(screen.getByTestId('cockpit-review-editor').textContent).not.toContain('10.09.2025')
+    fireEvent.click(screen.getByText('Zum Cockpit'))
+    fireEvent.click(screen.getByTestId('cockpit-read'))
     const second = screen.getByTestId('review-days-A-2')
     expect(second.textContent).toMatch(/2 Fahrtage.*70.*km/)
     fireEvent.click(second)

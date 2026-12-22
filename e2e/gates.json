@@ -352,7 +352,7 @@
     {
       "id": "history-cockpit-review",
       "group": "tax-flows",
-      "name": "Cockpit review (REQ-001) — conflicting receipts, preview, confirm, undo and print handoff",
+      "name": "Supplementary cockpit UI test with synthetic receipt responses (REQ-001) — conflicting receipts, preview, confirm, undo and print handoff",
       "commands": [
         "node e2e/history/cockpit-review.mjs"
       ]
