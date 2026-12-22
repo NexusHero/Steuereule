@@ -43,6 +43,10 @@ export function useReviewSources(year: number, topics: Topic[], links: ReceiptLi
   const query = useQuery({ queryKey: [...getReceiptControllerListQueryKey(), 'cockpit', year], queryFn: readReceiptInbox,
     enabled, retry: false, gcTime: 0 })
   const documents = query.data ?? []
+  // A decision applies only to the exact evidence the person saw. A new draft must reopen a discrepancy.
+  function evidenceKey(row: Topic) {
+    return evidenceFor(year, row, links, documents).fields.map(field => [field.actionId, field.field, field.value])
+  }
   function savedConflict(row: Topic) {
     const data = row.data
     if (data.kind === 'days') return false
@@ -50,7 +54,7 @@ export function useReviewSources(year: number, topics: Topic[], links: ReceiptLi
     if (saved == null) return false
     return evidenceFor(year, row, links, documents).fields.some(field => contradicts(field, saved))
   }
-  return { documents, savedConflict, pending: enabled && (query.isPending || query.isFetching), failed: enabled && query.isError, retry: query.refetch }
+  return { documents, evidenceKey, savedConflict, pending: enabled && (query.isPending || query.isFetching), failed: enabled && query.isError, retry: query.refetch }
 }
 
 interface Props {

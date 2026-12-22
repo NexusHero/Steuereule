@@ -1,5 +1,6 @@
+import { getReceiptControllerListQueryKey } from '@steuereule/api-client'
 import { describe, expect, it, vi } from 'vitest'
-import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
@@ -17,8 +18,8 @@ const setup = (extra: Parameters<typeof server.use>, swiss = false) => {
     get('steuerschaetzung', estimate),
     get('interview', { answers: { job: 'Angestellt', ausland: swiss ? 'Ja, in die Schweiz' : 'Nein', kinder: 'Nein', familienstand: 'Ledig' }, nextStep: { kind: 'done' }, openItems: 0 }),
   )
-  renderWithQuery(<CockpitScreen taxYear={year} onOpenReceipts={sources} onOpenSubmission={() => {}} />)
-  return sources
+  const { client } = renderWithQuery(<CockpitScreen taxYear={year} onOpenReceipts={sources} onOpenSubmission={() => {}} />)
+  return Object.assign(sources, { client })
 }
 
 describe('Cockpit review and preview', () => {
@@ -194,5 +195,22 @@ describe('Cockpit review and preview', () => {
     expect(await screen.findByTestId('review-rent-warning')).toBeTruthy()
     expect(await screen.findByTestId('review-impact')).toBeTruthy()
     expect(screen.getByTestId('review-accept').hasAttribute('disabled')).toBe(false)
+  })
+
+  it('asks again if another conflicting receipt arrives after confirming the annual rent', async () => {
+    const field = { screen: 'vermietung', field: 'mieteinnahmen', value: '1200', taxYear: year, person: 'A', instance: 'one' }
+    const items = [{ id: 'initial', pendingFields: [{ ...field, actionId: 'old' }], hasFile: true }]
+    const { client } = setup([
+      get('vermietung', { properties: [{ id: 'one', mieteinnahmen: { kind: 'erfasst', value: 14400 } }], status: { kind: 'bestimmt' } }),
+      http.get('*/v1/belege', () => HttpResponse.json({ items, nextCursor: null, counts: { total: items.length, open: 0, unassigned: 0, folders: {}, proposals: [] } })),
+    ])
+    fireEvent.click(await screen.findByTestId('cockpit-review-now'))
+    fireEvent.click(await screen.findByTestId('review-accept'))
+    await screen.findByText('Bisherige Angabe bestätigt')
+    fireEvent.click(screen.getByText('Zum Cockpit'))
+    expect(screen.queryByTestId('cockpit-review-now')).toBeNull()
+    items.push({ id: 'late', pendingFields: [{ ...field, actionId: 'new' }], hasFile: true })
+    await act(async () => { await client.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() }) })
+    expect(await screen.findByTestId('cockpit-review-now')).toBeTruthy()
   })
 })

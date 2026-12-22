@@ -53,7 +53,7 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
     const data = row.data
     const value = decision?.after ?? row.value
     if (data.kind === 'days') return JSON.stringify([value, data.count, data.distance, data.dates, data.unresolved])
-    return JSON.stringify([value, data.kind === 'allowance' ? data.amount : data.propertyId])
+    return JSON.stringify([value, data.kind === 'allowance' ? data.amount : data.propertyId, proof.evidenceKey(row)])
   }
   function record(decision: Decision) {
     setHistory([decision, ...history])
