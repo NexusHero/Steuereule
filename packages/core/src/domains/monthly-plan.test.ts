@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { asCents, asRappen } from '../common/cents'
 import { planIncome, changeSalary, reserveSchedule, type PlannedIncome } from './monthly-plan'
+import { projectHousehold } from './monthly-plan'
 
 const salary: PlannedIncome = { kind: 'wage', from: '2026-01-01', to: '2026-06-30', source: 'actual', pay: { cent: asCents(400000) }, percent: 100, job: '1' }
 it('projects six months without repeating the bonus and switches employer and currency once', () => {
@@ -33,4 +34,15 @@ it('separates scheduled, paid, previously credited payments and remaining reserv
   expect(reserveSchedule({ ...input, rates: [], remaining: 0 })?.months).toEqual([])
   expect(reserveSchedule({ ...input, rates: [], saved: asCents(150000) })?.months).toEqual([0,0,0,0])
   expect(reserveSchedule({ ...input, rates: [{ due: '2026-01-01', set: asCents(10000), paid: asCents(10000) }], included: asCents(10000) })?.need.to).toBe(100001)
+})
+
+it('replaces an estimate with annual evidence, keeps the other person and never doubles payments', () => {
+  const wage = (cent: number) => ({ kind: 'wage' as const, cent: asCents(cent), prior: false })
+  const a = { person: 'A' as const, evidence: [wage(7300000)], gaps: [], plan: { rates: [], saved: asCents(0), income: [] } }
+  const b = { ...a, person: 'B' as const, evidence: [wage(2100000)] }
+  const baseline = { from: asCents(-120001), to: asCents(-110000) }
+  const got = projectHousehold(2025, [a,b], 4, { joint: true, balance: baseline, taxable: baseline, included: asCents(30000) })
+  expect(got.people.map(p => p.total)).toEqual([7300000,2100000])
+  expect(got.reserve?.need.to).toBe(120001)
+  expect(got.reserve?.paid).toBe(30000)
 })

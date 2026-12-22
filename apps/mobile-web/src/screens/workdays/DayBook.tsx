@@ -41,16 +41,11 @@ export default function DayBook({ year, person, form }: Props) {
   const [preview, setPreview] = useState<Preview | null>(null)
   const [last, setLast] = useState<WorkDay[]>([])
   const [feedback, setFeedback] = useState('')
-  const [monthly, setMonthly] = useState(false)
   const [show, setShow] = useState(false)
   const [applying, setApplying] = useState(false)
   const region = job === 1 ? fields.region : fields.secondRegion
   const holidays = new Set(region ? publicHolidays(year, region) : [])
-  const begin = toIsoDate(from)
-  const end = toIsoDate(to)
-  const valid = !!begin && !!end && begin <= end && begin.startsWith(year + '-') && end.startsWith(year + '-') &&
-    begin >= (toIsoDate(period.start) ?? 'x') && end <= (toIsoDate(period.stop) ?? '')
-  const range = valid ? dates(begin, end) : []
+  const { begin, end, valid, range } = selectedRange(year,from,to,period)
   const summary = attendance(days)
   const pending = preview?.days.filter((_, i) => preview.selected.has(i)) ?? []
   const proposed = editDays(days, pending)
@@ -96,7 +91,7 @@ export default function DayBook({ year, person, form }: Props) {
   async function importFile(file: File) {
     setPreview(null)
     try {
-      if (!valid || file.size > 1000000) throw new RangeError()
+      if (!valid || !begin || !end || file.size > 1000000) throw new RangeError()
       const result = calendarImport(await file.text(), { job, country, from: begin, to: end })
       propose(result.days, result.skipped)
     } catch { setFeedback(t('dayBook.error')) }
@@ -168,6 +163,29 @@ export default function DayBook({ year, person, form }: Props) {
       <Button variant="ghost" onPress={() => setPreview(null)}>{t('dayBook.cancel')}</Button>
     </>}
     {last.length > 0 && <Button variant="ghost" onPress={() => { change(undoImportedDays(days, last)); setLast([]) }}>{t('dayBook.undo')}</Button>}
+    <DayActions {...{ year, fields, draft, busy, sums, feedback, unresolved, pickDay, apply, download, setFeedback }} />
+  </View></Card>
+}
+
+function selectedRange(year:number,from:string,to:string,period:{start:string;stop:string}) {
+  const begin = toIsoDate(from)
+  const end = toIsoDate(to)
+  const valid = !!begin && !!end && begin <= end && begin.startsWith(year + '-') && end.startsWith(year + '-') &&
+    begin >= (toIsoDate(period.start) ?? 'x') && end <= (toIsoDate(period.stop) ?? '')
+  const range = valid ? dates(begin, end) : []
+  return { begin, end, valid, range }
+}
+
+type Actions = {
+  year:number; fields: Props['form']['fields']; draft: ReturnType<typeof useYearDraft<AttendanceRecord>>
+  busy:boolean; sums:string[]; feedback:string; unresolved:string[]
+  pickDay:(date:string,job:WorkDay['job'])=>void; apply:()=>Promise<void>; download:(pdf:boolean)=>Promise<void>; setFeedback:(v:string)=>void
+}
+function DayActions({fields, draft, busy, sums, feedback, unresolved, pickDay, apply, download, setFeedback}:Actions) {
+  const { t } = useTranslation(APP_NS)
+  const { days, applied } = draft.data
+  const [monthly, setMonthly] = useState(false)
+  return <>
     <Text>{t('dayBook.old', { first: fields.travelDays || '–', second: fields.secondTravelDays || '–', home: fields.homeOffice || '–', leave: fields.vacation || '–', sick: fields.sick || '–' })}</Text>
     <Text testID="day-total">{sums.at(-1)}</Text>
     <Button variant="ghost" onPress={() => setMonthly(!monthly)}>{t('dayBook.monthly')}</Button>
@@ -181,5 +199,5 @@ export default function DayBook({ year, person, form }: Props) {
     {(draft.dirty || !!draft.error) && <Button variant="ghost" onPress={draft.reload}>{t('dayBook.reset')}</Button>}
     <Button testID="day-apply" disabled={draft.dirty || draft.blocked || busy || !days.length || !!unresolved.length} onPress={() => void apply()}>{t('dayBook.confirm')}</Button>
     <View style={style}>{[true, false].map(pdf => <Button key={String(pdf)} variant="leise" disabled={draft.dirty || !days.length} onPress={() => void download(pdf)}>{t(pdf ? 'dayBook.pdf' : 'dayBook.csv')}</Button>)}</View>
-  </View></Card>
+  </>
 }

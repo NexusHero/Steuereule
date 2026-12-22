@@ -17,6 +17,17 @@ import { RegionPicker } from './RegionPicker'
 
 const DayBook = lazy(() => import('./DayBook'))
 
+function CalendarEntry({taxYear, lessonPerson, form}: { taxYear:number; lessonPerson:'A'|'B'; form:ReturnType<typeof useWorkdaysForm> }) {
+  const { t: tr } = useTranslation(APP_NS)
+  const [book, setBook] = useState(false)
+  return <>
+      <Button testID="daybook" variant="leise" onPress={() => setBook(!book)}>{tr(book ? 'dayBook.hide' : 'dayBook.show')}</Button>
+      <Suspense fallback={<Text>{tr('belege.loading')}</Text>}>
+        {book && <DayBook key={taxYear + lessonPerson} year={taxYear} person={lessonPerson} form={form} />}
+      </Suspense>
+  </>
+}
+
 function useTravelLabels(vacation: string, sick: string, homeOffice: string) {
   const { t } = useTranslation(APP_NS)
   const incomplete = [vacation, sick, homeOffice].some(value => !value.trim())
@@ -92,7 +103,6 @@ function WorkdaysForm({
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
-  const [book, setBook] = useState(false)
   const [more, setMore] = useState(false)
   const lessonPerson = partnerName === undefined ? 'A' : 'B'
   const form = useWorkdaysForm({ saved, prior, addressState, taxYear, partnerName, onDone })
@@ -109,17 +119,7 @@ function WorkdaysForm({
     region, regionFromAddress, publicHolidays, setPublicHolidays,
   } = form.fields
   const travel = useTravelLabels(vacation, sick, homeOffice)
-  const { open, oneWayKm, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
-
-  function routeHint() {
-    if (changed) return tr('arbeitstage.fahrtenOffen')
-    const needsDays = firstTravel === null && [vacation, sick, homeOffice].some(v => !v.trim())
-    return [
-      oneWayKm === null && tr('arbeitstage.entfernungOffen'),
-      transport === null && tr('arbeitstage.transportOffen'),
-      needsDays && tr('arbeitstage.tageOffen'),
-    ].filter(Boolean).join(' ')
-  }
+  const { open, result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
 
   const renderPreviousYear = () => {
     return (
@@ -190,7 +190,7 @@ function WorkdaysForm({
         </Feld>
 
         {result !== null ? <Result result={result} showCommute={!open && firstTravel === null && !changed && [vacation, sick, homeOffice].every(v => v.trim() !== '')} /> : null}
-        {open ? <Text style={styles.honestyNote} testID="arbeitstage-offen">{routeHint()}</Text> : null}
+        {open ? <Text style={styles.honestyNote} testID="arbeitstage-offen"><RouteHint form={form} /></Text> : null}
       </>
     )
   }
@@ -204,10 +204,7 @@ function WorkdaysForm({
       <Text style={styles.heading}>{partnerName === undefined ? tr('arbeitstage.heading') : tr('arbeitstage.headingPartner', { name: partnerName })}</Text>
       <Text style={styles.help}>{tr('arbeitstage.help')}</Text>
       {renderPreviousYear()}
-      <Button testID="daybook" variant="leise" onPress={() => setBook(!book)}>{tr(book ? 'dayBook.hide' : 'dayBook.show')}</Button>
-      <Suspense fallback={<Text>{tr('belege.loading')}</Text>}>
-        {book && <DayBook key={taxYear + lessonPerson} year={taxYear} person={lessonPerson} form={form} />}
-      </Suspense>
+      <CalendarEntry key={taxYear + lessonPerson} taxYear={taxYear} lessonPerson={lessonPerson} form={form} />
 
       <Text style={styles.sectionLabel}>{partnerName === undefined ? tr('arbeitstage.weekdays') : tr('arbeitstage.weekdaysPartner', { name: partnerName })}</Text>
       <View style={[styles.weekdayRow, { gap: 3 }]}>
@@ -388,6 +385,19 @@ function WorkdaysForm({
       </Button>
     </ScrollView>
   )
+}
+
+function RouteHint({ form }: { form:ReturnType<typeof useWorkdaysForm> }) {
+  const { t: tr } = useTranslation(APP_NS)
+  const {changed,vacation,sick,homeOffice,transport} = form.fields
+  const {firstTravel,oneWayKm} = form.derived
+    if (changed) return tr('arbeitstage.fahrtenOffen')
+    const needsDays = firstTravel === null && [vacation, sick, homeOffice].some(v => !v.trim())
+    return [
+      oneWayKm === null && tr('arbeitstage.entfernungOffen'),
+      transport === null && tr('arbeitstage.transportOffen'),
+      needsDays && tr('arbeitstage.tageOffen'),
+    ].filter(Boolean).join(' ')
 }
 
 function CommutePeriod({ fields, year, valid, save }: {

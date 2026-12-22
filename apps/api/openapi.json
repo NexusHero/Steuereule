@@ -33159,6 +33159,127 @@
           "payload"
         ]
       },
+      "AnnualFigureDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wage",
+              "rent",
+              "pension",
+              "business"
+            ]
+          },
+          "amountEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "prior": {
+            "type": "boolean"
+          },
+          "rate": {
+            "type": "number"
+          },
+          "rateMonth": {
+            "type": "string"
+          },
+          "rateSource": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amountEur",
+          "prior"
+        ]
+      },
+      "PersonalForecastDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnualFigureDto"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totalEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          }
+        },
+        "required": [
+          "person",
+          "revision",
+          "evidence",
+          "gaps",
+          "issues"
+        ]
+      },
+      "MonthlyForecastDto": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalForecastDto"
+            }
+          },
+          "includedEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "savedEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "remaining": {
+            "type": "number"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/EstimateMoneyRangeDto"
+          },
+          "need": {
+            "$ref": "#/components/schemas/EstimateMoneyRangeDto"
+          },
+          "openEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          },
+          "paidEur": {
+            "type": "number",
+            "x-money-unit": "cent"
+          }
+        },
+        "required": [
+          "people",
+          "includedEur",
+          "savedEur",
+          "remaining"
+        ]
+      },
       "PreviewEstimateDto": {
         "type": "object",
         "properties": {
@@ -33312,6 +33433,9 @@
       "YearPreviewDto": {
         "type": "object",
         "properties": {
+          "planning": {
+            "$ref": "#/components/schemas/MonthlyForecastDto"
+          },
           "taxYear": {
             "type": "number",
             "example": 2026

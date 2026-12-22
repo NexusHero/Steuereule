@@ -1,3 +1,6 @@
+import { YearDraftService } from './year-draft.service.js'
+import { monthlyForecast } from './monthly-forecast.js'
+import type { MonthlyForecastDto } from './dto/year-preview.dto.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { asCents, pensionOnCertificateCents, type Cents, yearEndLevers, type Range, type YearEndLever } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
@@ -19,6 +22,7 @@ export type PreviewEstimate =
   | { readonly kind: 'nicht-moeglich'; readonly reason: string }
 
 export interface YearPreview {
+  readonly planning?: MonthlyForecastDto
   readonly taxYear: number
   /** The day the preview is of, ISO. */
   readonly asOf: string
@@ -46,6 +50,7 @@ export class YearPreviewService {
     @Inject(YEAR_PREVIEW_TODAY) private readonly today: () => string,
     @Optional() @Inject(BusinessService) private readonly business?: BusinessEstimateSource,
     @Optional() @Inject(AuditService) private readonly audit?: AuditService,
+    @Optional() @Inject(YearDraftService) private readonly drafts?: YearDraftService,
   ) {}
 
   /** The running tax year by the preview's clock. */
@@ -69,7 +74,8 @@ export class YearPreviewService {
     }
     const reader = new StandInTaxCaseReader(this.cases, userId, year)
     const status = await new TaxEstimateService(reader, this.business).getState(userId, year)
-    const info = { taxYear: year, asOf: today, deadline: `${year}-12-31`, basedOnYear: year - 1 }
+    const planning = this.drafts ? await monthlyForecast(reader, userId, year, today, status, this.drafts, this.business) : undefined
+    const info = { ...(planning ? { planning } : {}), taxYear: year, asOf: today, deadline: `${year}-12-31`, basedOnYear: year - 1 }
     if (status.kind !== 'spanne') return { ...info, standIns: reader.used, estimate: status, levers: [] }
     const { result, incomeTax, taxableIncome, specialExpenses } = status
     const estimate = { kind: 'spanne' as const, result, incomeTax, taxableIncome, jointAssessment: status.jointAssessment === true }

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { isIsoDate } from '@steuereule/core'
+import { isIsoDate, planningKinds, todayIso } from '@steuereule/core'
 import { z } from 'zod'
 import { AuditService } from '../audit/audit.service.js'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
@@ -24,12 +24,52 @@ const calendar = z.strictObject({
   days: z.array(day).max(732),
   applied: z.array(day).max(732).nullable(),
 })
+const amount = z.number().int().min(0).max(99_999_999_999)
+function monthlyPlan(year: number) {
+  const date = z.string().refine(value => isIsoDate(value) && value.startsWith(year + '-'))
+  const pay = z.union([
+    z.strictObject({ cent: amount }),
+    z.strictObject({ rappen: amount, rate: z.number().min(0.01).max(10).nullable(), rateSource: z.enum(['model', 'document']) }),
+  ])
+  return z.strictObject({
+    saved: amount,
+    rates: z.array(z.strictObject({ due: date, set: amount, paid: amount })).max(60),
+    income: z.array(z.strictObject({
+      from: date, to: date, kind: z.enum(planningKinds), job: z.string().trim().min(1).max(60),
+      source: z.enum(['actual','plan','annual','bonus']), pay, percent: z.number().int().min(0).max(100),
+    }).refine(r => r.from <= r.to && (r.source !== 'bonus' || r.from === r.to))).max(120),
+  })
+}
+const hash = z.string().regex(/^[0-9a-f]{64}$/)
+const page = z.number().int().min(0).max(100)
+const reply = z.strictObject({
+  kind: z.enum(['advance','assessment','request','other']), years: z.array(z.number().int().min(2000).max(2099)).max(100),
+  office: z.string().max(160), ref: z.string().max(80), due: z.string().max(10),
+  duePage: page, dueQuote: z.string().max(500), confirmed: z.boolean(),
+  items: z.array(z.strictObject({
+    task: z.string().max(500), page, excerpt: z.string().max(500), person: z.enum(['A','B']),
+    object: z.string().max(120), text: z.string().max(4000), without: z.boolean(), checked: z.boolean(),
+    files: z.array(z.strictObject({id:z.string().min(1).max(100),hash})).max(40),
+  })).max(40),
+  sent: z.strictObject({day: z.string().refine(value => isIsoDate(value) && value <= todayIso()), proof: z.string().max(300), version: hash}).nullable(),
+}).refine(value => !value.sent || (value.confirmed && value.kind === 'request' && value.items.length > 0 &&
+  value.items.every(t => t.checked && !!t.task.trim() && !!t.text.trim() && t.without !== !!t.files.length)))
+
 function validate(key: DraftKey, payload: string | null) {
   if (payload === null) return null
   const invalid = () => new InvalidInputError('DRAFT_INVALID', 'Prüfe die Angaben und das Steuerjahr des Entwurfs.')
   let raw: unknown
   try { raw = JSON.parse(payload) } catch { throw invalid() }
-  if (key.area !== 'calendar') throw invalid()
+  if (key.area === 'plan') {
+    const plan = monthlyPlan(key.taxYear).safeParse(raw)
+    if (!plan.success) throw invalid()
+    return JSON.stringify(plan.data)
+  }
+  if (key.area === 'letter') {
+    const parsed = reply.safeParse(raw)
+    if (!parsed.success) throw invalid()
+    return JSON.stringify(parsed.data)
+  }
   const parsed = calendar.safeParse(raw)
   if (!parsed.success) throw invalid()
   for (const days of [parsed.data.days, parsed.data.applied ?? []]) {

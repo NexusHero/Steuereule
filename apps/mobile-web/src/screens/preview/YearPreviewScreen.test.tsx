@@ -39,6 +39,30 @@ const text = (testID: string) => screen.getByTestId(testID).textContent?.replace
 afterEach(() => server.resetHandlers())
 
 describe('YearPreviewScreen', () => {
+  it('shows cent-exact reserves, keeps the July change provisional and drops the simulation before saving', async () => {
+    serve({ ...OWN_YEAR, asOf: '2026-08-03', estimate: { ...OWN_YEAR.estimate, result: { from: -1200.01, to: -1200 } },
+      planning: { people: [{ person: 'A', gaps: [], issues: [], evidence: [], revision: 1 }], remaining: 4, savedEur: 200, includedEur: 0 } })
+    const put = vi.fn()
+    const route = '*/v1/steuerjahre/:jahr/entwurf/plan'
+    server.use(http.get(route, () => HttpResponse.json({ revision: 1, payload: JSON.stringify({ income: [], rates: [], saved: 20000 }) })),
+      http.put(route, async ({ request }) => { put(await request.json()); return HttpResponse.json({ revision: 2, payload: null }) }))
+    renderWithQuery(<YearPreviewScreen />)
+    fireEvent.click(await screen.findByTestId('plan-toggle'))
+    expect((await screen.findByTestId('plan-reserve')).textContent).toContain('250,01')
+    const input = (id: string, value: string) => fireEvent.change(screen.getByTestId('plan-' + id), { target: { value } })
+    input('pay', '4000,01')
+    input('from', '01.07.2026')
+    input('percent', '80')
+    fireEvent.click(screen.getByTestId('plan-try'))
+    expect(text('plan-alternative')).toContain('19.200,06')
+    expect(put).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('plan-discard'))
+    expect(screen.queryByTestId('plan-alternative')).toBeNull()
+    input('saved', '249,01')
+    fireEvent.click(screen.getByTestId('plan-save'))
+    await waitFor(() => expect(put).toHaveBeenCalledOnce())
+    expect(JSON.parse(put.mock.calls[0]![0].payload)).toEqual({ income: [], rates: [], saved: 24901 })
+  })
   it('shows the estimate as a range and says it is an estimate', async () => {
     serve(FROM_LAST_YEAR)
     renderWithQuery(<YearPreviewScreen taxYear={2026} />)

@@ -6,7 +6,7 @@ export type FolderStatus = typeof states[number]
 type Stored = { id: string; fields: number }
 export type FolderEntry = { file: File; key: string; state: FolderStatus; id?: string; fields: number; issue?: string }
 
-async function contentKey(file: File) {
+export async function contentKey(file: File) {
   const bytes = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : await new Promise<ArrayBuffer>((resolve, reject) => {
     const reader = new FileReader()
     reader.addEventListener('load', () => resolve(reader.result as ArrayBuffer), { once: true })

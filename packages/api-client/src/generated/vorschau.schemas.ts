@@ -29,6 +29,58 @@ export const YearPreviewDtoStandInsItem = {
   interviewRows: 'interviewRows',
 } as const;
 
+export type PersonalForecastDtoPerson = typeof PersonalForecastDtoPerson[keyof typeof PersonalForecastDtoPerson];
+
+
+export const PersonalForecastDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export type AnnualFigureDtoKind = typeof AnnualFigureDtoKind[keyof typeof AnnualFigureDtoKind];
+
+
+export const AnnualFigureDtoKind = {
+  wage: 'wage',
+  rent: 'rent',
+  pension: 'pension',
+  business: 'business',
+} as const;
+
+export interface AnnualFigureDto {
+  kind: AnnualFigureDtoKind;
+  amountEur: number;
+  prior: boolean;
+  rate?: number;
+  rateMonth?: string;
+  rateSource?: string;
+}
+
+export interface PersonalForecastDto {
+  person: PersonalForecastDtoPerson;
+  revision: number;
+  evidence: AnnualFigureDto[];
+  gaps: string[];
+  issues: string[];
+  totalEur?: number;
+}
+
+export interface EstimateMoneyRangeDto {
+  from: number;
+  to: number;
+}
+
+export interface MonthlyForecastDto {
+  people: PersonalForecastDto[];
+  includedEur: number;
+  savedEur: number;
+  remaining: number;
+  balance?: EstimateMoneyRangeDto;
+  need?: EstimateMoneyRangeDto;
+  openEur?: number;
+  paidEur?: number;
+}
+
 /**
  * `offen`: something is missing, named in `missing`; `nicht-moeglich`: the app has no estimate for this case, see `reason`.
  */
@@ -105,6 +157,7 @@ export interface YearEndLeverDto {
 }
 
 export interface YearPreviewDto {
+  planning?: MonthlyForecastDto;
   taxYear: number;
   /** The day the preview is of. */
   asOf: string;

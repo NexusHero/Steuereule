@@ -35,8 +35,8 @@ function sliceMonth(year: number, month: number, rows: PlannedIncome[]) {
   if (regular.some((row, i) => i > 0 && regular[i - 1]!.to >= row.from)) return { amount: null, projected: false, issue: 'overlap' as const }
   let projected = false
   if (!regular.length) {
-    const latest = rows.filter(r => r.source === 'actual' && r.to < from).sort((a,b) => b.to.localeCompare(a.to))[0]
-    if (latest) {
+    const latest = rows.filter(r => (r.source === 'actual' || r.source === 'plan') && r.to < from).sort((a,b) => b.to.localeCompare(a.to))[0]
+    if (latest?.source === 'actual') {
       projected = true
       active.push({ ...latest, from, to })
     }
@@ -114,4 +114,42 @@ export function planBalance(year: number, joint: boolean, balance: Band, taxable
   const charge = tariffForCents(joint ? 'zusammen' : 'einzel', year)
   const effects = [taxable.from, taxable.to].map(value => charge(value) - charge(value + delta))
   return { from: asCents(balance.from + Math.min(...effects)), to: asCents(balance.to + Math.max(...effects)) }
+}
+
+export type AnnualFigure = { kind: IncomeKind; cent: Cents; prior: boolean; rate?: number; rateMonth?: string; rateSource?: string }
+export type PlanningPerson = { person: 'A' | 'B'; evidence: AnnualFigure[]; gaps: string[]; plan: MonthlyPlan }
+export type PlanningBase = { joint: boolean; balance: Band; taxable: Band; included: Cents }
+
+function projectPerson(year: number, entry: PlanningPerson) {
+  const { person, evidence, plan } = entry
+  const rows = [...plan.income]
+  const gaps = [...entry.gaps]
+  for (const proof of evidence) {
+    if (proof.prior && rows.some(r => r.kind === proof.kind)) continue
+    for (let i = rows.length - 1; i >= 0; i--) if (rows[i]?.kind === proof.kind) rows.splice(i, 1)
+    rows.push({ kind: proof.kind, pay: { cent: proof.cent }, job: '–', percent: 100,
+      from: year + '-01-01', to: year + '-12-31', source: 'annual' })
+  }
+  const estimate = planIncome(year, rows)
+  const base = (kind: IncomeKind) => evidence.find(e => e.kind === kind)?.cent ?? 0
+  const delta = (kind: IncomeKind) => (estimate.annual[kind] ?? 0) - base(kind)
+  if (delta('pension')) gaps.push('pensionTax')
+  if (delta('business')) gaps.push('businessTax')
+  const total = entry.gaps.length ? null : estimate.total
+  return { person, ...estimate, total, issues: [...gaps, ...estimate.issues], delta: asCents(delta('wage') + delta('rent')) }
+}
+
+/** @pure-helper One projection for screen and read-only reports, incorporating the case's credits exactly once. */
+export function projectHousehold(year: number, entries: PlanningPerson[], remaining: number, base?: PlanningBase) {
+  const people = entries.map(person => projectPerson(year, person))
+  const delta = sum(people.map(person => person.delta))
+  const uncertain = people.some((p, i) => p.issues.length && (entries[i]!.plan.income.length || entries[i]!.gaps.length))
+  const balance = !base || uncertain ? null : delta === 0 ? base.balance : planBalance(year, base.joint, base.balance, base.taxable, delta)
+  const saved = sum(entries.map(e => e.plan.saved))
+  const rates = entries.flatMap(e => e.plan.rates)
+  const included = base?.included ?? asCents(0)
+  // Without an explicit replacement list keep payments already included in the running estimate.
+  if (!rates.length && included) rates.push({ due: year + '-01-01', set: included, paid: included })
+  const reserve = reserveSchedule({ balance, included, saved, rates, remaining })
+  return { people, delta, balance, reserve, saved, included }
 }

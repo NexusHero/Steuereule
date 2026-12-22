@@ -1,4 +1,5 @@
-import { DecisionEntry } from '../receipts/DecisionEntry'
+import { OfficeEntry } from './OfficeEntry'
+import { DecisionEntry } from '../receipts/public/DecisionEntry'
 import { type Assignment, useReceiptAssignments } from './useReceiptAssignments'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, ScrollView, View, Text } from 'react-native'
@@ -138,6 +139,7 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
         </Button>
       ) : null}
       <DecisionEntry year={openYear} focus={id => { setActiveFolder('alle'); setUnassigned(false); setFocused(id) }} />
+      <OfficeEntry key={'post-' + openYear} year={openYear} />
       <EvidenceReview key={'review-' + openYear} year={openYear} focus={r => {
         setActiveFolder('alle')
         setUnassigned(false)

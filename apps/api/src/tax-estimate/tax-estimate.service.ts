@@ -774,7 +774,7 @@ function jointChurchTax(first: EstimateInputs, second: EstimateInputs | null) {
 }
 
 /** The Anlage V mask of one object as the core's rental surplus takes it (§ 21 EStG with § 7 Abs. 4 EStG). */
-function rentalSurplus(o: TaxCaseRecords['rentals'][number], taxYear: number): RentalSurplus<Cents> {
+export function rentalSurplus(o: TaxCaseRecords['rentals'][number], taxYear: number): RentalSurplus<Cents> {
   const cents = (field: 'mieteinnahmen' | 'werbungskosten' | 'anschaffungskosten' | 'umlagen' | 'schuldzinsen') => {
     const value = o[field]
     if (value == null || value === 'unklar') return asCents(0)

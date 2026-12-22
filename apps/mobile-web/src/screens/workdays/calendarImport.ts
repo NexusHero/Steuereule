@@ -25,9 +25,7 @@ function classify(event: Event) {
   return labels[0]![0]
 }
 
-function expand(event: Event, scope: Scope, overrides: Set<string>, budget: { left: number }) {
-  const kind = classify(event)
-  if (!kind || /private|confidential/i.test(text(event, 'class')) || /cancelled/i.test(text(event, 'status'))) return null
+function eventTime(event: Event) {
   const start = event.getFirstPropertyValue('dtstart')
   const end = event.getFirstPropertyValue('dtend')
   if (!(start instanceof ICAL.Time) || (end != null && !(end instanceof ICAL.Time)) || event.hasProperty('rdate') || event.hasProperty('duration')) return null
@@ -40,6 +38,15 @@ function expand(event: Event, scope: Scope, overrides: Set<string>, budget: { le
   if (end && (end.isDate !== start.isDate || utc !== end.toString().endsWith('Z'))) return null
   const duration = end ? wall(end) - wall(start) : start.isDate ? oneDay : 1
   if (duration <= 0 || duration > oneDay * 366) return null
+  return { start, duration, utc }
+}
+
+function expand(event: Event, scope: Scope, overrides: Set<string>, budget: { left: number }) {
+  const kind = classify(event)
+  if (!kind || /private|confidential/i.test(text(event, 'class')) || /cancelled/i.test(text(event, 'status'))) return null
+  const timing = eventTime(event)
+  if (!timing) return null
+  const { start, duration, utc } = timing
   const rule = event.getFirstPropertyValue('rrule')
   if (rule != null && (!(rule instanceof ICAL.Recur) || (!rule.count && !rule.until) || (rule.count ?? 1) > 2000 ||
       !['DAILY', 'WEEKLY'].includes(rule.freq) || rule.interval < 1 ||
@@ -47,7 +54,7 @@ function expand(event: Event, scope: Scope, overrides: Set<string>, budget: { le
   const exceptions = new Set(event.getAllProperties('exdate').flatMap(p => p.getValues().map(String)))
   const dates = new Set<string>()
   const iter = rule ? rule.iterator(start) : null
-  for (let recurring = iter ? iter.next() : start; recurring; recurring = iter?.next() ?? null) {
+  for (let recurring: Time | null = iter ? iter.next() : start; recurring; recurring = iter?.next() ?? null) {
     if (--budget.left < 0) throw new RangeError()
     const time = wall(recurring)
     const begin = localDay(time, utc)

@@ -51,7 +51,37 @@ export class YearEndLeverDto {
   @ApiPropertyOptional({ ...moneyCount('cent'), description: '`spende`: the donation the saving is priced for.' }) exampleEur?: Cents
 }
 
+export class AnnualFigureDto {
+  @ApiProperty({ enum: ['wage','rent','pension','business'] }) kind!: 'wage' | 'rent' | 'pension' | 'business'
+  @ApiProperty(moneyCount('cent')) amountEur!: Cents
+  @ApiProperty({ type: Boolean }) prior!: boolean
+  @ApiPropertyOptional({ type: Number }) rate?: number
+  @ApiPropertyOptional({ type: String }) rateMonth?: string
+  @ApiPropertyOptional({ type: String }) rateSource?: string
+}
+
+export class PersonalForecastDto {
+  @ApiProperty({ enum: ['A','B'] }) person!: 'A' | 'B'
+  @ApiProperty({ type: Number }) revision!: number
+  @ApiProperty({ type: () => [AnnualFigureDto] }) evidence!: AnnualFigureDto[]
+  @ApiProperty({ type: [String] }) gaps!: string[]
+  @ApiProperty({ type: [String] }) issues!: string[]
+  @ApiPropertyOptional(moneyCount('cent')) totalEur?: Cents
+}
+
+export class MonthlyForecastDto {
+  @ApiProperty({ type: () => [PersonalForecastDto] }) people!: PersonalForecastDto[]
+  @ApiProperty(moneyCount('cent')) includedEur!: Cents
+  @ApiProperty(moneyCount('cent')) savedEur!: Cents
+  @ApiProperty({ type: Number }) remaining!: number
+  @ApiPropertyOptional({ type: () => EstimateMoneyRangeDto }) balance?: EstimateMoneyRangeDto
+  @ApiPropertyOptional({ type: () => EstimateMoneyRangeDto }) need?: EstimateMoneyRangeDto
+  @ApiPropertyOptional(moneyCount('cent')) openEur?: Cents
+  @ApiPropertyOptional(moneyCount('cent')) paidEur?: Cents
+}
+
 export class YearPreviewDto {
+  @ApiPropertyOptional({ type: () => MonthlyForecastDto }) planning?: MonthlyForecastDto
   @ApiProperty({ type: Number, example: 2026 }) taxYear!: number
   @ApiProperty({ type: String, format: 'date', example: '2026-12-09', description: 'The day the preview is of.' }) asOf!: string
   @ApiProperty({ type: String, format: 'date', example: '2026-12-31', description: 'The last day on which something still counts for the year.' }) deadline!: string

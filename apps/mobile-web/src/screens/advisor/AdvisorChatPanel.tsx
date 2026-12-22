@@ -1,4 +1,4 @@
-import { DecisionEntry } from '../receipts/DecisionEntry'
+import { DecisionEntry } from '../receipts/public/DecisionEntry'
 import { ChatHouseholdSetup } from './ChatHouseholdSetup'
 import { hasHouseholdFacts } from './chatGuidance'
 import { useState } from 'react'
