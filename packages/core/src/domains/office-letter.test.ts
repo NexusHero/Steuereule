@@ -99,3 +99,9 @@ it('keeps a concrete request when a deadline appears inside the same sentence', 
   expect(letter.due).toBe('2026-07-15')
   expect(letter.items.map(t=>t.task)).toEqual([task])
 })
+
+it.each(['Bitte reichen Sie bis zum 15.07.2026 nach:', 'Bitte senden Sie uns bis zum 15.07.2026:', 'Bitte reichen Sie Unterlagen bis zum 15.07.2026 ein:'])('skips a request heading before a list: %s', heading => {
+  const letter = readRequest(['Anforderung 2025\n'+heading+'\n1. Spendenbelege\n2. Zahlungsnachweis\n3. Fahrten'],2025)
+  expect(letter.due).toBe('2026-07-15')
+  expect(letter.items.map(t=>t.task)).toEqual(['Spendenbelege','Zahlungsnachweis','Fahrten'])
+})

@@ -1288,3 +1288,81 @@ it.each([404, 409])('does not retry a stale proposal after HTTP %i', async (stat
   await screen.findByTestId('speichern-fehlgeschlagen')
   expect(screen.queryByText('Erneut versuchen (2)')).toBeNull()
 })
+
+it('renders two sources, one action, a single dismissal and the outstanding filing checks',async()=>{
+  const candidate = {actionId:'sum',person:'A',field:'spenden-betrag',screen:'interview',instance:null,
+    taxYear:2025,prior:null,value:'50',choice:'confirm',label:'Beide Spenden',period:'2025-03',effect:'10,25 €'} as const
+  const docs = ['one','two'].map(id=>({...ASSIGNED,id,fileName:id+'.pdf',assignment:{kind:'zugeordnet' as const,taxYear:2025},
+    processing:{...ASSIGNED.processing,state:'vorschlaege' as const,pending:1,draftsTaxYear:2025},pendingFields:[candidate]}))
+  const dismissed=vi.fn()
+  server.use(receiptInboxHandler(()=>dismissed.mock.calls.length ? [] : docs),
+    http.get('*/v1/steuerjahre/:jahr/bestaetigung',()=>HttpResponse.json({annexes:[{unconfirmed:1}],tasks:[]})),
+    http.get('*/v1/steuerjahre/:jahr/steuerschaetzung',()=>HttpResponse.json({result:{from:100,to:150}})),
+    http.post('*/v1/steuerjahre/:year/advisor/actions/:id/dismiss',({params})=>{
+      dismissed(params.id)
+      return HttpResponse.json({})
+    }))
+  renderReceipts()
+  fireEvent.click(await screen.findByTestId('receipt-decisions'))
+  expect((await screen.findByTestId('decisions-count')).textContent).toMatch(/· 1$/)
+  expect(screen.getAllByText('Beleg im Eingang prüfen')).toHaveLength(2)
+  expect(screen.getAllByTestId('choose-sum')).toHaveLength(1)
+  expect(screen.getByText(/Änderung im Saldo 10,25/)).toBeTruthy()
+  fireEvent.click(screen.getByText('Berechnung, Ausdruck und Abgabe prüfen'))
+  await screen.findByText(/Berechnung möglich .*Abgabe Pflichtbestätigungen prüfen/)
+  fireEvent.click(screen.getByText('Vorschlag verwerfen'))
+  await waitFor(()=>expect(screen.queryByTestId('choose-sum')).toBeNull())
+  expect(dismissed.mock.calls).toEqual([['sum']])
+})
+
+it('recovers after missing confirmation records and displays unconfirmed links separately',async()=>{
+  const doc = {...ASSIGNED,assignment:{kind:'zugeordnet' as const,taxYear:2025}}
+  mockReceipts([doc])
+  let failed=true
+  server.use(http.get('*/v1/steuerjahre/:jahr/bestaetigung',()=>failed ? new HttpResponse(null,{status:503}) :
+    HttpResponse.json({annexes:[],tasks:[],receiptLinks:[
+      {confirmed:false,screen:'interview',field:'spenden-betrag',instance:null,receiptId:doc.id}
+    ]})))
+  renderReceipts()
+  fireEvent.click(await screen.findByTestId('receipt-decisions'))
+  const retry=await screen.findByText('Einige Angaben fehlen. Bitte später erneut prüfen.')
+  failed=false
+  fireEvent.click(retry)
+  await screen.findByTestId('decisions-count')
+  fireEvent.click(screen.getByText('Berechnung, Ausdruck und Abgabe prüfen'))
+  await screen.findByText(/Berechnung .*Ausdruck .*Abgabe /)
+  fireEvent.click(screen.getByText('Beleg im Eingang prüfen'))
+  expect(screen.queryByTestId('decisions-count')).toBeNull()
+})
+
+it('checks bank ownership, rent per property, zero costs and the CHF source for a single filer',async()=>{
+  const ref = {actionId:'row',person:'A',taxYear:2025,label:'Zeile',instance:null} as const
+  const doc:ReceiptResponseDto={...ASSIGNED,assignment:{kind:'zugeordnet',taxYear:2025},holders:['A'],holderTaxYear:2025,
+    filledFields:[{...ref,screen:'chLohnausweis',field:'bruttolohn-total',value:'1234.56'}]}
+  mockReceipts([doc,{...doc,id:'rent',fileName:'rent.pdf',kind:'Sonstiges',filledFields:[
+    {...ref,screen:'vermietung',field:'mieteinnahmen',value:'800',instance:'apartment'},
+    {...ref,screen:'interview',field:'spenden-betrag',value:'0'},
+    {...ref,screen:'rente',field:'jahresbetrag',value:'5100'},
+  ]},{...doc,id:'copy',fileName:'copy.pdf',duplicateOf:{id:doc.id,fileName:doc.fileName,uploadedAt:'2026-03-04'}}])
+  server.use(
+    http.get('*/v1/steuerjahre/:jahr/kopplung',()=>HttpResponse.json({filingType:'einzeln'})),
+    http.get('*/v1/steuerjahre/:jahr/interview',()=>HttpResponse.json({answers:{job:'Angestellt',ausland:'Ja, in die Schweiz',spenden:'Ja','spenden-betrag':'0'}})),
+    http.get('*/v1/steuerjahre/:jahr/ch-lohnausweis',()=>HttpResponse.json({
+      items:[{kind:'Bruttolohn',amountChf:1234.56,amountEur:1234.56,exchangeRate:{mode:'amtlich',month:'2025-01',rate:1}}],
+      nGre:{familienzulagenChf:125,familienzulagenImBruttolohn:false},
+    })),
+    http.get('*/v1/steuerjahre/:jahr/rente',()=>HttpResponse.json({jahresbetrag:{kind:'erfasst',value:5100}})),
+    http.get('*/v1/steuerjahre/:jahr/arbeitsweg',()=>HttpResponse.json({inputs:{periodFrom:'12.03.2025',periodTo:'30.11.2025'}})),
+    http.get('*/v1/steuerjahre/:jahr/kapital',()=>HttpResponse.json({inhaber:'gemeinsam',kapitalertraege:{kind:'erfasst',value:90}})),
+    http.get('*/v1/steuerjahre/:jahr/vermietung',()=>HttpResponse.json({properties:[
+      {id:'apartment',strasse:'Musterweg',mieteinnahmen:{kind:'erfasst',value:800}},{id:'empty',strasse:''},
+    ]})))
+  renderReceipts()
+  fireEvent.click(await screen.findByTestId('review-evidence'))
+  await screen.findByText(/Mieteinnahmen · Musterweg/)
+  await screen.findByText(/Rentenbeleg 1 · 5.100/)
+  await screen.findByText(/separat ausgewiesen/)
+  expect(screen.getByText(/Kapitalerträge · Gemeinsam/)).toBeTruthy()
+  expect(screen.getByText(/Betrag null/)).toBeTruthy()
+  expect(screen.getAllByTestId('locate-'+doc.id+'-bruttolohn-total')).toHaveLength(1)
+})

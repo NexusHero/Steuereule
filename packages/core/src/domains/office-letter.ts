@@ -38,9 +38,10 @@ export function readRequest(pages: readonly string[], year: number): OfficeLette
   const years = [...new Set(lines.filter(l => /steuer|veranlagung|jahr|zeitraum/i.test(l.text)).flatMap(l =>
     [...l.text.matchAll(/(?<![.\d])20\d\d\b/g)].map(m => Number(m[0]))))].sort()
   const items = new Map<string, RequestItem>()
-  if (kind === 'request') for (const l of lines) {
+  if (kind === 'request') for (const [index,l] of lines.entries()) {
+    const heading = l.text.endsWith(':') && /^(?:[-•–*]|\d{1,2}[).])/.test(lines[index+1]?.text ?? '')
     const task = /^(?:[-•–*]|\d{1,2}[).])\s*(.+)$/u.exec(l.text)?.[1] ??
-      (/^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !/folgende/i.test(l.text) ? l.text : '')
+      (/^bitte (reichen|legen|senden|erläutern|weisen|übersenden)/i.test(l.text) && !heading && !/folgende/i.test(l.text) ? l.text : '')
     if (task && !items.has(task) && items.size < limits.items) items.set(task, requestItem(task, l.page, l.text))
   }
   return { year, kind, years, confirmed:false, ...deadline(lines),

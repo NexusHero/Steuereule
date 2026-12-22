@@ -25,6 +25,16 @@ function asEuro(row: PlannedIncome, days = 1, duration = 1) {
   return 'cent' in pay ? scaled : convertRappen(asRappen(scaled), pay.rate!)
 }
 
+// Preserve the dates on a partial-year certificate as a covered interval.
+// A generic full-year total supplies no evidence about the month of the switch.
+function employmentPeriods(rows: PlannedIncome[]) {
+  return rows.flatMap(row => {
+    if (row.source !== 'annual') return [row]
+    if (row.from.endsWith('-01-01') && row.to.endsWith('-12-31')) return []
+    return [{...row,source:'plan' as const}]
+  })
+}
+
 function sliceMonth(year: number, month: number, rows: PlannedIncome[], covered: Set<string>, prior?: Cents) {
   const end = new Date(Date.UTC(year, month, 0))
   const to = end.toISOString().slice(0, 10)
@@ -74,8 +84,9 @@ export function planIncome(year: number, inputs: readonly PlannedIncome[], fallb
     const confirmed = proof.map(r => asEuro(r))
     if (jobs.size !== proof.length) issues.add('overlap')
     if (confirmed.includes(null)) issues.add('rate')
+    const periods = employmentPeriods(rows)
     const figures = months.map((month, i) => {
-      const slice = sliceMonth(year, i + 1, rows, jobs, proof.length ? undefined : fallback[kind])
+      const slice = sliceMonth(year, i + 1, periods, jobs, proof.length ? undefined : fallback[kind])
       if (slice.issue) issues.add(slice.issue)
       month.amount = asCents(month.amount + (slice.amount ?? 0))
       if (slice.projected) month.projected = true
@@ -145,8 +156,8 @@ function projectPerson(year: number, entry: PlanningPerson) {
     }
     const restrict = proof.kind === 'wage' && jobs.size > 1 && proof.currency !== 'both'
     for (const row of matching) if (!restrict || actual.has(row.job)) {
-      if (row.source === 'annual') rows.splice(rows.indexOf(row),1)
-      else rows[rows.indexOf(row)] = {...row,job:''}
+      const i = rows.indexOf(row)
+      rows.splice(i,1,...employmentPeriods([row]).map(period=>({...period,job:''})))
     }
     rows.push({ kind: proof.kind, pay: { cent: proof.cent }, job: '', percent: FULL_PERCENT,
       from: year + '-01-01', to: year + '-12-31', source: 'annual' })

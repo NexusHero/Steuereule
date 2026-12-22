@@ -104,3 +104,17 @@ it('does not project the previous employer into two months already covered by th
   expect(report.people[0]!.total).toBe(3499800)
   expect(report.people[0]!.months[10]?.projected).toBe(false)
 })
+
+it('respects the employment interval on an annual certificate without needing a monthly plan',()=>{
+  const first:PlannedIncome={...salary,job:'Old',pay:{cent:asCents(200000)},to:'2026-10-31'}
+  const second:PlannedIncome={...salary,job:'New',source:'annual',from:'2026-11-01',to:'2026-12-31',
+    pay:{rappen:asRappen(400000),rate:1.10,rateSource:'document'}}
+  for (const income of [[first,second],[second,first]]) {
+    expect(planIncome(2026,income).total).toBe(2440000)
+    const result = projectHousehold(2026,[{person:'A',gaps:[],plan:{income,rates:[],saved:asCents(0)},
+      evidence:[{kind:'wage',prior:false,cent:asCents(440000),currency:'CHF'}]}],2)
+    expect(result.people[0]!.total).toBe(2440000)
+  }
+  expect(planIncome(2026,[first,{...second,to:'2026-11-30'}]).total).toBe(2440000)
+  expect(planIncome(2026,[{...first,from:'2026-07-01'},{...second,from:'2026-01-01',to:'2026-06-30'}]).total).toBe(1640000)
+})

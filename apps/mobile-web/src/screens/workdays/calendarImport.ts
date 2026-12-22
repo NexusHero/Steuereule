@@ -55,7 +55,9 @@ function recurrenceIterator(rule: InstanceType<typeof ICAL.Recur> | null, start:
   if (!utc && rule?.until?.toString().endsWith('Z')) {
     rule.until = ICAL.Time.fromDateTimeString(localKey(rule.until.toString()))
   }
-  return rule ? rule.iterator(start) : null
+  // Compare civil times on both sides, even if a VTIMEZONE supplies an offset.
+  const seed = utc || start.isDate ? start : ICAL.Time.fromDateTimeString(start.toString())
+  return rule ? rule.iterator(seed) : null
 }
 
 function expand(event: Event, scope: Scope, overrides: Set<string>, budget: { left: number }) {

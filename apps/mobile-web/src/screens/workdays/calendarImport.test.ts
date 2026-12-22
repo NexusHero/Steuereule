@@ -34,3 +34,20 @@ it.each([['070000',4],['065959',3]] as const)('compares UNTIL in the zone of the
   expect(result.days).toHaveLength(count)
   expect(result.skipped).toBe(0)
 })
+
+it.each([
+  ['20250323T090000','20250413T065959Z',3],
+  ['20250323T090000','20250413T070000Z',4],
+  ['20251012T090000','20251102T075959Z',3],
+  ['20251012T090000','20251102T080000Z',4],
+] as const)('compares UTC cutoff once even with embedded VTIMEZONE %s %s', (start, end, count) => {
+  const zone = [
+    'BEGIN:VTIMEZONE','TZID:Europe/Zurich','BEGIN:DAYLIGHT','DTSTART:19700329T020000',
+    'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU','TZOFFSETFROM:+0100','TZOFFSETTO:+0200','END:DAYLIGHT',
+    'BEGIN:STANDARD','DTSTART:19701025T030000','RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU',
+    'TZOFFSETFROM:+0200','TZOFFSETTO:+0100','END:STANDARD','END:VTIMEZONE',
+  ]
+  const data = ['BEGIN:VCALENDAR','VERSION:2.0',...zone,'BEGIN:VEVENT','UID:job','SUMMARY:Büro',
+    'DTSTART;TZID=Europe/Zurich:'+start,'RRULE:FREQ=WEEKLY;UNTIL='+end,'END:VEVENT','END:VCALENDAR']
+  expect(calendarImport(data.join('\r\n'), {from:'2025-01-01', to:'2025-12-31', job:1, country:'CH'}).days).toHaveLength(count)
+})

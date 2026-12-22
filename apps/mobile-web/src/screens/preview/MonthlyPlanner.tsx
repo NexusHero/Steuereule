@@ -135,8 +135,8 @@ function Income({ year, data, change, onTry, locked }: Edit & { onTry: (month: n
   }
   const regular = source === 'actual' || source === 'plan'
   function apply(sim: boolean) {
-    const from = source === 'annual' ? year + '-01-01' : dateIn(fields.from, year)
-    const to = source === 'bonus' ? from : source === 'annual' || sim ? year + '-12-31' : dateIn(fields.until, year)
+    const from = dateIn(fields.from, year)
+    const to = source === 'bonus' ? from : sim ? year + '-12-31' : dateIn(fields.until, year)
     const cash = read(fields.pay)
     const percent = regular && kind === 'wage' ? Number(fields.percent) : 100
     const rate = fields.rateLabel ? Number(fields.rateLabel.replace(',','.')) : null
@@ -158,7 +158,7 @@ function Income({ year, data, change, onTry, locked }: Edit & { onTry: (month: n
     </View>)}
     <View style={rowStyle}>{planningKinds.map(k => <Chip key={k} active={k===kind} onPress={() => setKind(k)}>{t(`monthly.${k}`)}</Chip>)}</View>
     <View style={rowStyle}>{(['actual','plan','annual','bonus'] as const).map(s => <Chip key={s} active={s===source} onPress={() => setSource(s)}>{t(`monthly.${s}`)}</Chip>)}</View>
-    {field('job')}{source !== 'annual' && field('from')}{regular && field('until')}
+    {field('job')}{field('from')}{source !== 'bonus' && field('until')}
     <View style={rowStyle}>{['EUR','CHF'].map(s => <Chip key={s} active={(s==='CHF')===chf} onPress={() => swiss(s==='CHF')}>{s}</Chip>)}</View>
     {regular && kind === 'wage' && <Text style={style}>{t('monthly.period')}</Text>}
     {field('pay')}{regular && kind === 'wage' && field('percent')}
