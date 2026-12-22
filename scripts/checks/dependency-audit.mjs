@@ -25,6 +25,7 @@ export function evaluate(report, today = new Date().toISOString().slice(0, 10), 
 
   for (const advisory of Object.values(report.advisories ?? {})) {
     if (!BLOCKING.has(advisory.severity)) continue
+    if (!hasPaths(advisory)) throw new Error('Incomplete dependency paths for blocking advisory')
     const paths = advisory.findings.flatMap((finding) => finding.paths)
     const open = paths.filter((path) => !allowlist.some((rule) => rule.expires >= today && rule.pattern.test(path)))
     if (open.length > 0) {
@@ -58,17 +59,40 @@ export function resultRecord({ blocking, accepted, expired }, report, allowlist 
   }
 }
 
+const emptyCounts = () => ({ critical: 0, high: 0, moderate: 0, low: 0, info: 0 })
+
+function hasPaths(item) {
+  return Array.isArray(item?.findings) && item.findings.length > 0 && item.findings.every(finding =>
+    Array.isArray(finding?.paths) && finding.paths.length > 0 && finding.paths.every(path => typeof path === 'string' && path.trim().length > 0))
+}
+
+// pnpm reports one finding per affected version. Reconcile each tree before combining them.
+// Otherwise a missing advisory or an empty list of paths can look like a fully allowlisted finding.
+function checkedAudit(report, dir) {
+  const invalid = new Error(`Invalid dependency audit for ${dir}`)
+  const counts = report?.metadata?.vulnerabilities
+  const entries = report?.advisories
+  if (report?.error || !entries || typeof entries !== 'object' || Array.isArray(entries) || !counts) throw invalid
+  const actual = emptyCounts()
+  for (const item of Object.values(entries)) {
+    if (!hasPaths(item) || !Object.hasOwn(actual, item.severity)) throw invalid
+    actual[item.severity] += item.findings.length
+  }
+  if (Object.keys(counts).length !== Object.keys(actual).length) throw invalid
+  if (Object.keys(actual).some(level => actual[level] !== counts[level])) throw invalid
+  return { counts, items: Object.values(entries) }
+}
+
 // The store release CLI intentionally lives outside the workspace (ADR-0122).
 // Preserve both dependency paths when the advisory is present in both lockfiles.
 export function auditLockfiles(read) {
   const advisories = []
-  const vulnerabilities = { critical: 0, high: 0, moderate: 0, low: 0, info: 0 }
+  const vulnerabilities = emptyCounts()
   for (const dir of ['.', 'tools/eas-cli']) {
     const report = read(dir === '.' ? AUDIT_ARGS : ['--dir', dir, '--ignore-workspace', ...AUDIT_ARGS])
-    const counts = report?.metadata?.vulnerabilities
-    if (report?.error || !report?.advisories || !counts) throw new Error(`Invalid dependency audit for ${dir}`)
-    for (const level of Object.keys(vulnerabilities)) vulnerabilities[level] += counts[level] ?? 0
-    for (const item of Object.values(report.advisories)) {
+    const { counts, items } = checkedAudit(report, dir)
+    for (const level of Object.keys(vulnerabilities)) vulnerabilities[level] += counts[level]
+    for (const item of items) {
       const findings = item.findings.map(finding => ({
         ...finding,
         paths: finding.paths.map(path => dir === '.' ? path : dir + '>' + path.replace(/^\.>/, '')),
@@ -83,13 +107,21 @@ function readAudit(args) {
   // pnpm is the repository's own package manager, found on PATH like every other command of the pipeline; the
   // arguments are fixed and no shell is involved.
   const run = spawnSync('pnpm', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) // NOSONAR javascript:S4036
-  // pnpm exits non-zero whenever it finds anything; the JSON on stdout is the result.
+  return parseAudit(run)
+}
+
+// pnpm audit --json exits with 1 exactly when it returns advisories.
+export function parseAudit(run) {
+  if (run.error || run.signal || ![0, 1].includes(run.status)) throw new Error('pnpm audit did not finish normally')
+  let report
   try {
-    return JSON.parse(run.stdout)
+    report = JSON.parse(run.stdout)
   } catch {
-    console.error(`dependency-audit: pnpm audit gave no JSON (exit ${run.status}).\n${run.stderr}`)
-    process.exit(2)
+    throw new Error('pnpm audit did not return JSON')
   }
+  const entries = report?.advisories
+  if (!entries || run.status !== Number(Object.keys(entries).length > 0)) throw new Error('Inconsistent pnpm audit result')
+  return report
 }
 
 function main() {
