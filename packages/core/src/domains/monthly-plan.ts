@@ -27,8 +27,11 @@ function asEuro(row: PlannedIncome, days = 1, duration = 1) {
 
 type Period = PlannedIncome & { certified?: boolean }
 const fullYear = (row: PlannedIncome) => row.from.endsWith('-01-01') && row.to.endsWith('-12-31')
-const adjacent = (date: string, offset: -1 | 1) =>
-  new Date(Date.parse(date) + offset * 86400000).toISOString().slice(0, 10)
+function adjacent(date: string, offset: -1 | 1) {
+  const day = new Date(date)
+  day.setUTCDate(day.getUTCDate() + offset)
+  return day.toISOString().slice(0, 10)
+}
 
 // A partial certificate supersedes only the intersection of its dates with
 // this job's pay. Preserve other dates, including one-off payments.

@@ -125,9 +125,10 @@ it('never loses months outside the certificate, even when the default job number
     pay:{rappen:asRappen(400000),rate:1.10,rateSource:'document'}}
   for(const period of [janOct,{...janOct,to:'2026-12-31'}]) {
     for(const proof of [yearEnd,{...yearEnd,pay:{cent:asCents(440000)}}]) {
-      const income = [period,proof,{...janOct,source:'bonus' as const,from:janOct.to}]
+      const bonus:PlannedIncome={...janOct,source:'bonus',from:janOct.to}
+      const income = [period,proof,bonus]
       expect(planIncome(2026,income).total).toBe(2640000)
-      expect(planIncome(2026,income.toReversed()).total).toBe(2640000)
+      expect(planIncome(2026,[bonus,proof,period]).total).toBe(2640000)
     }
   }
   expect(planIncome(2026,[janOct,yearEnd]).total).toBe(2440000)
