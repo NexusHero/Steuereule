@@ -1,3 +1,4 @@
+import { MAX_PREVIEW_RENT_EUR } from '../common/product-limits'
 import { asCents, centsFromEuro, euroFromCents, percentOfCents, FULL_PERCENT, WHOLE_EURO, type Cents } from '../common/cents'
 import { calculate, type Item } from './calculation'
 import type { IncomeType } from './income-types'
@@ -349,7 +350,7 @@ export function shareOfRental(surplus: Cents, percent: string | null | undefined
 
 /** @pure-helper Monthly entries may have cents, but the rental form accepts whole annual euros only. */
 export function annualRentEuros(amount: Cents, months: number): number | null {
-  if (!Number.isInteger(months) || months < 1 || months > 12 || amount < 0 || amount > 9_999_999 * WHOLE_EURO) return null
+  if (!Number.isInteger(months) || months < 1 || months > 12 || amount < 0 || amount > MAX_PREVIEW_RENT_EUR * WHOLE_EURO) return null
   const total = amount * months
-  return total % WHOLE_EURO === 0 && total <= 9_999_999 * WHOLE_EURO ? total / WHOLE_EURO : null
+  return total % WHOLE_EURO === 0 && total <= MAX_PREVIEW_RENT_EUR * WHOLE_EURO ? total / WHOLE_EURO : null
 }

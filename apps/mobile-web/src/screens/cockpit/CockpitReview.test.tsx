@@ -181,4 +181,18 @@ describe('Cockpit review and preview', () => {
     expect(screen.queryByTestId('review-accept')).toBeNull()
     expect(preview).not.toHaveBeenCalled()
   })
+
+  it('flags a stored rental disagreement but lets the owner verify an annual correction', async () => {
+    const field = { screen: 'vermietung', field: 'mieteinnahmen', value: '1200', taxYear: year, person: 'A', instance: 'one' }
+    setup([
+      get('vermietung', { properties: [{ id: 'one', mieteinnahmen: { kind: 'erfasst', value: 14400 } }], status: { kind: 'bestimmt' } }),
+      http.get('*/v1/belege', () => HttpResponse.json({ items: [{ id: 'contract', pendingFields: [field], hasFile: true }], nextCursor: null, counts: { total: 1, open: 0, unassigned: 0, folders: {}, proposals: [] } })),
+      http.post(api + 'steuerschaetzung/vorschau', () => HttpResponse.json(estimate, { headers: { 'x-case-revision': 'v1' } })),
+    ])
+    fireEvent.click(await screen.findByTestId('cockpit-review-now'))
+    fireEvent.change(await screen.findByTestId('review-rent'), { target: { value: '10800' } })
+    expect(await screen.findByTestId('review-rent-warning')).toBeTruthy()
+    expect(await screen.findByTestId('review-impact')).toBeTruthy()
+    expect(screen.getByTestId('review-accept').hasAttribute('disabled')).toBe(false)
+  })
 })

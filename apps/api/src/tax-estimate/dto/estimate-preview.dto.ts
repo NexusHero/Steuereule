@@ -1,4 +1,4 @@
-import { WHOLE_EURO, type Cents } from '@steuereule/core'
+import { MAX_PREVIEW_RENT_EUR, WHOLE_EURO, type Cents } from '@steuereule/core'
 import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 import { IsBoolean, IsIn, IsInt, IsString, IsDivisibleBy, Max, Min, Length, ValidateIf } from 'class-validator'
@@ -36,7 +36,7 @@ export class EstimatePreviewDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsInt()
   @Min(0)
-  @Max(9_999_999 * WHOLE_EURO)
+  @Max(MAX_PREVIEW_RENT_EUR * WHOLE_EURO)
   @IsDivisibleBy(WHOLE_EURO)
   annualRent?: Cents
 }

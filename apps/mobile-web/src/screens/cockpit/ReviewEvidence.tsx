@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Text } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
-import { Button, useTheme } from '@steuereule/ui'
 import { getReceiptControllerListQueryKey, type ReceiptLinkDto, type ReceiptFilledFieldDto, type ReceiptResponseDto } from '@steuereule/api-client'
 import { readReceiptInbox } from '../../lib/receipts/useReceiptInbox'
 import { APP_NS } from '../../i18n/resources'
@@ -40,27 +38,33 @@ function evidenceFor(year: number, item: Topic, links: ReceiptLinkDto[], docs: R
   return { receipts, fields }
 }
 
+export function useReviewSources(year: number, topics: Topic[], links: ReceiptLinkDto[]) {
+  const enabled = topics.some(row => row.data.kind !== 'days')
+  const query = useQuery({ queryKey: [...getReceiptControllerListQueryKey(), 'cockpit', year], queryFn: readReceiptInbox,
+    enabled, retry: false, gcTime: 0 })
+  const documents = query.data ?? []
+  function savedConflict(row: Topic) {
+    const data = row.data
+    if (data.kind === 'days') return false
+    const saved = data.kind === 'rent' ? data.field.value : data.saved
+    if (saved == null) return false
+    return evidenceFor(year, row, links, documents).fields.some(field => contradicts(field, saved))
+  }
+  return { documents, savedConflict, pending: enabled && (query.isPending || query.isFetching), failed: enabled && query.isError, retry: query.refetch }
+}
+
 interface Props {
+  documents: ReceiptResponseDto[]
   item: Topic
   links: ReceiptLinkDto[]
   year: number
   children: (conflict: (value: number | boolean) => boolean) => ReactNode
 }
 
-export function ReviewEvidence({ item, links, year, children }: Props) {
+export function ReviewEvidence({ item, links, year, documents, children }: Props) {
   const { t: tr } = useTranslation(APP_NS)
-  const theme = useTheme()
   const [open, select] = useState<string | null>(null)
-  const check = item.data.kind !== 'days'
-  const docs = useQuery({ queryKey: [...getReceiptControllerListQueryKey(), 'cockpit', year], queryFn: readReceiptInbox,
-    enabled: check, retry: false, gcTime: 0 })
-  const note = { ...theme.type.body, color: theme.color.tinte }
-  if (check && docs.isError) return <>
-    <Text style={note} accessibilityRole="alert">{tr('cockpit.reading.unavailable')}</Text>
-    <Button variant="ghost" onPress={() => void docs.refetch()}>{tr('cockpit.reading.retry')}</Button>
-  </>
-  if (check && (docs.isPending || docs.isFetching)) return <Text style={note}>{tr('cockpit.reading.loading')}</Text>
-  const { receipts, fields } = evidenceFor(year, item, links, docs.data ?? [])
+  const { receipts, fields } = evidenceFor(year, item, links, documents)
   return <>
     {Array.from(receipts, ([id, confirmed], index) => {
       const title = tr('cockpit.reading.evidence', { number: index + 1 })

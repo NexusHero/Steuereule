@@ -22,6 +22,25 @@ import {
   saveMasterData,
 } from './helpers/scenario-harness.mjs'
 
+/** REQ-001. A correction is a proposal until accepted and undo must restore the printed case. */
+async function checkCommutePreview(page) {
+  const ui = id => page.getByTestId(id)
+  const amount = ui('cockpit-erstattung-betrag')
+  const original = await amount.innerText()
+  await ui('cockpit-read').click()
+  await ui('review-days-A-1').click()
+  await ui('review-custom').click()
+  await ui('review-number').fill('195')
+  await ui('review-impact').waitFor({ timeout: 10_000 })
+  if ((await amount.innerText()) !== original) fail('Scenario 01: a preview changed the saved estimate')
+  await ui('review-accept').click()
+  await ui('review-undo').waitFor({ timeout: 10_000 })
+  if ((await amount.innerText()) === original) fail('Scenario 01: accepting fewer journeys did not change the estimate')
+  await ui('review-undo').click()
+  await ui('cockpit-read').waitFor({ timeout: 10_000 })
+  if ((await amount.innerText()) !== original) fail('Scenario 01: undo did not restore the estimate')
+}
+
 export async function runScenario01(browser, webOrigin, sql, { onFirstPrint } = {}) {
   console.log('\n--- Scenario 01: Lena Hoffmann (single, DE employee, commute, donations) ---')
   const ctx = await newContextAtBreakpoint(browser, 'l', { acceptDownloads: true })
@@ -120,6 +139,7 @@ export async function runScenario01(browser, webOrigin, sql, { onFirstPrint } = 
   await page.locator('[data-testid="stammdaten-zurueck"]').click()
 
   await assertEstimate(page, 'Scenario 01', { direction: 'Erstattung', contains: s1.expectedEstimate.targetRefund, shown: '2.037–2.187 €' })
+  await checkCommutePreview(page)
 
   unlockTaxYearInDb(sql, s1.email, s1.year)
 

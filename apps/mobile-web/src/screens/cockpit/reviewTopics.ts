@@ -38,7 +38,7 @@ function routes(tr: Tr, year: number, person: Person, inputs: CommuteInputsDto, 
   const days = calendar && 'days' in calendar ? calendar.days : []
   const counts = attendance(days)
   const split = !!inputs.secondFrom
-  const calculatedWays = split ? commuteCalendarByWay(year, {
+  const calculatedWays = split && derived !== undefined ? commuteCalendarByWay(year, {
     ...inputs, workdays: ISO_WEEKDAYS.filter(day => inputs.workdays?.includes(day)),
   }) : null
   return (split ? [1, 2] : [1]).map(number => {

@@ -3337,7 +3337,7 @@
       "evidenceCheck": "Check assignment",
       "evidenceOK": "Assignment confirmed",
       "autoDays": "{{route}} · The calculation uses {{value}}.",
-      "distance": "My one-way trip is {{km}} km.",
+      "distance": "My one-way trip is {{km}} km.",
       "dayIssue": "Some calendar entries still need checking.",
       "deferred": "Deferred · {{topic}}",
       "withheld": "Church tax withheld",
@@ -3345,8 +3345,9 @@
       "costs": "{{property}} · I entered expenses of {{value}}.",
       "unavailable": "Some sources could not be loaded.",
       "loading": "Checking sources …",
-      "rentConflict": "The receipt shows a different rent. Check the rental period and payments. This question stays open.",
-      "chConflict": "A document contradicts this answer. Check the salary certificate and payslip. This remains open."
+      "rentConflict": "A document shows a different amount. Check the rental period and confirm only the annual rent actually received.",
+      "chConflict": "A document contradicts this answer. Check the salary certificate and payslip. This remains open.",
+      "checkSource": "A document differs from your entry. Check both before continuing."
     },
     "eingereichtStand": "Your {{jahr}} return has already been filed. You can review your assessment here when it arrives.",
     "filedDetails": "Review personal details for future returns",

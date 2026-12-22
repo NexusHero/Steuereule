@@ -71,7 +71,7 @@ function RentChoice(props: Props) {
   const cents = parseGermanCents(text)
   const annual = cents !== null && Number.isSafeInteger(cents) && count !== null ? annualRentEuros(asCents(cents), count) : null
   const label = tr(monthly ? 'cockpit.reading.monthly' : 'cockpit.reading.annual') + ' (€)'
-  const style = { ...t.type.label, color: t.color.tinte }
+  const style = { ...t.type.label, color: t.color.tinte, fontVariant: ['tabular-nums'] as ['tabular-nums'] }
   return <>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
       {[false, true].map(mode => <Chip key={String(mode)} active={monthly === mode} testID={mode ? 'review-monthly' : 'review-annual'} onPress={() => {
@@ -98,6 +98,7 @@ function Proposal({ item, year, estimate, onDone, contradiction, change }: Props
   const message = useApiFailureMessage()
   const [ready, setReady] = useState(false)
   const conflict = contradiction(change.after)
+  const blocked = conflict && change.key !== 'rent'
   const unchanged = change.key === 'rent' ? change.before.kind === 'erfasst' && change.before.value === change.after : change.before === change.after
   useEffect(() => {
     const timer = setTimeout(() => setReady(true), 250)
@@ -107,7 +108,7 @@ function Proposal({ item, year, estimate, onDone, contradiction, change }: Props
   const proposal = useQuery({
     queryKey: ['cockpit-preview', year, item.id, change],
     queryFn: ({ signal }) => previewChange(year, change, signal),
-    enabled: ready && !unchanged && !conflict, retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: false,
+    enabled: ready && !unchanged && !blocked, retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: false,
   })
   const save = useMutation({
     mutationFn: async () => {
@@ -123,13 +124,14 @@ function Proposal({ item, year, estimate, onDone, contradiction, change }: Props
   })
   const error = save.error ?? proposal.error
   const text = { ...t.type.body, color: t.color.tinte, fontVariant: ['tabular-nums'] as ['tabular-nums'] }
-  if (conflict) return <Text testID="review-conflict" accessibilityRole="alert" style={text}>{tr(change.key === 'rent' ? 'cockpit.reading.rentConflict' : 'cockpit.reading.chConflict')}</Text>
+  if (blocked) return <Text testID="review-conflict" accessibilityRole="alert" style={text}>{tr('cockpit.reading.chConflict')}</Text>
   if (error) return <>
     <Text accessibilityRole="alert" style={text}>{error instanceof StaleReview ? tr('cockpit.reading.stale') : message(error)}</Text>
     <Button variant="ghost" onPress={() => { save.reset(); void proposal.refetch() }}>{tr('cockpit.reading.retry')}</Button>
   </>
   const preview = proposal.isFetching ? null : proposal.data
   return <>
+    {conflict && <Text testID="review-rent-warning" accessibilityRole="alert" style={text}>{tr('cockpit.reading.rentConflict')}</Text>}
     {preview && <View testID="review-impact" accessibilityLiveRegion="polite" style={{ gap: t.space.s1, padding: t.space.s3, backgroundColor: t.color.flaeche, borderRadius: t.radius.m }}>
       <Text style={{ ...t.type.labelStrong, color: t.color.tinte }}>{tr('cockpit.reading.preview')}</Text>
       <Text style={text}>{preview.result.result ? estimatedBalance(preview.result.result, tr) : tr('cockpit.reading.noFigure')}</Text>

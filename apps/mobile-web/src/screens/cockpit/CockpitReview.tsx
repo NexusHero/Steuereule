@@ -1,5 +1,5 @@
 import { estimateMissingItems, missingItemText } from './cockpitFormat'
-import { ReviewEvidence } from './ReviewEvidence'
+import { ReviewEvidence, useReviewSources } from './ReviewEvidence'
 import { Reading } from './Reading'
 import { useQueryClient } from '@tanstack/react-query'
 import { invalidateTaxYear, type ReceiptLinkDto, type TaxEstimateDto } from '@steuereule/api-client'
@@ -32,7 +32,8 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
   const a = useCalendar(year, 'A', !filed && !!facts.commute?.inputs)
   const b = useCalendar(year, 'B', !filed && !!facts.partner?.joint && !facts.partner.pending && !!facts.partner.commute?.inputs)
   const topics = reviewTopics(tr, year, facts, a.payload, b.payload)
-  const [resolved, setResolved] = useState<string[]>([])
+  const proof = useReviewSources(year, topics, receipts)
+  const [resolved, setResolved] = useState<Record<string, string>>({})
   const [deferred, setDeferred] = useState<string[]>([])
   const [why, setWhy] = useState(false)
   const [dates, setDates] = useState(false)
@@ -48,11 +49,16 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
   }
   const last = history[0]
   const reversible = history.find(entry => entry.change && entry.revision)
-  const signature = (row: Topic) => JSON.stringify([row.id, row.value, row.data])
+  const signature = (row: Topic, decision?: Decision) => {
+    const data = row.data
+    const value = decision?.after ?? row.value
+    if (data.kind === 'days') return JSON.stringify([value, data.count, data.distance, data.dates, data.unresolved])
+    return JSON.stringify([value, data.kind === 'allowance' ? data.amount : data.propertyId])
+  }
   function record(decision: Decision) {
     setHistory([decision, ...history])
     const selected = topics.find(row => row.id === decision.id)
-    if (selected) setResolved([...resolved, signature(selected)])
+    if (selected) setResolved({ ...resolved, [decision.id]: signature(selected, decision) })
     setDeferred(deferred.filter(id => id !== decision.id))
     setFailure('')
     setView('saved')
@@ -65,20 +71,21 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
       await writeChange(year, previous.change, previous.revision, true)
       await invalidateTaxYear(client, year)
       setHistory([{ ...previous, before: previous.after, after: previous.before, change: null, revision: null }, ...history.map(item => ({ ...item, revision: null }))])
-      setResolved([])
+      setResolved({ ...resolved, [previous.id]: '' })
       setDeferred(deferred.filter(id => id !== previous.id))
       setView('home')
     } catch (reason) { setFailure(reason instanceof StaleReview ? tr('cockpit.reading.stale') : message(reason)) }
     finally { setRestoring(false) }
   }
-  const first = topics.find(row => row.needsCheck && !deferred.includes(row.id) && !resolved.includes(signature(row)))
+  const needsCheck = (row: Topic) => row.needsCheck || proof.savedConflict(row)
+  const first = topics.find(row => needsCheck(row) && !deferred.includes(row.id) && resolved[row.id] !== signature(row))
   const selected = topics.find(row => row.id === view)
   const overline = { ...t.type.small, color: t.color.tinte2 }
   const heading = { ...t.type.headline, color: t.color.tinte }
-  const body = { ...t.type.body, color: t.color.tinte2 }
+  const body = { ...t.type.body, color: t.color.tinte2, fontVariant: ['tabular-nums'] as ['tabular-nums'] }
   const back = <Button variant="ghost" onPress={() => setView('home')}>{tr('cockpit.reading.back')}</Button>
   const sources = onOpenReceipts && <ReviewRow testID="cockpit-sources" label={tr('cockpit.reading.source')} onPress={onOpenReceipts} />
-  const postponed = topics.filter(row => row.needsCheck && deferred.includes(row.id))
+  const postponed = topics.filter(row => needsCheck(row) && deferred.includes(row.id))
   const links = <>
     {postponed.map(row => <ReviewRow key={row.id} label={tr('cockpit.reading.deferred', { topic: row.label + ' · ' + row.person })} onPress={() => setView(row.id)} />)}
     <ReviewRow testID="cockpit-read" label={tr('cockpit.reading.read')} onPress={() => setView('read')} />
@@ -100,8 +107,8 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
   function editor(item: Topic) {
     const data = item.data
     const calendar = item.person === 'A' ? a : b
-    const unavailable = linkStatus === 'error' || (data.kind === 'days' && calendar.failed)
-    const loading = linkStatus === 'pending' || (data.kind === 'days' && calendar.pending)
+    const unavailable = linkStatus === 'error' || (data.kind === 'days' ? calendar.failed : proof.failed)
+    const loading = linkStatus === 'pending' || (data.kind === 'days' ? calendar.pending : proof.pending)
     return <View style={{ gap: t.space.s2 }} testID="cockpit-review-editor">
       <Text style={overline}>{tr('cockpit.reading.who', { person: item.person, year })}</Text>
       <Text style={heading} accessibilityRole="header">{item.question}</Text>
@@ -115,9 +122,9 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
       {data.kind !== 'days' && sources}
       {unavailable ? <>
         <Text style={body} accessibilityRole="alert">{tr('cockpit.reading.unavailable')}</Text>
-        <Button onPress={() => { retryLinks(); if (calendar.failed) void calendar.retry() }}>{tr('cockpit.reading.retry')}</Button>
+        <Button onPress={() => { retryLinks(); if (proof.failed) void proof.retry(); if (calendar.failed) void calendar.retry() }}>{tr('cockpit.reading.retry')}</Button>
       </> : loading ? <Text style={body}>{tr('cockpit.reading.loading')}</Text> :
-        <ReviewEvidence key={item.id} year={year} item={item} links={receipts}>
+        <ReviewEvidence documents={proof.documents} key={item.id} year={year} item={item} links={receipts}>
           {contradiction => !filed && <ReviewChoice key={signature(item)} item={item} year={year} estimate={estimate} onDone={record} contradiction={contradiction} />}
         </ReviewEvidence>}
       {!filed && more(item)}
@@ -129,6 +136,7 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
       <Text style={overline}>{tr('cockpit.reading.year', { year })}</Text>
       <Text style={heading} accessibilityRole="header">{tr('cockpit.reading.check')}</Text>
       <Reading page={page} topics={topics} facts={facts} select={setView} />
+      {estimate?.missing?.includes('veranlagungsart') && <Text style={body}>{tr('verlauf.wahlOffen')}</Text>}
       {estimateMissingItems(estimate).map(missing => <Text style={body} key={missing.raw}>
         {missingItemText(missing, tr, page.partnerName)}
       </Text>)}
@@ -160,7 +168,7 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
     return <>
       <Text style={overline}>{tr('cockpit.reading.nextOpen')} · {first.label}</Text>
       <Text style={heading} accessibilityRole="header">{first.question}</Text>
-      <Text style={body}>{first.explanation}</Text>
+      <Text style={body}>{proof.savedConflict(first) ? tr('cockpit.reading.checkSource') : first.explanation}</Text>
       <Button testID="cockpit-review-now" onPress={() => setView(first.id)}>{first.action}</Button>
       {more(first)}
       {page.next && <ReviewRow testID="cockpit-weiter" label={page.next.label} onPress={page.next.onPress} />}
@@ -168,7 +176,7 @@ export function CockpitReview({ page, links: receipts, linkStatus, retryLinks, f
     </>
   }
   return <View style={{ gap: t.space.s2, marginVertical: t.space.s3 }}>
-    {(a.failed || b.failed || linkStatus === 'error') && !selected && <Text accessibilityRole="alert" style={body}>{tr('cockpit.reading.unavailable')}</Text>}
+    {(proof.failed || a.failed || b.failed || linkStatus === 'error') && !selected && <Text accessibilityRole="alert" style={body}>{tr('cockpit.reading.unavailable')}</Text>}
     {view === 'saved' || view === 'history' ? changes() : view === 'read' ? reading() : selected ? editor(selected) : view === 'home' ? start() : back}
   </View>
 }

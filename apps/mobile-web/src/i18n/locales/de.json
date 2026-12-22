@@ -3337,7 +3337,7 @@
       "evidenceCheck": "Zuordnung prüfen",
       "evidenceOK": "Zuordnung bestätigt",
       "autoDays": "{{route}} · Die Berechnung verwendet {{value}}.",
-      "distance": "Mein einfacher Weg beträgt {{km}} km.",
+      "distance": "Mein einfacher Weg beträgt {{km}} km.",
       "dayIssue": "Die Tagesliste enthält noch ungeklärte Einträge.",
       "deferred": "Zurückgestellt · {{topic}}",
       "withheld": "Einbehaltene Kirchensteuer",
@@ -3345,8 +3345,9 @@
       "costs": "{{property}} · Ich habe {{value}} Werbungskosten angegeben.",
       "unavailable": "Ein Teil der Quellen konnte nicht geladen werden.",
       "loading": "Quellen werden geprüft …",
-      "rentConflict": "Der Beleg nennt einen anderen Mietbetrag. Prüfe Zeitraum und Zahlung in den Belegen. Die Angabe bleibt offen.",
-      "chConflict": "Diese Antwort widerspricht einem Beleg. Prüfe den Lohnausweis und die Abrechnung. Die Zuordnung bleibt offen."
+      "rentConflict": "Ein Beleg nennt einen anderen Betrag. Prüfe den Zeitraum und übernimm nur die tatsächlich erhaltene Jahresmiete.",
+      "chConflict": "Diese Antwort widerspricht einem Beleg. Prüfe den Lohnausweis und die Abrechnung. Die Zuordnung bleibt offen.",
+      "checkSource": "Ein Beleg weicht von deiner Angabe ab. Prüfe beides, bevor du fortfährst."
     },
     "eingereichtStand": "Deine Erklärung für {{jahr}} ist bereits eingereicht. Sobald der Bescheid da ist, kannst du ihn hier prüfen.",
     "filedDetails": "Stammdaten für künftige Erklärungen prüfen",
