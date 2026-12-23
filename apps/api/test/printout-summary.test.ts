@@ -85,6 +85,21 @@ describe('the printout summary: the result, step by step', () => {
     expect(kinds['Voraussichtliche Erstattung']).toBe('result')
   })
 
+  it.each([
+    [-833.1, -727.8, 'Nachzahlung', `727–834${NBSP}€`],
+    [2037.8, 2186.2, 'Erstattung', `2.037–2.187${NBSP}€`],
+    [-60417.82, -60417.82, 'Nachzahlung', `60.417,82${NBSP}€`],
+    [-0.01, 0, 'Nachzahlung', `0–1${NBSP}€`],
+    [-0.01, 0.01, 'Ergebnis', `1${NBSP}€ Nachzahlung bis 1${NBSP}€ Erstattung`],
+    [0, 0, 'Ergebnis', `0${NBSP}€`],
+  ] as const)('shows the same bounds as the cockpit for %s to %s euros', (from, to, side, amount) => {
+    const result = { from: centsFromEuro(from), to: centsFromEuro(to) }
+    const summary = buildPrintoutSummary({ ...JOINT, estimate: { ...JOINT.estimate!, result } })
+    const label = (side === 'Ergebnis' ? 'Voraussichtliches ' : 'Voraussichtliche ') + side
+    expect(summary.headline).toBe(`${label}: ${amount}`)
+    expect(summary.steps.at(-1)).toMatchObject({ label, amount })
+  })
+
   it('names a back payment as one, with its amount unsigned', () => {
     const summary = buildPrintoutSummary({ ...JOINT, estimate: { ...JOINT.estimate!, result: { from: centsFromEuro(-4100), to: centsFromEuro(-3900) } } })
     const last = summary.steps.at(-1)!
