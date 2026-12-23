@@ -103,6 +103,9 @@ export async function signInWithSecondFactor(api, email, password, tag, { header
 export async function answerCodePromptInBrowser(page, email, timeout = 15_000) {
   const input = page.locator('[data-testid="login-zweifaktor-code"]')
   await input.waitFor({ state: 'visible', timeout })
+  // A browser login spends the same verification budget as the setup and API sign-ins.
+  // Wait before filling so the code still belongs to the current time step.
+  await waitForBucketHeadroom(PER_PATH_BUCKET, 'two-factor/verify-totp', 'browser-login')
   await input.fill(currentCode(email))
   await page.locator('[data-testid="login-zweifaktor-bestaetigen"]').click()
 }
