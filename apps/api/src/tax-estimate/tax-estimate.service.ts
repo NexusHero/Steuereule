@@ -1,3 +1,4 @@
+import { storedWholeEuroCents } from './stored-amounts.js'
 import { previewReader } from './preview-reader.js'
 import type { EstimatePreviewDto } from './estimate-preview.dto.js'
 import { estimateInterview, deferredRange, householdCredits } from './estimate-interview.js'
@@ -771,12 +772,8 @@ function jointChurchTax(first: EstimateInputs, second: EstimateInputs | null) {
 
 /** The Anlage V mask of one object as the core's rental surplus takes it (§ 21 EStG with § 7 Abs. 4 EStG). */
 export function rentalSurplus(o: TaxCaseRecords['rentals'][number], taxYear: number): RentalSurplus<Cents> {
-  const cents = (field: 'mieteinnahmen' | 'werbungskosten' | 'anschaffungskosten' | 'umlagen' | 'schuldzinsen') => {
-    const value = o[field]
-    if (value == null || value === 'unklar') return asCents(0)
-    if (!Number.isSafeInteger(value) || value < 0 || value % WHOLE_EURO !== 0) throw new Error(`The stored value of "vermietung.${field}" is not a whole-euro amount.`)
-    return value
-  }
+  const cents = (field: 'mieteinnahmen' | 'werbungskosten' | 'anschaffungskosten' | 'umlagen' | 'schuldzinsen') =>
+    storedWholeEuroCents(o[field], `vermietung.${field}`)
   // The repair invoices of the year are deducted beside the ongoing costs, unless they go into the AfA (§ 6 Abs. 1 Nr. 1a EStG).
   const repairs = immediatelyDeductibleRepairsCents({
     repairs: o.erhaltungsaufwand ?? [],

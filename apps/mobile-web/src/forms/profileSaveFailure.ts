@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { APP_NS } from '../../i18n/resources'
-import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
+import { APP_NS } from '../i18n/resources'
+import { classifyApiFailure, useApiFailureMessage } from '../net/apiFailure'
 
 /**
  * The German sentence for a failed `PUT /v1/profile` (NR-22): only a 400 that names the Steuer-ID asks the user

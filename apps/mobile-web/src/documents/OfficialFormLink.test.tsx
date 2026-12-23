@@ -5,7 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { NavigationContext } from '@react-navigation/native'
 import { ThemeProvider } from '@steuereule/ui'
 import type { Screen } from '@steuereule/core'
-import { createAppI18n } from '../../i18n/app-i18n'
+import { createAppI18n } from '../i18n/app-i18n'
 import { OfficialFormLink } from './OfficialFormLink'
 
 function renderLink(screenName: Screen, navigate: ReturnType<typeof vi.fn> | null) {

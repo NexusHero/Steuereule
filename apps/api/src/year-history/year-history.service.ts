@@ -36,7 +36,7 @@ import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader
 import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
 import { todaysWorkExpensesCents, wageFactsCents } from './person-facts.js'
 import { YearHistoryInsightsService, type YearHistoryInsights } from './year-history-insights.service.js'
-import { YearHistoryTrendsService, type YearHistoryTrends } from './year-history-trends.service.js'
+import { YearHistoryTrendsService, type YearHistoryTrends } from './trends/year-history-trends.service.js'
 import { YEAR_HISTORY_REPOSITORY, type HistoryYearRecord, type YearHistoryRepository } from './year-history.repository.js'
 
 import type { YearKind, GatheredFiling, GatheredPerson, GatheredYear, YearDiff, YearListItem } from './year-history.types.js'

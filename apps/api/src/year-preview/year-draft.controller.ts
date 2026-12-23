@@ -11,7 +11,7 @@ import { UserContextGuard } from '../auth/user-context.guard.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { LinkService } from '../link/link.service.js'
-import { ParsePersonPipe } from '../link/parse-person.pipe.js'
+import { ParsePersonPipe } from '../common/parse-person.pipe.js'
 import { draftAreas, draftShapes, type YearDraft, YearDraftService } from './year-draft.service.js'
 
 export class YearDraftDto {

@@ -1,13 +1,13 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { coupleAdvantageSeries, taxBalance, type CoupleAdvantageSeries, type CoupleComparison, type CrossBorderGroup, type TaxBalance, type YearHistoryEntry } from '@steuereule/core'
-import { ACTIVE_TIME_REPOSITORY, type ActiveTimeRepository } from '../active-time/active-time.repository.js'
-import { OWL_EFFECT_REPOSITORY, type OwlEffectRepository } from '../owl-effect/owl-effect.repository.js'
-import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
-import { HISTORY_REFERENCE_DATA, NO_HISTORY_REFERENCE_DATA, type HistoryReferenceData } from './history-reference-data.js'
-import { pensionRoomYears, refundWaitTrends, statisticsYears, unusualYears, type PensionRoomUnavailable, type PensionRoomYear, type RefundWaitTrend, type StatisticsYear, type UnusualYear } from './trends/position-trends.js'
-import { coldProgressionTrends, realFigures, taxRateTrends, type ColdProgressionTrend, type RealFigures, type TaxRateTrend } from './trends/tax-rate-trends.js'
-import { yearAnalyses, yearsNeedingDeclaration, type DeclaredExtras, type YearAnalysis } from './trends/year-analysis-trends.js'
-import type { GatheredYear } from './year-history.types.js'
+import { ACTIVE_TIME_REPOSITORY, type ActiveTimeRepository } from '../../active-time/active-time.repository.js'
+import { OWL_EFFECT_REPOSITORY, type OwlEffectRepository } from '../../owl-effect/owl-effect.repository.js'
+import { TaxEstimateService } from '../../tax-estimate/tax-estimate.service.js'
+import { HISTORY_REFERENCE_DATA, NO_HISTORY_REFERENCE_DATA, type HistoryReferenceData } from '../history-reference-data.js'
+import { pensionRoomYears, refundWaitTrends, statisticsYears, unusualYears, type PensionRoomUnavailable, type PensionRoomYear, type RefundWaitTrend, type StatisticsYear, type UnusualYear } from './position-trends.js'
+import { coldProgressionTrends, realFigures, taxRateTrends, type ColdProgressionTrend, type RealFigures, type TaxRateTrend } from './tax-rate-trends.js'
+import { yearAnalyses, yearsNeedingDeclaration, type DeclaredExtras, type YearAnalysis } from './year-analysis-trends.js'
+import type { GatheredYear } from '../year-history.types.js'
 
 /** The insights across the years (ADR-0120): every one a pure function of the core over the facts the Verlauf gathered. */
 export interface YearHistoryTrends {

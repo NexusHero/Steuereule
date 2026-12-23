@@ -4,8 +4,8 @@ import { Button, Feld, Input, Pill, Sticker, useTheme, type Breakpoint } from '@
 import { inspectTaxId } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { makeProfileStyles } from './styles'
-import { formatTaxId, sanitizeTaxNumberInput, countDigits } from '../onboarding/format'
-import type { OnboardingProfile } from '../onboarding/profileMapping'
+import { formatTaxId, sanitizeTaxNumberInput, countDigits } from '../../forms/taxIdFormat'
+import type { OnboardingProfile } from '../../forms/profileMapping'
 import { TaxIdHint } from '../../household/TaxIdHint'
 
 interface ProfileEditProps {

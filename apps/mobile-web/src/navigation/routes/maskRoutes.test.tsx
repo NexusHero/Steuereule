@@ -10,7 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { locateQuestion } from '@steuereule/core'
 import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
-import { stubArgs, stubScreen } from '../stubScreen'
+import { stubArgs, stubScreen } from '../../../test/stubs/stubScreen'
 import { SubmissionGateProvider } from '../../routing/SubmissionGateContext'
 import type { AppTabParamList, CockpitStackParamList } from '../../routing/routes'
 import { PrintoutRoute } from './PrintoutRoute'
@@ -19,18 +19,18 @@ import { ConfirmationRoute } from './ConfirmationRoute'
 vi.mock('../../documents/usePlausibility', () => ({
   usePlausibility: () => ({ status: 'ready', conflicts: [], notices: [] }),
 }))
-vi.mock('../../screens/printout/GlassFormPreview', async () => ({ GlassFormPreview: (await import('../stubScreen')).stubScreen('preview') }))
-vi.mock('../../screens/confirmation/ConfirmationScreen', async () => ({ ConfirmationScreen: (await import('../stubScreen')).stubScreen('confirmation') }))
-vi.mock('../../screens/assessment/AssessmentScreen', async () => ({ AssessmentScreen: (await import('../stubScreen')).stubScreen('assessment') }))
-vi.mock('../../screens/capital/CapitalScreen', async () => ({ CapitalScreen: (await import('../stubScreen')).stubScreen('capital') }))
-vi.mock('../../screens/rental/RentalScreen', async () => ({ RentalScreen: (await import('../stubScreen')).stubScreen('rental') }))
-vi.mock('../../screens/children/ChildrenScreen', async () => ({ ChildrenScreen: (await import('../stubScreen')).stubScreen('children') }))
-vi.mock('../../screens/master-data/MasterDataScreen', async () => ({ MasterDataScreen: (await import('../stubScreen')).stubScreen('masterdata') }))
-vi.mock('../../screens/lstb/LstbScreen', async () => ({ LstbScreen: (await import('../stubScreen')).stubScreen('lstb') }))
-vi.mock('../../screens/workdays/WorkdaysScreen', async () => ({ WorkdaysScreen: (await import('../stubScreen')).stubScreen('workdays') }))
-vi.mock('../../screens/cross-border/CrossBorderScreen', async () => ({ CrossBorderScreen: (await import('../stubScreen')).stubScreen('crossborder') }))
-vi.mock('../../screens/pension/PensionerScreen', async () => ({ PensionerScreen: (await import('../stubScreen')).stubScreen('pension') }))
-vi.mock('../../screens/catalog/CatalogScreen', async () => ({ CatalogScreen: (await import('../stubScreen')).stubScreen('catalog') }))
+vi.mock('../../screens/printout/GlassFormPreview', async () => ({ GlassFormPreview: (await import('../../../test/stubs/stubScreen')).stubScreen('preview') }))
+vi.mock('../../screens/confirmation/ConfirmationScreen', async () => ({ ConfirmationScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('confirmation') }))
+vi.mock('../../screens/assessment/AssessmentScreen', async () => ({ AssessmentScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('assessment') }))
+vi.mock('../../screens/capital/CapitalScreen', async () => ({ CapitalScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('capital') }))
+vi.mock('../../screens/rental/RentalScreen', async () => ({ RentalScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('rental') }))
+vi.mock('../../screens/children/ChildrenScreen', async () => ({ ChildrenScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('children') }))
+vi.mock('../../screens/master-data/MasterDataScreen', async () => ({ MasterDataScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('masterdata') }))
+vi.mock('../../screens/lstb/LstbScreen', async () => ({ LstbScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('lstb') }))
+vi.mock('../../screens/workdays/WorkdaysScreen', async () => ({ WorkdaysScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('workdays') }))
+vi.mock('../../screens/cross-border/CrossBorderScreen', async () => ({ CrossBorderScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('crossborder') }))
+vi.mock('../../screens/pension/PensionerScreen', async () => ({ PensionerScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('pension') }))
+vi.mock('../../screens/catalog/CatalogScreen', async () => ({ CatalogScreen: (await import('../../../test/stubs/stubScreen')).stubScreen('catalog') }))
 
 const YEAR = 2025
 // The shape of the shell: the routes live in the cockpit's stack, the profile is a tab beside it.

@@ -1,25 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { AMOUNT_LATER, CAPITAL_UNCLEAR, RENTAL_UNCLEAR } from '@steuereule/core'
+import { asCents, RENTAL_UNCLEAR, type Cents } from '@steuereule/core'
 import type { CommuteInputs } from '../src/commute/commute.repository.js'
-import { storedWholeEuros } from '../src/tax-estimate/stored-amounts.js'
+import { storedWholeEuroCents } from '../src/tax-estimate/stored-amounts.js'
 import { commuterAllowanceFrom } from '../src/tax-estimate/tax-estimate.service.js'
 
-describe('storedWholeEuros: the one reader of a stored whole-euro amount', () => {
-  it('reads the digits every write path stores', () => {
-    expect(storedWholeEuros('0', 'f')).toBe(0)
-    expect(storedWholeEuros('1080', 'f')).toBe(1080)
-    expect(storedWholeEuros('1234567', 'f')).toBe(1234567)
+describe('storedWholeEuroCents for rental fields reported in whole euros', () => {
+  const field = 'vermietung.mieteinnahmen'
+
+  it('keeps cents unchanged without scaling a second time', () => {
+    for (const value of [0, 100, 108_000, 123_456_700]) expect(storedWholeEuroCents(asCents(value), field)).toBe(value)
   })
 
-  it('counts nothing, „unklar“ and „später“ as 0', () => {
-    for (const value of [null, undefined, '', CAPITAL_UNCLEAR, RENTAL_UNCLEAR, AMOUNT_LATER]) expect(storedWholeEuros(value, 'f')).toBe(0)
+  it('counts missing or unclear fields as zero', () => {
+    for (const value of [null, undefined, RENTAL_UNCLEAR] as const) expect(storedWholeEuroCents(value, field)).toBe(0)
   })
 
-  it('throws on a value no write path stores instead of counting it as 0, naming the field but not the value', () => {
-    for (const value of ['1080.50', '1080,50', '-5', ' 12', 'abc']) {
-      expect(() => storedWholeEuros(value, 'kapital.kapitalertraege')).toThrow('"kapital.kapitalertraege" is not a whole-euro amount')
+  it('rejects invalid stored values without disclosing them', () => {
+    for (const value of [108_050, 0.1, -100, Number.NaN, Infinity, 10 ** 18, '1080.50', '1080,50', '108000', '', ' 12', 'abc', 'spaeter']) {
+      const read = () => storedWholeEuroCents(value as Cents, field)
+      expect(read).toThrow('The stored value of "vermietung.mieteinnahmen" is not a whole-euro amount.')
     }
-    expect(() => storedWholeEuros('1080.50', 'f')).not.toThrow(/1080/)
+    expect(() => storedWholeEuroCents(asCents(108_050), field)).not.toThrow(/108050/)
   })
 })
 

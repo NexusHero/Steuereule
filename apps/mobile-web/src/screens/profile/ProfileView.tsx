@@ -16,7 +16,7 @@ import { AssistantsListSection } from './AssistentenListSection'
 import { DeviceListSection } from '../device/DeviceListSection'
 import { SignOutSection } from './SignOutSection'
 import { useAccountSession } from '../../auth/useAccountSession'
-import type { OnboardingProfile } from '../onboarding/profileMapping'
+import type { OnboardingProfile } from '../../forms/profileMapping'
 import { LegalLinks } from '../legal/LegalLinks'
 import { BetaNotice } from '../shared/BetaNotice'
 

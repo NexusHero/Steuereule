@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme, type Breakpoint } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { makeOnboardingStyles } from './styles'
-import type { OnboardingProfile } from './profileMapping'
+import type { OnboardingProfile } from '../../forms/profileMapping'
 
 interface OnboardingSummaryProps {
   readonly profile: OnboardingProfile

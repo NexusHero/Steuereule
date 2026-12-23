@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { findGermanCopy, readsGerman, type GermanCopyFinding } from './germanCopy'
+import { findGermanCopy, readsGerman, type GermanCopyFinding } from '../../test/germanCopy'
 import baseline from './germanCopy.baseline.json'
 
 // UI copy lives in locales/de.json with its English in locales/en.json, never in a screen (WEB-17): a German
 // text written into a screen shows in German to an English user too. This test finds such text in
-// src/screens and src/navigation (see germanCopy.ts for what counts).
+// the UI folders listed in SCANNED (see test/germanCopy.ts for what counts).
 //
 // Two kinds of German stay in code on purpose and are not reported:
 //   - DELIBERATELY_GERMAN: modules whose German is the point (an official form's printed line titles, the

@@ -6,7 +6,7 @@ import { buildYearHistory, incomeTax, splittingTariff, type ConsumerPriceIndex, 
 import { getTaxYearParameters } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import type { HistoryReferenceData } from '../src/year-history/history-reference-data.js'
-import { YearHistoryTrendsService } from '../src/year-history/year-history-trends.service.js'
+import { YearHistoryTrendsService } from '../src/year-history/trends/year-history-trends.service.js'
 import type { GatheredYear, YearKind } from '../src/year-history/year-history.service.js'
 import { FakeActiveTimeRepository } from './fakes/fake-active-time.repository.js'
 import { FakeOwlEffectRepository } from './fakes/fake-owl-effect.repository.js'

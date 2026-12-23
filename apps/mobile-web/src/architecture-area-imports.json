@@ -1,7 +1,5 @@
 [
   "src/screens/LoginScreen.tsx -> src/screens/legal/LegalLinks.tsx",
-  "src/screens/ProfileScreen.tsx -> src/screens/onboarding/profileMapping.ts",
-  "src/screens/ProfileScreen.tsx -> src/screens/onboarding/profileSaveFailure.ts",
   "src/screens/RegistrationScreen.tsx -> src/screens/legal/LegalLinks.tsx",
   "src/screens/advisor/OwlInlineMask.tsx -> src/screens/catalog/CatalogScreen.tsx",
   "src/screens/advisor/OwlInlineMask.tsx -> src/screens/children/ChildrenScreen.tsx",
@@ -24,19 +22,14 @@
   "src/screens/device/DeviceScreen.tsx -> src/screens/LoginScreen.tsx",
   "src/screens/history/HistoryScreen.tsx -> src/screens/cockpit/CockpitScreen.styles.ts",
   "src/screens/legal/LegalScreen.tsx -> src/screens/privacy/styles.ts",
-  "src/screens/lstb/LstbScreen.tsx -> src/screens/printout/OfficialFormLink.tsx",
   "src/screens/master-data/MasterDataScreen.tsx -> src/screens/privacy/styles.ts",
   "src/screens/printout/PrintoutScreen.tsx -> src/screens/legal/LegalLinks.tsx",
   "src/screens/printout/PrintoutScreen.tsx -> src/screens/privacy/styles.ts",
   "src/screens/profile/AssistentenListSection.tsx -> src/screens/device/deviceContext.ts",
-  "src/screens/profile/ProfileEdit.tsx -> src/screens/onboarding/format.ts",
-  "src/screens/profile/ProfileEdit.tsx -> src/screens/onboarding/profileMapping.ts",
   "src/screens/profile/ProfileView.tsx -> src/screens/device/DeviceListSection.tsx",
   "src/screens/profile/ProfileView.tsx -> src/screens/legal/LegalLinks.tsx",
-  "src/screens/profile/ProfileView.tsx -> src/screens/onboarding/profileMapping.ts",
   "src/screens/receipts/ReceiptsScreen.tsx -> src/screens/business/BusinessReceiptUpload.tsx",
   "src/screens/rental/RentalScreen.tsx -> src/screens/catalog/CatalogScreen.tsx",
-  "src/screens/strom/StromFields.tsx -> src/screens/interview/optionIcons.tsx",
   "src/screens/strom/StromPages.tsx -> src/screens/interview/QuestionScreen.tsx",
   "src/screens/strom/StromScreen.tsx -> src/screens/children/ChildrenScreen.tsx",
   "src/screens/strom/StromScreen.tsx -> src/screens/cockpit/CockpitTiles.tsx",
@@ -46,6 +39,5 @@
   "src/screens/strom/StromScreen.tsx -> src/screens/workdays/WorkdaysScreen.tsx",
   "src/screens/submission/SubmissionScreen.tsx -> src/screens/cockpit/CockpitTiles.tsx",
   "src/screens/submission/SubmissionScreen.tsx -> src/screens/filing-type-comparison/FilingTypeComparisonScreen.tsx",
-  "src/screens/submission/SubmissionScreen.tsx -> src/screens/plausibility/useBlockingConflictHaptic.ts",
-  "src/screens/workdays/WorkdaysScreen.tsx -> src/screens/printout/OfficialFormLink.tsx"
+  "src/screens/submission/SubmissionScreen.tsx -> src/screens/plausibility/useBlockingConflictHaptic.ts"
 ]

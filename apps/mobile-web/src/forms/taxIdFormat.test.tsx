@@ -1,7 +1,7 @@
 // Pure mask tests for the Onboarding tax-id fields. Named .test.tsx (not .ts) because the vitest
 // `include` glob for this app is tsx-only (see apps/mobile-web/vitest.config.ts).
 import { describe, it, expect } from 'vitest'
-import { formatTaxId, countDigits, sanitizeTaxNumberInput, formatStoredTaxNumber } from './format'
+import { formatTaxId, countDigits, sanitizeTaxNumberInput, formatStoredTaxNumber } from './taxIdFormat'
 
 describe('formatSteuerId', () => {
   it('groups 11 digits as 2-3-3-3', () => {

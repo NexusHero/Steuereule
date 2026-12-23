@@ -1,5 +1,5 @@
 import type { ProfileResponseDto, PutProfileDto } from '@steuereule/api-client'
-import { formatTaxId, formatStoredTaxNumber } from './format'
+import { formatTaxId, formatStoredTaxNumber } from './taxIdFormat'
 
 export interface OnboardingProfile {
   readonly firstName: string
