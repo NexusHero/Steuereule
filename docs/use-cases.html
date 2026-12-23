@@ -33,32 +33,17 @@
       <header class="page-head">
         <p class="eyebrow">Overview documents</p>
         <h1>Use-Case Overview (Use Cases)</h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#title-steuereule--use-case-overview-subtitle-a-use-case-view-over-the-requirements-register-arc42-compatible-status-living-document-lang-en-toc-true-toc-depth-3-numbersections-true">title: &quot;Steuereule — Use-Case Overview&quot;
-subtitle: &quot;A use-case view over the Requirements Register (arc42-compatible)&quot;
-status: &quot;Living Document&quot;
-lang: en
-toc: true
-toc-depth: 3
-numbersections: true</a></li><li><a class="chip" href="#how-to-read">How to read this document</a></li><li><a class="chip" href="#actors-and-personas">Actors and personas</a></li><li><a class="chip" href="#use-case-matrix">Use-case matrix</a></li><li><a class="chip" href="#detailed-use-cases">Detailed use-case flows</a></li></ul>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="roadmap-2.0.html">SteuerEule 2.0</a></li><li><a class="chip" href="#how-to-read">How to read this document</a></li><li><a class="chip" href="#actors-and-personas">Actors and personas</a></li><li><a class="chip" href="#use-case-matrix">Use-case matrix</a></li><li><a class="chip" href="#detailed-use-cases">Detailed use-case flows</a></li></ul>
       </header>
       <article class="prose">
-<hr>
-<h2 id="title-steuereule--use-case-overview-subtitle-a-use-case-view-over-the-requirements-register-arc42-compatible-status-living-document-lang-en-toc-true-toc-depth-3-numbersections-true"><a class="anchor" href="#title-steuereule--use-case-overview-subtitle-a-use-case-view-over-the-requirements-register-arc42-compatible-status-living-document-lang-en-toc-true-toc-depth-3-numbersections-true" aria-hidden="true" tabindex="-1">#</a>title: &quot;Steuereule — Use-Case Overview&quot;
-subtitle: &quot;A use-case view over the Requirements Register (arc42-compatible)&quot;
-status: &quot;Living Document&quot;
-lang: en
-toc: true
-toc-depth: 3
-numbersections: true</h2>
 <h2 id="how-to-read"><a class="anchor" href="#how-to-read" aria-hidden="true" tabindex="-1">#</a>How to read this document</h2>
-<p>This document provides the <strong>functional use-case view</strong> of Steuereule. It names the user-facing goals, the actors and personas, and how they are anchored in the requirements tracked in the Requirements Register (<code>REQ-001</code> to <code>REQ-035</code>).</p>
+<p>This overview maps user goals and personas to the <a href="requirements/register.html">requirements register</a>. See the <a href="roadmap-2.0.html#workflows">2.0 workflows</a> for receipt import, workdays, comparison, planning and tax office correspondence. The <a href="runtime/req-001-cockpit-read.html#cockpit-2-0">Horizont cockpit</a> connects these tasks with review and correction.</p>
 <h3 id="ground-rules-of-the-architecture--traceability"><a class="anchor" href="#ground-rules-of-the-architecture--traceability" aria-hidden="true" tabindex="-1">#</a>Ground rules of the architecture &amp; traceability</h3>
 <ol>
 <li><strong>Every use case refers to concrete <code>REQ-NNN</code></strong> in the <a href="requirements/register.html">Requirements Register</a> and to the related <a href="adr/index.html">ADRs</a>.</li>
 <li><strong>Deterministic core before AI suggestion (<a href="adr/0038-calculation-core-and-ai-port.html">ADR-0038</a>, <a href="adr/0051-owl-ai-mode.html">ADR-0051</a>):</strong>
 The deterministic calculation core in <code>@steuereule/core</code> computes every amount, tariff, splitting advantage, allowance and deadline deterministically and tamper-proof, without exception. The AI assistant („Eulen-Modus“ (&quot;owl mode&quot;)) only suggests, explains, structures and phrases — always with logged origin (<em>provenance</em>), never mutating on its own and never silent on errors.</li>
-<li><strong>E2E automation:</strong>
-Every relevant flow is firmly anchored in the E2E scenario matrix (<code>e2e/scenarios/</code>, scenarios 01 to 27) as a real browser run on CI and protected against regressions.</li>
+<li><strong>Browser coverage.</strong> The <a href="https://github.com/NexusHero/Steuereule/tree/main/e2e/scenarios/">scenario suite</a> covers cases 01–28. See the <a href="roadmap-2.0.html#verification">separate workflow and print checks</a> for additional 2.0 coverage.</li>
 </ol>
 <hr>
 <h2 id="actors-and-personas"><a class="anchor" href="#actors-and-personas" aria-hidden="true" tabindex="-1">#</a>Actors and personas</h2>
