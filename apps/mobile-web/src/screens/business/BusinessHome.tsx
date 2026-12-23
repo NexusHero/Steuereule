@@ -19,7 +19,7 @@ import { BusinessFrame, BusinessQueryState, Figure, Note, ProblemNote, Section }
 import { personParams, plainCents, plainEuro, problemOf, signedEuro, type ApiProblem, type Person } from './businessKit'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
-import type { BusinessPage, BusinessPageProps } from './BusinessScreen'
+import type { BusinessPage, BusinessPageProps } from './businessPages'
 import { PrepaymentHint } from '../shared/PrepaymentHint'
 
 interface Facts {

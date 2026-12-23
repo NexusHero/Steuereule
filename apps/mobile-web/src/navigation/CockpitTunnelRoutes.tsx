@@ -7,11 +7,11 @@ import { CatalogScreen } from '../screens/catalog/CatalogScreen'
 import { WorkdaysScreen } from '../screens/workdays/WorkdaysScreen'
 import { deferredScreen } from './deferredScreen'
 import { tileById, type TileDefinition } from '../screens/shared/tiles'
-import { useShellState } from './ShellState'
+import { useShellState } from '../routing/ShellState'
 import { RequiresAccount } from './RequiresAccount'
 import { CockpitSheet } from './CockpitSheet'
 import { useYearGuard } from './guards'
-import type { CatalogEntryParam, CockpitStackParamList } from './routes'
+import type { CatalogEntryParam, CockpitStackParamList } from '../routing/routes'
 
 const PlausibilityScreen = deferredScreen('PlausibilityScreen', async () => (await import('../screens/plausibility/PlausibilityScreen')).PlausibilityScreen)
 const SubmissionScreen = deferredScreen('SubmissionScreen', async () => (await import('../screens/submission/SubmissionScreen')).SubmissionScreen)

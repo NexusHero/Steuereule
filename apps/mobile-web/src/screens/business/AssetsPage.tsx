@@ -22,7 +22,7 @@ import { CatalogPicker } from './CatalogPicker'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { parseGermanAmount, parseSignedGermanAmount } from '../shared/germanNumber'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 const METHODS: readonly FixedAssetInputDtoMethod[] = ['linear', 'degressive', 'elektrofahrzeug', 'gwg', 'sofort', 'building', 'building_degressive']
 const isBuilding = (m: FixedAssetInputDtoMethod) => m === 'building' || m === 'building_degressive'

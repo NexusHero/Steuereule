@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { NavigationHelpers } from '@react-navigation/native'
 import type { Notice } from '@steuereule/core'
 import { defaultTaxYear, selectableTaxYears, useTaxYearClock } from '../config/taxYear'
-import type { FunnelPath, GuestTopic } from '../screens/funnel/KontoWandScreen'
-import { rememberTaxYear, rememberedTaxYear } from '../screens/funnel/sessionMemory'
+import type { FunnelPath, GuestTopic } from './funnelPath'
+import { rememberTaxYear, rememberedTaxYear } from './sessionMemory'
 import {
   hasConfirmedAllNotices,
   recordNoticeConfirmations,

@@ -24,8 +24,8 @@ import { deferredScreen } from './deferredScreen'
 import { CockpitStack } from './CockpitStack'
 import { HistoryStack } from './HistoryStack'
 import { ProfileStack } from './ProfileStack'
-import { useShellState } from './ShellState'
-import { isSheetRouteName, type AppTabParamList } from './routes'
+import { useShellState } from '../routing/ShellState'
+import { isSheetRouteName, type AppTabParamList } from '../routing/routes'
 
 type TabId = 'cockpit' | 'eule' | 'belege' | 'verlauf' | 'profil'
 type TabRouteName = keyof AppTabParamList

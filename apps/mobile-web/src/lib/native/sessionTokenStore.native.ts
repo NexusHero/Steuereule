@@ -1,4 +1,4 @@
-import { createNativeSessionTokenStorage } from '../../auth/native-secure-store'
+import { createNativeSessionTokenStorage } from './native-secure-store'
 import { installationMarker } from './installationMarker'
 import { createSessionTokenHolder, type SessionTokenHolder } from './sessionTokenHolder'
 

@@ -1,26 +1,14 @@
 // A business receipt (Rechnung, Quittung) read into a booking draft (ADR-0101 §6, §18, ADR-0097): the
 // one receipt pipeline reads the text, this module turns what it found into a draft the user takes or not.
 // It guesses nothing it cannot read: without a total there is no draft; the account is a proposal.
-import type { Cents, Rappen } from '../common/cents'
 import { invoiceMoney } from './invoice-money'
 import { USEFUL_LIVES, type AssetCategory } from '../domains/business/depreciation'
 import { accountFor, type AccountConceptId, type BookingTaxKey, type ChartOfAccounts } from '../domains/ledger/accounts'
 import { isBookingDate, vatFromGross, type IsoDate } from '../domains/ledger/journal'
 import type { BookingDraft } from './booking-draft'
 import { looksLikeEInvoice, readEInvoice } from './e-invoice'
-
-export interface BusinessReceiptRead {
-  /** The total to pay in cents (gross). */
-  readonly grossCents: Cents | null
-  /** A CHF original can be shown, but never posted as the euro amount of the book. */
-  readonly grossRappen?: Rappen
-  /** The VAT rate the receipt states; 0 for an invoice without VAT (Kleinunternehmer, § 19 UStG). */
-  readonly vatRate: 19 | 7 | 0 | null
-  readonly date: IsoDate | null
-  readonly invoiceNumber: string | null
-  /** A short description for the booking text: the first item line or the issuer's line. */
-  readonly description: string
-}
+import type { BusinessReceiptRead } from './business-receipt.types'
+export type { BusinessReceiptRead } from './business-receipt.types'
 
 export type ReceiptDirection = 'ausgabe' | 'einnahme'
 

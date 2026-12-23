@@ -7,9 +7,9 @@ import { useAccountSession } from '../auth/useAccountSession'
 import { deferredScreen } from './deferredScreen'
 import { slugOf } from '../screens/shared/stromPlan'
 import { AccountWallScreen, pathFromAnswers } from '../screens/funnel/KontoWandScreen'
-import { rememberReturnTo } from '../screens/funnel/sessionMemory'
+import { rememberReturnTo } from '../routing/sessionMemory'
 import { readPendingVerification } from '../auth/pendingVerification'
-import { useShellState } from './ShellState'
+import { useShellState } from '../routing/ShellState'
 import { RequiresAccount } from './RequiresAccount'
 import { useYearGuard } from './guards'
 import { guardedSheetRoute, guardedStackRoute } from './guardedRoute'
@@ -39,7 +39,7 @@ import {
 } from './CockpitDetailRoutes'
 import { ConfirmationRoute } from './routes/ConfirmationRoute'
 import { PrintoutRoute } from './routes/PrintoutRoute'
-import type { CockpitStackParamList } from './routes'
+import type { CockpitStackParamList } from '../routing/routes'
 
 const InterviewScreen = deferredScreen('InterviewScreen', async () => (await import('../screens/interview/InterviewScreen')).InterviewScreen)
 const StromScreen = deferredScreen('StromScreen', async () => (await import('../screens/strom/StromScreen')).StromScreen)

@@ -31,7 +31,7 @@ import {
 } from '@steuereule/core'
 import { allowanceOpen, exchangeRateFromRecord, nGreRappenFromRecord } from '../../ch-salary-certificate/salary-certificate-data.js'
 import { churchTaxFactorOf } from '../church-tax.js'
-import type { GatheredFiling, GatheredPerson, GatheredYear } from '../year-history.service.js'
+import type { GatheredFiling, GatheredPerson, GatheredYear } from '../year-history.types.js'
 
 /** „1.000 € mehr brutto“ (ADR-0126 §1): the extra gross the figure is for. */
 export const EXTRA_GROSS_CENTS = centsFromEuro(1000)

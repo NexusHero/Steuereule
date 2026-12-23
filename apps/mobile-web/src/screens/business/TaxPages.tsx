@@ -18,7 +18,7 @@ import { BusinessFrame, BusinessQueryState, Figure, Note, ProblemNote, Section }
 import { eurosToCents, localProblem, personParams, plainEuro, signedEuro, type ApiProblem } from './businessKit'
 import { parseGermanAmount } from '../shared/germanNumber'
 import { attempt, queryProblem, useRefreshBusiness } from './useBusiness'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 /** A stored euro amount as the field shows it (`1500,5`); empty when there is none. */
 const germanNumber = (n: number | null | undefined): string => (n === null || n === undefined ? '' : String(n).replace('.', ','))

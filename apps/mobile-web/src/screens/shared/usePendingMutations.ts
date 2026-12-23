@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLeaveGuard } from './leaveGuard'
-import { savePending } from '../../navigation/unsavedWork'
+import { savePending } from '../../routing/unsavedWork'
 
 /**
  * Tracks in-flight saves so leaving a mask (`onDone` / `onBack` / closing a sheet / „Später weiter“) waits for

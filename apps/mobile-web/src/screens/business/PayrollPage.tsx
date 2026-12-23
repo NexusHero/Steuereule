@@ -9,7 +9,7 @@ import { Choice } from './Choice'
 import { personParams, plainEuro, type ApiProblem } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { parseGermanAmount } from '../shared/germanNumber'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 const KZ_FIRST = ['86', '90', '42', '41', '44', '45', '48', '49', '47', '61', '62'] as const
 /** The Anmeldung's lines in form order; the Land lines for other communities (63–78) after 62, 83 last. */

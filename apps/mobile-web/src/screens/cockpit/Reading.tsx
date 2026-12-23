@@ -5,7 +5,7 @@ import { formatChf, formatEur } from '@steuereule/core'
 import { useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { StrokeIcon } from '../../icons/StrokeIcon'
-import type { CockpitLoadedProps } from './CockpitLoaded'
+import type { CockpitLoadedProps } from './cockpitTypes'
 import { tileById, type TileFacts } from '../shared/tiles'
 import type { Person, Topic, Tr } from './reviewTopics'
 

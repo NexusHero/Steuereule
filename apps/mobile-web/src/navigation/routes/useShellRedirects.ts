@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useLinkTo } from '@react-navigation/native'
 import { useAccountSession } from '../../auth/useAccountSession'
-import { rememberPendingPath, rememberReturnTo, rememberedPendingPath, rememberedReturnTo } from '../../screens/funnel/sessionMemory'
+import { rememberPendingPath, rememberReturnTo, rememberedPendingPath, rememberedReturnTo } from '../../routing/sessionMemory'
 import { viewAfterInterview } from '../../screens/funnel/afterTheInterview'
-import { useShellState } from '../ShellState'
+import { useShellState } from '../../routing/ShellState'
 
 /**
  * Where the tabbed shell sends someone on its own: away to the sign-in when the session ends elsewhere, on from

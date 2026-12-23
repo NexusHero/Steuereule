@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@steuereule/ui'
 import type { ReceiptResponseDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { useOptionalSetTaxYear } from '../../navigation/ShellState'
+import { useOptionalSetTaxYear } from '../../routing/ShellState'
 import { formLineForField } from './formLineMapping'
 import { OFFICIAL_VORDRUCKE } from './officialFormNames'
 

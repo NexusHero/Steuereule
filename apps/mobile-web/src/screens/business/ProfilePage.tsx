@@ -16,7 +16,7 @@ import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from '.
 import { parseGermanAmount } from '../shared/germanNumber'
 import { localProblem, personParams, type ApiProblem } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness } from './useBusiness'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 import { Bullet } from '../shared/Glyphs'
 
 const QUESTIONS = ['ownExpertWork', 'employsQualifiedStaff', 'leadsPersonally', 'tradesGoods'] as const

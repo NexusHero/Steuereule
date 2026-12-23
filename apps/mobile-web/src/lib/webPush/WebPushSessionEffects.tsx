@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { remindersControllerGetSettings } from '@steuereule/api-client'
-import { useAccountSession } from '../../auth/useAccountSession'
 import { isNativeApp } from '../native/platform'
 import { browserSupportsWebPush, webPushManager, type WebPushManager } from './webPush'
 
@@ -23,8 +22,7 @@ export function useWebPushRestore(signedIn: boolean, manager: WebPushManager, ha
 }
 
 /** The web push effects of a signed-in browser session; renders nothing, and does nothing in the native app. */
-export function WebPushSessionEffects({ native = isNativeApp() }: { readonly native?: boolean }): null {
-  const { state } = useAccountSession()
-  useWebPushRestore(!native && state.status === 'signed-in' && browserSupportsWebPush(), webPushManager, hasWebPushConsent)
+export function WebPushSessionEffects({ signedIn, native = isNativeApp() }: { readonly signedIn: boolean; readonly native?: boolean }): null {
+  useWebPushRestore(!native && signedIn && browserSupportsWebPush(), webPushManager, hasWebPushConsent)
   return null
 }

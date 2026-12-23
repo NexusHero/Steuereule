@@ -10,7 +10,7 @@ import {
   type TaxRateYear,
   type YearHistoryEntry,
 } from '@steuereule/core'
-import type { GatheredYear } from '../year-history.service.js'
+import type { GatheredYear } from '../year-history.types.js'
 
 export interface TaxRateTrend {
   readonly year: number

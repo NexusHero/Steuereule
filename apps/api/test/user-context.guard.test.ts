@@ -3,11 +3,10 @@ import { ForbiddenError, UnauthenticatedError } from '../src/common/domain-error
 import { AcceptsAssistantToken } from '../src/auth/accepts-assistant-token.js'
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { createHash, generateKeyPairSync, sign as signWith } from 'node:crypto'
-import { signGuestSession } from '../src/auth/guest-session.js'
+import { GUEST_SESSION_COOKIE, signGuestSession } from '../src/auth/guest-session.js'
 import {
   AUTH_CONTEXT_REQUEST_KEY,
   EMAIL_VERIFIED_REQUEST_KEY,
-  GUEST_SESSION_COOKIE,
   USER_ID_KIND_REQUEST_KEY,
   USER_ID_REQUEST_KEY,
   UserContextGuard,

@@ -1,5 +1,5 @@
 import type { PdfEngine } from '../../lib/native/pdfEngine/pdfEngine'
-import type { AcroFormPdfLoader, PdfDocumentProxy, PdfPageProxy } from './useAcroFormTemplate'
+import type { AcroFormPdfLoader, PdfDocumentProxy, PdfPageProxy } from './pdfTemplate'
 
 /**
  * The template of a Vordruck as a document of the app's PDF engine (pdf.js in a web view): the same shape the

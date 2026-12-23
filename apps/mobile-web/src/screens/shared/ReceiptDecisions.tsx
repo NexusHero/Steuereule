@@ -12,7 +12,7 @@ import {
   type ReceiptResponseDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { useOptionalSwitchToTab } from '../../navigation/ShellState'
+import { useOptionalSwitchToTab } from '../../routing/ShellState'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
 import { ReceiptFileModal } from './ReceiptFileModal'

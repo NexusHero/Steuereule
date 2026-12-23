@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { APP_PLATFORM_HEADER, APP_UPDATE_REQUIRED_CODE, APP_VERSION_HEADER } from '@steuereule/core'
 import { createNativeFetch, SESSION_TOKEN_RESPONSE_HEADER } from './nativeFetch'
 import { createSessionTokenHolder } from './sessionTokenHolder'
-import { SESSION_TOKEN_KEY, type SessionTokenStorage } from '../../auth/session-token-storage'
+import { SESSION_TOKEN_KEY, type SessionTokenStorage } from './session-token-storage'
 
 const API = 'https://api.steuereule.test'
 

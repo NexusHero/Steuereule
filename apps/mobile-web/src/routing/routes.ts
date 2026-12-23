@@ -1,6 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native'
 import { PAYMENT_RETURN_PARAM, parsePaymentReturn, type PaymentReturn, type PaymentReturnParams } from '@steuereule/core'
-import type { LegalPage } from '../screens/legal/texts'
+
+export type LegalPage = 'impressum' | 'datenschutz' | 'agb' | 'hinweise'
 
 export type CatalogEntryParam =
   | 'lebenslagen'

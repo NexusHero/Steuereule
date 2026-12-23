@@ -6,12 +6,10 @@ import { defaultTaxYear } from '../../config/taxYear'
 import { GuestPlan } from './GuestPlan'
 import { APP_NS } from '../../i18n/resources'
 
-import type { FunnelPath } from '../shared/funnelPath'
-export type { FunnelPath } from '../shared/funnelPath'
+import type { FunnelPath, GuestTopic } from '../../routing/funnelPath'
+export type { FunnelPath, GuestTopic } from '../../routing/funnelPath'
 
-export { pathFromAnswers } from '../shared/funnelPath'
-
-export type GuestTopic = 'kapital' | 'vermietung'
+export { pathFromAnswers } from '../../routing/funnelPath'
 
 export interface AccountWallScreenProps {
   readonly taxYear?: number

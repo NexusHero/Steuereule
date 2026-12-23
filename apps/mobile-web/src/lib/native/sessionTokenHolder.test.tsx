@@ -1,7 +1,7 @@
 // ADR-0122 rule 5: the iOS keychain keeps the session token across an uninstall, the app's own storage (and with it
 // the biometric lock flag) does not. A reinstalled app must start signed out, not signed in without its lock.
 import { describe, expect, it, vi } from 'vitest'
-import { SESSION_TOKEN_KEY, type SessionTokenStorage } from '../../auth/session-token-storage'
+import { SESSION_TOKEN_KEY, type SessionTokenStorage } from './session-token-storage'
 import { createSessionTokenHolder, type InstallationMarker } from './sessionTokenHolder'
 
 function keychainWith(token: string | null) {

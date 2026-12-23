@@ -1,5 +1,5 @@
-import type { FunnelPath } from './KontoWandScreen'
-import { preferenceStorage } from '../../lib/preferenceStorage'
+import type { FunnelPath } from './funnelPath'
+import { preferenceStorage } from '../lib/preferenceStorage'
 
 /**
  * What the user chose in this browser session must survive leaving the app screen — registration and

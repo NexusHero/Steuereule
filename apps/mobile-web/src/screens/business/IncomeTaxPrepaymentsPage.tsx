@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { APP_NS } from '../../i18n/resources'
 import { PrepaymentPanel } from '../shared/PrepaymentPanel'
 import { BusinessFrame } from './BusinessFrame'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 /**
  * The income tax prepayments in the book (§ 37 EStG, #652, ADR-0119): the same notice and proposal as

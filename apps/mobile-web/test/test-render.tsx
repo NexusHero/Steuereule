@@ -1,3 +1,5 @@
+import { EmbeddedMaskContext } from '../src/routing/EmbeddedMask'
+import { embeddedMasks } from '../src/navigation/deferredMasks'
 import { useState, type ReactNode } from 'react'
 import { render, renderHook, type RenderHookResult, type RenderResult } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -14,7 +16,9 @@ export interface RenderInAppOptions {
 export function renderInApp(node: ReactNode, options: RenderInAppOptions = {}): RenderResult {
   return render(
     <I18nextProvider i18n={createAppI18n(options.language ?? 'de')}>
-      <ThemeProvider mode={options.mode ?? 'light'}>{node}</ThemeProvider>
+      <ThemeProvider mode={options.mode ?? 'light'}>
+        <EmbeddedMaskContext.Provider value={embeddedMasks}>{node}</EmbeddedMaskContext.Provider>
+      </ThemeProvider>
     </I18nextProvider>,
   )
 }
@@ -46,7 +50,9 @@ export function TestAppProviders({ client, language, mode, children }: TestAppPr
   return (
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <ThemeProvider mode={mode ?? 'light'}>{children}</ThemeProvider>
+        <ThemeProvider mode={mode ?? 'light'}>
+          <EmbeddedMaskContext.Provider value={embeddedMasks}>{children}</EmbeddedMaskContext.Provider>
+        </ThemeProvider>
       </I18nextProvider>
     </QueryClientProvider>
   )

@@ -7,7 +7,7 @@ import { HISTORY_REFERENCE_DATA, NO_HISTORY_REFERENCE_DATA, type HistoryReferenc
 import { pensionRoomYears, refundWaitTrends, statisticsYears, unusualYears, type PensionRoomUnavailable, type PensionRoomYear, type RefundWaitTrend, type StatisticsYear, type UnusualYear } from './trends/position-trends.js'
 import { coldProgressionTrends, realFigures, taxRateTrends, type ColdProgressionTrend, type RealFigures, type TaxRateTrend } from './trends/tax-rate-trends.js'
 import { yearAnalyses, yearsNeedingDeclaration, type DeclaredExtras, type YearAnalysis } from './trends/year-analysis-trends.js'
-import type { GatheredYear } from './year-history.service.js'
+import type { GatheredYear } from './year-history.types.js'
 
 /** The insights across the years (ADR-0120): every one a pure function of the core over the facts the Verlauf gathered. */
 export interface YearHistoryTrends {

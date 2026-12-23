@@ -12,8 +12,6 @@ import type { BiometricAuth } from './biometricAuth'
 import { forgetBiometricChoice, readBiometricLock, readBiometricOffered, writeBiometricLock } from './biometricPreference'
 import { NativeGates, PresentedLayerCurtains } from './NativeGates'
 
-const session = vi.hoisted(() => ({ status: 'signed-in' as 'signed-in' | 'signed-out' }))
-vi.mock('../../auth/useAccountSession', () => ({ useAccountSession: () => ({ state: { status: session.status } }) }))
 vi.mock('./useConnectivity', () => ({ useConnectivity: () => true }))
 
 function authOf(overrides: Partial<BiometricAuth> = {}): BiometricAuth {
@@ -26,7 +24,7 @@ function LockedApp({ auth, sheet = null }: { readonly auth: BiometricAuth; reado
     <BiometricLockProvider auth={auth} native>
       <NativeGates native>
         <Text>app</Text>
-        <BiometricOffer auth={auth} native />
+        <BiometricOffer signedIn auth={auth} native />
       </NativeGates>
       {sheet}
     </BiometricLockProvider>
@@ -35,7 +33,6 @@ function LockedApp({ auth, sheet = null }: { readonly auth: BiometricAuth; reado
 
 beforeEach(() => {
   forgetBiometricChoice()
-  session.status = 'signed-in'
 })
 afterEach(cleanup)
 
@@ -43,7 +40,7 @@ describe('the biometric offer', () => {
   it('renders nothing outside the native app', () => {
     const { container } = renderInApp(
       <BiometricLockProvider auth={authOf()} native={false}>
-        <BiometricOffer auth={authOf()} native={false} />
+        <BiometricOffer signedIn auth={authOf()} native={false} />
         <PresentedLayerCurtains />
       </BiometricLockProvider>,
     )
@@ -52,7 +49,7 @@ describe('the biometric offer', () => {
 
   it('offers the lock once after sign-in, and switching it on needs the device to prove it can unlock', async () => {
     const auth = authOf({ authenticate: vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true) })
-    renderInApp(<BiometricOffer auth={auth} native />)
+    renderInApp(<BiometricOffer signedIn auth={auth} native />)
     await screen.findByTestId('biometrie-angebot')
 
     fireEvent.click(screen.getByTestId('biometrie-angebot-annehmen'))
@@ -67,7 +64,7 @@ describe('the biometric offer', () => {
   })
 
   it('remembers a declined offer without turning the lock on', async () => {
-    renderInApp(<BiometricOffer auth={authOf()} native />)
+    renderInApp(<BiometricOffer signedIn auth={authOf()} native />)
     fireEvent.click(await screen.findByTestId('biometrie-angebot-ablehnen'))
     await waitFor(() => expect(screen.queryByTestId('biometrie-angebot')).toBeNull())
     expect(readBiometricOffered()).toBe(true)
@@ -76,25 +73,24 @@ describe('the biometric offer', () => {
 
   it('makes no offer when the device cannot do biometrics, when it was offered before, or when nobody is signed in', async () => {
     const unavailable = authOf({ isAvailable: vi.fn(async () => false) })
-    renderInApp(<BiometricOffer auth={unavailable} native />)
+    renderInApp(<BiometricOffer signedIn auth={unavailable} native />)
     await waitFor(() => expect(unavailable.isAvailable).toHaveBeenCalled())
     expect(screen.queryByTestId('biometrie-angebot')).toBeNull()
     cleanup()
 
     const offeredBefore = authOf()
-    renderInApp(<BiometricOffer auth={offeredBefore} native />)
+    renderInApp(<BiometricOffer signedIn auth={offeredBefore} native />)
     fireEvent.click(await screen.findByTestId('biometrie-angebot-ablehnen'))
     cleanup()
     const again = authOf()
-    renderInApp(<BiometricOffer auth={again} native />)
+    renderInApp(<BiometricOffer signedIn auth={again} native />)
     await act(async () => {})
     expect(again.isAvailable).not.toHaveBeenCalled()
     cleanup()
 
     forgetBiometricChoice()
-    session.status = 'signed-out'
     const signedOut = authOf()
-    renderInApp(<BiometricOffer auth={signedOut} native />)
+    renderInApp(<BiometricOffer signedIn={false} auth={signedOut} native />)
     await act(async () => {})
     expect(signedOut.isAvailable).not.toHaveBeenCalled()
   })

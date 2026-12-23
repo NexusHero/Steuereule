@@ -17,7 +17,7 @@ import {
   type YearHistoryEntry,
 } from '@steuereule/core'
 import { recordedCents } from '../../interview/answers.js'
-import type { GatheredYear } from '../year-history.service.js'
+import type { GatheredYear } from '../year-history.types.js'
 
 export interface RefundWaitTrend {
   readonly year: number

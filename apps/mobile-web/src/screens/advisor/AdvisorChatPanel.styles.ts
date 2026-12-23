@@ -1,7 +1,7 @@
 // How the conversation looks: bubbles, cards, notices, the composer dock.
 import { type TextStyle, type ViewStyle } from 'react-native'
 import { type UiTheme, controlLine } from '@steuereule/ui'
-import { CHAT_COLUMN_MAX_WIDTH } from './AdvisorChatPanel'
+import { CHAT_COLUMN_MAX_WIDTH } from './AdvisorChatHelpers'
 
 export function makeStyles(t: UiTheme) {
   return { ...messageStyles(t), ...proposalStyles(t), ...composerStyles(t) }

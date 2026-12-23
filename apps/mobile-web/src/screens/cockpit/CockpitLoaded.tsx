@@ -20,12 +20,7 @@ import { Refund, RefundHeadline } from './CockpitRefund'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
 import { estimateMissingItems } from './cockpitFormat'
 import { CockpitNoticeStack } from './CockpitNoticeStack'
-import type { CockpitEmptyProps } from './cockpitTypes'
-
-export interface CockpitLoadedProps extends CockpitEmptyProps {
-  readonly summary: CockpitSummaryDto
-  readonly onOpenConfirmation?: () => void
-}
+import type { CockpitLoadedProps } from './cockpitTypes'
 
 interface ResultProps extends CockpitLoadedProps {
   estimate: TaxEstimateDto | null

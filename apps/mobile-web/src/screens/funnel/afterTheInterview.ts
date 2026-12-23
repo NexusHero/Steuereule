@@ -1,5 +1,5 @@
 import type { AccountSessionState } from '../../auth/useAccountSession'
-import type { FunnelPath } from './KontoWandScreen'
+import type { FunnelPath } from '../../routing/funnelPath'
 
 export type ViewAfterInterview = 'konto-wand' | 'rente' | 'ch' | 'lstb'
 

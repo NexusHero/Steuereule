@@ -1,3 +1,4 @@
+import { isUserOnly, USER_ONLY_REFUSAL } from '../entry-policy.js'
 import { inputValue, unitInfo, type EntryValue } from '../money.js'
 import { Logger } from '@nestjs/common'
 import { describeFieldForPrompt, fieldsOfScreen, PERSON_B_SCREENS, provenanceKey, type MarkedValue, type Provenance, type Screen } from '@steuereule/core'
@@ -18,10 +19,6 @@ export function forExternalAssistant(description: string): string {
 }
 
 const MAX_BATCH_FIELDS = 60
-
-/** Fields only the user enters, even through their own assistant. */
-export const isUserOnly = (screen: Screen, field: string): boolean => screen === 'stammdaten' && field.trim() === 'religion'
-export const USER_ONLY_REFUSAL = 'USER_ONLY: Die Konfession trägt der Nutzer selbst in der App ein. Trage stattdessen stammdaten.kirchensteuerpflichtig („true“ oder „false“) ein.'
 
 const logger = new Logger('McpEntryTools')
 

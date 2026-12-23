@@ -6,7 +6,7 @@ import { Button } from '@steuereule/ui'
 import { ADVISOR_LEGAL_SOURCES, PERSON_B_SCREENS, fieldLabel, formatDraftValue, formatEuro, isWithinEmployeeAllowance, type AdvisorActionProposal, type AdvisorLegalSource, type AdvisorTwoPathsProposal, type Screen } from '@steuereule/core'
 import { APP_NS } from '../../../i18n/resources'
 import { formLineForField } from '../../shared/formLineMapping'
-import { makeStyles } from '../AdvisorChatPanel'
+import { makeStyles } from '../AdvisorChatPanel.styles'
 import type { AdvisorChatDrafts } from '../AdvisorChat.types'
 import { BookingDraftCard } from './BookingDraftCard'
 

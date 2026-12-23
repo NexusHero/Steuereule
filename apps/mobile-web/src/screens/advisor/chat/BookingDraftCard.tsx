@@ -9,7 +9,7 @@ import { Button } from '@steuereule/ui'
 import { businessOfInstance, findAccount, formatEuroCents, parseBookingDraft, toGermanDate, type AdvisorActionProposal, type ChartOfAccounts } from '@steuereule/core'
 import { advisorControllerApplyBatch, invalidateTaxYear, useBusinessControllerProfile } from '@steuereule/api-client'
 import { APP_NS } from '../../../i18n/resources'
-import type { makeStyles } from '../AdvisorChatPanel'
+import type { makeStyles } from '../AdvisorChatPanel.styles'
 import { useOptionalCopilotBridge } from '../CopilotBridgeProvider'
 import { advisorFailureText } from './advisorFailureText'
 

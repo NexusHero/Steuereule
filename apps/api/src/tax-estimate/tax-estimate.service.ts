@@ -1,6 +1,7 @@
 import { previewReader } from './preview-reader.js'
 import type { EstimatePreviewDto } from './dto/estimate-preview.dto.js'
 import { estimateInterview, deferredRange, householdCredits } from './estimate-interview.js'
+import type { TaxEstimateStatus } from './tax-estimate-status.js'
 import { publicEstimate } from './public-estimate.js'
 import type { CapitalCell, CapitalRecord } from '../capital/capital.repository.js'
 import { asCents, ceilToUnit, centsFromEuro, convertRappen, type EstimateCounts, scaleCents, type Cents, type Rappen, WHOLE_EURO } from '@steuereule/core'
@@ -27,7 +28,6 @@ import {
   churchMembership,
   germanStateOfPostalCode,
   type ChurchTaxInput,
-  type EstimateChurchTax,
   type GermanState,
   taxEstimateCrossBorderCents,
   taxEstimateSelfEmployedCents,
@@ -75,20 +75,7 @@ import { BusinessService } from '../business/business.service.js'
 import { workExpensesAllowance } from './estimate-work-expenses.js'
 export { commuterAllowanceFrom, enteredEmployeeWorkExpenses, workExpensePartsCents } from './estimate-work-expenses.js'
 
-export type TaxEstimateStatus =
-  | (Omit<Extract<EstimateCounts<TaxEstimate>, { kind: 'spanne' }>, 'churchTax'> & {
-      /** True when church tax applies but is not part of the result (kept for the cockpit hint). */
-      readonly churchTaxOpen: boolean
-      readonly churchTax?: EstimateChurchTax<Cents>
-      readonly jointAssessment?: boolean
-      readonly laterAmounts?: number
-      /** Income tax prepayments of the year (§ 37 EStG), already part of the result (ADR-0081). */
-      readonly prepayments?: Cents
-      /** Used only for the illustrative split, never to change the joint assessment. */
-      readonly rentalShareACents?: Cents
-    })
-  | { readonly kind: 'offen'; readonly missing: readonly string[] }
-  | { readonly kind: 'nicht-moeglich'; readonly reason: string }
+export type { TaxEstimateStatus } from './tax-estimate-status.js'
 
 /** What the estimate reads from the book of the self-employed. */
 export type BusinessEstimateSource = Pick<BusinessService, 'estimateInput'>

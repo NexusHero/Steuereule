@@ -1,15 +1,9 @@
 import { getApiClientBaseUrl } from '@steuereule/api-client'
 import { apiFetch } from '../../net/apiFetch'
 import { deviceAudioOutput } from './audioOutput'
-
+import type { AudioOutput } from './audioOutput.types'
+export type { AudioOutput } from './audioOutput.types'
 export { browserAudioOutput } from './browserAudioOutput'
-
-/** Plays one piece of audio after the other on this device. */
-export interface AudioOutput {
-  /** Resolves when the piece was played to its end; rejects when the device could not play it. */
-  play(audio: Blob): Promise<void>
-  stop(): void
-}
 
 /** The owl's voice from the server (ADR-0115): one passage of text in, its audio out. */
 export interface ServerVoice {

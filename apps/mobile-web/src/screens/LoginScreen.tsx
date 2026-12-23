@@ -18,7 +18,7 @@ import { makeLoginStyles } from './login/loginStyles'
 import { SocialDivider, SocialSignInSection } from './shared/SocialSignInSection'
 import { ForgotPasswordForm } from './login/ForgotPasswordForm'
 import { LegalLinks } from './legal/LegalLinks'
-import type { LegalPage } from './legal/texts'
+import type { LegalPage } from '../routing/routes'
 import { MIN_PASSWORD_LENGTH } from '../auth/password-policy'
 import { isAssistantSignIn } from '../auth/assistant-sign-in'
 

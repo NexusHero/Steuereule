@@ -1,5 +1,5 @@
 import { uploadReceiptFile, type CreateReceiptDtoKind } from '@steuereule/api-client'
-import { UnreadableReceiptFile, thrownUploadError, uploadFailureError } from './uploadFailure'
+import { UnreadableReceiptFile, thrownUploadError, uploadFailureError } from '../../net/uploadFailure'
 
 export type StoreReceiptResult = { readonly ok: true; readonly id: string } | { readonly ok: false; readonly error: unknown }
 

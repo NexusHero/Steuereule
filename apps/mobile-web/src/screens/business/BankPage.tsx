@@ -19,7 +19,7 @@ import { germanDay, localProblem, personParams, signedBankAmount, type ApiProble
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { buildMapping, EMPTY_MAPPING, MappingForm, type MappingState } from './BankMapping'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 import { pickDocumentFiles } from '../../lib/native/pickedFile'
 
 /** What the files app offers for a bank statement: CSV, plain text, CAMT.053 XML. */

@@ -10,7 +10,7 @@ import { server } from '../../test/test-msw-server'
 import { renderWithQuery } from '../../test/test-render'
 import { createAppAuthClient } from '../auth/auth-client'
 import { AuthClientProvider } from '../auth/AuthClientProvider'
-import { SubmissionGateProvider } from './SubmissionGateContext'
+import { SubmissionGateProvider } from '../routing/SubmissionGateContext'
 import { RootNavigator } from './RootNavigator'
 
 vi.mock('./routes/AppRoute', async () => ({ AppRoute: (await import('./stubScreen')).stubScreen('app') }))

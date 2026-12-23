@@ -10,7 +10,7 @@ import { Choice } from './Choice'
 import { personParams, plainEuro, problemOf } from './businessKit'
 import { queryProblem } from './useBusiness'
 import { useProfileEditor } from './useProfileEditor'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 const KINDS = ['veraeusserung', 'aufgabe'] as const
 const METHODS = ['fuenftel', 'ermaessigt', 'keine'] as const

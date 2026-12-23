@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { runningTaxYear } from '../../config/taxYear'
 import { usePlausibility } from '../../screens/shared/usePlausibility'
-import { useSubmissionGate } from '../SubmissionGateContext'
-import type { CockpitStackParamList } from '../routes'
+import { useSubmissionGate } from '../../routing/SubmissionGateContext'
+import type { CockpitStackParamList } from '../../routing/routes'
 
 export type PrintoutGate = 'invalid-year' | 'loading' | 'blocked' | 'open'
 

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { deferredScreen } from '../deferredScreen'
 import type { ConfirmationForm } from '../../screens/confirmation/ConfirmationScreen'
-import type { Mask } from '../masks'
-import type { CockpitStackParamList } from '../routes'
+import type { Mask } from '../../routing/masks'
+import type { CockpitStackParamList } from '../../routing/routes'
 import { maskScreenFor } from './maskScreen'
 
 const ConfirmationScreen = deferredScreen('ConfirmationScreen', async () => (await import('../../screens/confirmation/ConfirmationScreen')).ConfirmationScreen)

@@ -11,7 +11,7 @@ import { PUBLIC_ROUTE } from './public-route.js'
 import { bearerTokenOf, isSessionBearerToken } from './session-bearer.js'
 import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from './auth.tokens.js'
 import { resolveCookieSameSite } from './better-auth.js'
-import { newGuestUserId, resolveGuestSessionSecret, signGuestSession, verifyGuestSession } from './guest-session.js'
+import { GUEST_SESSION_COOKIE, newGuestUserId, resolveGuestSessionSecret, signGuestSession, verifyGuestSession } from './guest-session.js'
 import { BEARER_TOKEN_REPOSITORY, type BearerTokenRepository } from './bearer-token.repository.js'
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
 import { authIssuer, MCP_RESOURCE_PATH, MCP_STREAMABLE_PATH, mcpBearerChallenge, mcpResourceUrls } from './mcp-oauth.js'
@@ -22,7 +22,6 @@ import { GUEST_ACTIVITY_RECORDER, type GuestActivityRecorder } from '../guest/gu
 
 type JwksFetch = Extract<Parameters<typeof verifyJwsAccessToken>[1]['jwksFetch'], () => unknown>
 
-export const GUEST_SESSION_COOKIE = 'se_guest_session'
 export const USER_ID_REQUEST_KEY = 'userId'
 /** The better-auth session a signed-in request came with (cookie or the app's bearer); absent for guests and assistant tokens. */
 export const SESSION_ID_REQUEST_KEY = 'sessionId'

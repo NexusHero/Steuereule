@@ -7,8 +7,7 @@ import { joinTransaction } from '../prisma/transaction.js'
 import { moveOwnedRows, type OwnedRowDelegate } from '../prisma/owned-row-move.js'
 import { delegateName, entriesWhere, type PersonalDataEntry } from '../personal-data/personal-data-registry.js'
 import { shadowIdOf } from '../common/person-ids.js'
-import { resolveGuestSessionSecret, verifyGuestSession } from './guest-session.js'
-import { GUEST_SESSION_COOKIE } from './user-context.guard.js'
+import { GUEST_SESSION_COOKIE, resolveGuestSessionSecret, verifyGuestSession } from './guest-session.js'
 import type { PreparedReceiptMove, StoragePort } from '../storage/storage.port.js'
 
 type TransactionClient = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0]

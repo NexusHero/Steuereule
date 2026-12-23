@@ -4,7 +4,7 @@ import { AiChip, Button, Card, Chip } from '@steuereule/ui'
 import { formatEuro } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import type { makeStyles } from './OwlModeScreen.styles'
-import type { OwlModeScreenProps } from './OwlModeScreen'
+import type { OwlModeScreenProps } from './OwlModeScreen.types'
 import type { OwlModeScreenState } from './useOwlModeScreen'
 
 interface OwlModeHintCardProps {

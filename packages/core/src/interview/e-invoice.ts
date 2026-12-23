@@ -3,7 +3,7 @@
 // refuses DTDs and entities. Sources: docs/research/self-employed-extension.html §8.
 import { exactCentsFromText, exactRappenFromText, type Cents } from '../common/cents'
 import { at, childrenNamed, parseXml, textAt, XmlError, type XmlElement } from '../domains/ledger/xml'
-import type { BusinessReceiptRead } from './business-receipt'
+import type { BusinessReceiptRead } from './business-receipt.types'
 
 export interface EInvoiceRead {
   readonly ok: true

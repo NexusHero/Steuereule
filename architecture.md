@@ -22,9 +22,17 @@ apps/* -> !other apps
 packages/core -> !apps/api, !apps/mobile-web
 packages/ui -> !apps
 screens -> own, shared, public
+screens -> !navigation
+routing -> !screens, !navigation
+lib -> !auth
+net -> !auth, !lib
 ```
 
 Der CI-Befehl `node scripts/ci/engineering.mjs check` vergleicht diese Liste mit den Paketmanifesten und prüft statische Importe, Re-Exporte und literale dynamische Importe im Produktivcode. Die folgende Liste gibt pro Modul nur die genannten Symbole frei. Einzelne Einstiege erhalten das verzögerte Laden der Bildschirme.
+
+In der App enthält `routing` die Routen, Rücksprünge und gemeinsamen Verträge. Die Navigation stellt dem Interview und der Eule über `EmbeddedMaskContext` die verzögert geladenen Formulare zur Verfügung. Gerätesperre und Push erhalten nur den Anmeldestatus aus der App. Der Netzwerkcode bildet Übertragungsfehler ab, ohne UI oder Sitzungslogik zu laden.
+
+Die CI prüft die relativen Importe der erfassten Quellordner auch auf Dateizyklen. Sie berücksichtigt Typimporte und löst die Varianten für Web, iOS und Android getrennt auf.
 
 ## Public screen entry points
 
@@ -47,13 +55,11 @@ checks the exact edges and cycles.
 - device/DeviceListSection → DeviceListSection
 - device/deviceContext → formatRequestedAt
 - filing-type-comparison/FilingTypeComparisonScreen → FilingTypeComparisonScreen
-- funnel/KontoWandScreen → pathFromAnswers, FunnelPath, GuestTopic
 - history/AssessmentDiffView → AssessmentDiffView
 - interview/QuestionScreen → QUESTION_COPY
 - interview/clearStepAndFollowUps → clearStepAndFollowUps
 - interview/optionIcons → interviewOptionIcon
 - legal/LegalLinks → LegalLink, LegalLinks
-- legal/texts → LegalPage
 - lstb/LstbScreen → LstbScreen
 - master-data/MasterDataScreen → MasterDataScreen
 - master-data/employersStore → useKnownEmployers

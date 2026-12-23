@@ -1,4 +1,4 @@
-import { SESSION_TOKEN_KEY, type SessionTokenStorage } from '../../auth/session-token-storage'
+import { SESSION_TOKEN_KEY, type SessionTokenStorage } from './session-token-storage'
 
 /**
  * The better-auth session token of the native app (ADR-0122, #165). It lives in the secure store and nowhere

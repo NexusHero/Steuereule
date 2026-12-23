@@ -11,7 +11,7 @@ import type {
 } from '@steuereule/core'
 import type { DictationEngine } from '../../lib/dictation/engine'
 import type { ContextRingState } from './chat/ContextRing'
-import type { AbortedTurn, AdvisorPlanView } from './CopilotBridgeProvider'
+import type { AbortedTurn, AdvisorPlanView } from './CopilotBridge.types'
 
 /** The model picker: which chat models there are, which one is picked, and how to pick another. */
 export interface AdvisorChatModel {

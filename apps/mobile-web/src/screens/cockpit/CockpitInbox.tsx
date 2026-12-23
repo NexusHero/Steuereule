@@ -1,4 +1,4 @@
-import { useOptionalSwitchToTab } from '../../navigation/ShellState'
+import { useOptionalSwitchToTab } from '../../routing/ShellState'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme } from '@steuereule/ui'

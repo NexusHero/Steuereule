@@ -8,7 +8,7 @@ import { BusinessFrame, BusinessQueryState, Figure, Note, ProblemNote, Section }
 import { personParams, plainCents, signedCents, signedEuro, type ApiProblem } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 /** The year's result: EÜR totals and profit, or GuV and Bilanz with the opening balance carried into the next year. */
 export function ClosingPage({ taxYear, person, business = 1, onBack }: BusinessPageProps) {

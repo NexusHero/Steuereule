@@ -1,5 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 
+export const GUEST_SESSION_COOKIE = 'se_guest_session'
+
 const ALGORITHM = 'sha256'
 const DEV_ONLY_FALLBACK_SECRET = 'dev-only-insecure-guest-session-secret-do-not-use-in-production'
 

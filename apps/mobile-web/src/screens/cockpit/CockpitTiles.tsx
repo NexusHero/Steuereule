@@ -18,8 +18,8 @@ import {
   type MasterDataResponseDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import type { PartnerAreaParam } from '../../navigation/routes'
-import type { FunnelPath } from '../funnel/KontoWandScreen'
+import type { PartnerAreaParam } from '../../routing/routes'
+import type { FunnelPath } from '../../routing/funnelPath'
 import { CockpitPartnerSection } from './CockpitPartnerSection'
 import { derivePersonas } from '../shared/personas'
 import { declaresSelfEmployment, useSelfEmploymentCapability } from '../../config/useSelfEmployment'

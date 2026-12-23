@@ -7,7 +7,7 @@ import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from '.
 import { parseGermanAmount } from '../shared/germanNumber'
 import { useProfileEditor } from './useProfileEditor'
 import { personParams, plainEuro } from './businessKit'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 const FINANCING = ['debtChargesEur', 'annuitiesEur', 'silentPartnerSharesEur', 'rentMovableEur', 'rentMovableLowEmissionEur', 'rentImmovableEur', 'licencesEur'] as const satisfies readonly (keyof FinancingComponentsDto)[]
 const OTHER = ['otherAdditionsEur', 'einheitswertEur', 'otherDeductionsEur', 'lossCarriedForwardEur'] as const satisfies readonly (keyof TradeTaxInputsDto)[]

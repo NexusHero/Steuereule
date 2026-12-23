@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { assertNoStorageWrites, stubStorageSetItem } from '../../../test/test-storage-guard'
 import { createNativeFetch, SESSION_TOKEN_RESPONSE_HEADER } from './nativeFetch'
 import { createSessionTokenHolder } from './sessionTokenHolder'
-import { SESSION_TOKEN_KEY, type SessionTokenStorage } from '../../auth/session-token-storage'
+import { SESSION_TOKEN_KEY, type SessionTokenStorage } from './session-token-storage'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -53,7 +53,7 @@ describe('the native session token stays out of the preference store', () => {
   })
 
   it('keeps the preference store out of the token modules', () => {
-    for (const file of ['sessionTokenHolder.ts', 'nativeFetch.ts', '../../auth/session-token-storage.ts', '../../auth/native-secure-store.ts']) {
+    for (const file of ['sessionTokenHolder.ts', 'nativeFetch.ts', './session-token-storage.ts', './native-secure-store.ts']) {
       expect(readFileSync(join(__dirname, file), 'utf8'), file).not.toMatch(/^import .*(preferenceStorage|async-storage|kv-store)|localStorage\./m)
     }
   })

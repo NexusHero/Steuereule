@@ -4,7 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Sheet } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
 import { blurActiveInput } from '../lib/blurActiveInput'
-import type { CockpitStackParamList } from './routes'
+import type { CockpitStackParamList } from '../routing/routes'
 import { InsideSheetContext } from '../screens/shared/BackButton'
 
 export interface CockpitSheetProps {

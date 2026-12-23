@@ -1,7 +1,8 @@
+import type { CockpitSummaryDto } from '@steuereule/api-client'
 import type { Answers, Conflict, Notice } from '@steuereule/core'
 import type { Breakpoint } from '@steuereule/ui'
-import type { PartnerAreaParam } from '../../navigation/routes'
-import type { FunnelPath } from '../funnel/KontoWandScreen'
+import type { PartnerAreaParam } from '../../routing/routes'
+import type { FunnelPath } from '../../routing/funnelPath'
 import type { StromStep } from '../shared/stromPlan'
 import type { TileDefinition, TileFacts } from '../shared/tiles'
 
@@ -102,4 +103,9 @@ export interface CockpitEmptyProps {
 export interface Progress {
   readonly done: number
   readonly total: number
+}
+
+export interface CockpitLoadedProps extends CockpitEmptyProps {
+  readonly summary: CockpitSummaryDto
+  readonly onOpenConfirmation?: () => void
 }

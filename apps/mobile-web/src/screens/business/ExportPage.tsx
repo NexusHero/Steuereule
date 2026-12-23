@@ -19,7 +19,7 @@ import { StepUpInline } from '../../auth/StepUpInline'
 import { FRESH_AUTH_REQUIRED } from '../../net/apiFailure'
 import { attempt, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 /** Exports: the GoBD data export for an audit, the Verfahrensdokumentation, and the E-Bilanz data set (not sent). */
 export function ExportPage({ taxYear, person, business = 1, onBack, onOpenPage }: BusinessPageProps) {

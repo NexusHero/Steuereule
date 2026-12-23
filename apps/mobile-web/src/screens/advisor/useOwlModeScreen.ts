@@ -5,9 +5,9 @@ import { conflictingAlternatives, evaluateAdvisorTurn, type AdvisorChatMessageVi
 import { readOwlPanelWidth, readOwlSidebarOpen } from '../../lib/owlSidebarPreference'
 import type { StaleConflictState } from './CopilotBridge.types'
 import { useOptionalCopilotBridge, type OwlViewMode } from './CopilotBridgeProvider'
-import type { ChatSendOptions } from './AdvisorChatPanel'
+import type { ChatSendOptions } from './AdvisorChat.types'
 import { extractDrafts, extractAppliedDrafts, extractPendingDrafts, updateActionStatusInMessage } from './owlDrafts'
-import type { OwlModeScreenProps } from './OwlModeScreen'
+import type { OwlModeScreenProps } from './OwlModeScreen.types'
 import { attentionGrew, localDigest, messagesBefore, supersededBy } from './OwlModeHelpers'
 
 // Re-reading a receipt can replace its draft while the previous 409 is

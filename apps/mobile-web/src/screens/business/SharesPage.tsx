@@ -10,7 +10,7 @@ import { parseGermanAmount, parseSignedGermanAmount } from '../shared/germanNumb
 import { signedEuro } from './businessKit'
 import { useProfileEditor } from './useProfileEditor'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 /** An amount typed the German way (WEB-46): undefined when empty, null when it is no amount. */
 const parse = (raw: string, signed = false): number | undefined | null => {

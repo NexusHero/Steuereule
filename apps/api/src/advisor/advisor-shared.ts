@@ -13,6 +13,8 @@ import {
   type AdvisorMessageMeta,
   type AdvisorChatMessageView,
   type AdvisorPlanStep,
+  type AdvisorOpeningStage,
+  type CaseDigest,
   summaryCut,
   type AdvisorHistorySource,
   ADVISOR_MODEL_PROVIDERS,
@@ -87,6 +89,12 @@ export function toMessageDto(record: AdvisorChatMessageRecord): AdvisorChatMessa
   }
 }
 
+export interface OpeningContext {
+  readonly digest: CaseDigest
+  readonly stage: AdvisorOpeningStage
+  readonly fingerprint: string
+}
+
 /** A turn after its checks: both messages exist, the model has not been called yet. */
 export interface PreparedAdvisorTurn {
   readonly runId: string
@@ -115,7 +123,7 @@ export interface PreparedAdvisorTurn {
   /** The conversation's newest plan, from the newest answer that kept one; its open steps carry over. */
   readonly previousPlan?: readonly AdvisorPlanStep[] | undefined
   /** Set when the owl opens this conversation itself (ADR-0067 §11). */
-  readonly opening?: { readonly marker: NonNullable<AdvisorMessageMeta['opening']>; readonly context: import('./advisor-opening.js').OpeningContext } | undefined
+  readonly opening?: { readonly marker: NonNullable<AdvisorMessageMeta['opening']>; readonly context: OpeningContext } | undefined
 }
 
 /** Said when an answer broke off on the server: by the turn itself, and by the run when the turn threw. */

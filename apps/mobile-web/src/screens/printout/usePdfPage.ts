@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { PixelRatio, Platform, type ViewInstance } from 'react-native'
-import type { AcroAnnotationBox, PdfDocumentProxy, PdfPageProxy } from './useAcroFormTemplate'
+import type { AcroAnnotationBox, PdfDocumentProxy, PdfPageProxy } from './pdfTemplate'
 
 export interface PdfPageSize {
   readonly width: number

@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
 import { defaultTaxYear } from '../config/taxYear'
-import { rememberedReturnTo } from '../screens/funnel/sessionMemory'
+import { rememberedReturnTo } from '../routing/sessionMemory'
 import { TILES } from '../screens/shared/tiles'
 import { currentRoute, renderShell, signedIn } from './navigationTestKit'
 import { stubArgs } from './stubScreen'

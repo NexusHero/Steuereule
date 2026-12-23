@@ -1,3 +1,4 @@
+import type { SocialInsuranceLinesProps } from './socialInsurance.types'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -28,14 +29,6 @@ const WHOLE_LINES: readonly WholeLine[] = ['rvArbeitgeber', 'rvArbeitnehmer', 'k
 /** Euros with cents from a text field, typed the German way (WEB-46). Empty or malformed is not a value. */
 export function euroCentsFrom(text: string): number | null {
   return parseGermanAmount(text)
-}
-
-export interface SocialInsuranceLinesProps {
-  readonly hasTotal?: boolean
-  readonly taxYear: number
-  readonly params: { readonly person: 'B' } | undefined
-  /** usePendingMutations().track of the screen, so leaving waits for the save and shows a failure. */
-  readonly track: (promise: Promise<unknown>) => void
 }
 
 /** LStB Zeilen 22–27, 24c and 5 (ADR-0093): the single social-security lines; the app sums 23+25+26+27. */

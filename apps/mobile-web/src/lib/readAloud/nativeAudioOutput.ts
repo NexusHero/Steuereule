@@ -1,4 +1,4 @@
-import type { AudioOutput } from './serverVoice'
+import type { AudioOutput } from './audioOutput.types'
 
 /** The player of the app (expo-audio) as far as one piece of audio needs it. */
 export interface PlayerDevice {

@@ -9,7 +9,7 @@ import {
 } from '@steuereule/api-client'
 import { classifyDocumentKind, type DetectedDocumentKind } from '@steuereule/core'
 import { detectDocumentMimeType, extractDocumentTextOnDevice, type OcrStage } from '../documentOcr'
-import { thrownUploadError, uploadFailureError } from './uploadFailure'
+import { thrownUploadError, uploadFailureError } from '../../net/uploadFailure'
 
 /** Visible progress of one receipt capture. */
 export type CapturePhase = 'uploading' | OcrStage | 'parsing'

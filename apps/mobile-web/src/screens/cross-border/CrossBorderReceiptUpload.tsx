@@ -11,7 +11,7 @@ import { detectDocumentMimeType } from '../../lib/documentOcr'
 import { DocumentAssignmentCard } from '../shared/DocumentAssignmentCard'
 import { ReceiptOutcomeLines } from '../shared/ReceiptOutcomeLines'
 import { useReceiptReader } from '../../lib/receipts/useReceiptReader'
-import { useOptionalSetTaxYear, useOptionalSwitchToTab } from '../../navigation/ShellState'
+import { useOptionalSetTaxYear, useOptionalSwitchToTab } from '../../routing/ShellState'
 import { makeStyles } from './CrossBorderScreen.styles'
 
 /** The mask reads one certificate at a time: its read result is kept under this key. */

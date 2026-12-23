@@ -9,8 +9,8 @@ import { AuthClientProvider } from '../auth/AuthClientProvider'
 import { createAppAuthClient } from '../auth/auth-client'
 import { AppTabs } from './AppTabs'
 import { linking } from './linking'
-import { ShellStateProvider, type ShellStateProviderProps } from './ShellState'
-import type { AppTabParamList } from './routes'
+import { ShellStateProvider, type ShellStateProviderProps } from '../routing/ShellState'
+import type { AppTabParamList } from '../routing/routes'
 import { renderWithQuery } from '../../test/test-render'
 
 export function signedIn(active = true) {

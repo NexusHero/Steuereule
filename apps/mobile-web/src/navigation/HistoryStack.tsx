@@ -1,8 +1,8 @@
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useAccountSession } from '../auth/useAccountSession'
-import { useShellState } from './ShellState'
+import { useShellState } from '../routing/ShellState'
 import { guardedStackRoute } from './guardedRoute'
-import type { HistoryStackParamList } from './routes'
+import type { HistoryStackParamList } from '../routing/routes'
 import { deferredScreen } from './deferredScreen'
 
 const HistoryScreen = deferredScreen('HistoryScreen', async () => (await import('../screens/history/HistoryScreen')).HistoryScreen)

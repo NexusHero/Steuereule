@@ -8,7 +8,7 @@ import { BusinessFrame, BusinessQueryState, ProblemNote, Section } from './Busin
 import { personParams, problemOf } from './businessKit'
 import { CatalogPicker } from './CatalogPicker'
 import { useProfileEditor } from './useProfileEditor'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 /** The questions behind „Freiberuf oder Gewerbe“ (§ 18 EStG): Katalogberuf, a similar one, free activity, what the tax office said. */
 export function ProfessionPage({ taxYear, person, business = 1, onBack }: BusinessPageProps) {

@@ -1,7 +1,7 @@
 import { File, Paths } from 'expo-file-system'
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio'
 import { createNativeAudioOutput, type PlayerDevice } from './nativeAudioOutput'
-import type { AudioOutput } from './serverVoice'
+import type { AudioOutput } from './audioOutput.types'
 
 function makePlayer(): PlayerDevice {
   // The voice plays through the speaker and in silent mode, as a call would; the microphone may stay open beside it.

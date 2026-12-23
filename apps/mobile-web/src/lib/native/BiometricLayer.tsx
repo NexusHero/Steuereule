@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { ABSOLUTE_FILL } from './layout'
-import { useAccountSession } from '../../auth/useAccountSession'
 import { biometricAuth, type BiometricAuth } from './biometricAuth'
 import { readBiometricLock, readBiometricOffered, writeBiometricLock, writeBiometricOffered } from './biometricPreference'
 import { isNativeApp } from './platform'
@@ -100,9 +99,8 @@ export function LockCurtain() {
 }
 
 /** Offered once, after the first sign-in on a device that can do it; the answer is remembered either way. */
-export function BiometricOffer({ auth = biometricAuth, native = isNativeApp() }: { readonly auth?: BiometricAuth; readonly native?: boolean }) {
-  const { state } = useAccountSession()
-  if (!native || state.status !== 'signed-in') return null
+export function BiometricOffer({ signedIn, auth = biometricAuth, native = isNativeApp() }: { readonly signedIn: boolean; readonly auth?: BiometricAuth; readonly native?: boolean }) {
+  if (!native || !signedIn) return null
   return <BiometricOfferCard auth={auth} />
 }
 

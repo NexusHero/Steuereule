@@ -47,7 +47,7 @@ import { certificateInCents } from '@steuereule/core'
 import { PENSION_REPOSITORY, type PensionRepository } from '../pension/pension.repository.js'
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../receipt/receipt.repository.js'
 import { RENTAL_REPOSITORY, type RentalObjectRecord, type RentalRepository } from '../rental/rental.repository.js'
-import type { GatheredPerson, GatheredYear, YearDiff, YearListItem } from './year-history.service.js'
+import type { GatheredPerson, GatheredYear, YearDiff, YearListItem } from './year-history.types.js'
 
 /** One Bescheid of the Unterlagen page: a stored receipt of the kind `Steuerbescheid` (ADR-0098 §4). */
 export interface AssessmentDocument {

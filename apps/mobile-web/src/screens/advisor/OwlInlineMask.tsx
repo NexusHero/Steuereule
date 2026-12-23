@@ -9,11 +9,13 @@ import { LstbScreen } from '../lstb/LstbScreen'
 import { WorkdaysScreen } from '../workdays/WorkdaysScreen'
 import { CrossBorderScreen } from '../cross-border/CrossBorderScreen'
 import { PensionerScreen } from '../pension/PensionerScreen'
-import { RentalScreen, AssessmentScreen, CapitalScreen } from '../../navigation/deferredMasks'
+import { EmbeddedMask } from '../../routing/EmbeddedMask'
 import { ChildrenScreen } from '../children/ChildrenScreen'
 import { CatalogScreen, type CatalogScreenEntry } from '../catalog/CatalogScreen'
 import { MasterDataScreen } from '../master-data/MasterDataScreen'
-import { AI_MANUAL_ONLY_SCREENS, makeStyles } from './OwlModeScreen'
+import { makeStyles } from './OwlModeScreen.styles'
+
+const AI_MANUAL_ONLY_SCREENS: ReadonlySet<Screen> = new Set<Screen>(['profil', 'stammdaten', 'kopplung'])
 
 export function InlineMaskView({
   screen,
@@ -78,13 +80,11 @@ export function InlineMaskView({
       case 'rente':
         return <PensionerScreen taxYear={taxYear} onDone={onBack} onBack={onBack} />
       case 'kapital':
-        return <CapitalScreen taxYear={taxYear} onDone={onBack} onBack={onBack} />
       case 'vermietung':
-        return <RentalScreen taxYear={taxYear} onDone={onBack} onBack={onBack} />
+      case 'assessment':
+        return <EmbeddedMask mask={screen} taxYear={taxYear} onDone={onBack} onBack={onBack} />
       case 'kind':
         return <ChildrenScreen taxYear={taxYear} onDone={onBack} onBack={onBack} />
-      case 'assessment':
-        return <AssessmentScreen taxYear={taxYear} onDone={onBack} onBack={onBack} />
       case 'interview':
         return located ? (
           <CatalogScreen entry={located.entry as CatalogScreenEntry} focusStep={located.step} taxYear={taxYear} revisit onDone={onBack} onBack={onBack} />

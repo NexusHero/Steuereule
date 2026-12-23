@@ -1,4 +1,4 @@
-import type { UnlockTier } from './unlock.repository.js'
+import type { UnlockTier } from './unlock-tier.js'
 
 export const PAYMENT_PROVIDER = Symbol('ZAHLUNGSANBIETER')
 

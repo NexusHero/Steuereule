@@ -1,4 +1,4 @@
-import { useOptionalSubmissionGate } from '../../navigation/SubmissionGateContext'
+import { useOptionalSubmissionGate } from '../../routing/SubmissionGateContext'
 import { isRunningTaxYear } from '../../config/taxYear'
 import { usePlausibility } from './usePlausibility'
 

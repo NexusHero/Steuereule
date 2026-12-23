@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { Option, Sheet, controlLine, useTheme, type UiTheme } from '@steuereule/ui'
-import type { PickerOption } from './CatalogPicker'
+
+export interface PickerOption {
+  readonly key: string
+  readonly label: string
+}
 
 /**
  * The native counterpart of the web's `<select>` (ADR-0122 rule 9): a field that shows the choice and opens a

@@ -5,9 +5,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PrismaClient } from '@prisma/client'
 import { createGuestTakeoverStep, upgradeGuestToAccount, type ReceiptFileMover } from '../src/auth/guest-account-upgrade.prisma.js'
-import { signGuestSession } from '../src/auth/guest-session.js'
+import { GUEST_SESSION_COOKIE, signGuestSession } from '../src/auth/guest-session.js'
 import type { PreparedReceiptMove } from '../src/storage/storage.port.js'
-import { GUEST_SESSION_COOKIE } from '../src/auth/user-context.guard.js'
 
 interface State {
   receipts: Record<string, string>
