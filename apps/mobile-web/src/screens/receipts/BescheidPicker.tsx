@@ -6,10 +6,7 @@ import { useTheme } from '@steuereule/ui'
 import { CreateReceiptDtoKind, getReceiptControllerListQueryKey } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { ReceiptPickerButton } from '../../documents/ReceiptPickerButton'
-import { detectDocumentMimeType } from '../../lib/documentOcr'
 import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
-import { useApiFailureMessage } from '../../net/apiFailure'
-import { storeReceipt } from '../../lib/receipts/storeReceipt'
 import { type ReceiptReader } from '../../lib/receipts/useReceiptReader'
 
 /** Stores a file in the Belege inbox; the caller reads it right after (ADR-0097 §4). Null when it could not be stored. */
@@ -20,28 +17,21 @@ export function BescheidPicker({ reader, year }: { readonly reader: ReceiptReade
   const queryClient = useQueryClient()
   const [checking, setChecking] = useState(false)
   const [checkResult, setCheckResult] = useState<{ readonly kind: 'ok' | 'error'; readonly text: string } | null>(null)
-  const failureMessage = useApiFailureMessage()
 
   async function handleBescheidFile(file: File | undefined) {
     if (!file) return
     setCheckResult(null)
-    const detectedMime = detectDocumentMimeType(new Uint8Array(0), file.type, file.name)
-    if (detectedMime === null) {
-      triggerSaveErrorHaptic()
-      setCheckResult({ kind: 'error', text: tr('belege.upload.errorUnsupported') })
-      return
-    }
     setChecking(true)
     try {
-      const stored = await storeReceipt(file, CreateReceiptDtoKind.Steuerbescheid)
-      if (!stored.ok) {
+      const upload = await reader.storeAndRead(file, CreateReceiptDtoKind.Steuerbescheid, () => {
+        void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
+      })
+      if (!upload.stored) {
         triggerSaveErrorHaptic()
-        setCheckResult({ kind: 'error', text: failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }) })
+        setCheckResult({ kind: 'error', text: upload.error })
         return
       }
-      void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
-      // The same pipeline as every other upload: what the reading found shows on the Beleg's card.
-      const result = await reader.read(stored.id, file, stored.id)
+      const { result } = upload
       const notice = result.ok ? result.response.assessmentNotice : null
       const printed = notice?.taxYearOnDocument
       const datei = file.name.normalize('NFC')

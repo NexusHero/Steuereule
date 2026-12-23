@@ -1,13 +1,16 @@
 // The per-screen upload pipeline: the progress and outcome of every Beleg are kept apart, and a
 // question "Für wen?" is answered by reading the same stored file again, never by a second upload.
+import { CreateReceiptDtoKind } from '@steuereule/api-client'
 import { act, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   captureReceipt: vi.fn(),
+  storeReceipt: vi.fn(),
   createHolderFromDocument: vi.fn(),
   takeNameIntoProfile: vi.fn(async (): Promise<'taken' | 'kept' | 'failed'> => 'taken'),
 }))
+vi.mock('./storeReceipt', () => ({ storeReceipt: mocks.storeReceipt }))
 vi.mock('./captureReceipt', () => ({ captureReceipt: mocks.captureReceipt }))
 vi.mock('./documentAssignment', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./documentAssignment')>()),
@@ -36,6 +39,7 @@ function setup(context?: ReceiptReadContext) {
 
 beforeEach(() => {
   mocks.captureReceipt.mockReset()
+  mocks.storeReceipt.mockReset()
   mocks.createHolderFromDocument.mockReset()
   mocks.takeNameIntoProfile.mockClear()
 })
@@ -203,5 +207,35 @@ describe('the question "Für wen?"', () => {
     })
     expect(mocks.captureReceipt.mock.calls[1]![1]).toMatchObject({ holder: 'A' })
     expect(result.current.entries['a']?.error).toBe('Dein Name konnte nicht ins Profil übernommen werden. Der Beleg ist dir trotzdem zugeordnet – trag den Namen bitte im Profil ein.')
+  })
+})
+
+describe('useReceiptReader.storeAndRead', () => {
+  it('exposes the stored original before recognition and reuses it when reading again', async () => {
+    const { result } = setup()
+    const saved = vi.fn()
+    mocks.storeReceipt.mockResolvedValue({ ok: true, id: 'r1' })
+    mocks.captureReceipt.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(OK)
+    await act(async () => {
+      const first = await result.current.storeAndRead(file, CreateReceiptDtoKind.Sonstiges, saved)
+      expect(first).toMatchObject({ stored: true, result: { ok: false } })
+      await result.current.read('r1', file, 'r1')
+    })
+    expect(saved).toHaveBeenCalledWith('r1')
+    expect(saved).toHaveBeenCalledBefore(mocks.captureReceipt)
+    expect(mocks.storeReceipt).toHaveBeenCalledTimes(1)
+    expect(mocks.captureReceipt.mock.calls.map(([, options]) => options.receiptId)).toEqual(['r1', 'r1'])
+  })
+
+  it('does not store an unsupported file or read a failed upload', async () => {
+    const { result } = setup()
+    const saved = vi.fn()
+    mocks.storeReceipt.mockResolvedValue({ ok: false, error: new TypeError('offline') })
+    const upload = (f: File) => result.current.storeAndRead(f, CreateReceiptDtoKind.Sonstiges, saved)
+    expect(await upload(new File(['x'], 'x.exe'))).toMatchObject({ stored: false, retry: false })
+    expect(await upload(file)).toMatchObject({ stored: false, retry: true })
+    expect(mocks.storeReceipt).toHaveBeenCalledTimes(1)
+    expect(saved).not.toHaveBeenCalled()
+    expect(mocks.captureReceipt).not.toHaveBeenCalled()
   })
 })

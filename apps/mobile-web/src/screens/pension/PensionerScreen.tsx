@@ -24,10 +24,9 @@ import { MonthlyPensionHelper } from './MonthlyPensionHelper'
 import { runningTaxYear } from '../../config/taxYear'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
-import { usePendingMutations } from '../../forms/usePendingMutations'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { watchSaveResult } from '../../forms/saveFeedback'
-import { useTrackField } from '../../forms/useTrackField'
+import { useFieldSaves } from '../../forms/useFieldSaves'
 
 type FieldId = 'jahresbetrag' | 'rentenbeginnJahr' | 'alterBeiRentenbeginn' | 'rentenfreibetrag'
 
@@ -49,8 +48,7 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
   const query = usePensionControllerGet(taxYear, params)
   const setKind = usePensionControllerSetPensionKind()
   const setField = usePensionControllerSetField()
-  const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations()
-  const trackField = useTrackField(track, clearSaveError)
+  const { trackField, flushThen, saveFailed, saveError } = useFieldSaves()
   // The birth date of whoever draws the pension: the user's master data, or the partner's from the link.
   const ownMasterData = useMasterDataControllerRead({ query: { enabled: partnerName === undefined } })
   const link = useLinkControllerGet(taxYear, { query: { enabled: partnerName !== undefined } })

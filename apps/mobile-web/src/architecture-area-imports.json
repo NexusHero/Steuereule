@@ -1,5 +1,4 @@
 [
-  "src/screens/LoginScreen.tsx -> src/screens/legal/LegalLinks.tsx",
   "src/screens/RegistrationScreen.tsx -> src/screens/legal/LegalLinks.tsx",
   "src/screens/advisor/OwlInlineMask.tsx -> src/screens/catalog/CatalogScreen.tsx",
   "src/screens/advisor/OwlInlineMask.tsx -> src/screens/children/ChildrenScreen.tsx",
@@ -19,9 +18,10 @@
   "src/screens/cockpit/CockpitNotices.tsx -> src/screens/advisor/CopilotBridgeProvider.tsx",
   "src/screens/confirmation/ConfirmationScreen.tsx -> src/screens/privacy/styles.ts",
   "src/screens/cross-border/CrossBorderNGreSection.tsx -> src/screens/master-data/employersStore.ts",
-  "src/screens/device/DeviceScreen.tsx -> src/screens/LoginScreen.tsx",
+  "src/screens/device/DeviceScreen.tsx -> src/screens/login/public/LoginScreen.tsx",
   "src/screens/history/HistoryScreen.tsx -> src/screens/cockpit/CockpitScreen.styles.ts",
   "src/screens/legal/LegalScreen.tsx -> src/screens/privacy/styles.ts",
+  "src/screens/login/public/LoginScreen.tsx -> src/screens/legal/LegalLinks.tsx",
   "src/screens/master-data/MasterDataScreen.tsx -> src/screens/privacy/styles.ts",
   "src/screens/printout/PrintoutScreen.tsx -> src/screens/legal/LegalLinks.tsx",
   "src/screens/printout/PrintoutScreen.tsx -> src/screens/privacy/styles.ts",

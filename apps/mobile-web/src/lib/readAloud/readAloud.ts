@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { browserSpeechDevice, type SpeechDevice, type Voice } from './browserSpeechDevice'
+import { speechChunks, speechText } from './speechText'
 import { deviceSpeech } from './speechDevice'
 import type { ServerVoice } from './serverVoice'
 
@@ -91,6 +92,11 @@ export interface ReadAloudWith {
   readonly device?: SpeechDevice | null
   /** The owl's voice from the server; null or absent reads on the device. */
   readonly voice?: ServerVoice | null
+}
+
+/** Read the chat answer with its markup and legal references prepared for the selected language. */
+export function readAnswerAloud(id: string, content: string, language: string, options?: ReadAloudWith): void {
+  readAloud(id, speechChunks(speechText(content, language)), language, options)
 }
 
 /** Reads `chunks` as the answer `id`; whatever was being read stops. */

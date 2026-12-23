@@ -15,8 +15,7 @@ import {
   useLinkControllerGet,
 } from '@steuereule/api-client'
 import { stateForAddress } from '../shared/postalCodePrefill'
-import { usePendingMutations } from '../../forms/usePendingMutations'
-import { useTrackField } from '../../forms/useTrackField'
+import { useFieldSaves } from '../../forms/useFieldSaves'
 import { watchSaveResult } from '../../forms/saveFeedback'
 import { type ChildInput, type ChildItem } from './childrenModel'
 
@@ -38,10 +37,9 @@ export function useChildren(taxYear: number) {
   const link = useLinkControllerGet(taxYear, { query: { enabled: married, retry: false } })
   const partnerName = link.data?.data.personB?.firstName?.trim() || undefined
   const [householdQuestions, setHouseholdQuestions] = useState(false)
-  const { track, flushThen, saveFailed, clearSaveError } = usePendingMutations()
+  const { trackField: trackChild, flushThen, saveFailed } = useFieldSaves()
   // WEB-12: one key per child (a new child is one too): a failed save or delete holds the leave once, and goes
   // once the same child was saved or deleted after all; a failure of another child still stands.
-  const trackChild = useTrackField(track, clearSaveError)
 
   const invalidate = async () => {
     await Promise.all([

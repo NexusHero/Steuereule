@@ -5,7 +5,7 @@ import { server, CAPABILITIES_WITH_GOOGLE, CAPABILITIES_WITHOUT_SOCIAL, DEVICE_C
 import { getAuthCapabilitiesControllerGetCapabilitiesMockHandler } from '@steuereule/api-client/msw'
 import { createAppAuthClient } from '../auth/auth-client'
 import { AuthClientProvider } from '../auth/AuthClientProvider'
-import { LoginScreen } from './LoginScreen'
+import { LoginScreen } from './login/public/LoginScreen'
 import type { LegalPage } from './legal/texts'
 import { renderWithQuery } from '../../test/test-render'
 

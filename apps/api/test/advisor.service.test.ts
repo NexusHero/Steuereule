@@ -327,6 +327,18 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
         }),
       })
 
+    it.each([
+      ['two-max', 'ADVISOR_BATCH_ALTERNATIVE_CONFLICT'],
+      ['two-safe', 'ADVISOR_BATCH_DUPLICATE_ACTION'],
+    ])('preview and apply reject the same selection ending in %s without writing', async (actionId, code) => {
+      await seedTwoPaths('two')
+      const dto = { drafts: [{ actionId: 'two-safe' }, { actionId }] }
+      await expect(kit.drafts.previewBatch(USER, YEAR, dto)).rejects.toMatchObject({ code })
+      await expect(kit.drafts.applyBatch(USER, YEAR, dto)).rejects.toMatchObject({ code })
+      const rows = await interviewRepo.findAllForUserAndYear(USER, YEAR)
+      expect(rows.filter(row => ['spenden-betrag', 'riester-betrag'].includes(row.questionId))).toEqual([])
+    })
+
     it('refuses to apply two paths of one comparison together', async () => {
       await seedTwoPaths('two')
       await expect(

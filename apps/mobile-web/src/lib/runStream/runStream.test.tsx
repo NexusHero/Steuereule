@@ -57,6 +57,25 @@ describe('createSseDecoder', () => {
 })
 
 describe('followRun (#476)', () => {
+  it('ignores frames after the terminal event, even within the same network chunk', async () => {
+    const seen: string[] = []
+    const open = async () => sse(START + frame(2, 'error', {}) + frame(3, 'token', { text: 'late' }))
+    await followRun({ open, resume: open, signal: new AbortController().signal, onFrame: ({ event }) => seen.push(event) })
+    expect(seen).toEqual(['start', 'error'])
+  })
+
+  it('ignores the rest of the same network chunk after a stop', async () => {
+    const controller = new AbortController()
+    const seen: string[] = []
+    const open = async () => sse(START + frame(2, 'token', { text: 'late' }) + frame(3, 'done', {}))
+    const result = await followRun({
+      open, resume: open, signal: controller.signal,
+      onFrame: ({ event }) => { seen.push(event); controller.abort() },
+    })
+    expect(seen).toEqual(['start'])
+    expect(result.kind).toBe('aborted')
+  })
+
   it('reads a run from start to done', async () => {
     const seen: string[] = []
     const result = await followRun({

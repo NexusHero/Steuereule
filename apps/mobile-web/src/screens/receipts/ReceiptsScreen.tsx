@@ -12,16 +12,12 @@ import { FolderUpload } from './FolderUpload'
 import { EvidenceReview } from './EvidenceReview'
 import { ReceiptPickerButton } from '../../documents/ReceiptPickerButton'
 import { BusinessReceiptUpload } from '../business/BusinessReceiptUpload'
-import { detectDocumentMimeType } from '../../lib/documentOcr'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
-import { useApiFailureMessage } from '../../net/apiFailure'
 import { ReceiptFileModal } from '../../documents/ReceiptFileModal'
 import type { AppTabParamList } from '../../routing/routes'
 import { useOptionalShellTaxYear } from '../../routing/ShellState'
-import { UnreadableReceiptFile } from '../../net/uploadFailure'
-import { storeReceipt } from '../../lib/receipts/storeReceipt'
 import { filledFieldsByYear } from '../../lib/receipts/receiptOutcome'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
 import { useReceiptReader, type ReceiptReader } from '../../lib/receipts/useReceiptReader'
@@ -256,7 +252,6 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
   const [results, setResults] = useState<Record<number, BatchEntry>>({})
   const nextId = useRef(0)
   const uploadYear = useOptionalShellTaxYear() ?? defaultTaxYear()
-  const failureMessage = useApiFailureMessage()
 
   const queue = useRef<Promise<void>>(Promise.resolve())
   const waiting = useRef(0)
@@ -272,23 +267,17 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
     queue.current = queue.current.then(async () => {
       let storedId: string | null = null
       try {
-        if (detectDocumentMimeType(new Uint8Array(0), file.type, name) === null) {
+        const upload = await reader.storeAndRead(file, CreateReceiptDtoKind.Sonstiges, (receiptId) => {
+          storedId = receiptId
+          update({ stored: true })
+          void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
+        })
+        if (!upload.stored) {
           triggerSaveErrorHaptic()
-          update({ error: tr('belege.upload.errorUnsupported') })
+          update({ ...(upload.retry ? { retry: file } : {}), error: upload.error })
           return
         }
-        const stored = await storeReceipt(file, CreateReceiptDtoKind.Sonstiges)
-        if (!stored.ok) {
-          triggerSaveErrorHaptic()
-          update({ ...(stored.error instanceof UnreadableReceiptFile ? {} : { retry: file }), error: failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }) })
-          return
-        }
-        // Once stored, a retry must read the card's original, never upload another copy.
-        storedId = stored.id
-        update({ stored: true })
-        void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
-        const result = await reader.read(stored.id, file, stored.id)
-        update({ stored: true, read: result.ok })
+        update({ stored: true, read: upload.result.ok })
       } catch {
         update(storedId ? { stored: true, read: false } : { retry: file, error: tr('belege.upload.errorFailed') })
       } finally {

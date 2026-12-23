@@ -19,9 +19,8 @@ import {
   type PutProvisionDto,
 } from '@steuereule/api-client'
 import { commitAll, patchQueue } from '../../forms/certificateEdits'
-import { usePendingMutations } from '../../forms/usePendingMutations'
 import { triggerSaveErrorHaptic, watchSaveResult } from '../../forms/saveFeedback'
-import { useTrackField } from '../../forms/useTrackField'
+import { useFieldSaves } from '../../forms/useFieldSaves'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { APP_NS } from '../../i18n/resources'
 
@@ -52,7 +51,7 @@ export function useCrossBorder(taxYear: number, forPartner: boolean) {
     provision: patchQueue<PutProvisionDto>(),
     nGre: patchQueue<PutNGreDto>(),
   }))
-  const { track, flushThen: finish, saveFailed, saveError, clearSaveError } = usePendingMutations({
+  const { trackField, flushThen: finish, saveFailed, saveError } = useFieldSaves({
     requireSuccess: true,
     flushHeld: () => {
       if (!commitAll(edits)) return false
@@ -60,7 +59,6 @@ export function useCrossBorder(taxYear: number, forPartner: boolean) {
       return true
     },
   })
-  const trackField = useTrackField(track, clearSaveError)
   const failureMessage = useApiFailureMessage()
   const { t: tr } = useTranslation(APP_NS)
   // WEB-41 / NM-06: an answer that did not stick is said where the question is asked again.

@@ -7,11 +7,8 @@ import { useTheme, type UiTheme } from '@steuereule/ui'
 import { CreateReceiptDtoKind, getYearHistoryControllerGetQueryKey, type ParsedAssessmentNoticeResponseDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { ReceiptPickerButton } from '../../documents/ReceiptPickerButton'
-import { detectDocumentMimeType } from '../../lib/documentOcr'
-import { storeReceipt } from '../../lib/receipts/storeReceipt'
 import { useReceiptReader } from '../../lib/receipts/useReceiptReader'
 import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
-import { useApiFailureMessage } from '../../net/apiFailure'
 import { useReceiptStatusText } from '../../documents/ReceiptOutcomeLines'
 import { usePositionLabel } from '../shared/positionLabels'
 import { germanDate, joinList } from './historyFormat'
@@ -40,7 +37,6 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
   const { t: tr } = useTranslation(APP_NS)
   const queryClient = useQueryClient()
   const statusText = useReceiptStatusText()
-  const failureMessage = useApiFailureMessage()
   const reader = useReceiptReader({ taxYear: openYear, context: document === 'steuerbescheid' ? { kind: 'steuerbescheid', expectedKind: 'steuerbescheid' } : { kind: 'lstb', expectedKind: 'lstb' } })
   const [key, setKey] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -52,22 +48,14 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
   async function handleFile(file: File) {
     if (busy || saving) return
     setError(null)
-    if (detectDocumentMimeType(new Uint8Array(0), file.type, file.name) === null) {
-      triggerSaveErrorHaptic()
-      setError(tr('belege.upload.errorUnsupported'))
-      return
-    }
     setBusy(true)
     try {
-      const stored = await storeReceipt(file, document === 'steuerbescheid' ? CreateReceiptDtoKind.Steuerbescheid : CreateReceiptDtoKind.Sonstiges)
-      if (!stored.ok) {
-        // WEB-10: 413 / 429 / an account requirement in the shared wording, the connection only when offline.
+      const upload = await reader.storeAndRead(file, document === 'steuerbescheid' ? CreateReceiptDtoKind.Steuerbescheid : CreateReceiptDtoKind.Sonstiges, setKey)
+      if (!upload.stored) {
         triggerSaveErrorHaptic()
-        setError(failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }))
+        setError(upload.error)
         return
       }
-      setKey(stored.id)
-      await reader.read(stored.id, file, stored.id)
       await queryClient.invalidateQueries({ queryKey: getYearHistoryControllerGetQueryKey() })
     } finally {
       setBusy(false)

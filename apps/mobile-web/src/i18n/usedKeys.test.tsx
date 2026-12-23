@@ -125,7 +125,7 @@ const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly built
   { pattern: 'ausdruck.glasErklaerung.zeilen.zeile', builtIn: 'screens/printout/liveFormRows.ts' },
   { pattern: 'ausdruck.glasErklaerung.zeilen.zeilenVonBis', builtIn: 'screens/printout/liveFormRows.ts' },
   { pattern: 'ausdruck.kinderFelder.*', builtIn: 'screens/printout/PrintoutScreen.tsx' },
-  { pattern: 'auth.err*', builtIn: 'screens/LoginScreen.tsx' },
+  { pattern: 'auth.err*', builtIn: 'screens/login/public/LoginScreen.tsx' },
   { pattern: 'belege.grund.*', builtIn: 'documents/ReceiptOutcomeLines.tsx' },
   { pattern: 'belege.grundSatz.*', builtIn: 'documents/ReceiptOutcomeLines.tsx' },
   { pattern: 'bescheid.einspruch.ergebnis.*', builtIn: 'screens/assessment/AssessmentScreen.tsx' },

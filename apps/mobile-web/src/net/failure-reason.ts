@@ -1,3 +1,5 @@
+import { isNetworkError } from '@steuereule/api-client'
+
 export type FailureReason =
   | 'unreachable'
   | 'refused'
@@ -12,7 +14,7 @@ export function classifyByStatus(status: MaybeHttpStatus): FailureReason {
 }
 
 export function classifyThrown(thrown: unknown): FailureReason {
-  if (thrown instanceof TypeError) return 'unreachable'
+  if (isNetworkError(thrown) || thrown instanceof TypeError) return 'unreachable'
   return 'unknown'
 }
 

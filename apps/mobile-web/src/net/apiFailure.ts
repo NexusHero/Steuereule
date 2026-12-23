@@ -1,5 +1,6 @@
+import { classifyThrown } from './failure-reason'
 import { useTranslation } from 'react-i18next'
-import { ApiError, NetworkError, isApiError, isNetworkError, type ApiFieldError } from '@steuereule/api-client'
+import { ApiError, NetworkError, isApiError, type ApiFieldError } from '@steuereule/api-client'
 import { UnreadableReceiptFile } from './uploadFailure'
 import { APP_NS } from '../i18n/resources'
 
@@ -62,7 +63,7 @@ export function classifyApiFailure(error: unknown): ApiFailure {
       fieldErrors: error.fieldErrors,
     }
   }
-  const offline = isNetworkError(error) || error instanceof TypeError
+  const offline = classifyThrown(error) === 'unreachable'
   return { kind: offline ? 'offline' : 'unknown', status: undefined, code: undefined, retryAfterSeconds: undefined, fieldErrors: [] }
 }
 

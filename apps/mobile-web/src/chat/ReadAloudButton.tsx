@@ -3,8 +3,7 @@ import { Pressable, type StyleProp, type ViewStyle } from 'react-native'
 import { useTheme } from '@steuereule/ui'
 import { useTranslation } from 'react-i18next'
 import { APP_NS } from '../i18n/resources'
-import { readAloud, stopReadingAloud, useCanReadAloud, useSpeakingId } from '../lib/readAloud/readAloud'
-import { speechChunks, speechText } from '../lib/readAloud/speechText'
+import { readAnswerAloud, stopReadingAloud, useCanReadAloud, useSpeakingId } from '../lib/readAloud/readAloud'
 import { useOwlVoice } from '../lib/readAloud/useOwlVoice'
 import { StrokeIcon } from '../icons/StrokeIcon'
 
@@ -36,7 +35,7 @@ export function ReadAloudButton({ id, content, style }: ReadAloudButtonProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={tr(speaking ? 'advisor.chat.readAloudStopAria' : 'advisor.chat.readAloudAria')}
-      onPress={() => (speaking ? stopReadingAloud() : readAloud(id, speechChunks(speechText(content, i18n.language)), i18n.language, { voice }))}
+      onPress={() => (speaking ? stopReadingAloud() : readAnswerAloud(id, content, i18n.language, { voice }))}
       style={style}
       testID="advisor-message-read-aloud"
     >

@@ -464,23 +464,43 @@ export class AdvisorDrafts {
     return { ...draft, action: { ...action, newValue } }
   }
 
+  private batchActionIds(dto: ApplyBatchActionsDto) {
+    const actionIds = dto.drafts.map((d) => d.actionId)
+    if (new Set(actionIds).size !== actionIds.length) {
+      throw new InvalidInputError('ADVISOR_BATCH_DUPLICATE_ACTION', 'Eine Aktion ist doppelt im Batch enthalten.')
+    }
+    return actionIds
+  }
+
+  private checkBatch(drafts: readonly ResolvedDraft[], consent: boolean) {
+    const targetKeys = new Set<string>()
+    const alternativeKeys = new Set<string>()
+    for (const draft of drafts) {
+      this.assertActionApplicable(draft.action, consent)
+      const targetKey = this.targetKeyOf(draft.action)
+      if (targetKeys.has(targetKey)) {
+        throw new ConflictError('ADVISOR_BATCH_TARGET_CONFLICT', `Mehrere Entwürfe im Batch zielen auf dasselbe Feld "${draft.key}".`)
+      }
+      targetKeys.add(targetKey)
+      if (draft.action.alternativeGroup !== undefined) {
+        const alternativeKey = alternativeKeyOf(draft.action)
+        if (alternativeKeys.has(alternativeKey)) {
+          throw new ConflictError('ADVISOR_BATCH_ALTERNATIVE_CONFLICT', 'Wähle einen der Wege — beide zusammen geht nicht.')
+        }
+        alternativeKeys.add(alternativeKey)
+      }
+    }
+
+    this.checkWrites(drafts.map(draft => draft.action))
+  }
+
   async previewBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto) {
+    this.batchActionIds(dto)
     const consent = await this.personalDataConsent.hasConsent(userId)
     const drafts = await Promise.all(dto.drafts.map(async ({ actionId, reviewedBooking }) =>
       this.reviewedDraft(await this.resolveDraft(userId, taxYear, actionId), reviewedBooking, taxYear, dto.drafts.length)))
+    this.checkBatch(drafts, consent)
     const actions = drafts.map((draft) => draft.action)
-    const keys = new Set<string>()
-    const alternatives = new Set<string>()
-    for (const action of actions) {
-      this.assertActionApplicable(action, consent)
-      const key = this.targetKeyOf(action)
-      if (keys.has(key) || (action.alternativeGroup && alternatives.has(alternativeKeyOf(action)))) {
-        throw new ConflictError('ADVISOR_BATCH_TARGET_CONFLICT', 'Wähle pro Feld und Alternative nur einen Entwurf.')
-      }
-      keys.add(key)
-      if (action.alternativeGroup) alternatives.add(alternativeKeyOf(action))
-    }
-    this.checkWrites(actions)
     if (!this.previewer || actions.some((action) => isNewRecordId(action.instance))) return { kind: 'not-computable' }
     const conflicts = await this.collectStaleConflicts(taxYear, drafts.map((draft) => ({
       actionId: draft.action.actionId, dataUserId: draft.dataUserId, writes: this.writePlan(draft, undefined),
@@ -494,36 +514,15 @@ export class AdvisorDrafts {
 
   /** Apply as one transaction, checking all stale fields before writing any. */
   async applyBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto): Promise<ApplyBatchActionsResponseDto> {
-    const actionIds = dto.drafts.map((d) => d.actionId)
-    if (new Set(actionIds).size !== actionIds.length) {
-      throw new InvalidInputError('ADVISOR_BATCH_DUPLICATE_ACTION', 'Eine Aktion ist doppelt im Batch enthalten.')
-    }
-
+    const actionIds = this.batchActionIds(dto)
     const consent = await this.personalDataConsent.hasConsent(userId)
     const effects = dto.drafts.some((item) => item.reviewedBooking !== undefined) ? [] : await this.previewConfirmedEffects(userId, taxYear, actionIds)
     return this.transactions.run(async () => {
       const drafts: ResolvedDraft[] = []
-      const targetKeys = new Set<string>()
-      const alternativeKeys = new Set<string>()
-      for (const item of dto.drafts) {
-        const draft = this.reviewedDraft(await this.resolveDraft(userId, taxYear, item.actionId), item.reviewedBooking, taxYear, dto.drafts.length)
-        this.assertActionApplicable(draft.action, consent)
-        const targetKey = this.targetKeyOf(draft.action)
-        if (targetKeys.has(targetKey)) {
-          throw new ConflictError('ADVISOR_BATCH_TARGET_CONFLICT', `Mehrere Entwürfe im Batch zielen auf dasselbe Feld "${draft.key}".`)
-        }
-        targetKeys.add(targetKey)
-        if (draft.action.alternativeGroup !== undefined) {
-          const alternativeKey = alternativeKeyOf(draft.action)
-          if (alternativeKeys.has(alternativeKey)) {
-            throw new ConflictError('ADVISOR_BATCH_ALTERNATIVE_CONFLICT', 'Wähle einen der Wege — beide zusammen geht nicht.')
-          }
-          alternativeKeys.add(alternativeKey)
-        }
-        drafts.push(draft)
+      for (const { actionId, reviewedBooking } of dto.drafts) {
+        drafts.push(this.reviewedDraft(await this.resolveDraft(userId, taxYear, actionId), reviewedBooking, taxYear, dto.drafts.length))
       }
-
-      this.checkWrites(drafts.map(draft => draft.action))
+      this.checkBatch(drafts, consent)
 
       // Rows the owl prepared as new are created now, once per answer and placeholder (ADR-0091).
       const created = await this.createNewRecords(taxYear, drafts)

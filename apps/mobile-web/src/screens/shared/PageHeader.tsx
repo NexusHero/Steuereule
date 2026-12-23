@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { type UiTheme } from '@steuereule/ui'
 import type { Tr } from '../../i18n/tr'
-import { OwlMark } from '../../marks/OwlMark'
-import { useOwlEntrance } from '../../marks/useOwlEntrance'
+import { AnimatedOwlMark } from '../../marks/AnimatedOwlMark'
 import { BetaBadge, BetaNotice } from './BetaNotice'
 
 interface PageHeaderProps {
@@ -18,7 +17,6 @@ interface PageHeaderProps {
 
 export function PageHeader({ tr, t, showDivider, betaWrittenOut = false, lockupIsHeading = true }: PageHeaderProps) {
   const styles = makeStyles(t)
-  const owl = useOwlEntrance()
   const [betaOpen, setBetaOpen] = useState(false)
   // The lockup (Graphit): the animated owl as the symbol, the name written out, the BETA mark beside
   // it. The heading reads "SteuerEule" as one word; the mark is not part of the name. Pressing the mark
@@ -27,7 +25,7 @@ export function PageHeader({ tr, t, showDivider, betaWrittenOut = false, lockupI
     <View style={styles.header}>
       <View style={styles.lockup}>
         <View style={styles.wordmarkRow} {...(lockupIsHeading ? { role: 'heading' as const, 'aria-level': 1 } : {})} testID="login-splash">
-          <OwlMark variant="tinte" size={OWL_SIZE} {...owl} />
+          <AnimatedOwlMark size={OWL_SIZE} />
           <Text style={styles.wordmark}>{`${tr('brand.steuer')}${tr('brand.eule')}`}</Text>
         </View>
         {betaWrittenOut ? null : <BetaBadge open={betaOpen} onToggle={() => setBetaOpen((open) => !open)} />}

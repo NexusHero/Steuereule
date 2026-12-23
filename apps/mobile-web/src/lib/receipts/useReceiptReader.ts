@@ -6,11 +6,15 @@ import {
   getOwlModeControllerGetCardsQueryKey,
   getReceiptControllerListQueryKey,
   type AssignmentQuestionDto,
+  type CreateReceiptDtoKind,
   type ParseReceiptResponseDto,
   invalidateTaxYear,
 } from '@steuereule/api-client'
 import { printedPersonDetails, type DetectedDocumentKind } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
+import { detectDocumentMimeType } from '../documentOcr'
+import { UnreadableReceiptFile } from '../../net/uploadFailure'
+import { storeReceipt } from './storeReceipt'
 import { captureReceipt, type CapturePhase, type CaptureReceiptOptions, type CaptureResult } from './captureReceipt'
 import { createHolderFromDocument, detailsFromDocument, takeNameIntoProfile, type NewHolderDetails } from './documentAssignment'
 import { outcomeOfFailure, outcomeOfParse, type ReceiptOutcome } from './receiptOutcome'
@@ -28,7 +32,13 @@ export interface ReceiptReadEntry {
 /** What the entry point tells the pipeline about itself (ADR-0097 §4); the reading decides the rest. */
 export type ReceiptReadContext = Pick<CaptureReceiptOptions, 'kind' | 'expectedKind' | 'mask' | 'area' | 'person'>
 
+type UploadResult =
+  | { readonly stored: false; readonly error: string; readonly retry: boolean }
+  | { readonly stored: true; readonly result: CaptureResult }
+
 export interface ReceiptReader {
+  /** Publishes the original's ID before reading. Once stored, retry with read and that same ID. */
+  readonly storeAndRead: (file: File, kind: CreateReceiptDtoKind, onStored: (id: string) => void) => Promise<UploadResult>
   readonly entries: Readonly<Record<string, ReceiptReadEntry>>
   /** Reads a file (stored first unless `receiptId` says it already is) and stages its drafts. */
   readonly read: (key: string, file: File, receiptId?: string | null) => Promise<CaptureResult>
@@ -104,6 +114,22 @@ export function useReceiptReader({ taxYear, context = {} }: { readonly taxYear: 
 
   const read = useCallback((key: string, file: File, receiptId?: string | null) => run(key, file, receiptId), [run])
 
+  const storeAndRead = useCallback<ReceiptReader['storeAndRead']>(
+    async (file, kind, onStored) => {
+      if (detectDocumentMimeType(new Uint8Array(0), file.type, file.name.normalize('NFC')) === null) {
+        return { stored: false, error: tr('belege.upload.errorUnsupported'), retry: false }
+      }
+      const stored = await storeReceipt(file, kind)
+      if (!stored.ok) {
+        const error = apiFailureMessage(stored.error, tr, { offline: tr('belege.upload.errorFailed') })
+        return { stored: false, error, retry: !(stored.error instanceof UnreadableReceiptFile) }
+      }
+      onStored(stored.id)
+      return { stored: true, result: await read(stored.id, file, stored.id) }
+    },
+    [read, tr],
+  )
+
   const choose = useCallback(
     async (key: string, holder: string) => {
       const stored = files.current.get(key)
@@ -140,5 +166,5 @@ export function useReceiptReader({ taxYear, context = {} }: { readonly taxYear: 
     [patch, run, tr],
   )
 
-  return { entries, read, choose, create, confirmSelf }
+  return { entries, storeAndRead, read, choose, create, confirmSelf }
 }

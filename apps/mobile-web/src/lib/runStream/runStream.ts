@@ -126,6 +126,7 @@ export async function followRun(options: FollowRunOptions): Promise<FollowRunRes
   let failures = 0
 
   const accept = (frame: RunFrame): void => {
+    if (finished || signal.aborted) return
     if (frame.id !== null) {
       // An event replayed after a reconnect was already delivered.
       if (frame.id <= lastSeq) return
@@ -145,6 +146,7 @@ export async function followRun(options: FollowRunOptions): Promise<FollowRunRes
     // Without a run to return to, a failed first request is simply a failed request.
     if (runId === null) throw error
   }
+  if (signal.aborted) return { kind: 'aborted' }
   if (response && !response.ok) {
     const text = await response.text().catch(() => '')
     let body: unknown = null
@@ -157,6 +159,7 @@ export async function followRun(options: FollowRunOptions): Promise<FollowRunRes
   }
 
   for (;;) {
+    if (signal.aborted) return { kind: 'aborted' }
     if (response) {
       try {
         await readFrames(response, accept, signal)

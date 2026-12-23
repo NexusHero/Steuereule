@@ -64,7 +64,7 @@ function areaOf(file: string): string | null {
   if (!file.startsWith(SCREENS)) return null
   const rest = file.slice(SCREENS.length).split('/')
   if (rest.length > 1) return rest[0]!
-  // A file directly in `screens/`: `LoginScreen.tsx` belongs to the folder `login/` that holds its parts;
+  // A file directly in `screens/`: `RegistrationScreen.tsx` belongs to the `registration/` area;
   // one without such a folder (`SplashScreen.tsx`) is an area of its own.
   const name = rest[0]!.replace(/\.tsx?$/, '')
   const folder = name.replace(/Screen$/, '').replace(/^./, (first) => first.toLowerCase())
@@ -168,8 +168,8 @@ describe('web app screen area rules', () => {
     ['src/screens/receipts/ReceiptsScreen.tsx', 'src/config/features.ts'],
     ['src/screens/receipts/ReceiptsScreen.tsx', 'src/screens/receipts/ReceiptRow.tsx'],
     ['src/navigation/AppTabs.tsx', 'src/screens/receipts/ReceiptsScreen.tsx'],
-    ['App.tsx', 'src/screens/LoginScreen.tsx'],
-    ['src/screens/LoginScreen.tsx', 'src/screens/login/DeviceQrColumn.tsx'],
+    ['App.tsx', 'src/screens/login/public/LoginScreen.tsx'],
+    ['src/screens/login/public/LoginScreen.tsx', 'src/screens/login/DeviceQrColumn.tsx'],
   ])('an allowed import %s -> %s is not reported', (from, to) => {
     expect(crossAreaImports([{ from, to }])).toEqual([])
   })

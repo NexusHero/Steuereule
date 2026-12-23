@@ -25,8 +25,7 @@ import {
 } from '@steuereule/api-client'
 import { integerFrom } from '../../forms/integer'
 import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
-import { usePendingMutations } from '../../forms/usePendingMutations'
-import { useTrackField } from '../../forms/useTrackField'
+import { useFieldSaves } from '../../forms/useFieldSaves'
 import { parseGermanAmount } from '../../forms/germanNumber'
 
 export type Transport = 'pkw' | 'oepnv' | 'andere'
@@ -248,8 +247,7 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const queue = useRef<Promise<unknown>>(Promise.resolve())
 
   // WEB-40: leaving the mask saves what changed first and waits for it; a failed save keeps the user here once.
-  const { track, flushThen, saveError, clearSaveError } = usePendingMutations({ flushHeld: saveIfChanged })
-  const trackField = useTrackField(track, clearSaveError)
+  const { trackField, flushThen, saveError } = useFieldSaves({ flushHeld: saveIfChanged })
 
   function clearBlurTimer() {
     if (blurTimer.current !== null) {
