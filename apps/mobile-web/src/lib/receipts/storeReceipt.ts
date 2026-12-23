@@ -1,7 +1,7 @@
 import { uploadReceiptFile, type CreateReceiptDtoKind } from '@steuereule/api-client'
 import { UnreadableReceiptFile, thrownUploadError, uploadFailureError } from '../../net/uploadFailure'
 
-export type StoreReceiptResult = { readonly ok: true; readonly id: string } | { readonly ok: false; readonly error: unknown }
+export type StoreReceiptResult = { readonly ok: true; readonly id: string; readonly preserved?: true } | { readonly ok: false; readonly error: unknown }
 
 /**
  * Stores the original encrypted in the Belege inbox (ADR-0097 §4). A failure carries the error to classify
@@ -17,7 +17,14 @@ export async function storeReceipt(file: File, kind: CreateReceiptDtoKind, resum
   }
   try {
     const result = await uploadReceiptFile({ file, fileName: file.name.normalize('NFC'), kind, ...(resume ? { resume } : {}) })
-    return result.ok ? { ok: true, id: result.data.id } : { ok: false, error: uploadFailureError(result) }
+    if (!result.ok) return { ok: false, error: uploadFailureError(result) }
+    const { id, assignment, processing, holders, holderTaxYear } = result.data
+    // A lost response can hide a completed upload. Resume may also return an older, identical
+    // original from another year. Only a pristine file can safely enter automatic recognition.
+    if (resume && (processing.state !== 'neu' || assignment.kind !== 'ungebunden' || holders.length > 0 || holderTaxYear != null)) {
+      return { ok: true, id, preserved: true }
+    }
+    return { ok: true, id }
   } catch (thrown) {
     return { ok: false, error: thrownUploadError(thrown) }
   }

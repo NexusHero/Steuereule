@@ -35,7 +35,7 @@ export type ReceiptReadContext = Pick<CaptureReceiptOptions, 'kind' | 'expectedK
 
 type UploadResult =
   | { readonly stored: false; readonly error: string; readonly retry: boolean }
-  | { readonly stored: true; readonly result: CaptureResult }
+  | { readonly stored: true; readonly result: CaptureResult | null }
 
 export interface ReceiptReader {
   /** Publishes the original's ID before reading. Once stored, retry with read and that same ID. */
@@ -129,6 +129,7 @@ export function useReceiptReader({ taxYear, context = {} }: { readonly taxYear: 
       }
       onStored?.(stored.id)
       void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
+      if (stored.preserved) return { stored: true, result: null }
       return { stored: true, result: await read(stored.id, file, stored.id) }
     },
     [queryClient, read, tr],

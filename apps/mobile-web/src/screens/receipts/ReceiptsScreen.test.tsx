@@ -476,6 +476,23 @@ describe('BelegeScreen', () => {
     expect(uploads).toBe(0)
   })
 
+  it.each([
+    { ...ASSIGNED, assignment: { kind: 'zugeordnet', taxYear: 2024 }, holders: ['B'], holderTaxYear: 2024 },
+    { ...UNBOUND, processing: { ...UNBOUND.processing, state: 'vorschlaege', pending: 1 } },
+  ])('does not re-read an existing assigned or processed original on retry', async (original) => {
+    mockReceipts([])
+    let attempts = 0
+    mockExtractDocumentText.mockClear()
+    server.use(http.post('*/v1/belege/upload', () =>
+      ++attempts === 1 ? HttpResponse.error() : HttpResponse.json(original, { status: 201 })))
+    renderReceipts()
+    const file = new File(['%PDF'], 'Spende.pdf', { type: 'application/pdf' })
+    fireEvent.change(await screen.findByTestId('belege-file-input'), { target: { files: [file] } })
+    fireEvent.click(await screen.findByTestId('belege-upload-retry-1'))
+    expect(await screen.findByText('Beleg bereits vorhanden. Zuordnung und Angaben bleiben unverändert.')).toBeTruthy()
+    expect(mockExtractDocumentText).not.toHaveBeenCalled()
+  })
+
   it('retries only the failed member of a batch, even with equivalent Unicode filenames', async () => {
     mockReceipts([])
     const fetches = vi.spyOn(globalThis, 'fetch')

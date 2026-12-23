@@ -247,7 +247,7 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
   const { t: tr } = useTranslation(APP_NS)
   const s = makeStyles(t)
   const [uploading, setUploading] = useState(false)
-  type BatchEntry = { name: string; error?: string; retry?: File; stored?: boolean; read?: boolean }
+  type BatchEntry = { name: string; error?: string; retry?: File; stored?: boolean; read?: boolean; preserved?: boolean }
   const [results, setResults] = useState<Record<number, BatchEntry>>({})
   const nextId = useRef(0)
   const uploadYear = useOptionalShellTaxYear() ?? defaultTaxYear()
@@ -274,7 +274,7 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
           update({ ...(upload.retry ? { retry: file } : {}), error: upload.error })
           return
         }
-        update({ stored: true, read: upload.result.ok })
+        update(upload.result === null ? { stored: true, preserved: true } : { stored: true, read: upload.result.ok })
       } catch {
         update(storedId ? { stored: true, read: false } : { retry: file, error: tr('belege.upload.errorFailed') })
       } finally {
@@ -307,7 +307,9 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
           {batch.map(([id, entry], index) => (
             <View key={id} style={{ gap: t.space.s1 }}>
               {batch.length > 1 || entry.error ? <Text style={s.uploadBody}>{batch.length > 1 ? `${index + 1}/${batch.length} · ` : ''}{entry.name}</Text> : null}
-              {entry.error ? (
+              {entry.preserved ? (
+                <Text style={s.uploadOkText}>{tr('belege.upload.preserved')}</Text>
+              ) : entry.error ? (
                 <Text accessibilityRole="alert" style={s.uploadErrText}>{entry.error}</Text>
               ) : (
                 <Text style={entry.read === false ? s.uploadErrText : s.uploadOkText}>

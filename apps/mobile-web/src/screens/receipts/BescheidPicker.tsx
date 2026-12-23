@@ -25,7 +25,7 @@ export function BescheidPicker({ reader, year }: { readonly reader: ReceiptReade
         return
       }
       const { result } = upload
-      const notice = result.ok ? result.response.assessmentNotice : null
+      const notice = result?.ok ? result.response.assessmentNotice : null
       const printed = notice?.taxYearOnDocument
       const datei = file.name.normalize('NFC')
       if (!printed || !notice?.read?.length) {
