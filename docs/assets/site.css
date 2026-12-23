@@ -177,6 +177,12 @@ a {
   text-decoration: none;
 }
 
+@media (prefers-color-scheme: light) {
+  .brand > img {
+    content: url("../../images/steuereule-logo-light.svg");
+  }
+}
+
 .brand > span {
   display: flex;
   flex-direction: column;
@@ -269,6 +275,10 @@ h1 {
   max-width: 62ch;
   font-size: var(--text-l);
   color: var(--tinte-2);
+}
+
+.lead + .chips {
+  margin-top: var(--s4);
 }
 
 .chips {

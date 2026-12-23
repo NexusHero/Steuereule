@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>SteuerEule 2.0 roadmap — SteuerEule</title>
+  <link rel="icon" href="../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="index.html">
+        <img src="../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="index.html"><span>Overview</span></a></li><li><a class="nav-item" href="01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item" href="adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item is-active" href="documents.html" aria-current="page"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Product snapshot · 22 December 2026</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Product · 22 December 2026</p>
+        <h1>SteuerEule 2.0</h1>
+        <p class="lead">Follow a figure from a receipt to the return, check what changed and prepare a reply if the tax office asks for evidence.</p>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#cockpit">Horizont</a></li><li><a class="chip" href="#workflows">Five workflows</a></li><li><a class="chip" href="#verification">Verification</a></li><li><a class="chip" href="#release">Release status</a></li></ul>
+      </header>
+      <article class="prose">
+<p>The <a href="https://github.com/NexusHero/Steuereule/milestone/3">2.0 milestone</a> tracks the <a href="https://github.com/NexusHero/Steuereule/issues/737">product goals</a>, 17 implementation tickets and the <a href="https://github.com/NexusHero/Steuereule/issues/755">joint acceptance review</a>. This page describes the code on <a href="https://github.com/NexusHero/Steuereule/tree/9a8ae29a">main at 9a8ae29a</a>. GitHub tracks current ticket status. Release approval is a separate decision.</p>
+<h2 id="cockpit"><a class="anchor" href="#cockpit" aria-hidden="true" tabindex="-1">#</a>Horizont</h2>
+<p>For a sample 2025 return, <strong>Arbeitsweg</strong> says 195 commuting days and <strong>Tagesliste</strong> says 210. Open <strong>Fahrtage prüfen</strong> to compare the sources. Choosing 210 changes the estimated refund range from €426–497 to €482–553 in the preview. The return still contains 195 days until you confirm.</p>
+<figure class="figure">
+  <picture>
+    <source media="(max-width: 520px) and (prefers-color-scheme: dark)" srcset="../images/screenshots/cockpit-dunkel.png" width="390" height="844">
+    <source media="(max-width: 520px)" srcset="../images/screenshots/cockpit.png" width="390" height="844">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/screenshots/desktop-cockpit-dark.png">
+    <img src="../images/screenshots/desktop-cockpit.png" width="1440" height="900" alt="The 2025 sample return shows the estimated refund and a question about commuting days.">
+  </picture>
+  <figcaption>Sample return in the browser. Open the <a href="../images/screenshots/desktop-cockpit.png">desktop</a> or <a href="../images/screenshots/tablet-cockpit.png">tablet view</a> or follow the phone screens from <a href="../images/screenshots/cockpit.png">question</a> to <a href="../images/screenshots/cockpit-preview.png">preview</a> and <a href="../images/screenshots/cockpit-saved.png">confirmation</a>.</figcaption>
+</figure>
+<ul>
+<li><strong>Rechenweg</strong> shows the amounts behind the estimate. <strong>Meine Angaben lesen</strong> opens the editable statements. Select <strong>+ Beleg</strong> to add evidence or <strong>Später klären</strong> to defer a question.</li>
+<li>Questions refer to the current year, person and relevant route or property. A later receipt can reopen a resolved discrepancy. For a positive Swiss family allowance, confirm whether gross pay includes it before a new estimate or printout. For monthly rent, provide the actual number of months.</li>
+<li>A preview leaves the case version unchanged. The last confirmed edit can be undone in the same cockpit visit and year, provided there has been no intervening write. See the <a href="runtime/req-001-cockpit-read.html#cockpit-2-0">cockpit rules</a>.</li>
+</ul>
+<h2 id="workflows"><a class="anchor" href="#workflows" aria-hidden="true" tabindex="-1">#</a>Five workflows</h2>
+<p><a href="https://github.com/NexusHero/Steuereule/pull/733">The first 2.0 changes</a> introduced the early scope check for guests, review by person and year, monthly checks for cross-border employment, bank certificates per owner, printout comparison, corrections that preserve filed versions and separate Swiss withholding and estimated credit. <a href="https://github.com/NexusHero/Steuereule/pull/756">The five workflows</a> build on that foundation. <a href="https://github.com/NexusHero/Steuereule/pull/758">Horizont</a> keeps the interview, forms and print review accessible in both themes.</p>
+<h3>Explain a difference</h3>
+<p>In <strong>Verlauf</strong>, open <strong>Ausdruck mit Steuerberatung vergleichen</strong>. Confirm the year and people. Compare the return, adviser’s printout and assessment locally. Follow a value to its source, inspect the unexplained difference and try an alternative assumption without saving it.</p>
+<p><a href="https://github.com/NexusHero/Steuereule/issues/738">#738</a> · <a href="https://github.com/NexusHero/Steuereule/issues/743">#743</a> · <a href="https://github.com/NexusHero/Steuereule/issues/749">#749</a></p>
+<h3>Resume a receipt import</h3>
+<p>In <strong>Belege</strong>, choose <strong>Ordner importieren oder fortsetzen</strong> or select individual files. Reselect the folder after an interruption. Check duplicates and conflicting values. The interview, owl and MCP share open decisions. An authorised local assistant sends approved files individually for the selected year.</p>
+<p><a href="https://github.com/NexusHero/Steuereule/issues/739">#739</a> · <a href="https://github.com/NexusHero/Steuereule/issues/744">#744</a> · <a href="https://github.com/NexusHero/Steuereule/issues/750">#750</a> · <a href="https://github.com/NexusHero/Steuereule/issues/753">#753</a></p>
+<h3>Plan the remaining months</h3>
+<p>In <strong>Jahresvorschau</strong>, open <strong>Monate und Rücklage planen</strong>. Keep actual months, forecast pay and one-off amounts separate. Track scheduled prepayments, amounts paid and savings. Compare changes in pay, working hours, employer or exchange rate and discard the scenario independently.</p>
+<p><a href="https://github.com/NexusHero/Steuereule/issues/740">#740</a> · <a href="https://github.com/NexusHero/Steuereule/issues/745">#745</a> · <a href="https://github.com/NexusHero/Steuereule/issues/751">#751</a></p>
+<h3>Reply to a tax office request</h3>
+<p>In <strong>Belege</strong>, choose <strong>Anfrage vom Finanzamt beantworten</strong>. Review the detected requests and deadline, attach evidence and approve the exact reply for manual delivery. A later edit requires a fresh review. Record any external dispatch separately.</p>
+<p><a href="https://github.com/NexusHero/Steuereule/issues/741">#741</a> · <a href="https://github.com/NexusHero/Steuereule/issues/746">#746</a> · <a href="https://github.com/NexusHero/Steuereule/issues/752">#752</a> · <a href="https://github.com/NexusHero/Steuereule/issues/754">#754</a></p>
+<h3>Review working days</h3>
+<p>In <strong>Arbeitstage</strong>, use <strong>Arbeitstage im Kalender erfassen</strong> for each person and job. Enter days, apply a weekly pattern or select dates from a local ICS file. Review totals before applying them. Export the day list as PDF or CSV.</p>
+<p><a href="https://github.com/NexusHero/Steuereule/issues/742">#742</a> · <a href="https://github.com/NexusHero/Steuereule/issues/747">#747</a> · <a href="https://github.com/NexusHero/Steuereule/issues/748">#748</a></p>
+<p><strong>Money.</strong> Enter euros and francs in the app. In the versioned API, €12.34 is 1,234 cents and CHF 12.34 is 1,234 rappen. A separate rate is required to convert currencies. See <a href="adr/0132-tax-money-units.html">ADR-0132</a> for the scope of the API, MCP, legacy readers and encrypted storage.</p>
+<h2 id="verification"><a class="anchor" href="#verification" aria-hidden="true" tabindex="-1">#</a>Verification</h2>
+<p>The following results are from automated runs with local test accounts. The <a href="https://github.com/NexusHero/Steuereule/blob/main/e2e/harness/README.md#steuereule-20">browser harness</a> runs Chromium. The timings measure the test environment. They cannot establish how long a person needs or how much help they need.</p>
+<ul>
+<li><a href="https://github.com/NexusHero/Steuereule/pull/756">Five workflows at fdf41c92</a>. The import resumed after file 17. Of 47 files, 40 were recognised, three were duplicates, two were damaged and two were excluded. The tests also checked calendar exports, reply packages and unresolved questions across channels.</li>
+<li><a href="https://github.com/NexusHero/Steuereule/pull/758">Horizont at 7563dc1e</a>. Two passes of cases 01–28, 21 navigation tasks and seven widths from 320 to 1,440 pixels in both themes. The focused cockpit test simulates contradictory receipt responses. Preview, save and undo use the local API.</li>
+<li><strong>Print comparison.</strong> Thirteen PDFs matched the earlier five-workflow build across 628 fields and 151 pages. Four further PDFs matched the first Horizont run across 389 fields and 81 pages. A changed depreciation amount without evidence blocked printing. A pension start year alone leaves the full start date blank on Anlage R.</li>
+</ul>
+<p>The print comparison measures regressions between builds. It does not certify agreement with an adviser or the tax office. Keep a separate record of any such external comparison.</p>
+<h2 id="release"><a class="anchor" href="#release" aria-hidden="true" tabindex="-1">#</a>Release status</h2>
+<ul>
+<li><strong>Available in the web implementation.</strong> Official printouts for 2024 and 2025, line-by-line guidance for 2022 and 2023, and reviewed replies for manual delivery. A PDF or ZIP download and a personal dispatch note do not establish technical receipt.</li>
+<li><strong>Requires a tested external procedure.</strong> Direct message delivery (<a href="https://github.com/NexusHero/Steuereule/issues/754">#754</a>), receipt retrieval (<a href="https://github.com/NexusHero/Steuereule/issues/660">#660</a>), <a href="adr/0127-electronic-filing-through-eric.html">electronic filing</a> and <a href="adr/0128-electronic-notice-retrieval-through-eric.html">electronic assessment retrieval</a> remain unavailable.</li>
+<li><strong>Separate evidence.</strong> Live model evaluation, <a href="adr/0130-reviewed-advisor-evidence.html">source review</a> (<a href="https://github.com/NexusHero/Steuereule/issues/734">#734</a> · <a href="https://github.com/NexusHero/Steuereule/issues/735">#735</a>), physical device testing (<a href="https://github.com/NexusHero/Steuereule/issues/224">#224</a>) and signed distribution require their own checks. See the <a href="security/cra-documentation.html">security documentation</a> and the <a href="https://github.com/NexusHero/Steuereule/blob/main/scripts/ci/CRA-RELEASE.md">release procedure</a>.</li>
+</ul>
+      </article>
+      <p class="back"><a href="documents.html">All documents</a></p>
+
+    </main>
+  </div>
+  <script src="assets/site.js"></script>
+</body>
+</html>
