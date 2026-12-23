@@ -6,9 +6,9 @@ import type { PrismaClient } from '@prisma/client'
 import { describe, expect, it, vi } from 'vitest'
 import { createBetterAuth, OAUTH_REGISTRATION_RATE_LIMIT } from '../src/auth/better-auth.js'
 import { CLIENT_IP_HEADER } from '../src/auth/client-ip.js'
-import { SESSION_IDLE_EXPIRES_IN_SECONDS, SESSION_UPDATE_AGE_SECONDS } from '../src/auth/session-lifetime.js'
+import { SESSION_IDLE_EXPIRES_IN_SECONDS, SESSION_UPDATE_AGE_SECONDS } from '../src/session/session-lifetime.js'
 import { resolveAppleBundleId, resolveAppleClientId, resolveAppleClientSecret, resolveAppleSignInEnabled, resolveBetterAuthSecret, resolveBetterAuthUrl, resolveGoogleClientId, resolveGoogleClientSecret } from '../src/auth/better-auth-env.js'
-import type { EmailSender } from '../src/auth/email-sender.js'
+import type { EmailSender } from '../src/mail/email-sender.js'
 
 function fakeEmailSender(): EmailSender {
   return { sendVerificationEmail: vi.fn(), sendPasswordResetEmail: vi.fn(), sendExistingAccountNotice: vi.fn(), sendUnverifiedAccountWarning: vi.fn(), sendReminder: vi.fn() }

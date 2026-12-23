@@ -6,7 +6,7 @@ import { forgetBiometricChoice } from './biometricPreference'
 import { createNativeFetch } from './nativeFetch'
 import { currentNativePlatform } from './platform'
 import { pushManager } from './pushManager'
-import { sessionTokenStore } from './sessionTokenStore'
+import { sessionTokenStore } from '../session/sessionTokenStore'
 import { reportUpdateRequired } from './updateRequired'
 
 /** The installed version: the binary's own, which the store shows; the config's while running without a binary. */

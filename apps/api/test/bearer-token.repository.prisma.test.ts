@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { PrismaBearerTokenRepository } from '../src/auth/bearer-token.repository.prisma.js'
+import { PrismaBearerTokenRepository } from '../src/session/bearer-token.repository.prisma.js'
 import type { PrismaService } from '../src/prisma/prisma.service.js'
 
 function repositoryOver(rows: { token?: unknown; client?: unknown; consent?: unknown }) {

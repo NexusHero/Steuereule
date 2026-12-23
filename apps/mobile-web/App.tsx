@@ -16,14 +16,16 @@ import { AuthClientProvider } from './src/auth/AuthClientProvider'
 import { APP_QUERY_DEFAULTS } from './src/query-client'
 import { useServerTaxYearSync } from './src/config/useServerTaxYearSync'
 import { followNativeAppFocus } from './src/app-focus'
-import { SubmissionGateProvider } from './src/navigation/SubmissionGateContext'
+import { SubmissionGateProvider } from './src/routing/SubmissionGateContext'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { AppearanceProvider, resolveThemeMode, useAppearance } from './src/lib/appearance'
 import { useDocumentChrome } from './src/lib/useDocumentChrome'
 import { syncHapticsPreferenceFromStorage } from './src/lib/hapticsPreference'
 import { watchForSessionExpiry } from './src/net/sessionExpiry'
-import { warnBeforeUnloadWithUnsavedWork } from './src/navigation/unsavedWork'
+import { warnBeforeUnloadWithUnsavedWork } from './src/routing/unsavedWork'
 import { bootNativeApp } from './src/lib/native/bootNativeApp'
+import { EmbeddedMaskContext } from './src/routing/EmbeddedMask'
+import { embeddedMasks } from './src/navigation/deferredMasks'
 import { NativeGates } from './src/lib/native/NativeGates'
 import { BiometricLockProvider, BiometricOffer } from './src/lib/native/BiometricLayer'
 import { PdfEngineHost } from './src/lib/native/pdfEngine/PdfEngineHost'
@@ -52,6 +54,18 @@ function SessionBoundary() {
     last.current = owner
   }, [owner])
   return null
+}
+
+function SessionEffects() {
+  const { state } = useAccountSession()
+  const signedIn = state.status === 'signed-in'
+  return (
+    <>
+      <NativeSessionEffects signedIn={signedIn} />
+      <WebPushSessionEffects signedIn={signedIn} />
+      <BiometricOffer signedIn={signedIn} />
+    </>
+  )
 }
 
 function ConflictBanner({ reload }: { reload: () => void }) {
@@ -96,10 +110,10 @@ export default function App() {
                     {/* The lock and the gates are drawn by every layer that can be on top (NativeGates, guardedSheetRoute). */}
                     <BiometricLockProvider>
                       <NativeGates>
-                        <RootNavigator />
-                        <NativeSessionEffects />
-                        <WebPushSessionEffects />
-                        <BiometricOffer />
+                        <EmbeddedMaskContext.Provider value={embeddedMasks}>
+                          <RootNavigator />
+                        </EmbeddedMaskContext.Provider>
+                        <SessionEffects />
                         <PdfEngineHost />
                       </NativeGates>
                     </BiometricLockProvider>

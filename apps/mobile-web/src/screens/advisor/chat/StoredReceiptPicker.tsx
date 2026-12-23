@@ -7,7 +7,7 @@ import { APP_NS } from '../../../i18n/resources'
 import { storedReceiptFile } from '../../../lib/receipts/storedReceiptFile'
 import { useReceiptInbox } from '../../../lib/receipts/useReceiptInbox'
 import { useApiFailureMessage } from '../../../net/apiFailure'
-import { DisclosureLabel } from '../../shared/Glyphs'
+import { DisclosureLabel } from '../../../icons/Glyphs'
 
 export interface StoredReceiptPickerProps {
   /** Reads the stored original for the owl; resolves when it is done. */

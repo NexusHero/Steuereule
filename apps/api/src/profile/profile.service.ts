@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { AuditService } from '../audit/audit.service.js'
 import { PROFILE_REPOSITORY, type ProfileRecord, type ProfileRepository } from './profile.repository.js'
-import type { ProfileResponseDto } from './dto/profile-response.dto.js'
-import type { PutProfileDto } from './dto/put-profile.dto.js'
+import type { ProfileResponseDto } from './profile-response.dto.js'
+import type { PutProfileDto } from './put-profile.dto.js'
 
 /** Pure-ish application logic: userId-scoped read/upsert plus the DTO -> response mapping. */
 @Injectable()

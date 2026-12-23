@@ -8,9 +8,9 @@ import { letterCandidates, letterIssues, readRequest, requestItem, toGermanDate,
 import { getReceiptControllerListQueryKey, uploadReceiptFile, useLinkControllerGet } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
-import { useYearDraft } from '../shared/useYearDraft'
-import { ReceiptPickerButton } from '../shared/ReceiptPickerButton'
-import { ReceiptFileModal } from '../shared/ReceiptFileModal'
+import { useYearDraft } from '../../forms/useYearDraft'
+import { ReceiptPickerButton } from '../../documents/ReceiptPickerButton'
+import { ReceiptFileModal } from '../../documents/ReceiptFileModal'
 import { downloadBytes } from '../shared/documentExport'
 import { replyCopy, buildPackage, canRecord, replyPages, sources, verifiedOriginal, versionOf, type Source } from './letterPackage'
 

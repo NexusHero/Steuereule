@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { selectableTaxYears } from '../config/taxYear'
-import { useShellState } from './ShellState'
-import type { CockpitStackParamList } from './routes'
+import { useShellState } from '../routing/ShellState'
+import type { CockpitStackParamList } from '../routing/routes'
 
 export function isSelectableYear(rawYear: unknown): rawYear is number {
   return typeof rawYear === 'number' && Number.isInteger(rawYear) && selectableTaxYears().includes(rawYear)

@@ -1,6 +1,6 @@
 import { receiptProcessingFromFacts, tallyReceiptDrafts, type ReceiptProcessing } from '@steuereule/core'
 import type { ReceiptDraftRecord } from './document-staging.port.js'
-import type { ReceiptDuplicateDto, ReceiptFilledFieldDto } from './dto/receipt-response.dto.js'
+import type { ReceiptDuplicateDto, ReceiptFilledFieldDto } from './receipt-response.dto.js'
 import type { ReceiptFacts, ReceiptRecord } from './receipt.repository.js'
 import type { StoredContentKey } from '../storage/storage.port.js'
 

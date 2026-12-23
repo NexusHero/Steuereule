@@ -18,7 +18,7 @@ import { type PostError } from './PostErrorNotice'
 import { clearStepAndFollowUps } from './clearStepAndFollowUps'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
-import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
+import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 import { useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 
 function walkedMinimalGateSteps(answers: Answers, options: InterviewOptions): readonly StepId[] {

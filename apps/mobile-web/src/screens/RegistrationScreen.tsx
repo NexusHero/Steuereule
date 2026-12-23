@@ -12,7 +12,7 @@ import { SocialSignInSection } from './shared/SocialSignInSection'
 import { EmailVerificationBanner } from './shared/EmailVerificationBanner'
 import { NEW_PASSWORD_MIN_LENGTH } from '../auth/password-policy'
 import { LegalLink, LegalLinks } from './legal/LegalLinks'
-import type { LegalPage } from './legal/texts'
+import type { LegalPage } from '../routing/routes'
 import { PageHeader } from './shared/PageHeader'
 
 export interface RegistrationScreenProps {

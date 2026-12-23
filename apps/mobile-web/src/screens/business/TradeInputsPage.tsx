@@ -4,10 +4,10 @@ import { Button, Feld, Input } from '@steuereule/ui'
 import { useBusinessControllerTradeTax, type FinancingComponentsDto, type TradeTaxDto, type TradeTaxInputsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount } from '../../forms/germanNumber'
 import { useProfileEditor } from './useProfileEditor'
 import { personParams, plainEuro } from './businessKit'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 const FINANCING = ['debtChargesEur', 'annuitiesEur', 'silentPartnerSharesEur', 'rentMovableEur', 'rentMovableLowEmissionEur', 'rentImmovableEur', 'licencesEur'] as const satisfies readonly (keyof FinancingComponentsDto)[]
 const OTHER = ['otherAdditionsEur', 'einheitswertEur', 'otherDeductionsEur', 'lossCarriedForwardEur'] as const satisfies readonly (keyof TradeTaxInputsDto)[]

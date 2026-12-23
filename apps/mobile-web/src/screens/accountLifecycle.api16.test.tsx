@@ -14,7 +14,7 @@ const session = vi.hoisted(() => ({ state: { status: 'loading' } as unknown }))
 vi.mock('../auth/useAccountSession', () => ({ useAccountSession: () => ({ state: session.state }) }))
 
 import { LoginScreen } from './LoginScreen'
-import { UnverifiedAccountBanner, deletionDateText } from './shared/UnverifiedAccountBanner'
+import { UnverifiedAccountBanner, deletionDateText } from '../navigation/UnverifiedAccountBanner'
 
 const signedIn = (emailVerified: boolean) => ({ status: 'signed-in', session: { user: { email: 'kim@beispiel.de', emailVerified } } })
 

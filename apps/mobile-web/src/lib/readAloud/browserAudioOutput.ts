@@ -1,4 +1,4 @@
-import type { AudioOutput } from './serverVoice'
+import type { AudioOutput } from './audioOutput.types'
 
 interface AudioElement {
   src: string

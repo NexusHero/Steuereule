@@ -14,7 +14,7 @@ import {
   OauthClientInfoQueryDto,
   RevokeAssistantResponseDto,
   ConnectedAssistantDto,
-} from './dto/assistenten.dto.js'
+} from './assistenten.dto.js'
 
 @ApiTags('assistenten')
 @Controller('v1')

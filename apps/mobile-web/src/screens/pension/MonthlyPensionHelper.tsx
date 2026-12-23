@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Button, Feld, Input, useTheme, type UiTheme } from '@steuereule/ui'
 import { annualStatutoryPension, formatEuro, isPensionType } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
-import { eurosWithCentsOrUnreadable } from '../shared/amountField'
-import { integerFrom } from '../shared/integer'
+import { eurosWithCentsOrUnreadable } from '../../forms/amountField'
+import { integerFrom } from '../../forms/integer'
 
 /**
  * The year's amount from the monthly pension (ADR-0101 §22): who has no Rentenbezugsmitteilung at hand still knows the

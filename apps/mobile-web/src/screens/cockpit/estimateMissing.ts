@@ -1,4 +1,4 @@
-import type { PartnerAreaParam } from '../../navigation/routes'
+import type { PartnerAreaParam } from '../../routing/routes'
 import type { TileId } from '../shared/tiles'
 
 /** Where the user enters a missing detail: one of their own tiles, or one of Person B's areas. */

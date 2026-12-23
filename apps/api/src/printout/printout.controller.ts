@@ -23,8 +23,8 @@ import { PublicRoute } from '../auth/public-route.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
-import { CheckoutResponseDto } from '../unlock/dto/unlock.dto.js'
-import { LiveFormValuesDto, PrintoutCheckDto } from './dto/printout.dto.js'
+import { CheckoutResponseDto } from '../unlock/unlock.dto.js'
+import { LiveFormValuesDto, PrintoutCheckDto } from './printout.dto.js'
 import { PrintoutService } from './printout.service.js'
 
 @ApiTags('ausdruck')

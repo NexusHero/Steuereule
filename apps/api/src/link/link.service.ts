@@ -13,7 +13,7 @@ import {
 import { PARTNER_COUPLING_REPOSITORY, type PartnerCouplingRepository, type PartnerCouplingRecord } from './link.repository.js'
 import { shadowIdOf } from '../common/person-ids.js'
 import { personBConsentPending, personBHasOwnAccount } from './partner-consent.js'
-import type { LinkPersonBDto, LinkResponseDto, SetLinkDto } from './dto/link.dto.js'
+import type { LinkPersonBDto, LinkResponseDto, SetLinkDto } from './link.dto.js'
 
 const INVITATION_VALID_MS = 14 * 24 * 60 * 60 * 1000
 

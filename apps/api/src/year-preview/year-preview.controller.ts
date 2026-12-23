@@ -4,7 +4,7 @@ import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
-import { YearPreviewDto, AssumptionsDto } from './dto/year-preview.dto.js'
+import { YearPreviewDto, AssumptionsDto } from './year-preview.dto.js'
 import { YearPreviewService } from './year-preview.service.js'
 
 /** The preview of the running tax year (ADR-0129). */

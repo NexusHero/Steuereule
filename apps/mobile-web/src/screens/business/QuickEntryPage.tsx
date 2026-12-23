@@ -7,7 +7,7 @@ import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Figure, Note, ProblemNote, Section } from './BusinessFrame'
 import { eurosToCents, personParams, plainCents, signedEuro, type ApiProblem } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 /** The EÜR lines most businesses book as one total; every other line is booked in the Buch. */
 const INCOME_KEYS = ['einnahmen_umsatzsteuerpflichtig', 'einnahmen_umsatzsteuerfrei', 'einnahmen_kleinunternehmer'] as const

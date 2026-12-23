@@ -7,7 +7,7 @@ import { ConflictError } from '../common/domain-error.js'
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { BETTER_AUTH_BUNDLE } from './auth.tokens.js'
 import type { BetterAuthBundle } from './better-auth.js'
-import { AuthCapabilitiesDto } from './dto/auth-capabilities.dto.js'
+import { AuthCapabilitiesDto } from './auth-capabilities.dto.js'
 
 /** Tells the client which sign-in methods are actually configured. */
 @ApiTags('auth')

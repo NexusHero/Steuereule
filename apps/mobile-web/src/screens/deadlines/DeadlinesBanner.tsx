@@ -15,7 +15,7 @@ import {
 import { useDeadlinesControllerGetDeadlines, type DeadlinesResponseDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { runningTaxYear } from '../../config/taxYear'
-import { InlineLoadFailure } from '../shared/InlineLoadFailure'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 import { CalendarEntryButton } from '../shared/CalendarEntryButton'
 
 /** `YYYY-MM-DD` as `TT.MM.JJJJ`; text that is no real date stays as it came. */

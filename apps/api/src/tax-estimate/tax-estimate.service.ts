@@ -1,6 +1,8 @@
+import { storedWholeEuroCents } from './stored-amounts.js'
 import { previewReader } from './preview-reader.js'
-import type { EstimatePreviewDto } from './dto/estimate-preview.dto.js'
+import type { EstimatePreviewDto } from './estimate-preview.dto.js'
 import { estimateInterview, deferredRange, householdCredits } from './estimate-interview.js'
+import type { TaxEstimateStatus } from './tax-estimate-status.js'
 import { publicEstimate } from './public-estimate.js'
 import type { CapitalCell, CapitalRecord } from '../capital/capital.repository.js'
 import { asCents, ceilToUnit, centsFromEuro, convertRappen, type EstimateCounts, scaleCents, type Cents, type Rappen, WHOLE_EURO } from '@steuereule/core'
@@ -27,7 +29,6 @@ import {
   churchMembership,
   germanStateOfPostalCode,
   type ChurchTaxInput,
-  type EstimateChurchTax,
   type GermanState,
   taxEstimateCrossBorderCents,
   taxEstimateSelfEmployedCents,
@@ -75,20 +76,7 @@ import { BusinessService } from '../business/business.service.js'
 import { workExpensesAllowance } from './estimate-work-expenses.js'
 export { commuterAllowanceFrom, enteredEmployeeWorkExpenses, workExpensePartsCents } from './estimate-work-expenses.js'
 
-export type TaxEstimateStatus =
-  | (Omit<Extract<EstimateCounts<TaxEstimate>, { kind: 'spanne' }>, 'churchTax'> & {
-      /** True when church tax applies but is not part of the result (kept for the cockpit hint). */
-      readonly churchTaxOpen: boolean
-      readonly churchTax?: EstimateChurchTax<Cents>
-      readonly jointAssessment?: boolean
-      readonly laterAmounts?: number
-      /** Income tax prepayments of the year (§ 37 EStG), already part of the result (ADR-0081). */
-      readonly prepayments?: Cents
-      /** Used only for the illustrative split, never to change the joint assessment. */
-      readonly rentalShareACents?: Cents
-    })
-  | { readonly kind: 'offen'; readonly missing: readonly string[] }
-  | { readonly kind: 'nicht-moeglich'; readonly reason: string }
+export type { TaxEstimateStatus } from './tax-estimate-status.js'
 
 /** What the estimate reads from the book of the self-employed. */
 export type BusinessEstimateSource = Pick<BusinessService, 'estimateInput'>
@@ -784,12 +772,8 @@ function jointChurchTax(first: EstimateInputs, second: EstimateInputs | null) {
 
 /** The Anlage V mask of one object as the core's rental surplus takes it (§ 21 EStG with § 7 Abs. 4 EStG). */
 export function rentalSurplus(o: TaxCaseRecords['rentals'][number], taxYear: number): RentalSurplus<Cents> {
-  const cents = (field: 'mieteinnahmen' | 'werbungskosten' | 'anschaffungskosten' | 'umlagen' | 'schuldzinsen') => {
-    const value = o[field]
-    if (value == null || value === 'unklar') return asCents(0)
-    if (!Number.isSafeInteger(value) || value < 0 || value % WHOLE_EURO !== 0) throw new Error(`The stored value of "vermietung.${field}" is not a whole-euro amount.`)
-    return value
-  }
+  const cents = (field: 'mieteinnahmen' | 'werbungskosten' | 'anschaffungskosten' | 'umlagen' | 'schuldzinsen') =>
+    storedWholeEuroCents(o[field], `vermietung.${field}`)
   // The repair invoices of the year are deducted beside the ongoing costs, unless they go into the AfA (§ 6 Abs. 1 Nr. 1a EStG).
   const repairs = immediatelyDeductibleRepairsCents({
     repairs: o.erhaltungsaufwand ?? [],

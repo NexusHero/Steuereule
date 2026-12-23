@@ -2,9 +2,6 @@
 // i18n/localeFormat.ts, which takes the language the user chose. A `'de-DE'` written into a screen
 // showed German figures in the English app. This test fails with the line to fix when a locale literal
 // appears anywhere else in the app's source.
-//
-// Files that may still name a locale are listed with their reason; a listed file that no longer names
-// one fails too, so the list only shrinks.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -15,16 +12,6 @@ const HOME = join('i18n', 'localeFormat.ts')
 
 /** A string literal naming an Intl locale of the app (the formatter's two). */
 const LOCALE_LITERAL = /(['"`])(de-DE|en-GB)\1/
-
-/**
- * Files outside this change's scope that still name a locale. The reason is the review record.
- */
-const ALLOWED: Readonly<Record<string, string>> = {
-  [join('screens', 'advisor', 'AdvisorChatQuickChips.tsx')]: 'owl area, migrated separately; still German in English',
-  [join('screens', 'advisor', 'chat', 'ConversationSearch.tsx')]: 'owl area, migrated separately; already follows the language',
-  [join('screens', 'advisor', 'chat', 'ConversationList.tsx')]: 'owl area, migrated separately; already follows the language',
-  [join('screens', 'advisor', 'chat', 'ConnectionStatus.tsx')]: 'owl area, migrated separately; already follows the language',
-}
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = []
@@ -61,17 +48,14 @@ describe('one home for Intl locales', () => {
 
   it('names a locale nowhere in the app source but the formatter module', () => {
     const found: string[] = []
-    const allowedSeen = new Set<string>()
     for (const file of sourceFiles(SRC)) {
       const rel = relative(SRC, file)
       if (rel === HOME) continue
       const lines = localeLiteralLines(readFileSync(file, 'utf8'))
       if (lines.length === 0) continue
-      if (ALLOWED[rel] !== undefined) allowedSeen.add(rel)
-      else for (const line of lines) found.push(`${rel}:${line} — format through i18n/localeFormat.ts with the app language`)
+      for (const line of lines) found.push(`${rel}:${line} — format through i18n/localeFormat.ts with the app language`)
     }
     expect(found).toEqual([])
-    expect([...allowedSeen].sort(), 'a listed file no longer names a locale: remove it from ALLOWED').toEqual(Object.keys(ALLOWED).sort())
   })
 })
 

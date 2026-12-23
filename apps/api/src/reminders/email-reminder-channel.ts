@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { EMAIL_SENDER, type EmailSender } from '../auth/email-sender.js'
+import { EMAIL_SENDER, type EmailSender } from '../mail/email-sender.js'
 import type { ReminderChannelAdapter, ReminderDispatch } from './reminder-channel.js'
 import { renderReminderEmail } from './reminder-message.js'
 

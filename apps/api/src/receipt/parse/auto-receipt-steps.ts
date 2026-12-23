@@ -19,7 +19,7 @@ import {
   type ParseReceiptDto,
   type ParsedReceiptDataDto,
   type ReceiptVendorCategory,
-} from '../dto/parse-receipt.dto.js'
+} from '../parse-receipt.dto.js'
 
 /**
  * The pure steps of the `auto` receipt read (`auto-receipt-parse.strategy.ts`): the deterministic

@@ -1,5 +1,5 @@
 import { onSessionExpired } from '../net/sessionExpiry'
-import { rememberReturnTo } from '../screens/funnel/sessionMemory'
+import { rememberReturnTo } from '../routing/sessionMemory'
 
 /** What the app does when the API reports an expired session (WEB-24). */
 export interface SessionExpiryExit {

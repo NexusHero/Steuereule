@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@steuereule/api-client'
 import { leaveOnSessionExpiry } from './sessionExpiryExit'
 import { resetSessionExpiry, watchForSessionExpiry } from '../net/sessionExpiry'
-import { rememberedReturnTo } from '../screens/funnel/sessionMemory'
+import { rememberedReturnTo } from '../routing/sessionMemory'
 
 afterEach(() => {
   resetSessionExpiry()

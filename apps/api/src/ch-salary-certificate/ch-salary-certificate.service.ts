@@ -34,11 +34,11 @@ import {
   N_GRE_AMOUNTS,
   type SalaryCell,
 } from './ch-salary-certificate.repository.js'
-import type { SalaryCertificateFieldDto, PutSalaryCertificateFieldDto } from './dto/salary-certificate-field.dto.js'
-import type { PutExchangeRateDto, ExchangeRateDto } from './dto/exchange-rate.dto.js'
-import type { PutCrossBorderFactsDto } from './dto/cross-border-facts.dto.js'
-import type { ChItemDto, NGreDetailsDto, PutRemarksDto, PutNGreDto, PutProvisionDto } from './dto/ch-item.dto.js'
-import type { CalculationStatusDto, ChSalaryCertificateResponseDto } from './dto/ch-salary-certificate-response.dto.js'
+import type { SalaryCertificateFieldDto, PutSalaryCertificateFieldDto } from './salary-certificate-field.dto.js'
+import type { PutExchangeRateDto, ExchangeRateDto } from './exchange-rate.dto.js'
+import type { PutCrossBorderFactsDto } from './cross-border-facts.dto.js'
+import type { ChItemDto, NGreDetailsDto, PutRemarksDto, PutNGreDto, PutProvisionDto } from './ch-item.dto.js'
+import type { CalculationStatusDto, ChSalaryCertificateResponseDto } from './ch-salary-certificate-response.dto.js'
 import { salaryRappenFromRecord, crossBorderStatusFromAnswers, exchangeRateFromRecord } from './salary-certificate-data.js'
 import { interviewOptions } from '../config/self-employment.js'
 

@@ -14,7 +14,7 @@ import { APP_NS } from '../../i18n/resources'
 import { formatDateIn } from '../../i18n/localeFormat'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
-import { triggerSaveErrorHaptic } from './saveFeedback'
+import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 
 export interface WageTaxAllowanceNoticeProps {
   /** The cockpit's year (the API speaks about it until 30 November, then about the next). */

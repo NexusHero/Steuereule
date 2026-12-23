@@ -2,7 +2,7 @@
 import { PrismaClient } from '@prisma/client'
 import { schemaFieldEncryption } from '../src/prisma/field-encryption.js'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { backfillIdentity } from '../src/auth/identity-backfill.prisma.js'
+import { backfillIdentity } from '../src/prisma/identity-backfill.prisma.js'
 import { publishEmailHashSalt, resolveFieldEncryptionKey } from '../src/prisma/field-encryption-key.js'
 import { createDatabaseAdapter } from '../src/common/database-adapter.js'
 

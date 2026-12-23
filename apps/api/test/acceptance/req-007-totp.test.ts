@@ -8,7 +8,7 @@
 // WebAuthn passkey is NOT exercised here: better-auth 1.6.24 has no passkey support (the
 // `@better-auth/passkey` package requires a better-auth ^1.7 core upgrade — see REQ-007's
 // register row). That half is a documented follow-up, not silently dropped.
-import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
+import { hashSessionToken } from '../../src/session/hashed-session-token-adapter.js'
 import { generateTotp, secretFromTotpUri } from '../support/totp.js'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'

@@ -5,22 +5,14 @@
 import { commuterAllowance, formatEuro, formatEuroCents } from '@steuereule/core'
 import type { Screen } from '@steuereule/core'
 import type { LiveFormDto, LiveFormInstanceDto } from '@steuereule/api-client'
-import { maskTargetForAcroField } from '../shared/formLineMapping'
-import type { GlassFormRow } from './GlassFormPreview'
-import { parseSignedGermanAmount } from '../shared/germanNumber'
+import { maskTargetForAcroField } from '../../documents/formLineMapping'
+import type { GlassFormRow, LiveRowContext } from './glassFormTypes'
+import { parseSignedGermanAmount } from '../../forms/germanNumber'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 type Person = 'A' | 'B'
-type Translate = (key: string, options?: Record<string, unknown>) => string
+type Translate = LiveRowContext['tr']
 type WorkForm = 'anlN' | 'anlNGre'
-
-export interface LiveRowContext {
-  readonly year: number
-  readonly person: Person
-  readonly tr: Translate
-  /** The provenance badge of the mask field a row leads to. */
-  readonly prov: (screen: Screen, field?: string) => string
-}
 
 const KEY = 'ausdruck.glasErklaerung.zeilen'
 

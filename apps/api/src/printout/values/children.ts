@@ -1,7 +1,7 @@
 // Anlage Kind: one form per child, and what of a child's details still blocks the print.
 import { calculateDifferentialChildBenefit, formatGermanDate } from '@steuereule/core'
 import type { ChildFacts, PrintoutFacts } from './facts.js'
-import { formHeader, isJoint, type Fields, type Section } from './section.js'
+import { formHeader, isJoint, type ChildGapField, type Fields, type Section } from './section.js'
 
 function needsOtherParent(k: ChildFacts, joint: boolean): boolean {
   return !joint || !k.kinshipB
@@ -30,8 +30,7 @@ export function childGap(k: ChildFacts, taxYear: number, joint: boolean): string
   return needsOtherParent(k, joint) ? otherParentGap(k) : null
 }
 
-/** What of a child's details stops the Anlage Kind; `child` = children were named but none is recorded. */
-export type ChildGapField = 'child' | 'taxId' | 'kinship' | 'familyBenefitsOffice' | 'residence' | 'otherParent'
+export type { ChildGapField } from './section.js'
 
 export const CHILD_GAP_ORDER: readonly ChildGapField[] = ['child', 'taxId', 'kinship', 'familyBenefitsOffice', 'residence', 'otherParent']
 

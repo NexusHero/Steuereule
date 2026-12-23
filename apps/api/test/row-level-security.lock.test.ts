@@ -193,7 +193,7 @@ describe('row-level security lock: the role model', () => {
 /** Every bypass of the policies in `src`: file → the reasons it uses. A new one is added here on purpose. */
 const BYPASS_SITES: Readonly<Record<string, readonly string[]>> = {
   'src/auth/auth.module.ts': ['better-auth'],
-  'src/auth/bearer-token.repository.prisma.ts': ['bearer-token'],
+  'src/session/bearer-token.repository.prisma.ts': ['bearer-token'],
   'src/auth/step-up-grant.repository.prisma.ts': ['step-up-grant'],
   'src/auth/guest-account-upgrade.prisma.ts': ['guest-takeover'],
   'src/guest/guest-activity.repository.prisma.ts': ['guest-activity'],

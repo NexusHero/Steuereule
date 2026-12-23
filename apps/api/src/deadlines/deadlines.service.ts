@@ -8,7 +8,7 @@ import {
   getTaxYearParameters,
   isSupportedIncomeTaxYear,
 } from '@steuereule/core'
-import type { DeadlinesResponseDto } from './dto/deadlines-response.dto.js'
+import type { DeadlinesResponseDto } from './deadlines-response.dto.js'
 
 export function todayInBerlin(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-CA', {

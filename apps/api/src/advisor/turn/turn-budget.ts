@@ -4,7 +4,7 @@ import { TooManyRequestsError } from '../../common/domain-error.js'
 import { AI_RUNTIME_CONFIG_SERVICE, type AiRuntimeConfigService } from '../../llm/ai-runtime-config.service.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor.repository.js'
 import type { ModelCallTier } from '@steuereule/core'
-import { ModelCallTiers } from '../model-call-tier.js'
+import { ModelCallTiers } from '../../unlock/model-call-tier.js'
 
 /** What a turn may still spend: the day's messages to the owl, the summaries, and the tier of the model call. */
 @Injectable()

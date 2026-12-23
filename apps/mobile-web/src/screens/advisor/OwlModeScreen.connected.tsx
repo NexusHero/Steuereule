@@ -50,14 +50,14 @@ import { runningTaxYear } from '../../config/taxYear'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { apiErrorStatus, invalidateTaxYear } from '@steuereule/api-client'
-import { sendOptionsToDto } from './AdvisorChatPanel'
+import { sendOptionsToDto } from '../../chat/AdvisorChatHelpers'
 
 /** What the client sends to open a conversation; the server replaces it with its own placeholder. */
 const OPENING_MESSAGE = 'Eröffnung'
 import { useOptionalCopilotBridge } from './CopilotBridgeProvider'
 import { useOwlVisible } from './owlUnread'
-import { OwlModeScreenView } from './OwlModeScreen'
-import type { OwlModeScreenProps } from './OwlModeScreen'
+import { OwlModeScreenView } from './OwlModeScreenView'
+import type { OwlModeScreenProps } from './OwlModeScreen.types'
 import type { ConnectionView } from './chat/ConnectionStatus'
 
 export function professionFrom(value: string | undefined): Profession | null {

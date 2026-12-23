@@ -5,12 +5,26 @@ import { fileURLToPath } from 'node:url'
 
 const repo = fileURLToPath(new URL('../../', import.meta.url))
 const screens = 'apps/mobile-web/src/screens/'
+const mobile = 'apps/mobile-web/src/'
+const mobileRules = [
+  { from: ['screens'], to: ['navigation'] },
+  { from: ['routing'], to: ['screens', 'navigation'] },
+  { from: ['lib'], to: ['auth'] },
+  { from: ['net'], to: ['auth', 'lib'] },
+  { from: ['chat', 'forms', 'household', 'documents'], to: ['screens', 'navigation'] },
+]
+
+function describeRule({ from, to }) {
+  return from.join(', ') + ' -> ' + to.map(part => '!' + part).join(', ')
+}
+
 const rules = [
   'packages/core -> only packages/tarif',
   'apps/* -> !other apps',
   'packages/core -> !apps/api, !apps/mobile-web',
   'packages/ui -> !apps',
   'screens -> own, shared, public',
+  ...mobileRules.map(describeRule),
 ]
 
 export function packages(root) {
@@ -40,13 +54,15 @@ function specifiers(code, filename, exported) {
     if (!node || typeof node !== 'object') return
     if (node.source?.type === 'StringLiteral') found.push({
       specifier: node.source.value,
+      typeOnly: node.importKind === 'type' || node.exportKind === 'type' ||
+        (node.specifiers?.length > 0 && node.specifiers.every(s => s.importKind === 'type' || s.exportKind === 'type')),
       names: node.specifiers?.map(s => s.imported?.name ?? s.local?.name),
     })
     if (node.type === 'CallExpression' && (node.callee.type === 'Import' || node.callee.name === 'require')) {
       const arg = node.arguments[0]
       if (arg?.type === 'StringLiteral') found.push({ specifier: arg.value })
     }
-    if (node.type === 'TSImportType' || node.type === 'TSExternalModuleReference') found.push({ specifier: (node.argument ?? node.expression).value })
+    if (node.type === 'TSImportType' || node.type === 'TSExternalModuleReference') found.push({ specifier: (node.argument ?? node.expression).value, typeOnly: node.type === 'TSImportType' })
     for (const key of Object.keys(node)) if (key !== 'loc') visit(node[key])
   }
   if (exported) {
@@ -90,7 +106,15 @@ export function checkEntries(allowed, used, exported, baseline = screenBaseline)
   return problems
 }
 
+function mobileBoundary(file, target) {
+  const source = file.slice(mobile.length).split('/')[0]
+  const destination = target.slice(mobile.length).split('/')[0]
+  const rule = mobileRules.find(({ from, to }) => from.includes(source) && to.includes(destination))
+  if (rule) return describeRule(rule)
+}
+
 function boundary(file, target) {
+  if (file.startsWith(mobile) && target.startsWith(mobile)) return mobileBoundary(file, target)
   if (file.startsWith('packages/core/') && /^(apps|packages|e2e)(\/|$)/.test(target) && !/^packages\/(core|tarif)(\/|$)/.test(target)) return rules[0]
   if (file.startsWith('apps/') && target.startsWith('apps/') && file.split('/')[1] !== target.split('/')[1]) return rules[1]
   if (file.startsWith('packages/ui/') && target.startsWith('apps/')) return 'ui cannot import apps'
@@ -99,11 +123,14 @@ function boundary(file, target) {
 export function checkImports(file, code, inventory, state) {
   const exported = new Set()
   const items = specifiers(code, file, exported)
+  const imports = new Set()
+  state?.imports?.set(file, imports)
   if (file.startsWith(screens)) state?.exports.set(file.slice(screens.length).replace(/\.tsx?$/, ''), exported)
-  for (const { specifier, names } of items) {
+  for (const { specifier, names, typeOnly } of items) {
     const pkg = inventory.find(({name}) => specifier === name || specifier.startsWith(name + '/'))
     const target = specifier.startsWith('.') ? posix.join(posix.dirname(file), specifier)
       : pkg ? posix.join(pkg.path, specifier.slice(pkg.name.length)) : specifier
+    if (specifier.startsWith('.')) imports.add({ target, typeOnly })
     const violation = rule => {
       if (!state) throw Error(file + ' cannot reach ' + specifier + ' (' + rule + ')')
       state.errors.push(file + ' → ' + specifier + ' (' + rule + ')')
@@ -129,7 +156,7 @@ export function checkLayers(root = repo) {
   const inventory = packages(root)
   const doc = readFileSync(root + 'architecture.md', 'utf8')
   checkInventory(doc, inventory)
-  const state = { entries: entryPoints(doc), exports: new Map(), used: new Map(), errors: [] }
+  const state = { imports: new Map(), entries: entryPoints(doc), exports: new Map(), used: new Map(), errors: [] }
   for (const dir of ['packages/core/src', 'packages/ui/src', 'apps/api/src', 'apps/mobile-web/src', 'apps/website/src']) {
     for (const name of readdirSync(root + dir, { recursive: true })) {
       if (!/\.[cm]?[jt]sx?$/.test(name) || /\.(test|spec)\./.test(name)) continue
@@ -137,5 +164,46 @@ export function checkLayers(root = repo) {
       checkImports(relative(root, root + path), readFileSync(root + path, 'utf8'), inventory, state)
     }
   }
-  return [...state.errors, ...checkEntries(state.entries, state.used, state.exports)]
+  return [...state.errors, ...importCycles(state.imports), ...checkEntries(state.entries, state.used, state.exports)]
+}
+
+// Resolve each platform separately so that two mutually exclusive device adapters cannot form a cycle.
+function resolveSource(imports, target, suffixes) {
+  if (imports.has(target)) return target
+  const path = target.replace(/\.jsx?$/, '')
+  for (const base of [path, path + '/index']) {
+    for (const suffix of suffixes) {
+      for (const extension of ['.ts', '.tsx', '.js', '.jsx']) {
+        const name = base + suffix + extension
+        if (imports.has(name)) return name
+      }
+    }
+  }
+}
+
+export function importCycles(imports) {
+  const cycles = new Set()
+  const files = [...imports.keys()].sort((left, right) => left.localeCompare(right, 'en'))
+  for (const suffixes of [[''], ['.web', ''], ['.ios', '.native', ''], ['.android', '.native', '']]) {
+    const done = new Set()
+    const active = new Set()
+    function visit(file) {
+      if (done.has(file)) return
+      if (active.has(file)) {
+        const stack = [...active]
+        cycles.add([...stack.slice(stack.indexOf(file)), file].join(' → '))
+        return
+      }
+      active.add(file)
+      for (const { target, typeOnly } of imports.get(file)) {
+        // TypeScript reads the shared contract even when Metro selects a device adapter at runtime.
+        const dependency = resolveSource(imports, target, typeOnly ? [''] : suffixes)
+        if (dependency) visit(dependency)
+      }
+      active.delete(file)
+      done.add(file)
+    }
+    for (const file of files) visit(file)
+  }
+  return [...cycles]
 }

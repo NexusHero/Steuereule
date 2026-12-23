@@ -14,7 +14,7 @@ import type { HistoryGroupTab } from './historyInsights'
 import { historyStyles } from './historyStyles'
 import { LabelValueRows } from './LabelValueRows'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
-import { DisclosureLabel } from '../shared/Glyphs'
+import { DisclosureLabel } from '../../icons/Glyphs'
 
 /**
  * The group tabs of „Entwicklung“ (ADR-0099 §3, §7, mock ideas 3, Grenzgänger, Vermieter, Kapital,

@@ -5,7 +5,7 @@ import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from '../auth/auth.tokens.j
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { AllowWithoutSecondFactor, secondFactorStatus } from '../auth/second-factor-policy.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
-import { SecondFactorStatusDto } from './dto/second-factor-status.dto.js'
+import { SecondFactorStatusDto } from './second-factor-status.dto.js'
 
 /** ADR-0117: the one read an account without a second factor may make besides deleting itself. */
 @ApiTags('account')

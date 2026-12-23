@@ -4,7 +4,7 @@
 // itself expires and deletes it on the following read — a stolen, actively-used cookie cannot keep sliding.
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
-import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../../src/auth/session-lifetime.js'
+import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../../src/session/session-lifetime.js'
 
 const ALLOWED_ORIGIN = 'https://allowed.example.com'
 

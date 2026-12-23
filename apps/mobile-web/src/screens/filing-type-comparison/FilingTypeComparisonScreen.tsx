@@ -14,7 +14,7 @@ import { APP_NS } from '../../i18n/resources'
 import { runningTaxYear } from '../../config/taxYear'
 import { LoadingState, ErrorState } from '../shared/ScreenState'
 import { useApiFailureMessage } from '../../net/apiFailure'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount } from '../../forms/germanNumber'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 
 export interface FilingTypeComparisonScreenProps {

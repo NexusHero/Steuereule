@@ -1,7 +1,7 @@
 // The dev sender logs a reminder with a masked address and its unsubscribe link, never the full address.
 import { Logger } from '@nestjs/common'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { LoggingEmailSender } from '../src/auth/logging-email-sender.js'
+import { LoggingEmailSender } from '../src/mail/logging-email-sender.js'
 
 afterEach(() => vi.restoreAllMocks())
 

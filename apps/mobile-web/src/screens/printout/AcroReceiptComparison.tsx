@@ -6,8 +6,8 @@ import { formatDraftValue } from '@steuereule/core'
 import type { ReceiptResponseDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
-import { ReceiptFileModal } from '../shared/ReceiptFileModal'
-import { parseGermanCents, wageInputText } from '../shared/germanNumber'
+import { ReceiptFileModal } from '../../documents/ReceiptFileModal'
+import { parseGermanCents, wageInputText } from '../../forms/germanNumber'
 import { parseAcroInput, type DirectAcroEdit } from './acroFieldEditing'
 
 interface ComparisonProps {

@@ -1,7 +1,9 @@
 import { wageEuros } from '@steuereule/core'
 import type { FieldValues } from '../form-renderer.js'
-import type { ChildGapField } from './children.js'
 import type { PersonBFacts, PrintoutFacts } from './facts.js'
+
+/** What of a child's details stops the Anlage Kind; `child` = children were named but none is recorded. */
+export type ChildGapField = 'child' | 'taxId' | 'kinship' | 'familyBenefitsOffice' | 'residence' | 'otherParent'
 
 /** Field values of one form, by field id; built up while a section is assembled. */
 export type Fields = Record<string, string | true>

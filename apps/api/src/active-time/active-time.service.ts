@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { ACTIVE_TIME_REPOSITORY, type ActiveTimeRepository } from './active-time.repository.js'
-import type { ActiveTimeResponseDto } from './dto/active-time.dto.js'
+import type { ActiveTimeResponseDto } from './active-time.dto.js'
 
 const MINUTE_MS = 60_000
 /** How far back a report may reach: the five minutes one call can carry. */

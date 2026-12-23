@@ -10,13 +10,13 @@ import { server } from '../../test/test-msw-server'
 import { currentRoute, renderShell, signedIn } from './navigationTestKit'
 import { owlAnswerArrived, resetOwlUnread } from '../screens/advisor/owlUnread'
 
-vi.mock('../screens/cockpit/CockpitScreen', async () => ({ CockpitScreen: (await import('./stubScreen')).stubScreen('cockpit') }))
-vi.mock('../screens/capital/CapitalScreen', async () => ({ CapitalScreen: (await import('./stubScreen')).stubScreen('capital') }))
-vi.mock('../screens/history/HistoryScreen', async () => ({ HistoryScreen: (await import('./stubScreen')).stubScreen('history') }))
-vi.mock('../screens/ProfileScreen', async () => ({ ProfileScreen: (await import('./stubScreen')).stubScreen('profile') }))
-vi.mock('../screens/PrivacyScreen', async () => ({ PrivacyScreen: (await import('./stubScreen')).stubScreen('privacy') }))
-vi.mock('../screens/advisor/OwlModeScreen', async () => ({ OwlModeScreen: (await import('./stubScreen')).stubScreen('owl') }))
-vi.mock('../screens/receipts/ReceiptsScreen', async () => ({ ReceiptsScreen: (await import('./stubScreen')).stubScreen('receipts') }))
+vi.mock('../screens/cockpit/CockpitScreen', async () => ({ CockpitScreen: (await import('../../test/stubs/stubScreen')).stubScreen('cockpit') }))
+vi.mock('../screens/capital/CapitalScreen', async () => ({ CapitalScreen: (await import('../../test/stubs/stubScreen')).stubScreen('capital') }))
+vi.mock('../screens/history/HistoryScreen', async () => ({ HistoryScreen: (await import('../../test/stubs/stubScreen')).stubScreen('history') }))
+vi.mock('../screens/ProfileScreen', async () => ({ ProfileScreen: (await import('../../test/stubs/stubScreen')).stubScreen('profile') }))
+vi.mock('../screens/PrivacyScreen', async () => ({ PrivacyScreen: (await import('../../test/stubs/stubScreen')).stubScreen('privacy') }))
+vi.mock('../screens/advisor/OwlModeScreen', async () => ({ OwlModeScreen: (await import('../../test/stubs/stubScreen')).stubScreen('owl') }))
+vi.mock('../screens/receipts/ReceiptsScreen', async () => ({ ReceiptsScreen: (await import('../../test/stubs/stubScreen')).stubScreen('receipts') }))
 
 function windowWidth(width: number) {
   vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width, height: 900, scale: 1, fontScale: 1 } as ReactNative.ScaledSize)

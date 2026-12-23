@@ -1,7 +1,7 @@
 import { compareAssumptions } from './comparison.js'
 import { YearDraftService } from './year-draft.service.js'
 import { monthlyForecast } from './monthly-forecast.js'
-import type { MonthlyForecastDto } from './dto/year-preview.dto.js'
+import type { MonthlyForecastDto } from './year-preview.dto.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { asCents, pensionOnCertificateCents, type Cents, yearEndLevers, type Range, type YearEndLever } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'

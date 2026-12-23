@@ -1,7 +1,7 @@
 import { InvalidInputError } from '../common/domain-error.js'
 import { assertTravelDaysFit } from '../commute/ways-to-work.js'
 import type { TaxCaseReader, TaxCaseRecords } from '../tax-case/tax-case.reader.js'
-import type { EstimatePreviewDto } from './dto/estimate-preview.dto.js'
+import type { EstimatePreviewDto } from './estimate-preview.dto.js'
 
 /** Copy the selected person's facts. Every other read (including the other spouse) stays real. */
 export async function previewReader(cases: TaxCaseReader, owner: string, year: number, draft: EstimatePreviewDto): Promise<TaxCaseReader> {

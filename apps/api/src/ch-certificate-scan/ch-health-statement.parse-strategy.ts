@@ -7,7 +7,7 @@ import { CROSS_BORDER_SALARY_STATEMENT_REPOSITORY, type CrossBorderSalaryStateme
 import { exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { CHILD_REPOSITORY, type ChildRepository } from '../children/child.repository.js'
 import { LinkService } from '../link/link.service.js'
-import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/dto/parse-receipt.dto.js'
+import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/parse-receipt.dto.js'
 import { DocumentParseRegistry, type DocumentParseStrategy } from '../receipt/parse/document-parse.registry.js'
 import { DETERMINISTIC_ENGINE, NOTHING_STAGED, SCAN_CHECK_NOTE, isFromOcr, noTaxYearReason, type StagedDrafts } from '../receipt/parse/document-parse-steps.js'
 

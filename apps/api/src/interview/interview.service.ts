@@ -17,9 +17,9 @@ import {
   INTERVIEW_ANSWER_REPOSITORY,
   type InterviewAnswerRepository,
 } from './interview-answer.repository.js'
-import type { InterviewStateDto } from './dto/interview-state.dto.js'
-import type { PostAnswerDto } from './dto/post-answer.dto.js'
-import type { PostAnswerResponseDto } from './dto/post-answer-response.dto.js'
+import type { InterviewStateDto } from './interview-state.dto.js'
+import type { PostAnswerDto } from './post-answer.dto.js'
+import type { PostAnswerResponseDto } from './post-answer-response.dto.js'
 import { acceptsAnswer, answerText, answersFrom, formAnswers } from './answers.js'
 import { LinkService } from '../link/link.service.js'
 import { interviewOptions } from '../config/self-employment.js'

@@ -9,7 +9,7 @@ import type { TileFacts } from '../shared/tiles'
 import type { MissingItem } from './estimateMissing'
 import { CockpitInbox } from './CockpitInbox'
 import { makeStyles } from './CockpitScreen.styles'
-import { EvenGrid } from '../shared/EvenGrid'
+import { EvenGrid } from './EvenGrid'
 import type { CockpitEmptyProps } from './cockpitTypes'
 
 /** The quieter actions below the tiles; shared by the empty and the loaded Cockpit. */

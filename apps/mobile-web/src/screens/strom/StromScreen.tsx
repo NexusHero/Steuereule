@@ -20,17 +20,17 @@ import {
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
-import { InlineLoadFailure } from '../shared/InlineLoadFailure'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { useCockpitTileFacts } from '../cockpit/CockpitTiles'
 import type { TileFacts } from '../shared/tiles'
 import { PaymentBalance } from '../shared/PaymentBalance'
 import { resultFigure, type ResultSide } from '../shared/resultFigure'
-import { pathFromAnswers, type GuestTopic, type FunnelPath } from '../funnel/KontoWandScreen'
+import { pathFromAnswers, type GuestTopic, type FunnelPath } from '../../routing/funnelPath'
 import { LstbScreen } from '../lstb/LstbScreen'
 import { WorkdaysScreen } from '../workdays/WorkdaysScreen'
 import { ChildrenScreen } from '../children/ChildrenScreen'
-import { maskScreenFor } from '../../navigation/routes/maskScreen'
+import { EmbeddedMask } from '../../routing/EmbeddedMask'
 import { PensionerScreen } from '../pension/PensionerScreen'
 import { CrossBorderScreen } from '../cross-border/CrossBorderScreen'
 import { AuswahlPage, BasisPage, TopicPage } from './StromPages'
@@ -309,7 +309,7 @@ function MaskStep({
   switch (id) {
     case 'kapital':
     case 'vermietung':
-      return maskScreenFor(id, taxYear, onBack, { onDone })
+      return <EmbeddedMask mask={id} taxYear={taxYear} onBack={onBack} onDone={onDone} />
     case 'lstb':
       return <LstbScreen taxYear={taxYear} {...partner} onDone={onDone} onBack={onBack} />
     case 'arbeitsweg':

@@ -13,7 +13,7 @@ import { InterviewService } from '../interview/interview.service.js'
 import { PrintoutService } from '../printout/printout.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
-import { isUserOnly } from './tools/entry-tools.js'
+import { isUserOnly } from './entry-policy.js'
 import { churchTaxLiableFrom } from './read-view.js'
 
 /** Thrown on purpose at the end of a simulation: the transaction must never commit. */

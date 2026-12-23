@@ -29,7 +29,7 @@ import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader
 import { ASSESSMENT_REPOSITORY, type AssessmentRecord, type AssessmentRepository, type AssessmentStoredField } from './assessment.repository.js'
 import { assessedReturnOf, filedReturnOf, hasAssessedValues, positionValue } from './assessment-positions.js'
 import { FILING_VERSION_REPOSITORY, type FilingVersionRepository } from './filing-version.repository.js'
-import type { AssessmentFieldDto, PutAssessmentFieldDto } from './dto/assessment-field.dto.js'
+import type { AssessmentFieldDto, PutAssessmentFieldDto } from './assessment-field.dto.js'
 import { toDiffDto } from './assessment-diff.mapper.js'
 import type {
   AssessmentDeviationDto,
@@ -38,7 +38,7 @@ import type {
   SetAssessmentStatusDto,
   SetAppealDto,
   SetAppealOutcomeDto,
-} from './dto/assessment-response.dto.js'
+} from './assessment-response.dto.js'
 import { incomeAnswers } from '../interview/answers.js'
 import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { interviewOptions } from '../config/self-employment.js'

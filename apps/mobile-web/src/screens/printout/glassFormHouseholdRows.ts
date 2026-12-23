@@ -4,7 +4,7 @@ import { amountFromAnswer, formatEuro, isValidAnswer, AMOUNT_LATER, type Answers
 import type { LinkResponseDto, LstbResponseDto, MasterDataResponseDto } from '@steuereule/api-client'
 import { copyOf, provisionRows } from './liveFormRows'
 import type { GlassFormRow, GlassFormSection, GlassLiveValues, GlassRowContext } from './glassFormTypes'
-import { GLASS_SECTION_TITLES } from '../shared/officialFormNames'
+import { GLASS_SECTION_TITLES } from '../../documents/officialFormNames'
 
 function paidAmount(answers: Answers): number | null {
   const paid = answers['vorauszahlungen-betrag']

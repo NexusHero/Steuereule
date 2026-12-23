@@ -1,5 +1,5 @@
 import type { LinkingOptions, PathConfig } from '@react-navigation/native'
-import type { AppTabParamList, CockpitStackParamList, HistoryStackParamList, ProfileStackParamList, RootStackParamList } from './routes'
+import type { AppTabParamList, CockpitStackParamList, HistoryStackParamList, ProfileStackParamList, RootStackParamList } from '../routing/routes'
 
 const cockpitScreens: NonNullable<PathConfig<CockpitStackParamList>['screens']> = {
   CockpitHome: '',

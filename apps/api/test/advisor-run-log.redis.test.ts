@@ -2,8 +2,8 @@
 // database copy is field-encrypted. Each event is now sealed with AES-256-GCM under a key derived from the
 // field-encryption key before XADD, and opened on read; an entry that does not open is skipped.
 import { describe, expect, it } from 'vitest'
-import { RedisAdvisorRunLog } from '../src/advisor/run/advisor-run-log.redis.js'
-import type { AdvisorRunEntry } from '../src/advisor/run/advisor-run-log.js'
+import { RedisAdvisorRunLog } from '../src/run-log/advisor-run-log.redis.js'
+import type { AdvisorRunEntry } from '../src/run-log/advisor-run-log.js'
 
 const KEYS = { encryptionKey: 'k1.aesgcm256.MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=', decryptionKeys: [] }
 const ROTATED = { encryptionKey: 'k2.aesgcm256.ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=', decryptionKeys: [KEYS.encryptionKey] }

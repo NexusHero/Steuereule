@@ -29,7 +29,7 @@ import {
   type OwlSettingRepository,
   type OwlCardDismissalRepository,
 } from './owl-mode.repository.js'
-import type { OwlSettingResponseDto, OwlCardsResponseDto } from './dto/owl-mode.dto.js'
+import type { OwlSettingResponseDto, OwlCardsResponseDto } from './owl-mode.dto.js'
 
 function professionFrom(value: string | undefined): Profession | undefined {
   return (PROFESSION_VALUES as readonly string[]).includes(value ?? '') ? (value as Profession) : undefined

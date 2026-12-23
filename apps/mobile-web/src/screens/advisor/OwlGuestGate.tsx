@@ -7,8 +7,8 @@ import { APP_NS } from '../../i18n/resources'
 import { BackButton } from '../shared/BackButton'
 import { OwlMark } from '../../marks/OwlMark'
 import { useOwlEntrance } from '../../marks/useOwlEntrance'
-import { makeStyles } from './OwlModeScreen'
-import type { OwlModeScreenProps } from './OwlModeScreen'
+import { makeStyles } from './OwlModeScreen.styles'
+import type { OwlModeScreenProps } from './OwlModeScreen.types'
 
 export function GuestOwlGate({ onDone = () => {}, onBack, onRegister, onLogin }: OwlModeScreenProps) {
   const bp = useBreakpoint()

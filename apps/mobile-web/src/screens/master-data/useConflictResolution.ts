@@ -1,5 +1,5 @@
 import { useReducer } from 'react'
-import type { MasterDataDraft } from '../shared/masterDataMapping'
+import type { MasterDataDraft } from '../../household/masterDataMapping'
 import type { Comparison } from './mergeDraft'
 
 type Previous = {

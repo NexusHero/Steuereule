@@ -10,12 +10,12 @@ import { server } from '../../test/test-msw-server'
 import { renderWithQuery } from '../../test/test-render'
 import { createAppAuthClient } from '../auth/auth-client'
 import { AuthClientProvider } from '../auth/AuthClientProvider'
-import { SubmissionGateProvider } from './SubmissionGateContext'
+import { SubmissionGateProvider } from '../routing/SubmissionGateContext'
 import { RootNavigator } from './RootNavigator'
 
-vi.mock('./routes/AppRoute', async () => ({ AppRoute: (await import('./stubScreen')).stubScreen('app') }))
+vi.mock('./routes/AppRoute', async () => ({ AppRoute: (await import('../../test/stubs/stubScreen')).stubScreen('app') }))
 vi.mock('./routes/entryRoutes', async (importOriginal) => {
-  const { stubScreen } = await import('./stubScreen')
+  const { stubScreen } = await import('../../test/stubs/stubScreen')
   return {
     ...(await importOriginal<typeof import('./routes/entryRoutes')>()),
     DeviceRoute: stubScreen('device'),

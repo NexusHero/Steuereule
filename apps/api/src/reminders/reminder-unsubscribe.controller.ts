@@ -3,7 +3,7 @@ import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import { InvalidInputError } from '../common/domain-error.js'
 import { REMINDER_UNSUBSCRIBE_THROTTLE } from '../rate-limit/rate-limit.js'
-import { UnsubscribeResponseDto } from './dto/reminders.dto.js'
+import { UnsubscribeResponseDto } from './reminders.dto.js'
 import { ReminderRunService } from './reminder-run.service.js'
 
 /**

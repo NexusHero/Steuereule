@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import type { DocumentKind, ParseReceiptDto, ParseReceiptResponseDto } from '../dto/parse-receipt.dto.js'
+import type { DocumentKind, ParseReceiptDto, ParseReceiptResponseDto } from '../parse-receipt.dto.js'
 
 /**
  * One parser per document kind (#444). The receipt module owns the seam; vertical modules

@@ -114,7 +114,7 @@ describe('REQ-005 — sign-up is not an account-existence oracle', () => {
   })
 
   it('a mail outage does not turn either branch into a different answer', async () => {
-    const { LoggingEmailSender } = await import('../../src/auth/logging-email-sender.js')
+    const { LoggingEmailSender } = await import('../../src/mail/logging-email-sender.js')
     const failing = new Error('provider down')
     const verification = vi.spyOn(LoggingEmailSender.prototype, 'sendVerificationEmail').mockRejectedValue(failing)
     const notice = vi.spyOn(LoggingEmailSender.prototype, 'sendExistingAccountNotice').mockRejectedValue(failing)

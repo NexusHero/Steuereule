@@ -102,7 +102,7 @@
 <h4 id="k1--the-owl-suggests-values-against-the-users-statement-and-the-workbench-takes-over-mutually-exclusive-alternatives-together"><a class="anchor" href="#k1--the-owl-suggests-values-against-the-users-statement-and-the-workbench-takes-over-mutually-exclusive-alternatives-together" aria-hidden="true" tabindex="-1">#</a>K1 – The owl suggests values against the user&#39;s statement, and the workbench takes over mutually exclusive alternatives together</h4>
 <ul>
 <li><strong>Persona:</strong> P1 · <strong>Screenshot:</strong> <a href="2026-11-interview-review/18-p1-eule-homeoffice-entwuerfe-desktop.jpg">18</a>, <a href="2026-11-interview-review/17-p1-eule-start-desktop.jpg">17</a></li>
-<li><strong>Code:</strong> <a href="../../packages/core/src/interview/advisor.ts">advisor.ts:906-945</a>, <a href="../../apps/mobile-web/src/screens/advisor/OwlModeScreen.tsx">OwlModeScreen.tsx:410</a>, <a href="../../apps/mobile-web/src/screens/advisor/OwlModeScreen.tsx">OwlModeScreen.tsx:644</a></li>
+<li><strong>Code:</strong> <a href="../../packages/core/src/advisor/advisor.ts">advisor.ts:906-945</a>, <a href="../../apps/mobile-web/src/screens/advisor/OwlModeScreen.tsx">OwlModeScreen.tsx:410</a>, <a href="../../apps/mobile-web/src/screens/advisor/OwlModeScreen.tsx">OwlModeScreen.tsx:644</a></li>
 <li><strong>Observation:</strong> The input was „Ich war 2026 an 80 Tagen im Homeoffice.“ (&quot;I worked from home on 80 days in 2026.&quot;). The owl offers two paths: A „1–2 Tage/Woche“ (&quot;1–2 days/week&quot;) (+6 €) and B „Fast immer … 210 Tage = 1.260 €“ (&quot;Almost always … 210 days = 1,260 €&quot;) (+20 €). The 80 days appear nowhere. Path B would inflate the tax return beyond the actual statement. The workbench on the right then offers „✓ 2 Änderungen übernehmen“ (&quot;✓ Apply 2 changes&quot;) and would write <strong>both</strong> mutually exclusive values.</li>
 <li><strong>Further oddities:</strong><ul>
 <li>The simulation shows „692 € → 698 €“, although the cockpit says at the same time that it does not calculate a refund (see K3).</li>
@@ -121,7 +121,7 @@
 <h4 id="k2--default-year-2026-the-user-fills-in-a-current-year-and-ends-up-in-a-dead-end"><a class="anchor" href="#k2--default-year-2026-the-user-fills-in-a-current-year-and-ends-up-in-a-dead-end" aria-hidden="true" tabindex="-1">#</a>K2 – Default year 2026: the user fills in a current year and ends up in a dead end</h4>
 <ul>
 <li><strong>Persona:</strong> P1 · <strong>Screenshot:</strong> <a href="2026-11-interview-review/02-p1-q1-job-mobile.jpg">02</a>, <a href="2026-11-interview-review/20-p1-ausdruck-2026-sackgasse-desktop.jpg">20</a></li>
-<li><strong>Code:</strong> <a href="../../apps/mobile-web/src/config/taxYear.ts">taxYear.ts:1</a> (<code>CURRENT_TAX_YEAR = 2026</code>), <a href="../../apps/mobile-web/src/navigation/ShellState.tsx">ShellState.tsx:69</a></li>
+<li><strong>Code:</strong> <a href="../../apps/mobile-web/src/config/taxYear.ts">taxYear.ts:1</a> (<code>CURRENT_TAX_YEAR = 2026</code>), <a href="../../apps/mobile-web/src/routing/ShellState.tsx">ShellState.tsx:69</a></li>
 <li><strong>Observation:</strong> New users start in „Woher kam dein Geld 2026?“ (&quot;Where did your money come from in 2026?&quot;), i.e. in the current year. Interview, account, LStB, catalogs and filing check all run through. Only at the printout does it say: „Für 2026 gibt es die amtlichen Vordrucke noch nicht.“ (&quot;The official forms for 2026 do not exist yet.&quot;). A Lohnsteuerbescheinigung (wage tax certificate) for 2026 does not even exist yet in November 2026.</li>
 <li><strong>Suggestion:</strong><ul>
 <li>The default is the last completed year (today 2025).</li>
@@ -153,7 +153,7 @@
 <h4 id="h1--the-number-that-matters-is-the-smallest-on-the-screen-and-saving-has-no-visible-effect"><a class="anchor" href="#h1--the-number-that-matters-is-the-smallest-on-the-screen-and-saving-has-no-visible-effect" aria-hidden="true" tabindex="-1">#</a>H1 – The number that matters is the smallest on the screen, and saving has no visible effect</h4>
 <ul>
 <li><strong>Persona:</strong> P1, P2, P3 · <strong>Screenshot:</strong> <a href="2026-11-interview-review/11-p1-cockpit-nach-lstb-mobile.jpg">11</a>, <a href="2026-11-interview-review/16-p1-cockpit-desktop.jpg">16</a></li>
-<li><strong>Code:</strong> <a href="../../apps/mobile-web/src/screens/cockpit/CockpitScreen.tsx">CockpitScreen.tsx:513-522</a>, <a href="../../apps/mobile-web/src/screens/cockpit/CockpitScreen.tsx">CockpitScreen.tsx:230-268</a>, <a href="../../apps/mobile-web/src/screens/shared/saveFeedback.ts">saveFeedback.ts</a></li>
+<li><strong>Code:</strong> <a href="../../apps/mobile-web/src/screens/cockpit/CockpitScreen.tsx">CockpitScreen.tsx:513-522</a>, <a href="../../apps/mobile-web/src/screens/cockpit/CockpitScreen.tsx">CockpitScreen.tsx:230-268</a>, <a href="../../apps/mobile-web/src/forms/saveFeedback.ts">saveFeedback.ts</a></li>
 <li><strong>Observation:</strong><ul>
 <li>Large and in neon, the hero says „ERFASSTES EINKOMMEN 48.000 €“ (&quot;RECORDED INCOME 48,000 €&quot;). The refund „Voraussichtlich 588 – 649 €“ (&quot;Expected 588 – 649 €&quot;) is small and gray below it.</li>
 <li>After saving a screen, the app jumps to the cockpit without saying what changed (no „+120 € durch Spenden“ (&quot;+120 € from donations&quot;)).</li>
@@ -170,7 +170,7 @@
 <h4 id="h2--no-form-and-line-transparency-outside-of-lstb-and-master-data"><a class="anchor" href="#h2--no-form-and-line-transparency-outside-of-lstb-and-master-data" aria-hidden="true" tabindex="-1">#</a>H2 – No form and line transparency outside of LStB and master data</h4>
 <ul>
 <li><strong>Persona:</strong> P1, P2, P3 · <strong>Screenshot:</strong> <a href="2026-11-interview-review/16-p1-cockpit-desktop.jpg">16</a>, <a href="2026-11-interview-review/18-p1-eule-homeoffice-entwuerfe-desktop.jpg">18</a>, <a href="2026-11-interview-review/20-p1-ausdruck-2026-sackgasse-desktop.jpg">20</a></li>
-<li><strong>Code:</strong> <a href="../../apps/mobile-web/src/screens/cockpit/CockpitTiles.tsx">CockpitTiles.tsx:146-160</a>, <a href="../../apps/mobile-web/src/screens/advisor/chat/ProposalCards.tsx">ProposalCards.tsx:109-142</a>, <a href="../../packages/core/src/interview/advisor.ts">advisor.ts:141-170</a>, <a href="../../apps/mobile-web/src/screens/printout/PrintoutScreen.tsx">PrintoutScreen.tsx:121-229</a></li>
+<li><strong>Code:</strong> <a href="../../apps/mobile-web/src/screens/cockpit/CockpitTiles.tsx">CockpitTiles.tsx:146-160</a>, <a href="../../apps/mobile-web/src/chat/ProposalCards.tsx">ProposalCards.tsx:109-142</a>, <a href="../../packages/core/src/advisor/advisor.ts">advisor.ts:141-170</a>, <a href="../../apps/mobile-web/src/screens/printout/PrintoutScreen.tsx">PrintoutScreen.tsx:121-229</a></li>
 <li><strong>Observation:</strong><ul>
 <li>Tiles show only title and status („Offen“ (&quot;Open&quot;) / „Erledigt“), no amount and no Anlage.</li>
 <li>Draft cards show the field value („Nie → Fast immer“ (&quot;Never → Almost always&quot;)), but not where it lands (Anlage N, line 45).</li>
@@ -328,7 +328,7 @@
 <h4 id="m4--guest-loop-the-main-cta-leads-back-to-the-account-wall"><a class="anchor" href="#m4--guest-loop-the-main-cta-leads-back-to-the-account-wall" aria-hidden="true" tabindex="-1">#</a>M4 – Guest loop: the main CTA leads back to the account wall</h4>
 <ul>
 <li><strong>Persona:</strong> P1 · <strong>Screenshot:</strong> <a href="2026-11-interview-review/06-p1-kontowand-mobile.jpg">06</a>, <a href="2026-11-interview-review/07-p1-cockpit-leer-mobile.jpg">07</a></li>
-<li><strong>Code:</strong> <a href="../../apps/mobile-web/src/screens/funnel/KontoWandScreen.tsx">KontoWandScreen.tsx</a>, <a href="../../apps/mobile-web/src/screens/funnel/afterTheInterview.ts">afterTheInterview.ts</a></li>
+<li><strong>Code:</strong> <a href="../../apps/mobile-web/src/screens/funnel/KontoWandScreen.tsx">KontoWandScreen.tsx</a>, <a href="../../apps/mobile-web/src/routing/afterTheInterview.ts">afterTheInterview.ts</a></li>
 <li><strong>Observation:</strong> After „Später — erst mal ins Cockpit“ (&quot;Later — to the cockpit first&quot;), the neon green button „Weiter mit deinem Weg“ (&quot;Continue on your path&quot;) leads back to the account wall. The guest sees not a single value and has no way to enter anything. On the phone, the „Später“ (&quot;Later&quot;) button lies half under the tab bar.</li>
 <li><strong>Suggestion:</strong><ul>
 <li>Let guests fill in the LStB screen and show a first range. Require the account only when saving or filing. This matches &quot;Value First&quot; from ADR-0045.</li>
@@ -647,7 +647,7 @@
 <tbody><tr>
 <td><strong>K1</strong> owl</td>
 <td>Home office draft only with the stated days (<code>commute.homeOfficeDays</code>, „80 Tage × 6 € = 480 €“); 210 days only as information now. Mutually exclusive drafts carry <code>alternativeGroup</code>: the API rejects a joint batch (<code>ADVISOR_BATCH_ALTERNATIVE_CONFLICT</code>), the workbench blocks „Alle übernehmen“ and offers „Diesen Weg übernehmen“ (&quot;Apply this path&quot;).</td>
-<td><code>packages/core/src/interview/advisor*.ts</code>, <code>apps/api/src/advisor/</code>, <code>OwlModeScreen.tsx</code></td>
+<td><code>packages/core/src/advisor/advisor*.ts</code>, <code>apps/api/src/advisor/</code>, <code>OwlModeScreen.tsx</code></td>
 </tr>
 <tr>
 <td><strong>K2</strong> + lever 5</td>

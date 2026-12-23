@@ -1,6 +1,6 @@
 import { centsFromEuro } from './cents'
-import { effectivePublicHolidays } from './public-holidays'
-export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7
+import { effectivePublicHolidays, type IsoWeekday } from './public-holidays'
+export type { IsoWeekday } from './public-holidays'
 export const ISO_WEEKDAYS: readonly IsoWeekday[] = [1, 2, 3, 4, 5, 6, 7]
 
 import { isSupportedIncomeTaxYear } from '../math/tarif'

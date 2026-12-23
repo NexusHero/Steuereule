@@ -13,9 +13,9 @@ import {
 import { asCents, euroFromCents, formatEuro, formatEuroRange, prepaymentDueDates } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { CalendarEntryButton } from './CalendarEntryButton'
-import { InlineLoadFailure } from './InlineLoadFailure'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 import { LetterDraftCard } from './LetterDraftCard'
-import { parseGermanCents, wageInputText } from './germanNumber'
+import { parseGermanCents, wageInputText } from '../../forms/germanNumber'
 
 const dateDe = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
 

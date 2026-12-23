@@ -1,4 +1,4 @@
-import { isBusinessPage, type BusinessPage } from './businessPages'
+import { isBusinessPage, type BusinessPageProps } from './businessPages'
 import type { PaymentReturn } from '@steuereule/core'
 import { useTranslation } from 'react-i18next'
 import { APP_NS } from '../../i18n/resources'
@@ -25,15 +25,6 @@ import type { Person } from './businessKit'
 import { BusinessAccountContext, type BusinessAccountActions } from './BusinessFrame'
 
 export { BUSINESS_PAGES, isBusinessPage, parentPage, type BusinessPage } from './businessPages'
-
-export interface BusinessPageProps {
-  readonly taxYear: number
-  readonly person: Person
-  /** The business of the person, from 1 (ADR-0101 §22). */
-  readonly business?: number
-  readonly onBack: () => void
-  readonly onOpenPage: (page: BusinessPage | undefined) => void
-}
 
 export interface BusinessScreenProps extends BusinessPageProps {
   readonly page: string | undefined

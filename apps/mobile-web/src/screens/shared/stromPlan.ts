@@ -17,7 +17,7 @@ import {
 } from '@steuereule/core'
 import { GERMAN_JOB_TOO } from '@steuereule/core'
 import { crossBorderWithGermanJob, hasGermanJobToo, tileById, visibleTiles, type PartnerFacts, type TileFacts, type TileId } from './tiles'
-import type { FunnelPath } from './funnelPath'
+import type { FunnelPath } from '../../routing/funnelPath'
 
 export type StromMaskId = 'lstb' | 'ch' | 'rente' | 'arbeitsweg' | 'kinder' | 'kapital' | 'vermietung'
 

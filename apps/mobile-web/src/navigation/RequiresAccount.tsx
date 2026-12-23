@@ -2,8 +2,8 @@ import { useEffect, type ReactNode } from 'react'
 import { StackActions, useLinkBuilder, useNavigation, useRoute, type ParamListBase } from '@react-navigation/native'
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
 import { useAccountSession } from '../auth/useAccountSession'
-import { rememberReturnTo } from '../screens/funnel/sessionMemory'
-import type { AppTabParamList } from './routes'
+import { rememberReturnTo } from '../routing/sessionMemory'
+import type { AppTabParamList } from '../routing/routes'
 
 export interface RequiresAccountProps {
   readonly children: ReactNode

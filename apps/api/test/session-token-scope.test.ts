@@ -2,7 +2,7 @@
 import { createHmac } from 'node:crypto'
 import { APP_PLATFORM_HEADER } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
-import { isNativeClient, isSignedSessionToken } from '../src/auth/session-token-scope.js'
+import { isNativeClient, isSignedSessionToken } from '../src/session/session-token-scope.js'
 
 const SECRET = 'scope-secret-at-least-32-characters-long'
 const COOKIE = 'better-auth.session_token'

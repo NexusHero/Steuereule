@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GenericEndpointContext } from 'better-auth'
-import { capSessionUpdateExpiry } from '../src/auth/session-absolute-cap.js'
-import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../src/auth/session-lifetime.js'
+import { capSessionUpdateExpiry } from '../src/session/session-absolute-cap.js'
+import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../src/session/session-lifetime.js'
 
 // ADR-0103 vulnerability 2, better-auth boundary — the `databaseHooks.session.update.before` matcher. The
 // mounted better-auth handler bypasses UserContextGuard, so the cap must be enforced where better-auth

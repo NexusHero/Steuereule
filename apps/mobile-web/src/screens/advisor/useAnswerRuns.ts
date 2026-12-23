@@ -19,13 +19,13 @@ import {
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { createFrameBatcher } from '../../lib/runStream/frameBatcher'
-import { apiErrorText } from './chat/apiErrorText'
+import { apiErrorText } from '../../chat/apiErrorText'
 import { decodeAdvisorEvent, type AdvisorRunDone } from '../../lib/runStream/advisorEvent'
 import { followRun, type RunFrame } from '../../lib/runStream/runStream'
 import { owlAnswerArrived } from './owlUnread'
 import type { OpenConversation } from './useOpenConversation'
-import { advisorFailureText } from './chat/advisorFailureText'
-import type { AbortedTurn, AdvisorPlanView, SendStreamingOptions, StreamOutcome } from './CopilotBridge.types'
+import { advisorFailureText } from '../../chat/advisorFailureText'
+import type { AbortedTurn, AdvisorPlanView, SendStreamingOptions, StreamOutcome } from '../../chat/CopilotBridge.types'
 import {
   IDLE_STREAM,
   PENDING_CONVERSATION,

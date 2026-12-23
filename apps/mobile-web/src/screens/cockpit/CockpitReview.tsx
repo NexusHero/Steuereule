@@ -15,7 +15,7 @@ import { Button, useTheme } from '@steuereule/ui'
 import { useYearDraftControllerGet } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { tileById, type TileFacts } from '../shared/tiles'
-import type { CockpitLoadedProps } from './CockpitLoaded'
+import type { CockpitLoadedProps } from './cockpitTypes'
 import { ReviewRow } from './ReviewRow'
 import { reviewTopics, travel, type Person, type Topic } from './reviewTopics'
 

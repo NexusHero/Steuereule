@@ -14,7 +14,7 @@ import { germanDate, newestFirst, signedEuro } from './historyFormat'
 import { asksFiledElsewhere, eventsByYear } from './historyInsights'
 import { FiledElsewhereQuestion } from './FiledElsewhereQuestion'
 import { declaredAmount, missingShort, urgentFirst, yearAmount, yearStatus } from './historyTimeline'
-import { DisclosureLabel } from '../shared/Glyphs'
+import { DisclosureLabel } from '../../icons/Glyphs'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 
 export interface HistoryScreenProps {

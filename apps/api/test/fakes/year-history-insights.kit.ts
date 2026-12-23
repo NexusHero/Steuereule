@@ -3,7 +3,7 @@
 import type { CommuteRepository } from '../../src/commute/commute.repository.js'
 import { YearHistoryInsightsService } from '../../src/year-history/year-history-insights.service.js'
 import { NO_HISTORY_REFERENCE_DATA } from '../../src/year-history/history-reference-data.js'
-import { YearHistoryTrendsService } from '../../src/year-history/year-history-trends.service.js'
+import { YearHistoryTrendsService } from '../../src/year-history/trends/year-history-trends.service.js'
 import { FakeActiveTimeRepository } from './fake-active-time.repository.js'
 import { FakeOwlEffectRepository } from './fake-owl-effect.repository.js'
 import { NO_TAX_ESTIMATE } from './no-tax-estimate.js'

@@ -1,10 +1,11 @@
+import { formatDateIn } from '../../../i18n/localeFormat'
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme, type UiTheme, controlLine } from '@steuereule/ui'
 import { APP_NS } from '../../../i18n/resources'
 import { StrokeIcon } from '../../../icons/StrokeIcon'
-import { makeSidePanelStyles } from './sidePanelStyles'
+import { makeSidePanelStyles } from '../../../chat/sidePanelStyles'
 
 export interface ConversationSummary {
   readonly id: string
@@ -78,7 +79,7 @@ export function ConversationList({ conversations, activeId, canSwitch, onSelect,
   const stateOf = (id: string): RowState => rows[id] ?? { kind: 'idle' }
   const setState = (id: string, state: RowState) => setRows((prev) => ({ ...prev, [id]: state }))
 
-  const dateOf = (iso: string): string => new Date(iso).toLocaleDateString(i18n.language.startsWith('de') ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const dateOf = (iso: string): string => formatDateIn(i18n.language, new Date(iso), { day: '2-digit', month: '2-digit', year: 'numeric' })
   const nameOf = (conversation: ConversationSummary): string => conversation.title ?? tr('advisor.chat.conversations.untitled', { date: dateOf(conversation.createdAt) })
   const hover = (base: ViewStyle) => (state: unknown) => [base, (state as { hovered?: boolean }).hovered ? styles.hover : null]
 

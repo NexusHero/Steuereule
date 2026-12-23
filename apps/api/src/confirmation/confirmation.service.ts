@@ -29,7 +29,7 @@ import { LinkService } from '../link/link.service.js'
 import { PROVENANCE_REPOSITORY, type ProvenanceRecord, type ProvenanceRepository } from '../marking/marking.repository.js'
 import { assertAiWritable } from '../common/ai-write-policy.js'
 import { FIELD_ACCESS, type FieldAccess, type ScreenAccess } from './field-access.js'
-import type { ReceiptLinkDto, AssistantTaskDto, ConfirmationResponseDto, ProvenanceDto, FieldProvenanceDto } from './dto/confirmation.dto.js'
+import type { ReceiptLinkDto, AssistantTaskDto, ConfirmationResponseDto, ProvenanceDto, FieldProvenanceDto } from './confirmation.dto.js'
 
 export type WriteResult = 'geschrieben' | 'vorschlag' | 'unveraendert'
 

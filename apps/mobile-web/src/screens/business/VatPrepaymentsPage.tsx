@@ -8,7 +8,7 @@ import { Choice } from './Choice'
 import { personParams, plainEuro } from './businessKit'
 import { queryProblem } from './useBusiness'
 import { useProfileEditor } from './useProfileEditor'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 /** The order of the Kennzahlen as USt 1 A lists them. */
 const KZ_ORDER = ['81', '86', '41', '21', '48', '89', '93', '46', '47', '84', '85', '66', '61', '67', '39', '83'] as const

@@ -1,4 +1,4 @@
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount } from '../../forms/germanNumber'
 /**
  * Which official AcroForm fields the expert mode may write back to the return, and how.
  *

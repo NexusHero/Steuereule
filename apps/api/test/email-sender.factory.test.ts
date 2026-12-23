@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createEmailSender } from '../src/auth/email-sender.factory.js'
-import { LoggingEmailSender } from '../src/auth/logging-email-sender.js'
+import { createEmailSender } from '../src/mail/email-sender.factory.js'
+import { LoggingEmailSender } from '../src/mail/logging-email-sender.js'
 
 // ADR-0104 M1 — LoggingEmailSender writes verification/reset tokens to the log; it must never be the
 // production sender. The last fail-open path is EMAIL_DELIVERY=log (resolveBrevoConfig returns undefined

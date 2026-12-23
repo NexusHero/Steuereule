@@ -4,9 +4,9 @@ import { useBreakpoint, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { runningTaxYear } from '../../config/taxYear'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
-import { screenHeaderStyles } from '../shared/screenStyles'
+import { screenHeaderStyles } from '../../forms/screenStyles'
 import { PrepaymentPanel } from '../shared/PrepaymentPanel'
-import { TaxDocumentUpload } from '../shared/TaxDocumentUpload'
+import { TaxDocumentUpload } from '../../documents/TaxDocumentUpload'
 
 export interface PrepaymentScreenProps {
   readonly taxYear?: number

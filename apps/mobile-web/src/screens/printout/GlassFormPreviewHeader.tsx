@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Chip, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './GlassFormPreviewStyles'
-import { DisclosureLabel } from '../shared/Glyphs'
+import { DisclosureLabel } from '../../icons/Glyphs'
 
 export function GlassFormPreviewHeader({
   hideHeading,

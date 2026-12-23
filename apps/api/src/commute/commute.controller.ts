@@ -5,10 +5,10 @@ import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { LinkService } from '../link/link.service.js'
-import { ParsePersonPipe } from '../link/parse-person.pipe.js'
+import { ParsePersonPipe } from '../common/parse-person.pipe.js'
 import { CommuteService } from './commute.service.js'
 import { WAY_FACT_FIELDS, WAY_TEXT_FIELDS, WORK_EXPENSE_AMOUNT_FIELDS, WORK_EXPENSE_NOTE_FIELDS } from './commute.repository.js'
-import { CommuteInputsDto, CommuteResponseDto } from './dto/commute.dto.js'
+import { CommuteInputsDto, CommuteResponseDto } from './commute.dto.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 
 @ApiTags('arbeitsweg')

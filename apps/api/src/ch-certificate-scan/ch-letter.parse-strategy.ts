@@ -16,7 +16,7 @@ import { AuditService } from '../audit/audit.service.js'
 import { CROSS_BORDER_SALARY_STATEMENT_REPOSITORY, type CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { checkPiiFree } from '../ki/ki.adapter.js'
 import { LinkService } from '../link/link.service.js'
-import type { ChLetterFieldDto, ParseReceiptDto, ParseReceiptResponseDto, ParsedChLetterResponseDto } from '../receipt/dto/parse-receipt.dto.js'
+import type { ChLetterFieldDto, ParseReceiptDto, ParseReceiptResponseDto, ParsedChLetterResponseDto } from '../receipt/parse-receipt.dto.js'
 import { DocumentParseRegistry, type DocumentParseStrategy } from '../receipt/parse/document-parse.registry.js'
 import {
   DETERMINISTIC_ENGINE,

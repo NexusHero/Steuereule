@@ -5,7 +5,7 @@
 //   API-3   a later year of the link shows A nothing of B until B agrees in B's own app.
 //   WEB-22  the session list carries no token; a session is revoked by its id.
 //   H2-17   the consent screen's client lookup creates no guest and does not echo the id.
-import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
+import { hashSessionToken } from '../../src/session/hashed-session-token-adapter.js'
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signInAgain, signUp, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'

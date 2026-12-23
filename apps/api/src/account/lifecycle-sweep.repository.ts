@@ -1,5 +1,5 @@
 import type { DeleteAccountResult } from './account-deletion.repository.js'
-import type { EmailSender } from '../auth/email-sender.js'
+import type { EmailSender } from '../mail/email-sender.js'
 
 export const LIFECYCLE_SWEEP_REPOSITORY = Symbol('LIFECYCLE_SWEEP_REPOSITORY')
 

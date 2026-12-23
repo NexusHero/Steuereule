@@ -6,9 +6,9 @@ import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import { centsFromEuro } from '@steuereule/core'
 import { ApiError, invalidateTaxYear, useLstbControllerSetLines, type WageColumnDto, type WageColumnsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { watchSaveResult } from '../shared/saveFeedback'
-import { parseGermanAmount } from '../shared/germanNumber'
-import type { SocialInsuranceLinesProps } from './SocialInsuranceLines'
+import { watchSaveResult } from '../../forms/saveFeedback'
+import { parseGermanAmount } from '../../forms/germanNumber'
+import type { SocialInsuranceLinesProps } from './socialInsurance.types'
 
 type Fields = Partial<Record<keyof WageColumnDto, string>>
 const asText = (cents?: number) => cents == null ? '' : Math.floor(cents / 100) + ',' + String(cents % 100).padStart(2, '0')

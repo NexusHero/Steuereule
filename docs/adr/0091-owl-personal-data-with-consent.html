@@ -176,7 +176,7 @@
 </ul>
 <p><strong>Decision</strong></p>
 <ol>
-<li><strong>A fixed plan instead of prompt wording</strong> (<code>packages/core/src/interview/advisor-printout-plan.ts</code>).<ul>
+<li><strong>A fixed plan instead of prompt wording</strong> (<code>packages/core/src/advisor/advisor-printout-plan.ts</code>).<ul>
 <li>From the codes of the printout check (<code>PrintoutService.check</code>, unchanged), <code>printoutGapReads</code> derives the fields that can close each code, per person, child or property. Examples: <code>grenzgaengerPersonB</code> → B&#39;s <code>interview.ch-wohnsitz</code>/<code>ch-nichtrueckkehrtage</code> and B&#39;s Lohnausweis and N-Gre fields; <code>kinder</code> → per child <code>taxId</code>, <code>kinship</code>, <code>kinshipB</code>, <code>familyBenefitsOffice</code>, <code>domesticResidenceAllYear</code>, the other parent, the Kindergeld details and the Kinderzulage payer; <code>kapital</code> → <code>interview.kap-depot</code>, the required amounts of the depot type, <code>kapital.inhaber</code>; master data codes → the field itself; <code>personB</code> → B&#39;s name, Steuer-ID, date of birth, plus religion and occupation.</li>
 <li>The app reads these fields through the same field access the drafts write through (<code>ConfirmationService.readRawValues</code>), Person B under B&#39;s user. <code>planPrintoutGaps</code> keeps only what is empty, with the conditions of the check (non-return days only with residence in Germany, premium shares like <code>premiumClarified</code>, the other parent only without Zusammenveranlagung (joint assessment)).</li>
 <li>Each question says whether the owl may prepare it: catalog and consent as in points 2 and 3, Person B only as long as the user enters her. Otherwise it names the screen („Stammdaten“ (&quot;Master data&quot;), „im eigenen Konto von Person B“ (&quot;in Person B&#39;s own account&quot;)).</li>
@@ -206,7 +206,7 @@
 <p><code>personalDataConsentRequest</code> was created only in two ways: the masking had removed something from the message (Steuer-ID, IBAN, contact, a known name), or the model had attempted a draft for a blocked field. Without consent, however, the screen <code>kind</code> is not in the prompt&#39;s field catalog at all, and rule 2 tells the model it may not propose such fields. So it called no tool and only wrote the sentence. The app does not mask a date of birth or „unsere Tochter“ (&quot;our daughter&quot;). So neither of the two ways applied.</p>
 <p><strong>Decision</strong></p>
 <ol>
-<li><strong>The app decides about the card</strong> (<code>needsPersonalDataConsentOffer</code>, <code>packages/core/src/interview/advisor-consent-offer.ts</code>). Without consent, the answer carries the card if one of these applies:<ul>
+<li><strong>The app decides about the card</strong> (<code>needsPersonalDataConsentOffer</code>, <code>packages/core/src/advisor/advisor-consent-offer.ts</code>). Without consent, the answer carries the card if one of these applies:<ul>
 <li>The masking replaced something.</li>
 <li>The owl asked for it (new tool <code>request_personal_data_consent</code>) or a draft was rejected for lack of consent.</li>
 <li>The answer itself refers to the consent.</li>

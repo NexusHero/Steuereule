@@ -10,7 +10,7 @@ import { WAGE_TAX_CERTIFICATE_REPOSITORY, type WageTaxCertificateRepository } fr
 import { PENSION_REPOSITORY, type PensionRepository } from '../pension/pension.repository.js'
 import { RENTAL_REPOSITORY, type RentalRepository } from '../rental/rental.repository.js'
 import { alreadyTakenOver, TAX_YEAR_ROLLOVER_REPOSITORY, type TaxYearRolloverRepository } from './year-takeover.repository.js'
-import type { RolloverResponseDto } from './dto/takeover-response.dto.js'
+import type { RolloverResponseDto } from './takeover-response.dto.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
 

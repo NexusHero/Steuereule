@@ -25,13 +25,13 @@
     "string: Nur in der Schweiz",
     "string: Selbstständig"
   ],
-  "screens/interview/optionIcons.tsx": [
+  "screens/strom/optionIcons.tsx": [
     "string: Selbstständig"
   ],
   "screens/master-data/employersStore.ts": [
     "string: emp-${name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '')}"
   ],
-  "screens/shared/usePlausibility.ts": [
+  "documents/usePlausibility.ts": [
     "string: Selbstständig"
   ],
   "screens/printout/liveFormRows.ts": [

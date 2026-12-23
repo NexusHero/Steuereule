@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { findGermanCopy, readsGerman, type GermanCopyFinding } from './germanCopy'
+import { findGermanCopy, readsGerman, type GermanCopyFinding } from '../../test/germanCopy'
 import baseline from './germanCopy.baseline.json'
 
 // UI copy lives in locales/de.json with its English in locales/en.json, never in a screen (WEB-17): a German
 // text written into a screen shows in German to an English user too. This test finds such text in
-// src/screens and src/navigation (see germanCopy.ts for what counts).
+// the UI folders listed in SCANNED (see test/germanCopy.ts for what counts).
 //
 // Two kinds of German stay in code on purpose and are not reported:
 //   - DELIBERATELY_GERMAN: modules whose German is the point (an official form's printed line titles, the
@@ -17,13 +17,13 @@ import baseline from './germanCopy.baseline.json'
 //     and a new German text fails here; real copy goes to the translation files instead.
 
 const SRC = path.resolve(__dirname, '..')
-const SCANNED = ['screens', 'navigation']
+const SCANNED = ['screens', 'navigation', 'routing', 'chat', 'forms', 'household', 'documents']
 
 /** Modules that are German by design, with the reason. Each file says so in its own header too. */
 const DELIBERATELY_GERMAN: Readonly<Record<string, string>> = {
   'screens/legal/texts.ts': 'Impressum, Datenschutzerklärung and AGB are published and binding in German only; the legal screen shows them as they are.',
-  'screens/shared/officialFormNames.ts': 'the names of the official BMF Vordrucke as the printed forms carry them; the tax office only knows the German forms.',
-  'screens/shared/formLineMapping.ts': 'the official Vordruck names and line/Kennziffer references a field lands on, as printed on the German forms.',
+  'documents/officialFormNames.ts': 'the names of the official BMF Vordrucke as the printed forms carry them; the tax office only knows the German forms.',
+  'documents/formLineMapping.ts': 'the official Vordruck names and line/Kennziffer references a field lands on, as printed on the German forms.',
 }
 
 function sourceFiles(dir: string): string[] {
@@ -38,7 +38,9 @@ const describeFinding = ({ kind, text }: GermanCopyFinding): string => `${kind}:
 
 function scan(): Record<string, string[]> {
   const out: Record<string, string[]> = {}
-  for (const file of SCANNED.flatMap((dir) => sourceFiles(path.join(SRC, dir)))) {
+  const files = SCANNED.flatMap((dir) => sourceFiles(path.join(SRC, dir)))
+  files.push(path.join(SRC, 'icons/Glyphs.tsx'))
+  for (const file of files) {
     const relative = path.relative(SRC, file).split(path.sep).join('/')
     if (relative in DELIBERATELY_GERMAN) continue
     const found = findGermanCopy(readFileSync(file, 'utf8'), file.endsWith('.tsx')).map(describeFinding)

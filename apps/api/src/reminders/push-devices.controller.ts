@@ -5,7 +5,7 @@ import { ForbidAssistant } from '../auth/forbid-assistant.guard.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { CurrentSessionId } from './current-session-id.decorator.js'
-import { RegisterPushDeviceDto, UnregisterPushDeviceDto } from './dto/push-device.dto.js'
+import { RegisterPushDeviceDto, UnregisterPushDeviceDto } from './push-device.dto.js'
 import { PUSH_DEVICE_REPOSITORY, type PushDeviceRepository } from './push-device.repository.js'
 
 /**

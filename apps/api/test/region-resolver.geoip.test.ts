@@ -3,9 +3,9 @@
 // logic, no filesystem — see region-resolver.geoip.ts's header comment for why the
 // data is handed in directly rather than loaded here.
 import { describe, expect, it } from 'vitest'
-import type { GeoIpManifest, GeoIpRange } from '../src/common/region/geoip-database.js'
-import { GeoIpRegionResolver, MAX_DATABASE_AGE_MS } from '../src/common/region/region-resolver.geoip.js'
-import { UNKNOWN_REGION } from '../src/common/region/region-resolver.js'
+import type { GeoIpManifest, GeoIpRange } from '../src/region/geoip-database.js'
+import { GeoIpRegionResolver, MAX_DATABASE_AGE_MS } from '../src/region/region-resolver.geoip.js'
+import { UNKNOWN_REGION } from '../src/region/region-resolver.js'
 
 const FRESH_MANIFEST: GeoIpManifest = {
   source: 'https://example.invalid/dbip-country-lite-test.csv',

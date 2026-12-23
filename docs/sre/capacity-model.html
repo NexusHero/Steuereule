@@ -96,12 +96,12 @@
 <tbody>
 <tr><td align="left">Stable system prompt</td><td align="left">10,200 (10,800 with consent to personal data)</td><td align="left">measured: <code>buildStableSystemPrompt()</code> in <code>ki/advisor-prompt.ts</code> is 40,600 characters, at 4 characters per token as <code>estimateAdvisorTokens</code> counts</td></tr>
 <tr><td align="left">Case block, tool schemas, question</td><td align="left">2,200</td><td align="left">tool schemas measured: 2,200 characters, about 550 tokens (<code>buildToolSchemas()</code> in <code>ki/advisor-tools.ts</code>); case block 1,500 and question 100 assumed</td></tr>
-<tr><td align="left">History</td><td align="left">4,000</td><td align="left">assumed; capped at 12,000 including the summary (<code>DEFAULT_ADVISOR_HISTORY_TOKENS</code>, <code>packages/core/src/interview/advisor-history.ts:30</code>)</td></tr>
+<tr><td align="left">History</td><td align="left">4,000</td><td align="left">assumed; capped at 12,000 including the summary (<code>DEFAULT_ADVISOR_HISTORY_TOKENS</code>, <code>packages/core/src/advisor/advisor-history.ts:30</code>)</td></tr>
 <tr><td align="left">Model rounds per answer</td><td align="left">2</td><td align="left">assumed: one tool round and the answer; at most 5 (<code>maxToolRounds</code>)</td></tr>
 <tr><td align="left"><strong>Input per answer</strong></td><td align="left"><strong>about 35,000</strong></td><td align="left">2 × 16,400, plus 1,000 for tool results, plus about 1,000 for the topic guard</td></tr>
 <tr><td align="left"><strong>Output per answer</strong></td><td align="left"><strong>about 1,600</strong></td><td align="left">assumed: 1,000 of thought (the reasoning budget is 2,048, <code>llm/ai-runtime-config.service.ts:36</code>), 500 of answer, 100 for tool calls</td></tr>
 </tbody></table></div>
-<p>List prices per million tokens, as of November 2026; prices change, check them before relying on this table. The repository keeps the same prices for its cost factors in <code>packages/core/src/interview/advisor-models.ts:80-95</code>. The exchange rate is assumed at 1 USD = 0.90 EUR.</p>
+<p>List prices per million tokens, as of November 2026; prices change, check them before relying on this table. The repository keeps the same prices for its cost factors in <code>packages/core/src/advisor/advisor-models.ts:80-95</code>. The exchange rate is assumed at 1 USD = 0.90 EUR.</p>
 <div class="table"><table>
 <thead>
 <tr><th align="left">Model</th><th align="left">Role</th><th align="left">Input / output, USD</th><th align="left">Per answer</th><th align="left">Per account and season (30 answers)</th></tr>
@@ -137,7 +137,7 @@
 <h2 id="changes"><a class="anchor" href="#changes" aria-hidden="true" tabindex="-1">#</a>6. What would change these numbers</h2>
 <ul>
 <li>Real accounts and sessions per day in the first season: they replace A1 to A6.</li>
-<li>The usage the API already logs per answer (input, output and cached tokens, model, depth; <code>advisor/advisor-turn.ts:326-329</code>): it replaces the token assumptions of section 4.</li>
+<li>The usage the API already logs per answer (input, output and cached tokens, model, depth; <code>advisor/turn/advisor-turn.ts:326-329</code>): it replaces the token assumptions of section 4.</li>
 <li>The production price in Stripe and the share of accounts that pay.</li>
 <li>A change of the standard model, of the depth or of <code>AI_ADVISOR_REASONING</code>; a longer system prompt.</li>
 <li>The end of Google's introductory price on 2026-12-31, which is already in the table above.</li>

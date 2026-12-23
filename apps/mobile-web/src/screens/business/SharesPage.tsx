@@ -6,11 +6,11 @@ import type { PartnershipShareDto } from '@steuereule/api-client'
 import { Choice } from './Choice'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Figure, Note, ProblemNote, Section } from './BusinessFrame'
-import { parseGermanAmount, parseSignedGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount, parseSignedGermanAmount } from '../../forms/germanNumber'
 import { signedEuro } from './businessKit'
 import { useProfileEditor } from './useProfileEditor'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 /** An amount typed the German way (WEB-46): undefined when empty, null when it is no amount. */
 const parse = (raw: string, signed = false): number | undefined | null => {

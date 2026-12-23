@@ -1,7 +1,7 @@
 import { Controller, Get, HttpCode, HttpStatus, Inject, Res } from '@nestjs/common'
 import type { FastifyReply } from 'fastify'
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger'
-import { HealthStatusDto } from './dto/health-status.dto.js'
+import { HealthStatusDto } from './health-status.dto.js'
 import { HealthService } from './health.service.js'
 
 /** Liveness/readiness endpoints for k3s on Hetzner. */

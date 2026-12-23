@@ -23,11 +23,11 @@ import {
   useCommuteControllerPut,
   type CommuteInputsDto,
 } from '@steuereule/api-client'
-import { integerFrom } from '../shared/integer'
-import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
-import { usePendingMutations } from '../shared/usePendingMutations'
-import { useTrackField } from '../shared/useTrackField'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { integerFrom } from '../../forms/integer'
+import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
+import { usePendingMutations } from '../../forms/usePendingMutations'
+import { useTrackField } from '../../forms/useTrackField'
+import { parseGermanAmount } from '../../forms/germanNumber'
 
 export type Transport = 'pkw' | 'oepnv' | 'andere'
 export const TRANSPORT: readonly Transport[] = ['pkw', 'oepnv', 'andere']

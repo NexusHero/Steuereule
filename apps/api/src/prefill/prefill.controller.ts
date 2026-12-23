@@ -14,7 +14,7 @@ import {
   EnterPrefillCodeResponseDto,
   PrefillStateDto,
   PrefillYearResponseDto,
-} from './dto/prefill.dto.js'
+} from './prefill.dto.js'
 import { PrefillService, type PrefillState, type YearReports } from './prefill.service.js'
 
 function stateDto(state: PrefillState): PrefillStateDto {

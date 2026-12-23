@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Feld, Input } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { useCertificateEdit } from '../shared/certificateEdits'
-import { parseGermanAmount } from '../shared/germanNumber'
-import { wholeEurosFrom } from '../shared/wholeEuros'
+import { useCertificateEdit } from '../../forms/certificateEdits'
+import { parseGermanAmount } from '../../forms/germanNumber'
+import { wholeEurosFrom } from '../../forms/wholeEuros'
 
 /** One field of the Anlage N-Gre facts: saved on Enter or blur; money retains rappen, days and percentages use their own validation. */
 export function NGreInput({

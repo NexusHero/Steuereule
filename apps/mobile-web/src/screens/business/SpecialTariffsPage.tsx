@@ -5,12 +5,12 @@ import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import { useBusinessControllerSpecialTariffs, type DisposalFactsDto, type RetainedFactsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Figure, Note, ProblemNote, Section } from './BusinessFrame'
-import { parseGermanAmount, parseSignedGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount, parseSignedGermanAmount } from '../../forms/germanNumber'
 import { Choice } from './Choice'
 import { personParams, plainEuro, problemOf } from './businessKit'
 import { queryProblem } from './useBusiness'
 import { useProfileEditor } from './useProfileEditor'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 const KINDS = ['veraeusserung', 'aufgabe'] as const
 const METHODS = ['fuenftel', 'ermaessigt', 'keine'] as const

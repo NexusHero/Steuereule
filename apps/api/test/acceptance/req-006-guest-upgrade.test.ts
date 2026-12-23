@@ -40,7 +40,7 @@ describe('REQ-006 — guest -> account upgrade, against the real server', () => 
   /** Mints a guest cookie exactly as UserContextGuard would, and seeds a Profile (+ a
    *  READ audit entry) under that guest userId directly — the guest "already has data". */
   async function seedGuestWithProfile(): Promise<{ guestUserId: string; guestCookie: string }> {
-    const { newGuestUserId, signGuestSession } = await import('../../src/auth/guest-session.js')
+    const { newGuestUserId, signGuestSession } = await import('../../src/session/guest-session.js')
     const guestUserId = newGuestUserId()
     const guestCookie = `se_guest_session=${signGuestSession(guestUserId, GUEST_SESSION_SECRET)}`
     await prisma.profile.create({ data: { userId: guestUserId, ...GUEST_PROFILE } })
@@ -106,7 +106,7 @@ describe('REQ-006 — guest -> account upgrade, against the real server', () => 
   })
 
   it('a guest with no profile signs up: no-op migration, no error, guest session still retired', async () => {
-    const { newGuestUserId, signGuestSession } = await import('../../src/auth/guest-session.js')
+    const { newGuestUserId, signGuestSession } = await import('../../src/session/guest-session.js')
     const guestUserId = newGuestUserId()
     const guestCookie = `se_guest_session=${signGuestSession(guestUserId, GUEST_SESSION_SECRET)}`
 
@@ -143,7 +143,7 @@ describe('REQ-006 — guest -> account upgrade, against the real server', () => 
   it('a retried upgrade is idempotent: re-running the migration after it already succeeded duplicates nothing', async () => {
     const { guestUserId } = await seedGuestWithProfile()
 
-    const guestCookie = `se_guest_session=${(await import('../../src/auth/guest-session.js')).signGuestSession(guestUserId, GUEST_SESSION_SECRET)}`
+    const guestCookie = `se_guest_session=${(await import('../../src/session/guest-session.js')).signGuestSession(guestUserId, GUEST_SESSION_SECRET)}`
     const { accountUserId } = await signUpThenSignIn('req006-idempotent@example.com', 'Idempotent', guestCookie)
     const user = { id: accountUserId }
 
@@ -163,7 +163,7 @@ describe('REQ-006 — guest -> account upgrade, against the real server', () => 
     const TAX_YEAR = 2026
 
     async function guestAnswers(): Promise<{ guestUserId: string; guestCookie: string }> {
-      const { newGuestUserId, signGuestSession } = await import('../../src/auth/guest-session.js')
+      const { newGuestUserId, signGuestSession } = await import('../../src/session/guest-session.js')
       const guestUserId = newGuestUserId()
       const guestCookie = `se_guest_session=${signGuestSession(guestUserId, GUEST_SESSION_SECRET)}`
       for (const [questionId, value] of [['job', 'Angestellt'], ['ausland', 'Nein'], ['kinder', '1 Kind'], ['familienstand', 'Ledig']] as const) {

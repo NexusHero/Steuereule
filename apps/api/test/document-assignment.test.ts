@@ -12,7 +12,7 @@ import { ChPensionStatementParseStrategy, ChPremiumLetterParseStrategy } from '.
 import { DEFAULT_AI_TURN_LIMITS, type AiRuntimeConfigService } from '../src/llm/ai-runtime-config.service.js'
 import { LstbScanParseStrategy } from '../src/lstb-scan/lstb-scan.parse-strategy.js'
 import { LstbService } from '../src/lstb/lstb.service.js'
-import type { ParseReceiptDto } from '../src/receipt/dto/parse-receipt.dto.js'
+import type { ParseReceiptDto } from '../src/receipt/parse-receipt.dto.js'
 import { AutoReceiptParseStrategy } from '../src/receipt/parse/auto-receipt-parse.strategy.js'
 import { DocumentParseRegistry } from '../src/receipt/parse/document-parse.registry.js'
 import { ReceiptParseService } from '../src/receipt/receipt-parse.service.js'

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { leaveGuardsSuspended, useLeaveGuardHost, type LeaveGuardHost } from '../screens/shared/leaveGuard'
+import { leaveGuardsSuspended, useLeaveGuardHost, type LeaveGuardHost } from '../forms/leaveGuard'
 import { blurActiveInput } from '../lib/blurActiveInput'
 
 interface RemovableNavigation {

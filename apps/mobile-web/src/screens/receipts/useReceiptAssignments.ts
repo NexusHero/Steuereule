@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { getReceiptControllerListQueryKey, useReceiptControllerSetAssignment } from '@steuereule/api-client'
 import { classifyApiFailure } from '../../net/apiFailure'
-import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
+import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 
 export interface Assignment {
   readonly id: string

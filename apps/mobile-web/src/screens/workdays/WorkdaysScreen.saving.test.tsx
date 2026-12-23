@@ -7,7 +7,7 @@ import { act, screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
-import { LeaveGuardProvider, useLeaveGuardHost, type LeaveGuardHost } from '../shared/leaveGuard'
+import { LeaveGuardProvider, useLeaveGuardHost, type LeaveGuardHost } from '../../forms/leaveGuard'
 import { WorkdaysScreen, type WorkdaysScreenProps } from './WorkdaysScreen'
 
 const URL = '*/v1/steuerjahre/2026/arbeitsweg'

@@ -14,9 +14,9 @@ import { APP_NS } from '../../i18n/resources'
 import { captureReceipt, type CapturePhase, type CaptureResult } from '../../lib/receipts/captureReceipt'
 import { outcomeOfFailure, outcomeOfParse } from '../../lib/receipts/receiptOutcome'
 import { createHolderFromDocument, detailsFromDocument, takeNameIntoProfile, type NewHolderDetails } from '../../lib/receipts/documentAssignment'
-import type { ChatReceiptResult, CopilotBridgeContextValue, ParseReceiptInput } from './CopilotBridge.types'
+import type { ChatReceiptResult, CopilotBridgeContextValue, ParseReceiptInput } from '../../chat/CopilotBridge.types'
 import { upsertReceiptResult } from './CopilotBridgeHelpers'
-import { advisorFailureText } from './chat/advisorFailureText'
+import { advisorFailureText } from '../../chat/advisorFailureText'
 
 export interface UseCopilotBridgeReceiptsInput {
   readonly taxYear: number

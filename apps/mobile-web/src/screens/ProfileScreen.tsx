@@ -4,12 +4,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useBreakpoint } from '@steuereule/ui'
 import { useProfileControllerGetProfile, useProfileControllerPutProfile } from '@steuereule/api-client'
 import { APP_NS } from '../i18n/resources'
-import { toOnboardingProfile, toPutProfileDto, type OnboardingProfile } from './onboarding/profileMapping'
+import { toOnboardingProfile, toPutProfileDto, type OnboardingProfile } from '../forms/profileMapping'
 import { ProfileView } from './profile/ProfileView'
 import { ProfileEdit } from './profile/ProfileEdit'
 import { LoadingState, LoadFailedState } from './shared/ScreenState'
-import { triggerSaveErrorHaptic } from './shared/saveFeedback'
-import { useProfileSaveFailureMessage } from './onboarding/profileSaveFailure'
+import { triggerSaveErrorHaptic } from '../forms/saveFeedback'
+import { useProfileSaveFailureMessage } from '../forms/profileSaveFailure'
 
 export interface ProfileScreenProps {
   readonly onOpenPrivacy: () => void

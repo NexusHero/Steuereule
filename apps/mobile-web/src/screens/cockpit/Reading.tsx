@@ -1,11 +1,11 @@
-import { wageFieldValue } from '../shared/wageFieldValue'
+import { wageFieldValue } from '../../forms/wageFieldValue'
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { formatChf, formatEur } from '@steuereule/core'
 import { useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { StrokeIcon } from '../../icons/StrokeIcon'
-import type { CockpitLoadedProps } from './CockpitLoaded'
+import type { CockpitLoadedProps } from './cockpitTypes'
 import { tileById, type TileFacts } from '../shared/tiles'
 import type { Person, Topic, Tr } from './reviewTopics'
 

@@ -18,10 +18,10 @@ import {
   type PutNGreDto,
   type PutProvisionDto,
 } from '@steuereule/api-client'
-import { commitAll, patchQueue } from '../shared/certificateEdits'
-import { usePendingMutations } from '../shared/usePendingMutations'
-import { triggerSaveErrorHaptic, watchSaveResult } from '../shared/saveFeedback'
-import { useTrackField } from '../shared/useTrackField'
+import { commitAll, patchQueue } from '../../forms/certificateEdits'
+import { usePendingMutations } from '../../forms/usePendingMutations'
+import { triggerSaveErrorHaptic, watchSaveResult } from '../../forms/saveFeedback'
+import { useTrackField } from '../../forms/useTrackField'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { APP_NS } from '../../i18n/resources'
 

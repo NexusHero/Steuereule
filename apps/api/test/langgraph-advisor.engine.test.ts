@@ -33,7 +33,7 @@ import {
 import { createChatModelFromConfig } from '../src/llm/chat-model.factory.js'
 import { LangGraphAdvisorEngine } from '../src/ki/langgraph-advisor.engine.js'
 import { SAMPLE_DIGEST as sampleDigest } from './fixtures/sample-digest.js'
-import { BEARER_TOKEN_REPOSITORY } from '../src/auth/bearer-token.repository.js'
+import { BEARER_TOKEN_REPOSITORY } from '../src/session/bearer-token.repository.js'
 import { buildAdvisorTestKit } from './fakes/advisor-test-kit.js'
 
 class ScriptedChatModel extends BaseChatModel {

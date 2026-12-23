@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { getReceiptControllerListQueryKey, receiptControllerReview, type ReceiptLinkDto, type ReceiptFilledFieldDto, type ReceiptReviewDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { ReceiptFileModal } from '../shared/ReceiptFileModal'
+import { ReceiptFileModal } from '../../documents/ReceiptFileModal'
 import { ReviewRow } from './ReviewRow'
 import type { Topic } from './reviewTopics'
 

@@ -8,7 +8,7 @@ import { WorkdaysScreen } from '../../screens/workdays/WorkdaysScreen'
 import { PensionerScreen } from '../../screens/pension/PensionerScreen'
 import { CatalogScreen, type CatalogScreenEntry } from '../../screens/catalog/CatalogScreen'
 import { AssessmentScreen, RentalScreen, CapitalScreen, PrepaymentScreen } from '../deferredMasks'
-import type { Mask } from '../masks'
+import type { Mask } from '../../routing/masks'
 
 export interface MaskScreenOptions {
   /** Capital and rental continue to the next interview step after an explicit save. */

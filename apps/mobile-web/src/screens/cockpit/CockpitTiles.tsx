@@ -18,16 +18,16 @@ import {
   type MasterDataResponseDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import type { PartnerAreaParam } from '../../navigation/routes'
-import type { FunnelPath } from '../funnel/KontoWandScreen'
+import type { PartnerAreaParam } from '../../routing/routes'
+import type { FunnelPath } from '../../routing/funnelPath'
 import { CockpitPartnerSection } from './CockpitPartnerSection'
 import { derivePersonas } from '../shared/personas'
 import { declaresSelfEmployment, useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 import { tileStyles } from './tileStyles'
 import { partnerAreasWithMissing, tilesWithMissing, type MissingItem } from './estimateMissing'
 import { TILES, groupTiles, hasAnswersForEntry, isRequiredTile, isSettled, tileHintSeverity, type PartnerFacts, type TileDefinition, type TileFacts, type TileId, type TileStatus } from '../shared/tiles'
-import { DisclosureLabel } from '../shared/Glyphs'
-import { EvenGrid } from '../shared/EvenGrid'
+import { DisclosureLabel } from '../../icons/Glyphs'
+import { EvenGrid } from './EvenGrid'
 import { StatusMark, useTileLayout } from './CockpitStatusMark'
 
 export function useCockpitTileFacts(

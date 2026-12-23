@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 import { ConversationList } from './chat/ConversationList'
 import type { makeStyles } from './OwlModeScreen.styles'
-import type { OwlModeScreenProps } from './OwlModeScreen'
+import type { OwlModeScreenProps } from './OwlModeScreen.types'
 import type { OwlModeScreenState } from './useOwlModeScreen'
 
 type OwlModeProjectPanelProps = Pick<

@@ -1,12 +1,8 @@
 import type { RevokeReason, SessionOwner } from './payment-provider.js'
+import type { UnlockTier } from './unlock-tier.js'
+export type { UnlockTier } from './unlock-tier.js'
 
 export const UNLOCK_REPOSITORY = Symbol('UNLOCK_REPOSITORY')
-
-/**
- * The price paid (ADR-0101 §21): `standard` opens the printout; `selbststaendig`, the higher one, opens a
- * year with self-employment (fill-in help, exports) and everything `standard` opens.
- */
-export type UnlockTier = 'standard' | 'selbststaendig'
 
 /**
  * `offen` (session created), `abgelaufen` (closed unpaid), `bezahlt`, `erstattet` (full refund), `angefochten`

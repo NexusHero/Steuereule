@@ -40,11 +40,11 @@
 //       `disable` does. The delete test below sends `{ id }` and no password, and it succeeds —
 //       the plugin's own coverage, recorded here rather than forced with bespoke middleware on
 //       the plugin's route (TOTP's re-auth is proven separately in req-007-totp.test.ts).
-import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
+import { hashSessionToken } from '../../src/session/hashed-session-token-adapter.js'
 import { MockAuthenticator, cookieNamed, ORIGIN } from '../support/passkey-device.js'
 import type { BetterAuthBundle } from '../../src/auth/better-auth.js'
 import { BETTER_AUTH_BUNDLE } from '../../src/auth/auth.tokens.js'
-import { EMAIL_SENDER, type EmailSender } from '../../src/auth/email-sender.js'
+import { EMAIL_SENDER, type EmailSender } from '../../src/mail/email-sender.js'
 import { describe, expect, it, vi } from 'vitest'
 import { app, baseUrl, prisma, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
 

@@ -1,5 +1,5 @@
 import { attendance } from '@steuereule/core'
-import { useYearDraft } from '../shared/useYearDraft'
+import { useYearDraft } from '../../forms/useYearDraft'
 import { useState } from 'react'
 import { ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'

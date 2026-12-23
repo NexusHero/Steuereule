@@ -3,7 +3,7 @@ import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { useStromSave } from '../shared/useStromSave'
+import { useStromSave } from '../../forms/useStromSave'
 import { makeStyles } from './CockpitScreen.styles'
 
 interface Props {

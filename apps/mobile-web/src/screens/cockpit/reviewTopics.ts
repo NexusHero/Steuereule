@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { wageFieldValue } from '../shared/wageFieldValue'
+import { wageFieldValue } from '../../forms/wageFieldValue'
 import { formatChf, formatEuro, attendance, toGermanDate, commuteCalendarByWay, ISO_WEEKDAYS } from '@steuereule/core'
 import type { RentalFieldDto, ChSalaryCertificateResponseDto, CommuteInputsDto, YearDraftDtoPayload } from '@steuereule/api-client'
 import type { APP_NS } from '../../i18n/resources'

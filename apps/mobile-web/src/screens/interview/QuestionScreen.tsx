@@ -1,4 +1,4 @@
-import { DecisionEntry } from '../shared/DecisionEntry'
+import { DecisionEntry } from '../../documents/DecisionEntry'
 import { useState } from 'react'
 import { ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'

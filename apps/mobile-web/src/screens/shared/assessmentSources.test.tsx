@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { assessmentSources } from './assessmentSources'
-import { homeOfficeLine, maskTargetForAcroField } from './formLineMapping'
+import { homeOfficeLine, maskTargetForAcroField } from '../../documents/formLineMapping'
 
 describe('reviewing the position behind a deviation in the assessment', () => {
   it('uses the person of the notice or the suffix and opens only relevant sources', () => {

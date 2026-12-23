@@ -22,15 +22,15 @@ import {
   type InterviewAnswerRepository,
 } from '../interview/interview-answer.repository.js'
 import { RENTAL_REPOSITORY, type RentalCell, type RentalAttributes, type RentalObjectRecord, type RentalRepository } from './rental.repository.js'
-import type { PutRentalFieldDto, RentalFieldDto } from './dto/rental-field.dto.js'
-import type { PutRentalAddressDto } from './dto/rental-address.dto.js'
+import type { PutRentalFieldDto, RentalFieldDto } from './rental-field.dto.js'
+import type { PutRentalAddressDto } from './rental-address.dto.js'
 import type {
   RentalClassificationDto,
   RentalPropertyDto,
   RentalPropertyFactsDto,
   RentalResponseDto,
   RentalStatusDto,
-} from './dto/rental-response.dto.js'
+} from './rental-response.dto.js'
 import { answersFrom } from '../interview/answers.js'
 import { interviewOptions } from '../config/self-employment.js'
 

@@ -18,7 +18,7 @@ import { RequiresStepUp } from '../auth/requires-step-up.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { AccountThrottle, ERIC_THROTTLE } from '../rate-limit/rate-limit.js'
-import { TransmissionCheckDto, TransmissionResultDto, TransmissionStateDto } from './dto/return-transmission.dto.js'
+import { TransmissionCheckDto, TransmissionResultDto, TransmissionStateDto } from './return-transmission.dto.js'
 import { ReturnTransmissionService } from './return-transmission.service.js'
 
 const UNAVAILABLE = '`TRANSMISSION_UNAVAILABLE`: the electronic filing is not set up on this deployment (ADR-0127).'

@@ -46,7 +46,7 @@ describe('GET /v1/account/export', () => {
 
   /** A guest-session cookie and the id the guard signed into it. */
   async function mintGuest(): Promise<{ cookie: string; userId: string }> {
-    const { verifyGuestSession, resolveGuestSessionSecret } = await import('../src/auth/guest-session.js')
+    const { verifyGuestSession, resolveGuestSessionSecret } = await import('../src/session/guest-session.js')
     const bootstrapResponse = await app.inject({ method: 'GET', url: '/v1/profile' })
     const cookie = extractSessionCookie(bootstrapResponse.headers['set-cookie'])!
     const rawValue = decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1))

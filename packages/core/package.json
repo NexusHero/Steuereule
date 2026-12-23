@@ -10,10 +10,10 @@
     "./math": "./src/math/index.ts",
     "./engine": "./src/engine/index.ts",
     "./domains": "./src/domains/index.ts",
-    "./advisor-effect": "./src/interview/advisor-effect.ts",
+    "./advisor-effect": "./src/advisor/advisor-effect.ts",
     "./company-car": "./src/domains/business/company-car.ts",
     "./invoices": "./src/interview/invoices.ts",
-    "./interview": "./src/interview/index.ts",
+    "./interview": "./src/interview-api.ts",
     "./common": "./src/common/index.ts"
   },
   "scripts": {

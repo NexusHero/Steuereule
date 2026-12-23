@@ -112,7 +112,7 @@ acceptance-tier test against the real artifact, §3.5).</p>
 <td>Sessions are server-verified and stored per platform: better-auth DB-backed sessions; web keeps the token only in an <code>httpOnly</code>+<code>Secure</code>+<code>SameSite=None</code> cookie (ADR-0011 §Interaction / ADR-0012 §3 explicitly supersede the original <code>SameSite=strict</code> wording for the deployed demo&#39;s genuine cross-site topology, compensated by ADR-0011&#39;s fail-closed CORS origin allowlist and ADR-0012 §5&#39;s origin-based CSRF check — see Status accuracy); Expo/RN keeps it only in <code>SecureStore</code>.</td>
 <td><strong>Done (web)</strong> · <strong>Expo/<code>SecureStore</code> seam contract-tested (unit/mock), to be wired by the native build — NOT device-verified</strong> — native session <em>wiring</em> gated on better-auth ^1.7 <code>expoClient</code>, follow-up ticket 14 (see traceability row)</td>
 <td>Epic <a href="https://github.com/NexusHero/Steuereule/issues/8">#8</a> · PR #116</td>
-<td><code>apps/api/test/acceptance/req-009-session-model.test.ts</code>, <code>apps/mobile-web/src/auth/session-token-storage.test.tsx</code> (SecureStore seam delegates set → setItemAsync by unit/mock — not a production call; the web fallback writes nothing to any client store)</td>
+<td><code>apps/api/test/acceptance/req-009-session-model.test.ts</code>, <code>apps/mobile-web/src/lib/session/session-token-storage.test.tsx</code> (SecureStore seam delegates set → setItemAsync by unit/mock — not a production call; the web fallback writes nothing to any client store)</td>
 </tr>
 <tr id="REQ-010">
 <td>REQ-010</td>
@@ -309,7 +309,7 @@ changed here (it isn&#39;t — this is documentation catching up to a decision a
 ADR-0011/ADR-0012) or if the requirement text were itself a user-facing promise (it isn&#39;t — REQ-002
 and REQ-009 describe an internal session mechanism, not a claim made to the product&#39;s users).</p>
 </li>
-<li><p><strong>R3 — REQ-002&#39;s traceability <code>Location</code> column cited source files (<code>apps/api/src/auth/guest-session.ts</code>,
+<li><p><strong>R3 — REQ-002&#39;s traceability <code>Location</code> column cited source files (<code>apps/api/src/session/guest-session.ts</code>,
 <code>apps/api/src/auth/user-context.guard.ts</code>), not tests; corrected above to the actual test files</strong> (already named
 correctly in the summary row, line 13), <strong>plus the two acceptance-tier tests that were sitting
 un-cited in this very paragraph&#39;s own draft: <code>apps/api/test/cors.acceptance.test.ts</code>&#39;s guest <code>Set-Cookie</code>
@@ -635,7 +635,7 @@ REQ-003, REQ-004, and REQ-010 — the four rows this and the prior reconciliatio
 <tr>
 <td>REQ-009</td>
 <td>Given a user signs in on web, when the session is issued, then the token is set as an <code>httpOnly</code>, <code>Secure</code>, <code>SameSite=None</code> cookie (ADR-0011 §Interaction and ADR-0012 §3 explicitly supersede the original <code>SameSite=strict</code> wording, compensated by ADR-0011&#39;s fail-closed CORS origin allowlist and ADR-0012 §5&#39;s origin-based CSRF check; see Status accuracy), unreadable by client JS, backed by a server-side, revocable DB session; given the same user signs in via Expo/React-Native, when the session is issued, then the token is written only to <code>SecureStore</code>, never <code>AsyncStorage</code>; in both cases, server-side revocation invalidates the client&#39;s stored token on its next use. <em>Traces to: the 2026-07-23 stakeholder decision (session model); engineering ADR-0007 (sessions/tokens — DB-session model replaces the Keycloak-refresh-token wording).</em></td>
-<td><code>apps/api/test/acceptance/req-009-session-model.test.ts</code>, <code>apps/mobile-web/src/auth/session-token-storage.test.tsx</code></td>
+<td><code>apps/api/test/acceptance/req-009-session-model.test.ts</code>, <code>apps/mobile-web/src/lib/session/session-token-storage.test.tsx</code></td>
 <td>green (web, acceptance) · <strong>Expo SecureStore seam contract-tested (unit/mock) — NOT wired, NOT device-verified</strong>: the seam&#39;s set → setItemAsync delegation and the web no-op are proven by unit test with a mock, and &quot;no AsyncStorage write&quot; holds by static absence + guard; the shipped app does not yet call it (no production caller — the native client does not exist yet; gated on better-auth ^1.7 <code>expoClient</code>, follow-up ticket 14); a real keychain round trip needs that native build</td>
 </tr>
 <tr>

@@ -1,11 +1,6 @@
 import { Platform } from 'react-native'
 import { useTheme } from '@steuereule/ui'
-import { NativeCatalogPicker } from './NativeCatalogPicker'
-
-export interface PickerOption {
-  readonly key: string
-  readonly label: string
-}
+import { NativeCatalogPicker, type PickerOption } from './NativeCatalogPicker'
 
 /**
  * One choice out of a long catalogue (23 Katalogberufe, 42 asset kinds): a native select on the web, where

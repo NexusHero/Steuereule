@@ -60,7 +60,7 @@ interface CheckContext {
 }
 
 /**
- * The development fallbacks of the resolvers (auth/better-auth-env.ts, auth/guest-session.ts,
+ * The development fallbacks of the resolvers (auth/better-auth-env.ts, session/guest-session.ts,
  * keystore/keystore-config.ts, prisma/field-encryption-key.ts, storage/object-store-config.ts), written out here so this module stays free of
  * those modules. test/config/production-config.test.ts asks each resolver for its fallback and proves it is listed.
  */
@@ -95,7 +95,7 @@ function postgresUrl(value: string): string | undefined {
 
 
 /**
- * A login link travels in the mail. The transport (auth/smtp-email-sender.ts) encrypts every connection and verifies
+ * A login link travels in the mail. The transport (mail/smtp-email-sender.ts) encrypts every connection and verifies
  * the server certificate with either scheme: implicit TLS with smtps, required STARTTLS with smtp. So both schemes
  * are fine on every run, and anything else is refused.
  */

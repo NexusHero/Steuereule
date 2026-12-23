@@ -3,7 +3,7 @@
 // unique index, and the one-click unsubscribe without a session.
 import { filingDeadlineFor } from '@steuereule/core'
 import { describe, expect, it, vi } from 'vitest'
-import { EMAIL_SENDER, type EmailSender } from '../../src/auth/email-sender.js'
+import { EMAIL_SENDER, type EmailSender } from '../../src/mail/email-sender.js'
 import { ReminderRunService } from '../../src/reminders/reminder-run.service.js'
 import { app, baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
 

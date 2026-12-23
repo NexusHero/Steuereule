@@ -1,6 +1,6 @@
 // #83 — the production EmailSender and its fail-closed configuration.
 import { describe, expect, it } from 'vitest'
-import { BREVO_SEND_URL, BrevoEmailSender, resolveBrevoConfig } from '../src/auth/brevo-email-sender.js'
+import { BREVO_SEND_URL, BrevoEmailSender, resolveBrevoConfig } from '../src/mail/brevo-email-sender.js'
 
 const config = { apiKey: 'xkeysib-test', senderEmail: 'hallo@steuereule.de', senderName: 'SteuerEule' }
 const email = {

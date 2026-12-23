@@ -5,8 +5,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, useTheme } from '@steuereule/ui'
 import { getCockpitControllerGetCockpitSummaryQueryKey, getTaxEstimateControllerGetQueryKey, useLinkControllerGet } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { TaxYearLinkSection } from '../shared/TaxYearLinkSection'
-import { InlineLoadFailure } from '../shared/InlineLoadFailure'
+import { TaxYearLinkSection } from '../../household/TaxYearLinkSection'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 
 /** A household signal invites a local decision. The chat never writes a filing choice or resends a message. */
 export function ChatHouseholdSetup({ taxYear, onReturn }: { readonly taxYear: number; readonly onReturn?: (showReminder: boolean) => void }) {

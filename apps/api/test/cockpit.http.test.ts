@@ -5,7 +5,7 @@
 // from the guard-set cookie, and "no tax year yet" is a 200 null, never a 404.
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { resolveGuestSessionSecret, verifyGuestSession } from '../src/auth/guest-session.js'
+import { resolveGuestSessionSecret, verifyGuestSession } from '../src/session/guest-session.js'
 import { buildTestApp, extractSessionCookie } from './support/build-test-app.js'
 import type { FakeInterviewAnswerRepository } from './fakes/fake-interview-answer.repository.js'
 import type { FakeLstbRepository } from './fakes/fake-lstb.repository.js'

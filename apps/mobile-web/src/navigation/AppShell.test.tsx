@@ -4,42 +4,42 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
 import { defaultTaxYear } from '../config/taxYear'
-import { rememberedReturnTo } from '../screens/funnel/sessionMemory'
+import { rememberedReturnTo } from '../routing/sessionMemory'
 import { TILES } from '../screens/shared/tiles'
 import { currentRoute, renderShell, signedIn } from './navigationTestKit'
-import { stubArgs } from './stubScreen'
+import { stubArgs } from '../../test/stubs/stubScreen'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../test/test-msw-server'
 
-vi.mock('../screens/cockpit/CockpitScreen', async () => ({ CockpitScreen: (await import('./stubScreen')).stubScreen('cockpit') }))
-vi.mock('../screens/interview/InterviewScreen', async () => ({ InterviewScreen: (await import('./stubScreen')).stubScreen('interview') }))
-vi.mock('../screens/strom/StromScreen', async () => ({ StromScreen: (await import('./stubScreen')).stubScreen('strom') }))
-vi.mock('../screens/funnel/KontoWandScreen', async (importOriginal) => ({ ...(await importOriginal<object>()), AccountWallScreen: (await import('./stubScreen')).stubScreen('wall') }))
-vi.mock('../screens/submission/SubmissionScreen', async () => ({ SubmissionScreen: (await import('./stubScreen')).stubScreen('submission') }))
-vi.mock('../screens/plausibility/PlausibilityScreen', async () => ({ PlausibilityScreen: (await import('./stubScreen')).stubScreen('plausibility') }))
-vi.mock('../screens/filing-type-comparison/FilingTypeComparisonScreen', async () => ({ FilingTypeComparisonScreen: (await import('./stubScreen')).stubScreen('comparison') }))
-vi.mock('../screens/tax-class-comparison/TaxClassComparisonScreen', async () => ({ TaxClassComparisonScreen: (await import('./stubScreen')).stubScreen('taxclasses') }))
-vi.mock('../screens/assessment/AssessmentScreen', async () => ({ AssessmentScreen: (await import('./stubScreen')).stubScreen('assessment') }))
-vi.mock('../screens/capital/CapitalScreen', async () => ({ CapitalScreen: (await import('./stubScreen')).stubScreen('capital') }))
-vi.mock('../screens/rental/RentalScreen', async () => ({ RentalScreen: (await import('./stubScreen')).stubScreen('rental') }))
-vi.mock('../screens/children/ChildrenScreen', async () => ({ ChildrenScreen: (await import('./stubScreen')).stubScreen('children') }))
-vi.mock('../screens/master-data/MasterDataScreen', async () => ({ MasterDataScreen: (await import('./stubScreen')).stubScreen('masterdata') }))
-vi.mock('../screens/lstb/LstbScreen', async () => ({ LstbScreen: (await import('./stubScreen')).stubScreen('lstb') }))
-vi.mock('../screens/workdays/WorkdaysScreen', async () => ({ WorkdaysScreen: (await import('./stubScreen')).stubScreen('workdays') }))
-vi.mock('../screens/cross-border/CrossBorderScreen', async () => ({ CrossBorderScreen: (await import('./stubScreen')).stubScreen('crossborder') }))
-vi.mock('../screens/pension/PensionerScreen', async () => ({ PensionerScreen: (await import('./stubScreen')).stubScreen('pension') }))
-vi.mock('../screens/catalog/CatalogScreen', async () => ({ CatalogScreen: (await import('./stubScreen')).stubScreen('catalog') }))
-vi.mock('../screens/business/BusinessScreen', async (importActual) => ({ ...(await importActual<typeof import('../screens/business/BusinessScreen')>()), BusinessScreen: (await import('./stubScreen')).stubScreen('business') }))
-vi.mock('../screens/printout/OfficialFormScreen', async () => ({ OfficialFormScreen: (await import('./stubScreen')).stubScreen('form') }))
-vi.mock('../screens/history/HistoryScreen', async () => ({ HistoryScreen: (await import('./stubScreen')).stubScreen('history') }))
-vi.mock('../screens/history/HistoryYearScreen', async () => ({ HistoryYearScreen: (await import('./stubScreen')).stubScreen('historyyear') }))
-vi.mock('../screens/history/HistoryDevelopmentScreen', async () => ({ HistoryDevelopmentScreen: (await import('./stubScreen')).stubScreen('historydev') }))
-vi.mock('../screens/history/HistoryDocumentsScreen', async () => ({ HistoryDocumentsScreen: (await import('./stubScreen')).stubScreen('historydocs') }))
-vi.mock('../screens/ProfileScreen', async () => ({ ProfileScreen: (await import('./stubScreen')).stubScreen('profile') }))
-vi.mock('../screens/PrivacyScreen', async () => ({ PrivacyScreen: (await import('./stubScreen')).stubScreen('privacy') }))
-vi.mock('../screens/security/SecurityScreen', async () => ({ SecurityScreen: (await import('./stubScreen')).stubScreen('security') }))
-vi.mock('../screens/advisor/OwlModeScreen', async () => ({ OwlModeScreen: (await import('./stubScreen')).stubScreen('owl') }))
-vi.mock('../screens/receipts/ReceiptsScreen', async () => ({ ReceiptsScreen: (await import('./stubScreen')).stubScreen('receipts') }))
+vi.mock('../screens/cockpit/CockpitScreen', async () => ({ CockpitScreen: (await import('../../test/stubs/stubScreen')).stubScreen('cockpit') }))
+vi.mock('../screens/interview/InterviewScreen', async () => ({ InterviewScreen: (await import('../../test/stubs/stubScreen')).stubScreen('interview') }))
+vi.mock('../screens/strom/StromScreen', async () => ({ StromScreen: (await import('../../test/stubs/stubScreen')).stubScreen('strom') }))
+vi.mock('../screens/funnel/KontoWandScreen', async (importOriginal) => ({ ...(await importOriginal<object>()), AccountWallScreen: (await import('../../test/stubs/stubScreen')).stubScreen('wall') }))
+vi.mock('../screens/submission/SubmissionScreen', async () => ({ SubmissionScreen: (await import('../../test/stubs/stubScreen')).stubScreen('submission') }))
+vi.mock('../screens/plausibility/PlausibilityScreen', async () => ({ PlausibilityScreen: (await import('../../test/stubs/stubScreen')).stubScreen('plausibility') }))
+vi.mock('../screens/filing-type-comparison/FilingTypeComparisonScreen', async () => ({ FilingTypeComparisonScreen: (await import('../../test/stubs/stubScreen')).stubScreen('comparison') }))
+vi.mock('../screens/tax-class-comparison/TaxClassComparisonScreen', async () => ({ TaxClassComparisonScreen: (await import('../../test/stubs/stubScreen')).stubScreen('taxclasses') }))
+vi.mock('../screens/assessment/AssessmentScreen', async () => ({ AssessmentScreen: (await import('../../test/stubs/stubScreen')).stubScreen('assessment') }))
+vi.mock('../screens/capital/CapitalScreen', async () => ({ CapitalScreen: (await import('../../test/stubs/stubScreen')).stubScreen('capital') }))
+vi.mock('../screens/rental/RentalScreen', async () => ({ RentalScreen: (await import('../../test/stubs/stubScreen')).stubScreen('rental') }))
+vi.mock('../screens/children/ChildrenScreen', async () => ({ ChildrenScreen: (await import('../../test/stubs/stubScreen')).stubScreen('children') }))
+vi.mock('../screens/master-data/MasterDataScreen', async () => ({ MasterDataScreen: (await import('../../test/stubs/stubScreen')).stubScreen('masterdata') }))
+vi.mock('../screens/lstb/LstbScreen', async () => ({ LstbScreen: (await import('../../test/stubs/stubScreen')).stubScreen('lstb') }))
+vi.mock('../screens/workdays/WorkdaysScreen', async () => ({ WorkdaysScreen: (await import('../../test/stubs/stubScreen')).stubScreen('workdays') }))
+vi.mock('../screens/cross-border/CrossBorderScreen', async () => ({ CrossBorderScreen: (await import('../../test/stubs/stubScreen')).stubScreen('crossborder') }))
+vi.mock('../screens/pension/PensionerScreen', async () => ({ PensionerScreen: (await import('../../test/stubs/stubScreen')).stubScreen('pension') }))
+vi.mock('../screens/catalog/CatalogScreen', async () => ({ CatalogScreen: (await import('../../test/stubs/stubScreen')).stubScreen('catalog') }))
+vi.mock('../screens/business/BusinessScreen', async (importActual) => ({ ...(await importActual<typeof import('../screens/business/BusinessScreen')>()), BusinessScreen: (await import('../../test/stubs/stubScreen')).stubScreen('business') }))
+vi.mock('../screens/printout/OfficialFormScreen', async () => ({ OfficialFormScreen: (await import('../../test/stubs/stubScreen')).stubScreen('form') }))
+vi.mock('../screens/history/HistoryScreen', async () => ({ HistoryScreen: (await import('../../test/stubs/stubScreen')).stubScreen('history') }))
+vi.mock('../screens/history/HistoryYearScreen', async () => ({ HistoryYearScreen: (await import('../../test/stubs/stubScreen')).stubScreen('historyyear') }))
+vi.mock('../screens/history/HistoryDevelopmentScreen', async () => ({ HistoryDevelopmentScreen: (await import('../../test/stubs/stubScreen')).stubScreen('historydev') }))
+vi.mock('../screens/history/HistoryDocumentsScreen', async () => ({ HistoryDocumentsScreen: (await import('../../test/stubs/stubScreen')).stubScreen('historydocs') }))
+vi.mock('../screens/ProfileScreen', async () => ({ ProfileScreen: (await import('../../test/stubs/stubScreen')).stubScreen('profile') }))
+vi.mock('../screens/PrivacyScreen', async () => ({ PrivacyScreen: (await import('../../test/stubs/stubScreen')).stubScreen('privacy') }))
+vi.mock('../screens/security/SecurityScreen', async () => ({ SecurityScreen: (await import('../../test/stubs/stubScreen')).stubScreen('security') }))
+vi.mock('../screens/advisor/OwlModeScreen', async () => ({ OwlModeScreen: (await import('../../test/stubs/stubScreen')).stubScreen('owl') }))
+vi.mock('../screens/receipts/ReceiptsScreen', async () => ({ ReceiptsScreen: (await import('../../test/stubs/stubScreen')).stubScreen('receipts') }))
 
 const YEAR = 2025
 const press = (name: string, prop: string, ...args: unknown[]) => {

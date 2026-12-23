@@ -1,4 +1,4 @@
-import { wageInputText } from '../../shared/germanNumber'
+import { wageInputText } from '../../../forms/germanNumber'
 import type {
   AdvisorChatMessageDto,
   CalculationTermDto,

@@ -21,7 +21,7 @@ import { appendReadAudit } from '../common/read-audit.js'
 import { incomeAnswers } from '../interview/answers.js'
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
 import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
-import type { RecordedWageTaxAllowanceDto, WageTaxAllowanceDto } from './dto/wage-tax-allowance.dto.js'
+import type { RecordedWageTaxAllowanceDto, WageTaxAllowanceDto } from './wage-tax-allowance.dto.js'
 import {
   WAGE_TAX_ALLOWANCE_REPOSITORY,
   WAGE_TAX_ALLOWANCE_TODAY,

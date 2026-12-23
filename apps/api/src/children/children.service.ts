@@ -8,7 +8,7 @@ import { PARTNER_COUPLING_REPOSITORY, type PartnerCouplingRepository } from '../
 import { couplingVisibleTo } from '../link/partner-consent.js'
 import { CHILD_REPOSITORY, type ChildRecord, type ChildRepository } from './child.repository.js'
 import { childAllowanceCents } from './swiss-allowance.js'
-import type { CreateChildDto, ChildrenResponseDto, ChildResponseDto, UpdateChildDto } from './dto/child.dto.js'
+import type { CreateChildDto, ChildrenResponseDto, ChildResponseDto, UpdateChildDto } from './child.dto.js'
 
 function toChildData(r: ChildRecord, effectiveSwissCents: Cents | null): ChildData<Cents> {
   return {

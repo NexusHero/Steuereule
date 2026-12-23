@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../test/test-msw-server'
 import { CatalogScreen } from './CatalogScreen'
-import type { CatalogEntryParam } from '../../navigation/routes'
+import type { CatalogEntryParam } from '../../routing/routes'
 import { renderWithQuery } from '../../../test/test-render'
 
 const TAX_YEAR = 2025

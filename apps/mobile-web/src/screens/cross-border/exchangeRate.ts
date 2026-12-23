@@ -1,5 +1,5 @@
 import { OFFICIAL_MONTHLY_CHF_PER_EUR } from '@steuereule/core'
-import { parseGermanDecimal } from '../shared/germanNumber'
+import { parseGermanDecimal } from '../../forms/germanNumber'
 
 /** The exchange rate is the official rate of one month of the tax year, or the annual average — picked, not typed. */
 export const MONTH_NUMBERS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'] as const

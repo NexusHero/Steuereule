@@ -4,7 +4,7 @@ import { Button, Card, Option } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { ProfessionPicker } from './ProfessionPicker'
 import type { makeStyles } from './OwlModeScreen.styles'
-import type { OwlModeScreenProps } from './OwlModeScreen'
+import type { OwlModeScreenProps } from './OwlModeScreen.types'
 import type { OwlModeScreenState } from './useOwlModeScreen'
 
 type OwlModeSettingsProps = Pick<OwlModeScreenProps, 'profession' | 'onChooseProfession' | 'onToggleOptIn' | 'onClearConversation'> & {

@@ -6,7 +6,7 @@ import { eInvoiceNotes } from '../src/business/business-receipt.parse-strategy.j
 import { certificateFieldDtos } from '../src/ch-certificate-scan/ch-certificate-scan.parse-strategy.js'
 import { selfBorneDrafts } from '../src/ch-certificate-scan/ch-health-statement.parse-strategy.js'
 import { lstbFieldDtos, lstbSummary, readLstbDeterministically, textFallbackOf } from '../src/lstb-scan/lstb-scan.parse-strategy.js'
-import type { ParseReceiptDto, ParsedReceiptDataDto } from '../src/receipt/dto/parse-receipt.dto.js'
+import type { ParseReceiptDto, ParsedReceiptDataDto } from '../src/receipt/parse-receipt.dto.js'
 import {
   STAGE1_EXTRACTION_SCHEMA,
   applyCraftsmanInvoice,

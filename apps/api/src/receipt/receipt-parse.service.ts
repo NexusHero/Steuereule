@@ -27,7 +27,7 @@ import {
   type DocumentKind,
   type ParseReceiptDto,
   type ParseReceiptResponseDto,
-} from './dto/parse-receipt.dto.js'
+} from './parse-receipt.dto.js'
 import { AutoReceiptParseStrategy } from './parse/auto-receipt-parse.strategy.js'
 import { DocumentParseRegistry } from './parse/document-parse.registry.js'
 import { draftsByReceipt, duplicateDto, processingOf } from './receipt-state.js'

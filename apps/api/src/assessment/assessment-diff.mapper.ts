@@ -1,5 +1,5 @@
 import { shortAssessmentReason, type AssessmentDiff, type AssessmentDiffRow, type AssessmentLesson } from '@steuereule/core'
-import type { AssessmentDiffDto, AssessmentLessonDto } from './dto/assessment-diff.dto.js'
+import type { AssessmentDiffDto, AssessmentLessonDto } from './assessment-diff.dto.js'
 
 /** A row with the receipt's short reason, derived from the Finanzamt's explanation in the core. */
 function withShortReason<R extends AssessmentDiffRow>(row: R): R & { shortReason: string | null } {

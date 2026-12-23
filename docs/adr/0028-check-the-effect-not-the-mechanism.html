@@ -218,7 +218,7 @@ enumerated here rather than sampled, because the size of the set is the argument
 </tr>
 <tr>
 <td><code>resolveGuestSessionSecret</code></td>
-<td><code>auth/guest-session.ts:58</code></td>
+<td><code>session/guest-session.ts:58</code></td>
 <td>a fixed, guessable HMAC secret (<a href="0007-authentication.html">0007</a>)</td>
 </tr>
 <tr>
@@ -254,7 +254,7 @@ place this repo already made the opposite choice, and its reasoning is the seed 
 right. The first draft of this document attributed <code>resolveBetterAuthSecret</code> to ADR-0009 while
 <code>auth/better-auth.ts:216</code> names ADR-0012 — caught in review by reading both ADRs rather than the
 table. One honest asymmetry, stated because it is the reason a mention-count is not the test either:
-ADR-0007 never spells <code>GUEST_SESSION_SECRET</code>, yet <code>auth/guest-session.ts:61</code> cites it and is right to,
+ADR-0007 never spells <code>GUEST_SESSION_SECRET</code>, yet <code>session/guest-session.ts:61</code> cites it and is right to,
 because 0007 is the seam that variable protects. <strong>The check is agreement with the source, not the
 presence of a string.</strong></p>
 <p>This is <strong>pre-existing and wider than #284</strong> — it predates this control and is not created by it.

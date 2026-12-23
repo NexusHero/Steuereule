@@ -23,7 +23,7 @@ import {
   useRentalControllerSetAddress,
   type MasterDataResponseDto,
 } from '@steuereule/api-client'
-import { toDraft, zuPutDto, type MasterDataDraft } from '../shared/masterDataMapping'
+import { toDraft, zuPutDto, type MasterDataDraft } from '../../household/masterDataMapping'
 import {
   acroEditSpec,
   parseAcroInput,

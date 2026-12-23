@@ -2,7 +2,7 @@
 // only the hash of a token (audit 2026-12-02), so the stamp must find the row by the hash, and a miss must fail the
 // exchange instead of leaving an unstamped session behind.
 import { describe, expect, it, vi } from 'vitest'
-import { hashSessionToken } from '../src/auth/hashed-session-token-adapter.js'
+import { hashSessionToken } from '../src/session/hashed-session-token-adapter.js'
 import { PrismaDeviceCodeRepository } from '../src/device/device-code.repository.prisma.js'
 
 function repositoryWith(row: { id: string; expiresAt: Date } | null) {

@@ -4,7 +4,7 @@ import type { AiRuntimeConfigService, ResolvedAiSlotConfig } from '../../llm/ai-
 import { checkPiiFree } from '../../ki/ki.adapter.js'
 import { extractJsonObject } from '../../llm/llm-json.js'
 import type { SingleShotModel, SingleShotModelFactory, SingleShotPrompt } from '../../llm/single-shot-model.js'
-import type { ParseReceiptDto, ParseReceiptResponseDto } from '../dto/parse-receipt.dto.js'
+import type { ParseReceiptDto, ParseReceiptResponseDto } from '../parse-receipt.dto.js'
 
 /**
  * The steps the document parse strategies share: finding the model, isolating its input, asking it for

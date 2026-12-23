@@ -25,7 +25,7 @@ import { AuditService } from '../../audit/audit.service.js'
 import { AI_RUNTIME_CONFIG_SERVICE, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../../llm/ai-runtime-config.service.js'
 import { SINGLE_SHOT_MODEL_FACTORY, type SingleShotModelFactory } from '../../llm/single-shot-model.js'
 import { checkPiiFree } from '../../ki/ki.adapter.js'
-import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedReceiptDataDto } from '../dto/parse-receipt.dto.js'
+import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedReceiptDataDto } from '../parse-receipt.dto.js'
 import {
   checkedInvoice,
   COSMETIC_TREATMENT_SUMMARY,

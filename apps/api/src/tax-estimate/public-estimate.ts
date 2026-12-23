@@ -1,5 +1,5 @@
-import type { TaxEstimateDto } from './dto/tax-estimate.dto.js'
-import type { TaxEstimateStatus } from './tax-estimate.service.js'
+import type { TaxEstimateDto } from './tax-estimate.dto.js'
+import type { TaxEstimateStatus } from './tax-estimate-status.js'
 
 type Business = NonNullable<Extract<TaxEstimateStatus, { kind: 'spanne' }>['business']>
 

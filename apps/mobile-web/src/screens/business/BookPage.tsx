@@ -22,7 +22,7 @@ import { entryKind, type EntryKind } from './bookEntries'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { BusinessReceiptUpload } from './BusinessReceiptUpload'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 
 const TAX_KEYS: readonly BookingTaxKey[] = ['none', 'vst19', 'vst7', 'ust19', 'ust7', 'steuerfrei', 'kleinunternehmer']
 

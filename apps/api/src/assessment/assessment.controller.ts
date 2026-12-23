@@ -13,14 +13,14 @@ import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { AssessmentService } from './assessment.service.js'
 import { ParseAssessmentFieldPipe } from './parse-assessment-field.pipe.js'
-import { PutAssessmentFieldDto } from './dto/assessment-field.dto.js'
+import { PutAssessmentFieldDto } from './assessment-field.dto.js'
 import {
   AssessmentResponseDto,
   SetAssessmentDateDto,
   SetAssessmentStatusDto,
   SetAppealDto,
   SetAppealOutcomeDto,
-} from './dto/assessment-response.dto.js'
+} from './assessment-response.dto.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 
 @ApiTags('bescheid')

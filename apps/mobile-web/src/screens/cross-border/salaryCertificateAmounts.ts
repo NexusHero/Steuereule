@@ -1,6 +1,6 @@
 import { rappenFromChf, sumChfAmounts, SALARY_CERTIFICATE_SIGNED_FIELD, isValidSalaryCertificateAmount } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto } from '@steuereule/api-client'
-import { moneyInputText, parseSignedGermanAmount } from '../shared/germanNumber'
+import { moneyInputText, parseSignedGermanAmount } from '../../forms/germanNumber'
 
 /** Ziffern 1–7 of the Swiss Lohnausweis sum up to Ziffer 8 (Bruttolohn total / AHV). */
 export const GROSS_COMPONENT_IDS = [
@@ -44,7 +44,7 @@ export function valueFromResponse(salaryCertificate: ChSalaryCertificateResponse
 }
 
 /** A Ziffer of the Lohnausweis as recorded, or null while it is open. */
-export { wageFieldValue } from '../shared/wageFieldValue'
+export { wageFieldValue } from '../../forms/wageFieldValue'
 
 /** Ziffer 11 (Nettolohn) is Ziffer 8 less Ziffer 9 and Ziffer 10 on every Lohnausweis. */
 export const NET_WAGE_INPUT_IDS = ['bruttolohn-total', 'ahv-beitraege', 'berufliche-vorsorge'] as const

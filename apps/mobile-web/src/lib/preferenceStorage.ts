@@ -1,7 +1,7 @@
 /**
  * The device storage for preferences (ADR-0122): the theme, haptics, panel widths, the year last chosen, a
  * half-finished e-mail verification. Never a token, a Steuer-ID or any tax data (ADR-0008): the session token
- * lives in the secure store only (`auth/session-token-storage.ts`).
+ * lives in the secure store only (`lib/session/session-token-storage.ts`).
  *
  * Web: `localStorage`, looked up on every call so a stubbed or blocked storage (private mode, CSP) is honoured.
  * Like `localStorage` it may throw; every caller keeps its try/catch and falls back to "no preference".

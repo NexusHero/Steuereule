@@ -7,7 +7,8 @@ import { OWN_TOOL_SCREENS } from '../../ki/advisor-safety.js'
 import type { McpDeps, McpSession } from '../mcp-session.js'
 import { monthArg, taxYearArg } from '../tool-args.js'
 import { json, refused } from '../tool-results.js'
-import { forExternalAssistant, isUserOnly } from './entry-tools.js'
+import { isUserOnly } from '../entry-policy.js'
+import { forExternalAssistant } from './entry-tools.js'
 
 /** A line of a form the assistant may see: a Kennzahl with a plain amount, never a name, an id or an address. */
 /**

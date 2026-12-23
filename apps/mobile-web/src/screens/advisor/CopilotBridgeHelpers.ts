@@ -1,5 +1,5 @@
 import type { AdvisorActionProposal, AdvisorChatMessageView, AdvisorThoughtStep, Screen } from '@steuereule/core'
-import { sendOptionsToDto } from './AdvisorChatHelpers'
+import { sendOptionsToDto } from '../../chat/AdvisorChatHelpers'
 import type {
   AbortedTurn,
   AdvisorPlanView,
@@ -8,7 +8,7 @@ import type {
   StaleConflictState,
   StaleFieldConflict,
   TileProvenanceKind,
-} from './CopilotBridge.types'
+} from '../../chat/CopilotBridge.types'
 
 /** What one conversation shows of its answer while it is written, and what is left when it stops or fails. */
 export interface ConversationStream {

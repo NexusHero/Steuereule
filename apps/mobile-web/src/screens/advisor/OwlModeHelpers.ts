@@ -2,7 +2,7 @@ import type { AdvisorActionProposal, AdvisorChatMessageView, CaseDigest, OwlCard
 import { centsFromEuro, formatDraftValue, withoutAlternativesOf } from '@steuereule/core'
 import { runningTaxYear } from '../../config/taxYear'
 import { OWL_CHAT_MIN_WIDTH, OWL_PANEL_WIDTHS } from '../../lib/owlSidebarPreference'
-import type { Tr } from '../shared/tr'
+import type { Tr } from '../../i18n/tr'
 
 export const DEFAULT_LOCAL_DIGEST: CaseDigest = {
   taxYear: runningTaxYear(),

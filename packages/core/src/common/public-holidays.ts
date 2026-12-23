@@ -1,4 +1,4 @@
-import type { IsoWeekday } from './workdays'
+export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
 /**
  * Public holidays for the commute (finding F4 of the 2025 test run: without them the Pendlertage were

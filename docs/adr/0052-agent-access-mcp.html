@@ -501,7 +501,7 @@ renews it with the refresh token without asking the person. The plugin&#39;s ref
 a new one valid for another 30 days (<code>refreshTokenExpiresIn</code>, default), so a connection in use never ended
 and never met the second factor again.</p>
 <p><strong>Decision.</strong> A refresh is refused with <code>invalid_grant</code> once the sign-in behind the grant is 30 days
-old (<code>auth/assistant-grant-lifetime.ts</code>, a <code>before</code> hook on <code>/oauth2/token</code>). The sign-in time is the
+old (<code>session/assistant-grant-lifetime.ts</code>, a <code>before</code> hook on <code>/oauth2/token</code>). The sign-in time is the
 <code>authTime</code> the plugin stores on the refresh token and carries over on every rotation; it is the creation time of
 the session that consented. The limit is the absolute session cap (ADR-0103), so an assistant connection lives no
 longer than the session it came from could. A refresh token without <code>authTime</code> is refused.</p>

@@ -5,16 +5,16 @@ import { Button, Input, Feld, Chip, Pill, Sticker, useTheme, useBreakpoint } fro
 import { inspectTaxId, isValidTaxId } from '@steuereule/core'
 import { useProfileControllerGetProfile, useProfileControllerPutProfile } from '@steuereule/api-client'
 import { APP_NS } from '../i18n/resources'
-import { formatTaxId, sanitizeTaxNumberInput, countDigits } from './onboarding/format'
-import { toOnboardingProfile, toPutProfileDto, type OnboardingProfile } from './onboarding/profileMapping'
+import { formatTaxId, sanitizeTaxNumberInput, countDigits } from '../forms/taxIdFormat'
+import { toOnboardingProfile, toPutProfileDto, type OnboardingProfile } from '../forms/profileMapping'
 import { makeOnboardingStyles } from './onboarding/styles'
 import { OnboardingSummary } from './onboarding/OnboardingSummary'
 import { LoadingState, LoadFailedState } from './shared/ScreenState'
-import { TaxIdHint } from './shared/TaxIdHint'
+import { TaxIdHint } from '../household/TaxIdHint'
 import { StepIndicator } from './shared/StepIndicator'
 import { BackButton, BackButtonSpacer } from './shared/BackButton'
-import { triggerSaveErrorHaptic } from './shared/saveFeedback'
-import { useProfileSaveFailureMessage } from './onboarding/profileSaveFailure'
+import { triggerSaveErrorHaptic } from '../forms/saveFeedback'
+import { useProfileSaveFailureMessage } from '../forms/profileSaveFailure'
 
 export interface OnboardingScreenProps {
   readonly onDone: () => void

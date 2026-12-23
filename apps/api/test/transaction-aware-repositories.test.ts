@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src')
 
 const ON_THE_PLAIN_CLIENT: Readonly<Record<string, string>> = {
-  'auth/bearer-token.repository.prisma.ts': 'the guard reads tokens before any handler runs; no unit of work writes them',
+  'session/bearer-token.repository.prisma.ts': 'the guard reads tokens before any handler runs; no unit of work writes them',
   'auth/step-up-grant.repository.prisma.ts': 'step-up grants of the sign-in; outside every tax-data unit of work',
   'active-time/active-time.repository.prisma.ts': 'minutes in the app and their switch; written only by their own routes, never inside a simulation',
   'assistenten/assistenten.repository.prisma.ts': 'lists and revokes connected assistants; no simulation or batch reaches it',

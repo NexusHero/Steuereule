@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { ApiError, NetworkError, isApiError, isNetworkError, type ApiFieldError } from '@steuereule/api-client'
-import { UnreadableReceiptFile } from '../lib/receipts/uploadFailure'
+import { UnreadableReceiptFile } from './uploadFailure'
 import { APP_NS } from '../i18n/resources'
 
 /**

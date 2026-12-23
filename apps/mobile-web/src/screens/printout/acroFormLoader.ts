@@ -1,6 +1,6 @@
 import { ApiError, getApiClientBaseUrl } from '@steuereule/api-client'
 import { apiFetch } from '../../net/apiFetch'
-import type { AcroFormPdfLoader, PdfDocumentProxy } from './useAcroFormTemplate'
+import type { AcroFormPdfLoader, PdfDocumentProxy } from './pdfTemplate'
 
 /**
  * The template endpoint answers with PDF bytes and is not part of the generated client (orval types only

@@ -1,6 +1,6 @@
 import type { AdvisorStreamEvent } from '@steuereule/core'
 import { describe, expect, it, vi } from 'vitest'
-import { InMemoryAdvisorRunLog, type AdvisorRunEntry } from '../src/advisor/run/advisor-run-log.js'
+import { InMemoryAdvisorRunLog, type AdvisorRunEntry } from '../src/run-log/advisor-run-log.js'
 import { ORPHAN_GRACE_MS } from '../src/advisor/run/advisor-run.service.js'
 import { buildAdvisorTestKit, doneEvent, ScriptedAdvisorEngine, type ScriptStep } from './fakes/advisor-test-kit.js'
 

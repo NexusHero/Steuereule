@@ -11,7 +11,7 @@ import { copyText } from '../../lib/clipboard'
 import { BusinessFrame, BusinessQueryState, Note, Section } from './BusinessFrame'
 import { personParams, problemOf } from './businessKit'
 import { queryProblem } from './useBusiness'
-import type { BusinessPageProps } from './BusinessScreen'
+import type { BusinessPageProps } from './businessPages'
 import { usePaymentConfirmation, type PaymentPhase } from '../shared/usePaymentConfirmation'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 

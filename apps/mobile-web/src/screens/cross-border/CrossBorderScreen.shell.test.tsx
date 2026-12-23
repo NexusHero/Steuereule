@@ -8,7 +8,7 @@ import { EMPTY_CH_SALARY_CERTIFICATE_RESPONSE, server } from '../../../test/test
 import { renderWithQuery } from '../../../test/test-render'
 
 const { switchToTab, setTaxYear, extract } = vi.hoisted(() => ({ switchToTab: vi.fn(), setTaxYear: vi.fn(), extract: vi.fn() }))
-vi.mock('../../navigation/ShellState', () => ({
+vi.mock('../../routing/ShellState', () => ({
   useOptionalSwitchToTab: () => switchToTab,
   useOptionalSetTaxYear: () => setTaxYear,
 }))

@@ -31,6 +31,7 @@ export type TypeRole =
   // Metadata in text face, tabular figures in Geist Mono
   | 'meta' // uppercase kicker / metadata
   | 'metaLarge'
+  | 'inlineCode' // short code fragments in messages
   | 'figure' // a mono value inside running layout
   | 'figureStrong'
   | 'code' // a code to read out (device code)
@@ -61,6 +62,7 @@ export const TYPE: Readonly<Record<TypeRole, TextStyle>> = {
 
   meta: { fontFamily: font.text, fontSize: size.xs },
   metaLarge: { fontFamily: font.text, fontSize: size.s },
+  inlineCode: { fontFamily: font.mono, fontSize: size.s },
   figure: { fontFamily: font.mono, fontSize: size.m },
   figureStrong: { fontFamily: font.mono, fontWeight: weight.schwer, fontSize: size.l },
   code: { fontFamily: font.mono, fontWeight: weight.schwer, fontSize: size['3xl'] },

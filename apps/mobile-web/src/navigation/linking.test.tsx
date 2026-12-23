@@ -4,7 +4,7 @@ import { PAYMENT_RETURN, paymentReturnUrl } from '@steuereule/core'
 import { formatDocumentTitle, linking } from './linking'
 import { createAppI18n } from '../i18n/app-i18n'
 import { APP_NS } from '../i18n/resources'
-import { paymentReturnOf } from './routes'
+import { paymentReturnOf } from '../routing/routes'
 
 /** The innermost route of a parsed state: the screen the URL opens. */
 function leaf(state: ReturnType<typeof getStateFromPath>): { name: string; params?: object } | undefined {

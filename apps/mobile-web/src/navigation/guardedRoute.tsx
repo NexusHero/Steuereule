@@ -1,8 +1,8 @@
 import { useState, useEffect, type ReactElement } from 'react'
 import { useNavigationState } from '@react-navigation/native'
-import { LeaveGuardProvider } from '../screens/shared/leaveGuard'
+import { LeaveGuardProvider } from '../forms/leaveGuard'
 import { PresentedLayerCurtains } from '../lib/native/NativeGates'
-import { isSheetRouteName } from './routes'
+import { isSheetRouteName } from '../routing/routes'
 import { useRemovalGuard } from './useRemovalGuard'
 
 type RemovableNavigation = Parameters<typeof useRemovalGuard>[0]

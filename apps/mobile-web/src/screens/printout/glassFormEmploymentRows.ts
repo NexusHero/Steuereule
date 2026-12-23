@@ -1,12 +1,12 @@
-import { homeOfficeLine } from '../shared/formLineMapping'
+import { homeOfficeLine } from '../../documents/formLineMapping'
 // Sections of employment income: Anlage N (Werbungskosten included) and Anlage N-Gre (Grenzgänger Schweiz).
 import { missingHomeOfficeWorkplace, homeOfficeAllowance, amountFromAnswer, formatEuro, formatEuroCents, type Answers } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto, CommuteResponseDto, LstbResponseDto } from '@steuereule/api-client'
 import { anlageNWorkRows, copyOf, nGreRows as nGreRowsOf } from './liveFormRows'
 import { liveRowContextOf, type GlassFormRow, type GlassFormSection, type GlassLiveValues, type GlassRowContext } from './glassFormTypes'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
-import { swissWageLine } from '../shared/formLineMapping'
-import { GLASS_SECTION_TITLES } from '../shared/officialFormNames'
+import { swissWageLine } from '../../documents/formLineMapping'
+import { GLASS_SECTION_TITLES } from '../../documents/officialFormNames'
 
 /** Every way behind the year's allowance: after a change of job the first one alone would mislead („0 km“). */
 export const waysKm = (inputs: { oneWayKm?: number | null; secondOneWayKm?: number | null }): string =>

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { HolderRef } from '@steuereule/core'
 import { DOCUMENT_STAGING, type DocumentStaging } from './document-staging.port.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
-import type { ReassignReceiptDto, ReassignReceiptResponseDto } from './dto/reassign-receipt.dto.js'
+import type { ReassignReceiptDto, ReassignReceiptResponseDto } from './reassign-receipt.dto.js'
 import { ReceiptParseService } from './receipt-parse.service.js'
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from './receipt.repository.js'
 

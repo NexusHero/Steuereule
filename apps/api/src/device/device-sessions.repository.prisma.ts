@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../auth/session-lifetime.js'
+import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../session/session-lifetime.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type { DeviceSessions } from './device-sessions.repository.js'
 

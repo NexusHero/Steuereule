@@ -8,9 +8,9 @@ import { isGermanDate } from '@steuereule/core'
 import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import { getLinkControllerGetQueryKey, useLinkControllerGet, useLinkControllerUpdatePersonB } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { germanToIso, isoToGerman } from '../shared/masterDataMapping'
+import { germanToIso, isoToGerman } from '../../household/masterDataMapping'
 import { useApiFailureMessage } from '../../net/apiFailure'
-import { InlineLoadFailure } from '../shared/InlineLoadFailure'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 import { makeStyles } from './StromPages'
 
 export function PartnerPage({ taxYear, onSaved }: { readonly taxYear: number; readonly onSaved: () => void }) {

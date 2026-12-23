@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { type UiTheme } from '@steuereule/ui'
-import type { Tr } from './tr'
+import type { Tr } from '../../i18n/tr'
 import { OwlMark } from '../../marks/OwlMark'
 import { useOwlEntrance } from '../../marks/useOwlEntrance'
 import { BetaBadge, BetaNotice } from './BetaNotice'

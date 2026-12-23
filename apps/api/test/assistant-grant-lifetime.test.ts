@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ASSISTANT_GRANT_MAX_AGE_MS, isAssistantGrantWithinMaxAge } from '../src/auth/assistant-grant-lifetime.js'
-import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../src/auth/session-lifetime.js'
+import { ASSISTANT_GRANT_MAX_AGE_MS, isAssistantGrantWithinMaxAge } from '../src/session/assistant-grant-lifetime.js'
+import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../src/session/session-lifetime.js'
 
 describe('assistant grant lifetime (ADR-0052 amendment 13)', () => {
   const now = Date.parse('2026-12-07T12:00:00Z')

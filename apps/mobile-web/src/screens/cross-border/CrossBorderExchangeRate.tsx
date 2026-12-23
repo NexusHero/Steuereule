@@ -5,7 +5,7 @@ import { Button, Chip, Input, Feld, useTheme } from '@steuereule/ui'
 import { ANNUAL_AVERAGE_RATES } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CrossBorderScreen.styles'
-import { useCertificateEdit } from '../shared/certificateEdits'
+import { useCertificateEdit } from '../../forms/certificateEdits'
 import { MONTH_NUMBERS, eurPerHundredChf, exchangeRateToSave, monthLabel, officialMonthRate, rateText } from './exchangeRate'
 import type { SetExchangeRateVars } from './useCrossBorder'
 

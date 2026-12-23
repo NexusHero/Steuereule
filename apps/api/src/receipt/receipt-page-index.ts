@@ -1,7 +1,7 @@
 import { assignmentFromData, receiptFolderOfKind } from '@steuereule/core'
 import type { StoredContentKey } from '../storage/storage.port.js'
 import type { ReceiptDraftRecord } from './document-staging.port.js'
-import type { ReceiptCountsDto, ReceiptProposalDto } from './dto/receipt-response.dto.js'
+import type { ReceiptCountsDto, ReceiptProposalDto } from './receipt-response.dto.js'
 import type { ReceiptFacts } from './receipt.repository.js'
 import { originalsByContent, processingOf } from './receipt-state.js'
 

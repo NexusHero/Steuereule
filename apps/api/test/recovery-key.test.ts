@@ -4,7 +4,7 @@ import { testUtils } from 'better-auth/plugins'
 import { betterAuth } from 'better-auth'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { expect, it, vi } from 'vitest'
-import type { EmailSender, VerificationEmail } from '../src/auth/email-sender.js'
+import type { EmailSender, VerificationEmail } from '../src/mail/email-sender.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
 import { MockAuthenticator, cookieNamed, ORIGIN } from './support/passkey-device.js'
 

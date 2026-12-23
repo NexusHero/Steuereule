@@ -131,7 +131,7 @@ device list depends on it; this ADR does not touch that).</p>
 off mid-session, yet a hard ceiling where before there was none.</p>
 <h3 id="3-rotate-the-token-and-revoke-siblings-on-every-password-change"><a class="anchor" href="#3-rotate-the-token-and-revoke-siblings-on-every-password-change" aria-hidden="true" tabindex="-1">#</a>3. Rotate the token and revoke siblings on every password change</h3>
 <p>A matcher in better-auth&#39;s <code>hooks.before</code> forces <code>revokeOtherSessions: true</code> onto the <code>/change-password</code>
-request body whatever the client sent (<code>auth/force-session-rotation.ts</code>). better-auth then performs the full
+request body whatever the client sent (<code>session/force-session-rotation.ts</code>). better-auth then performs the full
 rotate-and-revoke through its own supported path — a fresh token is issued (the old one dies) and the
 account&#39;s other sessions are deleted. No bespoke session surgery is added.</p>
 <h3 id="4-stronger-registration-defaults-verification-gated-at-the-sensitive-action"><a class="anchor" href="#4-stronger-registration-defaults-verification-gated-at-the-sensitive-action" aria-hidden="true" tabindex="-1">#</a>4. Stronger registration defaults, verification gated at the sensitive action</h3>

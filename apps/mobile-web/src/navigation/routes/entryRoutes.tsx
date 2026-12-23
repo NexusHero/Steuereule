@@ -2,7 +2,7 @@
 // the legal pages, and the pages another device or client opens (device approval, OAuth consent).
 import { authCapabilitiesControllerPrepareGuest, resetCaseRevision } from '@steuereule/api-client'
 import { useQueryClient } from '@tanstack/react-query'
-import { rememberPendingPath, rememberReturnTo } from '../../screens/funnel/sessionMemory'
+import { rememberPendingPath, rememberReturnTo } from '../../routing/sessionMemory'
 import { useEffect, useState } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SplashScreen } from '../../screens/SplashScreen'
@@ -15,7 +15,7 @@ import { carryAssistantSignIn } from '../../auth/assistant-sign-in'
 import { useAccountSession } from '../../auth/useAccountSession'
 import { clearPendingVerification } from '../../auth/pendingVerification'
 import { resetSessionExpiry } from '../../net/sessionExpiry'
-import type { RootStackParamList } from '../routes'
+import type { RootStackParamList } from '../../routing/routes'
 
 const OnboardingScreen = deferredScreen('OnboardingScreen', async () => (await import('../../screens/OnboardingScreen')).OnboardingScreen)
 const LegalScreen = deferredScreen('LegalScreen', async () => (await import('../../screens/legal/LegalScreen')).LegalScreen)

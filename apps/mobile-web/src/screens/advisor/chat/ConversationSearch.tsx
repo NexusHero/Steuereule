@@ -1,10 +1,11 @@
+import { formatDateIn } from '../../../i18n/localeFormat'
 import { useEffect, useState } from 'react'
 import { Pressable, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme, controlLine } from '@steuereule/ui'
 import { APP_NS } from '../../../i18n/resources'
 import { StrokeIcon } from '../../../icons/StrokeIcon'
-import { makeSidePanelStyles } from './sidePanelStyles'
+import { makeSidePanelStyles } from '../../../chat/sidePanelStyles'
 import type { ConversationSearchHit } from './ConversationList'
 
 const SEARCH_MIN_CHARS = 2
@@ -51,7 +52,7 @@ export function ConversationSearch({ onSearch, onOpen, canSwitch }: Conversation
     }
   }, [onSearch, query, searching])
 
-  const dateOf = (iso: string): string => new Date(iso).toLocaleDateString(i18n.language.startsWith('de') ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const dateOf = (iso: string): string => formatDateIn(i18n.language, new Date(iso), { day: '2-digit', month: '2-digit', year: 'numeric' })
 
   return (
     <View style={styles.wrap} testID="eule-conversation-search-dialog">

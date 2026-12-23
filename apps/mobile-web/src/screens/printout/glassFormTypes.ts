@@ -1,7 +1,14 @@
 // Shapes of the structured preview (Glas-Erklärung) and what its row builders read.
 import type { Screen } from '@steuereule/core'
 import type { LiveFormDto } from '@steuereule/api-client'
-import type { LiveRowContext } from './liveFormRows'
+
+export interface LiveRowContext {
+  readonly year: number
+  readonly person: 'A' | 'B'
+  readonly tr: (key: string, options?: Record<string, unknown>) => string
+  /** The provenance badge of the mask field a row leads to. */
+  readonly prov: (screen: Screen, field?: string) => string
+}
 
 export interface GlassFormRow {
   readonly id: string

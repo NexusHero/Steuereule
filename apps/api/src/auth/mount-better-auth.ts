@@ -4,7 +4,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { Auth } from 'better-auth'
 import { toNodeHandler } from 'better-auth/node'
 import { applyRawCorsHeaders } from '../cors/apply-raw-cors-headers.js'
-import { runInSessionTokenScope } from './hashed-session-token-adapter.js'
+import { runInSessionTokenScope } from '../session/hashed-session-token-adapter.js'
 
 export const BETTER_AUTH_PATH_PREFIX = '/api/auth/'
 

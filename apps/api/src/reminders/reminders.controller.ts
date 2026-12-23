@@ -6,7 +6,7 @@ import { ForbidAssistant } from '../auth/forbid-assistant.guard.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { RequiresVerifiedEmail } from '../auth/requires-verified-email.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
-import { ReminderSettingsResponseDto, SetReminderDto } from './dto/reminders.dto.js'
+import { ReminderSettingsResponseDto, SetReminderDto } from './reminders.dto.js'
 import { ParseReminderChannelPipe, ParseReminderKindPipe } from './reminder-params.pipe.js'
 import { ReminderConsentService } from './reminder-consent.service.js'
 

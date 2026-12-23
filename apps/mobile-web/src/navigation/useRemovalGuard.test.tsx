@@ -7,8 +7,8 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native'
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { LeaveGuardProvider } from '../screens/shared/leaveGuard'
-import { usePendingMutations } from '../screens/shared/usePendingMutations'
+import { LeaveGuardProvider } from '../forms/leaveGuard'
+import { usePendingMutations } from '../forms/usePendingMutations'
 import { useRemovalGuard } from './useRemovalGuard'
 
 type Params = { Home: undefined; Mask: undefined }

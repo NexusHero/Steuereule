@@ -6,7 +6,7 @@ import { createServer, type Server, type Socket } from 'node:net'
 import { APIError, type AuthContext } from 'better-auth'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { BREACH_CHECK_TIMEOUT_MS, createHibpFailOpenPlugin } from '../src/auth/breach-check.js'
-import { createTlsTransport, SMTP_TIMEOUTS, smtpTransportOptions } from '../src/auth/smtp-email-sender.js'
+import { createTlsTransport, SMTP_TIMEOUTS, smtpTransportOptions } from '../src/mail/smtp-email-sender.js'
 import { createStripeClient, STRIPE_CONNECTION } from '../src/unlock/stripe-payment-provider.js'
 
 let server: Server

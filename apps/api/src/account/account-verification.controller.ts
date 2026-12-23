@@ -4,7 +4,7 @@ import { ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { AccountVerificationService } from './account-verification.service.js'
-import { AccountVerificationDto } from './dto/account-verification.dto.js'
+import { AccountVerificationDto } from './account-verification.dto.js'
 
 @ApiTags('account')
 @Controller('v1/account')
