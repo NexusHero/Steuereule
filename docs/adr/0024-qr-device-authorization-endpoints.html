@@ -251,7 +251,7 @@ country answers. City-level would be more personal data for no added verificatio
 minimisation, Art. 5(1)(c).</p>
 <p><strong><code>unknown</code> → &quot;Region unbekannt&quot; is a designed state, not a leftover.</strong> Private ranges, CI, local dev,
 an unlisted block, a stale database: the resolver returns <code>unknown</code>, never a guess, never a throw
-(<code>apps/api/src/common/region/region-resolver.ts</code>). A screen that <em>claims</em> a region because a database
+(<code>apps/api/src/region/region-resolver.ts</code>). A screen that <em>claims</em> a region because a database
 guessed one is worse than a screen that admits it cannot tell — on a surface whose entire purpose is
 helping someone spot a request that is not theirs. A missing geo-IP database must never be the reason
 <code>/v1/device/code</code> fails.</p>

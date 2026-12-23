@@ -1,5 +1,5 @@
 import { previewReader } from './preview-reader.js'
-import type { EstimatePreviewDto } from './dto/estimate-preview.dto.js'
+import type { EstimatePreviewDto } from './estimate-preview.dto.js'
 import { estimateInterview, deferredRange, householdCredits } from './estimate-interview.js'
 import type { TaxEstimateStatus } from './tax-estimate-status.js'
 import { publicEstimate } from './public-estimate.js'

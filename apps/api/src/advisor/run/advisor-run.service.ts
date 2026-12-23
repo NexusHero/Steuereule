@@ -5,11 +5,11 @@ import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor.repositor
 import { AdvisorConversations } from '../advisor-conversations.js'
 import { AdvisorService } from '../advisor.service.js'
 import { TURN_FAILED_MESSAGE, type PreparedAdvisorTurn } from '../advisor-shared.js'
-import { AdvisorTurn } from '../advisor-turn.js'
-import type { AdvisorContextDto } from '../dto/advisor-conversation.dto.js'
-import type { AdvisorSessionResponseDto } from '../dto/advisor-session.dto.js'
-import type { SendAdvisorMessageDto } from '../dto/advisor-message.dto.js'
-import { ADVISOR_RUN_LOG, type AdvisorRunEntry, type AdvisorRunLog } from './advisor-run-log.js'
+import { AdvisorTurn } from '../turn/advisor-turn.js'
+import type { AdvisorContextDto } from '../advisor-conversation.dto.js'
+import type { AdvisorSessionResponseDto } from '../advisor-session.dto.js'
+import type { SendAdvisorMessageDto } from '../advisor-message.dto.js'
+import { ADVISOR_RUN_LOG, type AdvisorRunEntry, type AdvisorRunLog } from '../../run-log/advisor-run-log.js'
 
 const RUN_NOT_FOUND = 'Diese Antwort wurde unterbrochen, vermutlich weil der Server neu gestartet wurde. Stelle die Frage bitte noch einmal.'
 

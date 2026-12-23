@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url'
 /**
  * The dependency rules of `@steuereule/core`, checked on every test run (ADR-0102).
  *
- * The folders are layers, lowest first: math → common → domains → engine → interview. A folder
+ * The folders are layers, lowest first: math → common → domains → engine → interview → advisor. A folder
  * imports only from the folders below it, so there is no cycle between folders. What is enforced:
  *   1. the allowed directions between folders (`ALLOWED`), with no exceptions,
  *   2. no cycle of value imports between files, and no cycle at all, type imports included, through
- *      the advisor files (`interview/advisor*.ts`, `interview/ki-port.ts`): they share their types
- *      through `interview/advisor-types.ts`, which imports none of them,
+ *      the advisor files (`advisor/advisor*.ts`, `advisor/ki-port.ts`): they share their types
+ *      through `advisor/advisor-types.ts`, which imports none of them,
  *   3. no tax year as a bare literal in a comparison outside `math/tax-parameters.ts`: a rule that
  *      changes with the year names that year there (`RULE_CHANGE_YEARS`, the `*_STEPS` tables),
  *   4. no `Math.floor` / `Math.trunc` / `Math.ceil` on an expression with a euro amount (a name with
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url'
  */
 
 const SRC = path.dirname(fileURLToPath(import.meta.url))
-const LAYERS = ['math', 'common', 'domains', 'engine', 'interview'] as const
+const LAYERS = ['math', 'common', 'domains', 'engine', 'interview', 'advisor'] as const
 type Layer = (typeof LAYERS)[number]
 
 /** Each folder may import the folders below it, never one above. */
@@ -37,6 +37,7 @@ const ALLOWED: Record<Layer, readonly Layer[]> = {
   domains: ['math', 'common'],
   engine: ['math', 'common', 'domains'],
   interview: ['math', 'common', 'domains', 'engine'],
+  advisor: ['math', 'common', 'domains', 'engine', 'interview'],
 }
 
 /** The one file where a year may be compared with a literal. */
@@ -127,7 +128,7 @@ function cycles(edges: readonly Import[]): string[][] {
 }
 
 /** The advisor files, which must not reach each other in a cycle even through type imports. */
-const isAdvisorFile = (file: string): boolean => /^interview\/(?:advisor(?:-[\w-]+)?|ki-port)\.ts$/.test(file)
+const isAdvisorFile = (file: string): boolean => file.startsWith('advisor/')
 
 /** Cycles, type imports included, with at least one advisor file in them. */
 function advisorCycles(edges: readonly Import[]): string[][] {
@@ -286,6 +287,7 @@ describe('@steuereule/core dependency rules', () => {
   })
 
   it.each([
+    ['interview/interview.ts', 'advisor/advisor.ts'],
     ['domains/rental.ts', 'engine/tax-estimate.ts'],
     ['domains/employee.ts', 'interview/interview.ts'],
     ['engine/tax-estimate.ts', 'interview/cockpit.ts'],
@@ -315,20 +317,20 @@ describe('@steuereule/core dependency rules', () => {
   const typeEdge = (from: string, to: string): Import => ({ from, to, typeOnly: true })
 
   it.each([
-    [['interview/advisor-types.ts', 'interview/advisor-topic.ts']],
-    [['interview/advisor-thought.ts', 'interview/ki-port.ts', 'interview/advisor-types.ts']],
-    [['interview/advisor.ts', 'interview/marking.ts']],
+    [['advisor/advisor-types.ts', 'advisor/advisor-topic.ts']],
+    [['advisor/advisor-thought.ts', 'advisor/ki-port.ts', 'advisor/advisor-types.ts']],
+    [['advisor/advisor.ts', 'interview/marking.ts']],
   ])('a constructed type-only cycle through advisor files is found: %j', (files) => {
     const edges = files.map((from, index) => typeEdge(from, files[(index + 1) % files.length]!))
     expect(advisorCycles(edges)).toEqual([[...files].sort()])
   })
 
   it('a type-only import chain without a way back is not a cycle', () => {
-    const edges = [typeEdge('interview/advisor-topic.ts', 'interview/advisor-types.ts'), typeEdge('interview/ki-port.ts', 'interview/advisor-types.ts')]
+    const edges = [typeEdge('advisor/advisor-topic.ts', 'advisor/advisor-types.ts'), typeEdge('advisor/ki-port.ts', 'advisor/advisor-types.ts')]
     expect(advisorCycles(edges)).toEqual([])
   })
 
-  it.each(['interview/advisor.ts', 'interview/advisor-types.ts', 'interview/ki-port.ts'])('%s counts as an advisor file', (file) => {
+  it.each(['advisor/advisor.ts', 'advisor/advisor-types.ts', 'advisor/ki-port.ts', 'advisor/draft-display.ts'])('%s counts as an advisor file', (file) => {
     expect(isAdvisorFile(file)).toBe(true)
   })
 

@@ -5,7 +5,7 @@ import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { UserWrite } from '../common/user-write.decorator.js'
-import { PutPrepaymentNoticeDto, PrepaymentStateDto } from './dto/prepayment.dto.js'
+import { PutPrepaymentNoticeDto, PrepaymentStateDto } from './prepayment.dto.js'
 import { PrepaymentService, type PrepaymentState } from './prepayment.service.js'
 
 const toDto = (state: PrepaymentState): PrepaymentStateDto => state as unknown as PrepaymentStateDto

@@ -10,7 +10,7 @@ import { BusinessFrame, Figure, Note, ProblemNote, Section } from './BusinessFra
 import { Choice } from './Choice'
 import { personParams, plainEuro, type ApiProblem } from './businessKit'
 import { attempt, useRefreshBusiness, useSingleFlight } from './useBusiness'
-import { parseGermanAmount, parseGermanDecimal, wageInputText } from '../shared/germanNumber'
+import { parseGermanAmount, parseGermanDecimal, wageInputText } from '../../forms/germanNumber'
 import type { BusinessPageProps } from './businessPages'
 
 const DRIVES = ['verbrenner', 'elektro', 'hybrid'] as const

@@ -1,6 +1,6 @@
 import type { HistoryFigure, NetFigures, WorkExpenseFigures, YearHistoryEntry } from '@steuereule/core'
 import { toDiffDto, toLessonDto } from '../assessment/assessment-diff.mapper.js'
-import type { HistoryFigureDto, NetFiguresDto, WorkExpenseFiguresDto, YearHistoryEntryDto, YearHistoryResponseDto } from './dto/year-history.dto.js'
+import type { HistoryFigureDto, NetFiguresDto, WorkExpenseFiguresDto, YearHistoryEntryDto, YearHistoryResponseDto } from './year-history.dto.js'
 import type { YearHistory } from './year-history.service.js'
 
 /** The core's tiered value as the wire carries it: one flat shape, only the fields of its tier set. */

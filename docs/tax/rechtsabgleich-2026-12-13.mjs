@@ -79,7 +79,7 @@ console.log(JSON.stringify({
 
 
 // Minimale Eingaben für die geprüften Pfade von refundBaseline und applyCandidateToDigest
-import {simulateAdvisorFieldDelta} from '../../packages/core/src/interview/advisor-simulation.ts'
+import {simulateAdvisorFieldDelta} from '../../packages/core/src/advisor/advisor-simulation.ts'
 const digest={
   taxYear:2025, filingStatus:'einzel',
   lstbPersonA:{grossWageEur:65000,wageTaxEur:12500,socialSecurityEur:12000},

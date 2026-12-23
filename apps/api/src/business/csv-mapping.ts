@@ -1,6 +1,6 @@
 import { parseCsvRows, type CsvColumn, type CsvMapping } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
-import type { CsvColumnDto, CsvMappingDto } from './dto/business-results.dto.js'
+import type { CsvColumnDto, CsvMappingDto } from './business-results.dto.js'
 
 /**
  * The app's column mapping as the core takes it. A column given by position is read off the header row

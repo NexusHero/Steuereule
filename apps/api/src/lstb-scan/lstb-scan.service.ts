@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { NotFoundError } from '../common/domain-error.js'
-import type { LstbResponseDto } from '../lstb/dto/lstb-response.dto.js'
+import type { LstbResponseDto } from '../lstb/lstb-response.dto.js'
 import { LstbService } from '../lstb/lstb.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { ReceiptService } from '../receipt/receipt.service.js'
-import type { ConfirmLstbScanDto } from './dto/confirm-lstb-scan.dto.js'
+import type { ConfirmLstbScanDto } from './confirm-lstb-scan.dto.js'
 
 /**
  * „Werte übernehmen“ of a scanned LStB (#444, ADR-0008): one transaction writes the three values

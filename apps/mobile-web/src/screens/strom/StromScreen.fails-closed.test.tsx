@@ -8,7 +8,7 @@ import { server } from '../../../test/test-msw-server'
 import { expectFailsClosed, failEveryRequest } from '../../../test/test-every-query-fails'
 import { StromScreen } from './StromScreen'
 import { PartnerPage } from './PartnerPage'
-import { useStromSave } from '../shared/useStromSave'
+import { useStromSave } from '../../forms/useStromSave'
 import { renderHookWithQuery, renderWithQuery } from '../../../test/test-render'
 
 function renderStrom(slug: string) {

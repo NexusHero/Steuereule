@@ -39,7 +39,7 @@ import { buildCaseBlock, buildSystemMessage, buildTurnMessages, describeTurnCont
 import { buildToolSchemas, RejectedDraft, computedFiguresOf, unresolvedRejections } from './advisor-tools.js'
 import { AdvisorGraphState, runToolRound } from './advisor-tool-round.js'
 import { ADVISOR_TOPIC_GUARD, type AdvisorTopicGuardPort } from './advisor-topic-guard.js'
-import { AdvisorModelSlots } from './advisor-model-slots.js'
+import { AdvisorModelSlots } from '../llm/advisor-model-slots.js'
 import { AdvisorTopicGate } from './advisor-topic-gate.js'
 
 

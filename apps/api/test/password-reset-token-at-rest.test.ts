@@ -8,7 +8,7 @@ import { betterAuth } from 'better-auth'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { describe, expect, it } from 'vitest'
 import { buildOptions } from '../src/auth/better-auth.js'
-import type { EmailSender, VerificationEmail } from '../src/auth/email-sender.js'
+import type { EmailSender, VerificationEmail } from '../src/mail/email-sender.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
 import { OAUTH_GRANT_MODELS, stepUpIdentifier } from '../src/auth/step-up.js'
 

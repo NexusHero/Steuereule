@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
 import { describe, expect, it } from 'vitest'
-import { JoinWithCodeDto, LinkPersonBDto, SetLinkDto } from '../src/link/dto/link.dto.js'
+import { JoinWithCodeDto, LinkPersonBDto, SetLinkDto } from '../src/link/link.dto.js'
 import { currentDatabaseIdentity, runAsDatabaseUser } from '../src/common/database-identity.js'
 import { LinkService } from '../src/link/link.service.js'
 import { FakeLinkRepository } from './fakes/fake-link.repository.js'

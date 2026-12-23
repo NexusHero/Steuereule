@@ -2,9 +2,9 @@
 // tier stays green on machines that only have Postgres.
 import { Redis } from 'ioredis'
 import { afterAll, describe, expect, it } from 'vitest'
-import { RedisAdvisorRunLog } from '../src/advisor/run/advisor-run-log.redis.js'
+import { RedisAdvisorRunLog } from '../src/run-log/advisor-run-log.redis.js'
 import { resolveFieldEncryptionKey } from '../src/prisma/field-encryption-key.js'
-import type { AdvisorRunEntry } from '../src/advisor/run/advisor-run-log.js'
+import type { AdvisorRunEntry } from '../src/run-log/advisor-run-log.js'
 
 const url = process.env.REDIS_URL?.trim()
 const suite = url ? describe : describe.skip

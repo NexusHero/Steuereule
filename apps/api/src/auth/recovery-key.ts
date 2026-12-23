@@ -1,12 +1,12 @@
-import { RECOVERY_SUBJECT } from './email-content.js'
+import { RECOVERY_SUBJECT } from '../mail/email-content.js'
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { Logger } from '@nestjs/common'
-import { disconnectAssistants } from './oauth-grant-models.js'
+import { disconnectAssistants } from '../session/oauth-grant-models.js'
 import { getCurrentAdapter, runWithTransaction } from '@better-auth/core/context'
 import type { AuthContext } from 'better-auth'
 import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import * as z from 'zod'
-import type { EmailSender } from './email-sender.js'
+import type { EmailSender } from '../mail/email-sender.js'
 import { STEP_UP_WINDOW_MS } from './step-up-policy.js'
 
 type Store = AuthContext['internalAdapter']

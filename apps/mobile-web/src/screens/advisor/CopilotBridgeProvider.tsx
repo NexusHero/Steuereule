@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { CopilotBridgeContext } from '../../chat/CopilotBridgeContext'
+import { useCallback, useMemo, useState } from 'react'
 import type { Screen } from '@steuereule/core'
-import type { CopilotBridgeContextValue, CopilotBridgeProviderProps, CopilotMode, OwlViewMode } from './CopilotBridge.types'
+import type { CopilotBridgeContextValue, CopilotBridgeProviderProps, CopilotMode, OwlViewMode } from '../../chat/CopilotBridge.types'
 import { useCopilotBridgeStreams } from './useCopilotBridgeStreams'
 import { useCopilotBridgeReceipts } from './useCopilotBridgeReceipts'
 import { useCopilotBridgeActions } from './useCopilotBridgeActions'
@@ -14,10 +15,10 @@ export type {
   OwlViewMode,
   PlanStepView,
   StreamOutcome,
-} from './CopilotBridge.types'
+} from '../../chat/CopilotBridge.types'
 export { abortPlan } from './CopilotBridgeHelpers'
 
-const CopilotBridgeContext = createContext<CopilotBridgeContextValue | null>(null)
+export { useOptionalCopilotBridge, useCopilotBridge } from '../../chat/CopilotBridgeContext'
 
 export function CopilotBridgeProvider({
   mode,
@@ -231,16 +232,4 @@ export function CopilotBridgeProvider({
   )
 
   return <CopilotBridgeContext.Provider value={value}>{children}</CopilotBridgeContext.Provider>
-}
-
-export function useOptionalCopilotBridge(): CopilotBridgeContextValue | null {
-  return useContext(CopilotBridgeContext)
-}
-
-export function useCopilotBridge(): CopilotBridgeContextValue {
-  const ctx = useContext(CopilotBridgeContext)
-  if (ctx === null) {
-    throw new Error('useCopilotBridge() called outside a <CopilotBridgeProvider>.')
-  }
-  return ctx
 }

@@ -5,7 +5,7 @@ import { NavigationContext } from '@react-navigation/native'
 import type { Screen } from '@steuereule/core'
 import { useTheme, type UiTheme, controlLine } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { formLineForField } from '../shared/formLineMapping'
+import { formLineForField } from '../../documents/formLineMapping'
 
 /** The Vordruck a mask fills, so the form screen opens on the right one. */
 const FORM_FOR_SCREEN: Partial<Record<Screen, string>> = {

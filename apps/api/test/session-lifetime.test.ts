@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SESSION_ABSOLUTE_MAX_AGE_MS, clampExpiresAtToAbsoluteCap, isSessionWithinAbsoluteCap } from '../src/auth/session-lifetime.js'
+import { SESSION_ABSOLUTE_MAX_AGE_MS, clampExpiresAtToAbsoluteCap, isSessionWithinAbsoluteCap } from '../src/session/session-lifetime.js'
 
 // ADR-0103 vulnerability 2 — an absolute cap on session age. better-auth slides expiresAt forward on use
 // with no ceiling, so an actively-used (or stolen, actively-used) session renews forever. The cap is

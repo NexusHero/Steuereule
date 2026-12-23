@@ -1,5 +1,5 @@
 export * from './math/index'
 export * from './engine/index'
 export * from './domains/index'
-export * from './interview/index'
+export * from './interview-api'
 export * from './common/index'

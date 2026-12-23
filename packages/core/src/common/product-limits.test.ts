@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ADVISOR_MODEL_PROVIDERS } from '../interview/advisor-models'
+import { ADVISOR_MODEL_PROVIDERS } from '../advisor/advisor-models'
 import { MODEL_PROVIDERS, PRODUCT_LIMITS, formatCount, formatGigabytes, formatMegabytes, modelCompanyList, modelProviderList } from './product-limits'
 
 describe('product limits', () => {

@@ -1,6 +1,6 @@
 // The contract of a model agent that answers in a run: what one turn is asked, which events its
 // answer sends while it is written, and what it cost. Nothing here knows what the agent is about;
-// the owl names its own request, events and result on top of it (interview/ki-port.ts).
+// the owl names its own request, events and result on top of it (advisor/ki-port.ts).
 
 export interface AgentHistoryEntry {
   readonly role: 'user' | 'assistant'

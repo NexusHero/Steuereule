@@ -21,9 +21,9 @@ import {
   type InterviewAnswerRepository,
 } from '../interview/interview-answer.repository.js'
 import { PENSION_REPOSITORY, type PensionRecord, type PensionRepository } from './pension.repository.js'
-import type { PutPensionFieldDto, PensionFieldDto } from './dto/pension-field.dto.js'
-import type { PutPensionKindDto } from './dto/pension-kind.dto.js'
-import type { PensionItemDto, PensionResponseDto, PensionStatusDto } from './dto/pension-response.dto.js'
+import type { PutPensionFieldDto, PensionFieldDto } from './pension-field.dto.js'
+import type { PutPensionKindDto } from './pension-kind.dto.js'
+import type { PensionItemDto, PensionResponseDto, PensionStatusDto } from './pension-response.dto.js'
 import { interviewOptions } from '../config/self-employment.js'
 
 function amountState(value: PensionRecord['jahresbetrag']): PensionFieldState<Cents> {

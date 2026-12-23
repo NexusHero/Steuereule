@@ -6,7 +6,7 @@ import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { ConfirmationService } from './confirmation.service.js'
-import { ConfirmAnnexDto, ConfirmationResponseDto, ProposalDecisionDto, TaskDecisionDto } from './dto/confirmation.dto.js'
+import { ConfirmAnnexDto, ConfirmationResponseDto, ProposalDecisionDto, TaskDecisionDto } from './confirmation.dto.js'
 import { Destructive } from '../common/destructive.decorator.js'
 
 const YEAR_PARAM = { name: 'jahr', type: Number, example: 2025, description: 'The tax year (ParseSteuerjahrPipe, same as Cockpit).' }

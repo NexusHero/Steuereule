@@ -1,23 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { registerAdviceTools } from './mcp-advice-tools.js'
 import { McpRateLimiter } from './mcp-rate-limit.js'
 import { MCP_DEPS, type AssistantSessionInfo, type McpDeps, type McpSession } from './mcp-session.js'
 import { SERVER_INSTRUCTIONS } from './server-instructions.js'
+import { registerSessionTools } from './tools/register.js'
 import { installToolGate } from './tool-gate.js'
-import { registerBookingTools } from './tools/booking-tools.js'
-import { registerChildTools } from './tools/child-tools.js'
-import { registerComparisonTools } from './tools/comparison-tools.js'
-import { registerComfortTools } from './tools/comfort-tools.js'
-import { registerEntryTools } from './tools/entry-tools.js'
-import { registerReadTools } from './tools/read-tools.js'
-import { registerReceiptTools } from './tools/receipt-tools.js'
-import { registerRentalTools } from './tools/rental-tools.js'
-import { registerTaskTools } from './tools/task-tools.js'
-import { registerReportTools, registerStatusTools } from './tools/status-tools.js'
 
 export type { AssistantSessionInfo } from './mcp-session.js'
-import { registerPrefillTools } from './tools/prefill-tools.js'
 
 /**
  * Remote MCP server with domain tools for the user's own assistant. The tools live in `tools/`, one
@@ -40,19 +29,7 @@ export class McpService {
     // First, so every tool registered below passes the one gate: limit, scope, audit with the assistant, error shape.
     installToolGate(server, { userId, assistant, limiter: this.limiter, audit: deps.audit, writes: deps.writes })
 
-    registerStatusTools(session, deps)
-    registerReadTools(session, deps)
-    registerEntryTools(session, deps)
-    registerReceiptTools(session, deps)
-    registerAdviceTools(server)
-    registerReportTools(session, deps)
-    registerChildTools(session, deps)
-    registerComfortTools(session, deps)
-    registerRentalTools(session, deps)
-    registerTaskTools(session, deps)
-    registerBookingTools(session, deps)
-    registerComparisonTools(session, deps)
-    registerPrefillTools(session, deps)
+    registerSessionTools(session, deps)
 
     return server
   }

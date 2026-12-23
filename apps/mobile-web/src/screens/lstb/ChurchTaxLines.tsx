@@ -1,4 +1,4 @@
-import { wageInputText } from '../shared/germanNumber'
+import { wageInputText } from '../../forms/germanNumber'
 import { useEffect, useState } from 'react'
 import { Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -12,9 +12,9 @@ import {
   type LstbChurchTaxDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { watchSaveResult } from '../shared/saveFeedback'
-import { InlineLoadFailure } from '../shared/InlineLoadFailure'
-import { eurosWithCentsOrUnreadable } from '../shared/amountField'
+import { watchSaveResult } from '../../forms/saveFeedback'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
+import { eurosWithCentsOrUnreadable } from '../../forms/amountField'
 
 type Line = keyof LstbChurchTaxDto
 

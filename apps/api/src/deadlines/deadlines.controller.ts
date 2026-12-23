@@ -3,7 +3,7 @@ import { ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { DeadlinesService } from './deadlines.service.js'
-import { DeadlinesResponseDto } from './dto/deadlines-response.dto.js'
+import { DeadlinesResponseDto } from './deadlines-response.dto.js'
 
 @ApiTags('fristen')
 @Controller('v1/steuerjahre')

@@ -3,7 +3,7 @@ import { View, Text, Pressable, ActivityIndicator, type ViewStyle, type TextStyl
 import { Card, Chip, type UiTheme, controlLine } from '@steuereule/ui'
 import { QrMark } from '../../marks/QrMark'
 import type { DeviceQrState, AutoRetryStatus } from '../../auth/useDeviceQrCode'
-import type { Tr } from '../shared/tr'
+import type { Tr } from '../../i18n/tr'
 import { copyText } from '../../lib/clipboard'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 

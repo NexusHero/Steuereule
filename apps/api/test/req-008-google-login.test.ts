@@ -11,7 +11,7 @@
 import type { PrismaClient } from '@prisma/client'
 import { describe, expect, it, vi } from 'vitest'
 import { createBetterAuth } from '../src/auth/better-auth.js'
-import type { EmailSender } from '../src/auth/email-sender.js'
+import type { EmailSender } from '../src/mail/email-sender.js'
 
 function fakeEmailSender(): EmailSender {
   return { sendVerificationEmail: vi.fn(), sendPasswordResetEmail: vi.fn(), sendExistingAccountNotice: vi.fn(), sendUnverifiedAccountWarning: vi.fn(), sendReminder: vi.fn() }

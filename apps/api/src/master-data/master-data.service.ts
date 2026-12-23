@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import { normalizeIban } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
-import type { PutMasterDataDto, MasterDataResponseDto } from './dto/master-data.dto.js'
+import type { PutMasterDataDto, MasterDataResponseDto } from './master-data.dto.js'
 import {
   MASTER_DATA_FIELDS,
   MASTER_DATA_REPOSITORY,

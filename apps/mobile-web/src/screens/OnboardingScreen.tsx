@@ -10,10 +10,10 @@ import { toOnboardingProfile, toPutProfileDto, type OnboardingProfile } from './
 import { makeOnboardingStyles } from './onboarding/styles'
 import { OnboardingSummary } from './onboarding/OnboardingSummary'
 import { LoadingState, LoadFailedState } from './shared/ScreenState'
-import { TaxIdHint } from './shared/TaxIdHint'
+import { TaxIdHint } from '../household/TaxIdHint'
 import { StepIndicator } from './shared/StepIndicator'
 import { BackButton, BackButtonSpacer } from './shared/BackButton'
-import { triggerSaveErrorHaptic } from './shared/saveFeedback'
+import { triggerSaveErrorHaptic } from '../forms/saveFeedback'
 import { useProfileSaveFailureMessage } from './onboarding/profileSaveFailure'
 
 export interface OnboardingScreenProps {

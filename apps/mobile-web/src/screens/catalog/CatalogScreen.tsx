@@ -27,9 +27,9 @@ import {
   getTaxEstimateControllerGetQueryKey,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { wageInputText } from '../shared/germanNumber'
-import { interviewNumber, roundedInterviewAmount } from '../shared/interviewNumber'
-import { usePendingMutations } from '../shared/usePendingMutations'
+import { wageInputText } from '../../forms/germanNumber'
+import { interviewNumber, roundedInterviewAmount } from '../../forms/interviewNumber'
+import { usePendingMutations } from '../../forms/usePendingMutations'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { MaskLessonHint } from '../shared/MaskLessonHint'
 import { runningTaxYear } from '../../config/taxYear'
@@ -38,7 +38,7 @@ import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { GlossaryHint } from '../shared/GlossaryHint'
 import { RiesterIncomeSuggestion } from '../shared/RiesterIncomeSuggestion'
-import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
+import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 import { clearStepAndFollowUps } from '../interview/clearStepAndFollowUps'
 
 const LATER_ALLOWED_SET: ReadonlySet<EntryStepId> = new Set<EntryStepId>(LATER_ALLOWED_STEPS)

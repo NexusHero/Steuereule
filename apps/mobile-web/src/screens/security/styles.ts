@@ -1,6 +1,6 @@
 import { type ViewStyle, type TextStyle } from 'react-native'
 import { type UiTheme } from '@steuereule/ui'
-import { appbarStyles } from '../shared/screenStyles'
+import { appbarStyles } from '../../forms/screenStyles'
 
 export function makeSecurityStyles(t: UiTheme) {
   const screen: ViewStyle = t.layout.flow.narrow

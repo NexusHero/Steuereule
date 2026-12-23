@@ -2,7 +2,7 @@ import { Controller, Get, Inject, Param, UseGuards } from '@nestjs/common'
 import { ApiExtraModels, ApiOkResponse, ApiParam, ApiTags, getSchemaPath } from '@nestjs/swagger'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
-import { CockpitStatusDto, CockpitSummaryDto } from './dto/cockpit-summary.dto.js'
+import { CockpitStatusDto, CockpitSummaryDto } from './cockpit-summary.dto.js'
 import { CockpitService } from './cockpit.service.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 

@@ -47,7 +47,7 @@ import {
   ProcedureDocInputDto,
   QuickEntryDto,
   ReversalDto,
-} from './dto/business.dto.js'
+} from './business.dto.js'
 import {
   PayrollOverviewDto,
   PayrollRunInputDto,
@@ -63,7 +63,7 @@ import {
   LossesDto,
   TradeTaxDto,
   VatReturnDto,
-} from './dto/business-results.dto.js'
+} from './business-results.dto.js'
 
 const ERROR_TEXT: Readonly<Record<number, string>> = {
   400: 'The body fails validation (`fields`) or a business rule (`code`, German `message`), e.g. BOOKING_UNBALANCED, LEDGER_PERIOD_LOCKED.',

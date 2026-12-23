@@ -12,7 +12,7 @@ import { RealFigureLine } from './HistoryTrendLines'
 import { analysisDetail, analysisLegend, analysisPerson, analysisSentence, analysisTable, buildAnalysisChart, hasAnalysis, reductionTotal, stepLabel, type AnalysisMetric, type DetailPart } from './historyAnalysis'
 import type { HistoryPerson } from './historyFormat'
 import { historyStyles } from './historyStyles'
-import { DisclosureLabel } from '../shared/Glyphs'
+import { DisclosureLabel } from '../../icons/Glyphs'
 
 export interface HistoryAnalysisPanelProps {
   readonly data: YearHistoryResponseDto

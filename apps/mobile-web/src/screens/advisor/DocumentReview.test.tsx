@@ -5,7 +5,7 @@ import type { ReceiptResponseDto } from '@steuereule/api-client'
 import { server } from '../../../test/test-msw-server'
 import { receiptInboxHandler } from '../../../test/test-receipt-inbox'
 import { renderWithQuery } from '../../../test/test-render'
-import { receiptForms } from '../shared/ReceiptFormLinks'
+import { receiptForms } from '../../documents/ReceiptFormLinks'
 import { DocumentReview } from './DocumentReview'
 
 it('separates six sources, an amendment, an older year and the other person', async () => {

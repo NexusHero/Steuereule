@@ -10,7 +10,7 @@ import { runningTaxYear } from '../../config/taxYear'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
 import { resultFigure } from '../shared/resultFigure'
-import { screenHeaderStyles } from '../shared/screenStyles'
+import { screenHeaderStyles } from '../../forms/screenStyles'
 
 const MonthlyPlanner = lazy(() => import('./MonthlyPlanner'))
 

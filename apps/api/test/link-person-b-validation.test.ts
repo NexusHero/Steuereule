@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
 import { describe, expect, it } from 'vitest'
-import { LinkPersonBDto } from '../src/link/dto/link.dto.js'
+import { LinkPersonBDto } from '../src/link/link.dto.js'
 
 // ADR-0104 L4 (Codex P2) — the control-char guard must also cover the Person B write path, which persists
 // firstName/lastName to the same profile record as PUT /v1/profile and can reach printouts.

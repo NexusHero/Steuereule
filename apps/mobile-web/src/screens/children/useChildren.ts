@@ -15,9 +15,9 @@ import {
   useLinkControllerGet,
 } from '@steuereule/api-client'
 import { stateForAddress } from '../shared/postalCodePrefill'
-import { usePendingMutations } from '../shared/usePendingMutations'
-import { useTrackField } from '../shared/useTrackField'
-import { watchSaveResult } from '../shared/saveFeedback'
+import { usePendingMutations } from '../../forms/usePendingMutations'
+import { useTrackField } from '../../forms/useTrackField'
+import { watchSaveResult } from '../../forms/saveFeedback'
 import { type ChildInput, type ChildItem } from './childrenModel'
 
 export function useChildren(taxYear: number) {

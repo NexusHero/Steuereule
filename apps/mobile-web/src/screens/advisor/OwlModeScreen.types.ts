@@ -1,8 +1,8 @@
 import type { AdvisorChatModelRefDto } from '@steuereule/api-client'
 import type { AdvisorChatMessageView, OwlCardsDisplay, Profession } from '@steuereule/core'
-import type { AdvisorChatDrafts, AdvisorChatModel, AdvisorChatOpening, AdvisorChatPanelProps, ChatSendOptions } from './AdvisorChat.types'
+import type { AdvisorChatDrafts, AdvisorChatModel, AdvisorChatOpening, AdvisorChatPanelProps, ChatSendOptions } from '../../chat/AdvisorChat.types'
 import type { ConversationProject, ConversationSearchHit, ConversationSummary } from './chat/ConversationList'
-import type { ProjectNote } from './chat/ProjectNotes'
+import type { ProjectNote } from '../../chat/ProjectNotes'
 import type { ConnectionView } from './chat/ConnectionStatus'
 
 /** The drafts the screen is given; what only the screen knows (the mask, the receipts) it adds itself. */

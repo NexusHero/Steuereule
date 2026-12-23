@@ -5,7 +5,7 @@ import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { AccountThrottle, ERIC_THROTTLE } from '../rate-limit/rate-limit.js'
-import { NoticeRetrievalResultDto, NoticeRetrievalStateDto } from './dto/notice-retrieval.dto.js'
+import { NoticeRetrievalResultDto, NoticeRetrievalStateDto } from './notice-retrieval.dto.js'
 import { NoticeRetrievalService } from './notice-retrieval.service.js'
 
 const GUEST = 'Guest session — this endpoint requires a signed-in account.'

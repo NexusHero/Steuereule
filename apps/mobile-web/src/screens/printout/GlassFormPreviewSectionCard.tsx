@@ -1,6 +1,6 @@
 // One Vordruck of the structured preview: its rows, each with Zeile, person, provenance and value.
 import { Fragment, useState } from 'react'
-import { ReceiptFileModal } from '../shared/ReceiptFileModal'
+import { ReceiptFileModal } from '../../documents/ReceiptFileModal'
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme } from '@steuereule/ui'

@@ -13,7 +13,7 @@ import type {
   Screen,
   WageTaxCertificateFieldId,
 } from '@steuereule/core'
-import type { AdvisorChatMessageDto } from '../common/dto/advisor-chat-message.dto.js'
+import type { AdvisorChatMessageDto } from '../common/advisor-chat-message.dto.js'
 
 /**
  * Drafts read from documents, staged as owl messages (Zero-Write: nothing is written until the user takes

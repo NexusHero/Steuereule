@@ -13,7 +13,7 @@ import {
   PersonalDataConsentResponseDto,
   SetOwlSettingDto,
   SetPersonalDataConsentDto,
-} from './dto/owl-mode.dto.js'
+} from './owl-mode.dto.js'
 
 @ApiTags('eulen-modus')
 @Controller('v1')

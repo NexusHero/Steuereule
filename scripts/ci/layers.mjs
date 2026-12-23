@@ -5,16 +5,26 @@ import { fileURLToPath } from 'node:url'
 
 const repo = fileURLToPath(new URL('../../', import.meta.url))
 const screens = 'apps/mobile-web/src/screens/'
+const mobile = 'apps/mobile-web/src/'
+const mobileRules = [
+  { from: ['screens'], to: ['navigation'] },
+  { from: ['routing'], to: ['screens', 'navigation'] },
+  { from: ['lib'], to: ['auth'] },
+  { from: ['net'], to: ['auth', 'lib'] },
+  { from: ['chat', 'forms', 'household', 'documents'], to: ['screens', 'navigation'] },
+]
+
+function describeRule({ from, to }) {
+  return from.join(', ') + ' -> ' + to.map(part => '!' + part).join(', ')
+}
+
 const rules = [
   'packages/core -> only packages/tarif',
   'apps/* -> !other apps',
   'packages/core -> !apps/api, !apps/mobile-web',
   'packages/ui -> !apps',
   'screens -> own, shared, public',
-  'screens -> !navigation',
-  'routing -> !screens, !navigation',
-  'lib -> !auth',
-  'net -> !auth, !lib',
+  ...mobileRules.map(describeRule),
 ]
 
 export function packages(root) {
@@ -96,16 +106,15 @@ export function checkEntries(allowed, used, exported, baseline = screenBaseline)
   return problems
 }
 
+function mobileBoundary(file, target) {
+  const source = file.slice(mobile.length).split('/')[0]
+  const destination = target.slice(mobile.length).split('/')[0]
+  const rule = mobileRules.find(({ from, to }) => from.includes(source) && to.includes(destination))
+  if (rule) return describeRule(rule)
+}
+
 function boundary(file, target) {
-  const mobile = 'apps/mobile-web/src/'
-  if (file.startsWith(mobile) && target.startsWith(mobile)) {
-    const source = file.slice(mobile.length).split('/')[0]
-    const destination = target.slice(mobile.length).split('/')[0]
-    if (source === 'screens' && destination === 'navigation') return rules[5]
-    if (source === 'routing' && ['screens', 'navigation'].includes(destination)) return rules[6]
-    if (source === 'lib' && destination === 'auth') return rules[7]
-    if (source === 'net' && ['auth', 'lib'].includes(destination)) return rules[8]
-  }
+  if (file.startsWith(mobile) && target.startsWith(mobile)) return mobileBoundary(file, target)
   if (file.startsWith('packages/core/') && /^(apps|packages|e2e)(\/|$)/.test(target) && !/^packages\/(core|tarif)(\/|$)/.test(target)) return rules[0]
   if (file.startsWith('apps/') && target.startsWith('apps/') && file.split('/')[1] !== target.split('/')[1]) return rules[1]
   if (file.startsWith('packages/ui/') && target.startsWith('apps/')) return 'ui cannot import apps'

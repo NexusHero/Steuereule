@@ -50,7 +50,7 @@ import { runningTaxYear } from '../../config/taxYear'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { apiErrorStatus, invalidateTaxYear } from '@steuereule/api-client'
-import { sendOptionsToDto } from './AdvisorChatHelpers'
+import { sendOptionsToDto } from '../../chat/AdvisorChatHelpers'
 
 /** What the client sends to open a conversation; the server replaces it with its own placeholder. */
 const OPENING_MESSAGE = 'Eröffnung'

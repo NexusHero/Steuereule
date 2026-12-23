@@ -16,7 +16,7 @@ import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { RequiresVerifiedEmail } from '../auth/requires-verified-email.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
-import { SubmissionResultDto, SubmitTaxReturnDto } from './dto/submission.dto.js'
+import { SubmissionResultDto, SubmitTaxReturnDto } from './submission.dto.js'
 import { SubmissionService } from './submission.service.js'
 
 /** „Ich habe die Erklärung abgegeben“ (ADR-0098 §8). Account-only like the Verlauf and the Bescheid it feeds. */

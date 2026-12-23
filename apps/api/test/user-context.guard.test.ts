@@ -3,7 +3,7 @@ import { ForbiddenError, UnauthenticatedError } from '../src/common/domain-error
 import { AcceptsAssistantToken } from '../src/auth/accepts-assistant-token.js'
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { createHash, generateKeyPairSync, sign as signWith } from 'node:crypto'
-import { GUEST_SESSION_COOKIE, signGuestSession } from '../src/auth/guest-session.js'
+import { GUEST_SESSION_COOKIE, signGuestSession } from '../src/session/guest-session.js'
 import {
   AUTH_CONTEXT_REQUEST_KEY,
   EMAIL_VERIFIED_REQUEST_KEY,
@@ -11,12 +11,12 @@ import {
   USER_ID_REQUEST_KEY,
   UserContextGuard,
 } from '../src/auth/user-context.guard.js'
-import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../src/auth/session-lifetime.js'
+import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../src/session/session-lifetime.js'
 import { PUBLIC_ROUTE } from '../src/auth/public-route.js'
 import { ALLOW_WITHOUT_SECOND_FACTOR, SECOND_FACTOR_SETUP_REQUIRED_CODE } from '../src/auth/second-factor-policy.js'
 import type { BetterAuthBundle } from '../src/auth/auth.tokens.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
-import type { AssistantClient, BearerTokenRepository } from '../src/auth/bearer-token.repository.js'
+import type { AssistantClient, BearerTokenRepository } from '../src/session/bearer-token.repository.js'
 
 function fakeTokens(overrides: Partial<Record<keyof BearerTokenRepository, Mock>> = {}) {
   return {

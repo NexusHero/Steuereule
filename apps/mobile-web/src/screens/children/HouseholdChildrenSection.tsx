@@ -15,9 +15,9 @@ import {
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
-import { isoToGerman } from '../shared/masterDataMapping'
+import { isoToGerman } from '../../household/masterDataMapping'
 import { useApiFailureMessage } from '../../net/apiFailure'
-import { InlineLoadFailure } from '../shared/InlineLoadFailure'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 
 export interface HouseholdChildrenSectionProps {
   readonly taxYear: number

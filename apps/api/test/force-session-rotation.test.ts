@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHANGE_PASSWORD_PATH, forceRevokeOtherSessionsOnPasswordChange } from '../src/auth/force-session-rotation.js'
+import { CHANGE_PASSWORD_PATH, forceRevokeOtherSessionsOnPasswordChange } from '../src/session/force-session-rotation.js'
 
 // ADR-0103 vulnerability 3 — a password change must rotate the current token and revoke the account's
 // other sessions. better-auth does both only when the caller sends `revokeOtherSessions: true`; its

@@ -4,7 +4,7 @@ import { isApiError } from '@steuereule/api-client'
 import { formatMinorIn, GERMAN } from '../../i18n/localeFormat'
 import { APP_NS } from '../../i18n/resources'
 import { apiFailureMessage, classifyApiFailure, type AnyTranslate, type ApiFailureKind } from '../../net/apiFailure'
-import { parseGermanCents } from '../shared/germanNumber'
+import { parseGermanCents } from '../../forms/germanNumber'
 
 export type Person = 'A' | 'B'
 

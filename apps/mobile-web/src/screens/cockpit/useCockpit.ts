@@ -12,7 +12,7 @@ import {
 import type { APP_NS } from '../../i18n/resources'
 import { runningTaxYear } from '../../config/taxYear'
 import { pathFromAnswers } from '../../routing/funnelPath'
-import { usePlausibility } from '../shared/usePlausibility'
+import { usePlausibility } from '../../documents/usePlausibility'
 import { tileRevisitFlag, useCockpitTileFacts } from './CockpitTiles'
 import { useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 import { derivePersonas } from '../shared/personas'

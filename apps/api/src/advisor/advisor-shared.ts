@@ -22,10 +22,10 @@ import {
   PRODUCT_LIMITS,
 } from '@steuereule/core'
 import { hasUnreadAnswer, type AdvisorChatMessageRecord, type AdvisorConversationRecord, type AdvisorNoteRecord } from './advisor.repository.js'
-import type { AdvisorChatMessageDto } from '../common/dto/advisor-chat-message.dto.js'
-import type { AdvisorContextDto, AdvisorConversationDto, AdvisorProjectDto } from './dto/advisor-conversation.dto.js'
-import type { AdvisorNoteDto } from './dto/advisor-notes.dto.js'
-import type { SendAdvisorMessageDto } from './dto/advisor-message.dto.js'
+import type { AdvisorChatMessageDto } from '../common/advisor-chat-message.dto.js'
+import type { AdvisorContextDto, AdvisorConversationDto, AdvisorProjectDto } from './advisor-conversation.dto.js'
+import type { AdvisorNoteDto } from './advisor-notes.dto.js'
+import type { SendAdvisorMessageDto } from './advisor-message.dto.js'
 
 export interface ResolvedDraft {
   readonly messageRecord: AdvisorChatMessageRecord

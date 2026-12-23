@@ -14,10 +14,10 @@ import {
   type LstbLinesDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { watchSaveResult } from '../shared/saveFeedback'
-import { InlineLoadFailure } from '../shared/InlineLoadFailure'
-import { eurosWithCentsOrUnreadable } from '../shared/amountField'
-import { parseGermanAmount, wageInputText } from '../shared/germanNumber'
+import { watchSaveResult } from '../../forms/saveFeedback'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
+import { eurosWithCentsOrUnreadable } from '../../forms/amountField'
+import { parseGermanAmount, wageInputText } from '../../forms/germanNumber'
 import { LineInput, makeStyles } from './ChurchTaxLines'
 import { formatMoneyIn } from '../../i18n/localeFormat'
 

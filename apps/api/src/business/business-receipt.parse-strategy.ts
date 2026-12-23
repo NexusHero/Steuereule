@@ -4,7 +4,7 @@ import { euroFromCents, formatEur, checkBookingDraft, serializeBookingDraft } fr
 import { bookingDraftFromReceipt, looksLikeEInvoice, readBusinessReceipt, readEInvoice } from '@steuereule/core/invoices'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { AuditService } from '../audit/audit.service.js'
-import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/dto/parse-receipt.dto.js'
+import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/parse-receipt.dto.js'
 import { DocumentParseRegistry, type DocumentParseStrategy } from '../receipt/parse/document-parse.registry.js'
 import { DETERMINISTIC_ENGINE } from '../receipt/parse/document-parse-steps.js'
 import { BusinessService } from './business.service.js'

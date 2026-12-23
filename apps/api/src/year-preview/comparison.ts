@@ -5,7 +5,7 @@ import { jointPartnerOf } from '../common/read-audit.js'
 import { answersFrom } from '../interview/answers.js'
 import type { TaxCaseReader, TaxCasePart, TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { TaxEstimateService, type BusinessEstimateSource } from '../tax-estimate/tax-estimate.service.js'
-import type { AssumptionsDto, AssumptionStepDto } from './dto/year-preview.dto.js'
+import type { AssumptionsDto, AssumptionStepDto } from './year-preview.dto.js'
 
 function shift(before: Range<Cents>, difference: number) {
   return {from:asCents(before.from+difference),to:asCents(before.to+difference)}

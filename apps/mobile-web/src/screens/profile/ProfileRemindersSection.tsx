@@ -16,7 +16,7 @@ import { useApiFailureMessage } from '../../net/apiFailure'
 import { isNativeApp } from '../../lib/native/platform'
 import { pushManager } from '../../lib/native/pushManager'
 import { browserSupportsWebPush, webPushManager } from '../../lib/webPush/webPush'
-import { DisclosureLabel } from '../shared/Glyphs'
+import { DisclosureLabel } from '../../icons/Glyphs'
 import { switchColors } from '../shared/switchColors'
 
 type ReminderKind = ReminderSettingDto['kind']

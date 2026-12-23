@@ -213,7 +213,7 @@ describe('smaller bounds (ADR-0109)', () => {
   })
 
   it('gives the Brevo call a timeout', async () => {
-    const { BrevoEmailSender } = await import('../src/auth/brevo-email-sender.js')
+    const { BrevoEmailSender } = await import('../src/mail/brevo-email-sender.js')
     let signal: AbortSignal | null | undefined
     const sender = new BrevoEmailSender({ apiKey: 'k', senderEmail: 'a@b.example', senderName: 'x' }, async (_url, init) => {
       signal = init.signal

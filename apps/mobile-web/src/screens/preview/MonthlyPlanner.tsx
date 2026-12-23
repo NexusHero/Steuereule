@@ -7,7 +7,7 @@ import type { YearPreviewDto } from '@steuereule/api-client'
 import { asCents, centsFromEuro, changeSalary, euroFromCents, exactCentsFromText, asRappen, formatEuroCents, majorText,
   planningKinds, projectHousehold, toGermanDate, toIsoDate, type Cents, type MonthlyPlan, type PlannedIncome, type PlanningPerson } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
-import { useYearDraft } from '../shared/useYearDraft'
+import { useYearDraft } from '../../forms/useYearDraft'
 
 type Props = { preview: YearPreviewDto; refresh: () => void }
 type Draft = ReturnType<typeof useYearDraft<'plan'>>

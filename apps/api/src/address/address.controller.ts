@@ -4,7 +4,7 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { accountKeyedTracker, ADDRESS_SEARCH_THROTTLE } from '../rate-limit/rate-limit.js'
 import { AddressService } from './address.service.js'
-import { AddressSearchRequestDto, AddressSearchResponseDto } from './dto/address-search.dto.js'
+import { AddressSearchRequestDto, AddressSearchResponseDto } from './address-search.dto.js'
 
 @ApiTags('adressen')
 @Controller('v1/adressen')

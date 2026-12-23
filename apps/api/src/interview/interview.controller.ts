@@ -15,9 +15,9 @@ import { UserContextGuard, type UserIdKind } from '../auth/user-context.guard.js
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { LinkService } from '../link/link.service.js'
 import { ParsePersonPipe } from '../link/parse-person.pipe.js'
-import { InterviewStateDto } from './dto/interview-state.dto.js'
-import { PostAnswerDto } from './dto/post-answer.dto.js'
-import { PostAnswerResponseDto } from './dto/post-answer-response.dto.js'
+import { InterviewStateDto } from './interview-state.dto.js'
+import { PostAnswerDto } from './post-answer.dto.js'
+import { PostAnswerResponseDto } from './post-answer-response.dto.js'
 import { InterviewService, PERSONAL_ENTRY_IDS } from './interview.service.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 

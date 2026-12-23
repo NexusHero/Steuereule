@@ -22,9 +22,9 @@ import { InvalidInputError, PayloadTooLargeError } from '../common/domain-error.
 import { ReceiptService } from './receipt.service.js'
 import { UploadAdmission } from './upload-admission.js'
 import { USER_ID_KIND_REQUEST_KEY, UserContextGuard, type RequestWithUserId } from '../auth/user-context.guard.js'
-import { DeleteReceiptResponseDto, ReceiptPageResponseDto, ReceiptResponseDto, ReceiptReviewDto } from './dto/receipt-response.dto.js'
-import { CreateReceiptDto } from './dto/create-receipt.dto.js'
-import { SetAssignmentDto } from './dto/set-assignment.dto.js'
+import { DeleteReceiptResponseDto, ReceiptPageResponseDto, ReceiptResponseDto, ReceiptReviewDto } from './receipt-response.dto.js'
+import { CreateReceiptDto } from './create-receipt.dto.js'
+import { SetAssignmentDto } from './set-assignment.dto.js'
 
 function readMultipartField(fields: unknown, name: string): string | undefined {
   if (!fields || typeof fields !== 'object') return undefined

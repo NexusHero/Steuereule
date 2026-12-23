@@ -1,7 +1,7 @@
 // API-18: provider tokens are not stored. WEB-22: the session list hands no token to JavaScript.
 import { describe, expect, it } from 'vitest'
-import { withoutProviderTokens } from '../src/auth/provider-tokens.js'
-import { redactSessionList } from '../src/auth/session-list-redaction.js'
+import { withoutProviderTokens } from '../src/session/provider-tokens.js'
+import { redactSessionList } from '../src/session/session-list-redaction.js'
 
 describe('provider tokens are not stored (API-18)', () => {
   it('drops the access, refresh and ID token of a social account write', () => {

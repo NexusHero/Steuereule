@@ -1,5 +1,5 @@
 import { APP_PLATFORM_HEADER, APP_UPDATE_REQUIRED_CODE, APP_VERSION_HEADER, type NativePlatform } from '@steuereule/core'
-import type { SessionTokenHolder } from './sessionTokenHolder'
+import type { SessionTokenHolder } from '../session/sessionTokenHolder'
 
 /** The header better-auth's bearer plugin answers a sign-in with: the session token the app keeps (ADR-0122 rule 4). */
 export const SESSION_TOKEN_RESPONSE_HEADER = 'set-auth-token'

@@ -12,7 +12,7 @@ import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-stag
 import { ASSESSMENT_REPOSITORY, type AssessmentRepository } from '../assessment/assessment.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import { checkPiiFree } from '../ki/ki.adapter.js'
-import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedAssessmentNoticeResponseDto } from '../receipt/dto/parse-receipt.dto.js'
+import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedAssessmentNoticeResponseDto } from '../receipt/parse-receipt.dto.js'
 import { DocumentParseRegistry, type DocumentParseStrategy } from '../receipt/parse/document-parse.registry.js'
 import { DETERMINISTIC_ENGINE, NOTHING_STAGED, SCAN_CHECK_NOTE, isFromOcr, noTaxYearReason, stagedDraftsOf, type StagedDrafts } from '../receipt/parse/document-parse-steps.js'
 

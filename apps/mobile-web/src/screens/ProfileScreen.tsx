@@ -8,7 +8,7 @@ import { toOnboardingProfile, toPutProfileDto, type OnboardingProfile } from './
 import { ProfileView } from './profile/ProfileView'
 import { ProfileEdit } from './profile/ProfileEdit'
 import { LoadingState, LoadFailedState } from './shared/ScreenState'
-import { triggerSaveErrorHaptic } from './shared/saveFeedback'
+import { triggerSaveErrorHaptic } from '../forms/saveFeedback'
 import { useProfileSaveFailureMessage } from './onboarding/profileSaveFailure'
 
 export interface ProfileScreenProps {

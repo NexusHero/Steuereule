@@ -6,7 +6,7 @@ import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainer
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useTheme } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
-import { leaveWithoutGuards } from '../screens/shared/leaveGuard'
+import { leaveWithoutGuards } from '../forms/leaveGuard'
 import type { RootStackParamList } from '../routing/routes'
 import { formatDocumentTitle, linking } from './linking'
 import { useSubmissionGate } from '../routing/SubmissionGateContext'

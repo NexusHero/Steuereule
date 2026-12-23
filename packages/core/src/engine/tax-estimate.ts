@@ -134,7 +134,7 @@ export interface EmployeeEstimateInput extends OtherIncomeInput {
   readonly lohnsteuer: number
   /**
    * LStB Zeile 5, or the explicit choice to derive it from the wage tax. Optional only because the
-   * assistant's what-if guess in interview/advisor.ts (owned elsewhere) does not pass it yet; absent, the Soli
+   * assistant's what-if guess in advisor/advisor.ts (owned elsewhere) does not pass it yet; absent, the Soli
    * is derived, and `breakdown.persons[0].soliWithheld.source` says so. Every other caller passes it.
    */
   readonly soliWithheldEur?: SoliWithheld | undefined

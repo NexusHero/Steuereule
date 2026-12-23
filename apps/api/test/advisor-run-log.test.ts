@@ -1,6 +1,6 @@
 import type { AdvisorStreamEvent } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
-import { InMemoryAdvisorRunLog, type AdvisorRunEntry, type AdvisorRunLog } from '../src/advisor/run/advisor-run-log.js'
+import { InMemoryAdvisorRunLog, type AdvisorRunEntry, type AdvisorRunLog } from '../src/run-log/advisor-run-log.js'
 
 const INFO = { runId: 'run-1', userId: 'u1', taxYear: 2025, assistantMessageId: 'm2' }
 const token = (text: string): AdvisorStreamEvent => ({ event: 'token', data: { text } })

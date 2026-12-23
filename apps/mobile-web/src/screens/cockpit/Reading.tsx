@@ -1,4 +1,4 @@
-import { wageFieldValue } from '../shared/wageFieldValue'
+import { wageFieldValue } from '../../forms/wageFieldValue'
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { formatChf, formatEur } from '@steuereule/core'

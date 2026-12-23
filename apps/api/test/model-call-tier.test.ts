@@ -1,6 +1,6 @@
 // H2-40: a year the user paid for draws on the share of the day's model calls kept for paying accounts.
 import { describe, expect, it } from 'vitest'
-import { ModelCallTiers } from '../src/advisor/model-call-tier.js'
+import { ModelCallTiers } from '../src/unlock/model-call-tier.js'
 
 describe('ModelCallTiers', () => {
   it('names a paid year paid and every other year free', async () => {

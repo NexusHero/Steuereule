@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resolveBrevoConfig } from '../src/auth/brevo-email-sender.js'
-import { createEmailSender } from '../src/auth/email-sender.factory.js'
-import { createTlsTransport, resolveSmtpConfig, SMTP_TIMEOUTS, SmtpEmailSender, smtpTransportOptions } from '../src/auth/smtp-email-sender.js'
+import { resolveBrevoConfig } from '../src/mail/brevo-email-sender.js'
+import { createEmailSender } from '../src/mail/email-sender.factory.js'
+import { createTlsTransport, resolveSmtpConfig, SMTP_TIMEOUTS, SmtpEmailSender, smtpTransportOptions } from '../src/mail/smtp-email-sender.js'
 
 // Every nodemailer transport the API builds passes through this double, so a test sees its options.
 const createTransport = vi.hoisted(() => vi.fn((_options: unknown) => ({ sendMail: async () => ({}) })))
@@ -216,8 +216,8 @@ describe('no code path builds a transport without TLS', () => {
     const files = (directory: string): string[] =>
       readdirSync(directory, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(directory, entry.name)) : [join(directory, entry.name)]))
     const callers = files(src).filter((file) => file.endsWith('.ts') && /\bcreateTransport\(/.test(readFileSync(file, 'utf8')))
-    expect(callers.map((file) => relative(src, file).split('\\').join('/'))).toEqual(['auth/smtp-email-sender.ts'])
-    const source = readFileSync(join(src, 'auth/smtp-email-sender.ts'), 'utf8')
+    expect(callers.map((file) => relative(src, file).split('\\').join('/'))).toEqual(['mail/smtp-email-sender.ts'])
+    const source = readFileSync(join(src, 'mail/smtp-email-sender.ts'), 'utf8')
     expect(source.match(/\bcreateTransport\(/g)).toHaveLength(1)
     expect(source).toMatch(/createTransport\(\{ host, port, secure, requireTLS: true, tls: \{ \.\.\.tls, rejectUnauthorized: true \}/)
   })

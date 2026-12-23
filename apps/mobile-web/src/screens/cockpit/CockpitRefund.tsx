@@ -15,7 +15,7 @@ import { dismissEffect, observeMidpoint, type Effect } from './effectMemory'
 import { effectText, estimateMissingItems, missingItemText, refundText } from './cockpitFormat'
 import { Calculation } from './Calculation'
 import { PaymentBalance } from '../shared/PaymentBalance'
-import { Bullet, DisclosureLabel } from '../shared/Glyphs'
+import { Bullet, DisclosureLabel } from '../../icons/Glyphs'
 import { Icon } from '../../icons/Icon'
 
 interface RefundProps {

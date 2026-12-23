@@ -13,7 +13,7 @@
 // go through the real HTTP boundary (`fetch`, real socket) first.
 import { PrismaClient } from '@prisma/client'
 import { describe, expect, it } from 'vitest'
-import { resolveGuestSessionSecret, verifyGuestSession } from '../../src/auth/guest-session.js'
+import { resolveGuestSessionSecret, verifyGuestSession } from '../../src/session/guest-session.js'
 import { baseUrl, prisma, useAcceptanceServer } from '../support/acceptance-server.js'
 
 const VALID_PAYLOAD = {

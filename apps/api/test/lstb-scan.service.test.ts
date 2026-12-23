@@ -2,7 +2,7 @@ import { asCents } from '@steuereule/core'
 // Unit tier (ADR-0004): „Werte übernehmen“ of a scanned LStB runs as one unit of work —
 // values + Beleg provenance + staged advisor actions marked applied, or nothing at all.
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { AdvisorDocumentStaging } from '../src/advisor/advisor-document-staging.js'
+import type { AdvisorDocumentStaging } from '../src/advisor/staging/advisor-document-staging.js'
 import { AuditService } from '../src/audit/audit.service.js'
 import { ConflictError } from '../src/common/domain-error.js'
 import { LstbScanService } from '../src/lstb-scan/lstb-scan.service.js'

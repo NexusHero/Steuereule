@@ -3,7 +3,7 @@ import { exchangeRateFromRecord } from '../ch-salary-certificate/salary-certific
 import { isShadowId } from '../common/person-ids.js'
 import { jointPartnerOf } from '../common/read-audit.js'
 import { rentalSurplus, type BusinessEstimateSource, type TaxEstimateStatus } from '../tax-estimate/tax-estimate.service.js'
-import type { MonthlyForecastDto } from './dto/year-preview.dto.js'
+import type { MonthlyForecastDto } from './year-preview.dto.js'
 import type { StandInTaxCaseReader } from './stand-in-tax-case.reader.js'
 import type { YearDraftService } from './year-draft.service.js'
 

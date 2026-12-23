@@ -17,13 +17,13 @@ import baseline from './germanCopy.baseline.json'
 //     and a new German text fails here; real copy goes to the translation files instead.
 
 const SRC = path.resolve(__dirname, '..')
-const SCANNED = ['screens', 'navigation']
+const SCANNED = ['screens', 'navigation', 'routing', 'chat', 'forms', 'household', 'documents']
 
 /** Modules that are German by design, with the reason. Each file says so in its own header too. */
 const DELIBERATELY_GERMAN: Readonly<Record<string, string>> = {
   'screens/legal/texts.ts': 'Impressum, Datenschutzerklärung and AGB are published and binding in German only; the legal screen shows them as they are.',
-  'screens/shared/officialFormNames.ts': 'the names of the official BMF Vordrucke as the printed forms carry them; the tax office only knows the German forms.',
-  'screens/shared/formLineMapping.ts': 'the official Vordruck names and line/Kennziffer references a field lands on, as printed on the German forms.',
+  'documents/officialFormNames.ts': 'the names of the official BMF Vordrucke as the printed forms carry them; the tax office only knows the German forms.',
+  'documents/formLineMapping.ts': 'the official Vordruck names and line/Kennziffer references a field lands on, as printed on the German forms.',
 }
 
 function sourceFiles(dir: string): string[] {
@@ -38,7 +38,9 @@ const describeFinding = ({ kind, text }: GermanCopyFinding): string => `${kind}:
 
 function scan(): Record<string, string[]> {
   const out: Record<string, string[]> = {}
-  for (const file of SCANNED.flatMap((dir) => sourceFiles(path.join(SRC, dir)))) {
+  const files = SCANNED.flatMap((dir) => sourceFiles(path.join(SRC, dir)))
+  files.push(path.join(SRC, 'icons/Glyphs.tsx'))
+  for (const file of files) {
     const relative = path.relative(SRC, file).split(path.sep).join('/')
     if (relative in DELIBERATELY_GERMAN) continue
     const found = findGermanCopy(readFileSync(file, 'utf8'), file.endsWith('.tsx')).map(describeFinding)

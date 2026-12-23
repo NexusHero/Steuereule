@@ -6,7 +6,7 @@ import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { ActiveTimeService } from './active-time.service.js'
-import { ActiveTimeResponseDto, AddActiveTimeDto, SetActiveTimeTrackingDto } from './dto/active-time.dto.js'
+import { ActiveTimeResponseDto, AddActiveTimeDto, SetActiveTimeTrackingDto } from './active-time.dto.js'
 
 /** The active time of the Verlauf's „Ersparnis pro Stunde“ (ADR-0126 §6); only the user, never an assistant, adds or changes it. */
 @ApiTags('aktive-zeit')

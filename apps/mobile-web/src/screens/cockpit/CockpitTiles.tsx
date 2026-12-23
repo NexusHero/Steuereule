@@ -26,8 +26,8 @@ import { declaresSelfEmployment, useSelfEmploymentCapability } from '../../confi
 import { tileStyles } from './tileStyles'
 import { partnerAreasWithMissing, tilesWithMissing, type MissingItem } from './estimateMissing'
 import { TILES, groupTiles, hasAnswersForEntry, isRequiredTile, isSettled, tileHintSeverity, type PartnerFacts, type TileDefinition, type TileFacts, type TileId, type TileStatus } from '../shared/tiles'
-import { DisclosureLabel } from '../shared/Glyphs'
-import { EvenGrid } from '../shared/EvenGrid'
+import { DisclosureLabel } from '../../icons/Glyphs'
+import { EvenGrid } from './EvenGrid'
 import { StatusMark, useTileLayout } from './CockpitStatusMark'
 
 export function useCockpitTileFacts(

@@ -12,8 +12,6 @@
   "src/screens/advisor/OwlInlineMask.tsx -> src/screens/workdays/WorkdaysScreen.tsx",
   "src/screens/advisor/OwlModeWorkbench.tsx -> src/screens/printout/GlassFormPreview.tsx",
   "src/screens/assessment/AssessmentScreen.tsx -> src/screens/history/AssessmentDiffView.tsx",
-  "src/screens/business/BusinessReceiptUpload.tsx -> src/screens/advisor/AdvisorChatPanel.styles.ts",
-  "src/screens/business/BusinessReceiptUpload.tsx -> src/screens/advisor/chat/BookingDraftCard.tsx",
   "src/screens/business/CheckoutPage.tsx -> src/screens/legal/LegalLinks.tsx",
   "src/screens/capital/CapitalScreen.tsx -> src/screens/catalog/CatalogScreen.tsx",
   "src/screens/capital/CapitalScreen.tsx -> src/screens/cockpit/estimateMissing.ts",

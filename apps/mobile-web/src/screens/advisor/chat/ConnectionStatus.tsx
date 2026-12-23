@@ -1,3 +1,4 @@
+import { intlLocale } from '../../../i18n/localeFormat'
 import { Pressable, Text, View, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { describeModelFailure, type AdvisorConnection } from '@steuereule/core'
@@ -72,7 +73,7 @@ export function ConnectionDetails({ view, onRecheck, rechecking }: { readonly vi
   const t = useTheme()
   const { t: tr, i18n } = useTranslation(APP_NS)
   const failure = view.kind === 'model' ? view.connection.failure : undefined
-  const checkedAt = view.kind === 'model' ? new Date(view.connection.checkedAt).toLocaleTimeString(i18n.language.startsWith('de') ? 'de-DE' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : null
+  const checkedAt = view.kind === 'model' ? new Date(view.connection.checkedAt).toLocaleTimeString(intlLocale(i18n.language), { hour: '2-digit', minute: '2-digit' }) : null
   const text = (style: object, key: string, id: string, values: Record<string, string> = {}) => (
     <Text style={style} testID={id}>
       {tr(key, values)}

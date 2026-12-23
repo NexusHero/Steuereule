@@ -2,7 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { CAPITAL_FIELDS, parseCapitalCertificate } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
-import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/dto/parse-receipt.dto.js'
+import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/parse-receipt.dto.js'
 import { DocumentParseRegistry, type DocumentParseStrategy } from '../receipt/parse/document-parse.registry.js'
 import { stageTaxDocument } from './tax-document-drafts.js'
 

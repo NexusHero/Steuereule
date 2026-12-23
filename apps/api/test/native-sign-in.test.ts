@@ -9,8 +9,8 @@ import { memoryAdapter } from 'better-auth/adapters/memory'
 import { APP_PLATFORM_HEADER } from '@steuereule/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildOptions } from '../src/auth/better-auth.js'
-import type { EmailSender } from '../src/auth/email-sender.js'
-import { runInSessionTokenScope } from '../src/auth/hashed-session-token-adapter.js'
+import type { EmailSender } from '../src/mail/email-sender.js'
+import { runInSessionTokenScope } from '../src/session/hashed-session-token-adapter.js'
 import {
   challengeOf,
   NATIVE_SIGN_IN_CHALLENGE_HEADER,

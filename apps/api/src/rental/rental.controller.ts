@@ -13,9 +13,9 @@ import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { ParseRentalFieldPipe } from './parse-rental-field.pipe.js'
 import { RentalService } from './rental.service.js'
-import { PutRentalFieldDto } from './dto/rental-field.dto.js'
-import { PutRentalAddressDto } from './dto/rental-address.dto.js'
-import { RentalResponseDto } from './dto/rental-response.dto.js'
+import { PutRentalFieldDto } from './rental-field.dto.js'
+import { PutRentalAddressDto } from './rental-address.dto.js'
+import { RentalResponseDto } from './rental-response.dto.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 
 @ApiTags('vermietung')

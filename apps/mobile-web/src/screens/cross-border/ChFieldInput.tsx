@@ -6,7 +6,7 @@ import type { PutSalaryCertificateFieldDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CrossBorderScreen.styles'
 import { useState } from 'react'
-import { useCertificateEdit } from '../shared/certificateEdits'
+import { useCertificateEdit } from '../../forms/certificateEdits'
 import { salaryAmountFrom } from './salaryCertificateAmounts'
 
 export function ChFieldInput({

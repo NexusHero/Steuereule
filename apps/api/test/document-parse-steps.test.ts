@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { DEFAULT_AI_TURN_LIMITS, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../src/llm/ai-runtime-config.service.js'
 import type { SingleShotModel, SingleShotOptions, SingleShotPrompt } from '../src/llm/single-shot-model.js'
-import type { ParseReceiptDto } from '../src/receipt/dto/parse-receipt.dto.js'
+import type { ParseReceiptDto } from '../src/receipt/parse-receipt.dto.js'
 import {
   DETERMINISTIC_ENGINE,
   EXTRACTION_TIMEOUT_MS,

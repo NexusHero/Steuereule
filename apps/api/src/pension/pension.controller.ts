@@ -15,9 +15,9 @@ import { LinkService } from '../link/link.service.js'
 import { ParsePersonPipe } from '../link/parse-person.pipe.js'
 import { ParsePensionFieldPipe } from './parse-pension-field.pipe.js'
 import { PensionService } from './pension.service.js'
-import { PutPensionFieldDto } from './dto/pension-field.dto.js'
-import { PutPensionKindDto } from './dto/pension-kind.dto.js'
-import { PensionResponseDto } from './dto/pension-response.dto.js'
+import { PutPensionFieldDto } from './pension-field.dto.js'
+import { PutPensionKindDto } from './pension-kind.dto.js'
+import { PensionResponseDto } from './pension-response.dto.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 
 @ApiTags('rente')

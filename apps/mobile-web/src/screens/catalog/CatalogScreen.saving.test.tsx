@@ -6,7 +6,7 @@ import { act, screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
-import { LeaveGuardProvider, useLeaveGuardHost, type LeaveGuardHost } from '../shared/leaveGuard'
+import { LeaveGuardProvider, useLeaveGuardHost, type LeaveGuardHost } from '../../forms/leaveGuard'
 import { CatalogScreen } from './CatalogScreen'
 
 const TAX_YEAR = 2026

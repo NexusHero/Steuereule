@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
 import { ProfileService } from '../src/profile/profile.service.js'
-import type { PutProfileDto } from '../src/profile/dto/put-profile.dto.js'
+import type { PutProfileDto } from '../src/profile/put-profile.dto.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeProfileRepository } from './fakes/fake-profile.repository.js'
 

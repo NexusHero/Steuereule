@@ -13,7 +13,7 @@ import {
 import { PROVENANCE_REPOSITORY, type ProvenanceRepository } from '../marking/marking.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
 import { TAX_YEAR_REPOSITORY, type TaxYearRepository } from '../tax-year/tax-year.repository.js'
-import type { CockpitStatusDto, CockpitSummaryDto } from './dto/cockpit-summary.dto.js'
+import type { CockpitStatusDto, CockpitSummaryDto } from './cockpit-summary.dto.js'
 import { incomeAnswers } from '../interview/answers.js'
 import type { CrossBorderSalaryStatementRecord } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { crossBorderStatusFromAnswers, salaryRappenFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'

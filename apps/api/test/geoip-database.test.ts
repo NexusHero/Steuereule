@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { lookupCountry, parseGeoIpCsv, type GeoIpRange } from '../src/common/region/geoip-database.js'
-import { parseIPv4 } from '../src/common/region/ip-address.js'
+import { lookupCountry, parseGeoIpCsv, type GeoIpRange } from '../src/region/geoip-database.js'
+import { parseIPv4 } from '../src/region/ip-address.js'
 
 describe('parseGeoIpCsv', () => {
   it('parses well-formed rows into ranges', () => {

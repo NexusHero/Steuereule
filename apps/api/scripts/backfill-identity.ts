@@ -3,7 +3,7 @@
 //   tsx scripts/backfill-identity.ts                  after the release: encrypts what is left
 import { PrismaClient } from '@prisma/client'
 import { schemaFieldEncryption } from '../src/prisma/field-encryption.js'
-import { backfillIdentity, type BackfillPhase } from '../src/auth/identity-backfill.prisma.js'
+import { backfillIdentity, type BackfillPhase } from '../src/prisma/identity-backfill.prisma.js'
 import { publishEmailHashSalt, resolveFieldEncryptionKey } from '../src/prisma/field-encryption-key.js'
 import { createDatabaseAdapter } from '../src/common/database-adapter.js'
 

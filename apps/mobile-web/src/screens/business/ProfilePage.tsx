@@ -13,11 +13,11 @@ import {
 import { Choice } from './Choice'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount } from '../../forms/germanNumber'
 import { localProblem, personParams, type ApiProblem } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness } from './useBusiness'
 import type { BusinessPageProps } from './businessPages'
-import { Bullet } from '../shared/Glyphs'
+import { Bullet } from '../../icons/Glyphs'
 
 const QUESTIONS = ['ownExpertWork', 'employsQualifiedStaff', 'leadsPersonally', 'tradesGoods'] as const
 type QuestionId = (typeof QUESTIONS)[number]

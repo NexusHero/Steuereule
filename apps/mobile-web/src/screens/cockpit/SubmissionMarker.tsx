@@ -14,10 +14,10 @@ import {
 import { APP_NS } from '../../i18n/resources'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { useApiFailureMessage } from '../../net/apiFailure'
-import { todayIso } from '../shared/today'
-import { DisclosureLabel } from '../shared/Glyphs'
+import { todayIso } from '../../household/today'
+import { DisclosureLabel } from '../../icons/Glyphs'
 import { Icon } from '../../icons/Icon'
-import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
+import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 
 export interface SubmissionMarkerProps {
   readonly year: number

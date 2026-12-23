@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AdvisorStreamEvent, AdvisorTopicOutcome, AdvisorTurnRequest, AdvisorTurnResult } from '@steuereule/core'
-import { AdvisorModelSlots } from '../src/ki/advisor-model-slots.js'
+import { AdvisorModelSlots } from '../src/llm/advisor-model-slots.js'
 import { AdvisorTopicGate, type GatedTurn } from '../src/ki/advisor-topic-gate.js'
 import type { AdvisorTopicGuardPort } from '../src/ki/advisor-topic-guard.js'
 import { DEFAULT_AI_TURN_LIMITS, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../src/llm/ai-runtime-config.service.js'

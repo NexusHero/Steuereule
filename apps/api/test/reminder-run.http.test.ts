@@ -3,7 +3,7 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { filingDeadlineFor } from '@steuereule/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { EMAIL_SENDER, type EmailSender } from '../src/auth/email-sender.js'
+import { EMAIL_SENDER, type EmailSender } from '../src/mail/email-sender.js'
 import { FakePrefillSource } from '../src/prefill/fake-prefill-source.js'
 import { PREFILL_REPOSITORY } from '../src/prefill/prefill.repository.js'
 import { PROFILE_REPOSITORY } from '../src/profile/profile.repository.js'

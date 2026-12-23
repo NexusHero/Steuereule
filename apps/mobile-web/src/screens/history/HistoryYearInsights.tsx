@@ -10,7 +10,7 @@ import { joinList } from './historyFormat'
 import { InsightLine } from './InsightLine'
 import { coupleCopy, cutsOfYear, recurringLine, repeatedCutSentence, repeatedCutTitle } from './historyInsights'
 import { usePositionLabel } from '../shared/positionLabels'
-import { DisclosureLabel } from '../shared/Glyphs'
+import { DisclosureLabel } from '../../icons/Glyphs'
 import { StrokeIcon } from '../../icons/StrokeIcon'
 
 /**

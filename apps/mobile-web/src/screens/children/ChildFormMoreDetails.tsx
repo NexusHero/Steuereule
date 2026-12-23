@@ -8,7 +8,7 @@ import { APP_NS } from '../../i18n/resources'
 import { type makeStyles } from './ChildrenScreen.styles'
 import { SpouseRelationshipField } from './SpouseRelationshipField'
 import { type ChildForm } from './useChildForm'
-import { wholeEurosFrom } from '../shared/wholeEuros'
+import { wholeEurosFrom } from '../../forms/wholeEuros'
 
 export interface ChildFormMoreDetailsProps {
   readonly form: ChildForm

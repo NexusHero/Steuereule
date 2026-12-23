@@ -69,7 +69,7 @@ describe('@steuereule/ui dependency rule', () => {
     ['src/components/Button.tsx', '@steuereule/mobile-web'],
     ['src/components/Button.tsx', '@steuereule/mobile-web/src/i18n/resources'],
     ['src/components/Button.tsx', '@steuereule/api'],
-    ['src/components/Button.tsx', '../../../apps/mobile-web/src/screens/shared/tr'],
+    ['src/components/Button.tsx', '../../../apps/mobile-web/src/i18n/tr'],
     ['src/index.ts', '../../core/src/index'],
   ])('a constructed import %s -> %s is reported', (file, specifier) => {
     expect(appImports([{ file, specifier }])).toEqual([`${file} -> ${specifier}`])

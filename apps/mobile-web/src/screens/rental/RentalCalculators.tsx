@@ -5,9 +5,9 @@ import { Feld, Input, useTheme } from '@steuereule/ui'
 import { formatEuro } from '@steuereule/core'
 import type { RentalFieldDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { parseGermanAmount } from '../shared/germanNumber'
-import { integerFrom } from '../shared/integer'
-import { wholeEurosFrom } from '../shared/wholeEuros'
+import { parseGermanAmount } from '../../forms/germanNumber'
+import { integerFrom } from '../../forms/integer'
+import { wholeEurosFrom } from '../../forms/wholeEuros'
 
 type Send = (data: RentalFieldDto) => void
 

@@ -99,7 +99,7 @@
 <tr>
 <td>nodemailer</td>
 <td><code>nodemailer</code></td>
-<td><code>auth/smtp-email-sender.ts</code></td>
+<td><code>mail/smtp-email-sender.ts</code></td>
 </tr>
 <tr>
 <td>better-auth</td>
@@ -114,7 +114,7 @@
 <tr>
 <td>Redis client</td>
 <td><code>ioredis</code></td>
-<td><code>run-log/run-log.redis.ts</code>, <code>advisor/run/advisor-run-log.redis.ts</code>, <code>advisor/advisor.module.ts</code></td>
+<td><code>run-log/run-log.redis.ts</code>, <code>run-log/advisor-run-log.redis.ts</code>, <code>advisor/advisor.module.ts</code></td>
 </tr>
 <tr>
 <td>Playwright</td>
@@ -155,7 +155,7 @@
 <h3 id="4-new-and-cleaned-up-ports"><a class="anchor" href="#4-new-and-cleaned-up-ports" aria-hidden="true" tabindex="-1">#</a>4. New and cleaned-up ports</h3>
 <ul>
 <li><strong><code>SingleShotModel</code></strong> (<code>llm/single-shot-model.ts</code>): one system prompt, one user message, text back, abortable with an <code>AbortSignal</code>. Four users: the parsers for receipts, the wage tax certificate and the Swiss salary certificate, and the topic guard. <code>KiModule</code> derives its factory from <code>CHAT_MODEL_FACTORY</code>, so both resolve a model slot the same way. The dependency is not optional: without a binding, Nest refuses to start.</li>
-<li><strong><code>BearerTokenRepository</code></strong> (<code>auth/bearer-token.repository.ts</code>): three lookups for the guard. The guard still makes every decision itself (expired, revoked, client disabled, no consent).</li>
+<li><strong><code>BearerTokenRepository</code></strong> (<code>session/bearer-token.repository.ts</code>): three lookups for the guard. The guard still makes every decision itself (expired, revoked, client disabled, no consent).</li>
 <li><strong><code>TransactionRunner</code></strong> now lives in <code>common/transaction-runner.ts</code>, apart from <code>PrismaTransactionRunner</code>. Instead of <code>instanceof</code>, the simulation asks the port for <code>rollsBack</code> and <code>isActive()</code>.</li>
 <li><strong>Ports own their types.</strong> <code>DeleteAccountResult</code> is declared in the port <code>account-deletion.repository.ts</code>.</li>
 <li><strong>Tokens without SDK baggage.</strong> <code>ADVISOR_ENGINE</code> is in <code>ki/advisor-engine.token.ts</code>, <code>assertFakeKiNotInProduction</code> in <code>llm/fake-ki-env.ts</code>. Importing them no longer loads LangChain.</li>
@@ -229,7 +229,7 @@ configuration, the model catalog, the connection check, the failure classificati
 <code>ModelCallCounter</code> (<code>llm/model-call-counter.ts</code>); <code>KiModule</code> binds the shared rate-limit storage to it.
 With a direct import of <code>auth</code>, <code>llm</code> joined the module cycle, and the cycle test failed.</li>
 <li><strong><code>run-log/</code></strong>: the run log port with its in-memory and Redis adapters, generic over the event type
-and the run info. <code>advisor/run/advisor-run-log.ts</code> names the owl&#39;s types and keeps the Redis
+and the run info. <code>run-log/advisor-run-log.ts</code> names the owl&#39;s types and keeps the Redis
 namespace and key purpose the log used before, so instances of two releases read each other&#39;s runs.</li>
 </ul>
 <p>The scripted model for the <code>fake</code> provider stays in <code>ki/fake-chat-model.ts</code>, because its script speaks

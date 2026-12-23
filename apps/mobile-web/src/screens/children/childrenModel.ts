@@ -1,5 +1,5 @@
 // The children mask's records and the labels it shows for them.
-import { wholeEurosFrom } from '../shared/wholeEuros'
+import { wholeEurosFrom } from '../../forms/wholeEuros'
 import { type ChildRelationship, type OtherParentStatus } from '@steuereule/core'
 
 /** A typed amount as the whole euros the record keeps („266,48“ → „266“); unreadable or empty is not entered. */

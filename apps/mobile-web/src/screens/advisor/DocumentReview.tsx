@@ -7,9 +7,9 @@ import { useConfirmationControllerGet, type ReceiptResponseDto } from '@steuereu
 import { APP_NS } from '../../i18n/resources'
 import { useReceiptInbox } from '../../lib/receipts/useReceiptInbox'
 import { outcomeOfReceipt } from '../../lib/receipts/receiptOutcome'
-import { useReceiptStatusText } from '../shared/ReceiptOutcomeLines'
-import { ReceiptFormLinks } from '../shared/ReceiptFormLinks'
-import { ReceiptFileModal } from '../shared/ReceiptFileModal'
+import { useReceiptStatusText } from '../../documents/ReceiptOutcomeLines'
+import { ReceiptFormLinks } from '../../documents/ReceiptFormLinks'
+import { ReceiptFileModal } from '../../documents/ReceiptFileModal'
 
 /** Local comparison. Filenames, originals and linked values are never appended to a conversation. */
 export function DocumentReview({ year }: { readonly year: number }) {

@@ -3,7 +3,7 @@ import { assistantAuditSource } from '../audit/audit-source.js'
 import { AuditService } from '../audit/audit.service.js'
 import { ASSISTANT_REPOSITORY, type AssistantRepository } from './assistenten.repository.js'
 import { redirectDestinationOf } from './redirect-destination.js'
-import type { OauthClientInfoDto, ConnectedAssistantDto } from './dto/assistenten.dto.js'
+import type { OauthClientInfoDto, ConnectedAssistantDto } from './assistenten.dto.js'
 
 @Injectable()
 export class AssistantsService {

@@ -8,7 +8,7 @@ import { http, HttpResponse } from 'msw'
 import { isoDateToGerman } from '@steuereule/ui'
 import { renderWithQuery } from '../../../test/test-render'
 import { server } from '../../../test/test-msw-server'
-import { todayIso } from '../shared/today'
+import { todayIso } from '../../household/today'
 import { SubmissionMarker, type SubmissionMarkerProps } from './SubmissionMarker'
 import { confirmAction } from '../../../test/test-confirm'
 

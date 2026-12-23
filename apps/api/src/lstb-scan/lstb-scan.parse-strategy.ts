@@ -26,7 +26,7 @@ import type {
   ParseReceiptResponseDto,
   ParsedLstbResponseDto,
   ParsedReceiptDataDto,
-} from '../receipt/dto/parse-receipt.dto.js'
+} from '../receipt/parse-receipt.dto.js'
 import { DocumentParseRegistry, type DocumentParseStrategy } from '../receipt/parse/document-parse.registry.js'
 import {
   NOTHING_STAGED,

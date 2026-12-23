@@ -21,7 +21,7 @@ import { ADVISOR_REPOSITORY, type AdvisorRepository } from './advisor.repository
 import { AdvisorCaseDigest } from './advisor-case-digest.js'
 import { AdvisorProjectNotes } from './advisor-project-notes.js'
 import { ANSWERING_WINDOW_MS, type OpeningContext } from './advisor-shared.js'
-import type { AdvisorOpeningStateDto } from './dto/advisor-session.dto.js'
+import type { AdvisorOpeningStateDto } from './advisor-session.dto.js'
 
 /** What the user message of an opening says; it is hidden in the chat and only marks the turn. */
 export const OPENING_PLACEHOLDER = 'Neues Gespräch: Bitte eröffne mit deiner Einschätzung meiner Lage.'

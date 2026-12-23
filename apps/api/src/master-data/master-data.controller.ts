@@ -3,7 +3,7 @@ import { ApiConflictResponse, ApiBadRequestResponse, ApiBody, ApiOkResponse, Api
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
-import { PutMasterDataDto, MasterDataResponseDto } from './dto/master-data.dto.js'
+import { PutMasterDataDto, MasterDataResponseDto } from './master-data.dto.js'
 import { MasterDataService } from './master-data.service.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 

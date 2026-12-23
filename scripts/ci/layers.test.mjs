@@ -31,6 +31,8 @@ test('screen, routing, auth and network contracts point in one direction', () =>
   check('auth/session.ts', "import '../lib/native/store'; import '../net/apiFailure'")
   for (const [file, code] of [
     ['screens/a/view.tsx', "import type { Route } from '../../navigation/AppTabs'"],
+    ['chat/Message.tsx', "import '../screens/advisor/OwlModeScreen'"],
+    ['forms/Save.ts', "import('../navigation/AppTabs')"],
     ['routing/routes.ts', "export * from '../screens/funnel/View'"],
     ['lib/native/lock.ts', "import('../../auth/session')"],
     ['net/apiFailure.ts', "export { upload } from '../lib/receipts/failure'"],

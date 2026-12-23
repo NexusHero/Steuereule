@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { unverifiedDeletionNotBefore } from '@steuereule/core'
 import { ACCOUNT_IDENTITY_REPOSITORY, type AccountIdentityRepository } from './account-identity.repository.js'
-import type { AccountVerificationDto } from './dto/account-verification.dto.js'
+import type { AccountVerificationDto } from './account-verification.dto.js'
 
 /** ADR-0030 §2: the in-app warning of a never-verified account reads its deletion floor here. */
 @Injectable()

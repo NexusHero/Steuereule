@@ -11,7 +11,7 @@ import { UserContextGuard } from '../auth/user-context.guard.js'
 import { accountKeyedTracker, LINK_JOIN_THROTTLE } from '../rate-limit/rate-limit.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { LinkService } from './link.service.js'
-import { JoinWithCodeDto, LinkPersonBDto, LinkResponseDto, SetLinkDto } from './dto/link.dto.js'
+import { JoinWithCodeDto, LinkPersonBDto, LinkResponseDto, SetLinkDto } from './link.dto.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 
 @ApiTags('kopplung')

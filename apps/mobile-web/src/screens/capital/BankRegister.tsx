@@ -6,7 +6,7 @@ import { Button, Card, Chip, Feld, Input, useTheme } from '@steuereule/ui'
 import { useCapitalControllerReplaceCertificates, type KapitalResponseDto } from '@steuereule/api-client'
 import { aggregateCertificates, asCents, CAPITAL_FIELDS, CERTIFICATE_LIMIT, euroFromCents, formatEuroCents, isWithheldCapitalTax, type BankCertificate, type CapitalFieldId, type DepotOwner } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
-import { parseGermanCents, wageInputText } from '../shared/germanNumber'
+import { parseGermanCents, wageInputText } from '../../forms/germanNumber'
 
 type Draft = Record<CapitalFieldId, string> & { name: string; inhaber: DepotOwner; receiptId: string | undefined }
 type Statement = NonNullable<KapitalResponseDto['certificates']>[number]

@@ -65,13 +65,13 @@
 </tr>
 <tr>
 <td align="left"><strong>Application</strong></td>
-<td align="left"><code>apps/api/src/&lt;module&gt;/</code>: services, guards, parse strategies and the ports (<code>*.repository.ts</code>, <code>common/transaction-runner.ts</code>, <code>llm/single-shot-model.ts</code>, <code>unlock/payment-provider.ts</code>, <code>auth/email-sender.ts</code>)</td>
+<td align="left"><code>apps/api/src/&lt;module&gt;/</code>: services, guards, parse strategies and the ports (<code>*.repository.ts</code>, <code>common/transaction-runner.ts</code>, <code>llm/single-shot-model.ts</code>, <code>unlock/payment-provider.ts</code>, <code>mail/email-sender.ts</code>)</td>
 <td align="left">core, ports, NestJS</td>
 <td align="left">the database client, external SDKs</td>
 </tr>
 <tr>
 <td align="left"><strong>Adapters</strong></td>
-<td align="left">driving: <code>*.controller.ts</code>, <code>mcp/</code>; driven: <code>*.prisma.ts</code>, <code>prisma/</code>, the LangChain files in <code>ki/</code> and <code>llm/</code>, <code>unlock/stripe-payment-provider.ts</code>, <code>auth/smtp-email-sender.ts</code>, <code>account/export/pdf-renderer.playwright.ts</code>, <code>storage/s3-object-store.ts</code>, <code>storage/gcs-object-store.ts</code></td>
+<td align="left">driving: <code>*.controller.ts</code>, <code>mcp/</code>; driven: <code>*.prisma.ts</code>, <code>prisma/</code>, the LangChain files in <code>ki/</code> and <code>llm/</code>, <code>unlock/stripe-payment-provider.ts</code>, <code>mail/smtp-email-sender.ts</code>, <code>account/export/pdf-renderer.playwright.ts</code>, <code>storage/s3-object-store.ts</code>, <code>storage/gcs-object-store.ts</code></td>
 <td align="left">ports, core, their own SDK</td>
 <td align="left">the SDKs of other adapters</td>
 </tr>

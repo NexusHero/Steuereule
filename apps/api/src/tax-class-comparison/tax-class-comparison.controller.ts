@@ -6,7 +6,7 @@ import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
-import { TaxClassComparisonDto } from './dto/tax-class-comparison.dto.js'
+import { TaxClassComparisonDto } from './tax-class-comparison.dto.js'
 import { TaxClassComparisonService } from './tax-class-comparison.service.js'
 
 const CHURCH_TAX_FACTORS: readonly ChurchTaxFactor[] = [0, 0.08, 0.09]

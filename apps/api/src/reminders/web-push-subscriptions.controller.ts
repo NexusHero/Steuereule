@@ -7,7 +7,7 @@ import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { UnavailableError } from '../common/domain-error.js'
 import { CurrentSessionId } from './current-session-id.decorator.js'
-import { RegisterWebPushSubscriptionDto, UnregisterWebPushSubscriptionDto, WebPushPublicKeyDto } from './dto/web-push-subscription.dto.js'
+import { RegisterWebPushSubscriptionDto, UnregisterWebPushSubscriptionDto, WebPushPublicKeyDto } from './web-push-subscription.dto.js'
 import { WEB_PUSH_SUBSCRIPTION_REPOSITORY, type WebPushSubscriptionRepository } from './web-push-subscription.repository.js'
 import { WEB_PUSH_TRANSPORT, type WebPushTransport } from './web-push-transport.js'
 

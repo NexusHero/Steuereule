@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { IncomingHttpHeaders } from 'node:http'
 import { ACCOUNT_DELETION_REPOSITORY, type AccountDeletionRepository } from './account-deletion.repository.js'
-import type { DeleteAccountRequestDto } from './dto/delete-account-request.dto.js'
-import type { DeleteAccountResponseDto } from './dto/delete-account-response.dto.js'
+import type { DeleteAccountRequestDto } from './delete-account-request.dto.js'
+import type { DeleteAccountResponseDto } from './delete-account-response.dto.js'
 import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from '../auth/auth.tokens.js'
 import { FreshAuthChecker } from '../auth/fresh-auth.js'
 

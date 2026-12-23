@@ -26,7 +26,7 @@ import { classifyApiFailure } from '../../net/apiFailure'
 import { checkoutRefusalOf, priceText, usePaymentConfirmation } from '../shared/usePaymentConfirmation'
 import { StorePurchaseNotice } from '../shared/StorePurchaseNotice'
 import { useStorePurchase } from '../../lib/native/useStorePurchase'
-import { Bullet } from '../shared/Glyphs'
+import { Bullet } from '../../icons/Glyphs'
 import { BackButton } from '../shared/BackButton'
 
 export interface PrintoutScreenProps {

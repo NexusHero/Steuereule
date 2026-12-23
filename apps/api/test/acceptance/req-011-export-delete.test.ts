@@ -7,7 +7,7 @@
 // is why they are split across two files rather than one — keep the split, it maps to
 // the two endpoints. Backend is a single track again (ADR-0015), so there is no longer
 // a second author to coordinate with before editing either file.
-import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
+import { hashSessionToken } from '../../src/session/hashed-session-token-adapter.js'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signInAgain, signUp as signUpAccount, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
 

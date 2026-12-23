@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { AddressSearchRequestDto, AddressSearchResponseDto } from './dto/address-search.dto.js'
+import type { AddressSearchRequestDto, AddressSearchResponseDto } from './address-search.dto.js'
 import type { StreetIndex } from './street-index.js'
 import { STREET_INDEX } from './street-index.provider.js'
 

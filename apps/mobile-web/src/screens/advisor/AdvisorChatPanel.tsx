@@ -1,5 +1,5 @@
 import { AssumptionModels } from '../shared/AssumptionModels'
-import { DecisionEntry } from '../shared/DecisionEntry'
+import { DecisionEntry } from '../../documents/DecisionEntry'
 import { ChatHouseholdSetup } from './ChatHouseholdSetup'
 import { hasHouseholdFacts } from './chatGuidance'
 import { useState } from 'react'
@@ -8,30 +8,30 @@ import { useTranslation } from 'react-i18next'
 import { AiChip, useTheme } from '@steuereule/ui'
 import { modelCompanyList } from '@steuereule/core'
 import { deviceDictationEngine } from '../../lib/dictation/engine'
-import { SummaryDivider } from './chat/ContextRing'
+import { SummaryDivider } from '../../chat/ContextRing'
 import { OwlMark } from '../../marks/OwlMark'
 import { Icon } from '../../icons/Icon'
-import { useStickToBottom } from './chat/useStickToBottom'
+import { useStickToBottom } from '../../chat/useStickToBottom'
 import { APP_NS } from '../../i18n/resources'
-import { makeStyles } from './AdvisorChatPanel.styles'
-import type { AdvisorChatLiveStream, AdvisorChatPanelProps } from './AdvisorChat.types'
-import { liveStream } from './AdvisorChatHelpers'
-import { useAdvisorChat } from './useAdvisorChat'
-import { AdvisorChatMessage } from './AdvisorChatMessage'
-import { AdvisorChatLiveTurn } from './AdvisorChatLiveTurn'
-import { AdvisorChatQuickChips, guidedStart } from './AdvisorChatQuickChips'
-import { AdvisorChatReceiptNotice, AdvisorChatReceiptPanel } from './AdvisorChatReceiptPanel'
-import { AdvisorChatLawSource } from './AdvisorChatLawSource'
-import { AdvisorChatComposer } from './AdvisorChatComposer'
-export { makeStyles } from './AdvisorChatPanel.styles'
+import { makeStyles } from '../../chat/AdvisorChatPanel.styles'
+import type { AdvisorChatLiveStream, AdvisorChatPanelProps } from '../../chat/AdvisorChat.types'
+import { liveStream } from '../../chat/AdvisorChatHelpers'
+import { useAdvisorChat } from '../../chat/useAdvisorChat'
+import { AdvisorChatMessage } from '../../chat/AdvisorChatMessage'
+import { AdvisorChatLiveTurn } from '../../chat/AdvisorChatLiveTurn'
+import { AdvisorChatQuickChips, guidedStart } from '../../chat/AdvisorChatQuickChips'
+import { AdvisorChatReceiptNotice, AdvisorChatReceiptPanel } from '../../chat/AdvisorChatReceiptPanel'
+import { AdvisorChatLawSource } from '../../chat/AdvisorChatLawSource'
+import { AdvisorChatComposer } from '../../chat/AdvisorChatComposer'
+export { makeStyles } from '../../chat/AdvisorChatPanel.styles'
 export type {
   AdvisorChatDrafts,
   AdvisorChatModel,
   AdvisorChatOpening,
   AdvisorChatPanelProps,
   ChatSendOptions,
-} from './AdvisorChat.types'
-export { CHAT_COLUMN_MAX_WIDTH, sendOptionsToDto } from './AdvisorChatHelpers'
+} from '../../chat/AdvisorChat.types'
+export { CHAT_COLUMN_MAX_WIDTH, sendOptionsToDto } from '../../chat/AdvisorChatHelpers'
 
 function useHouseholdPrompt(householdContext: AdvisorChatPanelProps['householdContext'], text: string, styles: ReturnType<typeof makeStyles>, emptyPage: boolean, offer: AdvisorChatPanelProps['householdOffer']) {
   const { t: tr } = useTranslation(APP_NS)
@@ -186,7 +186,7 @@ export function AdvisorChatPanel({
   const composer = (
     <AdvisorChatComposer
       sendBlocked={preflight.ask}
-      simpleStart={preflight.ask || (guidedStart(variant, isEmpty, opening) && quickChips.length > 0 && !chat.chipsExpanded)}
+      simpleStart={preflight.ask || (guidedStart(variant, isEmpty, opening) && !chat.chipsExpanded)}
       chat={chat}
       model={model}
       stream={stream}

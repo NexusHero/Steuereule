@@ -33,7 +33,7 @@ describe('guest retention — against the real server', () => {
     })
     expect(res.status).toBe(200)
     const cookie = res.headers.get('set-cookie')!.split(';')[0]!
-    const { verifyGuestSession } = await import('../../src/auth/guest-session.js')
+    const { verifyGuestSession } = await import('../../src/session/guest-session.js')
     return verifyGuestSession(decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1)), 'guest-retention-secret')!
   }
 

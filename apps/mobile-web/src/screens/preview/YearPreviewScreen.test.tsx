@@ -8,7 +8,7 @@ import type { YearPreviewDto } from '@steuereule/api-client'
 import { noYearPreview, server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
 import { expectFailsClosed, failEveryRequest } from '../../../test/test-every-query-fails'
-import { YearPreviewHint } from '../shared/YearPreviewHint'
+import { YearPreviewHint } from '../cockpit/YearPreviewHint'
 import { YearPreviewScreen } from './YearPreviewScreen'
 
 const ROUTE = '*/v1/steuerjahre/:jahr/vorschau'

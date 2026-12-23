@@ -12,8 +12,8 @@ import {
   useLstbControllerSetSubsidies,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { watchSaveResult } from '../shared/saveFeedback'
-import { InlineLoadFailure } from '../shared/InlineLoadFailure'
+import { watchSaveResult } from '../../forms/saveFeedback'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 import { LineInput, makeStyles } from './ChurchTaxLines'
 
 export interface SubsidyLineProps {

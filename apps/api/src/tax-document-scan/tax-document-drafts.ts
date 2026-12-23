@@ -1,7 +1,7 @@
 import { taxDocumentValue } from '../common/tax-document-value.js'
 import { type Cents, formatEuroCents, euroFromCents, fieldLabel, majorText, receiptFilingYear, type OwlSourceId, type Screen } from '@steuereule/core'
 import type { DocumentDraftField, DocumentStaging } from '../receipt/document-staging.port.js'
-import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedTaxDocumentResponseDto } from '../receipt/dto/parse-receipt.dto.js'
+import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedTaxDocumentResponseDto } from '../receipt/parse-receipt.dto.js'
 import { DETERMINISTIC_ENGINE, NOTHING_STAGED, SCAN_CHECK_NOTE, isFromOcr, noTaxYearReason, stagedDraftsOf, yearConflictOf } from '../receipt/parse/document-parse-steps.js'
 
 /** What a deterministic reader of a German tax document found: the fields of one mask, in its order. */

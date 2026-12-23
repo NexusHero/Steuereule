@@ -2,7 +2,7 @@ import { Global, Module } from '@nestjs/common'
 import { CAPITAL_DRAFTS } from '../capital/capital.repository.js'
 import { AdvisorDrafts } from './advisor-drafts.js'
 import { DOCUMENT_STAGING } from '../receipt/document-staging.port.js'
-import { AdvisorDocumentStaging } from './advisor-document-staging.js'
+import { AdvisorDocumentStaging } from './staging/advisor-document-staging.js'
 import { AdvisorModule } from './advisor.module.js'
 
 /**

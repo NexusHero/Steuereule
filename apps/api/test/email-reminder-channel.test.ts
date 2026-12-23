@@ -1,6 +1,6 @@
 // ADR-0118 §6: the e-mail channel renders the dispatch and hands it to the e-mail seam with the one-click URL.
 import { describe, expect, it, vi } from 'vitest'
-import type { EmailSender, ReminderEmail } from '../src/auth/email-sender.js'
+import type { EmailSender, ReminderEmail } from '../src/mail/email-sender.js'
 import { EmailReminderChannel } from '../src/reminders/email-reminder-channel.js'
 import type { ReminderDispatch } from '../src/reminders/reminder-channel.js'
 

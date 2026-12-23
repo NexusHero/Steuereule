@@ -4,7 +4,7 @@ import {
   resolveGuestSessionSecret,
   signGuestSession,
   verifyGuestSession,
-} from '../src/auth/guest-session.js'
+} from '../src/session/guest-session.js'
 
 describe('signGuestSession / verifyGuestSession', () => {
   it('round-trips a userId signed and verified under the same secret', () => {

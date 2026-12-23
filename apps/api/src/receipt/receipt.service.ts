@@ -10,10 +10,10 @@ import { RECEIPT_REPOSITORY, type ReceiptRecord, type ReceiptRepository } from '
 import { detectAllowedReceiptMimeType, type AllowedReceiptMimeType } from '../storage/magic-bytes.js'
 import { STORAGE_PORT, type StoragePort, type StoredReceiptMeta } from '../storage/storage.port.js'
 import { MALWARE_SCANNER, type MalwareScanner, type ScanVerdict } from '../malware-scan/malware-scanner.js'
-import type { DeleteReceiptResponseDto, ReceiptPageResponseDto, ReceiptResponseDto, ReceiptReviewDto } from './dto/receipt-response.dto.js'
-import type { CreateReceiptDto } from './dto/create-receipt.dto.js'
-import type { SetAssignmentDto } from './dto/set-assignment.dto.js'
-import type { AssignmentDto } from './dto/assignment.dto.js'
+import type { DeleteReceiptResponseDto, ReceiptPageResponseDto, ReceiptResponseDto, ReceiptReviewDto } from './receipt-response.dto.js'
+import type { CreateReceiptDto } from './create-receipt.dto.js'
+import type { SetAssignmentDto } from './set-assignment.dto.js'
+import type { AssignmentDto } from './assignment.dto.js'
 
 /**
  * What one account may store (ADR-0106 D7). Without a bound, one account stored 237 MB in 16 seconds (then into the

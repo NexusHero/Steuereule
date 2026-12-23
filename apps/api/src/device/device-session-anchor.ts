@@ -1,4 +1,4 @@
-import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../auth/session-lifetime.js'
+import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../session/session-lifetime.js'
 import { STEP_UP_WINDOW_MS } from '../auth/step-up-policy.js'
 
 /**

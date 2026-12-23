@@ -77,7 +77,7 @@ RUN rm -rf vitest@* @vitest+* vite@* vite-node@* tinypool@* typescript@* @typesc
 # Static check that the production tree has everything the app imports (a devDependency used at runtime
 # fails here, not at the first request). Imports only; nothing connects to a database.
 WORKDIR /repo/apps/api
-RUN node --import tsx --input-type=module -e "await import('@steuereule/core'); await import('@prisma-keystore/client'); await import('@fastify/cors'); await import('./dist/app.module.js'); await import('./src/auth/identity-backfill.prisma.js')"
+RUN node --import tsx --input-type=module -e "await import('@steuereule/core'); await import('@prisma-keystore/client'); await import('@fastify/cors'); await import('./dist/app.module.js'); await import('./src/prisma/identity-backfill.prisma.js')"
 WORKDIR /repo
 
 FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS runtime

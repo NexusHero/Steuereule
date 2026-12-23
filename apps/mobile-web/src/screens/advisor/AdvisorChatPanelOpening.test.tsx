@@ -54,6 +54,20 @@ describe('AdvisorChatPanel: the owl opens the conversation (ADR-0067 §11)', () 
     expect(onOpenLast).toHaveBeenCalled()
   })
 
+  it('keeps the interview available without offering an empty list of other commands', () => {
+    const onSendMessage = vi.fn()
+    renderPanel({ variant: 'page', quickChips: [], opening: { stage: 'empty' }, onSendMessage })
+    expect(screen.queryByTestId('advisor-chips-more')).toBeNull()
+    fireEvent.click(screen.getByTestId('advisor-opening-start'))
+    expect(onSendMessage).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ skill: 'berater-interview' }))
+  })
+
+  it('formats the last opening in the selected app language', () => {
+    const previous = { stage: 'ready' as const, lastOpeningAt: '2026-11-13T09:00:00.000Z', onOpenLast: vi.fn() }
+    renderInApp(<AdvisorChatPanel messages={[]} quickChips={[]} onSendMessage={vi.fn()} opening={previous} />, { language: 'en' })
+    expect(screen.getByTestId('advisor-opening-last').textContent).toContain('13/11/2026')
+  })
+
   it('shows neither chip once the conversation has messages', () => {
     renderPanel({ messages: [placeholder, opening], opening: { stage: 'empty' } })
     expect(screen.queryByTestId('advisor-opening-start')).toBeNull()

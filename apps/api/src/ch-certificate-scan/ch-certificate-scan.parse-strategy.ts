@@ -22,7 +22,7 @@ import { AI_RUNTIME_CONFIG_SERVICE, type AiRuntimeConfigService, type ResolvedAi
 import { SINGLE_SHOT_MODEL_FACTORY, type SingleShotModelFactory } from '../llm/single-shot-model.js'
 import { checkPiiFree } from '../ki/ki.adapter.js'
 import { LinkService } from '../link/link.service.js'
-import type { ChCertificateFieldDto, ParseReceiptDto, ParseReceiptResponseDto, ParsedChCertificateResponseDto } from '../receipt/dto/parse-receipt.dto.js'
+import type { ChCertificateFieldDto, ParseReceiptDto, ParseReceiptResponseDto, ParsedChCertificateResponseDto } from '../receipt/parse-receipt.dto.js'
 import { DocumentParseRegistry, type DocumentParseStrategy } from '../receipt/parse/document-parse.registry.js'
 import {
   NOTHING_STAGED,

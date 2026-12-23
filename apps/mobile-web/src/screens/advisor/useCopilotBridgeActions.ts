@@ -12,9 +12,9 @@ import {
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { apiErrorStatus, invalidateTaxYear, isApiError } from '@steuereule/api-client'
-import { apiErrorText } from './chat/apiErrorText'
-import { advisorFailureText } from './chat/advisorFailureText'
-import type { CockpitBannerState, CopilotMode, OwlViewMode, StaleConflictState, TileProvenanceKind } from './CopilotBridge.types'
+import { apiErrorText } from '../../chat/apiErrorText'
+import { advisorFailureText } from '../../chat/advisorFailureText'
+import type { CockpitBannerState, CopilotMode, OwlViewMode, StaleConflictState, TileProvenanceKind } from '../../chat/CopilotBridge.types'
 import { acknowledgedValuesFor, bestProvenance, extractStaleConflicts, provenanceAfterApply } from './CopilotBridgeHelpers'
 
 // Account-level conflicts arrive before the field comparison. Read the draft preview

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { runningTaxYear } from '../../config/taxYear'
-import { usePlausibility } from '../../screens/shared/usePlausibility'
+import { usePlausibility } from '../../documents/usePlausibility'
 import { useSubmissionGate } from '../../routing/SubmissionGateContext'
 import type { CockpitStackParamList } from '../../routing/routes'
 

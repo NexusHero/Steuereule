@@ -16,7 +16,7 @@ import { Choice } from './Choice'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Figure, Note, ProblemNote, Section } from './BusinessFrame'
 import { eurosToCents, localProblem, personParams, plainEuro, signedEuro, type ApiProblem } from './businessKit'
-import { parseGermanAmount } from '../shared/germanNumber'
+import { parseGermanAmount } from '../../forms/germanNumber'
 import { attempt, queryProblem, useRefreshBusiness } from './useBusiness'
 import type { BusinessPageProps } from './businessPages'
 

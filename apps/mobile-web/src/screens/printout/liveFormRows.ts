@@ -5,9 +5,9 @@
 import { commuterAllowance, formatEuro, formatEuroCents } from '@steuereule/core'
 import type { Screen } from '@steuereule/core'
 import type { LiveFormDto, LiveFormInstanceDto } from '@steuereule/api-client'
-import { maskTargetForAcroField } from '../shared/formLineMapping'
+import { maskTargetForAcroField } from '../../documents/formLineMapping'
 import type { GlassFormRow, LiveRowContext } from './glassFormTypes'
-import { parseSignedGermanAmount } from '../shared/germanNumber'
+import { parseSignedGermanAmount } from '../../forms/germanNumber'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 type Person = 'A' | 'B'

@@ -1,4 +1,4 @@
-import { OpenBusiness } from '../screens/advisor/BusinessLink'
+import { OpenBusiness } from '../chat/BusinessLink'
 import { guardedRoute } from './guardedRoute'
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'

@@ -1,6 +1,6 @@
 import { providerRetired } from './recovery-key.js'
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
-import { disconnectAssistants } from './oauth-grant-models.js'
+import { disconnectAssistants } from '../session/oauth-grant-models.js'
 import { ENROL_COOKIE } from './passkey-enrolment.js'
 import type { BetterAuthPlugin } from 'better-auth'
 
@@ -132,7 +132,7 @@ export const stepUpPlugin: BetterAuthPlugin = {
  * no longer mint access tokens, and deleting the consent stops the access tokens already issued, because
  * every bearer request re-checks it (ADR-0052 §10). The user links an assistant again afterwards.
  */
-export { OAUTH_GRANT_MODELS } from './oauth-grant-models.js'
+export { OAUTH_GRANT_MODELS } from '../session/oauth-grant-models.js'
 
 export const revokeOauthGrantsOnPasswordChangePlugin: BetterAuthPlugin = {
   id: 'revoke-oauth-grants-on-password-change',

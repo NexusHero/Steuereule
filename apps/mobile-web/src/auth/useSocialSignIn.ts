@@ -8,7 +8,7 @@ import { isNativeApp } from '../lib/native/platform'
 import { browserSignIn } from '../lib/native/browserSignIn'
 import { NATIVE_SIGN_IN_CHALLENGE_HEADER, NATIVE_SIGN_IN_EXCHANGE_PATH, nativeSignInRedirect } from '../lib/native/browserSignInRedirect'
 import { createPkcePair } from '../lib/native/pkce'
-import { sessionTokenStore } from '../lib/native/sessionTokenStore'
+import { sessionTokenStore } from '../lib/session/sessionTokenStore'
 
 export type SocialProvider = 'google' | 'apple'
 

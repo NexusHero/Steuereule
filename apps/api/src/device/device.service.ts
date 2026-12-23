@@ -3,9 +3,9 @@ import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from '../auth/auth.tokens.j
 import { deviceAuthorizationApi } from './device-authorization-api.js'
 import { translateDeviceApiError } from './device-api-error.js'
 import { DEVICE_CODE_REPOSITORY, type DeviceCodeRepository } from './device-code.repository.js'
-import type { DeviceCodeResponseDto } from './dto/device-code-response.dto.js'
-import type { DevicePendingResponseDto } from './dto/device-pending-response.dto.js'
-import { REGION_RESOLVER, type RegionResolver } from '../common/region/region-resolver.js'
+import type { DeviceCodeResponseDto } from './device-code-response.dto.js'
+import type { DevicePendingResponseDto } from './device-pending-response.dto.js'
+import { REGION_RESOLVER, type RegionResolver } from '../region/region-resolver.js'
 import { deviceSessionAnchor } from './device-session-anchor.js'
 
 export const DEVICE_AUTHORIZATION_CLIENT_ID = 'steuereule-web'

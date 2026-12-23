@@ -18,7 +18,7 @@ vi.mock('expo-application', () => ({
 }))
 vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '9.9.9' } } }))
 vi.mock('./platform', () => ({ currentNativePlatform: () => boot.platform }))
-vi.mock('./sessionTokenStore', () => ({
+vi.mock('../session/sessionTokenStore', () => ({
   get sessionTokenStore() {
     return boot.store
   },

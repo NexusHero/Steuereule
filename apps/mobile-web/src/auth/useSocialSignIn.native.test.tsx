@@ -31,7 +31,7 @@ vi.mock('../lib/native/browserSignIn', () => ({
     },
   },
 }))
-vi.mock('../lib/native/sessionTokenStore', () => ({ sessionTokenStore: holder }))
+vi.mock('../lib/session/sessionTokenStore', () => ({ sessionTokenStore: holder }))
 vi.mock('../lib/native/browserSignInRedirect', async (original) => ({
   ...(await original<typeof import('../lib/native/browserSignInRedirect')>()),
   nativeSignInRedirect: () => 'https://www.steuereule.example/app/auth-callback',

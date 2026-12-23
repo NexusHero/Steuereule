@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, Feld, Input, useTheme } from '@steuereule/ui'
 import { taxEstimateEmployee, wageTaxCertificateStatus } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
-import { wholeEurosOrUnreadable } from '../shared/amountField'
+import { wholeEurosOrUnreadable } from '../../forms/amountField'
 import { refundText } from './cockpitFormat'
 
 const labels = { gross: 'guestEstimate.gross', tax: 'guestEstimate.tax', social: 'guestEstimate.social' } as const

@@ -6,7 +6,7 @@ import { APP_NS } from '../../i18n/resources'
 import { makeProfileStyles } from './styles'
 import { formatTaxId, sanitizeTaxNumberInput, countDigits } from '../onboarding/format'
 import type { OnboardingProfile } from '../onboarding/profileMapping'
-import { TaxIdHint } from '../shared/TaxIdHint'
+import { TaxIdHint } from '../../household/TaxIdHint'
 
 interface ProfileEditProps {
   readonly draft: OnboardingProfile

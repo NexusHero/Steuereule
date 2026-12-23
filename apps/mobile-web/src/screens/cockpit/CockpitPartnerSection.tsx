@@ -9,7 +9,7 @@ import type { PartnerAreaParam } from '../../routing/routes'
 import { hasGermanJobToo, tileById, type TileStatus } from '../shared/tiles'
 import { tileStyles } from './tileStyles'
 import { StatusMark, useTileLayout } from './CockpitStatusMark'
-import { EvenGrid } from '../shared/EvenGrid'
+import { EvenGrid } from './EvenGrid'
 
 export interface CockpitPartnerSectionProps {
   readonly year: number

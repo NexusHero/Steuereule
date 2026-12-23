@@ -5,11 +5,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getPrintoutControllerCheckQueryKey, getPrintoutControllerLiveValuesQueryKey, getTaxEstimateControllerGetQueryKey, isApiError, useMasterDataControllerRead, useMasterDataControllerSave } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
-import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
+import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 import { prefillCity } from '../shared/postalCodePrefill'
 import { useConflictResolution } from './useConflictResolution'
 import { compareDraft, decide, type Comparison } from './mergeDraft'
-import { toDraft, zuPutDto, type MasterDataDraft } from '../shared/masterDataMapping'
+import { toDraft, zuPutDto, type MasterDataDraft } from '../../household/masterDataMapping'
 
 function autosaveIssue(draft: MasterDataDraft) {
   const iban = checkIban(draft.iban)

@@ -2,7 +2,7 @@ import { Text, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useCapitalControllerGetMostFavourableCheck, type GuenstigerpruefungDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { InlineLoadFailure } from './InlineLoadFailure'
+import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 
 /** One description of the variant already priced. The difference is never added to the balance here. */
 export function CapitalEstimateNotice({ dto, style }: { readonly dto: GuenstigerpruefungDto; readonly style: TextStyle }) {

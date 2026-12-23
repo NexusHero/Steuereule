@@ -1,14 +1,14 @@
 import { recoveryId, saveRecoveryKey, recoveryEndpoints, recordPasskeyProof } from './recovery-key.js'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { Logger } from '@nestjs/common'
-import { disconnectAssistants } from './oauth-grant-models.js'
+import { disconnectAssistants } from '../session/oauth-grant-models.js'
 import { getCurrentAdapter, queueAfterTransactionHook } from '@better-auth/core/context'
 import { passkey } from '@better-auth/passkey'
 import type { BetterAuthPlugin } from 'better-auth'
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto'
 import { APIError, createAuthEndpoint, getSessionFromCtx } from 'better-auth/api'
 import * as z from 'zod'
-import type { EmailSender } from './email-sender.js'
+import type { EmailSender } from '../mail/email-sender.js'
 import type { ResettableRateLimitStorage } from './rate-limit-storage.js'
 
 const address = z.string().trim().email().max(254).toLowerCase()

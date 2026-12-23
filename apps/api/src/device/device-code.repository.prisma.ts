@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
-import { hashSessionToken } from '../auth/hashed-session-token-adapter.js'
+import { hashSessionToken } from '../session/hashed-session-token-adapter.js'
 import { systemDatabaseClient } from '../common/database-identity.js'
 import type {
   DeviceCodeRepository,

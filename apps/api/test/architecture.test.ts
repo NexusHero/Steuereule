@@ -82,18 +82,28 @@ const BOUNDARIES: readonly Boundary[] = [
     instead: 'Use SingleShotModel (llm/single-shot-model.ts) or the advisor engine port (ADR-0038).',
   },
   { name: 'Stripe', packages: ['stripe'], allowedIn: ['unlock/stripe-payment-provider.ts'], instead: 'Use PaymentProvider (unlock/payment-provider.ts).' },
-  { name: 'nodemailer', packages: ['nodemailer'], allowedIn: ['auth/smtp-email-sender.ts'], instead: 'Use EmailSender (auth/email-sender.ts).' },
+  { name: 'nodemailer', packages: ['nodemailer'], allowedIn: ['mail/smtp-email-sender.ts'], instead: 'Use EmailSender (mail/email-sender.ts).' },
   {
     name: 'better-auth',
     packages: ['better-auth', '@better-auth/'],
-    allowedIn: ['auth/', 'device/'],
-    instead: 'Authentication lives in auth/ and device/; other modules read the user from the request (CurrentUser).',
+    allowedIn: [
+      'auth/',
+      'device/',
+      'session/assistant-grant-lifetime.ts',
+      'session/device-session-cookie.ts',
+      'session/hashed-session-token-adapter.ts',
+      'session/oauth-grant-models.ts',
+      'session/session-absolute-cap.ts',
+      'session/session-list-redaction.ts',
+      'session/session-token-scope.ts',
+    ],
+    instead: 'Use CurrentUser. Only the listed session adapters may import the authentication SDK outside auth/ and device/.',
   },
   { name: 'MCP SDK', packages: ['@modelcontextprotocol/'], allowedIn: ['mcp/'], instead: 'The MCP server is a driving adapter; keep its SDK in mcp/.' },
   {
     name: 'Redis client',
     packages: ['ioredis'],
-    allowedIn: ['run-log/run-log.redis.ts', 'advisor/run/advisor-run-log.redis.ts', 'advisor/advisor.module.ts', 'auth/rate-limit-storage.ts', 'redis/redis-options.ts'],
+    allowedIn: ['run-log/run-log.redis.ts', 'run-log/advisor-run-log.redis.ts', 'advisor/advisor.module.ts', 'auth/rate-limit-storage.ts', 'redis/redis-options.ts'],
     instead: 'Use RunLog (run-log/run-log.ts), or the shared rate-limit storage (auth/rate-limit-storage.ts).',
   },
   { name: 'Playwright', packages: ['playwright-core'], allowedIn: ['account/export/pdf-renderer.playwright.ts'], instead: 'Use PdfRenderer (account/export/pdf-renderer.ts).' },
@@ -303,6 +313,7 @@ describe('apps/api dependency rules', () => {
     ['a port file in llm/ importing LangChain', { from: 'llm/single-shot-model.ts', pkg: '@langchain/core/messages', file: null }],
     ['a Prisma adapter importing LangChain', { from: 'advisor/advisor.repository.prisma.ts', pkg: '@langchain/openai', file: null }],
     ['a service importing Stripe', { from: 'unlock/unlock.service.ts', pkg: 'stripe', file: null }],
+    ['a session policy outside the adapters', { from: 'session/session-lifetime.ts', pkg: 'better-auth', file: null }],
     ['a feature module importing better-auth', { from: 'cockpit/cockpit.controller.ts', pkg: 'better-auth/node', file: null }],
     ['a service importing the MCP SDK', { from: 'advisor/advisor.service.ts', pkg: '@modelcontextprotocol/sdk/server/mcp.js', file: null }],
     ['a service opening a Redis connection', { from: 'advisor/advisor.service.ts', pkg: 'ioredis', file: null }],
@@ -333,6 +344,10 @@ describe('apps/api dependency rules', () => {
   // composition root (AdvisorPortsModule, TaxEstimatePortsModule), is how a module reaches one above it.
   it('no module is on a cycle of the module graph (ADR-0102)', () => {
     expect(moduleCycles(moduleEdges(imports))).toEqual([])
+  })
+
+  it.each(['mail', 'region'])('%s is independent of the consuming feature modules', (owner) => {
+    expect(moduleEdges(imports).filter((edge) => edge.startsWith(owner + ' -> '))).toEqual([])
   })
 
   it('personal-data is a leaf: it imports no feature module', () => {

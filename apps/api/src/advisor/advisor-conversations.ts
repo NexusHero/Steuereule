@@ -8,12 +8,12 @@ import {
   transcriptForSummary,
 } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
-import { ModelCallTiers } from './model-call-tier.js'
+import { ModelCallTiers } from '../unlock/model-call-tier.js'
 import { AuditService } from '../audit/audit.service.js'
 import { ADVISOR_ENGINE } from '../ki/advisor-engine.token.js'
 import { ConflictError, NotFoundError } from '../common/domain-error.js'
 import { ADVISOR_REPOSITORY, type AdvisorConversationRecord, type AdvisorRepository } from './advisor.repository.js'
-import type { AdvisorContextDto, AdvisorConversationDto, AdvisorSearchHitDto } from './dto/advisor-conversation.dto.js'
+import type { AdvisorContextDto, AdvisorConversationDto, AdvisorSearchHitDto } from './advisor-conversation.dto.js'
 import { PreparedAdvisorTurn, MAX_CONVERSATIONS_PER_YEAR, titleFrom, liveMessages, historySources, contextOf, SEARCH_MIN_CHARS, SEARCH_MAX_HITS, searchKey, snippetAround, toConversationDto } from './advisor-shared.js'
 import { AdvisorCaseDigest } from './advisor-case-digest.js'
 

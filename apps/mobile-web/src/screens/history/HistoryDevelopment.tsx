@@ -38,7 +38,7 @@ import { ActiveTimeNotice } from '../shared/ActiveTimeNotice'
 import { HistoryChips } from './HistoryChips'
 import type { AnalysisMetric, HistoryView } from './historyAnalysis'
 import { formatNumberIn } from '../../i18n/localeFormat'
-import { DisclosureLabel } from '../shared/Glyphs'
+import { DisclosureLabel } from '../../icons/Glyphs'
 
 export interface HistoryDevelopmentProps {
   readonly onViewChange?: () => void

@@ -15,7 +15,7 @@ import {
   upgradeProvenance,
   upsertReceiptResult,
 } from './CopilotBridgeHelpers'
-import type { ChatReceiptResult } from './CopilotBridge.types'
+import type { ChatReceiptResult } from '../../chat/CopilotBridge.types'
 
 describe('the streams of the conversations', () => {
   it('patches one field of one conversation, and keeps the same object when nothing changed', () => {
