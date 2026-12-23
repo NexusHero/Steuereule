@@ -137,9 +137,9 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
           <EmployerLine taxYear={taxYear} params={params} track={(p) => trackField('arbeitgeber', p)} />
         </View>
         <View style={bp === 'l' ? { flexGrow: 1, flexBasis: 370 } : undefined}>
-          <ChurchTaxLines taxYear={taxYear} params={params} track={(p) => trackField('kirchensteuer', p)} />
+          <ChurchTaxLines taxYear={taxYear} params={params} track={trackField} />
           <SubsidyLine taxYear={taxYear} params={params} track={(p) => trackField('zuschuesse', p)} />
-          <SocialInsuranceLines hasTotal={hasSocialTotal(response, typed)} taxYear={taxYear} params={params} track={(p) => trackField('zeilen', p)} />
+          <SocialInsuranceLines hasTotal={hasSocialTotal(response, typed)} taxYear={taxYear} params={params} track={trackField} />
         </View>
       </View>
 

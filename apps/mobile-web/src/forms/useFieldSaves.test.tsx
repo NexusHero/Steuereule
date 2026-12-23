@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { patchQueue } from './certificateEdits'
 import { useFieldSaves } from './useFieldSaves'
 
 it('waits for the last outstanding field repair before allowing a strict exit', async () => {
@@ -34,4 +35,20 @@ it('does not let an older completion override a newer save of the same field', a
   })
   await act(async () => resolveOlder())
   expect(result.current.saveError).toMatchObject({ message: 'latest value failed' })
+})
+
+it('keeps a patch failure visible until the queue has saved that field too', async () => {
+  const { result } = renderHook(() => useFieldSaves({ requireSuccess: true }))
+  const queue = patchQueue<{ premium?: number; pension?: number }>()
+  const save = vi.fn().mockRejectedValueOnce(new Error('premium')).mockResolvedValue(undefined)
+  await act(async () => {
+    result.current.trackField('provision', queue.enqueue({ premium: 12 }, save), queue)
+    result.current.trackField('provision', queue.enqueue({ pension: 80 }, save), queue)
+  })
+  expect(result.current.saveError).toMatchObject({ message: 'premium' })
+  await act(async () => {
+    result.current.trackField('provision', queue.retry(save)!, queue)
+  })
+  expect(save).toHaveBeenLastCalledWith({ premium: 12 })
+  expect(result.current.saveError).toBeNull()
 })

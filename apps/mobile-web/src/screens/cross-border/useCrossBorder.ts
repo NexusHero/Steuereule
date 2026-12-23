@@ -137,8 +137,8 @@ export function useCrossBorder(taxYear: number, forPartner: boolean) {
   const writeProvision = (data: PutProvisionDto) => setProvision.mutateAsync({ jahr: taxYear, data, ...person })
   const writeNGre = (data: PutNGreDto) => setNGre.mutateAsync({ jahr: taxYear, data, ...person })
 
-  function save(key: string, operation?: Promise<void>) {
-    if (operation) trackField(key, watchSaveResult(operation).then(invalidateCertificate))
+  function save(key: string, operation?: Promise<void>, queue?: { hasFailures(): boolean }) {
+    if (operation) trackField(key, watchSaveResult(operation).then(invalidateCertificate), queue)
   }
 
   function onSetField(vars: SetFieldVars) {
@@ -147,14 +147,14 @@ export function useCrossBorder(taxYear: number, forPartner: boolean) {
     save('feld:' + vars.feld, queue.enqueue(vars, writeField))
   }
   const onSetExchangeRate = (vars: SetExchangeRateVars) => save('rate', queues.rate.enqueue(vars, writeRate))
-  const onSetProvision = (data: PutProvisionDto) => save('provision', queues.provision.enqueue(data, writeProvision))
-  const onSetNGre = (data: PutNGreDto) => save('nGre', queues.nGre.enqueue(data, writeNGre))
+  const onSetProvision = (data: PutProvisionDto) => save('provision', queues.provision.enqueue(data, writeProvision), queues.provision)
+  const onSetNGre = (data: PutNGreDto) => save('nGre', queues.nGre.enqueue(data, writeNGre), queues.nGre)
 
   function retryFailed() {
     for (const [id, queue] of queues.fields) save('feld:' + id, queue.retry(writeField))
     save('rate', queues.rate.retry(writeRate))
-    save('provision', queues.provision.retry(writeProvision))
-    save('nGre', queues.nGre.retry(writeNGre))
+    save('provision', queues.provision.retry(writeProvision), queues.provision)
+    save('nGre', queues.nGre.retry(writeNGre), queues.nGre)
   }
 
   return {

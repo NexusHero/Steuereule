@@ -58,7 +58,7 @@ export function WageColumnEditor({ stored, params, track, taxYear, close }: Soci
     setError(null)
     const result = watchSaveResult(save.mutateAsync({ jahr: taxYear, data: { wageColumns }, ...(params ? { params } : {}) }))
       .then(async () => { await invalidateTaxYear(client, taxYear); close() })
-    track(result)
+    track('wageColumns', result)
     void result.catch(showFailure)
   }
   function submit() {

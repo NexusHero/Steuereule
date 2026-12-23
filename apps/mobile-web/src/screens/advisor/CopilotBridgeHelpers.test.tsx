@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AdvisorActionProposal } from '@steuereule/core'
 import {
   IDLE_STREAM,
-  PENDING_CONVERSATION,
+  pendingConversation,
   abortPlan,
   acknowledgedValuesFor,
   answeringIds,
@@ -29,14 +29,14 @@ describe('the streams of the conversations', () => {
 
   it('moves the pending answer to the conversation the server opened', () => {
     const pending = { ...IDLE_STREAM, streaming: true }
-    expect(streamsMovedFromPending({ [PENDING_CONVERSATION]: pending, c2: IDLE_STREAM }, 'c1')).toEqual({ c1: pending, c2: IDLE_STREAM })
+    expect(streamsMovedFromPending({ [pendingConversation(2025)]: pending, c2: IDLE_STREAM }, 'c1', pendingConversation(2025))).toEqual({ c1: pending, c2: IDLE_STREAM })
     const none = { c2: IDLE_STREAM }
-    expect(streamsMovedFromPending(none, 'c1')).toBe(none)
+    expect(streamsMovedFromPending(none, 'c1', pendingConversation(2025))).toBe(none)
   })
 
   it('lists the conversations that are answering, never the pending one', () => {
     const on = { ...IDLE_STREAM, streaming: true }
-    expect(answeringIds({ a: on, b: IDLE_STREAM, [PENDING_CONVERSATION]: on })).toEqual(['a'])
+    expect(answeringIds({ a: on, b: IDLE_STREAM, [pendingConversation(2025)]: on })).toEqual(['a'])
   })
 })
 

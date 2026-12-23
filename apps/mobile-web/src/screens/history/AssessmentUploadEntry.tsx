@@ -8,7 +8,6 @@ import { CreateReceiptDtoKind, getYearHistoryControllerGetQueryKey, type ParsedA
 import { APP_NS } from '../../i18n/resources'
 import { ReceiptPickerButton } from '../../documents/ReceiptPickerButton'
 import { useReceiptReader } from '../../lib/receipts/useReceiptReader'
-import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 import { useReceiptStatusText } from '../../documents/ReceiptOutcomeLines'
 import { usePositionLabel } from '../shared/positionLabels'
 import { germanDate, joinList } from './historyFormat'
@@ -52,7 +51,6 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
     try {
       const upload = await reader.storeAndRead(file, document === 'steuerbescheid' ? CreateReceiptDtoKind.Steuerbescheid : CreateReceiptDtoKind.Sonstiges, setKey)
       if (!upload.stored) {
-        triggerSaveErrorHaptic()
         setError(upload.error)
         return
       }

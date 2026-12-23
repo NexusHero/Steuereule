@@ -126,6 +126,18 @@ describe('conversations answer side by side (#503)', () => {
     vi.unstubAllGlobals()
   })
 
+  it('never assigns a pending answer to the default conversation of a different year', async () => {
+    answerPerConversation({})
+    render(<Harness><Probe /></Harness>)
+    act(() => screen.getByTestId('send').click())
+    await waitFor(() => expect(screen.getByTestId('text').textContent).toBe('ohne Gespräch '))
+    act(() => screen.getByTestId('year-outside').click())
+    act(() => screen.getByTestId('adopt').click())
+    expect(screen.getByTestId('text').textContent).toBe('')
+    expect(screen.getByTestId('streaming').textContent).toBe('false')
+    expect(screen.getByTestId('answering').textContent).toBe('')
+  })
+
   it('moves an answer asked before the conversation was known to that conversation', async () => {
     answerPerConversation({})
     render(

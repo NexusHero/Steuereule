@@ -60,7 +60,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
     flushHeld: () => {
       if (!commitAll(edits)) return false
       const retry = queue.retry(write)
-      if (retry) trackField('amounts', retry)
+      if (retry) trackField('amounts', retry, queue)
       return true
     },
   })
@@ -106,7 +106,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   }
 
   function send(field: CapitalFieldId, data: KapitalFeldDto) {
-    trackField('amounts', queue.enqueue({ [field]: data }, write))
+    trackField('amounts', queue.enqueue({ [field]: data }, write), queue)
   }
 
   async function write(values: Partial<Record<CapitalFieldId, KapitalFeldDto>>) {

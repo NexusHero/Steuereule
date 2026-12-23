@@ -1,7 +1,8 @@
 import { useCallback, useRef } from 'react'
 import { usePendingMutations, type PendingMutationsOptions } from './usePendingMutations'
 
-/** Wait for all writes on exit. Only the latest attempt for each field can change its error (WEB-12). */
+// A late response for a replaced value must not hide a failure of its replacement (WEB-12).
+// A serial patch queue instead owns several fields, and knows which ones still need a retry.
 export function useFieldSaves(options?: PendingMutationsOptions) {
   const saves = usePendingMutations(options)
   const { track, clearSaveError } = saves
@@ -9,17 +10,18 @@ export function useFieldSaves(options?: PendingMutationsOptions) {
   const latest = useRef(new Map<string, Promise<unknown>>())
 
   const trackField = useCallback(
-    (field: string, promise: Promise<unknown>) => {
-      latest.current.set(field, promise)
+    (field: string, promise: Promise<unknown>, queue?: { hasFailures(): boolean }) => {
+      if (!queue) latest.current.set(field, promise)
       track(
         promise.then(
           () => {
-            if (latest.current.get(field) !== promise) return
+            if (!queue && latest.current.get(field) !== promise) return
             latest.current.delete(field)
+            if (queue?.hasFailures()) return
             if (failed.current.delete(field) && failed.current.size === 0) clearSaveError()
           },
           (error: unknown) => {
-            if (latest.current.get(field) !== promise) return
+            if (!queue && latest.current.get(field) !== promise) return
             latest.current.delete(field)
             failed.current.add(field)
             throw error
@@ -29,5 +31,5 @@ export function useFieldSaves(options?: PendingMutationsOptions) {
     },
     [track, clearSaveError],
   )
-  return { ...saves, trackField }
+  return { trackField, flushThen: saves.flushThen, saveFailed: saves.saveFailed, saveError: saves.saveError }
 }

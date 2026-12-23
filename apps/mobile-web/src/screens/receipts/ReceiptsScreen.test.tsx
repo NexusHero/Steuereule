@@ -494,8 +494,9 @@ describe('BelegeScreen', () => {
     fireEvent.click(retry)
     await waitFor(() => expect(uploads).toBe(3))
     const bodies = fetches.mock.calls.filter(([url]) => String(url).endsWith('/v1/belege/upload')).map(([, init]) => init?.body as FormData)
-    expect(bodies.map(body => (body.get('file') as File).size)).toEqual([8, 12, 12])
     fetches.mockRestore()
+    expect(bodies.map(body => (body.get('file') as File).size)).toEqual([8, 12, 12])
+    expect(bodies.map(body => body.get('resume'))).toEqual([null, null, 'true'])
     await waitFor(() => expect(screen.queryByTestId('belege-upload-retry-2')).toBeNull())
   })
 

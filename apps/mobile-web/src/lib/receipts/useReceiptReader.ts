@@ -12,6 +12,7 @@ import {
 } from '@steuereule/api-client'
 import { printedPersonDetails, type DetectedDocumentKind } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
+import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 import { detectDocumentMimeType } from '../documentOcr'
 import { UnreadableReceiptFile } from '../../net/uploadFailure'
 import { storeReceipt } from './storeReceipt'
@@ -38,7 +39,7 @@ type UploadResult =
 
 export interface ReceiptReader {
   /** Publishes the original's ID before reading. Once stored, retry with read and that same ID. */
-  readonly storeAndRead: (file: File, kind: CreateReceiptDtoKind, onStored: (id: string) => void) => Promise<UploadResult>
+  readonly storeAndRead: (file: File, kind: CreateReceiptDtoKind, onStored?: (id: string) => void, resume?: boolean) => Promise<UploadResult>
   readonly entries: Readonly<Record<string, ReceiptReadEntry>>
   /** Reads a file (stored first unless `receiptId` says it already is) and stages its drafts. */
   readonly read: (key: string, file: File, receiptId?: string | null) => Promise<CaptureResult>
@@ -115,19 +116,22 @@ export function useReceiptReader({ taxYear, context = {} }: { readonly taxYear: 
   const read = useCallback((key: string, file: File, receiptId?: string | null) => run(key, file, receiptId), [run])
 
   const storeAndRead = useCallback<ReceiptReader['storeAndRead']>(
-    async (file, kind, onStored) => {
+    async (file, kind, onStored, resume) => {
       if (detectDocumentMimeType(new Uint8Array(0), file.type, file.name.normalize('NFC')) === null) {
+        triggerSaveErrorHaptic()
         return { stored: false, error: tr('belege.upload.errorUnsupported'), retry: false }
       }
-      const stored = await storeReceipt(file, kind)
+      const stored = await storeReceipt(file, kind, resume)
       if (!stored.ok) {
+        triggerSaveErrorHaptic()
         const error = apiFailureMessage(stored.error, tr, { offline: tr('belege.upload.errorFailed') })
         return { stored: false, error, retry: !(stored.error instanceof UnreadableReceiptFile) }
       }
-      onStored(stored.id)
+      onStored?.(stored.id)
+      void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
       return { stored: true, result: await read(stored.id, file, stored.id) }
     },
-    [read, tr],
+    [queryClient, read, tr],
   )
 
   const choose = useCallback(

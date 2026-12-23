@@ -472,10 +472,19 @@ export class AdvisorDrafts {
     return actionIds
   }
 
-  private checkBatch(drafts: readonly ResolvedDraft[], consent: boolean) {
+  private async resolveBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto, consent: boolean, mode: 'preview' | 'apply') {
+    const resolve = async ({ actionId, reviewedBooking }: ApplyBatchActionsDto['drafts'][number]) =>
+      this.reviewedDraft(await this.resolveDraft(userId, taxYear, actionId), reviewedBooking, taxYear, dto.drafts.length)
+    // Report the first invalid selection in input order, even when preview lookups finish out of order.
+    // Inside the transaction we can stop reading at the first conflict.
+    const previews = mode === 'preview' ? await Promise.allSettled(dto.drafts.map(resolve)) : null
+    const drafts: ResolvedDraft[] = []
     const targetKeys = new Set<string>()
     const alternativeKeys = new Set<string>()
-    for (const draft of drafts) {
+    for (const [index, item] of dto.drafts.entries()) {
+      const preview = previews?.[index]
+      if (preview?.status === 'rejected') throw preview.reason
+      const draft = preview ? preview.value : await resolve(item)
       this.assertActionApplicable(draft.action, consent)
       const targetKey = this.targetKeyOf(draft.action)
       if (targetKeys.has(targetKey)) {
@@ -489,17 +498,16 @@ export class AdvisorDrafts {
         }
         alternativeKeys.add(alternativeKey)
       }
+      drafts.push(draft)
     }
-
     this.checkWrites(drafts.map(draft => draft.action))
+    return drafts
   }
 
   async previewBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto) {
     this.batchActionIds(dto)
     const consent = await this.personalDataConsent.hasConsent(userId)
-    const drafts = await Promise.all(dto.drafts.map(async ({ actionId, reviewedBooking }) =>
-      this.reviewedDraft(await this.resolveDraft(userId, taxYear, actionId), reviewedBooking, taxYear, dto.drafts.length)))
-    this.checkBatch(drafts, consent)
+    const drafts = await this.resolveBatch(userId, taxYear, dto, consent, 'preview')
     const actions = drafts.map((draft) => draft.action)
     if (!this.previewer || actions.some((action) => isNewRecordId(action.instance))) return { kind: 'not-computable' }
     const conflicts = await this.collectStaleConflicts(taxYear, drafts.map((draft) => ({
@@ -515,14 +523,10 @@ export class AdvisorDrafts {
   /** Apply as one transaction, checking all stale fields before writing any. */
   async applyBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto): Promise<ApplyBatchActionsResponseDto> {
     const actionIds = this.batchActionIds(dto)
-    const consent = await this.personalDataConsent.hasConsent(userId)
     const effects = dto.drafts.some((item) => item.reviewedBooking !== undefined) ? [] : await this.previewConfirmedEffects(userId, taxYear, actionIds)
     return this.transactions.run(async () => {
-      const drafts: ResolvedDraft[] = []
-      for (const { actionId, reviewedBooking } of dto.drafts) {
-        drafts.push(this.reviewedDraft(await this.resolveDraft(userId, taxYear, actionId), reviewedBooking, taxYear, dto.drafts.length))
-      }
-      this.checkBatch(drafts, consent)
+      const consent = await this.personalDataConsent.hasConsent(userId)
+      const drafts = await this.resolveBatch(userId, taxYear, dto, consent, 'apply')
 
       // Rows the owl prepared as new are created now, once per answer and placeholder (ADR-0091).
       const created = await this.createNewRecords(taxYear, drafts)

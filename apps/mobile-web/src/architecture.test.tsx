@@ -64,8 +64,7 @@ function areaOf(file: string): string | null {
   if (!file.startsWith(SCREENS)) return null
   const rest = file.slice(SCREENS.length).split('/')
   if (rest.length > 1) return rest[0]!
-  // A file directly in `screens/`: `RegistrationScreen.tsx` belongs to the `registration/` area;
-  // one without such a folder (`SplashScreen.tsx`) is an area of its own.
+  // A root screen and the folder holding its parts must count as a single area.
   const name = rest[0]!.replace(/\.tsx?$/, '')
   const folder = name.replace(/Screen$/, '').replace(/^./, (first) => first.toLowerCase())
   return fs.existsSync(path.join(SRC, 'screens', folder)) ? folder : name

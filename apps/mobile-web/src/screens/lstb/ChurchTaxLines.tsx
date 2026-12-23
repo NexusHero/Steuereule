@@ -21,8 +21,7 @@ type Line = keyof LstbChurchTaxDto
 export interface ChurchTaxLinesProps {
   readonly taxYear: number
   readonly params: { readonly person: 'B' } | undefined
-  /** usePendingMutations().track of the screen, so leaving waits for the save and shows a failure. */
-  readonly track: (promise: Promise<unknown>) => void
+  readonly track: (line: Line, promise: Promise<unknown>) => void
 }
 
 /** LStB Zeilen 6 und 7 (#450 Teil 6F, ADR-0063): optional, next to the three required fields. */
@@ -41,6 +40,7 @@ export function ChurchTaxLines({ taxYear, params, track }: ChurchTaxLinesProps) 
     if (stored[line] === value) return
     const data: LstbChurchTaxDto = { ...stored, [line]: value }
     track(
+      line,
       watchSaveResult(save.mutateAsync({ jahr: taxYear, data, ...(params ? { params } : {}) })).then(() => {
         void queryClient.invalidateQueries({ queryKey: getLstbControllerGetChurchTaxQueryKey(taxYear, params) })
         void queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(taxYear) })

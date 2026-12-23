@@ -1,20 +1,16 @@
 import { useState } from 'react'
 import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { useQueryClient } from '@tanstack/react-query'
 import { useTheme } from '@steuereule/ui'
-import { CreateReceiptDtoKind, getReceiptControllerListQueryKey } from '@steuereule/api-client'
+import { CreateReceiptDtoKind } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { ReceiptPickerButton } from '../../documents/ReceiptPickerButton'
-import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 import { type ReceiptReader } from '../../lib/receipts/useReceiptReader'
 
-/** Stores a file in the Belege inbox; the caller reads it right after (ADR-0097 §4). Null when it could not be stored. */
 /** The tax assessment has its own kind and folder: a quiet second way in, inside the upload bar. */
 export function BescheidPicker({ reader, year }: { readonly reader: ReceiptReader; readonly year: number }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const queryClient = useQueryClient()
   const [checking, setChecking] = useState(false)
   const [checkResult, setCheckResult] = useState<{ readonly kind: 'ok' | 'error'; readonly text: string } | null>(null)
 
@@ -23,11 +19,8 @@ export function BescheidPicker({ reader, year }: { readonly reader: ReceiptReade
     setCheckResult(null)
     setChecking(true)
     try {
-      const upload = await reader.storeAndRead(file, CreateReceiptDtoKind.Steuerbescheid, () => {
-        void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
-      })
+      const upload = await reader.storeAndRead(file, CreateReceiptDtoKind.Steuerbescheid)
       if (!upload.stored) {
-        triggerSaveErrorHaptic()
         setCheckResult({ kind: 'error', text: upload.error })
         return
       }

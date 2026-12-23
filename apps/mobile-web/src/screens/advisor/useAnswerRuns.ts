@@ -27,7 +27,7 @@ import { advisorFailureText } from '../../chat/advisorFailureText'
 import type { AbortedTurn, AdvisorPlanView, SendStreamingOptions, StreamOutcome } from '../../chat/CopilotBridge.types'
 import {
   IDLE_STREAM,
-  PENDING_CONVERSATION,
+  pendingConversation,
   abortPlan,
   answeringIds,
   settledIds,
@@ -49,6 +49,7 @@ export interface UseAnswerRunsInput {
 
 /** The answers of every conversation: what is streamed, stopped or failed, and following their runs. */
 export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open: openConversation }: UseAnswerRunsInput) {
+  const pendingKey = pendingConversation(taxYear)
   const { conversationId, defaultConversationId, conversationIdRef, keyOfOpen } = openConversation
   const queryClient = useQueryClient()
   const { t: tr } = useTranslation(APP_NS)
@@ -88,22 +89,22 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
     [keyOfOpen],
   )
   const { setChatError: setOpenChatError, setAbortedTurn: setOpenAbortedTurn } = useMemo(() => settersFor(openScope), [settersFor, openScope])
-  const { streaming, streamSteps, streamedText, streamedReasoning, chatError, abortedTurn, plan, pendingUserMessage, reconnecting, chatOffline = false } = streams[conversationId ?? defaultConversationId ?? PENDING_CONVERSATION] ?? IDLE_STREAM
+  const { streaming, streamSteps, streamedText, streamedReasoning, chatError, abortedTurn, plan, pendingUserMessage, reconnecting, chatOffline = false } = streams[conversationId ?? defaultConversationId ?? pendingKey] ?? IDLE_STREAM
   const answeringConversationIds = useMemo(() => answeringIds(streams), [streams])
   const settledConversationIds = useMemo(() => settledIds(streams), [streams])
 
   /** What was asked before the server's conversation was known moves there: its answer, its run, its stop. */
   const moveAnswersFromPending = useCallback((id: string) => {
-    for (const scope of scopesRef.current) if (scope.key === PENDING_CONVERSATION) scope.key = id
+    for (const scope of scopesRef.current) if (scope.key === pendingKey) scope.key = id
     for (const registry of [controllersRef.current, runsRef.current] as Map<string, unknown>[]) {
-      const entry = registry.get(PENDING_CONVERSATION)
+      const entry = registry.get(pendingKey)
       if (entry !== undefined) {
-        registry.delete(PENDING_CONVERSATION)
+        registry.delete(pendingKey)
         registry.set(id, entry)
       }
     }
-    setStreams((prev) => streamsMovedFromPending(prev, id))
-  }, [])
+    setStreams((prev) => streamsMovedFromPending(prev, id, pendingKey))
+  }, [pendingKey])
   const resumedRunsRef = useRef<Set<string>>(new Set())
 
   /**
@@ -309,7 +310,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
         let runId = run.id
         if (runId === null) {
           // Stopped before the first event arrived: the session knows which answer is running.
-          const session = await advisorControllerGetSession(taxYear, key === PENDING_CONVERSATION ? undefined : { conversationId: key })
+          const session = await advisorControllerGetSession(taxYear, key === pendingKey ? undefined : { conversationId: key })
           const running = session.data.messages.find((m) => m.status === 'streaming')
           runId = running?.runId ?? null
         }
@@ -320,7 +321,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
         await queryClient.invalidateQueries({ queryKey: getAdvisorControllerGetSessionQueryKey(taxYear) })
       }
     })()
-  }, [keyOfOpen, queryClient, taxYear])
+  }, [keyOfOpen, pendingKey, queryClient, taxYear])
 
   return {
     streaming,

@@ -6,7 +6,7 @@ import { FlatList, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Chip, Pill, useTheme, useBreakpoint } from '@steuereule/ui'
-import { CreateReceiptDtoKind, useReceiptControllerDelete, getReceiptControllerListQueryKey, type ReceiptResponseDto, invalidateTaxYear } from '@steuereule/api-client'
+import { CreateReceiptDtoKind, useReceiptControllerDelete, type ReceiptResponseDto, invalidateTaxYear } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { FolderUpload } from './FolderUpload'
 import { EvidenceReview } from './EvidenceReview'
@@ -246,7 +246,6 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const s = makeStyles(t)
-  const queryClient = useQueryClient()
   const [uploading, setUploading] = useState(false)
   type BatchEntry = { name: string; error?: string; retry?: File; stored?: boolean; read?: boolean }
   const [results, setResults] = useState<Record<number, BatchEntry>>({})
@@ -270,10 +269,8 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
         const upload = await reader.storeAndRead(file, CreateReceiptDtoKind.Sonstiges, (receiptId) => {
           storedId = receiptId
           update({ stored: true })
-          void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
-        })
+        }, retry !== undefined)
         if (!upload.stored) {
-          triggerSaveErrorHaptic()
           update({ ...(upload.retry ? { retry: file } : {}), error: upload.error })
           return
         }

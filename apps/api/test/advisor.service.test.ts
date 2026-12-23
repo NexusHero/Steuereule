@@ -339,6 +339,48 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       expect(rows.filter(row => ['spenden-betrag', 'riester-betrag'].includes(row.questionId))).toEqual([])
     })
 
+    it('preserves the first status failure when another selection cannot be found', async () => {
+      await seedTwoPaths('two')
+      await advisorService.applyAction(USER, YEAR, 'two-safe')
+      const dto = { drafts: [{ actionId: 'two-safe' }, { actionId: 'unknown' }] }
+      await expect(kit.drafts.applyBatch(USER, YEAR, dto)).rejects.toMatchObject({ code: 'ADVISOR_ACTION_ALREADY_APPLIED' })
+      await expect(kit.drafts.previewBatch(USER, YEAR, dto)).rejects.toMatchObject({ code: 'ADVISOR_ACTION_ALREADY_APPLIED' })
+    })
+
+    it('honours consent withdrawn during the effect preview before the transaction', async () => {
+      const [child] = await childRepo.listForUserAndYear(USER, YEAR)
+      const action = { ...path('name', 'firstName', 'Nora'), screen: 'kind' as const, instance: child!.id }
+      await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Name', meta: readMeta({ actions: [action] }) })
+      await kit.consent.set(USER, true)
+      const effects = {
+        preview: async () => { await kit.consent.set(USER, false); return [] },
+        record: vi.fn(), forget: vi.fn(),
+      }
+      const { drafts } = kit.rewire({ effects })
+      await expect(drafts.applyBatch(USER, YEAR, { drafts: [{ actionId: 'name' }] })).rejects.toMatchObject({ code: 'AI_WRITE_FORBIDDEN' })
+      expect(effects.record).not.toHaveBeenCalled()
+    })
+
+    it('rejects two drafts targeting the same field on either path', async () => {
+      const actions = [path('first', 'spenden-betrag', '100'), path('second', 'spenden-betrag', '200')]
+      await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Ein Feld', meta: readMeta({ actions }) })
+      const dto = { drafts: actions.map(({ actionId }) => ({ actionId })) }
+      const conflict = { code: 'ADVISOR_BATCH_TARGET_CONFLICT' }
+      await expect(kit.drafts.previewBatch(USER, YEAR, dto)).rejects.toMatchObject(conflict)
+      await expect(kit.drafts.applyBatch(USER, YEAR, dto)).rejects.toMatchObject(conflict)
+    })
+
+    it('checks independent targets without writing and then applies both', async () => {
+      const actions = [path('first', 'spenden-betrag', '100'), path('second', 'riester-betrag', '200')]
+      await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Zwei Felder', meta: readMeta({ actions }) })
+      const dto = { drafts: actions.map(({ actionId }) => ({ actionId })) }
+      const values = async () => (await interviewRepo.findAllForUserAndYear(USER, YEAR)).filter(row => actions.some(a => a.field === row.questionId))
+      await kit.drafts.previewBatch(USER, YEAR, dto)
+      expect(await values()).toEqual([])
+      await kit.drafts.applyBatch(USER, YEAR, dto)
+      expect(await values()).toHaveLength(2)
+    })
+
     it('refuses to apply two paths of one comparison together', async () => {
       await seedTwoPaths('two')
       await expect(
@@ -552,7 +594,10 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwürfe', meta: readMeta({ actions: [amount, correction] }) })
     await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'amount', reviewedBooking: '{}' }] }))
       .rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
-    await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'amount' }, { actionId: 'correction' }] }))
+    const conflicting = { drafts: [{ actionId: 'amount' }, { actionId: 'correction' }] }
+    await expect(kit.drafts.previewBatch(USER, YEAR, conflicting))
+      .rejects.toMatchObject({ code: 'ADVISOR_BATCH_TARGET_CONFLICT' })
+    await expect(advisorService.applyBatch(USER, YEAR, conflicting))
       .rejects.toMatchObject({ code: 'ADVISOR_BATCH_TARGET_CONFLICT' })
     await advisorService.applyAction(USER, YEAR, 'correction')
     const messages = await advisorRepo.listForUserAndYear(USER, YEAR)

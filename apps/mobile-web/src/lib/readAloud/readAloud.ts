@@ -94,7 +94,6 @@ export interface ReadAloudWith {
   readonly voice?: ServerVoice | null
 }
 
-/** Read the chat answer with its markup and legal references prepared for the selected language. */
 export function readAnswerAloud(id: string, content: string, language: string, options?: ReadAloudWith): void {
   readAloud(id, speechChunks(speechText(content, language)), language, options)
 }

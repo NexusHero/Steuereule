@@ -26,8 +26,9 @@ export interface ConversationStream {
 
 export const IDLE_STREAM: ConversationStream = { streaming: false, streamSteps: [], streamedText: '', streamedReasoning: '', chatError: null, abortedTurn: null, plan: null, pendingUserMessage: null, reconnecting: false }
 
-/** Where an answer is filed that was asked before the screen knew which conversation is open. */
-export const PENDING_CONVERSATION = '(pending)'
+/** Another tax year may still be waiting for its own default conversation ID. */
+const PENDING_PREFIX = '(pending):'
+export const pendingConversation = (year: number) => PENDING_PREFIX + year
 
 export type StreamUpdate<T> = T | ((previous: T) => T)
 
@@ -52,14 +53,14 @@ export function patchedStreams<K extends keyof ConversationStream>(
 }
 
 /** The pending answer moves to the conversation the server opened. */
-export function streamsMovedFromPending(prev: Readonly<Record<string, ConversationStream>>, id: string): Readonly<Record<string, ConversationStream>> {
-  const { [PENDING_CONVERSATION]: pending, ...rest } = prev
+export function streamsMovedFromPending(prev: Readonly<Record<string, ConversationStream>>, id: string, pendingKey: string): Readonly<Record<string, ConversationStream>> {
+  const { [pendingKey]: pending, ...rest } = prev
   return pending === undefined ? prev : { ...rest, [id]: pending }
 }
 
 /** The conversations with an answer being written; the pending one is not a conversation yet. */
 export function answeringIds(streams: Readonly<Record<string, ConversationStream>>): string[] {
-  return Object.keys(streams).filter((key) => key !== PENDING_CONVERSATION && streams[key]!.streaming)
+  return Object.keys(streams).filter((key) => !key.startsWith(PENDING_PREFIX) && streams[key]!.streaming)
 }
 
 /**
@@ -67,7 +68,7 @@ export function answeringIds(streams: Readonly<Record<string, ConversationStream
  * read taken while the answer was still running; what the device saw finish is newer (#682).
  */
 export function settledIds(streams: Readonly<Record<string, ConversationStream>>): string[] {
-  return Object.keys(streams).filter((key) => key !== PENDING_CONVERSATION && !streams[key]!.streaming)
+  return Object.keys(streams).filter((key) => !key.startsWith(PENDING_PREFIX) && !streams[key]!.streaming)
 }
 
 /** Marks the running step of a stopped plan as aborted; finished steps stay as they are. */

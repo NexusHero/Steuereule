@@ -48,6 +48,31 @@ describe('LStB fails closed', () => {
 })
 
 describe('LStB saves', () => {
+  it('keeps a late failure of line 23 visible when the Soli has saved', async () => {
+    let finish!: () => void
+    const delay = new Promise<void>((resolve) => { finish = resolve })
+    let firstSent = false
+    server.use(http.put('*/v1/steuerjahre/2026/lstb-zeilen', async ({ request }) => {
+      const body = await request.json() as Record<string, number>
+      if ('rvArbeitnehmer' in body) {
+        firstSent = true
+        await delay
+        return HttpResponse.json({}, { status: 500 })
+      }
+      return HttpResponse.json(body)
+    }))
+    renderLstb()
+    const rv = await screen.findByLabelText('Arbeitnehmeranteil Rentenversicherung (Zeile 23) (Euro mit Cent)')
+    fireEvent.change(rv, { target: { value: '4200' } })
+    fireEvent.blur(rv)
+    await waitFor(() => expect(firstSent).toBe(true))
+    const soli = await screen.findByLabelText('Einbehaltener Solidaritätszuschlag (Zeile 5, in Euro mit Cent)')
+    fireEvent.change(soli, { target: { value: '12,50' } })
+    fireEvent.blur(soli)
+    finish()
+    expect(await screen.findByTestId('speichern-fehlgeschlagen')).toBeTruthy()
+  })
+
   it('a failed save is shown at once with its reason, before Weiter (WEB-12)', async () => {
     recordFieldPuts(500)
     renderLstb()

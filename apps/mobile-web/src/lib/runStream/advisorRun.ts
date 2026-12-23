@@ -11,7 +11,7 @@ interface AdvisorRunOptions extends Omit<FollowRunOptions, 'onFrame' | 'onReconn
   readonly onReconnecting: (active: boolean) => void
 }
 
-/** One pair of buffers per answer, retained across reconnects but never beyond this run. */
+/** Pending tokens must survive a reconnect without leaking into a replacement answer. */
 export async function followAdvisorRun({ onEvent, onText, onReasoning, onReconnecting, ...options }: AdvisorRunOptions) {
   const text = createFrameBatcher(onText)
   const reasoning = createFrameBatcher(onReasoning)

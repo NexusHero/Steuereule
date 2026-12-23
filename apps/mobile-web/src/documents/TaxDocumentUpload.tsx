@@ -10,7 +10,6 @@ import { useOptionalSetTaxYear, useOptionalSwitchToTab } from '../routing/ShellS
 import { DocumentAssignmentCard } from './DocumentAssignmentCard'
 import { ReceiptOutcomeLines } from './ReceiptOutcomeLines'
 import { ReceiptPickerButton } from './ReceiptPickerButton'
-import { triggerSaveErrorHaptic } from '../forms/saveFeedback'
 
 /** The documents a mask reads itself (§ 22a, § 37, § 45a EStG), with the Beleg kind each is filed as. */
 const DOCUMENTS = {
@@ -52,7 +51,6 @@ export function TaxDocumentUpload({ document, taxYear, forPartner = false, testI
     try {
       const upload = await reader.storeAndRead(file, receiptKind, setKey)
       if (!upload.stored) {
-        triggerSaveErrorHaptic()
         setError(upload.error)
       }
     } finally {
