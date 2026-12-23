@@ -11,8 +11,8 @@ import {
   invalidateTaxYear,
 } from '@steuereule/api-client'
 import { printedPersonDetails, type DetectedDocumentKind } from '@steuereule/core'
+import { hapticWarning } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { triggerSaveErrorHaptic } from '../../forms/saveFeedback'
 import { detectDocumentMimeType } from '../documentOcr'
 import { UnreadableReceiptFile } from '../../net/uploadFailure'
 import { storeReceipt } from './storeReceipt'
@@ -118,12 +118,12 @@ export function useReceiptReader({ taxYear, context = {} }: { readonly taxYear: 
   const storeAndRead = useCallback<ReceiptReader['storeAndRead']>(
     async (file, kind, onStored, resume) => {
       if (detectDocumentMimeType(new Uint8Array(0), file.type, file.name.normalize('NFC')) === null) {
-        triggerSaveErrorHaptic()
+        void hapticWarning()
         return { stored: false, error: tr('belege.upload.errorUnsupported'), retry: false }
       }
       const stored = await storeReceipt(file, kind, resume)
       if (!stored.ok) {
-        triggerSaveErrorHaptic()
+        void hapticWarning()
         const error = apiFailureMessage(stored.error, tr, { offline: tr('belege.upload.errorFailed') })
         return { stored: false, error, retry: !(stored.error instanceof UnreadableReceiptFile) }
       }

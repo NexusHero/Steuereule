@@ -5,10 +5,15 @@ import { act, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
+  hapticWarning: vi.fn(),
   captureReceipt: vi.fn(),
   storeReceipt: vi.fn(),
   createHolderFromDocument: vi.fn(),
   takeNameIntoProfile: vi.fn(async (): Promise<'taken' | 'kept' | 'failed'> => 'taken'),
+}))
+vi.mock('@steuereule/ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@steuereule/ui')>()),
+  hapticWarning: mocks.hapticWarning,
 }))
 vi.mock('./storeReceipt', () => ({ storeReceipt: mocks.storeReceipt }))
 vi.mock('./captureReceipt', () => ({ captureReceipt: mocks.captureReceipt }))
@@ -38,6 +43,7 @@ function setup(context?: ReceiptReadContext) {
 }
 
 beforeEach(() => {
+  mocks.hapticWarning.mockClear()
   mocks.captureReceipt.mockReset()
   mocks.storeReceipt.mockReset()
   mocks.createHolderFromDocument.mockReset()
@@ -233,7 +239,9 @@ describe('useReceiptReader.storeAndRead', () => {
     mocks.storeReceipt.mockResolvedValue({ ok: false, error: new TypeError('offline') })
     const upload = (f: File) => result.current.storeAndRead(f, CreateReceiptDtoKind.Sonstiges, saved)
     expect(await upload(new File(['x'], 'x.exe'))).toMatchObject({ stored: false, retry: false })
+    expect(mocks.hapticWarning).toHaveBeenCalledOnce()
     expect(await upload(file)).toMatchObject({ stored: false, retry: true })
+    expect(mocks.hapticWarning).toHaveBeenCalledTimes(2)
     expect(mocks.storeReceipt).toHaveBeenCalledTimes(1)
     expect(saved).not.toHaveBeenCalled()
     expect(mocks.captureReceipt).not.toHaveBeenCalled()
