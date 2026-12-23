@@ -18,17 +18,16 @@ import {
   ApiError,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { createFrameBatcher } from '../../lib/runStream/frameBatcher'
+import { followAdvisorRun } from '../../lib/runStream/advisorRun'
 import { apiErrorText } from '../../chat/apiErrorText'
-import { decodeAdvisorEvent, type AdvisorRunDone } from '../../lib/runStream/advisorEvent'
-import { followRun, type RunFrame } from '../../lib/runStream/runStream'
+import type { AdvisorRunEvent, AdvisorRunDone } from '../../lib/runStream/advisorEvent'
 import { owlAnswerArrived } from './owlUnread'
 import type { OpenConversation } from './useOpenConversation'
 import { advisorFailureText } from '../../chat/advisorFailureText'
 import type { AbortedTurn, AdvisorPlanView, SendStreamingOptions, StreamOutcome } from '../../chat/CopilotBridge.types'
 import {
   IDLE_STREAM,
-  PENDING_CONVERSATION,
+  pendingConversation,
   abortPlan,
   answeringIds,
   settledIds,
@@ -50,6 +49,7 @@ export interface UseAnswerRunsInput {
 
 /** The answers of every conversation: what is streamed, stopped or failed, and following their runs. */
 export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open: openConversation }: UseAnswerRunsInput) {
+  const pendingKey = pendingConversation(taxYear)
   const { conversationId, defaultConversationId, conversationIdRef, keyOfOpen } = openConversation
   const queryClient = useQueryClient()
   const { t: tr } = useTranslation(APP_NS)
@@ -89,22 +89,22 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
     [keyOfOpen],
   )
   const { setChatError: setOpenChatError, setAbortedTurn: setOpenAbortedTurn } = useMemo(() => settersFor(openScope), [settersFor, openScope])
-  const { streaming, streamSteps, streamedText, streamedReasoning, chatError, abortedTurn, plan, pendingUserMessage, reconnecting, chatOffline = false } = streams[conversationId ?? defaultConversationId ?? PENDING_CONVERSATION] ?? IDLE_STREAM
+  const { streaming, streamSteps, streamedText, streamedReasoning, chatError, abortedTurn, plan, pendingUserMessage, reconnecting, chatOffline = false } = streams[conversationId ?? defaultConversationId ?? pendingKey] ?? IDLE_STREAM
   const answeringConversationIds = useMemo(() => answeringIds(streams), [streams])
   const settledConversationIds = useMemo(() => settledIds(streams), [streams])
 
   /** What was asked before the server's conversation was known moves there: its answer, its run, its stop. */
   const moveAnswersFromPending = useCallback((id: string) => {
-    for (const scope of scopesRef.current) if (scope.key === PENDING_CONVERSATION) scope.key = id
+    for (const scope of scopesRef.current) if (scope.key === pendingKey) scope.key = id
     for (const registry of [controllersRef.current, runsRef.current] as Map<string, unknown>[]) {
-      const entry = registry.get(PENDING_CONVERSATION)
+      const entry = registry.get(pendingKey)
       if (entry !== undefined) {
-        registry.delete(PENDING_CONVERSATION)
+        registry.delete(pendingKey)
         registry.set(id, entry)
       }
     }
-    setStreams((prev) => streamsMovedFromPending(prev, id))
-  }, [])
+    setStreams((prev) => streamsMovedFromPending(prev, id, pendingKey))
+  }, [pendingKey])
   const resumedRunsRef = useRef<Set<string>>(new Set())
 
   /**
@@ -127,8 +127,6 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
       // Held in an object: the callback sets it, and a plain `let` would be narrowed to null here.
       const answer: { done: AdvisorRunDone | null } = { done: null }
       const sessionKey = getAdvisorControllerGetSessionQueryKey(taxYear)
-      const textBatcher = createFrameBatcher((text) => setStreamedText((prev) => prev + text))
-      const reasoningBatcher = createFrameBatcher((text) => setStreamedReasoning((prev) => prev + text))
 
       // Only a stop the user asked for leaves an aborted bubble; a superseded request just ends.
       const endAborted = async (): Promise<'aborted'> => {
@@ -151,11 +149,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
       setReconnecting(false)
       setStreaming(true)
 
-      const onFrame = (frame: RunFrame): void => {
-        if (typeof frame.data !== 'object' || frame.data === null) return
-        setReconnecting(false)
-        const decoded = decodeAdvisorEvent(frame)
-        if (decoded === null) return
+      const onEvent = (decoded: AdvisorRunEvent): void => {
         switch (decoded.event) {
           case 'start': {
             const { runId, userMessage } = decoded.data
@@ -172,13 +166,6 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
           case 'tool_result':
             setStreamSteps((prev) => foldThoughtEvent(prev, decoded))
             break
-          case 'token':
-            partialText += decoded.data.text
-            textBatcher.push(decoded.data.text)
-            break
-          case 'reasoning':
-            reasoningBatcher.push(decoded.data.text)
-            break
           case 'plan':
             if (decoded.data.steps.length > 0) setPlan({ steps: decoded.data.steps, finished: false })
             break
@@ -187,7 +174,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
             break
           case 'error':
             failed = true
-            textBatcher.cancel()
+            setStreamedReasoning('')
             setStreamedText('')
             setChatError(apiErrorText(decoded.data) ?? tr('advisor.chat.turnFailed'))
             break
@@ -203,7 +190,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
       }
 
       try {
-        const result = await followRun({
+        const stream = await followAdvisorRun({
           open: () => open(controller.signal),
           resume: (runId, afterSeq) =>
             apiFetch(`${getApiClientBaseUrl()}${getAdvisorControllerRunEventsUrl(taxYear, runId)}`, {
@@ -211,13 +198,15 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
               credentials: 'include',
               headers: { Accept: 'text/event-stream', 'Last-Event-ID': String(afterSeq) },
             }),
-          onFrame,
+          onEvent,
+          onText: (text) => setStreamedText((prev) => prev + text),
+          onReasoning: (text) => setStreamedReasoning((prev) => prev + text),
           signal: controller.signal,
           runId: knownRunId,
-          onReconnecting: () => setReconnecting(true),
+          onReconnecting: setReconnecting,
         })
-        textBatcher.flush()
-        reasoningBatcher.flush()
+        const { result } = stream
+        partialText = stream.partialText
 
         if (result.kind === 'aborted') return await endAborted()
         if (result.kind === 'http-error') {
@@ -255,8 +244,6 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
         setChatError(advisorFailureText(error, tr, { unknown: tr('advisor.chat.connectionLost') }))
         return null
       } finally {
-        textBatcher.cancel()
-        reasoningBatcher.cancel()
         scopesRef.current.delete(scope)
         if (controllersRef.current.get(scope.key) === controller) {
           controllersRef.current.delete(scope.key)
@@ -323,7 +310,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
         let runId = run.id
         if (runId === null) {
           // Stopped before the first event arrived: the session knows which answer is running.
-          const session = await advisorControllerGetSession(taxYear, key === PENDING_CONVERSATION ? undefined : { conversationId: key })
+          const session = await advisorControllerGetSession(taxYear, key === pendingKey ? undefined : { conversationId: key })
           const running = session.data.messages.find((m) => m.status === 'streaming')
           runId = running?.runId ?? null
         }
@@ -334,7 +321,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
         await queryClient.invalidateQueries({ queryKey: getAdvisorControllerGetSessionQueryKey(taxYear) })
       }
     })()
-  }, [keyOfOpen, queryClient, taxYear])
+  }, [keyOfOpen, pendingKey, queryClient, taxYear])
 
   return {
     streaming,

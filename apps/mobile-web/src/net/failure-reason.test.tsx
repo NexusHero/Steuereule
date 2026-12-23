@@ -1,6 +1,7 @@
 // #306/#308 — the vocabulary itself. The screen tests prove the copy a user sees; these prove
 // the classification underneath, including the two paths no screen can reach: a status we
 // cannot make sense of, and a thrown value that is not a transport failure.
+import { NetworkError } from '@steuereule/api-client'
 import { describe, it, expect } from 'vitest'
 import { classifyByStatus, classifyThrown, reasonOf, RequestFailedError } from './failure-reason'
 
@@ -29,6 +30,11 @@ describe('classifyByStatus', () => {
 })
 
 describe('classifyThrown', () => {
+  it('identifies client transport errors and leaves intentional cancellation alone', () => {
+    expect(classifyThrown(new NetworkError())).toBe('unreachable')
+    expect(classifyThrown(new DOMException('stopped', 'AbortError'))).toBe('unknown')
+  })
+
   it('reads a TypeError as the transport never completing', () => {
     expect(classifyThrown(new TypeError('Failed to fetch'))).toBe('unreachable')
   })

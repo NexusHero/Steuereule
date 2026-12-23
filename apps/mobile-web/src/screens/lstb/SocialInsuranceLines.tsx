@@ -56,6 +56,7 @@ export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: Socia
   function commit(line: keyof LstbLinesDto, value: number | null) {
     if (stored[line] === value) return
     track(
+      line,
       watchSaveResult(save.mutateAsync({ jahr: taxYear, data: { [line]: value }, ...(params ? { params } : {}) })).then(() => {
         // The server also stores the sum as the main Sozialversicherung field.
         void queryClient.invalidateQueries({ queryKey: getLstbControllerGetLinesQueryKey(taxYear, params) })

@@ -3754,6 +3754,7 @@
       "uploading": "Encrypting and uploading …",
       "retry": "Upload “{{datei}}” again",
       "success": "Document saved.",
+      "preserved": "This receipt is already saved. Its assignment and details are unchanged.",
       "errorUnsupported": "Please select a PDF, JPEG, PNG, or WebP file.",
       "unreadableFile": "Cannot read file. Check the network drive or select a local copy.",
       "errorFailed": "Upload didn't work. Check your connection and try again.",

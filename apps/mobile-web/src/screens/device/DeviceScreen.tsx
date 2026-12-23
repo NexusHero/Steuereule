@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useBreakpoint } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useAccountSession } from '../../auth/useAccountSession'
-import { LoginScreen } from '../LoginScreen'
+import { LoginScreen } from '../login/public/LoginScreen'
 import { DeviceApprovalScreen } from './DeviceApprovalScreen'
 import { LoadingState, ErrorState } from '../shared/ScreenState'
 

@@ -1,4 +1,4 @@
-import { deviceSessionsControllerSessions, isApiError, isNetworkError } from '@steuereule/api-client'
+import { deviceSessionsControllerSessions, isApiError } from '@steuereule/api-client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthClient } from '../../auth/AuthClientProvider'
 import { useAccountSession } from '../../auth/useAccountSession'
@@ -28,7 +28,7 @@ export function useDeviceSessions() {
     queryKey: [...DEVICE_SESSIONS_QUERY_KEY, currentId],
     queryFn: async (): Promise<Omit<DeviceSessionRow, 'isCurrent'>[]> => {
       const { data } = await deviceSessionsControllerSessions().catch((thrown: unknown) => {
-        throw new RequestFailedError('Session list unavailable', isApiError(thrown) ? classifyByStatus(thrown.status) : isNetworkError(thrown) ? 'unreachable' : classifyThrown(thrown))
+        throw new RequestFailedError('Session list unavailable', isApiError(thrown) ? classifyByStatus(thrown.status) : classifyThrown(thrown))
       })
       if (!Array.isArray(data)) {
         throw new RequestFailedError('Device session query returned an unusable body', 'unknown')

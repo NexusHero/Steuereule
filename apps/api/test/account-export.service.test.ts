@@ -2,7 +2,7 @@
 // logic against in-memory fakes, isolated from HTTP/Nest wiring (that's
 // account.http.test.ts) and from real Postgres (that's account-export.integration.test.ts).
 import { describe, expect, it } from 'vitest'
-import { AccountExportService, EXPORT_ACCESS_LOG_BATCH } from '../src/account/account-export.service.js'
+import { AccountExportService, EXPORT_ACCESS_LOG_BATCH } from '../src/account/export/account-export.service.js'
 import { AuditService } from '../src/audit/audit.service.js'
 import { FakeAccountIdentityRepository } from './fakes/fake-account-identity.repository.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'

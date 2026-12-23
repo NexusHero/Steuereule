@@ -33,10 +33,9 @@ import { CatalogScreen } from '../catalog/CatalogScreen'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
-import { usePendingMutations } from '../../forms/usePendingMutations'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { watchSaveResult } from '../../forms/saveFeedback'
-import { useTrackField } from '../../forms/useTrackField'
+import { useFieldSaves } from '../../forms/useFieldSaves'
 
 export interface CapitalScreenProps {
   readonly onDone?: () => void
@@ -56,16 +55,15 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   const link = useLinkControllerGet(taxYear)
   const [edits] = useState(() => new Set<() => boolean>())
   const [queue] = useState(() => patchQueue<Partial<Record<CapitalFieldId, KapitalFeldDto>>>())
-  const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations({
+  const { trackField, flushThen, saveFailed, saveError } = useFieldSaves({
     requireSuccess: true,
     flushHeld: () => {
       if (!commitAll(edits)) return false
       const retry = queue.retry(write)
-      if (retry) trackField('amounts', retry)
+      if (retry) trackField('amounts', retry, queue)
       return true
     },
   })
-  const trackField = useTrackField(track, clearSaveError)
   const joint = link.data?.data.filingType === 'zusammen'
 
   // The depot / the kind of letting is a catalogue answer; the mask can ask it right here.
@@ -108,7 +106,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
   }
 
   function send(field: CapitalFieldId, data: KapitalFeldDto) {
-    trackField('amounts', queue.enqueue({ [field]: data }, write))
+    trackField('amounts', queue.enqueue({ [field]: data }, write), queue)
   }
 
   async function write(values: Partial<Record<CapitalFieldId, KapitalFeldDto>>) {

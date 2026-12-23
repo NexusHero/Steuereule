@@ -77,9 +77,10 @@ interface Range {
   readonly to: number
 }
 
-const wholeEuros = (cents: number) => Math.round(euroFromCents(asCents(cents)))
-const euro = (n: number): string => formatEuro(wholeEuros(n))
-const euroRange = (r: Range): string => formatEuroRange(wholeEuros(Math.min(r.from, r.to)), wholeEuros(Math.max(r.from, r.to)))
+// The cockpit uses the same range formatter. Rounding each endpoint first can exclude a valid result.
+const euros = (cents: number) => euroFromCents(asCents(cents))
+const euro = (n: number): string => formatEuro(euros(n))
+const euroRange = (r: Range): string => formatEuroRange(euros(Math.min(r.from, r.to)), euros(Math.max(r.from, r.to)))
 
 export function buildPrintoutSummary(input: SummaryInput): PrintoutSummary {
   const steps = resultSteps(input)
@@ -101,9 +102,12 @@ function germanDate(iso: string): string {
 
 /** A refund over the whole range, a back payment over the whole range, or a range across zero. */
 function resultWording(result: Range): { readonly label: string; readonly amount: string } {
-  if (result.to < 0) return { label: 'Voraussichtliche Nachzahlung', amount: euroRange({ from: -result.to, to: -result.from }) }
+  if (result.from === 0 && result.to === 0) return { label: 'Voraussichtliches Ergebnis', amount: euro(0) }
+  if (result.to <= 0) return { label: 'Voraussichtliche Nachzahlung', amount: euroRange({ from: -result.to, to: -result.from }) }
   if (result.from >= 0) return { label: 'Voraussichtliche Erstattung', amount: euroRange(result) }
-  return { label: 'Voraussichtliches Ergebnis', amount: `${euro(-result.from)} Nachzahlung bis ${euro(result.to)} Erstattung` }
+  const payment = formatEuro(Math.ceil(euros(-result.from)))
+  const refund = formatEuro(Math.ceil(euros(result.to)))
+  return { label: 'Voraussichtliches Ergebnis', amount: `${payment} Nachzahlung bis ${refund} Erstattung` }
 }
 
 function headlineOf(estimate: PrintoutEstimateState | null): string {

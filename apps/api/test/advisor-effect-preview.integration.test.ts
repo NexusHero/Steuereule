@@ -10,6 +10,9 @@ import { AppModule } from '../src/app.module.js'
 import { ConfirmationService } from '../src/confirmation/confirmation.service.js'
 import { PrismaService } from '../src/prisma/prisma.service.js'
 import { RENTAL_REPOSITORY, type RentalRepository } from '../src/rental/rental.repository.js'
+import { readMeta } from '../src/common/draft-money.js'
+import { AdvisorDrafts } from '../src/advisor/advisor-drafts.js'
+import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../src/advisor/advisor.repository.js'
 import { AdvisorEffectPreviewer } from '../src/advisor/advisor-effect-previewer.js'
 import { TaxEstimateService } from '../src/tax-estimate/tax-estimate.service.js'
 import { runAsDatabaseUser } from '../src/common/database-identity.js'
@@ -51,7 +54,7 @@ describe('effect preview through the real estimate', () => {
   afterAll(async () => {
     for (const userId of [employee, blank, ...combinations.map(item => item.id)]) {
       const tables = prisma as unknown as Record<string, { deleteMany(args: unknown): Promise<unknown> } | undefined>
-      for (const table of ['marking', 'interviewAnswer', 'taxDataAccessLog', 'commute', 'lstb', 'rentalProperty', 'taxYear']) {
+      for (const table of ['advisorChatMessage', 'advisorConversation', 'marking', 'interviewAnswer', 'taxDataAccessLog', 'commute', 'lstb', 'rentalProperty', 'taxYear']) {
         await tables[table]?.deleteMany({ where: { userId } }).catch(() => {})
       }
     }
@@ -66,6 +69,26 @@ describe('effect preview through the real estimate', () => {
     const preview = advisor.previewEffectFor(employee, YEAR)!
     expect((await preview({ screen: 'commute', instance: null, values: [['oneWayKm', '38']] })).kind).toBe('not-computable')
     expect(await confirmation.readRawValue(employee, YEAR, 'commute.oneWayKm')).toBeNull()
+  }))
+
+  it('computes a combined preview through the stored drafts and leaves both amounts untouched', () => runAsDatabaseUser(employee, async () => {
+    const base = {
+      status: 'pending', instance: null, previousValue: null, expectedPreviousValue: null,
+      beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: '', sourceId: 'estg-9-1',
+    } as const
+    const actions = [
+      { ...base, actionId: randomUUID(), screen: 'interview' as const, label: 'Spende', field: 'spenden-betrag', newValue: '1000', companionFields: { spenden: 'Ja' } },
+      { ...base, actionId: randomUUID(), screen: 'commute' as const, label: 'Fahrtweg', field: 'oneWayKm', newValue: '38', companionFields: { transport: 'pkw', travelDays: '210' } },
+    ]
+    await app.get<AdvisorRepository>(ADVISOR_REPOSITORY).createMessage({
+      userId: employee, taxYear: YEAR, role: 'assistant', content: 'Vorschläge', meta: readMeta({ actions }),
+    })
+    const before = await estimate.getState(employee, YEAR)
+    const result = await app.get(AdvisorDrafts).previewBatch(employee, YEAR, { drafts: actions.map(({ actionId }) => ({ actionId })) })
+    expect(result.kind).toBe('computed')
+    expect(await confirmation.readRawValue(employee, YEAR, 'interview.spenden-betrag')).toBeNull()
+    expect(await confirmation.readRawValue(employee, YEAR, 'commute.oneWayKm')).toBeNull()
+    expect(await estimate.getState(employee, YEAR)).toEqual(before)
   }))
 
   it('rolls back both parts of a combined preview', () => runAsDatabaseUser(employee, async () => {

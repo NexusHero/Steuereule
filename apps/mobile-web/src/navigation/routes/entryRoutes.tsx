@@ -6,7 +6,7 @@ import { rememberPendingPath, rememberReturnTo } from '../../routing/sessionMemo
 import { useEffect, useState } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SplashScreen } from '../../screens/SplashScreen'
-import { ACCOUNT_REMOVED_ERROR, LoginScreen } from '../../screens/LoginScreen'
+import { ACCOUNT_REMOVED_ERROR, LoginScreen } from '../../screens/login/public/LoginScreen'
 import { RegistrationScreen } from '../../screens/RegistrationScreen'
 import { deferredScreen } from '../deferredScreen'
 import { operatorFromEnv, LEGAL_PAGES } from '../../screens/legal/texts'

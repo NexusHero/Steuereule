@@ -21,10 +21,9 @@ import { runningTaxYear } from '../../config/taxYear'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { screenHeaderStyles, unclearableFieldStyles } from '../../forms/screenStyles'
-import { usePendingMutations } from '../../forms/usePendingMutations'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { watchSaveResult } from '../../forms/saveFeedback'
-import { useTrackField } from '../../forms/useTrackField'
+import { useFieldSaves } from '../../forms/useFieldSaves'
 import { eurosWithCentsOrUnreadable } from '../../forms/amountField'
 import { OfficialFormLink } from '../../documents/OfficialFormLink'
 import { FIELDS, type FieldId, type StagedFieldDraft } from './scan/lstbScanDraft'
@@ -70,8 +69,7 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
       return next
     })
   }, [])
-  const { track, flushThen: finish, saveFailed, saveError, clearSaveError } = usePendingMutations()
-  const trackField = useTrackField(track, clearSaveError)
+  const { trackField, flushThen: finish, saveFailed, saveError } = useFieldSaves()
 
   if (query.isPending) {
     return <LoadingState bp={bp} label={tr('lstb.loading')} />
@@ -139,9 +137,9 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
           <EmployerLine taxYear={taxYear} params={params} track={(p) => trackField('arbeitgeber', p)} />
         </View>
         <View style={bp === 'l' ? { flexGrow: 1, flexBasis: 370 } : undefined}>
-          <ChurchTaxLines taxYear={taxYear} params={params} track={(p) => trackField('kirchensteuer', p)} />
+          <ChurchTaxLines taxYear={taxYear} params={params} track={trackField} />
           <SubsidyLine taxYear={taxYear} params={params} track={(p) => trackField('zuschuesse', p)} />
-          <SocialInsuranceLines hasTotal={hasSocialTotal(response, typed)} taxYear={taxYear} params={params} track={(p) => trackField('zeilen', p)} />
+          <SocialInsuranceLines hasTotal={hasSocialTotal(response, typed)} taxYear={taxYear} params={params} track={trackField} />
         </View>
       </View>
 

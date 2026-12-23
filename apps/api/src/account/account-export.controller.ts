@@ -9,7 +9,7 @@ import { ACCOUNT_EXPORT_THROTTLE, accountKeyedTracker } from '../rate-limit/rate
 import { CurrentUser, CurrentUserKind } from '../auth/current-user.decorator.js'
 import { FreshAuthChecker } from '../auth/fresh-auth.js'
 import { UserContextGuard, type UserIdKind } from '../auth/user-context.guard.js'
-import { AccountExportService, PDF_ACCESS_LOG_ENTRIES } from './account-export.service.js'
+import { AccountExportService, PDF_ACCESS_LOG_ENTRIES } from './export/account-export.service.js'
 import { EXPORT_FORMATS, type ExportFormat, ExportQueryDto } from './export-query.dto.js'
 import { ExportDocumentDto } from './export-response.dto.js'
 

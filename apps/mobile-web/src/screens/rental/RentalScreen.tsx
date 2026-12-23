@@ -31,10 +31,9 @@ import { CatalogScreen } from '../catalog/CatalogScreen'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { InlineLoadFailure } from '../../forms/InlineLoadFailure'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
-import { usePendingMutations } from '../../forms/usePendingMutations'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { watchSaveResult } from '../../forms/saveFeedback'
-import { useTrackField } from '../../forms/useTrackField'
+import { useFieldSaves } from '../../forms/useFieldSaves'
 import { PostalCodeHint } from '../shared/PostalCodeHint'
 import { prefillCity } from '../shared/postalCodePrefill'
 import { AddressSearch } from '../shared/AddressSearch'
@@ -63,13 +62,12 @@ export function RentalScreen({ onDone = () => {}, onBack, taxYear = runningTaxYe
   const setField = useRentalControllerSetField({ mutation: { scope } })
   const setAddress = useRentalControllerSetAddress({ mutation: { scope } })
   const [edits] = useState(() => new Set<() => boolean>())
-  const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations({
+  const { trackField, flushThen, saveFailed, saveError } = useFieldSaves({
     flushHeld: () => {
       for (const commit of edits) if (!commit()) return false
       return true
     },
   })
-  const trackField = useTrackField(track, clearSaveError)
 
   // The depot / the kind of letting is a catalogue answer; the mask can ask it right here.
   const [questionOpen, setQuestionOpen] = useState(false)

@@ -13,7 +13,7 @@ import { renderWithQuery } from '../../test/test-render'
 const session = vi.hoisted(() => ({ state: { status: 'loading' } as unknown }))
 vi.mock('../auth/useAccountSession', () => ({ useAccountSession: () => ({ state: session.state }) }))
 
-import { LoginScreen } from './LoginScreen'
+import { LoginScreen } from './login/public/LoginScreen'
 import { UnverifiedAccountBanner, deletionDateText } from '../navigation/UnverifiedAccountBanner'
 
 const signedIn = (emailVerified: boolean) => ({ status: 'signed-in', session: { user: { email: 'kim@beispiel.de', emailVerified } } })

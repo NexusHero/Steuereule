@@ -52,6 +52,7 @@ export function patchQueue<T extends object>() {
   }
 
   return {
+    hasFailures: () => Object.keys(failed).length > 0,
     enqueue: (patch: T, send: (data: T) => Promise<unknown>) => schedule(() => patch, send),
     retry(send: (data: T) => Promise<unknown>) {
       if (Object.keys(failed).length === 0) return

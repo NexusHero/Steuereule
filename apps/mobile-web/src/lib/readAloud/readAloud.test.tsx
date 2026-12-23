@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { readAloud, resetReadAloud, stopReadingAloud, useCanReadAloud, useSpeakingId, voiceFor, type SpeechDevice } from './readAloud'
+import { readAnswerAloud, readAloud, resetReadAloud, stopReadingAloud, useCanReadAloud, useSpeakingId, voiceFor, type SpeechDevice } from './readAloud'
 import type { AudioOutput, ServerVoice } from './serverVoice'
 
 interface Spoken {
@@ -36,6 +36,12 @@ function fakeDevice(voices: Array<{ lang: string }>) {
 afterEach(() => resetReadAloud())
 
 describe('reading an answer aloud on the device', () => {
+  it('prepares the raw answer in the selected language before speaking', () => {
+    const { device, spoken } = fakeDevice([{ lang: 'de-DE' }])
+    act(() => readAnswerAloud('a1', '**§ 9 Abs. 1 EStG**', 'de', { device }))
+    expect(spoken.map((u) => u.text)).toEqual(['Paragraf 9 Absatz 1 Einkommensteuergesetz.'])
+  })
+
   it('reads every piece with the voice of the language and is done after the last one', () => {
     const { device, spoken } = fakeDevice([{ lang: 'en-US' }, { lang: 'de-DE' }])
     const speaking = renderHook(() => useSpeakingId())

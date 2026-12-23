@@ -5,8 +5,7 @@ import { Button, useBreakpoint, useTheme } from '@steuereule/ui'
 import { AccountWallCard } from '../shared/AccountWallCard'
 import { APP_NS } from '../../i18n/resources'
 import { BackButton } from '../shared/BackButton'
-import { OwlMark } from '../../marks/OwlMark'
-import { useOwlEntrance } from '../../marks/useOwlEntrance'
+import { AnimatedOwlMark } from '../../marks/AnimatedOwlMark'
 import { makeStyles } from './OwlModeScreen.styles'
 import type { OwlModeScreenProps } from './OwlModeScreen.types'
 
@@ -15,7 +14,6 @@ export function GuestOwlGate({ onDone = () => {}, onBack, onRegister, onLogin }:
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
-  const owl = useOwlEntrance()
 
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="eulen-modus-screen">
@@ -26,7 +24,7 @@ export function GuestOwlGate({ onDone = () => {}, onBack, onRegister, onLogin }:
       ) : null}
 
       <View style={styles.hero} testID="eule-hero">
-        <OwlMark variant="tinte" size={72} {...owl} />
+        <AnimatedOwlMark size={72} />
         <View style={styles.heroCopy}>
           <Text style={styles.heroTitle} role="heading" aria-level={1}>
             {tr('eule.heroTitle')}

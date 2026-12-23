@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { PENDING_CONVERSATION } from './CopilotBridgeHelpers'
+import { pendingConversation } from './CopilotBridgeHelpers'
 
 export interface UseOpenConversationInput {
   readonly taxYear: number
@@ -25,7 +25,7 @@ export function useOpenConversation({ taxYear, onSwitchYear }: UseOpenConversati
   const defaultIdRef = useRef<string | null>(null)
   // The stream request reads the id at send time; a ref keeps a send from using a stale one.
   const conversationIdRef = useRef<string | null>(null)
-  const keyOfOpen = useCallback((): string => conversationIdRef.current ?? defaultIdRef.current ?? PENDING_CONVERSATION, [])
+  const keyOfOpen = useCallback((): string => conversationIdRef.current ?? defaultIdRef.current ?? pendingConversation(taxYear), [taxYear])
 
   const setConversationId = useCallback((id: string | null) => {
     conversationIdRef.current = id

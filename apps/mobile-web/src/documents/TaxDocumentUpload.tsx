@@ -5,15 +5,11 @@ import { Card, useTheme, type UiTheme } from '@steuereule/ui'
 import type { Screen } from '@steuereule/core'
 import { CreateReceiptDtoKind } from '@steuereule/api-client'
 import { APP_NS } from '../i18n/resources'
-import { detectDocumentMimeType } from '../lib/documentOcr'
-import { storeReceipt } from '../lib/receipts/storeReceipt'
 import { useReceiptReader } from '../lib/receipts/useReceiptReader'
 import { useOptionalSetTaxYear, useOptionalSwitchToTab } from '../routing/ShellState'
-import { useApiFailureMessage } from '../net/apiFailure'
 import { DocumentAssignmentCard } from './DocumentAssignmentCard'
 import { ReceiptOutcomeLines } from './ReceiptOutcomeLines'
 import { ReceiptPickerButton } from './ReceiptPickerButton'
-import { triggerSaveErrorHaptic } from '../forms/saveFeedback'
 
 /** The documents a mask reads itself (§ 22a, § 37, § 45a EStG), with the Beleg kind each is filed as. */
 const DOCUMENTS = {
@@ -40,7 +36,6 @@ export function TaxDocumentUpload({ document, taxYear, forPartner = false, testI
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
-  const failureMessage = useApiFailureMessage()
   const switchToTab = useOptionalSwitchToTab()
   const setTaxYear = useOptionalSetTaxYear()
   const { mask, receiptKind, title, text } = DOCUMENTS[document]
@@ -52,21 +47,12 @@ export function TaxDocumentUpload({ document, taxYear, forPartner = false, testI
 
   async function handleFile(file: File) {
     setError(null)
-    if (detectDocumentMimeType(new Uint8Array(0), file.type, file.name) === null) {
-      triggerSaveErrorHaptic()
-      setError(tr('belege.upload.errorUnsupported'))
-      return
-    }
     setBusy(true)
     try {
-      const stored = await storeReceipt(file, receiptKind)
-      if (!stored.ok) {
-        triggerSaveErrorHaptic()
-        setError(failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }))
-        return
+      const upload = await reader.storeAndRead(file, receiptKind, setKey)
+      if (!upload.stored) {
+        setError(upload.error)
       }
-      setKey(stored.id)
-      await reader.read(stored.id, file, stored.id)
     } finally {
       setBusy(false)
     }
