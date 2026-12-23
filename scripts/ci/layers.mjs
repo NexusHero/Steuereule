@@ -183,7 +183,7 @@ function resolveSource(imports, target, suffixes) {
 
 export function importCycles(imports) {
   const cycles = new Set()
-  const files = [...imports.keys()].sort()
+  const files = [...imports.keys()].sort((left, right) => left.localeCompare(right, 'en'))
   for (const suffixes of [[''], ['.web', ''], ['.ios', '.native', ''], ['.android', '.native', '']]) {
     const done = new Set()
     const active = new Set()

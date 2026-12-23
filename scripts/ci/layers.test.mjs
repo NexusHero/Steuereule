@@ -71,3 +71,12 @@ test('a type-only reference to the shared contract does not load a native adapte
   add('adapter.native.ts', "import './adapter'")
   assert.deepEqual(importCycles(imports), ['adapter.native.ts → adapter.native.ts'])
 })
+
+test('cycle reports order paths by name across mixed case, independent of discovery order', () => {
+  const imports = new Map()
+  checkImports('View.tsx', "import './model'", inventory, { imports, errors: [] })
+  checkImports('model.ts', "import './View'", inventory, { imports, errors: [] })
+  const expected = ['model.ts → View.tsx → model.ts']
+  assert.deepEqual(importCycles(imports), expected)
+  assert.deepEqual(importCycles(new Map([...imports].toReversed())), expected)
+})
