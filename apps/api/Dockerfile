@@ -9,7 +9,7 @@
 # The same image has a second role: docker-compose.prod.yml and the Cloud Run migrate job override CMD with
 # `cd /repo/apps/api && node scripts/migrate-deploy.mjs` (prisma CLI + schema + migrations are in the image).
 
-FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS base
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS base
 # Node 25 and later no longer ship corepack; it comes from npm, pinned, and still reads the pnpm version
 # from `packageManager` in package.json, so that stays the one place the version is set.
 RUN npm install -g --ignore-scripts corepack@0.36.0 && corepack enable
@@ -80,7 +80,7 @@ WORKDIR /repo/apps/api
 RUN node --import tsx --input-type=module -e "await import('@steuereule/core'); await import('@prisma-keystore/client'); await import('@fastify/cors'); await import('./dist/app.module.js'); await import('./src/prisma/identity-backfill.prisma.js')"
 WORKDIR /repo
 
-FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS runtime
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /repo
 # Root-owned: `node` can read but not write the code.
